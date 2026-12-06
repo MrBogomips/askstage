@@ -17,10 +17,14 @@ const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Cn}\p{Default_Ignorable_
 const HIDDEN_EACH = new RegExp(HIDDEN.source, "gu");
 // Let through in one-line text, because honest text needs them: the zero-width non-joiner and joiner, the emoji variation selector.
 const NEEDED = /[\u200c\u200d\ufe0f]/g;
+// Symbols or letters by category that show nothing: the braille blank, the Hangul fillers, the object replacement.
+const BLANK = /[\u2800\u3164\u115f\u1160\uffa0\ufffc]/g;
+// Something to see: a letter, a digit, a punctuation mark or a symbol. A mark alone, or white space, is not.
+const SHOWS = /[\p{L}\p{N}\p{P}\p{S}]/u;
 const isOneLine = (value, maxChars) => {
   if (typeof value !== "string" || value.length === 0 || value.length > maxChars) return false;
   const rest = value.replace(NEEDED, "");
-  return !HIDDEN.test(rest) && /\P{White_Space}/u.test(rest);
+  return !HIDDEN.test(rest) && SHOWS.test(rest.replace(BLANK, ""));
 };
 /** The text of a value for the value view: what would not show is spelled out, so the user reads everything the agent will. */
 function spellOut(text) {
@@ -66,6 +70,8 @@ async function api(operation, body) {
     credentials: "omit",
     cache: "no-store",
   });
+  // A refusal of the gate or of the request's shape is plain text, not JSON.
+  if (!(response.headers.get("content-type") || "").includes("json")) return { ok: false, reason: `http-${response.status}` };
   return response.json();
 }
 
@@ -124,7 +130,7 @@ function refuse(reason) {
   shell.refused.push(reason);
   const box = $("refused");
   box.hidden = false;
-  box.textContent = `The shell refused ${shell.refused.length} message(s) from the page: ${[...new Set(shell.refused)].join(", ")}`;
+  box.textContent = `The shell refused ${shell.refused.length} message(s) from the page or from another window: ${[...new Set(shell.refused)].join(", ")}`;
 }
 
 addEventListener("message", (event) => {
@@ -224,9 +230,14 @@ async function showPage(page) {
   $("page-head").textContent = `Page by the agent · ${page.file} · rev ${ticket.rev} · questions ${page.questions.join(", ")} · isolated`;
 }
 
+/** The key of what the plain form shows: its question, the wording, and the answer chosen in it. */
+const plainKeyOf = (question, value) => `${question.id}:${question.rev}:${JSON.stringify(value)}`;
+
 function showPlain(question) {
   shell.loading++;
   shell.slot = null;
+  // What a page handed over and the shell has not passed on yet is dropped with its frame.
+  outbox.clear();
   const box = el("div");
   box.append(el("p", question.plain.text));
   const chosen = new Set(question.draft ? question.draft.value.options : []);
@@ -235,15 +246,22 @@ function showPlain(question) {
   const draft = () => {
     const labels = (question.plain.options || []).filter((option) => chosen.has(option.id)).map((option) => option.label);
     const summary = [...labels, free.value.trim()].filter(Boolean).join(" · ").replace(/\s+/g, " ").slice(0, LIMITS.summaryChars);
-    api("draft", { questionId: question.id, questionRev: question.rev, value: summary ? { options: [...chosen], text: free.value } : null, summary, source: "plain" }).then((done) => {
+    const value = summary ? { options: [...chosen], text: free.value } : null;
+    // The form shows this answer already: it is not built again when the board comes back with it.
+    $("page-slot").dataset.plain = plainKeyOf(question, value);
+    for (const button of box.querySelectorAll("[data-option]")) button.setAttribute("aria-pressed", String(chosen.has(button.dataset.option)));
+    api("draft", { questionId: question.id, questionRev: question.rev, value, summary, source: "plain" }).then((done) => {
       if (!done.ok) refuse(`server:${done.reason}`);
     });
   };
   for (const option of question.plain.options || []) {
     const button = el("button", option.recommended ? `${option.label} (recommended)` : option.label, { type: "button", "aria-pressed": String(chosen.has(option.id)), "data-option": option.id });
     button.addEventListener("click", () => {
+      // A click on a chosen option takes the choice back.
+      const was = chosen.has(option.id);
       if (!question.plain.multiple) chosen.clear();
-      chosen.add(option.id);
+      if (was) chosen.delete(option.id);
+      else chosen.add(option.id);
       draft();
     });
     box.append(button);
@@ -285,7 +303,7 @@ function render() {
   const shown = page ? page.questions : [active.id];
   if (page) showPage(page).then(postState);
   // The plain form is drawn again when its question's wording or its answer changes: a click must answer what is on screen.
-  const plainKey = page ? "" : `${active.id}:${active.rev}:${JSON.stringify(active.draft || null)}`;
+  const plainKey = page ? "" : plainKeyOf(active, active.draft ? active.draft.value : null);
   if (!page && $("page-slot").dataset.plain !== plainKey) showPlain(active);
   $("page-slot").dataset.plain = plainKey;
   const ready = board.questions.filter((question) => shown.includes(question.id) && question.draft);
@@ -345,14 +363,15 @@ function render() {
     const about = entry.questionId ? ` · on ${entry.questionId}${entry.change ? " · change asked" : ""}` : "";
     const read = entry.from !== "user" ? "" : entry.read ? " · read by the agent" : " · not read by the agent yet";
     const item = el("li", undefined, { "data-from": entry.from });
-    item.append(el("b", `${entry.from === "user" ? "You" : board.agentName}${about}${read}: `), el("span", entry.text));
+    item.append(el("b", `${entry.from === "user" ? "You" : board.agentName}${about}${read}: `), el("span", entry.text, { dir: "auto" }));
     return item;
   }));
   const notice = $("notice");
   notice.hidden = !board.closed;
   if (board.closed) {
     const who = board.closed.by === "agent" ? "The agent closed this session" : "You closed this session";
-    notice.textContent = `${who}${board.closed.reason ? `: ${board.closed.reason}` : "."} ${board.closed.discardedDrafts} unsent answer(s) were discarded. The page is read-only.`;
+    // The agent's reason sits in an element of its own, isolated for direction: it cannot reorder the shell's words.
+    notice.replaceChildren(who, ...(board.closed.reason ? [": ", el("bdi", board.closed.reason)] : ["."]), ` ${board.closed.discardedDrafts} unsent answer(s) were discarded. The page is read-only.`);
     if (shell.slot) shell.slot.frame.setAttribute("inert", "");
     for (const id of ["send", "postpone", "decline", "chat-send", "close"]) $(id).disabled = true;
   }
@@ -392,13 +411,24 @@ $("send").addEventListener("click", async () => {
   else if (done.reason === "stale" || done.reason === "no-draft") notSent("an answer changed as you clicked");
   else notSent(`the session refused it (${done.reason})`);
 });
-$("postpone").addEventListener("click", () => api("postpone", { questionId: shell.active }));
-$("decline").addEventListener("click", () => api("decline", { questionId: shell.active }));
-$("close").addEventListener("click", () => api("close", {}));
-$("chat-send").addEventListener("click", () => {
+/** What the user asked for and the session refused is said, never dropped without a word. */
+const tell = (what) => (done) => {
+  if (done.ok) return;
+  $("send-note").textContent = `Not done: ${what} was refused (${done.reason}).`;
+  $("send-note").hidden = false;
+};
+$("postpone").addEventListener("click", () => api("postpone", { questionId: shell.active }).then(tell("postponing")));
+$("decline").addEventListener("click", () => api("decline", { questionId: shell.active }).then(tell("declining")));
+$("close").addEventListener("click", () => api("close", {}).then(tell("closing")));
+$("chat-send").addEventListener("click", async () => {
   const change = $("chat-change").checked;
-  api("chat", { text: $("chat-text").value, ...(change ? { questionId: shell.active, change: true } : {}) });
-  $("chat-text").value = "";
+  const text = $("chat-text").value;
+  const done = await api("chat", { text, ...(change ? { questionId: shell.active, change: true } : {}) });
+  const note = $("chat-note");
+  note.hidden = done.ok;
+  // A refused message stays in the box: the user's words are not lost.
+  if (done.ok && $("chat-text").value === text) $("chat-text").value = "";
+  else if (!done.ok) note.textContent = done.reason === "text" ? "Not sent: a message holds 1 to 2,000 characters." : `Not sent: the session refused it (${done.reason}).`;
 });
 
 const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${askId}`);

@@ -26,14 +26,17 @@ import type { Session } from "./session.ts";
 type Invalid = { outcome: "invalid"; problems: Problems };
 const invalid = (...problems: string[]): Invalid => ({ outcome: "invalid", problems });
 
-const newQuestion = (input: { id: string; title: string; topic?: string; plain?: Question["plain"] }): Question => ({
-  id: input.id,
-  rev: 1,
-  title: input.title,
-  topic: input.topic ?? "",
-  ...(input.plain ? { plain: input.plain } : {}),
-  status: "open",
-});
+/** A question at the next wording number of its ID: a number is never given twice in an ask, also after a delete. */
+const newQuestion = (wordings: Map<string, number>, input: { id: string; title: string; topic?: string; plain?: Question["plain"] }): Question => {
+  const rev = (wordings.get(input.id) ?? 0) + 1;
+  wordings.set(input.id, rev);
+  return { id: input.id, rev, title: input.title, topic: input.topic ?? "", ...(input.plain ? { plain: input.plain } : {}), status: "open" };
+};
+
+const discarded = (askId: unknown): object => ({ outcome: "discarded", askId });
+
+/** A sent answer and a decline are final, for the agent as for the user. */
+const isFinal = (question: Question): boolean => question.status === "answered" || question.status === "declined";
 
 export function ask(session: Session, input: unknown): object {
   const problems: Problems = [];
@@ -41,6 +44,7 @@ export function ask(session: Session, input: unknown): object {
   if (session.asks.has(input.askId)) return { outcome: "in-use", askId: input.askId };
   const pages: Page[] = [];
   const revisions = new Map<string, number>();
+  const wordings = new Map<string, number>();
   for (const page of input.pages ?? []) {
     if (pages.some((known) => known.file === page.file)) problems.push(`page ${JSON.stringify(page.file)}: declared twice`);
     const read = session.readPage(page, revisions, problems);
@@ -51,7 +55,7 @@ export function ask(session: Session, input: unknown): object {
     title: input.title ?? input.askId,
     agentName: input.agentName ?? "Agent",
     token: randomBytes(16).toString("base64url"),
-    questions: input.questions.map(newQuestion),
+    questions: input.questions.map((question) => newQuestion(wordings, question)),
     pages,
     events: [],
     received: 0,
@@ -59,6 +63,7 @@ export function ask(session: Session, input: unknown): object {
     drafts: new Map(),
     draftCount: 0,
     revisions,
+    wordings,
     activity: "",
     closed: null,
   };
@@ -98,16 +103,18 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
       if (!checkQuestion(action.question, "question", problems)) return problems.join("; ");
       const index = action.after === undefined ? ask.questions.length : ask.questions.findIndex((candidate) => candidate.id === action.after) + 1;
       if (index === 0) return `after: unknown question`;
-      ask.questions.splice(index, 0, newQuestion(action.question));
+      ask.questions.splice(index, 0, newQuestion(ask.wordings, action.question));
       return ask.questions.length > LIMITS.questions ? "too many questions" : null;
     }
     case "change": {
       if (!question) return "unknown question";
+      if (isFinal(question)) return "answered or declined: the question is final";
       const merged = { id: question.id, title: action.title ?? question.title, topic: action.topic ?? (question.topic || undefined), plain: action.plain === null ? undefined : (action.plain ?? question.plain) };
       if (merged.topic === undefined) delete merged.topic;
       if (merged.plain === undefined) delete merged.plain;
       if (!checkQuestion(merged, "question", problems)) return problems.join("; ");
       Object.assign(question, { title: merged.title, topic: merged.topic ?? "", plain: merged.plain, rev: question.rev + 1 });
+      ask.wordings.set(question.id, question.rev);
       // The unsent answer was given to the earlier wording.
       ask.drafts.delete(question.id);
       return null;
@@ -117,11 +124,13 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
       ask.questions = ask.questions.filter((candidate) => candidate !== question);
       ask.drafts.delete(question.id);
       for (const page of ask.pages) page.questions = page.questions.filter((id) => id !== question.id);
+      // A page is declared with at least one question: one left with none goes with its last question.
+      ask.pages = ask.pages.filter((page) => page.questions.length > 0);
       return ask.questions.length === 0 ? "an ask keeps at least one question" : null;
     }
     case "answer": {
       if (!question) return "unknown question";
-      if (question.status === "answered") return "already answered: a sent answer is final";
+      if (isFinal(question)) return "answered or declined: the question is final";
       const value = readJsonValue(action.value);
       if (!value.ok) return `value: ${value.reason}`;
       if (!isOneLine(action.summary, LIMITS.summaryChars)) return "summary: one line";
@@ -157,7 +166,8 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
       return null;
     }
     default: {
-      if (!isText(action.reason, LIMITS.reasonChars)) return "reason: required";
+      // The shell prints the reason inside its own notice: one line, like every text it shows beside its words.
+      if (!isOneLine(action.reason, LIMITS.reasonChars)) return `reason: one line of at most ${LIMITS.reasonChars} characters`;
       ask.closed = { by: "agent", reason: action.reason, discardedDrafts: ask.drafts.size };
       ask.drafts.clear();
       ask.thread.push({ from: "agent", text: action.reason, when: now });
@@ -170,7 +180,7 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
 export function update(session: Session, input: unknown): object {
   const record = input as { askId?: unknown; actions?: unknown };
   const current = typeof record?.askId === "string" ? session.asks.get(record.askId) : undefined;
-  if (!current) return invalid("askId: unknown ask");
+  if (!current) return discarded(record?.askId);
   if (!Array.isArray(record.actions) || record.actions.length === 0) return invalid("actions: at least one");
   session.toolCalled(current.askId);
   if (current.closed) return { outcome: "closed", askId: current.askId, by: current.closed.by };
@@ -202,10 +212,11 @@ function eventsAfter(session: Session, askRecord: Ask, after: number): object {
 /** Returns the events after the cursor; with `wait`, returns when there is one, when the ask closes, or at the limit. */
 export async function collect(session: Session, input: { askId: string; after: string; wait?: boolean; waitMs?: number }): Promise<object> {
   const askRecord = session.asks.get(input.askId);
-  const [epoch, seqText] = String(input.after).split(".");
+  // A cursor is an epoch, a dot and a sequence number in plain digits, and nothing else.
+  const [epoch, seqText, ...more] = String(input.after).split(".");
   if (!askRecord || epoch !== session.epoch) return { outcome: "discarded", askId: input.askId };
-  const after = Number(seqText);
-  if (!Number.isInteger(after) || after < 0 || after > (askRecord.events.at(-1)?.seq ?? 0)) return invalid("after: not a cursor of this ask");
+  const after = more.length === 0 && /^(0|[1-9][0-9]*)$/.test(seqText ?? "") ? Number(seqText) : Number.NaN;
+  if (!Number.isInteger(after) || after > (askRecord.events.at(-1)?.seq ?? 0)) return invalid("after: not a cursor of this ask");
   session.toolCalled(askRecord.askId);
   const pending = (): boolean => (session.asks.get(input.askId)?.events.at(-1)?.seq ?? 0) > after || session.asks.get(input.askId)?.closed != null;
   if (input.wait && !pending()) {
@@ -230,8 +241,9 @@ export async function collect(session: Session, input: { askId: string; after: s
 /** One question as the session holds it: never the page's HTML, never the draft record. */
 export function fetch(session: Session, input: { askId: string; questionId: string }): object {
   const askRecord = session.asks.get(input.askId);
-  const question = askRecord?.questions.find((candidate) => candidate.id === input.questionId);
-  if (!askRecord || !question) return invalid("unknown ask or question");
+  if (!askRecord) return discarded(input.askId);
+  const question = askRecord.questions.find((candidate) => candidate.id === input.questionId);
+  if (!question) return invalid("unknown question");
   session.toolCalled(askRecord.askId);
   const page = pageOf(askRecord, question.id);
   return {
@@ -256,7 +268,7 @@ const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => 
 /** A static record of the session: no script, no page content, no unsent answer. Returns the path only. */
 export function snapshot(session: Session, input: { askId: string }): object {
   const askRecord = session.asks.get(input.askId);
-  if (!askRecord) return invalid("unknown ask");
+  if (!askRecord) return discarded(input.askId);
   session.toolCalled(askRecord.askId);
   const rows = askRecord.questions.map((question) => {
     const page = pageOf(askRecord, question.id);

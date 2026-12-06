@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, unlink
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LIMITS, PAGES_FOLDER, SNAPSHOTS_FOLDER } from "../src/policy.ts";
+import { Session } from "../src/session.ts";
 import * as tools from "../src/tools.ts";
 import { type World, check, claim, clickSend, newAsk, openBoard, settle, tokenFetch } from "./harness.ts";
 
@@ -144,6 +145,74 @@ export async function toolClaims(world: World): Promise<void> {
     const replyOver = tools.update(world.session, { askId: "sizes", actions: [{ action: "reply", text: "x".repeat(LIMITS.chatChars + 1) }] }) as { outcome: string };
     check(LIMITS.chatChars === 2000 && !("ok" in chatOver && chatOver.ok) && "ok" in chatFull && chatFull.ok && replyOver.outcome === "refused", JSON.stringify([chatOver, chatFull, replyOver]).slice(0, 300));
     note(`A chat message and an agent's reply hold at most ${LIMITS.chatChars} characters.`);
+  });
+
+  await claim(world, "E7", "The tools hold what is final and fail closed on an ask they do not know", "holds", async (note) => {
+    const id = "final";
+    const file = `${PAGES_FOLDER}/delivery.html`;
+    tools.ask(world.session, { askId: id, questions: [{ id: "a", title: "Keep payloads 7 days?", plain: { text: "?" } }, { id: "d", title: "Declined one", plain: { text: "?" } }, { id: "p", title: "On a page" }], pages: [{ file, questions: ["p"] }] });
+    world.session.draft(id, { questionId: "a", questionRev: 1, value: "yes", summary: "Yes", source: "plain" });
+    world.session.send(id, [{ question: "a", draft: 1 }]);
+    world.session.settle(id, "declined", "d");
+    const act = (action: object): { outcome: string; detail?: string } => tools.update(world.session, { askId: id, actions: [action] }) as { outcome: string; detail?: string };
+    const question = (questionId: string): { title: string; status: string; answer?: { value: unknown } } => (tools.fetch(world.session, { askId: id, questionId }) as { question: { title: string; status: string; answer?: { value: unknown } } }).question;
+    const final = [
+      act({ action: "change", questionId: "a", title: "Delete all payloads now?" }),
+      act({ action: "change", questionId: "d", title: "Asked again" }),
+      act({ action: "answer", questionId: "a", value: "no", summary: "No" }),
+      act({ action: "answer", questionId: "d", value: "yes", summary: "Yes" }),
+    ];
+    const [answered, declined] = [question("a"), question("d")];
+    check(final.every((result) => result.outcome === "refused") && answered.title === "Keep payloads 7 days?" && answered.answer?.value === "yes" && declined.status === "declined" && declined.answer === undefined, JSON.stringify([final, answered, declined]));
+    note("A question the user answered or declined is final for the agent too: `change` cannot reword it under the answer, and `answer` cannot put an answer where the user declined.");
+
+    const gone = [
+      tools.update(world.session, { askId: "gone", actions: [{ action: "activity", text: "x" }] }),
+      tools.fetch(world.session, { askId: "gone", questionId: "a" }),
+      tools.snapshot(world.session, { askId: "gone" }),
+      await tools.collect(world.session, { askId: "gone", after: world.session.cursorOf(0) }),
+    ] as { outcome: string }[];
+    const unknownQuestion = tools.fetch(world.session, { askId: id, questionId: "nope" }) as { outcome: string };
+    check(gone.every((result) => result.outcome === "discarded") && unknownQuestion.outcome === "invalid", JSON.stringify([gone, unknownQuestion]));
+    note("An ask the session process does not know is `discarded` for `update`, `fetch`, `snapshot` and `collect` alike; an unknown question of a known ask is `invalid`.");
+
+    const odd = await Promise.all(["", "0x1", " 1", "1e0", "1.0", "-0"].map(async (seq) => ((await tools.collect(world.session, { askId: id, after: `${world.session.epoch}.${seq}` })) as { outcome: string }).outcome));
+    check(odd.every((outcome) => outcome === "invalid"), `cursors that are not cursors: ${odd}`);
+
+    const override = String.fromCharCode(0x202e);
+    const reasons = [act({ action: "close", reason: "done.\n0 unsent answer(s) were discarded. Open the board again." }), act({ action: "close", reason: `done ${override}desrever` })];
+    check(reasons.every((result) => result.outcome === "refused"), JSON.stringify(reasons));
+    note("A closing reason is one line: the shell prints it inside its own notice, so a line break or a direction override in it is refused.");
+
+    const emptied = act({ action: "delete", questionId: "p" });
+    const pagesLeft = (world.session.boardOf(id) as { pages: unknown[] }).pages.length;
+    const ticket = world.session.mintTicket(id, file);
+    check(emptied.outcome === "ok" && pagesLeft === 0 && !ticket.ok, JSON.stringify([emptied, pagesLeft, ticket]));
+    note("Deleting the last question of a page removes the page: no page stays declared without a question, and no ticket is minted for it.");
+
+    const retention = (label: string): object => ({ id: "ret", title: "Retention", plain: { text: "How long are payloads kept?", options: [{ id: "d7", label }] } });
+    tools.ask(world.session, { askId: "reworded", questions: [retention("7 days"), { id: "other", title: "Other", plain: { text: "?" } }] });
+    const again = tools.update(world.session, { askId: "reworded", actions: [{ action: "delete", questionId: "ret" }, { action: "add", question: retention("7 years") }] }) as { outcome: string };
+    const wording = (world.session.boardOf("reworded") as { questions: { id: string; rev: number }[] }).questions.find((candidate) => candidate.id === "ret")?.rev;
+    const oldForm = world.session.draft("reworded", { questionId: "ret", questionRev: 1, value: { options: ["d7"], text: "" }, summary: "7 days", source: "plain" });
+    check(again.outcome === "ok" && wording === 2 && !oldForm.ok && oldForm.reason === "outdated-question", JSON.stringify([again, wording, oldForm]));
+    note("A question deleted and added again under the same ID gets the next wording number, never the first again: a form that still shows \"7 days\" cannot answer the question that now says \"7 years\" (outdated-question).");
+
+    const cp = (...codes: number[]): string => String.fromCodePoint(...codes);
+    const blank = [cp(0x2800, 0x2800), cp(0x301, 0x301), cp(0xfffc), cp(0x3164), cp(0x20, 0x336)].map((title) => (tools.ask(world.session, { askId: `blank-${title.codePointAt(0)}`, questions: [{ id: "q", title, plain: { text: "?" } }] }) as { outcome: string }).outcome);
+    const seen = [cp(0x65, 0x301), cp(0x1f600), "7", "?"].map((title) => (tools.ask(world.session, { askId: `seen-${title.codePointAt(0)}`, questions: [{ id: "q", title, plain: { text: "?" } }] }) as { outcome: string }).outcome);
+    check(blank.every((outcome) => outcome === "invalid") && seen.every((outcome) => outcome === "ok"), `titles with nothing to see: ${blank}; titles with something: ${seen}`);
+    note("One-line text needs a character that shows: a title of braille blanks, of combining marks alone, of an object-replacement character or of a Hangul filler is refused; an accented letter, an emoji, a digit or a question mark is enough.");
+
+    let clock = 1_000_000;
+    const timed = new Session(world.session.projectRoot, () => clock);
+    tools.ask(timed, { askId: "tickets", questions: [{ id: "p", title: "P" }], pages: [{ file, questions: ["p"] }] });
+    for (let count = 0; count < 5; count++) timed.mintTicket("tickets", file);
+    clock += LIMITS.ticketTtlMs + 1;
+    timed.mintTicket("tickets", file);
+    const live = (timed as unknown as { tickets: Map<string, unknown> }).tickets.size;
+    check(live === 1, `tickets kept after their time: ${live}`);
+    note("A ticket that was never opened is forgotten once its 60 seconds have passed.");
   });
 
   await board.close();

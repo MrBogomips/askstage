@@ -108,6 +108,8 @@ export class Session {
     const ask = this.asks.get(askId);
     const page = ask?.pages.find((candidate) => candidate.file === file);
     if (!ask || !page) return refuse("unknown-page");
+    // A ticket nobody opened is forgotten when its time is over.
+    for (const [value, minted] of this.tickets) if (minted.expires < this.now()) this.tickets.delete(value);
     const ticket = randomBytes(16).toString("base64url");
     this.tickets.set(ticket, { askId, file: page.file, rev: page.rev, expires: this.now() + LIMITS.ticketTtlMs });
     return { ok: true, url: `/p/${ticket}`, rev: page.rev };

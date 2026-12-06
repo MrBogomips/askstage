@@ -1,6 +1,6 @@
 # Askstage: page contract
 
-Version 1 · **frozen** on 2026-12-06 · evidence: `spike/RESULTS.md` (36 claims asserted in Chromium 159)
+Version 1 · **frozen** on 2026-12-06 · evidence: `spike/RESULTS.md` (38 claims asserted in Chromium 159)
 
 This is the contract between a page an agent writes and the Askstage shell: how the agent declares questions and pages, what a page's document may do, the four messages between page and shell, and what the five tools carry for pages. It is the one public interface of Askstage: pages written against it must keep working.
 
@@ -20,7 +20,7 @@ Not frozen: the routes between the shell and the session process, the shell's la
 Rules of change:
 
 - Version 1 changes only by addition: a new optional field, a new message type, a wider policy. Nothing is removed, renamed or narrowed, with one exception: security.
-- **Security comes first.** The shell may narrow the policy, the list of hosts or a limit, and may refuse, delay or coalesce a page's messages, when that closes an area of `threat-model.md`. Such a change says which area it closes and updates both documents in the same pull request. A page therefore treats what section 4.3 allows as something it may lose: without its libraries, fonts and features it must still say `ready`, show its questions and hand over answers. It learns what the shell holds from `state`, never from what it posted.
+- **Security comes first.** Askstage, in the shell or in the session process, may narrow the policy, the list of hosts, a limit or what a one-line text admits (section 3), may refuse, delay or coalesce a page's messages, and may refuse an input of a tool (section 6), when that closes an area of `threat-model.md`. Such a change says which area it closes and updates both documents in the same pull request. A page therefore treats what section 4.3 allows as something it may lose: without its libraries, fonts and features it must still say `ready`, show its questions and hand over answers. It learns what the shell holds from `state`, never from what it posted.
 - A page ignores a field or a message type it does not know. The shell ignores a field it does not know and refuses a message type it does not know.
 - A change that breaks a page takes a new version number in the envelope (`askstage: 2`), and the shell keeps serving version 1.
 - Each change updates this document and the spike's claims in the same pull request.
@@ -81,7 +81,7 @@ The agent declares everything in the input of `ask`. Unknown fields are refused,
 Rules:
 
 - Every question is answered in exactly one way: it is listed by exactly one page, or it has `plain`. A question with both, with neither, or listed by two pages makes the ask invalid.
-- "One line" means text with something to see in it and none of these: a control character (C0, DEL, C1); a format character (Unicode category Cf: the direction controls, the zero-width space, the word joiner, the byte-order mark, the tag characters); a line or paragraph separator; a lone surrogate, a private-use or an unassigned code point; any other character Unicode marks as ignorable when shown (`Default_Ignorable_Code_Point`: the soft hyphen, the variation selectors). Three characters are let through because honest text needs them: U+200C, U+200D and U+FE0F. Text of white space only is refused. The shell shows a one-line text beside its own words, so it must read as what it holds [D2].
+- "One line" means text with something to see in it (a letter, a digit, a punctuation mark or a symbol that shows: a combining mark alone, a braille blank, a filler or an object-replacement character is not enough) and none of these: a control character (C0, DEL, C1); a format character (Unicode category Cf: the direction controls, the zero-width space, the word joiner, the byte-order mark, the tag characters); a line or paragraph separator; a lone surrogate, a private-use or an unassigned code point; any other character Unicode marks as ignorable when shown (`Default_Ignorable_Code_Point`: the soft hyphen, the variation selectors). Three characters are let through because honest text needs them: U+200C, U+200D and U+FE0F. Text of white space only is refused [D2, E7]. The shell shows a one-line text beside its own words. The rule takes out what cannot be seen; it cannot make every text read as what it holds: marks drawn over letters, and letters of a right-to-left script placed to reorder a line, pass it (`threat-model.md`, T-10).
 - Everything the agent supplies here is shown by the shell as text, never as markup.
 - AskBoard's `items`, `delivery` and `presentation` are gone: there are no widgets, an answer always waits for the user's "Send", and the shell chooses the form of the list. An ask that carries one of them is invalid [D4].
 - A recommended option is only labelled; nothing starts chosen.
@@ -327,7 +327,7 @@ The ask was closed, by the user or by the agent (`reason` is the agent's, and is
 
 ## 6. The tools
 
-The five tools carried over from AskBoard keep their transport, their epochs and cursors, their paging and the outcomes this section does not name. The spike models them as functions over the session state and does not run MCP: group E shows that the shapes are coherent, not that an MCP server implements them.
+The five tools carried over from AskBoard keep their transport, their epochs and cursors, their paging and the outcomes this section does not name. One of those is named here because it is the fail-closed rule (NFR-4): every tool answers `discarded` for an ask the session process does not know, and never `invalid`, which is for an input that is wrong [E7]. The spike models them as functions over the session state and does not run MCP: group E shows that the shapes are coherent, not that an MCP server implements them.
 
 ### 6.1 `ask`
 
@@ -339,15 +339,15 @@ Input: section 3. It returns at once with the board's link and the first cursor,
 
 | Action | Fields | Effect |
 |---|---|---|
-| `add` | `question`, `after?` | Adds a question (the shape of section 3). |
-| `change` | `questionId`, `title?`, `topic?`, `plain?` | Changes a question's title, topic or plain form. `plain: null` takes the form away: the question then needs a page in the same update, which is how a plain question moves to a page [D10]. Its draft is dropped: it was given to the earlier wording [D10]. |
-| `delete` | `questionId` | Removes a question and its draft. |
+| `add` | `question`, `after?` | Adds a question (the shape of section 3). An ID that was used and deleted in this ask may be used again: the question is then a new wording of that ID, and no answer given to the earlier one is taken for it [E7]. |
+| `change` | `questionId`, `title?`, `topic?`, `plain?` | Changes a question's title, topic or plain form. `plain: null` takes the form away: the question then needs a page in the same update, which is how a plain question moves to a page [D10]. Its draft is dropped: it was given to the earlier wording [D10]. Refused for a question the user answered or declined: it is final, and a new wording under a sent answer would make the answer say what the user did not [E7]. |
+| `delete` | `questionId` | Removes a question and its draft. A page left with no question is removed with it [E7]. |
 | `page` | `file`, `questions` | Declares a page, or declares it again: the file is read now and its revision goes up by one. This is how a rewritten page, or a new split of questions over pages, takes effect. A question that moves to another page loses its draft; the others keep theirs, marked as made by an earlier revision [D10]. |
 | `remove-page` | `file` | Removes a page; its questions need another page or `plain` in the same update. |
-| `answer` | `questionId`, `value`, `summary` | Records an answer the user gave in the terminal. It is not returned by `collect`. |
+| `answer` | `questionId`, `value`, `summary` | Records an answer the user gave in the terminal. It is not returned by `collect`. Refused for a question the user answered or declined [E7]. |
 | `reply` | `text`, `questionId?`, `to?` | **The agent's side of the chat.** Adds the agent's message, of at most 2,000 characters, to the board's thread. `to` is the cursor of the user's message it answers; it must be a chat message of this ask. Without `to` the agent speaks first. |
 | `activity` | `text` | **The activity line.** One line of at most 120 characters, shown beside the agent's state; an empty text clears it. |
-| `close` | `reason` | **Closing by the agent.** Required reason of at most 500 characters. The shell shows it in the notice, in the chat and in the state indicator; pages receive `closed`; drafts are discarded; nothing may follow it in the same update. A closed ask is never reopened. |
+| `close` | `reason` | **Closing by the agent.** Required reason: one line of at most 500 characters [E7]. The shell shows it in the notice, in the chat and in the state indicator; pages receive `closed`; drafts are discarded; nothing may follow it in the same update. A closed ask is never reopened. |
 
 - Text the agent passes (`text`, `reason`, titles) is shown as text, never as markup [E2].
 - There is no `reopen`: a sent answer is final in its session.

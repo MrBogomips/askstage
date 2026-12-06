@@ -128,6 +128,8 @@ export interface Ask {
   draftCount: number;
   /** The last revision number given to each page file, kept when the page is removed: a number is never used twice. */
   revisions: Map<string, number>;
+  /** The last wording number given to each question ID, kept when the question is deleted, for the same reason. */
+  wordings: Map<string, number>;
   activity: string;
   closed: Closing | null;
 }
@@ -158,11 +160,17 @@ export const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Cn}\p{Default_Ign
 /** Let through in one-line text, because honest text needs them: the zero-width non-joiner and joiner, the emoji variation selector. */
 const NEEDED = /[\u200c\u200d\ufe0f]/g;
 
+/** Characters that are symbols or letters by category and show nothing: the braille blank, the Hangul fillers, the object replacement. */
+const BLANK = /[\u2800\u3164\u115f\u1160\uffa0\ufffc]/g;
+
+/** Something to see: a letter, a digit, a punctuation mark or a symbol. A mark alone, or white space, is not. */
+const SHOWS = /[\p{L}\p{N}\p{P}\p{S}]/u;
+
 /** One line of text for the shell to show beside its own words: nothing hidden in it, and something to see. */
 export function isOneLine(value: unknown, maxChars: number): value is string {
   if (!isText(value, maxChars)) return false;
   const rest = value.replace(NEEDED, "");
-  return !HIDDEN.test(rest) && /\P{White_Space}/u.test(rest);
+  return !HIDDEN.test(rest) && SHOWS.test(rest.replace(BLANK, ""));
 }
 
 function checkPlain(value: unknown, at: string, problems: Problems): void {

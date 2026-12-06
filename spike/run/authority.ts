@@ -564,4 +564,57 @@ export async function authorityClaims(world: World): Promise<void> {
     note("A plain question moves to a page in one update: `change` with `plain: null` takes the form away and `page` covers the question. Either alone is refused, and the answer typed in the form is dropped with it.");
     await board.close();
   });
+
+  await claim(world, "D11", "The plain form and the chat keep what the user did; a page that is no longer shown hands over nothing", "holds", async (note) => {
+    const made = tools.ask(world.session, {
+      askId: "plain-form",
+      questions: [
+        { id: "regions", title: "Regions", plain: { text: "Which regions?", options: [{ id: "eu", label: "EU" }, { id: "us", label: "US" }, { id: "ap", label: "AP" }], multiple: true, free: true } },
+        { id: "rollout", title: "Rollout order" },
+      ],
+      pages: [{ file: `${PAGES_FOLDER}/probe.html`, questions: ["rollout"] }],
+    }) as { link: string; cursor: string };
+    const ask = { askId: "plain-form", link: made.link, token: new URL(made.link, "http://x").searchParams.get("t") as string, cursor: made.cursor };
+    const board = await openBoard(world, ask);
+    const draftOf = async (id: string): Promise<any> => (await boardOf(world, ask)).questions.find((question: any) => question.id === id).draft;
+    const chosen = (): Promise<string[]> => board.evaluate(() => [...document.querySelectorAll('[data-option][aria-pressed="true"]')].map((button) => button.getAttribute("data-option") as string));
+
+    await board.click('#rail [data-question="regions"]');
+    await board.waitForSelector('[data-option="us"]');
+    await board.evaluate(() => ((document.querySelector('[data-option="us"]') as any).sameNode = true));
+    await board.click('[data-option="eu"]');
+    await board.waitForSelector('#drafts li[data-question="regions"]');
+    await settle(300);
+    const kept = await board.evaluate(() => (document.querySelector('[data-option="us"]') as any).sameNode === true);
+    check(kept && (await chosen()).join() === "eu", `the form was built again under the user's hand (${kept}), chosen ${await chosen()}`);
+    await board.click('[data-option="us"]');
+    await board.click('[data-option="us"]');
+    await board.waitForFunction(() => document.querySelector('#drafts li[data-question="regions"]')?.textContent?.includes("EU") && !document.querySelector('#drafts li[data-question="regions"]')?.textContent?.includes("US"));
+    check(JSON.stringify((await draftOf("regions")).value.options) === '["eu"]' && (await chosen()).join() === "eu", `after choosing and unchoosing US: ${JSON.stringify(await draftOf("regions"))}`);
+    await board.click('[data-option="eu"]');
+    await board.waitForFunction(() => !document.querySelector('#drafts li[data-question="regions"]'));
+    check((await draftOf("regions")) === undefined && (await chosen()).length === 0, "an option could not be unchosen");
+    note("In the plain form a click on a chosen option unchooses it, and with nothing chosen the answer is withdrawn. The form is not built again for an answer it produced itself: the button under the pointer stays the same element.");
+
+    const long = "x".repeat(LIMITS.chatChars + 1);
+    await board.fill("#chat-text", long);
+    await board.click("#chat-send");
+    await board.waitForFunction(() => !(document.getElementById("chat-note") as HTMLElement).hidden);
+    const refusedChat = { note: await board.textContent("#chat-note"), kept: (await board.inputValue("#chat-text")).length, thread: await board.locator("#thread li").count() };
+    await board.fill("#chat-text", "A short message.");
+    await board.click("#chat-send");
+    await board.waitForSelector('#thread li[data-from="user"]');
+    const sentChat = { note: await board.evaluate(() => (document.getElementById("chat-note") as HTMLElement).hidden), box: await board.inputValue("#chat-text") };
+    check(refusedChat.note?.includes("Not sent") && refusedChat.kept === long.length && refusedChat.thread === 0 && sentChat.note && sentChat.box === "", JSON.stringify([refusedChat, sentChat]));
+    note(`A chat message the session refuses stays in the box and the shell says so ("${refusedChat.note}"); nothing is lost without a word.`);
+
+    const hostile = await pageFrame(board, "rollout");
+    await probe(hostile, "flood", 200);
+    await board.evaluate(() => (document.querySelector('#rail [data-question="regions"]') as HTMLElement).click());
+    await settle(600);
+    const late = await draftOf("rollout");
+    check(late === undefined || late.value !== 199, `an answer queued by a page that is no longer shown still reached the session: ${JSON.stringify(late)}`);
+    note("When the user leaves a page for a plain question, what the page had handed over and the shell had not passed on yet is dropped with the frame.");
+    await board.close();
+  });
 }
