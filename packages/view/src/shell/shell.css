@@ -205,3 +205,12 @@ textarea {
   font: inherit;
   min-height: 36px;
 }
+/* A label that changes ("Send these 12 answers") never wraps another way and never grows the row, so
+   no control moves under the pointer when the count of answers changes (T-4). The field gives way. */
+[data-shell="actions"] button {
+  flex: none;
+  white-space: nowrap;
+}
+[data-shell="decline-reason"] {
+  min-width: 0;
+}
