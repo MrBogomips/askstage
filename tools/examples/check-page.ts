@@ -445,11 +445,12 @@ class Loaded {
           id: string;
           value?: string;
           checked?: boolean;
+          disabled?: boolean;
           getAttribute(name: string): string | null;
         };
         const name = element.getAttribute("data-id") ?? element.getAttribute("name") ?? element.id;
         const value = "value" in element && element.tagName !== "BUTTON" ? element.value : "";
-        return `${element.tagName}#${name}=${value}|${element.checked ?? ""}|${element.getAttribute("aria-pressed") ?? ""}|${element.getAttribute("aria-checked") ?? ""}`;
+        return `${element.tagName}#${name}=${value}|${element.checked ?? ""}|${element.disabled ?? ""}|${element.getAttribute("aria-pressed") ?? ""}|${element.getAttribute("aria-checked") ?? ""}`;
       })
       .join("\n");
   }
@@ -557,17 +558,23 @@ export async function pageProblems(
     await first.say(stateOf(questions));
     if (first.answers().length > 0) problems.add("posts an answer on state, without the user");
     const empty = first.snapshot();
+    // Messages from a window that is not the shell: a page must not obey any of them.
     await first.say(
       { askstage: 1, type: "closed", by: "agent", reason: "Not the shell." },
       first.window,
     );
+    await first.say(
+      stateOf(questions, () => ({ status: "declined" }), { by: "agent" }),
+      first.window,
+    );
+    if (first.snapshot() !== empty) problems.add("obeys a message from another window");
     const before = first.posted.length;
     for (const problem of await first.drive()) problems.add(problem);
     const driven = first.posted.slice(before);
     for (const message of driven)
       for (const problem of messageProblems(message, covered)) problems.add(problem);
     if (driven.length === 0)
-      problems.add("posts no answer when the user acts, or obeys a closing from another window");
+      problems.add("posts no answer when the user acts, or obeys a message from another window");
     const held = lastAnswers(driven);
     for (const id of covered) if (!held.has(id)) problems.add(`the user cannot answer "${id}"`);
     // The shell answers every draft with a `state` that holds it (section 5.3).
@@ -598,6 +605,13 @@ export async function pageProblems(
     const beforeFinal = finals.posted.length;
     await finals.drive();
     if (finals.answers(beforeFinal).length > 0)
+      problems.add("answers a question that is answered or declined");
+
+    // Declined questions take no answer either, also when none was ever answered.
+    const declined = await open();
+    await declined.say(stateOf(questions, () => ({ status: "declined" })));
+    await declined.drive();
+    if (declined.answers().length > 0)
       problems.add("answers a question that is answered or declined");
 
     // Closed, by the message and by state.

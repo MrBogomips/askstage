@@ -96,6 +96,18 @@ describe("a page's side of the messages", () => {
       "answers a question that is answered or declined",
     ],
     [
+      "answers a declined question",
+      `|| mine.status === "declined"`,
+      "",
+      "answers a question that is answered or declined",
+    ],
+    [
+      "takes state from any window",
+      `if (event.source !== parent || event.data?.askstage !== 1) return;`,
+      `if (event.data?.askstage !== 1 || (event.data.type === "closed" && event.source !== parent)) return;`,
+      "obeys a message from another window",
+    ],
+    [
       "ignores closed",
       `if (event.data.type === "closed") readOnly = true;`,
       "",
@@ -111,7 +123,7 @@ describe("a page's side of the messages", () => {
       "obeys a foreign window",
       `event.source !== parent || `,
       "",
-      "posts no answer when the user acts, or obeys a closing from another window",
+      "obeys a message from another window",
     ],
     [
       "obeys another version",
