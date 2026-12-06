@@ -121,6 +121,8 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
     }
     case "delete": {
       if (!question) return "unknown question";
+      // Else delete and add under the same ID would reword an answered question, or answer a declined one.
+      if (isFinal(question)) return "answered or declined: the question is final";
       ask.questions = ask.questions.filter((candidate) => candidate !== question);
       ask.drafts.delete(question.id);
       for (const page of ask.pages) page.questions = page.questions.filter((id) => id !== question.id);
@@ -180,7 +182,8 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
 export function update(session: Session, input: unknown): object {
   const record = input as { askId?: unknown; actions?: unknown };
   const current = typeof record?.askId === "string" ? session.asks.get(record.askId) : undefined;
-  if (!current) return discarded(record?.askId);
+  if (typeof record?.askId !== "string") return invalid("askId: required");
+  if (!current) return discarded(record.askId);
   if (!Array.isArray(record.actions) || record.actions.length === 0) return invalid("actions: at least one");
   session.toolCalled(current.askId);
   if (current.closed) return { outcome: "closed", askId: current.askId, by: current.closed.by };

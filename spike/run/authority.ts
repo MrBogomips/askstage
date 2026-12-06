@@ -596,6 +596,25 @@ export async function authorityClaims(world: World): Promise<void> {
     check((await draftOf("regions")) === undefined && (await chosen()).length === 0, "an option could not be unchosen");
     note("In the plain form a click on a chosen option unchooses it, and with nothing chosen the answer is withdrawn. The form is not built again for an answer it produced itself: the button under the pointer stays the same element.");
 
+    await board.click('[data-option="eu"]');
+    await board.waitForSelector('#drafts li[data-question="regions"]');
+    await board.fill("#plain-free", `${"x".repeat(197)}${String.fromCodePoint(0x1f600)}${String.fromCodePoint(0x1f600)}`);
+    await board.press("#plain-free", "Tab");
+    await board.waitForFunction(() => document.querySelector('#drafts li[data-question="regions"]')?.textContent?.includes("xxx"));
+    const cut = (await draftOf("regions")).summary as string;
+    check(cut.length <= LIMITS.summaryChars && !/[\ud800-\udfff]/.test(cut.replace(/[\ud800-\udbff][\udc00-\udfff]/g, "")), `a summary cut in the middle of a character: ${JSON.stringify(cut.slice(-6))}`);
+    await board.fill("#plain-free", `keep${String.fromCodePoint(0x200b)}this`);
+    await board.press("#plain-free", "Tab");
+    await board.waitForFunction(() => !(document.getElementById("send-note") as HTMLElement).hidden);
+    await settle(300);
+    const afterRefusal = { note: await board.textContent("#send-note"), form: await board.inputValue("#plain-free"), held: (await draftOf("regions")).value.text as string, pressed: await chosen() };
+    check(afterRefusal.note?.includes("Not saved") && afterRefusal.form === afterRefusal.held && afterRefusal.pressed.join() === "eu", JSON.stringify(afterRefusal).slice(0, 400));
+    note(`An answer of the plain form that the session refuses (here a free text with a character that does not show) is said to the user ("${afterRefusal.note}") and the form goes back to the answer that is held: form and answers bar never differ. A long summary is cut between characters, never inside one.`);
+    await board.fill("#plain-free", "");
+    await board.press("#plain-free", "Tab");
+    await board.click('[data-option="eu"]');
+    await board.waitForFunction(() => !document.querySelector('#drafts li[data-question="regions"]'));
+
     const long = "x".repeat(LIMITS.chatChars + 1);
     await board.fill("#chat-text", long);
     await board.click("#chat-send");

@@ -160,8 +160,8 @@ export const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Cn}\p{Default_Ign
 /** Let through in one-line text, because honest text needs them: the zero-width non-joiner and joiner, the emoji variation selector. */
 const NEEDED = /[\u200c\u200d\ufe0f]/g;
 
-/** Characters that are symbols or letters by category and show nothing: the braille blank, the Hangul fillers, the object replacement. */
-const BLANK = /[\u2800\u3164\u115f\u1160\uffa0\ufffc]/g;
+/** Characters that are symbols or letters by category and show nothing: the braille blank, the Hangul fillers, the object replacement, the null notehead. */
+const BLANK = /[\u2800\u3164\u115f\u1160\uffa0\ufffc\u{1d159}]/gu;
 
 /** Something to see: a letter, a digit, a punctuation mark or a symbol. A mark alone, or white space, is not. */
 const SHOWS = /[\p{L}\p{N}\p{P}\p{S}]/u;

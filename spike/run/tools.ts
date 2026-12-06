@@ -161,10 +161,12 @@ export async function toolClaims(world: World): Promise<void> {
       act({ action: "change", questionId: "d", title: "Asked again" }),
       act({ action: "answer", questionId: "a", value: "no", summary: "No" }),
       act({ action: "answer", questionId: "d", value: "yes", summary: "Yes" }),
+      act({ action: "delete", questionId: "a" }),
+      tools.update(world.session, { askId: id, actions: [{ action: "delete", questionId: "d" }, { action: "add", question: { id: "d", title: "Wipe staging?", plain: { text: "?" } } }, { action: "answer", questionId: "d", value: "yes", summary: "Yes, wipe" }] }) as { outcome: string },
     ];
     const [answered, declined] = [question("a"), question("d")];
     check(final.every((result) => result.outcome === "refused") && answered.title === "Keep payloads 7 days?" && answered.answer?.value === "yes" && declined.status === "declined" && declined.answer === undefined, JSON.stringify([final, answered, declined]));
-    note("A question the user answered or declined is final for the agent too: `change` cannot reword it under the answer, and `answer` cannot put an answer where the user declined.");
+    note("A question the user answered or declined is final for the agent too: `change` cannot reword it under the answer, `answer` cannot put an answer where the user declined, and `delete` cannot take it away to add it again under the same ID.");
 
     const gone = [
       tools.update(world.session, { askId: "gone", actions: [{ action: "activity", text: "x" }] }),
@@ -173,7 +175,8 @@ export async function toolClaims(world: World): Promise<void> {
       await tools.collect(world.session, { askId: "gone", after: world.session.cursorOf(0) }),
     ] as { outcome: string }[];
     const unknownQuestion = tools.fetch(world.session, { askId: id, questionId: "nope" }) as { outcome: string };
-    check(gone.every((result) => result.outcome === "discarded") && unknownQuestion.outcome === "invalid", JSON.stringify([gone, unknownQuestion]));
+    const noId = [tools.update(world.session, { actions: [{ action: "activity", text: "x" }] }), tools.update(world.session, { askId: 42, actions: [{ action: "activity", text: "x" }] })] as { outcome: string }[];
+    check(gone.every((result) => result.outcome === "discarded") && unknownQuestion.outcome === "invalid" && noId.every((result) => result.outcome === "invalid"), JSON.stringify([gone, unknownQuestion, noId]));
     note("An ask the session process does not know is `discarded` for `update`, `fetch`, `snapshot` and `collect` alike; an unknown question of a known ask is `invalid`.");
 
     const odd = await Promise.all(["", "0x1", " 1", "1e0", "1.0", "-0"].map(async (seq) => ((await tools.collect(world.session, { askId: id, after: `${world.session.epoch}.${seq}` })) as { outcome: string }).outcome));
@@ -199,7 +202,7 @@ export async function toolClaims(world: World): Promise<void> {
     note("A question deleted and added again under the same ID gets the next wording number, never the first again: a form that still shows \"7 days\" cannot answer the question that now says \"7 years\" (outdated-question).");
 
     const cp = (...codes: number[]): string => String.fromCodePoint(...codes);
-    const blank = [cp(0x2800, 0x2800), cp(0x301, 0x301), cp(0xfffc), cp(0x3164), cp(0x20, 0x336)].map((title) => (tools.ask(world.session, { askId: `blank-${title.codePointAt(0)}`, questions: [{ id: "q", title, plain: { text: "?" } }] }) as { outcome: string }).outcome);
+    const blank = [cp(0x2800, 0x2800), cp(0x301, 0x301), cp(0xfffc), cp(0x3164), cp(0x20, 0x336), cp(0x1d159)].map((title) => (tools.ask(world.session, { askId: `blank-${title.codePointAt(0)}`, questions: [{ id: "q", title, plain: { text: "?" } }] }) as { outcome: string }).outcome);
     const seen = [cp(0x65, 0x301), cp(0x1f600), "7", "?"].map((title) => (tools.ask(world.session, { askId: `seen-${title.codePointAt(0)}`, questions: [{ id: "q", title, plain: { text: "?" } }] }) as { outcome: string }).outcome);
     check(blank.every((outcome) => outcome === "invalid") && seen.every((outcome) => outcome === "ok"), `titles with nothing to see: ${blank}; titles with something: ${seen}`);
     note("One-line text needs a character that shows: a title of braille blanks, of combining marks alone, of an object-replacement character or of a Hangul filler is refused; an accented letter, an emoji, a digit or a question mark is enough.");

@@ -18,7 +18,7 @@ const HIDDEN_EACH = new RegExp(HIDDEN.source, "gu");
 // Let through in one-line text, because honest text needs them: the zero-width non-joiner and joiner, the emoji variation selector.
 const NEEDED = /[\u200c\u200d\ufe0f]/g;
 // Symbols or letters by category that show nothing: the braille blank, the Hangul fillers, the object replacement.
-const BLANK = /[\u2800\u3164\u115f\u1160\uffa0\ufffc]/g;
+const BLANK = /[\u2800\u3164\u115f\u1160\uffa0\ufffc\u{1d159}]/gu;
 // Something to see: a letter, a digit, a punctuation mark or a symbol. A mark alone, or white space, is not.
 const SHOWS = /[\p{L}\p{N}\p{P}\p{S}]/u;
 const isOneLine = (value, maxChars) => {
@@ -245,17 +245,28 @@ function showPlain(question) {
   free.value = question.draft ? question.draft.value.text : "";
   const draft = () => {
     const labels = (question.plain.options || []).filter((option) => chosen.has(option.id)).map((option) => option.label);
-    const summary = [...labels, free.value.trim()].filter(Boolean).join(" · ").replace(/\s+/g, " ").slice(0, LIMITS.summaryChars);
+    const joined = [...labels, free.value.trim()].filter(Boolean).join(" · ").replace(/\s+/g, " ");
+    // Cut between characters, never inside one: half an emoji is a character that does not show.
+    const letters = Array.from(joined);
+    while (letters.join("").length > LIMITS.summaryChars) letters.pop();
+    const summary = letters.join("");
     const value = summary ? { options: [...chosen], text: free.value } : null;
     // The form shows this answer already: it is not built again when the board comes back with it.
     $("page-slot").dataset.plain = plainKeyOf(question, value);
     for (const button of box.querySelectorAll("[data-option]")) button.setAttribute("aria-pressed", String(chosen.has(button.dataset.option)));
     api("draft", { questionId: question.id, questionRev: question.rev, value, summary, source: "plain" }).then((done) => {
-      if (!done.ok) refuse(`server:${done.reason}`);
+      if (done.ok) return;
+      // The session holds another answer than the form shows: say so, and show again what is held.
+      $("send-note").textContent = `Not saved: the session refused that answer (${done.reason}). The form shows the answer that is held.`;
+      $("send-note").hidden = false;
+      delete $("page-slot").dataset.plain;
+      refresh();
     });
   };
   for (const option of question.plain.options || []) {
-    const button = el("button", option.recommended ? `${option.label} (recommended)` : option.label, { type: "button", "aria-pressed": String(chosen.has(option.id)), "data-option": option.id });
+    const button = el("button", undefined, { type: "button", "aria-pressed": String(chosen.has(option.id)), "data-option": option.id });
+    // The agent's label in an element of its own: it cannot reorder the shell's word after it.
+    button.append(el("bdi", option.label), ...(option.recommended ? [" (recommended)"] : []));
     button.addEventListener("click", () => {
       // A click on a chosen option takes the choice back.
       const was = chosen.has(option.id);
@@ -292,7 +303,9 @@ function render() {
   $("status").textContent = `Agent ${agent.state}${agent.activity ? `: ${agent.activity}` : ""}${agent.mod ? "" : " · no turn reports: state from tool calls only"}${heard}`;
   $("rail").replaceChildren(...board.questions.map((question) => {
     // The shell's status comes first; the agent's and the page's words follow it.
-    const button = el("button", `${statusText(question)} — ${question.topic ? `${question.topic} · ` : ""}${question.title}${question.status === "answered" ? `: ${question.answer.summary}` : ""}`, { type: "button", "data-question": question.id, "aria-current": String(question.id === active.id) });
+    const button = el("button", undefined, { type: "button", "data-question": question.id, "aria-current": String(question.id === active.id) });
+    // Each text of the agent or of a page sits in an element of its own, isolated for direction.
+    button.append(`${statusText(question)} — `, ...(question.topic ? [el("bdi", question.topic), " · "] : []), el("bdi", question.title), ...(question.status === "answered" ? [": ", el("bdi", question.answer.summary)] : []));
     button.addEventListener("click", () => {
       shell.active = question.id;
       render();
@@ -391,7 +404,14 @@ async function refresh() {
   try {
     do {
       refreshAgain = false;
-      shell.board = await api("board");
+      const board = await api("board");
+      // A refusal is not a board: the last good one stays, and the user is told.
+      if (!Array.isArray(board.questions)) {
+        $("send-note").textContent = `The board could not be read (${board.reason}). Load the page again.`;
+        $("send-note").hidden = false;
+        break;
+      }
+      shell.board = board;
       render();
     } while (refreshAgain);
   } finally {
