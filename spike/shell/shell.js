@@ -124,7 +124,8 @@ function postState() {
       const held = question.answer ? { ...question.answer, sent: true } : question.draft ? { ...question.draft, sent: false } : null;
       return { id: question.id, title: question.title, topic: question.topic, status: question.status, ...(held ? { answer: { value: held.value, summary: held.summary, sent: held.sent } } : {}) };
     });
-  slot.frame.contentWindow.postMessage({ askstage: CONTRACT, type: "state", questions, active: shell.active, theme: themeOf(), closed }, "*");
+  const active = slot.questions.includes(shell.active) ? shell.active : null;
+  slot.frame.contentWindow.postMessage({ askstage: CONTRACT, type: "state", questions, active, theme: themeOf(), closed }, "*");
   if (closed && !shell.closedTold) {
     shell.closedTold = true;
     slot.frame.contentWindow.postMessage({ askstage: CONTRACT, type: "closed", ...closed }, "*");

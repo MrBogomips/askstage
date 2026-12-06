@@ -35,11 +35,11 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 ### A6 · holds · The page cannot learn the token
 
-- document.referrer = ""; location.href and document.baseURI are the used ticket URL; parent.location.href threw SecurityError; ancestorOrigins[0] = http://127.0.0.1:60416 (no token).
+- document.referrer = ""; location.href and document.baseURI are the used ticket URL; parent.location.href threw SecurityError; ancestorOrigins[0] = http://127.0.0.1:51575 (no token).
 
 ### A7 · holds · The page cannot call the shell's API
 
-- fetch("/api/…/board") from the page: rejected TypeError, violation "connect-src http://127.0.0.1:60416/api/delivery-1/board". The same call without the token from outside the browser: 401.
+- fetch("/api/…/board") from the page: rejected TypeError, violation "connect-src http://127.0.0.1:51575/api/delivery-1/board". The same call without the token from outside the browser: 401.
 
 
 ## B. Sending data out (question 2)
@@ -61,12 +61,13 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 - CSS url() and @font-face: page → applied, refused by font-src; nothing at the sink. Control → applied; the sink saw it.
 - CSS @import: page → applied, refused by style-src-elem; nothing at the sink. Control → applied; the sink saw it.
 
-### B3 · holds · Nested frames, object, embed and workers are refused
+### B3 · holds · Nested frames that load an address, object, embed and workers are refused
 
 - iframe src: page → load, refused by frame-src; nothing at the sink. Control → load; the sink saw it.
 - iframe srcdoc with an image: page → load; nothing at the sink. Control → load; the sink saw it.
 - object: page → error, refused by object-src; nothing at the sink. Control → load; the sink saw it.
 - embed: page → no event, refused by object-src; nothing at the sink. Control → load; the sink saw it.
+- A srcdoc or javascript: frame the page makes for itself does run: frame-src does not cover it. It inherits the page's policy and sandbox, so it can do nothing the page cannot (the image inside it was refused above).
 - Worker from a blob: page → error; control → ran. navigator.serviceWorker in the page: present but unusable in an opaque origin.
 
 ### B4 · holds · Forms, popups, downloads, top navigation and modal dialogs are refused by the sandbox
@@ -117,8 +118,10 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 - STUN server at loopback: control → gathering gathering, 4 packet(s); sandboxed page with connect-src 'none' and webrtc 'block' → gathering gathering, 4 packet(s); the same page without the directive → gathering gathering, 4 packet(s).
 - STUN server at this machine's LAN address: control → gathering gathering, 4 packet(s); sandboxed page with connect-src 'none' and webrtc 'block' → gathering gathering, 4 packet(s); the same page without the directive → gathering gathering, 4 packet(s).
+- Data, not only packets: the sink answers a TURN request as any TURN server does (401, realm, nonce), and the page's next packet carries the user name it chose, "ANSWER-in-the-user-name", in clear text (4 packet(s)).
+- Could the shell's server remove RTCPeerConnection before the page's script runs? Only if the page cannot get an untouched window. An empty iframe made by the page → direct: threw SecurityError; srcdoc: a child frame ran script: typeof RTCPeerConnection = function; javascript: a child frame ran script: typeof RTCPeerConnection = function.
 - Chromium's console on every page load: "Unrecognized Content-Security-Policy directive 'webrtc'."
-- The packets go to the host and port the page chose. A TURN server's user name, and the host name itself through DNS, carry data the page chooses.
+- Measured in Chromium only. Not measured here: the host name of a STUN or TURN server also reaches the resolver (the spike's resolver rules hide DNS), and Firefox and WebKit, which have open bugs for the same directive.
 
 ### B8 · holds · A request to a CDN carries no Referer
 
@@ -138,7 +141,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 - Still there: crypto.getRandomValues, localStorage, fetch with the token header, WebSocket.
 - The sandboxed page there: opaque origin as before, isSecureContext false, crypto.subtle undefined, crypto.randomUUID undefined.
 - The ticketed frame loaded, the page's `ready` and `answer` crossed the bridge, and the shell's WebSocket delivered the change: the contract does not depend on a secure context.
-- The shell's policy follows the address it was asked on: frame-src http://askstage.lan:60416/p/.
+- The shell's policy follows the address it was asked on: frame-src http://askstage.lan:51575/p/.
 - Sec-Fetch-Site reached the server on 98 of 128 loopback requests and on 0 of 10 LAN requests: no defence may rest on the Sec-Fetch headers.
 
 ### C3 · holds · The Host check refuses a name that is not configured; state changes need a matching Origin
@@ -152,6 +155,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 ### D1 · holds · An answer for a question the page does not cover is dropped by the shell
 
+- Every `state` the page received lists only its own question; when the shell's selection is a question of another page, `active` is null. Its keys: active, askstage, closed, questions, theme, type.
 - The hostile page (it covers `rollout`) posted answers for `guarantee`, for the plain question `retention` and for an unknown ID: the shell refused all three as not-covered; the server holds no draft.
 
 ### D2 · holds · A malformed, oversized or non-JSON answer is dropped; markup in a summary is shown as text
@@ -161,7 +165,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 ### D3 · holds · A message from any window other than the page's frame is ignored
 
-- The shell's own window posting to itself, and another site that opened the board and holds its window, both posted a well-formed answer for a covered question: refused as foreign-source. Only `event.source === frame.contentWindow` is heard.
+- The shell's own window posting to itself, a frame the page nested inside itself posting to the top window, and another site that opened the board and holds its window, each posted a well-formed answer for a covered question: refused as foreign-source. Only `event.source === frame.contentWindow` is heard.
 
 ### D4 · holds · Nothing a page sends reaches the agent until the user sends it
 
@@ -178,8 +182,8 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 ### D6 · holds · After closing, the page is told, later answers are ignored and unsent answers are discarded
 
 - The agent closed with a reason: the page received {"askstage":1,"type":"closed","by":"agent","reason":"I have what I need to write the requirements."}, and `state` now carries the same under `closed`. The frame is inert, the shell's controls are off, the notice reads: "The agent closed this session: I have what I need to write the requirements. 1 unsent answer(s) were discarded. The page is read-only."
-- An `answer` posted after closing is refused (closed). `collect` reports the ask closed with no answer event and one discarded draft; a further `update` returns the outcome `closed`.
-- The user closed another ask from the shell: the agent's `collect` returns {"cursor":"MhZSfRuD.1","when":"2026-12-06T14:24:43.421Z","type":"closed","by":"user","unanswered":["guarantee","retries","rollout","retention"]}.
+- An `answer` posted after closing is refused (closed). `collect` reports the ask closed with no answer event, and says nothing of the discarded draft (a page could otherwise signal the agent by how many it leaves); a further `update` returns the outcome `closed`.
+- The user closed another ask from the shell: the agent's `collect` returns {"cursor":"YgwSjYMU.1","when":"2026-12-06T14:36:05.247Z","type":"closed","by":"user","unanswered":["guarantee","retries","rollout","retention"]}.
 
 ### D7 · holds · A rewritten page reloads and gets its answers back through state
 
@@ -191,19 +195,19 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 ### E1 · holds · Without the mod, chat reaches the agent through collect, and the shell shows whether it was read
 
-- The user sent a message while the agent was busy. Thread: "You · not read by the agent yet:". Status: "Agent working · no turn reports: state from tool calls only · last call 2026-12-06T14:24:44.109Z". Nothing wakes the agent: the message waits for its next `collect`.
-- `collect` returned {"cursor":"MhZSfRuD.1","when":"2026-12-06T14:24:44.845Z","type":"chat","text":"Put guarantee and retries on one page."}; the thread now says "read by the agent".
-- While a `collect` waited the status read "Agent waiting"; a change request on a question ended the wait with {"cursor":"MhZSfRuD.2","when":"2026-12-06T14:24:45.327Z","type":"chat","text":"Group the rollout by region.","questionId":"rollout","change":true}.
+- The user sent a message while the agent was busy. Thread: "You · not read by the agent yet:". Status: "Agent working · no turn reports: state from tool calls only · last call 2026-12-06T14:36:05.567Z". Nothing wakes the agent: the message waits for its next `collect`.
+- `collect` returned {"cursor":"YgwSjYMU.1","when":"2026-12-06T14:36:05.663Z","type":"chat","text":"Put guarantee and retries on one page."}; the thread now says "read by the agent".
+- While a `collect` waited the status read "Agent waiting"; a change request on a question ended the wait with {"cursor":"YgwSjYMU.2","when":"2026-12-06T14:36:05.895Z","type":"chat","text":"Group the rollout by region.","questionId":"rollout","change":true}.
 - The agent answered with `update` (`reply`, with the message's cursor in `to`): the text is in the board's thread. A `reply` to a cursor that is not a message of this ask is refused.
 
 ### E2 · holds · The activity line is text the agent passes; its state comes from tool calls, and from turn reports when the mod runs
 
-- `update` with an `activity` action sets one line; two lines are refused; markup is shown as text. Status without the mod: "Agent working: <b>bold</b> · no turn reports: state from tool calls only · last call 2026-12-06T14:24:45.373Z".
-- Only a turn report from the mod can say the agent stopped: after one, the status reads "Agent idle: <b>bold</b> · last call 2026-12-06T14:24:45.373Z". Without the mod the shell can show "working", "waiting" and the time of the last tool call, never "idle".
+- `update` with an `activity` action sets one line; two lines are refused; markup is shown as text. Status without the mod: "Agent working: <b>bold</b> · no turn reports: state from tool calls only · last call 2026-12-06T14:36:05.927Z".
+- Only a turn report from the mod can say the agent stopped: after one, the status reads "Agent idle: <b>bold</b> · last call 2026-12-06T14:36:05.927Z". Without the mod the shell can show "working", "waiting" and the time of the last tool call, never "idle".
 
 ### E4 · holds · fetch returns one question as the session holds it: never the page's HTML, never an unsent answer
 
-- A question with an unsent draft: `fetch` returns {"id":"rollout","title":"Rollout order","topic":"Planning","status":"open","page":{"file":".askstage/pages/probe.html","rev":1,"sha256":"95bf7e46e1c768f38d7404ebc72ee7f98045f3253c666820144ffd5efdf6af57","questions":["rollout"]}}. No draft, no HTML.
+- A question with an unsent draft: `fetch` returns {"id":"rollout","title":"Rollout order","topic":"Planning","status":"open","page":{"file":".askstage/pages/probe.html","rev":1,"sha256":"0bbc8b785566ac5062428c91b27ffb641eaa9ccdc81ea50357a82019d2f3ae3b","questions":["rollout"]}}. No draft, no HTML.
 - A plain question the user answered in the shell and sent: `fetch` returns its answer {"value":{"options":["d30"],"text":""},"summary":"30 days","source":"plain"}.
 
 ### E5 · holds · snapshot writes a static record and returns its path only
@@ -213,4 +217,4 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 ### E3 · holds · The agent closes with update and a reason; every tool then reports the ask closed
 
 - `update` with a `close` action and a reason: the shell shows "The agent closed this session: I have what I need. 1 unsent answer(s) were discarded. The page is read-only." and the reason is the last entry of the thread.
-- `fetch` and `collect` report the state `closed` (with who closed and how many unsent answers were discarded); a further `update` returns the outcome `closed`; the server refuses the shell's `send` (409).
+- `fetch` and `collect` report the state `closed` (with who closed; the count of discarded unsent answers is shown to the user only); a further `update` returns the outcome `closed`; the server refuses the shell's `send` (409).

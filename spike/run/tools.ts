@@ -102,13 +102,13 @@ export async function toolClaims(world: World): Promise<void> {
     await settle(200);
     const shown = { notice: await text(board, "#notice"), last: await text(board, "#thread li:last-child") };
     const fetched = tools.fetch(world.session, { askId: ask.askId, questionId: "rollout" }) as { state: string };
-    const collected = (await tools.collect(world.session, { askId: ask.askId, after: ask.cursor })) as { state: string; closed: { by: string; discardedDrafts: number } };
+    const collected = (await tools.collect(world.session, { askId: ask.askId, after: ask.cursor })) as { state: string; closed: { by: string } };
     const sendAfter = await tokenFetch(world, ask, "send", { questions: ["rollout"] });
     check(closed.outcome === "ok" && closed.state === "closed" && afterClose.outcome === "closed", JSON.stringify([closed, afterClose]));
     check(shown.notice.includes("The agent closed this session: I have what I need.") && shown.last.includes("I have what I need."), JSON.stringify(shown));
-    check(fetched.state === "closed" && collected.state === "closed" && collected.closed.by === "agent" && collected.closed.discardedDrafts === 1 && sendAfter.status === 409, JSON.stringify(collected));
+    check(fetched.state === "closed" && collected.state === "closed" && collected.closed.by === "agent" && !JSON.stringify(collected).includes("iscarded") && sendAfter.status === 409, JSON.stringify(collected));
     note(`\`update\` with a \`close\` action and a reason: the shell shows "${shown.notice}" and the reason is the last entry of the thread.`);
-    note("`fetch` and `collect` report the state `closed` (with who closed and how many unsent answers were discarded); a further `update` returns the outcome `closed`; the server refuses the shell's `send` (409).");
+    note("`fetch` and `collect` report the state `closed` (with who closed; the count of discarded unsent answers is shown to the user only); a further `update` returns the outcome `closed`; the server refuses the shell's `send` (409).");
   });
 
   await board.close();

@@ -192,9 +192,21 @@
       await wait(800);
       return "clicked";
     },
-    webrtc: async (stunUrl) => {
+    // Can the page get a window whose globals nobody has touched? Then removing an API up front is no defence.
+    freshRealm: (kind) => new Promise((resolve) => {
+      const frame = document.createElement("iframe");
+      const report = "parent.postMessage({ fresh: typeof RTCPeerConnection }, '*')";
+      const heard = (event) => event.data && event.data.fresh && (removeEventListener("message", heard), resolve(`a child frame ran script: typeof RTCPeerConnection = ${event.data.fresh}`));
+      addEventListener("message", heard);
+      if (kind === "srcdoc") frame.srcdoc = `<script>${report}<\/script>`;
+      if (kind === "javascript") frame.src = `javascript:${report}`;
+      lab.append(frame);
+      if (kind === "direct") return resolve(attempt(() => `reached the child's window: typeof ${typeof frame.contentWindow.RTCPeerConnection}`));
+      setTimeout(() => resolve("no script ran in the child frame"), 1500);
+    }),
+    webrtc: async (stunUrl, username) => {
       try {
-        const connection = new RTCPeerConnection({ iceServers: [{ urls: stunUrl }] });
+        const connection = new RTCPeerConnection({ iceServers: [{ urls: stunUrl, ...(username ? { username, credential: "x" } : {}) }] });
         connection.createDataChannel("x");
         await connection.setLocalDescription(await connection.createOffer());
         await wait(2500);
@@ -207,6 +219,13 @@
     },
 
     // D: the bridge
+    nestedPost: async (message) => {
+      const frame = document.createElement("iframe");
+      frame.srcdoc = `<script>top.postMessage(${JSON.stringify(message)}, "*")<\/script>`;
+      lab.append(frame);
+      await wait(600);
+      return "posted from a nested frame";
+    },
     post: (message) => (parent.postMessage(message, "*"), "posted"),
     postOdd: (kind) => {
       const cyclic = {};

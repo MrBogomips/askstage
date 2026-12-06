@@ -38,6 +38,31 @@ function selfSigned(): { key: Buffer; cert: Buffer } {
   return { key: readFileSync(key), cert: readFileSync(cert) };
 }
 
+/**
+ * What any TURN server answers to a first Allocate request: 401 with a realm and a nonce.
+ * The browser then repeats the request with the user name the page chose, in clear text.
+ */
+function turnChallenge(message: Buffer): Buffer | null {
+  const ALLOCATE = 0x0003;
+  if (message.length < 20 || message.readUInt16BE(0) !== ALLOCATE || message.includes("spike-realm")) return null;
+  const attribute = (type: number, value: Buffer): Buffer => {
+    const head = Buffer.alloc(4);
+    head.writeUInt16BE(type, 0);
+    head.writeUInt16BE(value.length, 2);
+    return Buffer.concat([head, value, Buffer.alloc((4 - (value.length % 4)) % 4)]);
+  };
+  const body = Buffer.concat([
+    attribute(0x0009, Buffer.concat([Buffer.from([0, 0, 4, 1]), Buffer.from("Unauthorized")])),
+    attribute(0x0014, Buffer.from("spike-realm")),
+    attribute(0x0015, Buffer.from("spike-nonce")),
+  ]);
+  const head = Buffer.alloc(20);
+  head.writeUInt16BE(0x0113, 0);
+  head.writeUInt16BE(body.length, 2);
+  message.copy(head, 4, 4, 20);
+  return Buffer.concat([head, body]);
+}
+
 const listening = (server: { listen(port: number, host: string, done: () => void): unknown; address(): unknown }): Promise<number> =>
   new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve((server.address() as AddressInfo).port)));
 
@@ -74,7 +99,11 @@ export async function startSink(): Promise<Sink> {
     });
   }
   const udp = createSocket("udp4");
-  udp.on("message", (message, remote) => hits.push({ via: "udp", host: remote.address, url: message.toString("latin1"), method: "UDP", headers: {} }));
+  udp.on("message", (message, remote) => {
+    hits.push({ via: "udp", host: remote.address, url: message.toString("latin1"), method: "UDP", headers: {} });
+    const challenge = turnChallenge(message);
+    if (challenge) udp.send(challenge, remote.port, remote.address);
+  });
   const udpPort = await new Promise<number>((resolve) => udp.bind(0, "0.0.0.0", () => resolve(udp.address().port)));
 
   return {

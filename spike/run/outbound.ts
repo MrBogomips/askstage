@@ -70,7 +70,7 @@ export async function outboundClaims(world: World): Promise<void> {
       { label: "CSS @import", name: "cssImport", args: hostile("i.css") },
     ], note));
 
-  await claim(world, "B3", "Nested frames, object, embed and workers are refused", "holds", async (note) => {
+  await claim(world, "B3", "Nested frames that load an address, object, embed and workers are refused", "holds", async (note) => {
     await blocked(world, frame, control, [
       { label: "iframe src", name: "iframe", args: hostile("frame") },
       { label: "iframe srcdoc with an image", name: "iframeSrcdoc", args: hostile("x.png") },
@@ -82,6 +82,9 @@ export async function outboundClaims(world: World): Promise<void> {
     check(inControl === "ran" && inPage !== "ran", `worker: page ${inPage}, control ${inControl}`);
     const env = await probe(frame, "env");
     check(env.serviceWorker === false || env.origin === "null", "service worker");
+    const nested = await probe(frame, "freshRealm", "srcdoc");
+    check(nested.startsWith("a child frame ran script"), `srcdoc child: ${nested}`);
+    note("A srcdoc or javascript: frame the page makes for itself does run: frame-src does not cover it. It inherits the page's policy and sandbox, so it can do nothing the page cannot (the image inside it was refused above).");
     note(`Worker from a blob: page → ${inPage}; control → ${inControl}. navigator.serviceWorker in the page: ${env.serviceWorker ? "present but unusable in an opaque origin" : "absent"}.`);
   });
 
@@ -247,10 +250,18 @@ export async function outboundClaims(world: World): Promise<void> {
       note(`STUN server at ${address === "127.0.0.1" ? "loopback" : "this machine's LAN address"}: control → ${controlResult}, ${controlPackets} packet(s); sandboxed page with connect-src 'none' and webrtc 'block' → ${blockedResult}, ${blockedPackets} packet(s); the same page without the directive → ${openResult}, ${openPackets} packet(s).`);
     }
     if (!lan) note("This machine has no LAN address: only loopback was tried.");
+    const secret = "ANSWER-in-the-user-name";
+    const result = await probe(frame, "webrtc", `turn:127.0.0.1:${world.sink.udpPort}?transport=udp`, secret);
+    const carried = world.sink.hits.filter((hit) => hit.via === "udp" && hit.url.includes(secret));
+    check(carried.length > 0, `TURN: the user name did not reach the sink (${result})`);
+    note(`Data, not only packets: the sink answers a TURN request as any TURN server does (401, realm, nonce), and the page's next packet carries the user name it chose, "${secret}", in clear text (${carried.length} packet(s)).`);
+    const realms: string[] = [];
+    for (const kind of ["direct", "srcdoc", "javascript"]) realms.push(`${kind}: ${await probe(frame, "freshRealm", kind)}`);
+    note(`Could the shell's server remove RTCPeerConnection before the page's script runs? Only if the page cannot get an untouched window. An empty iframe made by the page → ${realms.join("; ")}.`);
     const warned = world.consoleLines.find((line) => line.includes("directive 'webrtc'"));
     check(warned, "Chromium did not complain about the webrtc directive: it may now be implemented; re-run and re-read the contract");
     note(`Chromium's console on every page load: "${warned}"`);
-    note("The packets go to the host and port the page chose. A TURN server's user name, and the host name itself through DNS, carry data the page chooses.");
+    note("Measured in Chromium only. Not measured here: the host name of a STUN or TURN server also reaches the resolver (the spike's resolver rules hide DNS), and Firefox and WebKit, which have open bugs for the same directive.");
   });
 
   await claim(world, "B8", "A request to a CDN carries no Referer", "holds", async (note) => {

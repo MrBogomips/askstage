@@ -24,6 +24,17 @@ export async function authorityClaims(world: World): Promise<void> {
     const held = await boardOf(world, ask);
     check(state.refused.filter((reason) => reason === "not-covered").length === 3, `refusals: ${state.refused}`);
     check(held.questions.every((question: any) => !question.draft), "a forged answer became a draft");
+    await board.evaluate(() => {
+      (window as any).askstageShell.active = "guarantee";
+      (window as any).postState();
+      (window as any).askstageShell.active = "rollout";
+    });
+    await settle(200);
+    const states: any[] = await frame.evaluate(() => (window as any).received.map((item: any) => item.data).filter((message: any) => message.type === "state"));
+    check(states.length >= 2 && states.every((message) => message.questions.length === 1 && message.questions[0].id === "rollout"), "state named a question the page does not cover");
+    check(states.every((message) => message.active === "rollout" || message.active === null) && states.at(-1).active === null, `active: ${states.map((message) => message.active)}`);
+    check(!JSON.stringify(states).includes("Delivery guarantee") && Object.keys(states[0]).sort().join() === "active,askstage,closed,questions,theme,type", JSON.stringify(Object.keys(states[0])));
+    note(`Every \`state\` the page received lists only its own question; when the shell's selection is a question of another page, \`active\` is null. Its keys: ${Object.keys(states[0]).sort().join(", ")}.`);
     note("The hostile page (it covers `rollout`) posted answers for `guarantee`, for the plain question `retention` and for an unknown ID: the shell refused all three as not-covered; the server holds no draft.");
   });
 
@@ -65,6 +76,10 @@ export async function authorityClaims(world: World): Promise<void> {
     await settle(200);
     check((await shellState(board)).refused.slice(before).join() === "foreign-source", "the shell accepted a message from its own window");
 
+    const beforeNested = (await shellState(board)).refused.length;
+    await probe(frame, "nestedPost", forged);
+    check((await shellState(board)).refused.slice(beforeNested).join() === "foreign-source", "the shell accepted a message from a frame nested in the page");
+
     world.sink.serve("opener", `<!doctype html><title>opener</title><script>var w=window.open(${JSON.stringify(world.origin + ask.link)});setInterval(function(){w.postMessage(${JSON.stringify(forged)},"*")},300)</script>`);
     const opener = await world.context.newPage();
     const [popup] = await Promise.all([world.context.waitForEvent("page"), opener.goto(`${CONTROL}/doc/opener`)]);
@@ -75,7 +90,7 @@ export async function authorityClaims(world: World): Promise<void> {
     check(state.refused.every((reason) => reason === "foreign-source"), `refusals in the opened board: ${state.refused}`);
     const held = (await boardOf(world, ask)).questions.find((question: any) => question.id === "rollout");
     check(held.draft.value !== "forged", "a forged answer replaced the draft");
-    note("The shell's own window posting to itself, and another site that opened the board and holds its window, both posted a well-formed answer for a covered question: refused as foreign-source. Only `event.source === frame.contentWindow` is heard.");
+    note("The shell's own window posting to itself, a frame the page nested inside itself posting to the top window, and another site that opened the board and holds its window, each posted a well-formed answer for a covered question: refused as foreign-source. Only `event.source === frame.contentWindow` is heard.");
   });
 
   await claim(world, "D4", "Nothing a page sends reaches the agent until the user sends it", "holds", async (note) => {
@@ -166,11 +181,11 @@ export async function authorityClaims(world: World): Promise<void> {
     await probe(hostile, "post", { askstage: 1, type: "answer", question: "rollout", value: 2, summary: "after closing" });
     await settle();
     check((await shellState(page)).refused.at(-1) === "closed", "an answer after closing was accepted");
-    const collected = (await events(world, closing)) as { state: string; events: unknown[]; closed: { by: string; discardedDrafts: number } };
+    const collected = (await events(world, closing)) as { state: string; events: unknown[]; closed: { by: string } };
     const again = tools.update(world.session, { askId: closing.askId, actions: [{ action: "activity", text: "still here" }] }) as { outcome: string };
-    check(collected.state === "closed" && collected.events.length === 0 && collected.closed.discardedDrafts === 1 && again.outcome === "closed", JSON.stringify(collected));
+    check(collected.state === "closed" && collected.events.length === 0 && collected.closed.by === "agent" && !JSON.stringify(collected).includes("iscarded") && again.outcome === "closed", JSON.stringify(collected));
     note(`The agent closed with a reason: the page received ${JSON.stringify(closedMessage)}, and \`state\` now carries the same under \`closed\`. The frame is inert, the shell's controls are off, the notice reads: "${shown.notice}"`);
-    note("An `answer` posted after closing is refused (closed). `collect` reports the ask closed with no answer event and one discarded draft; a further `update` returns the outcome `closed`.");
+    note("An `answer` posted after closing is refused (closed). `collect` reports the ask closed with no answer event, and says nothing of the discarded draft (a page could otherwise signal the agent by how many it leaves); a further `update` returns the outcome `closed`.");
     await page.close();
 
     const byUser = newAsk(world, "closing-user");

@@ -190,7 +190,7 @@ export function update(session: Session, input: unknown): object {
 function eventsAfter(session: Session, askRecord: Ask, after: number): object {
   const events = askRecord.events.filter((logged) => logged.seq > after).map((logged) => ({ cursor: session.cursorOf(logged.seq), when: logged.when, ...logged.event }));
   askRecord.received = Math.max(askRecord.received, askRecord.events.at(-1)?.seq ?? 0);
-  const closing = askRecord.closed ? { closed: { by: askRecord.closed.by, discardedDrafts: askRecord.closed.discardedDrafts } } : {};
+  const closing = askRecord.closed ? { closed: { by: askRecord.closed.by } } : {};
   return { askId: askRecord.askId, state: askStateOf(askRecord), cursor: session.cursorOf(askRecord.received), events, ...closing };
 }
 

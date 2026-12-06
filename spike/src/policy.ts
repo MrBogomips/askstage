@@ -58,7 +58,7 @@ export function pagePolicy(options: PagePolicyOptions = {}): string {
   const cdn = CDN_HOSTS.join(" ");
   const directives = [
     "default-src 'none'",
-    `script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' ${cdn}`,
+    `script-src 'unsafe-inline' 'unsafe-eval' ${cdn}`,
     `style-src 'unsafe-inline' ${cdn}`,
     `font-src data: ${cdn}`,
     "img-src data: blob:",

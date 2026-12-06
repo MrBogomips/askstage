@@ -18,7 +18,7 @@ The spike's topology: a shell server on `http://127.0.0.1:<port>`; a sink that s
 
 - **B1** `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and `sendBeacon` reach no host.
 - **B2** Images, media, fonts, style sheets and scripts from a host outside the allowlist are not requested.
-- **B3** Nested frames, `object`, `embed` and workers are refused.
+- **B3** Nested frames that load an address, `object`, `embed` and workers are refused. (A `srcdoc` or `javascript:` frame the page makes does run, under the page's own policy and sandbox: found by the spike.)
 - **B4** Forms, popups (`window.open`, `target=_blank`), downloads, top navigation and modal dialogs are refused by the sandbox.
 - **B5** The frame cannot navigate itself away: `location=`, a link click and `<meta http-equiv=refresh>` to another host, or to the shell's origin outside `/p/`, are blocked by the shell's `frame-src`.
 - **B6** *Expected leak.* A script or style address on an allowed CDN host is requested with whatever path and query the page writes: the sink sees the data. "The page cannot send anything" is false as written.
