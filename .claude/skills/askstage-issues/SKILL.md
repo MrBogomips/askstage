@@ -68,7 +68,7 @@ Picking: with no Issue given, list the ready ones (`gh issue list --state open -
 
 ## 5. The feedback format (FR-22)
 
-The shell's agent drafts it; the browser opens `https://github.com/MrBogomips/askstage/issues/new?template=<bug.md|feedback.md>&title=<title>&body=<body>`, both values URL-encoded, so the template's labels apply and the body replaces its text. Keep the encoded address under 8,000 characters.
+The agent drafts it with the `update` action `feedback`; the session process writes the body, with a Session section of its own counts, and the shell's dialog lets the user edit it. On "Continue on GitHub" the browser opens `https://github.com/MrBogomips/askstage/issues/new?template=<bug.md|feedback.md>&title=<title>&body=<body>`, both values URL-encoded, so the template's labels apply and the body replaces its text. Both the session process and the dialog refuse an encoded address over 8,000 characters, and a text that holds a board link, a token or a session path.
 
 ```markdown
 Title: [bug] <one line>   |   [feedback] <one line>
