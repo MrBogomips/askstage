@@ -88,6 +88,10 @@ describe("the drafted Issue", () => {
     expect(once).toEndWith("## Pictures\n1 picture, attached by the reporter.\n");
     expect(withPictures(once, 0)).toEndWith("## Pictures\nNone.\n");
     expect(withPictures("No sections here.", 1)).toBe("No sections here.");
+    const after = `${issueBody(BUG, COUNTS, 0)}\nA note the reporter added.\n`;
+    expect(withPictures(after, 1)).toEndWith(
+      "## Pictures\n1 picture, attached by the reporter.\n\nA note the reporter added.\n",
+    );
   });
 });
 

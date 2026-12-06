@@ -93,11 +93,18 @@ export const issueBody = (draft: FeedbackDraft, counts: IssueCounts, pictures: n
     .join("\n");
 };
 
-/** The body with its Pictures section saying how many are attached; unchanged without the section. */
+/**
+ * The body with the line under its last Pictures heading saying how many are attached; what
+ * follows that line stays. Unchanged without the heading.
+ */
 export const withPictures = (body: string, pictures: number): string => {
-  const at = body.lastIndexOf(`${PICTURES_HEADING}\n`);
+  const heading = `${PICTURES_HEADING}\n`;
+  const at = body.lastIndexOf(heading);
   if (at === -1) return body;
-  return `${body.slice(0, at)}${PICTURES_HEADING}\n${picturesLine(pictures)}\n`;
+  const line = at + heading.length;
+  const end = body.indexOf("\n", line);
+  const rest = end === -1 ? "\n" : body.slice(end);
+  return `${body.slice(0, line)}${picturesLine(pictures)}${rest}`;
 };
 
 /** The address that opens GitHub's new-Issue page with the kind's template, the title and the body. */
