@@ -12,6 +12,7 @@ import {
 import { validateLocalApi, validatePushMessage } from "@askstage/contract/validate";
 import { plainChoiceAsk } from "../helpers.ts";
 import {
+  answerOf,
   deliveredOf,
   LINK,
   localRequest,
@@ -63,17 +64,8 @@ const askAs = async (run: TestApi, askId: string, agent: object = SUBAGENT, fiel
   );
 };
 
-// The user's answer to the ask's item, as its event.
-const answer = (run: TestApi, askId: string) => {
-  const outcome = run.core.boardCommand(askId, {
-    kind: "answer",
-    itemId: "database",
-    rev: 1,
-    value: { choice: ["PostgreSQL"] },
-  });
-  if (!outcome.ok) throw new Error(outcome.detail);
-  return outcome.event;
-};
+// The user's answer to the ask's question, as its event.
+const answer = (run: TestApi, askId: string) => answerOf(run.core, askId);
 
 const stopOf = async (run: TestApi, agent: object, active = false) => {
   const answered = await post(run.socket, stop.path, {
@@ -242,21 +234,12 @@ describe("a stop whose events exceed the response limit", () => {
   const COUNT = 110;
   const label = "L".repeat(11_000);
 
-  // The subagent's asks, each answered with a long option label: together over 1 MiB.
+  // The subagent's asks, each answered with a long free text: together over 1 MiB.
   const fill = async (run: TestApi) => {
     for (let index = 0; index < COUNT; index += 1) {
       const askId = `big-ask-${index}`;
-      const option = `${label}${index}`;
-      await askAs(run, askId, SUBAGENT, {
-        items: [{ id: "database", text: "Which one?", options: [option, "Other"] }],
-      });
-      const outcome = run.core.boardCommand(askId, {
-        kind: "answer",
-        itemId: "database",
-        rev: 1,
-        value: { choice: [option] },
-      });
-      if (!outcome.ok) throw new Error(outcome.detail);
+      await askAs(run, askId, SUBAGENT);
+      answerOf(run.core, askId, { options: [], text: `${label}${index}` });
     }
   };
 

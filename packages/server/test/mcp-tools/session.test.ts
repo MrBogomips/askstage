@@ -8,17 +8,26 @@ import {
   type SessionProcess,
   serveSession,
 } from "../../src/mcp-tools/index.ts";
-import { ASK_ID, jsonOf, LINK, manualTimers, plainAsk, runtimeClock } from "./helpers.ts";
+import {
+  ASK_ID,
+  jsonOf,
+  LINK,
+  manualTimers,
+  memoryPages,
+  plainAsk,
+  runtimeClock,
+} from "./helpers.ts";
 
 // The session process in memory: nothing happens before the first request, and each way the
 // session ends discards the open asks and exits.
 
 const TOKEN = new URL(LINK).searchParams.get("t") as string;
-const QUESTION_TEXT = plainAsk().items[0]?.text as string;
+const QUESTION_TEXT = plainAsk().questions[0]?.title as string;
 
 const recordingPorts = () => {
   const calls: string[] = [];
   const ports: CorePorts = {
+    pages: memoryPages(),
     randomness: { bytes: (count) => new Uint8Array(count).fill(11) },
     showing: {
       check: async () => {
@@ -176,7 +185,7 @@ describe("exit", () => {
         name: "collect",
         arguments: {
           asks: [{ askId: ASK_ID, after: asked.cursor }],
-          wait: { askId: ASK_ID, itemId: "database" },
+          wait: { askId: ASK_ID, questionId: "database" },
         },
       });
       await Bun.sleep(5);
@@ -196,7 +205,7 @@ describe("exit", () => {
     await client.callTool({ name: "ask", arguments: plainAsk() });
     await client.callTool({
       name: "update",
-      arguments: { askId: ASK_ID, actions: [{ action: "close" }] },
+      arguments: { askId: ASK_ID, actions: [{ action: "close", reason: "Done." }] },
     });
     proc.emit("SIGTERM");
     await served.ended;

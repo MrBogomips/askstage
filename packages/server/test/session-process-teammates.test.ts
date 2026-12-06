@@ -150,7 +150,7 @@ describe("a pane teammate's own session", () => {
     expect((await askAs(run, session, "pane-subagent-ask", subagent)).who).toEqual({
       label: "Subagent Explore",
     });
-    expect(await waitForNotices(run, 2)).toContain("Teammate ask-log-level · project · 1 item");
+    expect(await waitForNotices(run, 2)).toContain("Teammate ask-log-level · project · 1 question");
     expect(await pendingLabels(session)).toEqual([
       ["pane-ask", "Teammate ask-log-level"],
       ["pane-subagent-ask", "Subagent Explore"],
@@ -175,7 +175,7 @@ describe("the lead's session", () => {
     expect((await askAs(run, session, "reviewer-ask", reviewer)).who).toEqual({
       label: "Subagent researcher",
     });
-    expect(await waitForNotices(run, 3)).toContain("Teammate researcher · project · 1 item");
+    expect(await waitForNotices(run, 3)).toContain("Teammate researcher · project · 1 question");
     expect(await pendingLabels(session)).toEqual([
       ["lead-ask", "Main agent"],
       ["teammate-ask", "Teammate researcher"],

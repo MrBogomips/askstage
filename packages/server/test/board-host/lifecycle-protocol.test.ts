@@ -8,22 +8,25 @@ import {
   freeRange,
   openSocket,
   PLAIN,
-  plainChoiceAsk,
+  PLAIN_QUESTION,
+  plainValue,
   request,
   startHost,
   version,
 } from "./helpers.ts";
+import { TEST_SHELL } from "./test-shell.ts";
 
 // What the agent's changes, the ask's closing and its discard do to the live board: the core's
 // events reach it as the board, the state, the close and the discard, and a closed ask's board
 // opens locked.
 
-const { askId, token, itemId } = PLAIN;
+const { askId, token, questionId } = PLAIN;
 const when = "2026-10-31T14:05:12Z";
 
 const connected = async (fake: FakeHostCore) => {
   const host = createBoardHost({
     core: () => fake.core,
+    shell: TEST_SHELL,
     report: () => undefined,
     ports: await freeRange(1),
     token: () => token,
@@ -43,6 +46,11 @@ describe("agent changes reach the live board", () => {
         state: "closed",
         closed: "agent",
         document: { ...plainView.document, title: "Reworded" },
+        status: {
+          ...plainView.status,
+          state: "closed",
+          closed: { by: "agent", reason: "Settled.", discardedDrafts: 0 },
+        },
       };
       fake.view = closed;
       fake.emit({ type: "document", askId });
@@ -50,7 +58,12 @@ describe("agent changes reach the live board", () => {
       fake.emit({ type: "closed", askId, reason: "agent" });
       expect(await tab.next()).toEqual({ version, type: "board", document: closed.document });
       expect(await tab.next()).toMatchObject({ type: "state", state: "closed" });
-      expect(await tab.next()).toEqual({ version, type: "closed", reason: "agent" });
+      expect(await tab.next()).toEqual({
+        version,
+        type: "closed",
+        by: "agent",
+        reason: "Settled.",
+      });
       fake.emit({ type: "document", askId: "another-ask" });
       await Bun.sleep(30);
       expect(tab.pending).toEqual([]);
@@ -59,12 +72,12 @@ describe("agent changes reach the live board", () => {
     }
   });
 
-  test("a closed owner's ask is told with its reason", async () => {
+  test("a closed owner's ask is told as closed by askstage", async () => {
     const fake = fakeHostCore();
     const { host, tab } = await connected(fake);
     try {
       fake.emit({ type: "closed", askId, reason: "agent-finished" });
-      expect(await tab.next()).toEqual({ version, type: "closed", reason: "agent-finished" });
+      expect(await tab.next()).toEqual({ version, type: "closed", by: "askstage" });
     } finally {
       await host.close();
     }
@@ -107,41 +120,44 @@ describe("the state shows answers with their receipts and the agent's replies", 
     const { host, tab } = await connected(fake);
     try {
       const answer = {
-        cursor: "k3x9.3",
-        type: "answer",
-        itemId,
-        rev: 2,
-        who: "Sara Conti",
-        when,
-        value: { choice: "SQLite" },
+        value: plainValue("sqlite"),
         summary: "SQLite",
+        source: "plain",
+        delivered: false,
       } as const;
       const answered: OpenView = {
         ...plainView,
         state: "answered",
-        items: [
-          {
-            itemId,
-            rev: 2,
-            state: "answered",
-            answer,
-            delivered: false,
-            replies: [{ followUp: "k3x9.2", text: "It is embedded." }],
-          },
-        ],
+        status: {
+          state: "answered",
+          questions: [{ id: questionId, status: "answered", answer }],
+          thread: [
+            { from: "user", text: "Why?", when, questionId, cursor: "k3x9.2", read: true },
+            { from: "agent", text: "It is embedded.", when, to: "k3x9.2" },
+          ],
+          activity: "",
+        },
       };
       fake.view = answered;
       fake.emit({ type: "state", askId });
       const state = await tab.next();
-      expect(state).toEqual({ version, type: "state", state: "answered", items: answered.items });
+      expect(state).toEqual({ version, type: "state", ...answered.status });
       expect(validateBoardMessage("toPage", state).ok).toBe(true);
       // The answer's receipt follows once `received` passes it.
       fake.view = {
         ...answered,
-        items: answered.items.map((item) => ({ ...item, delivered: true })),
+        status: {
+          ...answered.status,
+          questions: [
+            { id: questionId, status: "answered", answer: { ...answer, delivered: true } },
+          ],
+        },
       };
       fake.emit({ type: "received", askId, cursor: "k3x9.3" });
-      expect(await tab.next()).toMatchObject({ type: "state", items: [{ delivered: true }] });
+      expect(await tab.next()).toMatchObject({
+        type: "state",
+        questions: [{ answer: { delivered: true } }],
+      });
     } finally {
       await host.close();
     }
@@ -149,45 +165,76 @@ describe("the state shows answers with their receipts and the agent's replies", 
 });
 
 describe("agent changes around the real ask-core", () => {
-  test("an added item reaches the board as its new document; a deleted one leaves it", async () => {
+  test("an added question reaches the board as its new document; a deleted one leaves it", async () => {
     const fixture = startHost({ ports: await freeRange(1), tokens: [token] });
     try {
       const { port } = await fixture.ask(askId);
       const tab = await connectBoard(port, askId, token);
-      const added = fixture.core.update({
-        askId,
-        actions: [{ action: "add", item: { id: "region", text: "Which region?" } }],
-      });
+      const region = { id: "region", title: "Which region?", plain: { text: "Which region?" } };
+      const added = fixture.core.update({ askId, actions: [{ action: "add", question: region }] });
       expect(added).toMatchObject({ kind: "updated" });
       const document = await tab.next();
       expect(validateBoardMessage("toPage", document).ok).toBe(true);
       expect(document).toMatchObject({
         type: "board",
-        document: { items: [{ content: { id: itemId } }, { rev: 1, content: { id: "region" } }] },
+        document: { questions: [{ id: questionId }, { id: "region", wording: 1 }] },
       });
-      fixture.core.update({ askId, actions: [{ action: "delete", itemId: "region" }] });
+      expect(await tab.next()).toMatchObject({
+        type: "state",
+        questions: [{ id: questionId }, { id: "region", status: "open" }],
+      });
+      fixture.core.update({ askId, actions: [{ action: "delete", questionId: "region" }] });
       expect(await tab.next()).toMatchObject({
         type: "board",
-        document: { items: [{ content: { id: itemId } }] },
+        document: { questions: [{ id: questionId }] },
       });
-      expect(await tab.next()).toMatchObject({ type: "state", items: [{ itemId }] });
+      const state = (await tab.next()) as { type: string; questions: unknown[] };
+      expect(state).toMatchObject({ type: "state", questions: [{ id: questionId }] });
+      expect(state.questions).toHaveLength(1);
     } finally {
       await fixture.host.close();
     }
   });
 
-  test("a changed item reaches the board at its next revision", async () => {
+  test("a changed question reaches the board at its next wording", async () => {
     const fixture = startHost({ ports: await freeRange(1), tokens: [token] });
     try {
       const { port } = await fixture.ask(askId);
       const tab = await connectBoard(port, askId, token);
       fixture.core.update({
         askId,
-        actions: [{ action: "change", item: { id: itemId, text: "Which engine?" } }],
+        actions: [{ action: "change", questionId, title: "Which engine?" }],
       });
       expect(await tab.next()).toMatchObject({
         type: "board",
-        document: { items: [{ rev: 2, content: { id: itemId, text: "Which engine?" } }] },
+        document: { questions: [{ id: questionId, wording: 2, title: "Which engine?" }] },
+      });
+    } finally {
+      await fixture.host.close();
+    }
+  });
+
+  test("an agent's close reaches the board as closed by the agent, with its reason", async () => {
+    const fixture = startHost({ ports: await freeRange(1), tokens: [token] });
+    try {
+      const { port } = await fixture.ask(askId);
+      const tab = await connectBoard(port, askId, token);
+      const outcome = fixture.core.update({
+        askId,
+        actions: [{ action: "close", reason: "Settled elsewhere." }],
+      });
+      expect(outcome).toMatchObject({ kind: "updated", state: "closed" });
+      const messages = [await tab.next(), await tab.next()];
+      expect(messages.at(-1)).toEqual({
+        version,
+        type: "closed",
+        by: "agent",
+        reason: "Settled elsewhere.",
+      });
+      expect(messages[0]).toMatchObject({
+        type: "state",
+        state: "closed",
+        closed: { by: "agent", reason: "Settled elsewhere." },
       });
     } finally {
       await fixture.host.close();
@@ -215,7 +262,8 @@ describe("a closed ask's board", () => {
     const fixture = startHost({ ports: await freeRange(1), tokens: [token] });
     try {
       const { port, link } = await fixture.ask(askId);
-      expect(fixture.core.update({ askId, actions: [{ action: "close" }] })).toMatchObject({
+      const close = { action: "close", reason: "Settled elsewhere." } as const;
+      expect(fixture.core.update({ askId, actions: [close] })).toMatchObject({
         kind: "updated",
         state: "closed",
       });
@@ -223,23 +271,36 @@ describe("a closed ask's board", () => {
       expect(page.status).toBe(BOARD_RESPONSES.boardPage.status);
       const tab = await openSocket(port, askId);
       await tab.send({ version, type: "connect", token });
-      expect(await tab.next()).toEqual({
+      expect(await tab.next()).toMatchObject({
         version,
         type: "board",
         document: {
           askId,
           title: "Order database",
-          items: [{ rev: 1, content: plainChoiceAsk().items[0] }],
+          questions: [{ ...PLAIN_QUESTION, wording: 1 }],
+          pages: [],
         },
       });
       expect(await tab.next()).toMatchObject({ type: "state", state: "closed" });
-      expect(await tab.next()).toEqual({ version, type: "closed", reason: "agent" });
-      await tab.send({ version, type: "act", act: "postpone", itemId, rev: 1 });
-      expect(await tab.next()).toMatchObject({ type: "refused", reason: "not-open" });
-      expect(await tab.next()).toMatchObject({ type: "state", state: "closed" });
-      await tab.send({ version, type: "answer", itemId, rev: 1, value: "SQLite" });
-      expect(await tab.next()).toMatchObject({ type: "refused", reason: "not-open" });
-      expect(await tab.next()).toMatchObject({ type: "state", state: "closed" });
+      expect(await tab.next()).toEqual({
+        version,
+        type: "closed",
+        by: "agent",
+        reason: "Settled elsewhere.",
+      });
+      const requests = [
+        { type: "postpone", questionId },
+        { type: "decline", questionId },
+        { type: "draft", questionId, wording: 1, value: plainValue("sqlite"), summary: "SQLite" },
+        { type: "send", answers: [{ questionId, draft: 1 }] },
+        { type: "chat", text: "Still there?" },
+        { type: "close" },
+      ];
+      for (const [at, shellRequest] of requests.entries()) {
+        await tab.send({ version, id: at + 1, ...shellRequest });
+        expect(await tab.next()).toMatchObject({ type: "refused", id: at + 1, reason: "closed" });
+        expect(await tab.next()).toMatchObject({ type: "state", state: "closed" });
+      }
       const read = fixture.core.read(askId, `${fixture.core.epoch}.0`);
       expect(read.kind === "events" && read.events).toEqual([]);
     } finally {
@@ -262,7 +323,7 @@ describe("a closed ask's board", () => {
       const tab = await connectBoard(port, askId, token);
       fixture.core.agentFinished("owner-1");
       expect(await tab.next()).toMatchObject({ type: "state", state: "closed" });
-      expect(await tab.next()).toEqual({ version, type: "closed", reason: "agent-finished" });
+      expect(await tab.next()).toEqual({ version, type: "closed", by: "askstage" });
     } finally {
       await fixture.host.close();
     }

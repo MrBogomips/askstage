@@ -1,7 +1,8 @@
-// Test helpers for mcp-tools: a fake core that records its calls, a manual clock, a real ask-core
-// whose ports open nothing, and an MCP client linked to the tool server over an in-memory transport.
+// Test helpers for mcp-tools: a fake core that records its calls, a manual clock, an in-memory page
+// folder, a real ask-core whose ports open nothing, and an MCP client linked to the tool server
+// over an in-memory transport.
 
-import type { ItemState } from "@askstage/contract";
+import type { Json, QuestionState } from "@askstage/contract";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
@@ -14,8 +15,10 @@ import {
   type Clock,
   type CoreEvent,
   type CorePorts,
-  type FullValue,
   type OwnerRefusal,
+  type PageFileRefusal,
+  type PageFiles,
+  type QuestionValue,
   type ReadOutcome,
   type SnapshotOutcome,
   type UpdateOutcome,
@@ -40,11 +43,120 @@ export const EPOCH = "k3x9w2q7";
 export const ASK_ID = "order-db-choice-x7k2";
 export const LINK = `http://127.0.0.1:47213/b/${ASK_ID}?t=pV3xK9qLmT2wR7nB4cYh8A`;
 
-/** The ask the tool tests send: one opaque item. */
+/** A plain form of one choice between two declared options. */
+export const choicePlain = (text: string = "Which database?") => ({
+  text,
+  options: [
+    { id: "postgresql", label: "PostgreSQL" },
+    { id: "sqlite", label: "SQLite" },
+  ],
+});
+
+/** A plain question by ID, with the two-option choice of `choicePlain`. */
+export const plainQuestion = (id: string, title: string = "Which database?") => ({
+  id,
+  title,
+  plain: choicePlain(title),
+});
+
+/** The ask the tool tests send: one plain question. */
 export const plainAsk = (askId: string = ASK_ID) => ({
   askId,
-  items: [{ id: "database", text: "Which database?", options: ["PostgreSQL", "SQLite"] }],
+  questions: [plainQuestion("database")],
 });
+
+/** A plain answer's value: the declared options chosen and the free text. */
+export const plainValue = (options: readonly string[] = ["postgresql"], text = ""): Json => ({
+  options: [...options],
+  text,
+});
+
+/**
+ * An in-memory pages folder: each file's text, bytes or the refusal its read gives; any other file
+ * is `not-found`. `files` may be changed by the test after the core is built.
+ */
+export const memoryPages = (
+  initial: Readonly<Record<string, string | Uint8Array | PageFileRefusal>> = {},
+): PageFiles & {
+  readonly files: Map<string, string | Uint8Array | PageFileRefusal>;
+  readonly reads: string[];
+} => {
+  const files = new Map(Object.entries(initial));
+  const reads: string[] = [];
+  const REFUSALS = new Set(["invalid-path", "not-found", "not-a-file", "too-large", "not-text"]);
+  return {
+    files,
+    reads,
+    read: (file) => {
+      reads.push(file);
+      const held = files.get(file);
+      if (held === undefined) return { ok: false, reason: "not-found" };
+      if (typeof held === "string" && REFUSALS.has(held)) {
+        return { ok: false, reason: held as PageFileRefusal };
+      }
+      const bytes = typeof held === "string" ? new TextEncoder().encode(held) : held;
+      return { ok: true, bytes };
+    },
+  };
+};
+
+/** A page file's text as the tests write it. */
+export const pageText = (title: string) => `<!doctype html><title>${title}</title><p>${title}</p>`;
+
+type Shell = Pick<AskCore, "board" | "shellCommand">;
+
+/** The question's wording and its page, as the ask shows it now. */
+const shownAt = (core: Shell, askId: string, questionId: string) => {
+  const view = core.board(askId);
+  if (view === undefined || view.state === "discarded") throw new Error(`no board for ${askId}`);
+  const question = view.document.questions.find((each) => each.id === questionId);
+  if (question === undefined) throw new Error(`no question ${questionId} in ${askId}`);
+  const page = view.document.pages.find((each) => each.questions.includes(questionId));
+  return { wording: question.wording, page };
+};
+
+/** The user drafts an answer to the question as the ask shows it now; returns the outcome. */
+export const draftAnswer = (
+  core: Shell,
+  askId: string,
+  questionId: string,
+  value: Json = plainValue(),
+  summary = "PostgreSQL",
+) => {
+  const { wording, page } = shownAt(core, askId, questionId);
+  return core.shellCommand(askId, {
+    kind: "draft",
+    questionId,
+    wording,
+    ...(page === undefined ? {} : { page: { file: page.file, rev: page.rev } }),
+    value,
+    summary,
+  });
+};
+
+/** The user drafts and sends an answer to the question; throws when either is refused. */
+export const answerOnBoard = (
+  core: Shell,
+  askId: string,
+  questionId: string,
+  value: Json = plainValue(),
+  summary = "PostgreSQL",
+) => {
+  const drafted = draftAnswer(core, askId, questionId, value, summary);
+  if (!drafted.ok) throw new Error(`draft refused: ${drafted.detail}`);
+  const view = core.board(askId);
+  const draft =
+    view?.state === "discarded"
+      ? undefined
+      : view?.status.questions.find((each) => each.id === questionId)?.draft;
+  if (draft === undefined) throw new Error(`no draft for ${questionId}`);
+  const sent = core.shellCommand(askId, {
+    kind: "send",
+    answers: [{ questionId, draft: draft.number }],
+  });
+  if (!sent.ok) throw new Error(`send refused: ${sent.detail}`);
+  return sent;
+};
 
 export type FakeCore = ToolCore & {
   readonly calls: string[];
@@ -70,37 +182,43 @@ type FakeCoreOptions = {
   readonly owners?: Readonly<Record<string, Binding>>;
   /** Each ask's owner refusal of every call; none by default. */
   readonly refusals?: Readonly<Record<string, OwnerRefusal>>;
-  readonly items?: Readonly<Record<string, readonly string[]>>;
+  readonly questions?: Readonly<Record<string, readonly string[]>>;
   readonly states?: Record<string, FakeState>;
-  /** Each item's state by ask, then by item ID; `open` unless given. */
-  readonly itemStates?: Record<string, Record<string, ItemState>>;
+  /** Each question's state by ask, then by question ID; `open` unless given. */
+  readonly questionStates?: Record<string, Record<string, QuestionState>>;
   readonly update?: (request: unknown) => UpdateOutcome;
-  /** What `fullValue` gives; the items of `items` at rev 1 unless given, any other missing. */
-  readonly fullValue?: (askId: string, itemId: string) => FullValue;
-  /** What `board` shows; built from `items`, `states` and `itemStates` unless given. */
+  /** What `question` gives; the questions of `questions` at wording 1 unless given, any other missing. */
+  readonly question?: (askId: string, questionId: string) => QuestionValue;
+  /** What `board` shows; built from `questions`, `states` and `questionStates` unless given. */
   readonly board?: (askId: string) => AskView | undefined;
   /** What `snapshot` gives; `discarded` unless given. */
   readonly snapshot?: (askId: string, caller?: Binding) => Promise<SnapshotOutcome>;
 };
 
-// A board of plain items at rev 1, by the fake's item IDs.
+// A board of plain questions at wording 1, by the fake's question IDs.
 const fakeView = (options: FakeCoreOptions, askId: string): AskView => {
   const state = options.states?.[askId] ?? "waiting";
   if (state === "discarded") return { askId, state };
-  const ids = options.items?.[askId] ?? ["database"];
+  const ids = options.questions?.[askId] ?? ["database"];
   return {
     askId,
     state,
     document: {
       askId,
       title: askId,
-      items: ids.map((id) => ({ rev: 1, content: { id, text: "Which?" } })),
+      agentName: "Agent",
+      questions: ids.map((id) => ({ id, wording: 1, title: "Which?", plain: { text: "Which?" } })),
+      pages: [],
     },
-    items: ids.map((itemId) => ({
-      itemId,
-      rev: 1,
-      state: options.itemStates?.[askId]?.[itemId] ?? "open",
-    })),
+    status: {
+      state,
+      questions: ids.map((id) => ({
+        id,
+        status: options.questionStates?.[askId]?.[id] ?? "open",
+      })),
+      thread: [],
+      activity: "",
+    },
   };
 };
 
@@ -166,16 +284,21 @@ export const fakeCore = (options: FakeCoreOptions = {}): FakeCore => {
       calls.push("update");
       return options.update?.(request) ?? { kind: "invalid", problems: [] };
     },
-    fullValue: (askId, itemId) => {
-      calls.push(`fullValue ${askId} ${itemId}`);
-      if (options.fullValue) return options.fullValue(askId, itemId);
+    question: (askId, questionId) => {
+      calls.push(`question ${askId} ${questionId}`);
+      if (options.question) return options.question(askId, questionId);
       const view = fakeView(options, askId);
       if (view.state === "discarded") return { kind: "discarded", askId };
-      const held = view.items.find((item) => item.itemId === itemId);
-      if (held === undefined) return { kind: "missing", askId, itemId };
-      const { rev, state } = held;
-      const content = { id: itemId, text: "Which?" };
-      return { kind: "item", askId, state: view.state, item: { id: itemId, rev, state, content } };
+      const held = view.status.questions.find((each) => each.id === questionId);
+      if (held === undefined) return { kind: "missing", askId, questionId };
+      const question = {
+        id: questionId,
+        wording: 1,
+        title: "Which?",
+        plain: { text: "Which?" },
+        status: held.status,
+      };
+      return { kind: "question", askId, state: view.state, question };
     },
     bind: async (call) => {
       calls.push("bind");
@@ -200,8 +323,12 @@ export const fakeCore = (options: FakeCoreOptions = {}): FakeCore => {
   };
 };
 
-/** The ports of a real ask-core that open nothing: a board is always showable, at `LINK`. */
+/**
+ * The ports of a real ask-core that open nothing: a board is always showable, at `LINK`, and the
+ * pages folder is empty.
+ */
 export const quietPorts = (overrides: Partial<CorePorts> = {}): CorePorts => ({
+  pages: memoryPages(),
   randomness: { bytes: (count) => crypto.getRandomValues(new Uint8Array(count)) },
   showing: { check: async () => ({ showable: true }), open: () => undefined },
   address: { link: async () => LINK },

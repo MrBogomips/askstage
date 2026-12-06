@@ -27,6 +27,7 @@ import {
   launchLink,
   NAME_MAX_CHARS,
   PAGE_LIMITS,
+  pagePath,
   parseBoardRoute,
   REFUSAL_DETAIL_MAX_CHARS,
   RESULT_MAX_CHARS,
@@ -216,7 +217,8 @@ describe("shared constants", () => {
 
 describe("board routes and the token's place", () => {
   test("the routes and the token's query parameter", () => {
-    expect(BOARD_ROUTES).toEqual({ board: "/b/", socket: "/ws/", launch: "/o/" });
+    expect(BOARD_ROUTES).toEqual({ board: "/b/", socket: "/ws/", launch: "/o/", pages: "/p/" });
+    expect(pagePath("Qw8nZ2kLpR5tV7xB3cYh9A")).toBe("/p/Qw8nZ2kLpR5tV7xB3cYh9A");
     expect(BOARD_TOKEN_QUERY).toBe("t");
     expect(boardPath("order-db-choice-x7k2")).toBe("/b/order-db-choice-x7k2");
     expect(socketPath("order-db-choice-x7k2")).toBe("/ws/order-db-choice-x7k2");
@@ -252,7 +254,16 @@ describe("board routes and the token's place", () => {
       kind: "launch",
       ticket: "Qw8nZ2kLpR5tV7xB3cYh9A",
     });
+    expect(parseBoardRoute("/p/Qw8nZ2kLpR5tV7xB3cYh9A")).toEqual({
+      kind: "page",
+      ticket: "Qw8nZ2kLpR5tV7xB3cYh9A",
+    });
     for (const path of [
+      "/p/",
+      "/p/short",
+      `/p/${"A".repeat(23)}`,
+      "/p/Qw8nZ2kLpR5tV7xB3cYh9A/",
+      "/p/Qw8nZ2kLpR5tV7x.3cYh9A",
       "/o/",
       "/o/short",
       `/o/${"A".repeat(23)}`,
@@ -290,6 +301,11 @@ describe("what each HTTP route answers", () => {
   test("a launch link redirects once, then answers the spent-link page", () => {
     expect(BOARD_RESPONSES.launched).toEqual({ status: 303, contentType: text });
     expect(BOARD_RESPONSES.spentLaunch).toEqual({ status: 410, contentType: html });
+  });
+
+  test("a page ticket serves its revision once; every other ticket gets one refusal", () => {
+    expect(BOARD_RESPONSES.page).toEqual({ status: 200, contentType: html });
+    expect(BOARD_RESPONSES.spentPage).toEqual({ status: 404, contentType: text });
   });
 
   test("a path that names no route, and a request the Host or Origin check refuses", () => {

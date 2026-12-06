@@ -14,7 +14,7 @@ import {
 import type { StopAsk } from "../../../src/core/index.ts";
 
 // Stop decisions: the block holds the events above `received` in order up to the response limit,
-// leaving room for the open asks, and cuts only between board commands; ask-core raises `received`
+// leaving room for the open asks, and cuts only between shell commands; ask-core raises `received`
 // only to the last event it carries. The cuts inside an ask are checked here on made-up entries.
 
 const EPOCH = "q8w2zz11";
@@ -25,11 +25,12 @@ const eventOf = (seq: number, size: number): Event =>
   ({
     cursor: `${EPOCH}.${seq}`,
     type: "answer",
-    itemId: "database",
-    rev: 1,
+    questionId: "database",
     who: "Paola Greco",
     when: "2026-10-29T09:41:27Z",
-    value: { choice: ["L".repeat(size)] },
+    value: { options: [], text: "L".repeat(size) },
+    summary: "A long answer",
+    source: "plain",
   }) as Event;
 
 const askOf = (askId: string, events: readonly Event[]): CollectAskEntry => ({
@@ -112,7 +113,7 @@ describe("the stop block's fit", () => {
   });
 });
 
-describe("the stop block's fit, by board command", () => {
+describe("the stop block's fit, by shell command", () => {
   test("leaves a command that straddles the limit whole for the next block", () => {
     const events = [eventOf(1, 400_000), eventOf(2, 400_000), eventOf(3, 400_000)];
     const ask = askOf("order-db-choice", events);

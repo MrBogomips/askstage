@@ -49,6 +49,7 @@ export {
   LAUNCH_TICKET_LIFETIME_MS,
   LAUNCH_TICKET_PATTERN,
   launchLink,
+  pagePath,
   parseBoardRoute,
   socketPath,
 } from "./routes.ts";

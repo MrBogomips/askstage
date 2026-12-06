@@ -1,25 +1,29 @@
 import { describe, expect, test } from "bun:test";
 import {
-  ANSWER_VALUE_MAX_CHARS,
   type AnswerEvent,
   COLLECT_ASKS_MAX,
   NAME_MAX_CHARS,
   type OutputEvent,
+  PAGE_LIMITS,
   RESULT_MAX_CHARS,
   RESULT_VERSIONS,
   SCHEMA_IDS,
-  SUMMARY_MAX_CHARS,
 } from "@askstage/contract";
 import { validateAgainst } from "@askstage/contract/validate";
 import type { ReadOutcome } from "../../src/core/index.ts";
 import {
   ASK_ID,
+  answerOnBoard,
   connect,
   depsWith,
   EPOCH,
   fakeCore,
   jsonOf,
-  plainAsk,
+  memoryPages,
+  pageText,
+  plainQuestion,
+  plainValue,
+  realCore,
   realSession,
   textOf,
 } from "./helpers.ts";
@@ -28,14 +32,15 @@ const A = "order-db-choice-x7k2";
 const B = "cache-choice-b5n1";
 const C = "queue-choice-m3d8";
 
-const answerEvent = (seq: number, value: unknown = "PostgreSQL"): AnswerEvent => ({
+const answerEvent = (seq: number, value: unknown = plainValue()): AnswerEvent => ({
   cursor: `${EPOCH}.${seq}`,
   type: "answer",
-  itemId: "database",
-  rev: 1,
+  questionId: "database",
   who: "Paola Greco",
   when: "2026-10-29T09:41:27Z",
   value: value as never,
+  summary: "PostgreSQL",
+  source: "plain",
 });
 
 // A fake log per ask that honours cursors as ask-core does.
@@ -44,7 +49,7 @@ const logs =
   (askId: string, after: string): ReadOutcome => {
     if (!after.startsWith(`${EPOCH}.`)) return { kind: "discarded", askId, cursor: after };
     const events = byAsk[askId];
-    if (events === undefined) return { kind: "unknown", askId };
+    if (events === undefined) return { kind: "discarded", askId, cursor: after };
     const seq = Number(after.split(".")[1]);
     if (seq > events.length) {
       return { kind: "beyond", askId, cursor: after, latest: `${EPOCH}.${events.length}` };
@@ -117,19 +122,19 @@ describe("collecting events", () => {
     expect(core.calls.some((call) => call.startsWith("markRead"))).toBe(false);
   });
 
-  test("an ask this session does not hold, with a cursor of this epoch, is an error naming it", async () => {
+  test("an ask this session does not hold, with a cursor of this epoch, is discarded (fail closed)", async () => {
     const core = fakeCore({ read: logs({ [A]: [answerEvent(1)] }) });
-    const result = await collect(core, {
-      asks: [
-        { askId: A, after: `${EPOCH}.0` },
-        { askId: "never-asked", after: `${EPOCH}.0` },
-      ],
-    });
-    expect(result.isError).toBe(true);
-    expect(textOf(result)).toContain(
-      'asks[1].askId: the ask "never-asked" is not one of this session',
+    const json = jsonOf(
+      await collect(core, {
+        asks: [
+          { askId: A, after: `${EPOCH}.0` },
+          { askId: "never-asked", after: `${EPOCH}.0` },
+        ],
+      }),
     );
-    expect(core.calls.some((call) => call.startsWith("markRead"))).toBe(false);
+    expect(json).toMatchObject({
+      asks: [{ askId: A }, { askId: "never-asked", state: "discarded", events: [] }],
+    });
   });
 
   test("a cursor this ask never issued is an error naming it", async () => {
@@ -203,16 +208,17 @@ describe("result size", () => {
   test("the most asks a collect takes, with the largest event, fit under the limit", async () => {
     const longest = (n: number) => `${String(n).padStart(2, "0")}${"a".repeat(62)}`;
     // A value of the most JSON the contract admits, each character written as six.
-    const value = "\u0001".repeat((ANSWER_VALUE_MAX_CHARS - 2) / 6);
-    expect(JSON.stringify(value).length).toBeLessThanOrEqual(ANSWER_VALUE_MAX_CHARS);
+    const value = "\u0001".repeat(Math.floor((PAGE_LIMITS.valueChars - 2) / 6));
+    expect(JSON.stringify(value).length).toBeLessThanOrEqual(PAGE_LIMITS.valueChars);
     const event: OutputEvent = {
       ...answerEvent(9_007_199_254_740_991, value),
       cursor: `${EPOCH}.9007199254740991`,
-      itemId: "i".repeat(64),
-      rev: 9_007_199_254_740_991,
+      questionId: "i".repeat(64),
       who: '"'.repeat(NAME_MAX_CHARS),
       when: "2026-10-29T09:41:27.123456789Z",
-      summary: '"'.repeat(SUMMARY_MAX_CHARS),
+      summary: '"'.repeat(PAGE_LIMITS.summaryChars),
+      source: "page",
+      page: { file: '"'.repeat(PAGE_LIMITS.fileChars), rev: 9_007_199_254_740_991 },
     };
     const asks = Array.from({ length: COLLECT_ASKS_MAX }, (_, n) => ({
       askId: longest(n),
@@ -321,16 +327,17 @@ describe("owner refusals", () => {
   });
 });
 
-// The tool over the real ask-core, with the user answering through the board's commands.
+// The tool over the real ask-core, with the user answering through the shell's commands: `q1` on a
+// page, `q2` in the plain form.
 describe("collecting over ask-core", () => {
+  const FIRST = ".askstage/pages/first.html";
+  const pages = () => memoryPages({ [FIRST]: pageText("First") });
   const open = async () => {
-    const session = await realSession();
+    const session = await realSession(realCore({ pages: pages() }));
     const asked = await session.call("ask", {
       askId: ASK_ID,
-      items: [
-        { id: "q1", text: "First?" },
-        { id: "q2", text: "Second?" },
-      ],
+      questions: [{ id: "q1", title: "First?" }, plainQuestion("q2", "Second?")],
+      pages: [{ file: FIRST, questions: ["q1"] }],
     });
     return { ...session, first: asked.cursor as string };
   };
@@ -339,14 +346,7 @@ describe("collecting over ask-core", () => {
 
   test("an answer comes back with who and when, and collecting it marks it delivered", async () => {
     const { core, call, first, close } = await open();
-    const answered = core.boardCommand(ASK_ID, {
-      kind: "answer",
-      itemId: "q1",
-      rev: 1,
-      value: { picked: "A" },
-      summary: "A",
-    });
-    expect(answered.ok).toBe(true);
+    answerOnBoard(core, ASK_ID, "q1", { picked: "A" }, "A");
     const collected = await call("collect", { asks: [{ askId: ASK_ID, after: first }] });
     const [entry] = collected.asks as Entry[];
     expect(entry).toMatchObject({ state: "partly-answered", cursor: `${core.epoch}.1` });
@@ -354,35 +354,54 @@ describe("collecting over ask-core", () => {
       {
         cursor: `${core.epoch}.1`,
         type: "answer",
-        itemId: "q1",
-        rev: 1,
+        questionId: "q1",
         who: "Paola Greco",
         when: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/),
         value: { picked: "A" },
         summary: "A",
+        source: "page",
+        page: { file: FIRST, rev: 1 },
       },
     ]);
     expect(validateAgainst(SCHEMA_IDS.collectResult, collected).ok).toBe(true);
     const view = core.board(ASK_ID);
-    expect(view?.state !== "discarded" && view?.items[0]).toMatchObject({
-      state: "answered",
-      delivered: true,
+    expect(view?.state !== "discarded" && view?.status.questions[0]).toMatchObject({
+      status: "answered",
+      answer: { delivered: true },
     });
     await close();
   });
 
   test("collecting after the cursor returned gives nothing new; after an older cursor it gives the later events again", async () => {
     const { core, call, first, close } = await open();
-    core.boardCommand(ASK_ID, { kind: "answer", itemId: "q1", rev: 1, value: 1 });
-    core.boardCommand(ASK_ID, { kind: "decline", itemId: "q2", rev: 1, note: "Not now" });
+    answerOnBoard(core, ASK_ID, "q1", 1, "One");
+    core.shellCommand(ASK_ID, { kind: "decline", questionId: "q2", reason: "Not now" });
     const both = await call("collect", { asks: [{ askId: ASK_ID, after: first }] });
     const [entry] = both.asks as Entry[];
     expect(entry?.events.map((event) => event.type)).toEqual(["answer", "declined"]);
+    expect(entry?.events[1]).toMatchObject({ questionId: "q2", reason: "Not now" });
     expect(entry).toMatchObject({ state: "answered", cursor: `${core.epoch}.2` });
     const none = await call("collect", { asks: [{ askId: ASK_ID, after: entry?.cursor }] });
     expect((none.asks as Entry[])[0]?.events).toEqual([]);
     const again = await call("collect", { asks: [{ askId: ASK_ID, after: `${core.epoch}.1` }] });
     expect((again.asks as Entry[])[0]?.events.map((event) => event.type)).toEqual(["declined"]);
+    await close();
+  });
+
+  test("a draft is no event: only Send hands the answer to the agent", async () => {
+    const { core, call, first, close } = await open();
+    const drafted = core.shellCommand(ASK_ID, {
+      kind: "draft",
+      questionId: "q2",
+      wording: 1,
+      value: plainValue(["sqlite"]),
+      summary: "SQLite",
+    });
+    expect(drafted).toEqual({ ok: true, groups: [] });
+    const collected = await call("collect", { asks: [{ askId: ASK_ID, after: first }] });
+    expect(collected.asks).toEqual([
+      expect.objectContaining({ state: "waiting", cursor: `${core.epoch}.0`, events: [] }),
+    ]);
     await close();
   });
 
@@ -420,7 +439,7 @@ describe("collecting over ask-core", () => {
 
   test("a discarded ask returns the events the agent had not collected, then the discard", async () => {
     const { core, call, first, close } = await open();
-    core.boardCommand(ASK_ID, { kind: "answer", itemId: "q1", rev: 1, value: "kept" });
+    answerOnBoard(core, ASK_ID, "q1", "kept", "Kept");
     core.discardAll("session-exit");
     const collected = await call("collect", { asks: [{ askId: ASK_ID, after: first }] });
     const [entry] = collected.asks as Entry[];
@@ -430,15 +449,30 @@ describe("collecting over ask-core", () => {
     await close();
   });
 
-  test("an answer's value is the opaque JSON the page handed over, whatever its shape", async () => {
-    const { core, call, close } = await realSession();
-    const asked = await call("ask", plainAsk());
+  test("a page's answer is the opaque JSON the page handed over, whatever its shape", async () => {
+    const { core, call, first, close } = await open();
     const value = { picked: ["PostgreSQL"], nested: { depth: [1, 2, { three: null }] } };
-    core.boardCommand(ASK_ID, { kind: "answer", itemId: "database", rev: 1, value });
-    const collected = await call("collect", { asks: [{ askId: ASK_ID, after: asked.cursor }] });
+    answerOnBoard(core, ASK_ID, "q1", value, "PostgreSQL");
+    const collected = await call("collect", { asks: [{ askId: ASK_ID, after: first }] });
     expect((collected.asks as Entry[])[0]?.events).toEqual([
-      expect.objectContaining({ type: "answer", value }),
+      expect.objectContaining({ type: "answer", value, source: "page" }),
     ]);
+    await close();
+  });
+
+  test("a plain answer is held to the plain form's shape: the declared options and the text", async () => {
+    const { core, call, first, close } = await open();
+    answerOnBoard(core, ASK_ID, "q2", plainValue(["sqlite"], "Small enough"), "SQLite");
+    const collected = await call("collect", { asks: [{ askId: ASK_ID, after: first }] });
+    expect((collected.asks as Entry[])[0]?.events).toEqual([
+      expect.objectContaining({
+        type: "answer",
+        questionId: "q2",
+        value: { options: ["sqlite"], text: "Small enough" },
+        source: "plain",
+      }),
+    ]);
+    expect((collected.asks as Entry[])[0]?.events[0]).not.toHaveProperty("page");
     await close();
   });
 });

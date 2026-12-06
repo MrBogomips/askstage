@@ -221,7 +221,7 @@ export class PushDelivery {
       cursor,
       unreceived: entries.map(({ event }) => event),
       groups: entries.map(({ group }) => group),
-      openQuestions: ask.openItems,
+      openQuestions: ask.openQuestions,
     });
   }
 
@@ -244,7 +244,7 @@ export class PushDelivery {
       askId: ask.askId,
       title: ask.title,
       link: ask.link,
-      items: ask.itemCount,
+      questions: ask.questionCount,
       ...(input.agentName === undefined ? {} : { agentName: input.agentName }),
       ...(origin === undefined ? {} : { origin }),
     };

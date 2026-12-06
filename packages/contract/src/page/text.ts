@@ -15,7 +15,7 @@ export const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable
 export const HIDDEN_ALL = new RegExp(HIDDEN.source, "gu");
 
 /** Set aside before the rule: the zero-width non-joiner and joiner and the emoji variation selector. */
-const NEEDED = /[‌‍️]/g;
+const NEEDED = /\u200c|\u200d|\ufe0f/g;
 
 /** Letters or symbols by category that show nothing. */
 const BLANK = /[ᅟᅠ⠀ㅤﾠ￼\u{1d159}]/gu;

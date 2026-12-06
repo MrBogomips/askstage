@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { BACKGROUND_THRESHOLD_DEFAULT_MS } from "@askstage/contract";
 import { backgroundThreshold, type CoreEvent } from "../../src/core/index.ts";
-import { ASK_ID, answerOf, askOf } from "./fakes.ts";
+import { ASK_ID, answer, askOf } from "./fakes.ts";
 import { callOf, MAIN_ORIGIN, type PushFakeOptions, pushCoreWith } from "./push-fakes.ts";
 
 // The agent status of an ask is presence only: each ask is `working` from its creation; `waiting`
@@ -227,7 +227,7 @@ describe("presence only", () => {
     const { core, heard } = await statusCore({ owner: "owner-1" });
     const end = core.waitStarted(ASK_ID, false);
     core.turnReported("owner-1", false);
-    core.boardCommand(ASK_ID, answerOf());
+    answer(core, ASK_ID);
     end();
     core.turnReported("owner-1", true);
     const read = core.read(ASK_ID, `${core.epoch}.0`, { ownerKey: "owner-1" });

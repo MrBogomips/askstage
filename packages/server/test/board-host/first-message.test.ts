@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ANSWER_VALUE_MAX_CHARS, BOARD_CLOSE_CODES } from "@askstage/contract";
+import { BOARD_CLOSE_CODES, PAGE_LIMITS } from "@askstage/contract";
 import {
   CLOSE_GRACE_MS,
   MESSAGE_MAX_BYTES,
@@ -8,7 +8,7 @@ import {
 import {
   clientFrame,
   connectBoard,
-  firstItemState,
+  firstQuestionState,
   freeRange,
   openSocket,
   PLAIN,
@@ -22,7 +22,17 @@ import {
 // schema validator reads it, a socket may send far less before `connect` than a live board may, and
 // a refused socket that never answers the close is ended.
 
-const { askId, token, itemId } = PLAIN;
+const { askId, token, questionId } = PLAIN;
+
+// A draft request of the plain question, carrying `value`.
+const draftOf = (value: unknown) => ({
+  version,
+  type: "draft",
+  id: 1,
+  questionId,
+  wording: 1,
+  value,
+});
 
 // An object whose members name nothing the schema allows: the validator reports each one.
 const manyKeys = (count: number): Record<string, unknown> =>
@@ -50,7 +60,7 @@ describe("a first message that is not connect with the board's token", () => {
     }
   });
 
-  test("an answer with thousands of entries is refused at once, before any schema check", async () => {
+  test("a draft with thousands of entries is refused at once, before any schema check", async () => {
     const fixture = startHost({
       ports: await freeRange(1),
       tokens: [token],
@@ -59,13 +69,13 @@ describe("a first message that is not connect with the board's token", () => {
     try {
       const { port } = await fixture.ask(askId);
       const socket = await openSocket(port, askId);
-      await socket.send({ version, type: "answer", itemId, rev: 1, value: manyKeys(3_000) });
+      await socket.send(draftOf(manyKeys(3_000)));
       const refused = (await socket.next()) as { reason: string; detail: string };
       expect(refused.reason).toBe("token");
       expect(refused.detail).toContain("the first message");
       expect(await socket.closed()).toBe(BOARD_CLOSE_CODES.refused);
       expect(socket.pending).toEqual([]);
-      expect(firstItemState(fixture.core, askId)).toBe("open");
+      expect(firstQuestionState(fixture.core, askId)).toBe("open");
     } finally {
       await fixture.host.close();
     }
@@ -88,7 +98,7 @@ describe("what a socket may send before connect", () => {
       const socket = await openSocket(port, askId);
       const value = "x".repeat(PRE_CONNECT_MAX_BYTES * 2);
       expect(value.length).toBeLessThan(MESSAGE_MAX_BYTES);
-      await socket.send({ version, type: "answer", itemId, rev: 1, value });
+      await socket.send(draftOf(value));
       expect(await socket.closed()).toBe(1006);
       expect(socket.pending).toEqual([]);
     } finally {
@@ -101,13 +111,7 @@ describe("what a socket may send before connect", () => {
     try {
       const { port } = await fixture.ask(askId);
       const socket = await openSocket(port, askId);
-      await socket.send({
-        version,
-        type: "answer",
-        itemId,
-        rev: 1,
-        value: "x".repeat(1024 * 1024),
-      });
+      await socket.send(draftOf("x".repeat(1024 * 1024)));
       expect([1006, 1009]).toContain(await socket.closed());
       expect(socket.pending).toEqual([]);
       const tab = await openSocket(port, askId);
@@ -127,7 +131,7 @@ describe("what a socket may send before connect", () => {
     try {
       const { port } = await fixture.ask(askId);
       const announced = clientFrame(
-        JSON.stringify({ version, type: "answer", junk: "x".repeat(MESSAGE_MAX_BYTES - 1024) }),
+        JSON.stringify({ version, type: "draft", junk: "x".repeat(MESSAGE_MAX_BYTES - 1024) }),
       );
       // Under the live limit, so the frame's header is accepted; only the count of what arrives
       // before `connect` can end the socket, with most of the frame still unsent.
@@ -150,7 +154,7 @@ describe("what a socket may send before connect", () => {
     try {
       const { port } = await fixture.ask(askId);
       const announced = clientFrame(
-        JSON.stringify({ version, type: "answer", junk: "x".repeat(MESSAGE_MAX_BYTES - 1024) }),
+        JSON.stringify({ version, type: "draft", junk: "x".repeat(MESSAGE_MAX_BYTES - 1024) }),
       );
       const peer = await rawUpgrade(port, askId, announced.subarray(0, PRE_CONNECT_MAX_BYTES / 2));
       expect(await peer.endedWithin(300)).toBe(false);
@@ -160,20 +164,20 @@ describe("what a socket may send before connect", () => {
     }
   });
 
-  test("a connected board still sends an answer near the answer limit, taken whole", async () => {
+  test("a connected board still sends a draft near the value limit, taken whole", async () => {
     const fixture = startHost({ ports: await freeRange(1), tokens: [token] });
     try {
       const { port } = await fixture.ask(askId);
       const tab = await connectBoard(port, askId, token);
-      const value = "€".repeat(ANSWER_VALUE_MAX_CHARS - 1_000);
-      const message = JSON.stringify({ version, type: "answer", itemId, rev: 1, value });
+      const value = { options: [], text: "€".repeat(PAGE_LIMITS.valueChars - 100) };
+      const message = JSON.stringify({ ...draftOf(value), summary: "A long answer" });
       expect(Buffer.byteLength(message)).toBeGreaterThan(PRE_CONNECT_MAX_BYTES * 4);
       expect(Buffer.byteLength(message)).toBeLessThanOrEqual(MESSAGE_MAX_BYTES);
       tab.socket.send(message);
+      expect(await tab.next()).toEqual({ version, type: "done", id: 1 });
       expect(await tab.next()).toMatchObject({
         type: "state",
-        state: "answered",
-        items: [{ itemId, state: "answered", answer: { value } }],
+        questions: [{ id: questionId, status: "open", draft: { value } }],
       });
       expect(tab.pending).toEqual([]);
     } finally {
@@ -188,7 +192,7 @@ describe("a socket refused before connect", () => {
     try {
       const { port } = await fixture.ask(askId);
       const peer = await rawUpgrade(port, askId);
-      peer.socket.write(clientFrame(JSON.stringify({ version, type: "answer" })));
+      peer.socket.write(clientFrame(JSON.stringify({ version, type: "draft" })));
       expect(await peer.endedWithin(CLOSE_GRACE_MS + 1_500)).toBe(true);
       peer.socket.destroy();
     } finally {

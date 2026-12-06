@@ -10,6 +10,7 @@ import {
 import { validateLocalApi } from "@askstage/contract/validate";
 import { plainChoiceAsk } from "../helpers.ts";
 import {
+  answerOf,
   deliveredOf,
   LINK,
   localRequest,
@@ -59,17 +60,8 @@ const askAs = async (askId: string, agent?: typeof SUBAGENT, fields: object = {}
   );
 };
 
-// The user's answer to the ask's item, as its event.
-const answer = (askId: string) => {
-  const outcome = run.core.boardCommand(askId, {
-    kind: "answer",
-    itemId: "database",
-    rev: 1,
-    value: { choice: ["PostgreSQL"] },
-  });
-  if (!outcome.ok) throw new Error(outcome.detail);
-  return outcome.event;
-};
+// The user's answer to the ask's question, as its event.
+const answer = (askId: string) => answerOf(run.core, askId);
 
 const poll = async (path = pollPath()): Promise<PollResponse> => {
   const answered = await localRequest(run.socket, path);
@@ -213,21 +205,14 @@ describe("the poll", () => {
 });
 
 describe("paging", () => {
-  // Many owned asks, each with a long answer label, whose events pass 1 MiB together.
+  // Many owned asks, each with a long free answer, whose events pass 1 MiB together.
   const fill = async (count: number) => {
     const label = "L".repeat(11_000);
     for (let index = 0; index < count; index += 1) {
       const askId = `big-ask-${index}`;
-      const asked = await askAs(askId, undefined, {
-        items: [{ id: "database", text: "Which one?", options: [`${label}${index}`, "Other"] }],
-      });
+      const asked = await askAs(askId);
       expect(asked).toMatchObject({ kind: "created" });
-      run.core.boardCommand(askId, {
-        kind: "answer",
-        itemId: "database",
-        rev: 1,
-        value: { choice: [`${label}${index}`] },
-      });
+      answerOf(run.core, askId, { options: [], text: `${label}${index}` });
     }
   };
 

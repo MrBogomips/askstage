@@ -67,8 +67,8 @@ export type Notice = {
   readonly askId: string;
   readonly title: string;
   readonly link: string;
-  /** How many items the ask holds. */
-  readonly items: number;
+  /** How many questions the ask holds. */
+  readonly questions: number;
   /** The ask's `agentName`, when the request named one. */
   readonly agentName?: string;
   /** Absent for an unchecked ask. */
@@ -210,6 +210,6 @@ export type AskOverview = {
    * number, which the poll's pages never split and which never reaches the wire.
    */
   readonly groups: readonly number[];
-  /** The items for which the agent has received neither an answer nor a decline. */
+  /** The questions for which the agent has received neither an answer nor a decline. */
   readonly openQuestions: number;
 };

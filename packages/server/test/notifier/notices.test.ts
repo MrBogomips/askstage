@@ -25,7 +25,7 @@ const subagent: Notice = {
   askId: "order-db-choice",
   title: "Which database for orders?",
   link: LINK,
-  items: 1,
+  questions: 1,
   agentName: "Retry review",
   origin: {
     label: "Subagent code-reviewer",
@@ -37,26 +37,26 @@ const subagent: Notice = {
 };
 
 describe("the notification's text", () => {
-  test("names who asked, the project, branch and worktree, and the item count", () => {
+  test("names who asked, the project, branch and worktree, and the question count", () => {
     expect(noticeText(subagent, "shop")).toEqual({
       title: "Which database for orders?",
-      body: "Subagent code-reviewer · Retry review · shop · fix/retry · shop-retry · 1 item",
+      body: "Subagent code-reviewer · Retry review · shop · fix/retry · shop-retry · 1 question",
     });
   });
 
-  test("leaves out the pieces the notice lacks, and counts items in the plural", () => {
+  test("leaves out the pieces the notice lacks, and counts questions in the plural", () => {
     const main: Notice = {
       askId: "a",
       title: "Two things",
       link: LINK,
-      items: 2,
+      questions: 2,
       origin: { label: "Main agent", cwd: "/work/shop", root: "/work/shop" },
     };
-    expect(noticeText(main, "shop").body).toBe("Main agent · shop · 2 items");
-    const unchecked: Notice = { askId: "a", title: "t", link: LINK, items: 3 };
-    expect(noticeText(unchecked, "shop").body).toBe("shop · 3 items");
+    expect(noticeText(main, "shop").body).toBe("Main agent · shop · 2 questions");
+    const unchecked: Notice = { askId: "a", title: "t", link: LINK, questions: 3 };
+    expect(noticeText(unchecked, "shop").body).toBe("shop · 3 questions");
     const named: Notice = { ...unchecked, agentName: "Planner" };
-    expect(noticeText(named, "shop").body).toBe("Planner · shop · 3 items");
+    expect(noticeText(named, "shop").body).toBe("Planner · shop · 3 questions");
   });
 
   test("adds the ordinal of a second subagent of one type to its label", () => {
@@ -67,7 +67,7 @@ describe("the notification's text", () => {
     };
     const { agentName: _, ...withoutName } = second;
     expect(noticeText(withoutName, "shop").body).toBe(
-      "Subagent code-reviewer #2 · shop · fix/retry · shop-retry · 1 item",
+      "Subagent code-reviewer #2 · shop · fix/retry · shop-retry · 1 question",
     );
   });
 

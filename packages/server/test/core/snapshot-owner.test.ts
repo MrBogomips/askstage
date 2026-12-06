@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { type Binding, SnapshotWriteError } from "../../src/core/index.ts";
-import { ASK_ID, answerOf, askOf } from "./fakes.ts";
+import { ASK_ID, answer, askOf } from "./fakes.ts";
 import { callOf } from "./push-fakes.ts";
 import {
   fakeWriter,
@@ -23,7 +23,7 @@ const owned = async (writer = fakeWriter(), unchecked = false) => {
   table.add({ ownerKey: SHOP_OWNER, tool: "ask", askIds: [ASK_ID], origin: SHOP_ORIGIN });
   const created = await core.ask(askOf(), unchecked ? undefined : callOf("ask", ASK_ID));
   if (created.kind !== "created") throw new Error(`the ask was not created: ${created.kind}`);
-  core.boardCommand(ASK_ID, answerOf("database"));
+  answer(core, ASK_ID, "database");
   /** The agent's call from a record of `ownerKey`, bound as `mcp-tools` binds it. */
   const agentOf = async (ownerKey: string): Promise<Binding | undefined> => {
     table.add({ ownerKey, tool: "snapshot", askIds: [ASK_ID] });
@@ -116,7 +116,7 @@ describe("a Snapshot changes nothing", () => {
       kind: "events",
       state: "partly-answered",
       cursor: `${core.epoch}.1`,
-      events: [{ type: "answer", itemId: "database" }],
+      events: [{ type: "answer", questionId: "database" }],
     });
   });
 });

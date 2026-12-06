@@ -74,8 +74,31 @@ export type Clock = {
   after(ms: number, run: () => void): () => void;
 };
 
+/** Why a page file could not be read; the refusal says nothing about what a link points to. */
+export type PageFileRefusal =
+  | "invalid-path"
+  | "not-found"
+  | "not-a-file"
+  | "too-large"
+  | "not-text";
+
+export type PageFileRead =
+  | { readonly ok: true; readonly bytes: Uint8Array }
+  | { readonly ok: false; readonly reason: PageFileRefusal };
+
+/**
+ * The page files an ask or an update declares, read once, when they are declared, confined to the
+ * project's pages folder. The session entry point implements it; ask-core never touches a file.
+ * It is synchronous so that an update reads and applies with nothing in between.
+ */
+export type PageFiles = {
+  read(file: string): PageFileRead;
+};
+
 export type CorePorts = {
   readonly address: BoardAddress;
+  /** The page files' reader. */
+  readonly pages: PageFiles;
   readonly showing: BoardShowing;
   readonly identity: Identity;
   readonly randomness: Randomness;

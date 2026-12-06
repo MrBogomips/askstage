@@ -137,7 +137,16 @@ export const createToolServer = (
         result = errorResult(`Askstage's ${name} failed inside. Send the call again.`);
       }
     }
-    return server.projectCallToolResult({ ...result, content: [...result.content] }, undefined);
+    // A notice for the agent, such as a replayed launch link, rides on the next result, whatever
+    // the tool, as a text block of its own after the result's.
+    const notices = (deps.core.takeNotices?.() ?? []).map((text) => ({
+      type: "text" as const,
+      text,
+    }));
+    return server.projectCallToolResult(
+      { ...result, content: [...result.content, ...notices] },
+      undefined,
+    );
   });
   return server;
 };

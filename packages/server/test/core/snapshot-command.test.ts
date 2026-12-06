@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { GRACE_PERIOD_MS } from "@askstage/contract";
 import { SNAPSHOT_DATA_VERSION, SnapshotWriteError } from "../../src/core/index.ts";
-import { ASK_ID, answerOf, askOf, openView } from "./fakes.ts";
+import { ASK_ID, answer, askOf, CLOSE, openView } from "./fakes.ts";
 import {
   fakeWriter,
   playedAsk,
@@ -25,9 +25,9 @@ const openAsk = async (writer = fakeWriter(), options: SnapshotFakeOptions = {})
 };
 
 describe("taking a Snapshot", () => {
-  test("of an open ask: the writer gets the answer and the open item, and its path is the result", async () => {
+  test("of an open ask: the writer gets the answer and the open question, and its path is the result", async () => {
     const { core, written } = await openAsk();
-    core.boardCommand(ASK_ID, answerOf("region", "eu-west"));
+    answer(core, ASK_ID, "region");
     expect(await core.snapshot(ASK_ID)).toEqual({
       outcome: "saved",
       path: SNAPSHOT_PATH,
@@ -37,9 +37,13 @@ describe("taking a Snapshot", () => {
     expect(written).toHaveLength(1);
     const [data] = written;
     expect(data?.ask.state).toBe("partly-answered");
-    expect(openView(data?.ask).items).toMatchObject([
-      { itemId: "database", state: "open" },
-      { itemId: "region", state: "answered", answer: { value: "eu-west" }, delivered: false },
+    expect(openView(data?.ask).status.questions).toMatchObject([
+      { id: "database", status: "open" },
+      {
+        id: "region",
+        status: "answered",
+        answer: { value: { options: [], text: "eu-west" }, delivered: false },
+      },
     ]);
     expect(data?.log.map(({ cursor }) => cursor)).toEqual([`${core.epoch}.1`]);
   });
@@ -75,7 +79,7 @@ describe("taking a Snapshot", () => {
 
   test("an ask no agent record owns has no origin in who asked, and the user who answers signs the events", async () => {
     const { core, written } = await openAsk(fakeWriter(), { git: "Paolo Ferri" });
-    core.boardCommand(ASK_ID, answerOf("database"));
+    answer(core, ASK_ID, "database");
     await core.snapshot(ASK_ID);
     expect(written[0]?.asked).toEqual({});
     expect(written[0]?.log[0]).toMatchObject({ type: "answer", who: "Paolo Ferri" });
@@ -83,7 +87,7 @@ describe("taking a Snapshot", () => {
 
   test("of a closed ask: taken, with the ask's state `closed` and its reason", async () => {
     const { core, written } = await openAsk();
-    core.update({ askId: ASK_ID, actions: [{ action: "close" }] });
+    core.update({ askId: ASK_ID, actions: [CLOSE] });
     expect(await core.snapshot(ASK_ID)).toMatchObject({ outcome: "saved", state: "closed" });
     expect(written[0]?.ask).toMatchObject({ state: "closed", closed: "agent" });
   });
@@ -110,7 +114,7 @@ describe("taking a Snapshot", () => {
     const taking = core.snapshot(ASK_ID);
     // The data is gathered in one synchronous step, and the writer holds it before anything awaits.
     expect(written).toHaveLength(1);
-    expect(core.boardCommand(ASK_ID, answerOf("database")).ok).toBe(true);
+    expect(answer(core, ASK_ID, "database").type).toBe("answer");
     release();
     expect(await taking).toMatchObject({ outcome: "saved", state: "waiting" });
     expect(written[0]?.log).toEqual([]);

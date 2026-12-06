@@ -147,7 +147,10 @@ const oneLine = (
 ): void => {
   if (typeof value !== "string" || isOneLine(value, max)) return;
   const expected = ONE_LINE(max);
-  problems.push(problemAt(wording, request, segments, `{where} must be ${expected}`, expected));
+  const problem = problemAt(wording, request, segments, `{where} must be ${expected}`, expected);
+  // The schema has already refused a text of the wrong length at this path.
+  if (problems.some(({ path }) => path === problem.path)) return;
+  problems.push(problem);
 };
 
 /** A plain form's one-line labels and its option IDs, unique in the question. */
@@ -282,9 +285,9 @@ export const validateAskRequest = (value: unknown): CheckedRequest<AskInput> => 
     oneLine(ASK, value, ["title"], value.title, L.titleChars, problems);
     oneLine(ASK, value, ["agentName"], value.agentName, L.topicChars, problems);
   }
-  listOf(value, "questions").forEach((question, index) =>
-    questionProblems(ASK, value, question, ["questions", String(index)], problems),
-  );
+  listOf(value, "questions").forEach((question, index) => {
+    questionProblems(ASK, value, question, ["questions", String(index)], problems);
+  });
   coverageProblems(value, problems);
   return checked(value, problems);
 };

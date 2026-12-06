@@ -3,7 +3,7 @@
 
 import {
   BOARD_PROTOCOL_VERSION,
-  type ClosedReason,
+  type BoardClosing,
   type DiscardReason,
   type HostMessage,
   REFUSAL_DETAIL_MAX_CHARS,
@@ -23,12 +23,14 @@ export const boardMessage = (view: OpenAskView): HostMessage => ({
   document: view.document,
 });
 
-/** The ask's state and every item's, each answer with whether the agent has received it. */
+/**
+ * The ask's state and every question's, each answer with whether the agent has received it, the
+ * drafts, the thread's window, the activity line and how the ask closed.
+ */
 export const stateMessage = (view: OpenAskView): HostMessage => ({
   version,
   type: "state",
-  state: view.state,
-  items: view.items,
+  ...view.status,
 });
 
 export const MOVED: HostMessage = { version, type: "moved" };
@@ -40,11 +42,35 @@ export const discardedMessage = (reason: DiscardReason): HostMessage => ({
   reason,
 });
 
-/** The ask is closed: its board locks. */
-export const closedMessage = (reason: ClosedReason): HostMessage => ({
+/** The ask is closed: its board locks. `askstage` stands for the end of a subagent that owned it. */
+export const closedMessage = (closing: Pick<BoardClosing, "by" | "reason">): HostMessage => ({
   version,
   type: "closed",
-  reason,
+  by: closing.by,
+  ...(closing.reason === undefined ? {} : { reason: closing.reason }),
+});
+
+/** A page ticket: the address the shell sets as the page frame's `src`. */
+export const issuedMessage = (
+  id: number,
+  file: string,
+  rev: number,
+  path: string,
+): HostMessage => ({
+  version,
+  type: "issued",
+  id,
+  file,
+  rev,
+  path,
+});
+
+/** A request applied; `sent` names the questions a Send handed to the agent. */
+export const doneMessage = (id: number, sent?: readonly string[]): HostMessage => ({
+  version,
+  type: "done",
+  id,
+  ...(sent === undefined || sent.length === 0 ? {} : { sent }),
 });
 
 /** Text cut to the contract's limit on a refusal's detail, in code points as the schema counts. */
@@ -66,9 +92,15 @@ export const problemsDetail = (problems: readonly Problem[]): string =>
     )
     .join("; ");
 
-export const refusedMessage = (reason: RefusalReason, detail: string): HostMessage => ({
+/** A refusal; `id` names the request it answers, when the request had one. */
+export const refusedMessage = (
+  reason: RefusalReason,
+  detail: string,
+  id?: number,
+): HostMessage => ({
   version,
   type: "refused",
+  ...(id === undefined ? {} : { id }),
   reason,
   detail: cutDetail(detail),
 });

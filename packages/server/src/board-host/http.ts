@@ -1,5 +1,5 @@
 // The board listener's HTTP side: the gate of every request, then the board page at its link and
-// the launch link's single redirect to it, each answer with the status and type of the contract's
+// the launch link's single redirect to it, a page's revision once at its ticket, each answer with the status and type of the contract's
 // `BOARD_RESPONSES`, and the WebSocket upgrade at `/ws/<askId>`, whose token comes in the first
 // message.
 
@@ -10,12 +10,19 @@ import {
   BOARD_TOKEN_QUERY,
   type BoardRoute,
   boardPath,
+  PAGE_HEADERS,
   parseBoardRoute,
 } from "@askstage/contract";
-import { BOARD_PAGE, BOARD_PAGE_POLICY } from "./board-page.ts";
 import { gateRefusal } from "./gate.ts";
 import type { HostCore } from "./index.ts";
-import { INVALID_LINK_PAGES, PLAIN_POLICY, SPENT_LAUNCH_PAGE } from "./pages.ts";
+import type { PageTickets } from "./page-tickets.ts";
+import {
+  INVALID_LINK_PAGES,
+  PLAIN_POLICY,
+  REPLAYED_LAUNCH_PAGE,
+  SPENT_LAUNCH_PAGE,
+} from "./pages.ts";
+import { type BoardShell, shellPolicy } from "./shell.ts";
 import type { LaunchTickets } from "./tickets.ts";
 import type { BoardTokens } from "./tokens.ts";
 
@@ -23,7 +30,12 @@ export type HttpDeps = {
   readonly core: HostCore;
   readonly tokens: BoardTokens;
   readonly tickets: LaunchTickets;
+  readonly pageTickets: PageTickets;
+  /** The shell document the board link serves. */
+  readonly shell: BoardShell;
   readonly report: (error: unknown) => void;
+  /** A used launch link was presented again: once per link (Issue #14). */
+  readonly replayed: (askId: string) => void;
   /** Whether the host is closing: no socket is accepted then. */
   readonly closed: () => boolean;
 };
@@ -40,7 +52,9 @@ const COMMON_HEADERS = {
 /** What one request is answered with. */
 type Reply = {
   readonly answer: Answer;
-  readonly body: string;
+  readonly body: string | Uint8Array;
+  /** A page document: served with `PAGE_HEADERS` in place of the common headers and policy. */
+  readonly page?: true;
   readonly policy?: string;
   /** The redirect's target, a path on this listener. */
   readonly location?: string;
@@ -52,12 +66,18 @@ const text = (answer: Answer): Reply => ({
 });
 
 const send = (request: IncomingMessage, response: ServerResponse, reply: Reply): void => {
-  const bytes = Buffer.from(reply.body, "utf8");
+  const bytes = typeof reply.body === "string" ? Buffer.from(reply.body, "utf8") : reply.body;
+  const headers =
+    reply.page === true
+      ? { ...PAGE_HEADERS }
+      : {
+          ...COMMON_HEADERS,
+          "Content-Type": reply.answer.contentType,
+          "Content-Security-Policy": reply.policy ?? PLAIN_POLICY,
+        };
   response.writeHead(reply.answer.status, {
-    ...COMMON_HEADERS,
-    "Content-Type": reply.answer.contentType,
+    ...headers,
     "Content-Length": bytes.length,
-    "Content-Security-Policy": reply.policy ?? PLAIN_POLICY,
     ...(reply.location === undefined ? {} : { Location: reply.location }),
   });
   response.end(request.method === "HEAD" ? undefined : bytes);
@@ -91,7 +111,12 @@ const gateOf = (request: IncomingMessage, upgrade: boolean): string | undefined 
     upgrade,
   });
 
-const boardPage = (deps: HttpDeps, askId: string, query: URLSearchParams): Reply => {
+const boardPage = (
+  deps: HttpDeps,
+  askId: string,
+  query: URLSearchParams,
+  host: string | undefined,
+): Reply => {
   const token = query.get(BOARD_TOKEN_QUERY);
   if (token === null || token === "") {
     return { answer: BOARD_RESPONSES.invalidLink, body: INVALID_LINK_PAGES.incomplete };
@@ -103,25 +128,39 @@ const boardPage = (deps: HttpDeps, askId: string, query: URLSearchParams): Reply
   if (board.state === "discarded") {
     return { answer: BOARD_RESPONSES.discardedLink, body: INVALID_LINK_PAGES.discarded };
   }
-  return { answer: BOARD_RESPONSES.boardPage, body: BOARD_PAGE, policy: BOARD_PAGE_POLICY };
+  return {
+    answer: BOARD_RESPONSES.boardPage,
+    body: deps.shell.html,
+    policy: shellPolicy(deps.shell, host),
+  };
 };
 
 const SPENT: Reply = { answer: BOARD_RESPONSES.spentLaunch, body: SPENT_LAUNCH_PAGE };
+const REPLAYED: Reply = { answer: BOARD_RESPONSES.spentLaunch, body: REPLAYED_LAUNCH_PAGE };
 
 // A launch ticket, spent here, redirects once to its board's link. A ticket presented again after
-// it was used is reported, once: a process other than the user's browser may have read it.
+// it was used is reported, once: a process other than the user's browser may have read it first.
+// Whoever presents it again is told what to do (Issue #14).
 const launch = (deps: HttpDeps, ticket: string): Reply => {
   const redeemed = deps.tickets.redeem(ticket);
-  if (redeemed.kind === "used" && redeemed.first) {
-    deps.report(
-      new Error(`board-host: a used launch link of ${redeemed.askId} was presented again`),
-    );
+  if (redeemed.kind === "used") {
+    if (redeemed.first) deps.replayed(redeemed.askId);
+    return REPLAYED;
   }
   if (redeemed.kind !== "opened") return SPENT;
   const token = deps.tokens.of(redeemed.askId);
   if (token === undefined) return SPENT;
   const location = `${boardPath(redeemed.askId)}?${BOARD_TOKEN_QUERY}=${token}`;
   return { ...text(BOARD_RESPONSES.launched), location };
+};
+
+// A page ticket, spent here, serves the revision it was minted for, if that is still the page's
+// current one. Every other ticket gets the same refusal (page contract, section 4.2).
+const page = (deps: HttpDeps, ticket: string): Reply => {
+  const opened = deps.pageTickets.redeem(ticket);
+  const served = opened === undefined ? undefined : deps.core.page(opened.askId, opened.file);
+  if (served === undefined || served.rev !== opened?.rev) return text(BOARD_RESPONSES.spentPage);
+  return { answer: BOARD_RESPONSES.page, body: served.bytes, page: true };
 };
 
 const replyTo = (deps: HttpDeps, request: IncomingMessage): Reply => {
@@ -135,7 +174,11 @@ const replyTo = (deps: HttpDeps, request: IncomingMessage): Reply => {
     // Only the browser's GET spends a ticket.
     return request.method === "GET" ? launch(deps, target.ticket) : text(BOARD_RESPONSES.notFound);
   }
-  return boardPage(deps, target.askId, query);
+  if (target.kind === "page") {
+    // Only the frame's GET spends a ticket.
+    return request.method === "GET" ? page(deps, target.ticket) : text(BOARD_RESPONSES.notFound);
+  }
+  return boardPage(deps, target.askId, query, request.headers.host);
 };
 
 /** Answers one HTTP request; a handler failure is reported and answered with 500. */

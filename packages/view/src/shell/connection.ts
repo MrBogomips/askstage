@@ -1,0 +1,173 @@
+// The shell's live connection to the session process: the board protocol over one WebSocket. It
+// says `connect` with the token as soon as the socket opens, numbers each request, and settles it
+// with the `done`, `issued` or `refused` that names its number. A socket that closes for another
+// reason than a move or a discard opens again, with a growing wait.
+
+import {
+  BOARD_CLOSE_CODES,
+  BOARD_PROTOCOL_VERSION,
+  type BoardDocument,
+  type DiscardReason,
+  type DoneMessage,
+  type HostMessage,
+  type IssuedMessage,
+  type RefusedMessage,
+  type ShellRequest,
+} from "@askstage/contract";
+import type { BoardState } from "./model.ts";
+
+/** A request without its envelope: the connection adds the version and the number. */
+export type Request = ShellRequest extends infer R
+  ? R extends ShellRequest
+    ? Omit<R, "version" | "id">
+    : never
+  : never;
+
+/** How a request settles; `offline` when the socket closed before an answer came. */
+export type Reply =
+  | DoneMessage
+  | IssuedMessage
+  | RefusedMessage
+  | { readonly type: "offline"; readonly id: number };
+
+export type ConnectionEvents = {
+  readonly board: (document: BoardDocument) => void;
+  readonly state: (state: BoardState) => void;
+  readonly closed: (by: "user" | "agent" | "askstage", reason?: string) => void;
+  /** The ask is gone: nothing comes back. */
+  readonly discarded: (reason: DiscardReason) => void;
+  /** Another tab took the board over. */
+  readonly moved: () => void;
+  /** A refusal that answers no request, such as the token's. */
+  readonly refused: (message: RefusedMessage) => void;
+  /** The socket is up (true) or down and waiting to open again (false). */
+  readonly live: (live: boolean) => void;
+};
+
+/** The parts of the browser's WebSocket the connection uses: tests pass a fake. */
+export type SocketLike = {
+  send(text: string): void;
+  close(code?: number): void;
+  addEventListener(type: "open" | "close" | "message", listener: (event: never) => void): void;
+};
+
+export type ConnectionOptions = {
+  readonly url: string;
+  readonly token: string;
+  readonly events: ConnectionEvents;
+  readonly open?: (url: string) => SocketLike;
+  readonly timers?: {
+    readonly set: (run: () => void, ms: number) => unknown;
+  };
+};
+
+const RETRY_FIRST_MS = 500;
+const RETRY_MAX_MS = 10_000;
+
+export class BoardConnection {
+  readonly #options: ConnectionOptions;
+  readonly #pending = new Map<number, (reply: Reply) => void>();
+  #socket: SocketLike | undefined;
+  #lastId = 0;
+  #retryMs = RETRY_FIRST_MS;
+  /** Set once the board moved, was discarded or refused the token: no reopening then. */
+  #ended = false;
+
+  constructor(options: ConnectionOptions) {
+    this.#options = options;
+    this.#open();
+  }
+
+  /** Sends a request; it settles with its answer, or `offline` when the socket closes first. */
+  request(request: Request): Promise<Reply> {
+    this.#lastId += 1;
+    const id = this.#lastId;
+    const socket = this.#socket;
+    if (socket === undefined) return Promise.resolve({ type: "offline", id });
+    return new Promise((resolve) => {
+      this.#pending.set(id, resolve);
+      socket.send(JSON.stringify({ version: BOARD_PROTOCOL_VERSION, id, ...request }));
+    });
+  }
+
+  #open(): void {
+    const open = this.#options.open ?? ((url: string) => new WebSocket(url) as SocketLike);
+    const socket = open(this.#options.url);
+    socket.addEventListener("open", () => {
+      this.#socket = socket;
+      this.#retryMs = RETRY_FIRST_MS;
+      socket.send(
+        JSON.stringify({
+          version: BOARD_PROTOCOL_VERSION,
+          type: "connect",
+          token: this.#options.token,
+        }),
+      );
+      this.#options.events.live(true);
+    });
+    socket.addEventListener("message", (event: MessageEvent) => this.#receive(event.data));
+    socket.addEventListener("close", (event: CloseEvent) => this.#closed(socket, event.code));
+  }
+
+  #closed(socket: SocketLike, code: number): void {
+    if (this.#socket === socket) this.#socket = undefined;
+    for (const [id, settle] of this.#pending) settle({ type: "offline", id });
+    this.#pending.clear();
+    const final = code === BOARD_CLOSE_CODES.moved || code === BOARD_CLOSE_CODES.discarded;
+    if (final || code === BOARD_CLOSE_CODES.refused) this.#ended = true;
+    if (this.#ended) return;
+    this.#options.events.live(false);
+    const set = this.#options.timers?.set ?? ((run, ms) => setTimeout(run, ms));
+    set(() => this.#open(), this.#retryMs);
+    this.#retryMs = Math.min(this.#retryMs * 2, RETRY_MAX_MS);
+  }
+
+  #receive(data: unknown): void {
+    let message: HostMessage;
+    try {
+      message = JSON.parse(String(data)) as HostMessage;
+    } catch {
+      return;
+    }
+    const { events } = this.#options;
+    switch (message.type) {
+      case "board":
+        events.board(message.document);
+        return;
+      case "state": {
+        const { version: _, type: __, ...state } = message;
+        events.state(state);
+        return;
+      }
+      case "closed":
+        events.closed(message.by, message.reason);
+        return;
+      case "discarded":
+        this.#ended = true;
+        events.discarded(message.reason);
+        return;
+      case "moved":
+        this.#ended = true;
+        events.moved();
+        return;
+      case "done":
+      case "issued":
+        this.#settle(message.id, message);
+        return;
+      case "refused":
+        if (message.id !== undefined && this.#pending.has(message.id)) {
+          this.#settle(message.id, message);
+        } else {
+          if (message.reason === "token") this.#ended = true;
+          events.refused(message);
+        }
+        return;
+    }
+  }
+
+  #settle(id: number, reply: Reply): void {
+    const settle = this.#pending.get(id);
+    this.#pending.delete(id);
+    settle?.(reply);
+  }
+}

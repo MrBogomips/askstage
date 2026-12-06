@@ -16,14 +16,14 @@ export type ToolCore = Pick<
   | "subscribe"
   | "discardAll"
   | "update"
-  | "fullValue"
+  | "question"
   | "bind"
   | "ownerOf"
   | "ownerRefusal"
   | "setClientVersion"
   | "snapshot"
 > &
-  Partial<Pick<AskCore, "waitStarted">>;
+  Partial<Pick<AskCore, "waitStarted" | "takeNotices">>;
 
 /** Runs `run` once after `ms` milliseconds; the returned function cancels it. */
 export type Timers = {

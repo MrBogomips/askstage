@@ -19,7 +19,8 @@ import {
   RecordTable,
 } from "../../../src/board-host/index.ts";
 import { AskCore, type Origin } from "../../../src/core/index.ts";
-import { runtimeClock } from "../helpers.ts";
+import { fakePages } from "../../core/fakes.ts";
+import { PAGE_FILES, runtimeClock } from "../helpers.ts";
 
 const roots: string[] = [];
 
@@ -61,10 +62,47 @@ export const originFor = (agentId?: string, agentType?: string): Origin => ({
   worktree: "order-service",
 });
 
-/** Whether the agent has received the first item's answer, as the board's state shows it. */
+/** Whether the agent has received the first question's answer, as the board's state shows it. */
 export const deliveredOf = (core: AskCore, askId: string): boolean | undefined => {
   const view = core.board(askId);
-  return view !== undefined && view.state !== "discarded" ? view.items[0]?.delivered : undefined;
+  return view !== undefined && view.state !== "discarded"
+    ? view.status.questions[0]?.answer?.delivered
+    : undefined;
+};
+
+/**
+ * The user's answer to the ask's one plain question, as the shell gives it: a draft of `value`,
+ * PostgreSQL unless given, then a send. Returns the answer's event.
+ */
+export const answerOf = (
+  core: AskCore,
+  askId: string,
+  value: { readonly options: readonly string[]; readonly text: string } = {
+    options: ["postgres"],
+    text: "",
+  },
+) => {
+  const drafted = core.shellCommand(askId, {
+    kind: "draft",
+    questionId: "database",
+    wording: 1,
+    value,
+    summary: "PostgreSQL",
+  });
+  if (!drafted.ok) throw new Error(drafted.detail);
+  const view = core.board(askId);
+  const number =
+    view === undefined || view.state === "discarded"
+      ? 0
+      : (view.status.questions.find(({ id }) => id === "database")?.draft?.number ?? 0);
+  const sent = core.shellCommand(askId, {
+    kind: "send",
+    answers: [{ questionId: "database", draft: number }],
+  });
+  if (!sent.ok) throw new Error(sent.detail);
+  const event = sent.groups.flat().find(({ type }) => type === "answer");
+  if (event === undefined) throw new Error("the send logged no answer");
+  return event;
 };
 
 export type TestApi = {
@@ -110,6 +148,7 @@ export const testApi = (options: TestApiOptions = {}): TestApi => {
     randomness: { bytes: (count) => new Uint8Array(count).fill(7) },
     showing: { check: async () => ({ showable: true }), open: (link) => opened.push(link) },
     address: { link: async (askId) => LINK(askId) },
+    pages: fakePages(PAGE_FILES).port,
     identity: { gitUserName: async () => "Paola Greco", loginName: async () => "paola" },
     report: (error) => reported.push(error),
     records,

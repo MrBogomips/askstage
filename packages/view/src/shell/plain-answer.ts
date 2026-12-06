@@ -1,0 +1,45 @@
+// The built-in plain question's answer (page contract, section 6.3): what the form shows becomes the
+// value `{ options, text }`, the options in the declaration's order, and a summary of the labels
+// chosen and the text typed. The session process holds the value to the same shape.
+
+import { PAGE_LIMITS, type PlainQuestion, type PlainValue } from "@askstage/contract";
+
+export type PlainAnswer = { readonly value: PlainValue; readonly summary: string };
+
+/** Cuts between characters, never inside one: half an emoji is a character that does not show. */
+const cut = (text: string, max: number): string => {
+  const letters = Array.from(text);
+  while (letters.join("").length > max) letters.pop();
+  return letters.join("");
+};
+
+/**
+ * The answer the form shows, or null when it shows none: nothing chosen and nothing typed. A free
+ * text is kept as typed; the summary takes it on one line.
+ */
+export const plainAnswer = (
+  plain: PlainQuestion,
+  chosen: ReadonlySet<string>,
+  free: string,
+): PlainAnswer | null => {
+  const options = (plain.options ?? []).filter((option) => chosen.has(option.id));
+  const text = plain.free === false || free.trim() === "" ? "" : free;
+  if (options.length === 0 && text === "") return null;
+  const joined = [...options.map((option) => option.label), text.trim()]
+    .filter((part) => part !== "")
+    .join(" · ")
+    .replace(/\s+/gu, " ");
+  return {
+    value: { options: options.map((option) => option.id), text },
+    summary: cut(joined, PAGE_LIMITS.summaryChars),
+  };
+};
+
+/** The choice the form starts from: the held draft's, if it is a plain value. */
+export const chosenOf = (value: unknown): { chosen: Set<string>; free: string } => {
+  const held = value as Partial<PlainValue> | null | undefined;
+  return {
+    chosen: new Set(Array.isArray(held?.options) ? held.options : []),
+    free: typeof held?.text === "string" ? held.text : "",
+  };
+};

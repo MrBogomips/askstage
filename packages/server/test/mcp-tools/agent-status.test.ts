@@ -11,11 +11,12 @@ const ASK = "order-db-choice-x7k2";
 const answer: OutputEvent = {
   cursor: `${EPOCH}.1`,
   type: "answer",
-  itemId: "database",
-  rev: 1,
+  questionId: "database",
   who: "Paola Greco",
   when: "2026-10-29T09:41:27Z",
-  value: "PostgreSQL",
+  value: { options: ["postgresql"], text: "" },
+  summary: "PostgreSQL",
+  source: "plain",
 };
 
 const MAIN: Binding = { ownerKey: "owner-1" };
@@ -58,7 +59,7 @@ const waitingCore = (owner?: Binding) => {
 
 const waitingCollect = {
   asks: [{ askId: ASK, after: `${EPOCH}.0` }],
-  wait: { askId: ASK, itemId: "database" },
+  wait: { askId: ASK, questionId: "database" },
 };
 
 const started = async (owner?: Binding, signal?: AbortSignal) => {

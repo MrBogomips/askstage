@@ -49,6 +49,17 @@ describe("the board page's policy", () => {
     expect(policy).not.toContain("*");
   });
 
+  test("B5: with the board's origin, frames come from that origin's page route only", () => {
+    const shell = directives(
+      boardPagePolicy({ scripts: [], styles: [], origin: "http://127.0.0.1:47213" }),
+    );
+    expect(shell.get("frame-src")).toEqual(["http://127.0.0.1:47213/p/"]);
+    expect(parts.has("frame-src")).toBe(false);
+    for (const bad of ["http://a b", "http://x/p", "https://127.0.0.1", "http://x;script-src *"]) {
+      expect(() => boardPagePolicy({ scripts: [], styles: [], origin: bad })).toThrow("origin");
+    }
+  });
+
   test("names 'none' for scripts and styles when there are none", () => {
     const bare = directives(boardPagePolicy({ scripts: [], styles: [] }));
     expect(bare.get("script-src")).toEqual(["'none'"]);

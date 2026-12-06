@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   ERROR_TEXT_MAX_CHARS,
-  ITEM_MAX_CHARS,
-  ITEMS_MAX,
+  PAGE_LIMITS,
   RESULT_MAX_CHARS,
   RESULT_VERSIONS,
   SCHEMA_IDS,
@@ -17,7 +16,10 @@ import {
   fakeCore,
   jsonOf,
   LINK,
+  memoryPages,
+  pageText,
   plainAsk,
+  plainQuestion,
   quietPorts,
   realCore,
   textOf,
@@ -31,12 +33,15 @@ const call = async (core: Parameters<typeof depsWith>[0], args: unknown) => {
   return { result, written };
 };
 
-const problem = (n: number, itemId = "database"): RequestProblem => ({
-  path: `/items/${n}/id`,
-  itemId,
+const QUESTIONS_MAX = PAGE_LIMITS.questions;
+const QUESTION_MAX_CHARS = PAGE_LIMITS.questionChars;
+
+const problem = (n: number, questionId = "database"): RequestProblem => ({
+  path: `/questions/${n}/id`,
+  questionId,
   field: "id",
   expected: "an ID of 1 to 64 characters from A-Z, a-z, 0-9, _ and -",
-  message: `item "${itemId}", items[${n}].id must be an ID of 1 to 64 characters`,
+  message: `question "${questionId}", questions[${n}].id must be an ID of 1 to 64 characters`,
 });
 
 describe("the ask result", () => {
@@ -110,13 +115,13 @@ describe("the ask result", () => {
 });
 
 describe("validation errors", () => {
-  test("name the item ID and the expected shape, under 4,000 characters", async () => {
+  test("name the question ID and the expected shape, under 4,000 characters", async () => {
     const core = fakeCore({ ask: async () => ({ kind: "invalid", problems: [problem(1)] }) });
     const { result } = await call(core, plainAsk());
     expect(result.isError).toBe(true);
     const text = textOf(result);
     expect(text).toStartWith("The ask was not created");
-    expect(text).toContain('item "database", items[1].id');
+    expect(text).toContain('question "database", questions[1].id');
     expect(text).toContain("must be an ID of 1 to 64 characters");
   });
 
@@ -126,28 +131,25 @@ describe("validation errors", () => {
     const text = textOf((await call(core, plainAsk())).result);
     expect(text.length).toBeLessThan(ERROR_TEXT_MAX_CHARS);
     const lines = text.split("\n");
-    expect(lines[1]).toContain("items[0].id");
-    expect(lines[2]).toContain("items[1].id");
-    const shown = lines.filter((line) => line.startsWith("- item")).length;
+    expect(lines[1]).toContain("questions[0].id");
+    expect(lines[2]).toContain("questions[1].id");
+    const shown = lines.filter((line) => line.startsWith("- question")).length;
     expect(lines.at(-1)).toStartWith(`- and ${200 - shown} more problems`);
   });
 
   test("one very long problem does not crowd out the others", async () => {
-    const long = { ...problem(0), message: `item "database", ${"x".repeat(10_000)}` };
+    const long = { ...problem(0), message: `question "database", ${"x".repeat(10_000)}` };
     const core = fakeCore({ ask: async () => ({ kind: "invalid", problems: [long, problem(1)] }) });
     const text = textOf((await call(core, plainAsk())).result);
     expect(text.length).toBeLessThan(ERROR_TEXT_MAX_CHARS);
-    expect(text).toContain("items[1].id");
+    expect(text).toContain("questions[1].id");
   });
 
-  test("a request the real core refuses names the item and why, and creates nothing", async () => {
+  test("a request the real core refuses names the question and why, and creates nothing", async () => {
     const core = realCore();
     const twice = {
       askId: ASK_ID,
-      items: [
-        { id: "q1", text: "First" },
-        { id: "q1", text: "Second" },
-      ],
+      questions: [plainQuestion("q1", "First"), plainQuestion("q1", "Second")],
     };
     const { result } = await call(core, twice);
     expect(result.isError).toBe(true);
@@ -157,21 +159,50 @@ describe("validation errors", () => {
     expect(core.board(ASK_ID)).toBeUndefined();
   });
 
-  test("an item without an ID, and an ask without items, are refused naming the field", async () => {
+  test("a question without an ID, and an ask without questions, are refused naming the field", async () => {
     const core = realCore();
-    const noId = textOf((await call(core, { askId: ASK_ID, items: [{ text: "No ID" }] })).result);
-    expect(noId).toContain("items[0].id is required");
-    const noItems = textOf((await call(core, { askId: ASK_ID, items: [] })).result);
-    expect(noItems).toContain(`items must be a list of 1 to ${ITEMS_MAX} items`);
+    const noId = textOf(
+      (await call(core, { askId: ASK_ID, questions: [{ title: "No ID", plain: { text: "?" } }] }))
+        .result,
+    );
+    expect(noId).toContain("questions[0].id is required");
+    const none = textOf((await call(core, { askId: ASK_ID, questions: [] })).result);
+    expect(none).toContain(`questions must be a list of 1 to ${QUESTIONS_MAX} questions`);
     expect(core.board(ASK_ID)).toBeUndefined();
   });
 
-  test("an item over the size bound is refused naming it", async () => {
-    const huge = { askId: ASK_ID, items: [{ id: "big", text: "x".repeat(ITEM_MAX_CHARS) }] };
+  test("a question over the size bound is refused naming it", async () => {
+    // Three options of the longest description, each under the field bound, pass the question's.
+    const description = "x".repeat(PAGE_LIMITS.plainTextChars);
+    const options = ["a", "b", "c", "d"].map((id) => ({ id, label: id, description }));
+    const huge = {
+      askId: ASK_ID,
+      questions: [{ id: "big", title: "Big?", plain: { text: "Big?", options } }],
+    };
     const { result } = await call(realCore(), huge);
     expect(result.isError).toBe(true);
-    expect(textOf(result)).toContain('item "big"');
-    expect(textOf(result)).toContain(`more than the ${ITEM_MAX_CHARS} allowed`);
+    expect(textOf(result)).toContain('question "big"');
+    expect(textOf(result)).toContain(`${QUESTION_MAX_CHARS}`);
+  });
+
+  test("a question answered in two ways, or in none, is refused naming it", async () => {
+    const pages = memoryPages({ ".askstage/pages/db.html": pageText("Database") });
+    const core = realCore({ pages });
+    const both = {
+      askId: ASK_ID,
+      questions: [plainQuestion("database")],
+      pages: [{ file: ".askstage/pages/db.html", questions: ["database"] }],
+    };
+    const twice = textOf((await call(core, both)).result);
+    expect(twice).toStartWith("The ask was not created");
+    expect(twice).toContain('"database"');
+    const none = textOf(
+      (await call(core, { askId: ASK_ID, questions: [{ id: "database", title: "Which?" }] }))
+        .result,
+    );
+    expect(none).toStartWith("The ask was not created");
+    expect(none).toContain('"database"');
+    expect(core.board(ASK_ID)).toBeUndefined();
   });
 
   test("once the session is ending, an ask is refused", async () => {
@@ -191,7 +222,7 @@ describe("validation errors", () => {
   test("another request under the ID of a real ask is refused as in use, an identical one is not", async () => {
     const core = realCore();
     expect((await call(core, plainAsk())).result.isError).toBeFalsy();
-    const other = { askId: ASK_ID, items: [{ id: "database", text: "Another question" }] };
+    const other = { askId: ASK_ID, questions: [plainQuestion("database", "Another question")] };
     const refused = (await call(core, other)).result;
     expect(refused.isError).toBe(true);
     expect(textOf(refused)).toContain(`"${ASK_ID}" is in use`);
@@ -334,20 +365,103 @@ describe("refusals of push delivery", () => {
   });
 });
 
+describe("an ask's page files", () => {
+  const PLAN = ".askstage/pages/plan.html";
+  const RISKS = ".askstage/pages/risks.html";
+  const paged = {
+    askId: ASK_ID,
+    questions: [
+      { id: "plan", title: "Which plan?" },
+      { id: "risks", title: "Which risks?" },
+      plainQuestion("database"),
+    ],
+    pages: [
+      { file: PLAN, questions: ["plan"] },
+      { file: RISKS, questions: ["risks"] },
+    ],
+  };
+
+  const watched = (pages: ReturnType<typeof memoryPages>) => {
+    const links: string[] = [];
+    const core = realCore(
+      quietPorts({
+        pages,
+        address: {
+          link: async (askId) => {
+            links.push(askId);
+            return LINK;
+          },
+        },
+      }),
+    );
+    return { core, links };
+  };
+
+  test("are read when the ask is created, each page at revision 1", async () => {
+    const pages = memoryPages({ [PLAN]: pageText("Plan"), [RISKS]: pageText("Risks") });
+    const { core } = watched(pages);
+    const { result } = await call(core, paged);
+    expect(result.isError).toBeFalsy();
+    expect(pages.reads).toEqual([PLAN, RISKS]);
+    const view = core.board(ASK_ID);
+    expect(view?.state !== "discarded" && view?.document.pages).toEqual([
+      { file: PLAN, rev: 1, questions: ["plan"] },
+      { file: RISKS, rev: 1, questions: ["risks"] },
+    ]);
+    expect(core.page(ASK_ID, RISKS)).toEqual({
+      file: RISKS,
+      rev: 1,
+      bytes: new TextEncoder().encode(pageText("Risks")),
+    });
+  });
+
+  test.each([
+    ["missing", undefined, "does not exist"],
+    ["too large", "too-large", `larger than ${PAGE_LIMITS.pageBytes} bytes`],
+  ] as const)(
+    "a %s page file refuses the ask at its file, creating nothing",
+    async (_, held, why) => {
+      const pages = memoryPages({ [PLAN]: pageText("Plan") });
+      if (held !== undefined) pages.files.set(RISKS, held);
+      const { core, links } = watched(pages);
+      const outcome = await core.ask(paged);
+      expect(outcome.kind).toBe("invalid");
+      const problems = outcome.kind === "invalid" ? outcome.problems : [];
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toMatchObject({ path: "/pages/1/file", field: "pages[1].file" });
+      expect(problems[0]?.message).toContain(why);
+      const { result } = await call(core, paged);
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toStartWith("The ask was not created");
+      expect(textOf(result)).toContain("pages[1].file");
+      expect(textOf(result)).toContain(`"${RISKS}"`);
+      expect(core.board(ASK_ID)).toBeUndefined();
+      expect(core.overview()).toEqual([]);
+      expect(links).toEqual([]);
+      // Nothing holds the ID: once the file is readable, the same ask is created.
+      pages.files.set(RISKS, pageText("Risks"));
+      expect(await core.ask(paged)).toMatchObject({ kind: "created" });
+      expect(links).toEqual([ASK_ID]);
+    },
+  );
+});
+
 describe("the largest ask the contract admits", () => {
-  // An item of exactly the size bound: its JSON holds ITEM_MAX_CHARS characters.
-  const fullItem = (n: number) => {
+  // A question of exactly the size bound: its JSON holds QUESTION_MAX_CHARS characters.
+  const fullQuestion = (n: number) => {
     const id = `i${String(n).padStart(3, "0")}`;
-    const base = JSON.stringify({ id, text: "" }).length;
-    return { id, text: "a".repeat(ITEM_MAX_CHARS - base) };
+    const description = "d".repeat(PAGE_LIMITS.plainTextChars);
+    const options = ["a", "b"].map((option) => ({ id: option, label: option, description }));
+    const base = JSON.stringify({ id, title: "t", plain: { text: "", options } }).length;
+    return { id, title: "t", plain: { text: "a".repeat(QUESTION_MAX_CHARS - base), options } };
   };
 
   test("is created, and its result stays far under the result limit", async () => {
-    const items = Array.from({ length: ITEMS_MAX }, (_, n) => fullItem(n));
-    expect(JSON.stringify(items[0]).length).toBe(ITEM_MAX_CHARS);
+    const questions = Array.from({ length: QUESTIONS_MAX }, (_, n) => fullQuestion(n));
+    expect(JSON.stringify(questions[0]).length).toBe(QUESTION_MAX_CHARS);
     const askId = "a".repeat(64);
     const core = realCore();
-    const { result } = await call(core, { askId, title: "t".repeat(256), items });
+    const { result } = await call(core, { askId, title: "t".repeat(200), questions });
     expect(result.isError).toBeFalsy();
     expect(textOf(result).length).toBeLessThan(RESULT_MAX_CHARS / 10);
     const json = jsonOf(result);
@@ -355,11 +469,13 @@ describe("the largest ask the contract admits", () => {
     expect(core.board(askId)).toMatchObject({ state: "waiting" });
   });
 
-  test("an ask over the item count bound is refused naming the bound", async () => {
-    const items = Array.from({ length: ITEMS_MAX + 1 }, (_, n) => ({ id: `i${n}`, text: "?" }));
-    const { result } = await call(realCore(), { askId: ASK_ID, items });
+  test("an ask over the question count bound is refused naming the bound", async () => {
+    const questions = Array.from({ length: QUESTIONS_MAX + 1 }, (_, n) =>
+      plainQuestion(`i${n}`, "?"),
+    );
+    const { result } = await call(realCore(), { askId: ASK_ID, questions });
     expect(result.isError).toBe(true);
-    expect(textOf(result)).toContain(`a list of 1 to ${ITEMS_MAX} items`);
+    expect(textOf(result)).toContain(`a list of 1 to ${QUESTIONS_MAX} questions`);
     expect(textOf(result).length).toBeLessThan(ERROR_TEXT_MAX_CHARS);
   });
 });

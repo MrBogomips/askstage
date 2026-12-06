@@ -40,6 +40,15 @@ export const SPENT_LAUNCH_PAGE = page(
   "A board's launch link opens the board once, within a minute. Open the board from the link the agent gave you, in the conversation or the terminal.",
 );
 
+/**
+ * A launch link presented again after it was used: the browser that asks second may be the user's,
+ * and something else may have opened the board first (Issue #14; threat model, T-15).
+ */
+export const REPLAYED_LAUNCH_PAGE = page(
+  "This link was already used",
+  "A board's launch link opens the board once. If the board did not open in another tab of yours a moment ago, something else on this computer may have opened it first. Tell the agent in the conversation: it has been told too, and will close that board and ask again.",
+);
+
 /** The policy of every response but the board page: nothing loads, and no page may frame it. */
 export const PLAIN_POLICY =
   "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";

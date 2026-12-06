@@ -7,7 +7,7 @@ import {
 } from "@askstage/contract";
 import { validateAgainst } from "@askstage/contract/validate";
 import type { ReadOutcome } from "../../src/core/index.ts";
-import { waitForItem } from "../../src/mcp-tools/wait.ts";
+import { waitForQuestion } from "../../src/mcp-tools/wait.ts";
 import { connect, depsWith, EPOCH, fakeCore, jsonOf, manualTimers, textOf } from "./helpers.ts";
 
 // Waiting `collect`s on a clock the test moves, against a fake core whose log the test fills.
@@ -17,11 +17,12 @@ const B = "cache-choice-b5n1";
 const answer: OutputEvent = {
   cursor: `${EPOCH}.1`,
   type: "answer",
-  itemId: "database",
-  rev: 1,
+  questionId: "database",
   who: "Paola Greco",
   when: "2026-10-29T09:41:27Z",
-  value: "PostgreSQL",
+  value: { options: ["postgresql"], text: "" },
+  summary: "PostgreSQL",
+  source: "plain",
 };
 const discarded: OutputEvent = { cursor: `${EPOCH}.1`, type: "discarded", reason: "session-exit" };
 
@@ -54,7 +55,7 @@ const liveCore = () => {
   return { core, append };
 };
 
-const request = (wait = { askId: A, itemId: "database" }) => ({
+const request = (wait = { askId: A, questionId: "database" }) => ({
   asks: [
     { askId: A, after: `${EPOCH}.0` },
     { askId: B, after: `${EPOCH}.0` },
@@ -80,7 +81,7 @@ const started = async (options: { progress?: number[]; signal?: AbortSignal } = 
 };
 
 describe("collect with wait", () => {
-  test("returns as soon as the log gains an event for the item", async () => {
+  test("returns as soon as the log gains an event for the question", async () => {
     const { core, append, clock, result, close } = await started();
     expect(core.listeners.size).toBe(1);
     await clock.advance(5 * 60_000);
@@ -102,7 +103,7 @@ describe("collect with wait", () => {
     await close();
   });
 
-  test("keeps waiting through what is not for its item", async () => {
+  test("keeps waiting through what is not for its question", async () => {
     const { core, append, clock, result, close } = await started();
     core.emit({ type: "received", askId: A, cursor: `${EPOCH}.0` });
     append(B, { ...answer }, "answered");
@@ -168,22 +169,22 @@ describe("collect with wait", () => {
     const { client, close } = await connect(depsWith(live.core).deps);
     const args = {
       asks: [{ askId: A, after: "q8w2zz11.3" }],
-      wait: { askId: A, itemId: "database" },
+      wait: { askId: A, questionId: "database" },
     };
     const json = jsonOf(await client.callTool({ name: "collect", arguments: args }));
     expect(json).toMatchObject({ asks: [{ state: "discarded", events: [] }] });
     await close();
   });
 
-  test("a wait on an item the ask does not have is an error naming it", async () => {
+  test("a wait on a question the ask does not have is an error naming it", async () => {
     const live = liveCore();
     const { client, close } = await connect(depsWith(live.core).deps);
     const result = await client.callTool({
       name: "collect",
-      arguments: request({ askId: A, itemId: "cache" }),
+      arguments: request({ askId: A, questionId: "cache" }),
     });
     expect(result.isError).toBe(true);
-    expect(textOf(result)).toContain(`wait.itemId: the ask "${A}" has no item "cache"`);
+    expect(textOf(result)).toContain(`wait.questionId: the ask "${A}" has no question "cache"`);
     expect(live.core.calls).not.toContain("subscribe");
     await close();
   });
@@ -193,7 +194,7 @@ describe("collect with wait", () => {
     const { client, close } = await connect(depsWith(live.core).deps);
     const result = await client.callTool({
       name: "collect",
-      arguments: { asks: [{ askId: A, after: `${EPOCH}.0` }], wait: { askId: B, itemId: "x" } },
+      arguments: { asks: [{ askId: A, after: `${EPOCH}.0` }], wait: { askId: B, questionId: "x" } },
     });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain("wait.askId must be the ID of one of the asks you pass");
@@ -202,13 +203,13 @@ describe("collect with wait", () => {
   });
 });
 
-describe("waitForItem", () => {
-  const wait = { askId: A, itemId: "database" };
+describe("waitForQuestion", () => {
+  const wait = { askId: A, questionId: "database" };
 
   test("without a progress token, it schedules only the longest wait", async () => {
     const { core } = liveCore();
     const clock = manualTimers();
-    const ended = waitForItem({ ...depsWith(core, clock.timers).deps }, wait, {
+    const ended = waitForQuestion({ ...depsWith(core, clock.timers).deps }, wait, {
       signal: new AbortController().signal,
     });
     expect(clock.pending()).toBe(1);
@@ -220,7 +221,7 @@ describe("waitForItem", () => {
     const { core } = liveCore();
     const controller = new AbortController();
     controller.abort();
-    const ended = waitForItem(depsWith(core).deps, wait, { signal: controller.signal });
+    const ended = waitForQuestion(depsWith(core).deps, wait, { signal: controller.signal });
     expect(await ended).toBe("aborted");
     expect(core.listeners.size).toBe(0);
   });
@@ -229,7 +230,7 @@ describe("waitForItem", () => {
     const { core, append } = liveCore();
     const clock = manualTimers();
     const { deps, written } = depsWith(core, clock.timers);
-    const ended = waitForItem(deps, wait, {
+    const ended = waitForQuestion(deps, wait, {
       signal: new AbortController().signal,
       progress: async () => {
         throw new TypeError("transport closed");

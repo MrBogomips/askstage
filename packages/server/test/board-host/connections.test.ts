@@ -3,14 +3,17 @@ import { BOARD_CLOSE_CODES, BOARD_RESPONSES, GRACE_PERIOD_MS } from "@askstage/c
 import { createBoardHost } from "../../src/board-host/index.ts";
 import { type FakeHostCore, fakeHostCore, plainView } from "./fake-core.ts";
 import {
+  answerOnBoard,
   freeRange,
   manualClock,
   openSocket,
   PLAIN,
+  plainValue,
   request,
   startHost,
   version,
 } from "./helpers.ts";
+import { TEST_SHELL } from "./test-shell.ts";
 
 // Connections reported to the core and one live board per ask: what board-host reports to ask-core,
 // the takeover that moves the board from one tab to another, and a board gone past the grace
@@ -22,6 +25,7 @@ const plainAsk = plainView.askId;
 const hostOf = async (fake: FakeHostCore) => {
   const host = createBoardHost({
     core: () => fake.core,
+    shell: TEST_SHELL,
     report: () => undefined,
     ports: await freeRange(1),
     token: () => token,
@@ -125,7 +129,7 @@ describe("one live board per ask", () => {
       const second = await open();
       await first.closed();
       await types(second, 2);
-      const act = { version, type: "act", act: "postpone", itemId: PLAIN.itemId, rev: 1 };
+      const act = { version, type: "postpone", id: 1, questionId: PLAIN.questionId };
       try {
         await first.send(act);
       } catch {
@@ -135,7 +139,7 @@ describe("one live board per ask", () => {
       expect(fake.commands()).toEqual([]);
       await second.send(act);
       await types(second, 2);
-      expect(fake.commands()).toEqual([{ kind: "postpone", itemId: PLAIN.itemId, rev: 1 }]);
+      expect(fake.commands()).toEqual([{ kind: "postpone", questionId: PLAIN.questionId }]);
     } finally {
       await host.close();
     }
@@ -216,8 +220,7 @@ describe("a board gone past the grace period", () => {
       const tab = await openSocket(port, askId);
       await tab.send({ version, type: "connect", token });
       await types(tab, 2);
-      await tab.send({ version, type: "answer", itemId: PLAIN.itemId, rev: 1, value: "SQLite" });
-      await types(tab, 1);
+      await answerOnBoard(tab);
       tab.socket.close();
       await tab.closed();
       await Bun.sleep(20);
@@ -228,7 +231,9 @@ describe("a board gone past the grace period", () => {
       expect(await back.next()).toMatchObject({
         type: "state",
         state: "answered",
-        items: [{ itemId: PLAIN.itemId, state: "answered", answer: { value: "SQLite" } }],
+        questions: [
+          { id: PLAIN.questionId, status: "answered", answer: { value: plainValue("sqlite") } },
+        ],
       });
       time.advance(GRACE_PERIOD_MS);
       expect(time.pending()).toBe(0);

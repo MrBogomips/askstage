@@ -11,7 +11,7 @@ import {
   type SnapshotPorts,
   type SnapshotWriter,
 } from "../../src/core/index.ts";
-import { ASK_ID, askOf, type FakeOptions, fakeClock, fakePorts } from "./fakes.ts";
+import { ASK_ID, askOf, type FakeOptions, fakeClock, fakePorts, tryAnswer } from "./fakes.ts";
 import { callOf, fakeRecordTable } from "./push-fakes.ts";
 
 /** The folder the Snapshots go to, and the path the fake writer gives. */
@@ -81,10 +81,10 @@ const applied = (outcome: { readonly ok: boolean } | { readonly kind: string }) 
 
 /**
  * One ask played on an owned ask with the context header's ports, the clock standing at 14:00:
- * the user answers `database` (event 1), asks a follow-up on `region` at 14:09:30 (event 2); the
- * agent rewords `region` (revision 2) and replies to the follow-up; `received` passes the first
- * answer; the agent adds the `launch` item at 14:16; the user postpones `region` and answers
- * `launch` (events 3 and 4). The clock ends at the Snapshot's time, 14:30.
+ * the user answers `database` (event 1), asks in the chat about `region` at 14:09:30 (event 2); the
+ * agent rewords `region` (wording 2) and replies to the message; `received` passes the first
+ * answer; the agent adds the plain question `launch` at 14:16; the user postpones `region` and
+ * answers `launch` (events 3 and 4). The clock ends at the Snapshot's time, 14:30.
  */
 export const playedAsk = async (snapshots?: SnapshotPorts) => {
   const clock = fakeClock(Date.parse("2026-10-31T14:00:00Z"));
@@ -97,24 +97,15 @@ export const playedAsk = async (snapshots?: SnapshotPorts) => {
   const outcome = await core.ask(request, callOf("ask", ASK_ID));
   if (outcome.kind !== "created") throw new Error(`the ask was not created: ${outcome.kind}`);
   const until = (time: string) => clock.advance(Date.parse(time) - clock.now());
-  applied(
-    core.boardCommand(ASK_ID, { kind: "answer", itemId: "database", rev: 1, value: "SQLite" }),
-  );
+  applied(tryAnswer(core, ASK_ID, "database", { options: ["sqlite"], text: "" }, "SQLite"));
   until("2026-10-31T14:09:30Z");
-  applied(
-    core.boardCommand(ASK_ID, { kind: "follow-up", itemId: "region", rev: 1, text: "Which one?" }),
-  );
+  applied(core.shellCommand(ASK_ID, { kind: "chat", questionId: "region", text: "Which one?" }));
   applied(
     core.update({
       askId: ASK_ID,
       actions: [
-        { action: "change", item: { id: "region", text: "Which region should it run in?" } },
-        {
-          action: "reply",
-          itemId: "region",
-          followUp: `${core.epoch}.2`,
-          text: "The data region.",
-        },
+        { action: "change", questionId: "region", title: "Which region should it run in?" },
+        { action: "reply", questionId: "region", to: `${core.epoch}.2`, text: "The data region." },
       ],
     }),
   );
@@ -123,11 +114,16 @@ export const playedAsk = async (snapshots?: SnapshotPorts) => {
   applied(
     core.update({
       askId: ASK_ID,
-      actions: [{ action: "add", item: { id: "launch", text: "When should it launch?" } }],
+      actions: [
+        {
+          action: "add",
+          question: { id: "launch", title: "When should it launch?", plain: { text: "When?" } },
+        },
+      ],
     }),
   );
-  applied(core.boardCommand(ASK_ID, { kind: "postpone", itemId: "region", rev: 2 }));
-  applied(core.boardCommand(ASK_ID, { kind: "answer", itemId: "launch", rev: 1, value: "Friday" }));
+  applied(core.shellCommand(ASK_ID, { kind: "postpone", questionId: "region" }));
+  applied(tryAnswer(core, ASK_ID, "launch", { options: [], text: "Friday" }, "Friday"));
   until("2026-10-31T14:30:00Z");
   return { ...fixture, link: outcome.ask.board };
 };

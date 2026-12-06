@@ -50,7 +50,7 @@ describe("the call identity", () => {
   test("without a usable toolUseId the identity has none, and an ask with no ID names none", async () => {
     const core = fakeCore();
     await callTool(core, "ask", plainAsk());
-    await callTool(core, "ask", { items: [] }, { "claudecode/toolUseId": "" });
+    await callTool(core, "ask", { questions: [] }, { "claudecode/toolUseId": "" });
     await callTool(core, "ask", { askId: 7 }, { "claudecode/toolUseId": "x".repeat(257) });
     await callTool(core, "ask", plainAsk(), { "claudecode/toolUseId": 12 });
     expect(core.identities).toEqual([
@@ -162,8 +162,11 @@ describe("the client version", () => {
 });
 
 describe("only the owner updates or fetches an owned ask", () => {
-  const update = { askId: ASK_ID, actions: [{ action: "close" }] };
-  const fetch = { askId: ASK_ID, itemId: "database" };
+  const update = {
+    askId: ASK_ID,
+    actions: [{ action: "close", reason: "Settled in the terminal." }],
+  };
+  const fetch = { askId: ASK_ID, questionId: "database" };
   const meta = { "claudecode/toolUseId": TOOL_USE_ID };
 
   test.each([
@@ -181,7 +184,7 @@ describe("only the owner updates or fetches an owned ask", () => {
 
   test.each([
     ["update", update, "update"],
-    ["fetch", fetch, "fullValue"],
+    ["fetch", fetch, "question"],
   ] as const)(
     "another agent's %s is refused, naming the ask, and reaches no ask",
     async (tool, args, reached) => {
@@ -215,14 +218,14 @@ describe("only the owner updates or fetches an owned ask", () => {
       ({ kind: "updated", askId: ASK_ID, state: "closed", applied: [] }) as never;
     const full = () =>
       ({
-        kind: "item",
+        kind: "question",
         askId: ASK_ID,
         state: "waiting",
-        item: { id: "database", rev: 1, state: "open", content: { id: "database" } },
+        question: { id: "database", wording: 1, title: "Which database?", status: "open" },
       }) as never;
     const ownerships: Readonly<Record<string, Binding>>[] = [{ [ASK_ID]: OWNER }, {}];
     for (const owners of ownerships) {
-      const core = fakeCore({ owners, update: applied, fullValue: full });
+      const core = fakeCore({ owners, update: applied, question: full });
       const updated = jsonOf(await callTool(core, "update", update)) as Record<string, unknown>;
       const fetched = jsonOf(await callTool(core, "fetch", fetch)) as Record<string, unknown>;
       const unchecked = Object.keys(owners).length === 0;
