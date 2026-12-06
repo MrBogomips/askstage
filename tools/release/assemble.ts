@@ -42,7 +42,7 @@ const OPTIONAL_FILES: readonly string[] = ["README.md"];
 const REQUIRED_FOLDERS: readonly string[] = [];
 
 /** Folders copied whole, file by file, when the checkout has them. */
-const OPTIONAL_FOLDERS: readonly string[] = ["skills"];
+const OPTIONAL_FOLDERS: readonly string[] = ["skills", "examples"];
 
 export const MARKETPLACE_PATH = ".claude-plugin/marketplace.json";
 export const NOTICES_PATH = "THIRD-PARTY-NOTICES.md";
