@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Askstage: the look</title>
+    <link rel="stylesheet" href="../src/look/css/look.css" />
+    <link rel="stylesheet" href="./demo.css" />
+  </head>
+  <body class="as-shell">
+    <header class="as-header">
+      <span class="as-wordmark"><i>Ask</i><b>stage</b></span>
+      <span class="as-session-title">Notification service · requirements review</span>
+      <span class="as-status" id="status" data-agent="working">
+        <span class="as-status-dot" aria-hidden="true"></span>
+        <span class="as-status-text" id="status-text">Agent working: rewriting the page of question 4</span>
+      </span>
+      <span class="as-net" id="net" hidden>On the network · not encrypted</span>
+      <span class="as-grow"></span>
+      <span class="as-progress">1 of 5 sent · 2 ready</span>
+      <select class="as-select" id="theme" aria-label="Theme"></select>
+      <button class="as-btn" id="mode" type="button">Light</button>
+      <button class="as-btn" id="list" type="button">Strip</button>
+      <button class="as-btn" id="send-all" type="button" data-variant="primary">Send 2 answers</button>
+      <button class="as-btn" id="close" type="button">Close</button>
+      <div class="as-menu-host">
+        <button class="as-btn" id="help" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="help-menu">Help</button>
+        <div class="as-menu" id="help-menu" role="menu" hidden>
+          <button class="as-menu-item" type="button" role="menuitem" id="feedback">Give feedback</button>
+          <button class="as-menu-item" type="button" role="menuitem">Report a bug</button>
+          <a class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage#readme" target="_blank" rel="noopener noreferrer">Documentation ↗</a>
+          <a class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
+          <span class="as-menu-note as-label">Askstage 1.0.0</span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="as-strip" aria-label="Questions">
+      <button class="as-step" type="button" data-page="delivery" aria-current="true">
+        <span>1–2 · Delivery and retries</span><span class="as-state" data-state="ready">Ready to send</span>
+      </button>
+      <button class="as-step" type="button" data-page="retention">
+        <span>3 · Retention by data class</span><span class="as-state" data-state="sent">Sent · 30 days, 7 for payloads</span>
+      </button>
+      <button class="as-step" type="button" data-page="priorities">
+        <span>4 · Requirement priorities</span><span class="as-state" data-state="change">Change asked · being rewritten</span>
+      </button>
+      <button class="as-step" type="button" data-page="rollout">
+        <span>5 · Rollout order</span><span class="as-state" data-state="postponed">Postponed</span>
+      </button>
+    </nav>
+
+    <div class="as-work">
+      <nav class="as-rail" id="rail" aria-label="Questions by topic">
+        <div class="as-topic as-label"><span>Delivery</span><span>0 / 2 sent</span></div>
+        <button class="as-question" type="button" data-page="delivery" aria-current="true">
+          <span>1 · Delivery guarantee</span><span class="as-state" data-state="ready">Ready to send</span>
+        </button>
+        <button class="as-question" type="button" data-page="delivery" aria-current="true">
+          <span>2 · Retry policy</span><span class="as-state" data-state="ready">Ready to send</span>
+        </button>
+        <div class="as-topic as-label"><span>Data</span><span>1 / 1 sent</span></div>
+        <button class="as-question" type="button" data-page="retention">
+          <span>3 · Retention by data class</span><span class="as-state" data-state="sent">Sent · 30 days, 7 for payloads</span>
+        </button>
+        <div class="as-topic as-label"><span>Planning</span><span>0 / 2 sent</span></div>
+        <button class="as-question" type="button" data-page="priorities">
+          <span>4 · Requirement priorities</span><span class="as-state" data-state="change">Change asked · being rewritten</span>
+        </button>
+        <button class="as-question" type="button" data-page="rollout">
+          <span>5 · Rollout order</span><span class="as-state" data-state="postponed">Postponed</span>
+        </button>
+      </nav>
+      <button class="as-splitter" type="button" data-for="rail" data-direction="1" aria-label="Resize the question list"></button>
+
+      <main class="as-main">
+        <div class="as-main-head">
+          <h1 class="as-title" id="title">Delivery guarantee and retry policy</h1>
+          <button class="as-btn" type="button">Ask for a change</button>
+        </div>
+
+        <div class="as-notice" id="notice" role="status" hidden>
+          <p class="as-notice-text">
+            <strong>The agent closed this session.</strong> “I have what I need to write the requirements.”
+            <span class="as-notice-counts">3 answers were received. 2 answers were not sent and are discarded: the agent will not see them. The page is read-only.</span>
+          </p>
+          <span class="as-countdown as-label" id="countdown"></span>
+          <button class="as-btn" type="button" id="keep">Keep it on screen</button>
+          <button class="as-btn" type="button" id="close-now" data-variant="primary">Close now</button>
+        </div>
+
+        <section class="as-frame" aria-label="Page written by the agent">
+          <div class="as-frame-head as-label">
+            <span id="frame-kind">Page by the agent</span><span id="frame-file">pages/delivery.html</span><span id="frame-rev">rev 2</span><span id="frame-questions">questions 1, 2</span>
+            <span class="as-frame-readonly">Read-only</span>
+            <span class="as-frame-sandbox" id="frame-sandbox">Sandboxed</span>
+          </div>
+          <iframe class="as-frame-body" id="page" title="Delivery guarantee and retry policy" sandbox="allow-scripts"></iframe>
+          <div class="as-frame-body as-plain" id="plain" hidden>
+            <p class="as-plain-text">In which order should the three regions get the new notification service?</p>
+            <div class="as-options">
+              <button class="as-option" type="button" aria-pressed="false">
+                <span class="as-option-title">Smallest region first</span>
+                <span class="as-option-note">Lowest risk; the slowest to full coverage.</span>
+                <span class="as-tag as-label">Recommended</span>
+              </button>
+              <button class="as-option" type="button" aria-pressed="false">
+                <span class="as-option-title">Largest region first</span>
+                <span class="as-option-note">Most load on day one; problems show at once.</span>
+              </button>
+              <button class="as-option" type="button" aria-pressed="false">
+                <span class="as-option-title">All three together</span>
+                <span class="as-option-note">One cut-over; no partial state to support.</span>
+              </button>
+            </div>
+            <label class="as-free">
+              <span class="as-label as-muted">Or in your own words</span>
+              <textarea class="as-field" id="free" placeholder="Type an answer"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <div class="as-answers">
+          <ul class="as-answer-list" id="answers" aria-label="Answers of this page"></ul>
+          <div class="as-actions">
+            <button class="as-btn" type="button">Postpone</button>
+            <button class="as-btn" type="button">Decline</button>
+            <button class="as-btn" type="button" data-variant="primary" id="send-page">Send these answers</button>
+          </div>
+        </div>
+      </main>
+
+      <button class="as-splitter" type="button" data-for="chat" data-direction="-1" aria-label="Resize the chat"></button>
+      <aside class="as-chat" id="chat" aria-label="Chat with the agent">
+        <span class="as-chat-head as-label">Chat with the agent</span>
+        <div class="as-thread" id="thread">
+          <p class="as-msg" data-from="user"><span class="as-msg-author as-label">You · on question 4</span>Group the priorities by component, the flat list is too long.</p>
+          <p class="as-msg" data-from="agent"><span class="as-msg-author as-label">Agent</span>Doing it now: three groups, drag within a group. The page reloads when it is ready.</p>
+          <p class="as-msg" data-from="user"><span class="as-msg-author as-label">You</span>Put guarantee and retries on one page, they depend on each other.</p>
+          <p class="as-msg" data-from="agent"><span class="as-msg-author as-label">Agent</span>Done: questions 1 and 2 share a page now. Move the slider to see what each choice costs.</p>
+        </div>
+        <form class="as-composer" id="composer">
+          <input class="as-field" type="text" id="message" aria-label="Message to the agent" placeholder="Ask or tell the agent" />
+          <button class="as-btn" type="submit" data-variant="primary">Send</button>
+        </form>
+      </aside>
+    </div>
+
+    <dialog class="as-dialog" id="send-dialog" aria-labelledby="send-title">
+      <form class="as-dialog-body" method="dialog">
+        <h2 class="as-dialog-title" id="send-title">Send 2 answers</h2>
+        <p class="as-small as-muted">This is what your agent will receive. A sent answer is final in this session.</p>
+        <div class="as-answers"><ul class="as-answer-list" id="send-list"></ul></div>
+        <div class="as-dialog-actions">
+          <button class="as-btn" type="submit" value="cancel">Cancel</button>
+          <button class="as-btn" type="submit" value="send" data-variant="primary">Send 2 answers</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="as-dialog" id="close-dialog" aria-labelledby="close-title">
+      <form class="as-dialog-body" method="dialog">
+        <h2 class="as-dialog-title" id="close-title">Send 2 ready answers before closing?</h2>
+        <p>2 answers are ready and not sent. If you close without sending, your agent gets them as not answered.</p>
+        <div class="as-dialog-actions">
+          <button class="as-btn" type="submit" value="cancel">Cancel</button>
+          <button class="as-btn" type="submit" value="close">Close without sending</button>
+          <button class="as-btn" type="submit" value="send" data-variant="primary">Send and close</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="as-dialog" id="feedback-dialog" aria-labelledby="feedback-title">
+      <form class="as-dialog-body" method="dialog">
+        <h2 class="as-dialog-title" id="feedback-title">Issue drafted by your agent</h2>
+        <p class="as-small as-muted">The agent asked you two questions in the chat and wrote this. Edit it here or ask the agent to change it.</p>
+        <textarea class="as-field as-draft" aria-label="Issue text" rows="10">[feedback] Let me reorder the questions in the list
+
+## What I would change, and why
+I answer the questions in my own order. Dragging a question up or down in the list would save me the scrolling.
+
+## Environment
+Askstage 1.0.0 · Claude Code 2.4 · Edge 143 · macOS 27 · local access
+
+## Session
+5 questions, 3 pages, 1 rewrite. No question, answer or page content.
+
+## Pictures
+1 picture, attached by the reporter.</textarea>
+        <div class="as-shot">
+          <div class="as-shot-preview" aria-hidden="true"></div>
+          <span class="as-grow"><strong>Picture of the session</strong><br /><span class="as-small as-warn">It shows your questions and answers. Look at it before you attach it: the repository is public.</span></span>
+          <button class="as-btn" type="button">Capture</button>
+          <button class="as-btn" type="button">Remove</button>
+        </div>
+        <p class="as-small as-muted">Nothing is sent from here. GitHub opens with this text; the picture is saved on your machine for you to drop into the Issue.</p>
+        <div class="as-dialog-actions">
+          <button class="as-btn" type="submit" value="cancel">Cancel</button>
+          <button class="as-btn" type="submit" value="go" data-variant="primary">Continue on GitHub ↗</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="as-dialog" id="tokens-dialog" aria-labelledby="tokens-title">
+      <form class="as-dialog-body" method="dialog">
+        <h2 class="as-dialog-title" id="tokens-title">A token file</h2>
+        <p class="as-small as-muted">What a per-user or project token file may hold (DESIGN.md, Tokens). Apply it to see the board change; a value that is not accepted is ignored and named below.</p>
+        <textarea class="as-field as-draft" id="tokens-text" aria-label="Token file" spellcheck="false"></textarea>
+        <ul class="as-small" id="tokens-diagnostics" aria-label="Diagnostics"></ul>
+        <div class="as-dialog-actions">
+          <button class="as-btn" type="button" id="tokens-reset">Back to the defaults</button>
+          <button class="as-btn" type="submit" value="cancel">Close</button>
+          <button class="as-btn" type="button" id="tokens-apply" data-variant="primary">Apply</button>
+        </div>
+      </form>
+    </dialog>
+
+    <footer class="demo-bar">
+      <span>Demo controls, not part of the shell:</span>
+      <button type="button" id="demo-animation" aria-pressed="true">Animation: on</button>
+      <button type="button" id="demo-replay">Replay activation</button>
+      <button type="button" id="demo-agent-close">The agent closes</button>
+      <button type="button" id="demo-net" aria-pressed="false">Network notice</button>
+      <button type="button" id="demo-tokens">Token file…</button>
+      <span id="demo-motion"></span>
+    </footer>
+    <script type="module" src="./demo.ts"></script>
+  </body>
+</html>

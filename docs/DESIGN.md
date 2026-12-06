@@ -9,10 +9,10 @@ Two registers, kept apart (Q22):
 
 ## 1. The board
 
-- **Surfaces.** Three levels: `ground` (the page background, the list, the chat, the page frame and the answers bar), `surface` (options, chat messages, menus, dialogs) and `line` (1 px borders and splitters). A fourth colour, `edge`, draws the border of a field the user types in and of an unchosen option's box, at 3:1 or more on both surfaces, so that the field is found without its text (WCAG 1.4.11). No shadows on the board except menus and dialogs (`0 12px 32px rgba(0,0,0,.28)`).
+- **Surfaces.** Three levels: `ground` (the page background, the list, the chat, the page frame and the answers bar), `surface` (options, chat messages, menus, dialogs) and `line` (1 px borders and splitters). A fourth colour, `edge`, draws the border of a field the user types in, at 3:1 or more on both surfaces, so that the field is found without its text (WCAG 1.4.11). No shadows on the board except menus and dialogs (`0 12px 32px rgba(0,0,0,.28)`).
 - **Shape.** Radius 6 px on controls (buttons, options, list items, chat messages, inputs, the status chip); 8 px on panels (the page frame, the answers bar, menus, dialogs). No offset shadows, no pills.
 - **Accent.** One ink, `ink-1`, set by the theme: the primary button's fill, the selected list item's left edge, a selected option's ring, the status dot, hover borders, splitters on hover. The board never shows the brand's three-ink band.
-- **Primary button.** Filled with `ink-1`, text in `on-ink`, weight 600; hover lowers opacity to .88. Other buttons are transparent with a `line` border, `ink-1` border on hover.
+- **Primary button.** Filled with `ink-1`, text in `on-ink`, weight 600; hover lowers opacity to .88. Other buttons are transparent with a `line` border, `ink-1` border on hover. A chosen option of the plain question has a ring in `ink-1` and a tick: a shape, not a colour alone.
 - **Focus.** A control that has keyboard focus shows a 2 px outline in `ink-1`, 2 px away from it; inside a list item or a menu the outline sits inside the item. Focus is never shown by a border colour alone.
 - **Targets.** Every control is at least 44 px high.
 - **Type.** The board's sans is the system stack (`Inter, system-ui, -apple-system, "Segoe UI", sans-serif`): no font file is shipped for it. Body 15 px, line height 1.45; small 13 px; the page title 24 px weight 600. Labels (topic headers, the page head, chat authors, figure captions) use the mono font at 11 to 12 px, letter spacing .04em, upper case.
@@ -87,7 +87,7 @@ The shell has more custom properties than these (the type sizes, the easing curv
   | `radius-control`, `radius-panel` | A number of pixels from `0px` to `24px` |
   | `space-1` to `space-6` | A number of pixels from `0px` to `64px` |
   | `animation` | `on` or `off` |
-  | A theme's name | 1 to 24 letters, digits, spaces, `-` and `_`, not the name of a preset; at most 8 themes in all |
+  | A theme's name | 1 to 24 letters, digits, spaces, `-` and `_`, starting with a letter, not the name of a preset; at most 8 themes in all |
 
   A file is a JSON object of at most 64 KiB. A colour of a file that brings a text pair under 4.5:1 is applied all the same and named in the diagnostics with its ratio: the user's choice stands, and the user is told.
 - **How they are applied.** The presets are a fixed style sheet. Values from a file are set one by one as custom properties on the root element, after validation; no style sheet is ever written from a file's text.
@@ -132,6 +132,28 @@ One easing curve, `cubic-bezier(.2,.8,.2,1)`, for every timed movement.
 - **The setting.** Animation on is the default; the `animation` token in a token file turns it off. Off means no transition and no keyframe anywhere: the activation screen is not shown and the board shows directly; the closing screen appears at once, whole, with the figures at their final values.
 - **Reduced motion** (#4). When the system asks for reduced motion, the shell behaves as with animation off, whatever the setting says. This differs from the MrBogomips web platform, which keeps its motion: the shell is a working tool opened many times a day.
 
-## 6. Open points
+## 6. What the shell puts on its elements
+
+The look styles class names and reads state from attributes; it never asks for a class to say a state. The style sheets are `packages/view/src/look/css/` (entry `look.css`); the list below is what they expect.
+
+| Where | Classes | State |
+|---|---|---|
+| Root element | | `data-theme`, `data-mode` (`dark`, `light`; absent: as the system prefers), `data-animation="off"`, `data-list="strip"`, `data-closed` |
+| Body | `as-shell` | `data-entering` during the board's entrance |
+| Header | `as-header`, `as-wordmark` (`<i>Ask</i><b>stage</b>`), `as-session-title`, `as-status` with `as-status-dot` and `as-status-text`, `as-net`, `as-progress`, `as-select`, `as-btn` | `as-status[data-agent]`: `working`, `idle`, `closed`; `as-btn[data-variant="primary"]`; `disabled` or `aria-disabled` |
+| Menus | `as-menu-host`, `as-menu`, `as-menu-item`, `as-menu-note` | `hidden` |
+| List | `as-rail`, `as-topic`, `as-question`; `as-strip`, `as-step`; `as-state` | `aria-current="true"`; `as-state[data-state]`: `ready`, `sent`, `change`, `postponed`, `declined`, `unanswered` |
+| Areas | `as-work`, `as-splitter`, `as-main`, `as-main-head`, `as-title`, `as-chat` | `as-splitter[data-for="rail"]`; widths in `--as-rail-width` and `--as-chat-width` on the body |
+| Notice | `as-notice`, `as-notice-text`, `as-notice-counts`, `as-countdown` | `hidden` |
+| Page frame | `as-frame`, `as-frame-head`, `as-frame-readonly`, `as-frame-sandbox`, `as-frame-body` (the frame, or the plain question) | |
+| Plain question | `as-plain`, `as-plain-text`, `as-options`, `as-option` with `as-option-title`, `as-option-note`, `as-tag`; `as-free`, `as-field` | `aria-pressed` or `aria-checked` |
+| Answers bar | `as-answers`, `as-answer-list`, `as-answer`, `as-answer-no`, `as-answer-marks`, `as-mark`, `as-answer-summary`, `as-value`, `as-actions` | `as-mark[data-mark]`: `page`, `shell`, `earlier`, `changed`; `as-answer-summary[data-empty]` |
+| Chat | `as-chat-head`, `as-thread`, `as-msg`, `as-msg-author`, `as-composer` | `as-msg[data-from]`: `user`, `agent` |
+| Dialogs | `as-dialog` on a `dialog` element, `as-dialog-body`, `as-dialog-title`, `as-dialog-actions`, `as-draft`, `as-shot`, `as-shot-preview` | |
+| Helpers | `as-label`, `as-muted`, `as-small`, `as-warn`, `as-grow`, `as-visually-hidden` | |
+
+The brand screens are built by the module itself (`showActivation`, `showClosing`); the shell gives them a host element and nothing else. These names stand until `docs/shell-seams.md` says otherwise.
+
+## 7. Open points
 
 - **Final brand inks, mark and band.** Violet, blue and amber are assumed until Askstage has its number in the web platform's registry; then the mark and band take the registry's inks. The registry number also sets the arrangement of the platform's mark (which shape sits at which corner, and overlaps drawn in the text colour instead of blended), and the platform's band has short gaps in the text colour between its inks: until the number exists, the mark and the band stay as approved in prototype 3.

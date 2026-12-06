@@ -40,6 +40,22 @@ describe("the generated style sheets", () => {
   });
 });
 
+describe("the brand screens' sheet", () => {
+  test("it reads none of the board's tokens: only its own values and the easing curve", async () => {
+    const used = new Set(
+      [...(await read("brand.css")).matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]),
+    );
+    const own = Object.keys(BRAND).map((name) => `b-${name}`);
+    expect([...used].filter((name) => !own.includes(name as string))).toEqual(["ease"]);
+  });
+
+  test("the shell's element rules weigh nothing, so no class of the screens loses to them", async () => {
+    const base = await read("base.css");
+    expect(base).not.toMatch(/^\.as-shell :is\((?:button|h1)/m);
+    expect(base).toContain(":where(.as-shell) :where(h1, h2, h3, strong) {");
+  });
+});
+
 describe("the tokens' sheet", () => {
   const css = tokensCss();
   const lower = (value: string): string => value.toLowerCase();

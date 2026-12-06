@@ -1,0 +1,41 @@
+/* The demo's own strip of controls. Not part of the look: the shell has no such bar. */
+.demo-bar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  background: #000;
+  color: #c3c7d6;
+  font-size: 12px;
+}
+
+.demo-bar button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #5c6178;
+  border-radius: 2px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.demo-bar button:hover {
+  border-color: #fff;
+}
+
+#tokens-text {
+  min-height: 240px;
+}
+
+#tokens-diagnostics {
+  margin: 0;
+  padding-left: 18px;
+}
+
+#tokens-diagnostics:empty {
+  display: none;
+}

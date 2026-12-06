@@ -3,7 +3,7 @@
 
 export { applyLook, type Choice } from "./apply.ts";
 export { contrast, type Finding, findings, isHexColour, PAIRS } from "./contrast.ts";
-export type { Clock, Doc, Elem, Root } from "./dom.ts";
+export { type Clock, clockOf, type Doc, type Elem, type Root } from "./dom.ts";
 export {
   type ActivationOptions,
   type ClosingOptions,

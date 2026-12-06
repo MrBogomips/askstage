@@ -21,17 +21,24 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.as-shell :is(button, input, textarea, select) {
+/* Element rules carry no weight of their own (`:where`), so that any class wins over them:
+   the brand screens sit inside the shell and must not take the board's colours. */
+:where(.as-shell) :where(button, input, textarea, select) {
   font: inherit;
   color: inherit;
 }
 
-.as-shell :is(h1, h2, h3, strong) {
+:where(.as-shell) :where(h1, h2, h3, strong) {
   color: var(--text);
 }
 
-.as-shell :is(h1, h2, h3, p) {
+:where(.as-shell) :where(h1, h2, h3, p) {
   margin: 0;
+}
+
+/* `hidden` hides, whatever display a rule below gives the element. */
+.as-shell [hidden] {
+  display: none;
 }
 
 /* Focus is an outline in the ink, clear of the control: never a border colour alone. */

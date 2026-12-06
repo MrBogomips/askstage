@@ -281,7 +281,7 @@ export const showClosing = (env: Env, host: Elem, options: ClosingOptions): Scre
       action(doc, "Give feedback", options.onFeedback),
       action(doc, "Report a bug", options.onBug),
     ),
-    el(doc, "p", { class: "as-signed as-brand-label" }, SIGNED),
+    el(doc, "p", { class: "as-signed" }, SIGNED),
   );
   screen.setAttribute("role", "region");
   screen.setAttribute("aria-label", "Session closed");

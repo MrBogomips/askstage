@@ -91,7 +91,6 @@ textarea.as-field,
 .as-header {
   display: flex;
   flex: none;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) 14px;
   min-height: 56px;
@@ -100,7 +99,27 @@ textarea.as-field,
   background: var(--ground);
 }
 
+.as-header > * {
+  flex: none;
+}
+
+.as-header > .as-grow {
+  flex: 1 1 0;
+}
+
+/* The title and the status give way first; under 1100 px the header wraps instead. */
+.as-header > :is(.as-session-title, .as-status) {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 1100px) {
+  .as-header {
+    flex-wrap: wrap;
+  }
+}
+
 .as-session-title {
+  min-width: 6ch;
   overflow: hidden;
   color: var(--muted);
   text-overflow: ellipsis;
@@ -179,10 +198,6 @@ textarea.as-field,
   border-radius: var(--radius-panel);
   background: var(--surface);
   box-shadow: var(--shadow-raised);
-}
-
-.as-menu[hidden] {
-  display: none;
 }
 
 .as-menu-item {
@@ -393,10 +408,6 @@ textarea.as-field,
   background: var(--surface);
 }
 
-.as-notice[hidden] {
-  display: none;
-}
-
 .as-notice-text {
   flex: 1 1 320px;
 }
@@ -552,7 +563,7 @@ textarea.as-field,
 
 .as-answer-list {
   display: flex;
-  flex: 1 1 260px;
+  flex: 1 1 100%;
   flex-direction: column;
   gap: var(--space-2);
   margin: 0;
@@ -560,11 +571,18 @@ textarea.as-field,
   list-style: none;
 }
 
+/* A row: the number, the marks, the summary, "Show value"; the value below, across the row. */
 .as-answer {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px var(--space-2);
+}
+
+.as-answer-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
 }
 
 .as-answer-no {
@@ -573,7 +591,6 @@ textarea.as-field,
 }
 
 .as-answer-summary {
-  flex: 1 1 12ch;
   color: var(--text);
   font-weight: 600;
 }
@@ -599,7 +616,7 @@ textarea.as-field,
 
 /* The exact value the agent will receive: mono, wrapped, never cut. */
 .as-value {
-  flex: 1 1 100%;
+  grid-column: 1 / -1;
   max-height: 160px;
   margin: 0;
   padding: var(--space-2) 10px;
@@ -613,14 +630,11 @@ textarea.as-field,
   white-space: pre-wrap;
 }
 
-.as-value[hidden] {
-  display: none;
-}
-
 .as-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  margin-left: auto;
 }
 
 /* Chat */

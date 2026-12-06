@@ -4,7 +4,9 @@
 export interface Elem {
   setAttribute(name: string, value: string): void;
   removeAttribute(name: string): void;
-  append(...nodes: (this | string)[]): void;
+  // `unknown`, so that a browser's element, which takes nodes, fits: el() and svg() below are
+  // the typed way in.
+  append(...nodes: unknown[]): void;
   remove(): void;
   textContent: string | null;
   addEventListener(type: string, listener: () => void): void;
@@ -34,6 +36,17 @@ export type Clock = {
   requestAnimationFrame(callback: () => void): unknown;
   cancelAnimationFrame(handle: unknown): void;
 };
+
+type Timers = Omit<Clock, "now"> & { performance: { now(): number } };
+
+/** A browser window's time, as a clock. */
+export const clockOf = (win: Timers): Clock => ({
+  now: () => win.performance.now(),
+  setTimeout: (callback, ms) => win.setTimeout(callback, ms),
+  clearTimeout: (handle) => win.clearTimeout(handle),
+  requestAnimationFrame: (callback) => win.requestAnimationFrame(callback),
+  cancelAnimationFrame: (handle) => win.cancelAnimationFrame(handle),
+});
 
 type Attributes = Readonly<Record<string, string>>;
 type Child = Elem | string;

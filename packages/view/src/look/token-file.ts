@@ -47,7 +47,7 @@ const MAX_DIAGNOSTICS = 50;
 const MAX_WARNINGS = 20;
 const NOT_LISTED = "Further problems were not listed.";
 const BAD_THEME_NAME_MESSAGE =
-  "Expected a theme name of 1 to 24 letters, digits, spaces, - and _, so the theme was ignored.";
+  "Expected a theme name of 1 to 24 letters, digits, spaces, - and _ that starts with a letter, so the theme was ignored.";
 const PRESET_THEME_MESSAGE = "This is the name of a preset, so the theme was ignored.";
 const SAME_ID_MESSAGE = "An earlier theme of this file has the same ID, so this one was ignored.";
 const TOO_MANY_THEMES_MESSAGE = "At most 8 themes can be added in all, so this one was ignored.";

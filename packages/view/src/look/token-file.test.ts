@@ -400,7 +400,6 @@ describe("themes", () => {
   test.each([
     ["A", "x-a"],
     ["a".repeat(24), `x-${"a".repeat(24)}`],
-    ["9 lives", "x-9-lives"],
     ["x_y-z", "x-x_y-z"],
     ["Two  Spaces", "x-two--spaces"],
     ["Blue 2", "x-blue-2"],
@@ -413,7 +412,7 @@ describe("themes", () => {
 
   // biome-ignore format: a table of cases, packed
   const BAD_NAMES = [
-    "", "a".repeat(25), " lead", "trail ", "_x", "-x", "a.b", "a/b", "a;b", "<b>",
+    "", "a".repeat(25), " lead", "trail ", "_x", "-x", "9 lives", "7", "a.b", "a/b", "a;b", "<b>",
     "</style><script>", "été", "line\nbreak", "nul\u0000", "__proto__", "constructor",
     "prototype",
   ];
