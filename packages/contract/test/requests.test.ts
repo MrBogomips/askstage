@@ -489,3 +489,16 @@ describe("the rule on tool inputs", () => {
     ]);
   });
 });
+
+describe("D4: an ask carries no delivery mode", () => {
+  test('AskBoard\'s delivery: "immediate" is refused at the field', () => {
+    const request = {
+      askId: "immediate-1",
+      delivery: "immediate",
+      questions: [{ id: "q", title: "Q", plain: { text: "?" } }],
+    };
+    const problems = problemsOf(validateAskRequest(request));
+    expect(problems.map(({ path }) => path)).toEqual(["/delivery"]);
+    expect(problems[0]?.message).toContain("is not accepted");
+  });
+});

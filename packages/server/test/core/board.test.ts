@@ -186,6 +186,17 @@ describe("a draft's value and summary", () => {
     expect(refusals).toEqual(["summary", "summary", "too-large", "too-deep", "not-json"]);
     expect(heard).toEqual([]);
   });
+
+  test("D2: a value of 10,000 nested arrays is refused, and the session goes on", async () => {
+    const { core, askId, heard } = await created();
+    let nested: unknown = [];
+    for (let level = 0; level < 10_000; level += 1) nested = [nested];
+    const outcome = draft(core, askId, "region", nested as never);
+    expect(outcome.ok).toBe(false);
+    expect(!outcome.ok && ["too-deep", "too-large"]).toContain(!outcome.ok && outcome.refusal);
+    expect(heard).toEqual([]);
+    expect(draft(core, askId, "region", plainOf([], "fine")).ok).toBe(true);
+  });
 });
 
 describe("the user's close", () => {

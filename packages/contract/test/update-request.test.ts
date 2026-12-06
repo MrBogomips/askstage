@@ -93,6 +93,10 @@ describe("the update request", () => {
     ["an action the request does not define", { action: "approve", questionId: "q1" }, "must be"],
     ["an action that is not text", { action: 7 }, "must be"],
     ["reopen, which does not exist", { action: "reopen", questionId: "q1" }, "must be"],
+    // D2: an inherited name is no action (no look-up on a prototype).
+    ["constructor", { action: "constructor", questionId: "q1" }, "must be"],
+    ["__proto__", { action: "__proto__", questionId: "q1" }, "must be"],
+    ["toString", { action: "toString", questionId: "q1" }, "must be"],
   ])("%s is refused at the action's action field", (_, action, says) => {
     const problem = only(update(ACTIONS.delete, action));
     expect(problem).toMatchObject({ path: "/actions/1/action", field: "actions[1].action" });
