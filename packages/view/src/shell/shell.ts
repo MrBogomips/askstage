@@ -93,6 +93,7 @@ export class Shell {
     });
     addEventListener("message", (event) => this.#heard(event));
     this.#wireControls();
+    this.#watchTheme();
   }
 
   get #board(): Board | undefined {
@@ -433,6 +434,18 @@ export class Shell {
       slot.closedTold = true;
       slot.post({ askstage: 1, type: "closed", ...state.closed });
     }
+  }
+
+  /**
+   * The page gets `state` again when the theme changes (page contract, section 5.3): the system's
+   * colour scheme, or the look's attributes and custom properties on the root element.
+   */
+  #watchTheme(): void {
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => this.#postState());
+    new MutationObserver(() => this.#postState()).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-mode", "data-theme", "style"],
+    });
   }
 
   // ---- The shell's own controls ----
