@@ -16,3 +16,6 @@ coverage/
 
 # Session folders Askstage writes in a project
 .askstage/
+
+# Release files the release workflow writes here
+/release/
