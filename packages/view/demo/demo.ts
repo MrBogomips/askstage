@@ -105,7 +105,7 @@ const answerRow = (answer: Answer): HTMLLIElement => {
   row.className = "as-answer";
   row.append(
     part("as-answer-no", `${answer.id} ·`),
-    mark,
+    marks,
     part("as-answer-summary", answer.summary),
     show,
     value,

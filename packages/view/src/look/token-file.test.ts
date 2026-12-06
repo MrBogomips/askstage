@@ -762,9 +762,17 @@ describe("contrast warnings", () => {
     ).toBe(true);
   });
 
-  test("the source is the project when a valid project file was given", () => {
+  test("a warning names the file that brought the pair under its limit", () => {
     const bad = { light: { muted: "#CCCCCC" } };
-    expect(lookFrom({ user: json(bad), project: "{}" }).diagnostics[0]?.source).toBe("project");
+    expect(lookFrom({ user: json(bad), project: "{}" }).diagnostics[0]?.source).toBe("user");
+    const sources = both(bad, { dark: { muted: "#333333" } }).diagnostics.map(
+      (d) => `${d.path} ${d.source}`,
+    );
+    expect(new Set(sources)).toEqual(new Set(["light user", "dark project"]));
+    // The user's colour passes on the user's ground; the project's ground is what breaks it.
+    const broken = both({ light: { muted: "#6E6E77" } }, { light: { ground: "#BBBBBB" } });
+    expect(broken.diagnostics.length).toBeGreaterThan(0);
+    expect(broken.diagnostics.every((d) => d.source === "project")).toBe(true);
     expect(lookFrom({ user: json(bad), project: "nope" }).diagnostics.at(-1)?.source).toBe("user");
     expect(lookFrom({ user: json(bad) }).diagnostics[0]?.source).toBe("user");
     expect(lookFrom({ project: json(bad) }).diagnostics[0]?.source).toBe("project");

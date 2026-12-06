@@ -255,6 +255,24 @@ const contrastWarnings = (look: Look, source: Source): Diagnostic[] => {
   return report.done();
 };
 
+const keyOf = (warning: Diagnostic): string => `${warning.path}\n${warning.message}`;
+
+// A warning names the file that brought the pair under its limit: the per-user file when the same
+// pair fails with that file alone, the project file otherwise.
+const warningsOf = (look: Look, inputs: readonly Input[]): Diagnostic[] => {
+  const project = inputs.some((input) => input.source === "project" && input.parsed !== undefined);
+  if (!project) return contrastWarnings(look, "user");
+  const alone = inputs
+    .filter((input) => input.source === "user")
+    .map((input) => ({ ...input, report: collector("user", MAX_DIAGNOSTICS) }));
+  const fromUser = new Set(contrastWarnings(merge(alone), "user").map(keyOf));
+  return contrastWarnings(look, "project").map((warning) =>
+    warning.level === "warning" && fromUser.has(keyOf(warning))
+      ? { ...warning, source: "user" as const }
+      : warning,
+  );
+};
+
 /** The shell's defaults, then the per-user file, then the project file. */
 export const lookFrom = (files: TokenFiles): { look: Look; diagnostics: Diagnostic[] } => {
   const inputs: Input[] = [];
@@ -265,13 +283,8 @@ export const lookFrom = (files: TokenFiles): { look: Look; diagnostics: Diagnost
     inputs.push({ source, report, parsed: parseFile(text, report) });
   }
   const look = merge(inputs);
-  const valid = inputs.filter((input) => input.parsed !== undefined);
-  const source = valid.some((input) => input.source === "project") ? "project" : "user";
   return {
     look,
-    diagnostics: [
-      ...inputs.flatMap((input) => input.report.done()),
-      ...contrastWarnings(look, source),
-    ],
+    diagnostics: [...inputs.flatMap((input) => input.report.done()), ...warningsOf(look, inputs)],
   };
 };
