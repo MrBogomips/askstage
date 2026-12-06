@@ -213,6 +213,10 @@ export class Board {
   /** Every message the session process sent the shell. */
   readonly down: Message[] = [];
   #server: WebSocketRoute | undefined;
+  #client: WebSocketRoute | undefined;
+  /** The types of reply held back from the shell, and what has been held. */
+  readonly #held = new Set<string>();
+  #queue: string[] = [];
 
   private constructor(
     readonly world: World,
@@ -226,13 +230,16 @@ export class Board {
     await page.routeWebSocket(/\/ws\//, (client) => {
       const server = client.connectToServer();
       board.#server = server;
+      board.#client = client;
       client.onMessage((message) => {
         board.up.push(JSON.parse(String(message)));
         server.send(message);
       });
       server.onMessage((message) => {
-        board.down.push(JSON.parse(String(message)));
-        client.send(message);
+        const parsed: Message = JSON.parse(String(message));
+        board.down.push(parsed);
+        if (board.#held.has(parsed.type)) board.#queue.push(String(message));
+        else client.send(message);
       });
     });
     await page.goto(ask.board);
@@ -270,6 +277,11 @@ export class Board {
    */
   async pageFrame(questionId: string): Promise<Frame> {
     await this.select(questionId);
+    return this.readyFrame(questionId);
+  }
+
+  /** The frame of the page that covers a question, once the shell has said its first `state` to it. */
+  async readyFrame(questionId: string): Promise<Frame> {
     return until(
       async () => {
         for (const frame of this.frames()) {
@@ -299,6 +311,24 @@ export class Board {
       const { count: now, reasons } = await this.refused();
       return now >= count ? reasons : undefined;
     }, `${count} refused messages`);
+  }
+
+  /** Holds back from the shell the replies of one type (such as `issued`) until `release`. */
+  hold(type: string): void {
+    this.#held.add(type);
+  }
+
+  /** Gives the shell what was held back, in order, and holds nothing any more. */
+  release(): void {
+    this.#held.clear();
+    for (const message of this.#queue.splice(0)) this.#client?.send(message);
+  }
+
+  /** The board document the session process sent last: the questions and the pages. */
+  lastDocument(): Message {
+    const board = this.down.findLast((message) => message.type === "board");
+    if (board === undefined) throw new Error("the session process sent no board");
+    return board.document;
   }
 
   /** The state the session process sent last. */

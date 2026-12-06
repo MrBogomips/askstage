@@ -48,8 +48,8 @@ export type Session = {
     askId: string,
     actions: readonly Record<string, unknown>[],
   ) => Promise<ToolResult>;
-  /** What the user did on the ask after `after`; the events of the first ask. */
-  readonly collect: (ask: { askId: string }, after?: string) => Promise<ToolResult>;
+  /** What the user did on the ask after `after`, the ask's first cursor unless given. */
+  readonly collect: (ask: TestAsk, after?: string) => Promise<ToolResult>;
   readonly fetchQuestion: (askId: string, questionId: string) => Promise<ToolResult>;
   /** Writes a page file under `.askstage/pages/`. */
   readonly writePage: (name: string, html: string) => string;
@@ -99,7 +99,13 @@ export async function startSession(): Promise<Session> {
   const call = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
     const result = await client.callTool({ name, arguments: args });
     const [content] = result.content as { text: string }[];
-    return JSON.parse(content?.text ?? "{}");
+    const text = content?.text ?? "{}";
+    try {
+      return JSON.parse(text);
+    } catch {
+      // A refusal is words, not JSON: the test reads what the agent would.
+      return { isError: result.isError === true, text };
+    }
   };
   const ask = async (args: Record<string, unknown>): Promise<TestAsk> => {
     const result = await call("ask", args);
@@ -117,7 +123,7 @@ export async function startSession(): Promise<Session> {
     call,
     ask,
     update: (askId, actions) => call("update", { askId, actions }),
-    collect: async (target, after = "") => {
+    collect: async (target, after = target.cursor) => {
       const result = await call("collect", { asks: [{ askId: target.askId, after }] });
       return result.asks[0];
     },
