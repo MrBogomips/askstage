@@ -62,7 +62,7 @@ The shell's look is a set of CSS custom properties (AD-10). The tokens a user or
 
 The shell has more custom properties than these (the type sizes, the easing curve, the durations, the 44 px target, the shadow of menus and dialogs). They are fixed: a file cannot set them, and a page does not receive them.
 
-- **Files.** A per-user file applies to every project; an optional file in the project wins over it. Both hold tokens only: no CSS, no script, no selectors. Their locations sit beside the configuration files carried over from AskBoard and are named in the user notes of the stream that builds them.
+- **Files.** A per-user file applies to every project; an optional file in the project wins over it. Both hold tokens only: no CSS, no script, no selectors. They are named `tokens.json` and sit beside the configuration files: the per-user file at `$XDG_CONFIG_HOME/askstage/tokens.json` (else `~/.config/askstage/tokens.json`), the project's at `.askstage/tokens.json` in the project folder. The session process reads and checks them each time a board connects, and sends the board the checked values and what it ignored, never a file's text; Askstage never writes them. A file that cannot be read, or that others on the machine can write, is ignored whole and named.
 - **Order.** The shell's defaults, then the per-user file, then the project file. A value that fails validation (an unknown token, a colour that is not a colour) is ignored and named in the shell's diagnostics; the rest still applies.
 - **Shape of a file:**
 
