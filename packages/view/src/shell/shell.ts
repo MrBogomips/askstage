@@ -63,6 +63,8 @@ export class Shell {
   #turnTimer: ReturnType<typeof setTimeout> | undefined;
   #shownAnswers: readonly { questionId: string; draft: number }[] = [];
   #ended = false;
+  /** The answers the plain form on screen produced itself: none of them draws it again. */
+  readonly #produced = new Set<string>();
 
   constructor(location: Location) {
     const askId = location.pathname.split("/")[2] ?? "";
@@ -232,7 +234,12 @@ export class Shell {
     const readOnly = !isOpenToAnswer(board, questionId);
     // The form is drawn again only when its question's wording or the held answer changes: a click
     // must answer what is on screen, and an answer the form produced itself does not rebuild it.
-    if (this.#slot === undefined && body.dataset.plain === `${key}:${readOnly}`) return;
+    // Nor for an earlier answer it produced, which the session may confirm after a later one.
+    const drawn = `${key}:${readOnly}`;
+    if (this.#slot === undefined && (body.dataset.plain === drawn || this.#produced.has(drawn))) {
+      return;
+    }
+    this.#produced.clear();
     this.#loading += 1;
     this.#loadingPage = undefined;
     this.#dropSlot();
@@ -247,6 +254,7 @@ export class Shell {
         readOnly,
         changed: (answer, shown) => {
           body.dataset.plain = `${shown}:${readOnly}`;
+          this.#produced.add(`${shown}:${readOnly}`);
           const draft = { type: "draft" as const, questionId, wording: question.wording };
           const request: Draft =
             answer === null
@@ -260,6 +268,7 @@ export class Shell {
               `Not saved: the session refused that answer (${reasonOf(reply)}). The form shows the answer that is held.`,
             );
             delete body.dataset.plain;
+            this.#produced.clear();
             this.#render();
           });
         },
@@ -302,7 +311,7 @@ export class Shell {
     // During the hold the button stays clickable, so that the click can be answered.
     send.setAttribute("aria-disabled", String(this.#marks.held(now)));
     send.textContent = rows.length > 1 ? `Send these ${rows.length} answers` : "Send these answers";
-    const open = this.#active !== undefined && isOpenToAnswer(board, this.#active);
+    const open = this.#shownOpen().length > 0;
     part<HTMLButtonElement>("postpone").disabled = !open;
     part<HTMLButtonElement>("decline").disabled = !open;
     part<HTMLInputElement>("decline-reason").disabled = !open;
@@ -452,30 +461,37 @@ export class Shell {
 
   #wireControls(): void {
     part("send").addEventListener("click", () => this.#send());
+    // Postpone and Decline apply to the shown page's questions still open to an answer, or to the
+    // plain question shown (EXPERIENCE.md, Answering, step 4).
     part("postpone").addEventListener("click", () => {
-      if (this.#active === undefined) return;
-      void this.#connection
-        .request({ type: "postpone", questionId: this.#active })
-        .then(this.#tell("postponing"));
+      for (const questionId of this.#shownOpen()) {
+        void this.#connection
+          .request({ type: "postpone", questionId })
+          .then(this.#tell("postponing"));
+      }
     });
     part("decline").addEventListener("click", () => {
-      if (this.#active === undefined) return;
       const input = part<HTMLInputElement>("decline-reason");
       const reason = input.value.trim();
-      void this.#connection
-        .request({
-          type: "decline",
-          questionId: this.#active,
-          ...(reason === "" ? {} : { reason }),
-        })
-        .then((reply) => {
-          if (reply.type === "done") input.value = "";
-          this.#tell("declining")(reply);
-        });
+      for (const questionId of this.#shownOpen()) {
+        void this.#connection
+          .request({ type: "decline", questionId, ...(reason === "" ? {} : { reason }) })
+          .then((reply) => {
+            if (reply.type === "done") input.value = "";
+            this.#tell("declining")(reply);
+          });
+      }
     });
     part("close").addEventListener("click", () => {
       void this.#connection.request({ type: "close" }).then(this.#tell("closing"));
     });
+  }
+
+  /** The questions shown with the selected one that are still open to an answer. */
+  #shownOpen(): readonly string[] {
+    const board = this.#board;
+    if (board === undefined || this.#active === undefined) return [];
+    return shownWith(board, this.#active).filter((id) => isOpenToAnswer(board, id));
   }
 
   #send(): void {

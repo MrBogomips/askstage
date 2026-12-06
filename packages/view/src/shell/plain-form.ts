@@ -7,6 +7,9 @@ import type { BoardQuestion, PlainQuestion } from "@askstage/contract";
 import { el, theirs } from "./dom.ts";
 import { chosenOf, type PlainAnswer, plainAnswer } from "./plain-answer.ts";
 
+/** How long typing in the free answer pauses before the form hands the answer over. */
+export const FREE_PAUSE_MS = 400;
+
 /** What the form shows: its question, the wording and the answer in it. */
 export const plainKeyOf = (question: BoardQuestion, value: unknown): string =>
   `${question.id}:${question.wording}:${JSON.stringify(value ?? null)}`;
@@ -85,7 +88,19 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
   box.append(list);
   if (plain.free !== false) {
     free.disabled = readOnly;
-    free.addEventListener("change", changed);
+    // Typing reaches the session after a pause, and at once when the box loses focus.
+    let typing: ReturnType<typeof setTimeout> | undefined;
+    free.addEventListener("input", () => {
+      clearTimeout(typing);
+      // A form no longer on screen hands nothing over: leaving the box already did, on `change`.
+      typing = setTimeout(() => {
+        if (box.isConnected) changed();
+      }, FREE_PAUSE_MS);
+    });
+    free.addEventListener("change", () => {
+      clearTimeout(typing);
+      changed();
+    });
     box.append(free);
   }
   return box;

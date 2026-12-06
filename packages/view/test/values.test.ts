@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { isOneLine, PAGE_LIMITS } from "@askstage/contract";
 import { chosenOf, plainAnswer } from "../src/shell/plain-answer.ts";
 import { valueView } from "../src/shell/value-view.ts";
 
@@ -65,5 +66,28 @@ describe("E8: the plain form's answer", () => {
     });
     expect(chosenOf(undefined)).toEqual({ chosen: new Set(), free: "" });
     expect(chosenOf("odd")).toEqual({ chosen: new Set(), free: "" });
+  });
+});
+
+describe("D11, E8: a free answer with characters that do not show", () => {
+  const plain = { text: "Why?", free: true } as const;
+  const englandFlag = "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}";
+
+  test.each([
+    ["a right-to-left mark", "שלום‏ ok", "שלום ok"],
+    ["a flag made of tag characters", `${englandFlag} go`, "\u{1F3F4} go"],
+    ["a zero-width space inside a word", "a​b", "ab"],
+  ])(
+    "with %s still gives a one-line summary; the value keeps the text as typed",
+    (_case, typed, shown) => {
+      const answer = plainAnswer(plain, new Set(), typed);
+      expect(answer?.value.text).toBe(typed);
+      expect(answer?.summary).toBe(shown);
+      expect(isOneLine(answer?.summary, PAGE_LIMITS.summaryChars)).toBe(true);
+    },
+  );
+
+  test("with nothing that shows is no answer", () => {
+    expect(plainAnswer(plain, new Set(), "​‏")).toBeNull();
   });
 });

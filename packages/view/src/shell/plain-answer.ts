@@ -2,7 +2,13 @@
 // value `{ options, text }`, the options in the declaration's order, and a summary of the labels
 // chosen and the text typed. The session process holds the value to the same shape.
 
-import { PAGE_LIMITS, type PlainQuestion, type PlainValue } from "@askstage/contract";
+import {
+  HIDDEN_ALL,
+  isOneLine,
+  PAGE_LIMITS,
+  type PlainQuestion,
+  type PlainValue,
+} from "@askstage/contract";
 
 export type PlainAnswer = { readonly value: PlainValue; readonly summary: string };
 
@@ -13,9 +19,24 @@ const cut = (text: string, max: number): string => {
   return letters.join("");
 };
 
+/** Kept in a summary although the one-line rule names them: they join what shows (section 3). */
+const JOINERS = new Set(["\u200c", "\u200d", "\ufe0f"]);
+
 /**
- * The answer the form shows, or null when it shows none: nothing chosen and nothing typed. A free
- * text is kept as typed; the summary takes it on one line.
+ * The text on one line, without the characters the one-line rule refuses: a right-to-left mark
+ * from the keyboard or a flag's tag characters would otherwise make the session refuse the summary,
+ * and the user could not see what to change. The value keeps the text as typed, and the value view
+ * spells them out.
+ */
+const shownOf = (text: string): string =>
+  text
+    .replace(/\s+/gu, " ")
+    .replace(HIDDEN_ALL, (char) => (JOINERS.has(char) ? char : ""))
+    .trim();
+
+/**
+ * The answer the form shows, or null when it shows none: nothing chosen and nothing typed that
+ * shows. A free text is kept as typed; the summary takes what of it shows, on one line.
  */
 export const plainAnswer = (
   plain: PlainQuestion,
@@ -23,12 +44,14 @@ export const plainAnswer = (
   free: string,
 ): PlainAnswer | null => {
   const options = (plain.options ?? []).filter((option) => chosen.has(option.id));
-  const text = plain.free === false || free.trim() === "" ? "" : free;
+  const typed = plain.free === false ? "" : free;
+  const shown = shownOf(typed);
+  // A text with nothing that shows is no answer: its summary would be refused.
+  const text = isOneLine(shown, Number.MAX_SAFE_INTEGER) ? typed : "";
   if (options.length === 0 && text === "") return null;
-  const joined = [...options.map((option) => option.label), text.trim()]
+  const joined = [...options.map((option) => option.label), text === "" ? "" : shown]
     .filter((part) => part !== "")
-    .join(" · ")
-    .replace(/\s+/gu, " ");
+    .join(" · ");
   return {
     value: { options: options.map((option) => option.id), text },
     summary: cut(joined, PAGE_LIMITS.summaryChars),
