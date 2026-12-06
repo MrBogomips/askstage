@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { BOARD_RESPONSES, boardPagePolicy, cspHashSource } from "@askstage/contract";
 import { PLAIN_POLICY } from "../../src/board-host/pages.ts";
+import { shellPolicy } from "../../src/board-host/shell.ts";
 import { freeRange, request, startHost, type TestHost } from "./helpers.ts";
 import { TEST_SHELL } from "./test-shell.ts";
 
@@ -169,5 +170,16 @@ describe("any other path", () => {
     const answer = await request(port, `http://127.0.0.1:${port}/b/${askId}?t=${token}`);
     expect(answer.status).toBe(BOARD_RESPONSES.notFound.status);
     expect(answer.body).not.toContain("Askstage board");
+  });
+});
+
+describe("the shell's policy for a Host it cannot name", () => {
+  test("frames nothing: no frame-src, so the default refuses every frame", () => {
+    const policy = shellPolicy(TEST_SHELL, "evil host");
+    expect(policy).not.toContain("frame-src");
+    expect(policy).toBe(
+      boardPagePolicy({ scripts: TEST_SHELL.scripts, styles: TEST_SHELL.styles }),
+    );
+    expect(shellPolicy(TEST_SHELL, undefined)).not.toContain("frame-src");
   });
 });

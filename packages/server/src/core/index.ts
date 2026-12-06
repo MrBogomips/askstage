@@ -21,6 +21,7 @@ export {
   type CoreEvent,
   type Listener,
   type ReadOutcome,
+  replayNotice,
   type ShellCommandOutcome,
   UNKNOWN_USER,
   type UpdateOutcome,

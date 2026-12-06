@@ -1,8 +1,11 @@
 // End to end through the built bundle and the plugin's start script: a throwaway plugin tree holds
 // `scripts/askstage` and a fresh `dist/askstage.mjs`, an MCP client speaks to it over stdio, and the
-// board it opens is probed over HTTP and WebSocket for its security envelope.
+// board it opens is probed over HTTP and WebSocket for its security envelope. Production runs on
+// Node: this is where the shell the macro inlined, the page tickets and the page-file reader's
+// refusal of a symbolic link are seen on it.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import {
   chmodSync,
   cpSync,
@@ -10,6 +13,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { request } from "node:http";
@@ -22,6 +26,21 @@ import WebSocket from "ws";
 
 const ROOT = join(import.meta.dir, "..", "..", "..", "..");
 const ASK_ID = "e2e-ask-k3v9";
+const PAGE_FILE = ".askstage/pages/e2e.html";
+const PAGE_BYTES = '<!doctype html><meta charset="utf-8"><title>e2e</title><p>An e2e page.</p>\n';
+const LINKED_FILE = ".askstage/pages/linked.html";
+
+const plainQuestion = (id: string) => ({
+  id,
+  title: "Pick one",
+  plain: {
+    text: "Pick one",
+    options: [
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+    ],
+  },
+});
 
 // The real Node binary's folder, first on PATH: the session's home is a throwaway folder, where a
 // version manager's shim finds no Node, and the start script needs Node 24.22.1 or later.
@@ -74,6 +93,11 @@ beforeAll(async () => {
   for (const folder of [plugin, project, home, join(plugin, "scripts"), join(plugin, "dist")]) {
     mkdirSync(folder, { recursive: true });
   }
+  // A page, and a symbolic link to a file outside the pages folder that an ask must not reach.
+  mkdirSync(join(project, ".askstage", "pages"), { recursive: true });
+  writeFileSync(join(project, PAGE_FILE), PAGE_BYTES);
+  writeFileSync(join(scratch, "outside.html"), "<p>outside</p>");
+  symlinkSync(join(scratch, "outside.html"), join(project, LINKED_FILE));
   cpSync(join(ROOT, "scripts", "askstage"), join(plugin, "scripts", "askstage"));
   cpSync(join(ROOT, ".claude-plugin"), join(plugin, ".claude-plugin"), { recursive: true });
   const build = Bun.spawnSync(
@@ -122,10 +146,29 @@ describe("the built bundle, through the start script", () => {
     expect(names).toEqual(["ask", "collect", "fetch", "snapshot", "update"]);
   });
 
-  test("accepts an ask of opaque items and returns its board link on loopback", async () => {
+  test("refuses an ask that names a symbolically linked page file (D5, on Node)", async () => {
     const result = await (client as Client).callTool({
       name: "ask",
-      arguments: { askId: ASK_ID, items: [{ id: "q1", text: "Pick one", options: ["a", "b"] }] },
+      arguments: {
+        askId: "e2e-linked-p4w8",
+        title: "Linked",
+        questions: [{ id: "q1", title: "Pick one" }],
+        pages: [{ file: LINKED_FILE, questions: ["q1"] }],
+      },
+    });
+    expect((result as { isError?: boolean }).isError).toBe(true);
+    expect(JSON.stringify(result)).not.toContain("outside");
+  });
+
+  test("accepts an ask of a page and a plain question, and returns its board link on loopback", async () => {
+    const result = await (client as Client).callTool({
+      name: "ask",
+      arguments: {
+        askId: ASK_ID,
+        title: "End to end",
+        questions: [{ id: "q1", title: "On the page" }, plainQuestion("q2")],
+        pages: [{ file: PAGE_FILE, questions: ["q1"] }],
+      },
     });
     expect((result as { isError?: boolean }).isError ?? false).toBe(false);
     const value = resultOf(result);
@@ -146,6 +189,56 @@ describe("the built bundle, through the start script", () => {
     expect(answer.headers["referrer-policy"]).toBe("no-referrer");
     expect(answer.headers["x-content-type-options"]).toBe("nosniff");
     expect(String(answer.headers["cache-control"])).toContain("no-store");
+  });
+
+  test("serves the shell the macro inlined, as plain strings admitted by the policy's hashes", async () => {
+    const url = boardUrl();
+    const answer = await get(url);
+    expect(answer.body).toContain('data-shell="answers"');
+    expect(answer.body).toContain('data-shell="chat"');
+    const policy = String(answer.headers["content-security-policy"]);
+    const hashOf = (text: string) =>
+      `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
+    const script = /<script>([\s\S]*?)<\/script>/.exec(answer.body)?.[1] ?? "";
+    const style = /<style>([\s\S]*?)<\/style>/.exec(answer.body)?.[1] ?? "";
+    expect(script.length).toBeGreaterThan(1_000);
+    expect(policy).toContain(`script-src ${hashOf(script)}`);
+    expect(policy).toContain(`style-src ${hashOf(style)}`);
+    expect(policy).toContain(`frame-src ${url.origin}/p/`);
+    // No Bun API was left in the bundle: it runs on Node, which this answer came from.
+    expect(readFileSync(join(scratch, "plugin", "dist", "askstage.mjs"), "utf8")).not.toContain(
+      "Bun.spawnSync",
+    );
+  });
+
+  test("serves a page once, at the ticket the board asked for (A4), with the page headers", async () => {
+    const url = boardUrl();
+    const issued = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const socket = new WebSocket(`ws://${url.host}/ws/${ASK_ID}`, {
+        headers: { Origin: url.origin },
+      });
+      const version = BOARD_PROTOCOL_VERSION;
+      socket.on("open", () => {
+        socket.send(JSON.stringify({ version, type: "connect", token: url.searchParams.get("t") }));
+        socket.send(JSON.stringify({ version, type: "ticket", id: 1, file: PAGE_FILE }));
+      });
+      socket.on("message", (data) => {
+        const message = JSON.parse(String(data));
+        if (message.type !== "issued" && message.type !== "refused") return;
+        socket.close();
+        resolve(message);
+      });
+      socket.on("error", reject);
+    });
+    expect(issued).toMatchObject({ type: "issued", id: 1, file: PAGE_FILE, rev: 1 });
+    const page = new URL(String(issued.path), url.origin);
+    const first = await get(page);
+    expect(first.status).toBe(200);
+    expect(first.body).toBe(PAGE_BYTES);
+    expect(String(first.headers["content-security-policy"])).toContain("sandbox allow-scripts");
+    const again = await get(page);
+    expect(again.status).toBe(404);
+    expect(again.body).not.toContain("e2e page");
   });
 
   test("refuses the board page without the token or with a wrong one", async () => {

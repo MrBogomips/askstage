@@ -9,7 +9,7 @@ import WebSocket from "ws";
 import type { SocketLimits } from "../../src/board-host/boards.ts";
 import { type BoardHost, createBoardHost } from "../../src/board-host/index.ts";
 import { AskCore, type Clock, type CorePorts } from "../../src/core/index.ts";
-import { type FakePages, fakePages } from "../core/fakes.ts";
+import { type FakePages, fakePages } from "./page-files-fake.ts";
 import { TEST_SHELL } from "./test-shell.ts";
 
 /** The board protocol's version, as every message names it. */

@@ -179,13 +179,10 @@ describe("unit boundaries", () => {
     expect(checkSource("packages/server/src/main.ts", importOf(specifier))).toEqual([]);
   });
 
-  test.each(["@askstage/mod"])(
-    "the session process entry point may not import %s",
-    (specifier) => {
-      const violations = checkSource("packages/server/src/main.ts", importOf(specifier));
-      expect(violations).toHaveLength(1);
-    },
-  );
+  test.each(["@askstage/mod"])("the session process entry point may not import %s", (specifier) => {
+    const violations = checkSource("packages/server/src/main.ts", importOf(specifier));
+    expect(violations).toHaveLength(1);
+  });
 
   test("the entry point's rule names it", () => {
     const [violation] = checkSource("packages/server/src/main.ts", importOf("@askstage/mod"));

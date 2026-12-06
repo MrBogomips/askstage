@@ -19,8 +19,8 @@ import {
   RecordTable,
 } from "../../../src/board-host/index.ts";
 import { AskCore, type Origin } from "../../../src/core/index.ts";
-import { fakePages } from "../../core/fakes.ts";
 import { PAGE_FILES, runtimeClock } from "../helpers.ts";
+import { fakePages } from "../page-files-fake.ts";
 
 const roots: string[] = [];
 
