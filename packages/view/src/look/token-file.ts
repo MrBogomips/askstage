@@ -7,18 +7,24 @@
 
 import { findings, isHexColour } from "./contrast.ts";
 import {
-  COLOUR_TOKENS,
+  ANIMATION_MESSAGE,
+  COLOUR_MESSAGE,
+  isColourToken,
+  NOT_OBJECT_MESSAGE,
+  SCALAR_RULES,
+  themeId,
+  themeNameCheck,
+  UNKNOWN_MESSAGE,
+} from "./token-values.ts";
+import {
   type ColourToken,
   coloursOf,
-  FONT_TOKENS,
   type Look,
   MODES,
   type Mode,
   PRESETS,
-  RADIUS_TOKENS,
   type Scalars,
   type SomeColours,
-  SPACE_TOKENS,
   type Theme,
 } from "./tokens.ts";
 
@@ -40,6 +46,11 @@ const MAX_THEMES = 8;
 const MAX_DIAGNOSTICS = 50;
 const MAX_WARNINGS = 20;
 const NOT_LISTED = "Further problems were not listed.";
+const BAD_THEME_NAME_MESSAGE =
+  "Expected a theme name of 1 to 24 letters, digits, spaces, - and _, so the theme was ignored.";
+const PRESET_THEME_MESSAGE = "This is the name of a preset, so the theme was ignored.";
+const SAME_ID_MESSAGE = "An earlier theme of this file has the same ID, so this one was ignored.";
+const TOO_MANY_THEMES_MESSAGE = "At most 8 themes can be added in all, so this one was ignored.";
 
 type Source = Diagnostic["source"];
 type Report = {
@@ -48,7 +59,7 @@ type Report = {
 };
 
 /** Collects diagnostics up to a cap, then notes that more were left out. */
-const collector = (source: Source, cap: number, noteLevel: Diagnostic["level"]): Report => {
+const collector = (source: Source, cap: number): Report => {
   const list: Diagnostic[] = [];
   let more = false;
   return {
@@ -57,7 +68,7 @@ const collector = (source: Source, cap: number, noteLevel: Diagnostic["level"]):
       else more = true;
     },
     done: () =>
-      more ? [...list, { level: noteLevel, source, path: "", message: NOT_LISTED }] : list,
+      more ? [...list, { level: "ignored" as const, source, path: "", message: NOT_LISTED }] : list,
   };
 };
 
@@ -74,92 +85,6 @@ const utf8Length = (text: string): number => {
   }
   return bytes;
 };
-
-// --- Values ----------------------------------------------------------------------------------
-
-const GENERIC_FAMILIES = new Set([
-  "serif",
-  "sans-serif",
-  "monospace",
-  "system-ui",
-  "ui-serif",
-  "ui-sans-serif",
-  "ui-monospace",
-  "ui-rounded",
-  "cursive",
-  "fantasy",
-  "emoji",
-  "math",
-  "fangsong",
-  "-apple-system",
-]);
-const FAMILY = /^[A-Za-z][A-Za-z0-9 _-]{0,63}$/;
-const MAX_FAMILIES = 8;
-const MAX_FONT_TEXT = 1000;
-
-const trimSpaces = (text: string): string => {
-  let start = 0;
-  let end = text.length;
-  while (start < end && text[start] === " ") start++;
-  while (end > start && text[end - 1] === " ") end--;
-  return text.slice(start, end);
-};
-
-/** One family name, normalised: a generic keyword bare and in lower case, any other name quoted. */
-const familyOf = (part: string): string | undefined => {
-  let name = trimSpaces(part);
-  const quote = name[0];
-  if ((quote === '"' || quote === "'") && name.length >= 2 && name.endsWith(quote)) {
-    name = name.slice(1, -1);
-  }
-  const lower = name.toLowerCase();
-  if (GENERIC_FAMILIES.has(lower)) return lower;
-  return FAMILY.test(name) ? `"${name}"` : undefined;
-};
-
-const fontOf = (value: unknown): string | undefined => {
-  if (typeof value !== "string" || value.length > MAX_FONT_TEXT) return undefined;
-  const parts = value.split(",");
-  if (parts.length > MAX_FAMILIES) return undefined;
-  const names: string[] = [];
-  for (const part of parts) {
-    const name = familyOf(part);
-    if (name === undefined) return undefined;
-    names.push(name);
-  }
-  return names.join(", ");
-};
-
-const PIXELS = /^(\d{1,2})(\.\d{1,2})?px$/;
-const pixelsUpTo =
-  (max: number) =>
-  (value: unknown): string | undefined =>
-    typeof value === "string" && PIXELS.test(value) && Number.parseFloat(value) <= max
-      ? value
-      : undefined;
-
-type Rule = { check: (value: unknown) => string | undefined; message: string };
-
-const scalarRule = (check: Rule["check"], expected: string): Rule => ({
-  check,
-  message: `Expected ${expected}, so the value was ignored.`,
-});
-
-const SCALAR_RULES: ReadonlyMap<string, Rule> = new Map([
-  ...FONT_TOKENS.map(
-    (t) => [t, scalarRule(fontOf, "up to 8 font family names separated by commas")] as const,
-  ),
-  ...RADIUS_TOKENS.map((t) => [t, scalarRule(pixelsUpTo(24), "a size from 0px to 24px")] as const),
-  ...SPACE_TOKENS.map((t) => [t, scalarRule(pixelsUpTo(64), "a size from 0px to 64px")] as const),
-]);
-
-const COLOUR_MESSAGE = "Expected a colour written as #RGB or #RRGGBB, so the value was ignored.";
-const ANIMATION_MESSAGE = 'Expected "on" or "off", so the value was ignored.';
-const UNKNOWN_MESSAGE = "This is not a name the look accepts here, so it was ignored.";
-const NOT_OBJECT_MESSAGE = "Expected an object here, so it was ignored.";
-
-const isColourToken = (key: string): key is ColourToken =>
-  (COLOUR_TOKENS as readonly string[]).includes(key);
 
 // --- Reading a file --------------------------------------------------------------------------
 
@@ -211,12 +136,6 @@ const parseTokens = (raw: unknown, into: Parsed, report: Report): void => {
   });
 };
 
-const THEME_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9 _-]{0,22}[A-Za-z0-9_-])?$/;
-const BARE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-const PRESET_NAMES = new Set(PRESETS.map((preset) => preset.name.toLowerCase()));
-
-const themeId = (name: string): string => `x-${name.toLowerCase().replaceAll(" ", "-")}`;
-
 const parseTheme = (name: string, raw: Record<string, unknown>, report: Report): Theme => {
   const path = `themes.${name}`;
   const modes: Record<Mode, SomeColours> = { dark: {}, light: {} };
@@ -236,28 +155,19 @@ const parseTheme = (name: string, raw: Record<string, unknown>, report: Report):
 
 const parseThemes = (raw: unknown, report: Report): Theme[] => {
   const themes: Theme[] = [];
+  const seen = new Set<string>();
   membersOf(raw, "themes", report).forEach(([name, value], index) => {
-    if (!THEME_NAME.test(name) || BARE_KEYS.has(name)) {
-      report.add(
-        "ignored",
-        `themes.#${index}`,
-        "Expected a theme name of 1 to 24 letters, digits, spaces, - and _, so the theme was ignored.",
-      );
-    } else if (PRESET_NAMES.has(name.toLowerCase())) {
-      report.add(
-        "ignored",
-        `themes.${name}`,
-        "This is the name of a preset, so the theme was ignored.",
-      );
+    const check = themeNameCheck(name);
+    if (check === "form") {
+      report.add("ignored", `themes.#${index}`, BAD_THEME_NAME_MESSAGE);
+    } else if (check === "preset") {
+      report.add("ignored", `themes.${name}`, PRESET_THEME_MESSAGE);
     } else if (!isRecord(value)) {
       report.add("ignored", `themes.${name}`, NOT_OBJECT_MESSAGE);
-    } else if (themes.some((theme) => theme.id === themeId(name))) {
-      report.add(
-        "ignored",
-        `themes.${name}`,
-        "An earlier theme of this file has the same ID, so this one was ignored.",
-      );
+    } else if (seen.has(themeId(name))) {
+      report.add("ignored", `themes.${name}`, SAME_ID_MESSAGE);
     } else {
+      seen.add(themeId(name));
       themes.push(parseTheme(name, value, report));
     }
   });
@@ -312,12 +222,7 @@ const merge = (inputs: readonly Input[]): Look => {
       const position = added.findIndex((other) => other.id === theme.id);
       if (position >= 0) added[position] = theme;
       else if (added.length < MAX_THEMES) added.push(theme);
-      else
-        report.add(
-          "ignored",
-          `themes.${theme.name}`,
-          "At most 8 themes can be added in all, so this one was ignored.",
-        );
+      else report.add("ignored", `themes.${theme.name}`, TOO_MANY_THEMES_MESSAGE);
     }
   }
   return Object.freeze({
@@ -334,7 +239,7 @@ const merge = (inputs: readonly Input[]): Look => {
 const shown = (ratio: number): string => (Math.floor(ratio * 100) / 100).toFixed(2);
 
 const contrastWarnings = (look: Look, source: Source): Diagnostic[] => {
-  const report = collector(source, MAX_WARNINGS, "warning");
+  const report = collector(source, MAX_WARNINGS);
   for (const theme of look.themes) {
     for (const mode of MODES) {
       const path = theme.preset ? mode : `themes.${theme.name}.${mode}`;
@@ -356,7 +261,7 @@ export const lookFrom = (files: TokenFiles): { look: Look; diagnostics: Diagnost
   for (const source of ["user", "project"] as const) {
     const text = files[source];
     if (text === undefined) continue;
-    const report = collector(source, MAX_DIAGNOSTICS, "ignored");
+    const report = collector(source, MAX_DIAGNOSTICS);
     inputs.push({ source, report, parsed: parseFile(text, report) });
   }
   const look = merge(inputs);

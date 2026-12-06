@@ -1,0 +1,770 @@
+/*
+ * The board: neutral and minimal, in the chosen theme (DESIGN.md, section 1).
+ * Surfaces are `ground`, `surface` and `line`; one ink; 6 px on controls, 8 px on panels; no
+ * shadow but on menus and dialogs; every control at least 44 px high.
+ * State is read from attributes the shell sets, never from a class: `aria-current`,
+ * `aria-pressed`, `aria-checked`, `data-state`, `data-mark`, `data-agent`, `data-from`, and on the
+ * root `data-list` and `data-closed`.
+ */
+
+/* Controls */
+
+.as-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--time-hover) var(--ease),
+    opacity var(--time-hover) var(--ease);
+}
+
+.as-btn:hover {
+  border-color: var(--ink-1);
+}
+
+.as-btn[data-variant="primary"] {
+  border-color: transparent;
+  background: var(--ink-1);
+  color: var(--on-ink);
+  font-weight: 600;
+}
+
+.as-btn[data-variant="primary"]:hover {
+  opacity: 0.88;
+}
+
+.as-btn:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.as-btn:is(:disabled, [aria-disabled="true"]):hover {
+  border-color: var(--line);
+  opacity: 0.5;
+}
+
+.as-btn[data-variant="primary"]:is(:disabled, [aria-disabled="true"]):hover {
+  border-color: transparent;
+}
+
+/* A field the user types in, and the theme selector: bordered in `edge`, so it is found empty. */
+.as-field,
+.as-select {
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  color: var(--text);
+  transition: border-color var(--time-hover) var(--ease);
+}
+
+.as-field:hover,
+.as-select:hover {
+  border-color: var(--ink-1);
+}
+
+.as-field::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+textarea.as-field,
+.as-field[contenteditable] {
+  min-height: 110px;
+  padding: 10px;
+  resize: vertical;
+}
+
+/* Header */
+
+.as-header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) 14px;
+  min-height: 56px;
+  padding: var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.as-session-title {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 52ch;
+  padding: var(--space-1) 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font-size: var(--text-small);
+}
+
+.as-status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-1);
+}
+
+/* The dot says more than its colour: full while the agent works, a ring while it waits, gone
+   when it closed. The words beside it say the same. */
+.as-status:not([data-agent="working"]) .as-status-dot {
+  border: 2px solid var(--muted);
+  background: transparent;
+}
+
+.as-status[data-agent="closed"] .as-status-dot {
+  display: none;
+}
+
+.as-progress {
+  color: var(--muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+/* Reached over the network, unencrypted (threat model, T-8): words in `warn`, boxed. */
+.as-net {
+  padding: var(--space-1) 10px;
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-control);
+  color: var(--warn);
+  font-size: var(--text-small);
+}
+
+/* Menus */
+
+.as-menu-host {
+  position: relative;
+}
+
+.as-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: 230px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.as-menu[hidden] {
+  display: none;
+}
+
+.as-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.as-menu-item:hover {
+  background: var(--ground);
+}
+
+.as-shell .as-menu-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.as-menu-note {
+  padding: var(--space-2) 10px;
+  color: var(--muted);
+}
+
+/* The question list: the rail by topic, or the strip of steps */
+
+.as-work {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.as-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: var(--as-rail-width, 280px);
+  min-width: 190px;
+  max-width: 480px;
+  padding: var(--space-3);
+  overflow: auto;
+  background: var(--ground);
+}
+
+.as-topic {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 2px;
+  padding: 0 10px;
+  color: var(--muted);
+}
+
+.as-topic:first-child {
+  margin-top: 0;
+}
+
+.as-question,
+.as-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 52px;
+  padding: var(--space-2) 10px;
+  border: 1px solid transparent;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--body);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--time-hover) var(--ease),
+    border-color var(--time-hover) var(--ease);
+}
+
+.as-question {
+  flex: none;
+  width: 100%;
+}
+
+.as-question:hover,
+.as-step:hover {
+  background: var(--surface);
+}
+
+.as-question[aria-current="true"],
+.as-step[aria-current="true"] {
+  border-color: var(--line);
+  border-left-color: var(--ink-1);
+  background: var(--ground);
+  color: var(--text);
+}
+
+.as-shell :is(.as-question, .as-step):focus-visible {
+  outline-offset: -2px;
+}
+
+.as-strip {
+  display: none;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.as-step {
+  flex: 1 1 150px;
+  border-color: var(--line);
+}
+
+:root[data-list="strip"] .as-strip {
+  display: flex;
+}
+
+:root[data-list="strip"] :is(.as-rail, .as-splitter[data-for="rail"]) {
+  display: none;
+}
+
+/* A question's state, in words; the colour only reinforces it. */
+.as-state {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.as-state[data-state="ready"] {
+  color: var(--text);
+}
+
+.as-state[data-state="change"] {
+  color: var(--ink-1);
+}
+
+.as-state[data-state="postponed"] {
+  color: var(--warn);
+}
+
+/* Splitters: a 1 px line with a 9 px grip, moved by the pointer or the arrow keys. */
+.as-splitter {
+  position: relative;
+  flex: 0 0 1px;
+  padding: 0;
+  border: 0;
+  background: var(--line);
+  cursor: col-resize;
+  touch-action: none;
+  transition: background-color var(--time-hover) var(--ease);
+}
+
+.as-splitter::after {
+  position: absolute;
+  inset: 0 -4px;
+  content: "";
+}
+
+.as-splitter:is(:hover, :focus-visible) {
+  background: var(--ink-1);
+}
+
+/* Main area */
+
+.as-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 280px;
+  padding: var(--space-4);
+  overflow: auto;
+}
+
+.as-main-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.as-title {
+  flex: 1 1 12ch;
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+/* The notice when the agent closes: bordered in `warn`, said in words. */
+.as-notice {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 14px;
+  border: 1px solid var(--warn);
+  border-left-width: 3px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.as-notice[hidden] {
+  display: none;
+}
+
+.as-notice-text {
+  flex: 1 1 320px;
+}
+
+.as-notice-counts {
+  display: block;
+  color: var(--muted);
+}
+
+.as-countdown {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page frame */
+
+.as-frame {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 220px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--ground);
+}
+
+.as-frame-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1) 14px;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.as-frame-sandbox {
+  margin-left: auto;
+}
+
+.as-frame-readonly {
+  display: none;
+  color: var(--warn);
+}
+
+.as-frame-body {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  transition: opacity var(--time-hover) var(--ease);
+}
+
+/* The plain question: the text, its options, a free answer (FR-4) */
+
+.as-plain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  overflow: auto;
+}
+
+.as-plain-text {
+  max-width: 70ch;
+  color: var(--text);
+  font-size: 17px;
+}
+
+.as-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.as-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: var(--target);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--body);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--time-hover) var(--ease);
+}
+
+.as-option:hover {
+  border-color: var(--ink-1);
+}
+
+/* A chosen option has a ring and a tick: a shape, not only a colour. */
+.as-option:is([aria-pressed="true"], [aria-checked="true"]) {
+  padding-right: calc(var(--space-3) + 20px);
+  border-color: var(--ink-1);
+  box-shadow: 0 0 0 1px var(--ink-1);
+}
+
+.as-option:is([aria-pressed="true"], [aria-checked="true"])::after {
+  position: absolute;
+  top: 10px;
+  right: var(--space-3);
+  color: var(--ink-1);
+  font-weight: 700;
+  content: "✓";
+}
+
+.as-option-title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.as-option-note {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+/* "Recommended" is only a label: nothing starts chosen. */
+.as-tag {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+}
+
+.as-free {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 70ch;
+}
+
+/* Answers bar */
+
+.as-answers {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--ground);
+}
+
+.as-answer-list {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.as-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-2);
+}
+
+.as-answer-no {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-answer-summary {
+  flex: 1 1 12ch;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.as-answer-summary[data-empty] {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* The shell's marks: where an answer came from, and the two that ask for a second look. */
+.as-mark {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.as-mark:is([data-mark="earlier"], [data-mark="changed"]) {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+/* The exact value the agent will receive: mono, wrapped, never cut. */
+.as-value {
+  flex: 1 1 100%;
+  max-height: 160px;
+  margin: 0;
+  padding: var(--space-2) 10px;
+  overflow: auto;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.as-value[hidden] {
+  display: none;
+}
+
+.as-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Chat */
+
+.as-chat {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  width: var(--as-chat-width, 330px);
+  min-width: 230px;
+  max-width: 560px;
+  padding: var(--space-3);
+  background: var(--ground);
+}
+
+.as-chat-head {
+  flex: none;
+  color: var(--muted);
+}
+
+.as-thread {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.as-msg {
+  padding: var(--space-2) 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.as-msg[data-from="agent"] {
+  border-color: var(--line);
+  background: transparent;
+}
+
+.as-msg-author {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+}
+
+.as-composer {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+
+.as-composer .as-field {
+  flex: 1 1 0;
+}
+
+/* Dialogs: the list before sending, the question before closing, the drafted Issue */
+
+.as-dialog {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: var(--space-5);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--body);
+  box-shadow: var(--shadow-raised);
+}
+
+.as-dialog::backdrop {
+  background: rgba(9, 9, 11, 0.6);
+}
+
+.as-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.as-dialog-title {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.as-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.as-dialog .as-answers {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.as-dialog .as-value {
+  background: var(--ground);
+}
+
+.as-draft {
+  max-height: 220px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+}
+
+.as-shot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px;
+  border: 1px dashed var(--edge);
+  border-radius: var(--radius-control);
+}
+
+.as-shot-preview {
+  flex: 0 0 96px;
+  height: 60px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--ground);
+  object-fit: cover;
+}
+
+/* Read-only: the session is closed */
+
+:root[data-closed] .as-frame-body {
+  opacity: 0.5;
+}
+
+:root[data-closed] .as-frame-readonly {
+  display: inline;
+}
+
+:root[data-closed] :is(.as-composer, .as-actions) {
+  display: none;
+}

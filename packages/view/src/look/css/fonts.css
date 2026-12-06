@@ -1,0 +1,22 @@
+/*
+ * The two families Askstage ships (AD-15): nothing is loaded from a font service.
+ * Variable WOFF2 files from the MrBogomips web platform, subset from the variable TTFs of
+ * google/fonts (ofl/hankengrotesk, ofl/splinesansmono): Basic Latin, Latin-1 and the punctuation of
+ * English and Italian. One file per family covers every weight.
+ * Licence: SIL Open Font License 1.1 (fonts/OFL-HankenGrotesk.txt, fonts/OFL-SplineSansMono.txt).
+ */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("../fonts/HankenGrotesk-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Spline Sans Mono";
+  src: url("../fonts/SplineSansMono-Variable.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}

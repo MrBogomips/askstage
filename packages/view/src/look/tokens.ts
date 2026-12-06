@@ -126,7 +126,7 @@ export const FIXED: Readonly<Record<string, string>> = {
   leading: "1.45",
   tracking: "0.04em",
   target: "44px",
-  ease: "cubic-bezier(.2,.8,.2,1)",
+  ease: "cubic-bezier(0.2, 0.8, 0.2, 1)",
   "time-hover": "150ms",
   "shadow-raised": "0 12px 32px rgba(0, 0, 0, 0.28)",
 };
@@ -158,7 +158,9 @@ export const themeOf = (look: Look, id: string): Theme =>
  */
 export const coloursOf = (look: Look, themeId: string, mode: Mode): Colours => {
   const theme = themeOf(look, themeId);
-  const layers = theme.preset ? [theme[mode], look.colours[mode]] : [look.colours[mode], theme[mode]];
+  const layers = theme.preset
+    ? [theme[mode], look.colours[mode]]
+    : [look.colours[mode], theme[mode]];
   return { ...NEUTRALS[mode], ...layers[0], ...layers[1] };
 };
 

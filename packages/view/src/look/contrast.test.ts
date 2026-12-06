@@ -32,10 +32,18 @@ describe("contrast", () => {
 });
 
 describe("every theme, dark and light (NFR-10)", () => {
-  const cases = PRESETS.flatMap((theme) => MODES.map((mode) => [theme.name, mode, theme.id] as const));
+  const cases = PRESETS.flatMap((theme) =>
+    MODES.map((mode) => [theme.name, mode, theme.id] as const),
+  );
 
   test("five presets, each in two modes", () => {
-    expect(PRESETS.map((theme) => theme.name)).toEqual(["Neutral", "Violet", "Blue", "Green", "Rose"]);
+    expect(PRESETS.map((theme) => theme.name)).toEqual([
+      "Neutral",
+      "Violet",
+      "Blue",
+      "Green",
+      "Rose",
+    ]);
     expect(cases).toHaveLength(10);
   });
 
@@ -54,7 +62,10 @@ describe("every theme, dark and light (NFR-10)", () => {
       expect(named).toContain(`${fore} on surface`);
     }
     expect(named).toContain("on-ink on ink-1");
-    expect(PAIRS.filter((pair) => pair.limit === 3).map((pair) => pair.fore)).toEqual(["edge", "edge"]);
+    expect(PAIRS.filter((pair) => pair.limit === 3).map((pair) => pair.fore)).toEqual([
+      "edge",
+      "edge",
+    ]);
   });
 
   test("the lowest text pairs are the ones DESIGN.md names", () => {
@@ -66,7 +77,10 @@ describe("every theme, dark and light (NFR-10)", () => {
   test("a failing pair is reported with its ratio", () => {
     const colours = { ...coloursOf(DEFAULT_LOOK, "neutral", "dark"), muted: "#52525B" };
     const found = findings(colours);
-    expect(found.map((f) => `${f.fore} on ${f.back}`)).toEqual(["muted on ground", "muted on surface"]);
+    expect(found.map((f) => `${f.fore} on ${f.back}`)).toEqual([
+      "muted on ground",
+      "muted on surface",
+    ]);
     expect(found[0]?.ratio).toBeLessThan(4.5);
   });
 });

@@ -165,24 +165,12 @@ describe("the size limit", () => {
 
 describe("colours", () => {
   const ACCEPTED = ["#fff", "#FFF", "#a1b2c3", "#A1B2C3", "#000"];
+  // biome-ignore format: a table of cases, packed
   const REJECTED = [
-    "red",
-    "#ffff",
-    "#ffffff80",
-    "#12",
-    "#GGGGGG",
-    "rgb(0,0,0)",
-    "transparent",
-    "red; background: url(http://x)",
-    "#fff}body{display:none",
-    "</style><script>",
-    "expression(1)",
-    "var(--x)",
-    "#fff\n",
-    "#fff\u0000",
-    " #fff",
+    "red", "#ffff", "#ffffff80", "#12", "#GGGGGG", "rgb(0,0,0)", "transparent",
+    "red; background: url(http://x)", "#fff}body{display:none", "</style><script>",
+    "expression(1)", "var(--x)", "#fff\n", "#fff\u0000", " #fff",
   ];
-
   test.each(ACCEPTED)(
     "%s is accepted, as written, in every colour token of both modes",
     (value) => {
@@ -705,6 +693,19 @@ describe("merging the user file and the project file", () => {
   });
 });
 
+describe("cost", () => {
+  test("five thousand themes in one file are read in a blink", () => {
+    const themes = Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [`T${i}`, {}]));
+    const text = json({ themes });
+    expect(text.length).toBeLessThan(65536);
+    const started = performance.now();
+    const { look, diagnostics } = lookFrom({ user: text });
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(addedThemes(look)).toHaveLength(8);
+    expect(diagnostics).toHaveLength(51);
+  });
+});
+
 describe("keys that could pollute", () => {
   const TEXT = `{
     "__proto__": {"polluted": "yes"},
@@ -847,7 +848,7 @@ describe("contrast warnings", () => {
       light: { ...flat, ground: "#808080" },
     });
     expect(diagnostics).toHaveLength(21);
-    expect(diagnostics.at(-1)).toMatchObject({ level: "warning", path: "" });
+    expect(diagnostics.at(-1)).toMatchObject({ level: "ignored", path: "" });
     expect(diagnostics.at(-1)?.message).toContain("not listed");
   });
 

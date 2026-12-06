@@ -50,6 +50,7 @@ export type Finding = Pair & { ratio: number };
 
 /** The pairs of a set of colours that fall under their limit, with the ratio found. */
 export const findings = (colours: Colours): Finding[] =>
-  PAIRS.map((pair) => ({ ...pair, ratio: contrast(colours[pair.fore], colours[pair.back]) })).filter(
-    (found) => found.ratio < found.limit,
-  );
+  PAIRS.map((pair) => ({
+    ...pair,
+    ratio: contrast(colours[pair.fore], colours[pair.back]),
+  })).filter((found) => found.ratio < found.limit);

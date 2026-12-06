@@ -1,0 +1,191 @@
+/* Generated from schedule.ts by css.ts: change the table, then run the test with LOOK_WRITE=1. */
+/* biome-ignore-all lint/complexity/noImportantStyles: stopping motion wins over every rule */
+
+@keyframes as-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-250%) rotate(-90deg);
+  }
+}
+
+@keyframes as-from-top {
+  from {
+    opacity: 0;
+    transform: translateY(-250%) scale(0.3);
+  }
+}
+
+@keyframes as-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(250%) rotate(90deg);
+  }
+}
+
+@keyframes as-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes as-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes as-stroke {
+  from {
+    background-size: 0 0.22em;
+  }
+}
+
+@keyframes as-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes as-enter-left {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+
+@keyframes as-enter-right {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes as-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes as-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.as-brand[data-screen="activation"][data-phase="run"] .as-mark-square {
+  animation: as-from-left 450ms var(--ease) 0ms both;
+}
+
+.as-brand[data-screen="activation"][data-phase="run"] .as-mark-circle {
+  animation: as-from-top 450ms var(--ease) 70ms both;
+}
+
+.as-brand[data-screen="activation"][data-phase="run"] .as-mark-quarter {
+  animation: as-from-right 450ms var(--ease) 140ms both;
+}
+
+.as-brand[data-screen="activation"][data-phase="run"] .as-display {
+  animation: as-rise 450ms var(--ease) 260ms both;
+}
+
+.as-brand[data-screen="activation"][data-phase="run"] .as-band {
+  animation: as-draw 450ms var(--ease) 420ms both;
+}
+
+.as-brand[data-screen="activation"][data-phase="run"] .as-prompt {
+  animation: as-fade 150ms var(--ease) 600ms both;
+}
+
+.as-brand[data-phase="lift"] {
+  pointer-events: none;
+  transform: translateY(-100%);
+  transition: transform 450ms var(--ease);
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] {
+  animation: as-fade 300ms var(--ease) 0ms both;
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] .as-mark-square {
+  animation: as-from-left 450ms var(--ease) 300ms both;
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] .as-mark-circle {
+  animation: as-from-top 450ms var(--ease) 370ms both;
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] .as-mark-quarter {
+  animation: as-from-right 450ms var(--ease) 440ms both;
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] .as-display {
+  animation: as-rise 450ms var(--ease) 500ms both;
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] .as-band {
+  animation: as-draw 450ms var(--ease) 650ms both;
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] .as-hl {
+  animation: as-stroke 450ms var(--ease) 800ms both;
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] .as-reason {
+  animation: as-rise 600ms var(--ease) 800ms both;
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] .as-figures {
+  animation: as-rise 600ms var(--ease) 900ms both;
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] .as-tagline {
+  animation: as-rise 600ms var(--ease) 1000ms both;
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] .as-links {
+  animation: as-rise 600ms var(--ease) 1100ms both;
+}
+
+.as-brand[data-screen="closing"][data-phase="run"] .as-signed {
+  animation: as-rise 600ms var(--ease) 1200ms both;
+}
+
+.as-shell[data-entering] .as-rail {
+  animation: as-enter-left 400ms var(--ease) 0ms both;
+}
+
+.as-shell[data-entering] .as-strip {
+  animation: as-fade 400ms var(--ease) 0ms both;
+}
+
+.as-shell[data-entering] .as-main {
+  animation: as-enter-up 400ms var(--ease) 100ms both;
+}
+
+.as-shell[data-entering] .as-chat {
+  animation: as-enter-right 400ms var(--ease) 200ms both;
+}
+
+.as-status[data-agent="working"] .as-status-dot {
+  animation: as-pulse 1600ms ease-in-out infinite;
+}
+
+/* Animation off (the `animation` token), or the system asks for reduced motion (#4). */
+
+:root[data-animation="off"] *,
+:root[data-animation="off"] *::before,
+:root[data-animation="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root *,
+  :root *::before,
+  :root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

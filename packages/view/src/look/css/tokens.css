@@ -1,0 +1,147 @@
+/* Generated from tokens.ts by css.ts: change the table, then run the test with LOOK_WRITE=1. */
+
+:root {
+  --text-body: 15px;
+  --text-small: 13px;
+  --text-label: 11.5px;
+  --text-title: 24px;
+  --leading: 1.45;
+  --tracking: 0.04em;
+  --target: 44px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --time-hover: 150ms;
+  --shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.28);
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-brand: "Hanken Grotesk", system-ui, sans-serif;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  color-scheme: dark;
+  --ground: #09090b;
+  --surface: #18181b;
+  --line: #27272a;
+  --edge: #6b6b76;
+  --text: #fafafa;
+  --body: #d4d4d8;
+  --muted: #a1a1aa;
+  --warn: #fbbf24;
+  --ink-1: #fafafa;
+  --on-ink: #18181b;
+}
+
+:root[data-mode="light"] {
+  color-scheme: light;
+  --ground: #ffffff;
+  --surface: #f4f4f5;
+  --line: #e4e4e7;
+  --edge: #85858f;
+  --text: #09090b;
+  --body: #3f3f46;
+  --muted: #6e6e77;
+  --warn: #92400e;
+  --ink-1: #18181b;
+  --on-ink: #fafafa;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-mode]) {
+    color-scheme: light;
+    --ground: #ffffff;
+    --surface: #f4f4f5;
+    --line: #e4e4e7;
+    --edge: #85858f;
+    --text: #09090b;
+    --body: #3f3f46;
+    --muted: #6e6e77;
+    --warn: #92400e;
+    --ink-1: #18181b;
+    --on-ink: #fafafa;
+  }
+}
+
+:root[data-theme="violet"] {
+  --ink-1: #a78bfa;
+  --on-ink: #0b0d14;
+}
+
+:root[data-theme="violet"][data-mode="light"] {
+  --ink-1: #6d28d9;
+  --on-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="violet"]:not([data-mode]) {
+    --ink-1: #6d28d9;
+    --on-ink: #ffffff;
+  }
+}
+
+:root[data-theme="blue"] {
+  --ink-1: #60a5fa;
+  --on-ink: #0b0d14;
+}
+
+:root[data-theme="blue"][data-mode="light"] {
+  --ink-1: #1d4ed8;
+  --on-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="blue"]:not([data-mode]) {
+    --ink-1: #1d4ed8;
+    --on-ink: #ffffff;
+  }
+}
+
+:root[data-theme="green"] {
+  --ink-1: #4ade80;
+  --on-ink: #0b0d14;
+}
+
+:root[data-theme="green"][data-mode="light"] {
+  --ink-1: #15803d;
+  --on-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="green"]:not([data-mode]) {
+    --ink-1: #15803d;
+    --on-ink: #ffffff;
+  }
+}
+
+:root[data-theme="rose"] {
+  --ink-1: #fb7185;
+  --on-ink: #0b0d14;
+}
+
+:root[data-theme="rose"][data-mode="light"] {
+  --ink-1: #be123c;
+  --on-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="rose"]:not([data-mode]) {
+    --ink-1: #be123c;
+    --on-ink: #ffffff;
+  }
+}
+
+/* The brand screens carry their own values and read none of the board's. */
+
+.as-brand {
+  --b-ground: #0b0d14;
+  --b-text: #f3f4f8;
+  --b-body: #c3c7d6;
+  --b-muted: #8e94ab;
+  --b-line: #272c3f;
+  --b-violet: #9b7bff;
+  --b-blue: #5b9bff;
+  --b-amber: #f5b942;
+}
