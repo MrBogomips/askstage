@@ -39,7 +39,7 @@ How Askstage works for the user: the layout, the states of a question, and the f
 | Declined | "Declined" | the user declined it |
 | Not answered | "Not answered" | the session closed while it was open |
 
-A page may return a new answer for a question any number of times before it is sent; the last one is what "Send" sends. A sent answer is final in that session.
+A page may return a new answer for a question any number of times before it is sent; the last one is what "Send" sends. "Send" sends what the answers bar shows: when a page changes an answer, the row is marked as changed and "Send" is held for a moment (threat model, T-4). A sent answer is final in that session.
 
 ## 3. Flows
 
@@ -52,7 +52,7 @@ The activation screen shows the mark, the wordmark, the band and the prompt "~/a
 1. The user picks a question in the list, or the first open one is selected.
 2. The page loads in the frame; the shell sends it the current state, so a page reopened shows the answers it had.
 3. The user works on the page; each answer the page returns shows in the answers bar and turns its question "Ready to send".
-4. "Send these answers" sends the current page's ready answers; "Send n answers" in the header sends every ready answer of the board. Postpone and Decline apply to the current page's questions.
+4. "Send these answers" sends the current page's ready answers; "Send n answers" in the header sends every ready answer of the board. It lists the answers first, each with its value on request. Postpone and Decline apply to the current page's questions.
 
 ### Change requests (FR-10)
 

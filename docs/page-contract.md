@@ -1,6 +1,6 @@
 # Askstage: page contract
 
-Version 1 · **frozen** on 2026-12-06 · evidence: `spike/RESULTS.md` (31 claims asserted in Chromium 159)
+Version 1 · **frozen** on 2026-12-06 · evidence: `spike/RESULTS.md` (35 claims asserted in Chromium 159)
 
 This is the contract between a page an agent writes and the Askstage shell: how the agent declares questions and pages, what a page's document may do, the four messages between page and shell, and what the five tools carry for pages. It is the one public interface of Askstage: pages written against it must keep working.
 
@@ -19,7 +19,8 @@ Not frozen: the routes between the shell and the session process, the shell's la
 
 Rules of change:
 
-- Version 1 changes only by addition: a new optional field, a new message type, a wider policy. Nothing is removed, renamed or narrowed.
+- Version 1 changes only by addition: a new optional field, a new message type, a wider policy. Nothing is removed, renamed or narrowed, with one exception: security.
+- **Security comes first.** The shell may narrow the policy, the list of hosts or a limit, and may refuse, delay or coalesce a page's messages, when that closes an area of `threat-model.md`. Such a change says which area it closes and updates both documents in the same pull request. A page therefore treats what section 4.3 allows as something it may lose: without its libraries, fonts and features it must still say `ready`, show its questions and hand over answers. It learns what the shell holds from `state`, never from what it posted.
 - A page ignores a field or a message type it does not know. The shell ignores a field it does not know and refuses a message type it does not know.
 - A change that breaks a page takes a new version number in the envelope (`askstage: 2`), and the shell keeps serving version 1.
 - Each change updates this document and the spike's claims in the same pull request.
@@ -32,7 +33,7 @@ Rules of change:
 | Question | One thing to decide, with an ID, a title and a topic. |
 | Page | One HTML file the agent wrote, which answers one or more questions of the ask. |
 | Plain question | A question with no page, shown by the shell's built-in renderer. |
-| Revision | A page's content as the session process read it. It starts at 1 and goes up by one each time the agent declares the file again. |
+| Revision | A page's content as the session process read it. It starts at 1 and goes up by one each time the agent declares the file again, also after the page was removed: a number is never used twice in an ask [D5]. |
 | Draft | An answer a page (or the plain renderer) handed to the shell, not sent yet. The list shows it as "Ready to send". |
 | Sent answer | A draft the user sent. Only sent answers reach the agent. |
 | Shell | The board in the browser. It holds the token. |
@@ -79,7 +80,7 @@ The agent declares everything in the input of `ask`. Unknown fields are refused,
 Rules:
 
 - Every question is answered in exactly one way: it is listed by exactly one page, or it has `plain`. A question with both, with neither, or listed by two pages makes the ask invalid.
-- "One line" means no control character and no line break.
+- "One line" means none of these: a control character (Unicode category Cc: C0, DEL and C1, which include the next-line character), a line or paragraph separator (U+2028, U+2029), a character that changes the direction of text (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069). The shell shows a one-line text beside its own words, so it must read as what it holds [D2].
 - Everything the agent supplies here is shown by the shell as text, never as markup.
 - AskBoard's `items`, `delivery` and `presentation` are gone: there are no widgets, an answer always waits for the user's "Send", and the shell chooses the form of the list. An ask that carries one of them is invalid [D4].
 - A recommended option is only labelled; nothing starts chosen.
@@ -91,7 +92,8 @@ Rules:
 - A page is one HTML document, UTF-8, at most 2 MiB, with its script and style inline.
 - Its `file` is a relative path that starts with `.askstage/pages/`, ends in `.html`, and whose segments use only `A-Z a-z 0-9 . _ -`, with no `.` or `..` segment.
 - The project root is the one the session process already uses for the agent's files, carried over from AskBoard.
-- Every folder on the path below the project root must be a real folder and the file a regular file with one link: a symbolic link anywhere on the path, a hard link, a folder, a missing file, an oversized file or bytes that are not UTF-8 are refused, and the `ask` or `update` that named the file changes nothing [D5]. A refusal never depends on what a link points to.
+- No symbolic link is followed anywhere on the path below the project root. The file is opened in one step that makes the operating system refuse a link at any position, so swapping a name between a check and the open leads nowhere [D5].
+- The opened file must be a regular file with one name. A hard link, a folder, a missing file, an oversized file or bytes that are not UTF-8 are refused, and the `ask` or `update` that named the file changes nothing [D5]. A refusal never depends on what a link points to. The refusal of a hard link is a look at the opened file: it holds for a file nobody links and unlinks during the read (`threat-model.md`, T-6 and R-6).
 - **The file is read once, when `ask` or `update` declares it.** The session process keeps those bytes as the page's revision and serves only them. Editing the file on disk changes nothing until an `update` declares it again [D5]. HTTP never names a path.
 
 ### 4.2 How a page reaches its frame
@@ -130,7 +132,7 @@ X-Content-Type-Options: nosniff
 Cache-Control: no-store
 ```
 
-The `sandbox` directive in the header keeps the document in an opaque origin even when its address is opened in a tab of its own [A5]. The session process serves the bytes as they are: it adds nothing to a page.
+The `sandbox` directive in the header keeps the document in an opaque origin even when its address is opened in a tab of its own [A5]. `frame-ancestors 'self'` keeps another site from showing a page in a frame of its own; the board's own document has `frame-ancestors 'none'` [A8]. The session process serves the bytes as they are: it adds nothing to a page.
 
 ### 4.3 What a page's document can do
 
@@ -187,7 +189,7 @@ What this means, and what it does not:
 ### 4.6 What a page author must do
 
 - Say `ready` once the page can take messages, and build what it shows from `state`, every time (section 5).
-- Hand over each answer with `answer` as soon as the user's input makes one; the last one before "Send" counts.
+- Hand over each answer with `answer` in the handler of the user's input, as soon as that input makes one. Not on a timer and not in bursts: the shell keeps the last answer of a question, may drop the ones in between, and holds "Send" for a moment after each change (section 5.2). What the answers bar shows at the user's click is what is sent.
 - Accept a message only when `event.source === window.parent`.
 - Make no "Send", "Postpone", "Decline", "Close" or chat control: those are the shell's, and the user is told to trust only the shell's.
 - Turn read-only on `closed`, and show a question whose status is `answered` or `declined` as final.
@@ -225,7 +227,13 @@ The page is loaded and listening. The shell answers with `state`. A page that ne
 | `value` | Any JSON value: at most 64 KiB as JSON text, at most 32 levels deep, built only of `null`, booleans, finite numbers, strings, arrays and plain objects. `null` withdraws the page's draft for the question. |
 | `summary` | Required unless `value` is `null`. One line, 1 to 200 characters. The shell shows it as text in the answers bar and the list. |
 
-An `answer` makes a **draft**. It replaces the earlier draft of the same question; a page may send as many as it likes. Nothing reaches the agent until the user sends it from the shell [D4].
+An `answer` makes a **draft**. It replaces the earlier draft of the same question. Nothing reaches the agent until the user sends it from the shell [D4].
+
+What the shell does with a page's answers, which an author must allow for:
+
+- **It keeps the last.** When several answers for one question arrive close together (within 150 ms in the spike), the shell passes on the last and may drop the others [D9]. Posting an answer does not mean the shell took it: `state` says what it holds.
+- **It holds "Send" after a change.** When a page hands over or changes an answer, "Send" is off for about one second and the row is marked; an answer that changes while the user has its value open is marked until the user looks again [D8]. A page that keeps changing an answer keeps "Send" off for its own answers and for nothing else [D9].
+- **It sends what was shown.** "Send" names the answers as the bar shows them. If the session process holds another one by then, nothing is sent [D8].
 
 The shell refuses a message, tells the user that it did, and tells neither the page nor the agent, when:
 
@@ -234,10 +242,11 @@ The shell refuses a message, tells the user that it did, and tells neither the p
 | `foreign-source` | it does not come from the window of the frame the shell loaded: the shell's own window, a frame nested inside the page, a window that opened the board, another site [D3] |
 | `not-a-message`, `wrong-version`, `unknown-type` | it is not a plain object, has another `askstage`, or a `type` a page may not send (`closed`, `state`, anything else) [D2] |
 | `question`, `summary` | the field is missing or breaks its rule [D2] |
-| `not-json`, `too-deep`, `too-large` | the value holds something that is not JSON (a `Map`, a `Date`, `NaN`, a cycle) or breaks a limit; the check stops at the first excess [D2] |
+| `not-json`, `too-deep`, `too-large` | the value holds something that is not JSON (a `Map`, a `Date`, `NaN`, a cycle, an array with holes) or breaks a limit; the check stops at the first excess [D2] |
 | `not-covered` | the question is not one of this page's, a plain question or an unknown ID included [D1] |
 | `locked` | the question is already sent or declined: a sent answer is final [D4] |
 | `closed` | the ask is closed [D6] |
+| `outdated-page` | the frame shows a revision that an `update` has replaced [D10] |
 
 ### 5.3 `state` (shell to page)
 
@@ -276,7 +285,7 @@ The ask was closed, by the user or by the agent (`reason` is the agent's, and is
 ### 5.5 Life of a page
 
 - **Load.** The shell loads a page when one of its questions is selected. It may remove the frame when the user moves to another page and load it again later: the page gets its answers back through `state`.
-- **Rewrite.** When an `update` declares the file again, the revision goes up, the shell loads it in a new frame with a new ticket, and `state` brings back the drafts and the sent answers of its questions [D7]. A draft whose question the new revision no longer covers stays with the shell.
+- **Rewrite.** When an `update` declares the file again, the revision goes up, the shell loads it in a new frame with a new ticket, and `state` brings back the drafts and the sent answers of its questions [D7]. The answers bar marks such a draft as made by an earlier version of the page until the new revision hands the answer over again. A draft whose question moved to another page, or whose question the agent changed, is dropped (section 6.2) [D10].
 - **A frame that navigates or reloads** shows the browser's error page or the session process's refusal, since its ticket is used [B5]. The shell offers to load the page again.
 - **Closing.** Section 5.4.
 
@@ -329,9 +338,9 @@ Input: section 3. It returns at once with the board's link and the first cursor,
 | Action | Fields | Effect |
 |---|---|---|
 | `add` | `question`, `after?` | Adds a question (the shape of section 3). |
-| `change` | `questionId`, `title?`, `topic?`, `plain?` | Changes a question's title, topic or plain form. |
+| `change` | `questionId`, `title?`, `topic?`, `plain?` | Changes a question's title, topic or plain form. Its draft is dropped: it was given to the earlier wording [D10]. |
 | `delete` | `questionId` | Removes a question and its draft. |
-| `page` | `file`, `questions` | Declares a page, or declares it again: the file is read now and its revision goes up by one. This is how a rewritten page, or a new split of questions over pages, takes effect. |
+| `page` | `file`, `questions` | Declares a page, or declares it again: the file is read now and its revision goes up by one. This is how a rewritten page, or a new split of questions over pages, takes effect. A question that moves to another page loses its draft; the others keep theirs, marked as made by an earlier revision [D10]. |
 | `remove-page` | `file` | Removes a page; its questions need another page or `plain` in the same update. |
 | `answer` | `questionId`, `value`, `summary` | Records an answer the user gave in the terminal. It is not returned by `collect`. |
 | `reply` | `text`, `questionId?`, `to?` | **The agent's side of the chat.** Adds the agent's message to the board's thread. `to` is the cursor of the user's message it answers; it must be a chat message of this ask. Without `to` the agent speaks first. |
@@ -366,6 +375,8 @@ The input, the waiting and the paging are AskBoard's. Each event has a `cursor` 
 
 `{ askId }` writes a static record of the session under `.askstage/snapshots/` and returns its path only [E5]. The record lists the questions with their status and the answers sent, the pages by file, revision and digest, and the chat thread. It holds no script, no page content and no draft, and its own policy is `default-src 'none'`. It is not a picture of the board and not a copy of a page: the page files are already in the project.
 
+The record is written inside the project tree, with a name the session process chooses, never over an existing file and never through a link: when the snapshots folder is not a real folder of the project, `snapshot` is refused [E5]. It holds the answers sent and the chat, so a project that commits `.askstage/` publishes them.
+
 ### 6.6 With and without the mod
 
 The tools alone are enough to ask, answer, chat and close. The hooks and the mod add delivery and the agent's state.
@@ -386,10 +397,10 @@ The contract does not depend on a secure context: the ticketed frame, the bridge
 
 | Question | Answer | Evidence |
 |---|---|---|
-| 1. How a page with inline script reaches an opaque-origin frame, and what authorises the request | A document of its own at `/p/<ticket>` with its own policy; a single-use ticket minted for the shell. `srcdoc` and `blob:` cannot work. | A1 to A7 |
+| 1. How a page with inline script reaches an opaque-origin frame, and what authorises the request | A document of its own at `/p/<ticket>` with its own policy; a single-use ticket minted for the shell. `srcdoc` and `blob:` cannot work. | A1 to A8 |
 | 2. Whether a page can send data out | Not by `fetch`, navigation, forms, windows or downloads. Yes in the path and query of a CDN address, and through WebRTC to any host. The decisions log is corrected. | B1 to B9 |
 | 3. What breaks over plain HTTP on a LAN besides screen capture | The secure-context features of section 7. Beyond features: whoever reads the traffic holds the token and can answer and chat as the user. | C1 to C3; `threat-model.md` T-8 |
-| 4. Whether a page can answer a question it does not cover, or name a file outside the folder | No, and no: the shell checks the question against the page's declaration, and a page names no files at all; the agent's `file` is confined to the pages folder. | D1 to D5 |
+| 4. Whether a page can answer a question it does not cover, or name a file outside the folder | No, and no: the shell checks the question against the page's declaration, and a page names no files at all; the agent's `file` is confined to the pages folder. What a page can do to its own answer is bounded too: "Send" sends what the bar shows, and an unsent answer does not outlive a change to its question. | D1 to D5, D8 to D10 |
 | 5. What the chat and the activity line do without the mod, and which tool carries closing, activity and chat | Section 6.6. `update` carries `close`, `activity` and `reply`; `collect` carries the user's `chat`. | E1 to E3 |
 | 6. What `snapshot` and `fetch` mean for pages | A static record by path; one question's record with the page's file, revision and digest. Neither returns HTML or drafts. | E4, E5 |
 
@@ -404,6 +415,7 @@ Choices this document makes that no decision fixed. Each can be widened later wi
 - The pages folder is `.askstage/pages/` and the snapshots folder `.askstage/snapshots/`.
 - A decline is its own event (`declined`), not an answer with a flag as in AskBoard.
 - The shell may keep drafts in the session process, in a record no tool reads.
+- The hold on "Send" (one second) and the interval in which the shell keeps only a question's last answer (150 ms) are the shell's and may change without a new version.
 
 ## 10. Running the evidence
 
@@ -411,4 +423,4 @@ Choices this document makes that no decision fixed. Each can be widened later wi
 cd spike && bun install && bun run.ts
 ```
 
-It needs Chromium as Playwright 1.65.2 installs it and `openssl` on the path; it makes no connection outside the machine. The spike is thrown away once the shell exists; its claims become the shell's tests.
+It needs Chromium as Playwright 1.65.2 installs it and `openssl` on the path; it makes no connection outside the machine. It ran on macOS only: the Linux branch of the page-file reader is written and was not run. The spike is thrown away once the shell exists; its claims become the shell's tests.

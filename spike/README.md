@@ -11,6 +11,7 @@ Throwaway code that proves the claims behind `docs/page-contract.md` and `docs/t
 | `pages/delivery.html` | A real page: two questions, what-if controls, a CDN script and style |
 | `pages/probe.html` | A hostile page: every way out a page could try, one probe at a time |
 | `run.ts`, `run/` | The runner: drives Chromium and asserts each claim |
+| `run/racer.ts` | A second process that swaps a page file, or a folder on its path, for a link while the reader runs (claim D5) |
 
 ## Running it
 
@@ -20,7 +21,7 @@ bun run.ts          # every claim; writes RESULTS.md
 bun run.ts B D      # some groups; RESULTS.md is left alone
 ```
 
-It needs the Chromium that Playwright 1.65.2 installs (`bunx playwright install chromium`) and `openssl` on the path. It exits non-zero when a claim fails.
+It needs the Chromium that Playwright 1.65.2 installs (`bunx playwright install chromium`) and `openssl` on the path. It exits non-zero when a claim fails. It ran on macOS only: the page-file reader has a Linux branch that was written and not run.
 
 ## How it observes
 
