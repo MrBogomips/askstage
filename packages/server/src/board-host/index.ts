@@ -10,6 +10,7 @@ import {
   BOARD_PORT_RANGE,
   BOARD_TOKEN_QUERY,
   boardLink,
+  type LookMessage,
   launchLink,
   parseBoardRoute,
 } from "@askstage/contract";
@@ -60,6 +61,12 @@ export type BoardHostOptions = {
    * change. Without it, neither is sent.
    */
   readonly projectDir?: string;
+  /**
+   * What a board's connect asks for as the look message, after its state: the token files read
+   * again, so an edited file applies on reload. Without it, none is sent; a failure of it, or a
+   * message the schema refuses, sends nothing and leaves the connection as it is.
+   */
+  readonly look?: () => Promise<LookMessage | undefined>;
 };
 
 export {
@@ -127,6 +134,7 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       report: options.report,
       ...(options.limits ? { limits: options.limits } : {}),
       ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
+      ...(options.look ? { look: options.look } : {}),
     });
     // A live board's largest message; before `connect`, `Boards` holds a socket to far less. A close
     // handshake the peer does not finish ends the socket after `CLOSE_GRACE_MS`, not ws's 30 s:
