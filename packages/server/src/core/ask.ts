@@ -498,14 +498,7 @@ export class Ask {
           : { declined: declined.reason === undefined ? {} : { reason: declined.reason } }),
       };
     });
-    const thread = body.thread.slice(-THREAD_WINDOW).map(
-      ({ seq, ...entry }): ThreadEntry => ({
-        ...entry,
-        ...(seq === undefined
-          ? {}
-          : { cursor: cursorOf(this.epoch, seq), read: seq <= this.#received }),
-      }),
-    );
+    const thread = this.#threadOf(body.thread.slice(-THREAD_WINDOW));
     return {
       state: this.state,
       questions,
@@ -513,6 +506,26 @@ export class Ask {
       activity: body.activity,
       ...(body.closing === undefined ? {} : { closed: body.closing }),
     };
+  }
+
+  /**
+   * Every message of the thread the session keeps, in order, as the board shows them: what a
+   * Snapshot records (page contract, section 6.5). The board itself gets the latest
+   * `THREAD_WINDOW`. None for a discarded ask.
+   */
+  get thread(): readonly ThreadEntry[] {
+    return this.#body === undefined ? [] : this.#threadOf(this.#body.thread);
+  }
+
+  #threadOf(entries: Body["thread"]): ThreadEntry[] {
+    return entries.map(
+      ({ seq, ...entry }): ThreadEntry => ({
+        ...entry,
+        ...(seq === undefined
+          ? {}
+          : { cursor: cursorOf(this.epoch, seq), read: seq <= this.#received }),
+      }),
+    );
   }
 
   // The cursor of the event `offset` places after the latest.

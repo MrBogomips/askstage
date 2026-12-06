@@ -29,6 +29,8 @@ export type SnapshotData = {
 export type SnapshotSources = {
   readonly epoch: string;
   readonly ask: OpenAskView;
+  /** The whole thread the session keeps; the view's own, a window of it, when not given. */
+  readonly thread?: OpenAskView["status"]["thread"];
   readonly log: readonly OutputEvent[];
   readonly takenAt: string;
   readonly asked?: WhoAsked;
@@ -38,7 +40,10 @@ export type SnapshotSources = {
  * The view without its drafts, which no record of the session holds, nor their count: how many the
  * closing discarded is for the user's eyes only (page contract, section 6.3).
  */
-const withoutDrafts = (ask: OpenAskView): OpenAskView => {
+const withoutDrafts = (
+  ask: OpenAskView,
+  thread: OpenAskView["status"]["thread"] = ask.status.thread,
+): OpenAskView => {
   const { closed, ...status } = ask.status;
   const closing =
     closed === undefined
@@ -54,6 +59,7 @@ const withoutDrafts = (ask: OpenAskView): OpenAskView => {
     status: {
       ...status,
       ...closing,
+      thread,
       questions: ask.status.questions.map(({ draft: _, ...question }) => question),
     },
   } as OpenAskView;
@@ -62,6 +68,7 @@ const withoutDrafts = (ask: OpenAskView): OpenAskView => {
 export const gatherSnapshot = ({
   epoch,
   ask,
+  thread,
   log,
   takenAt,
   asked,
@@ -69,7 +76,7 @@ export const gatherSnapshot = ({
   version: SNAPSHOT_DATA_VERSION,
   epoch,
   takenAt,
-  ask: withoutDrafts(ask),
+  ask: withoutDrafts(ask, thread),
   ...(asked === undefined ? {} : { asked }),
   log,
 });

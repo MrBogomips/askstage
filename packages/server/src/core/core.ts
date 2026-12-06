@@ -536,6 +536,7 @@ export class AskCore {
     const data = gatherSnapshot({
       epoch: this.epoch,
       ask: view,
+      thread: ask.thread,
       log: ask.entriesAfter(0).map((entry) => entry.event),
       takenAt: timeOf(this.#ports.clock.now()),
       ...(asked === undefined ? {} : { asked }),

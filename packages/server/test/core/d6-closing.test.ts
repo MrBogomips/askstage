@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { THREAD_WINDOW } from "@askstage/contract";
 import type { AskCore, ShellCommand } from "../../src/core/index.ts";
 import {
   answer,
@@ -151,5 +152,28 @@ describe("what a record of the session holds of the discarded drafts", () => {
     core.update({ askId, actions: [CLOSE] });
     expect(pageFiles.reads).toHaveLength(reads);
     expect(core.page(askId, DELIVERY)?.rev).toBe(1);
+  });
+});
+
+describe("a Snapshot's thread", () => {
+  test("holds every message the session keeps, not only the board's window of THREAD_WINDOW", async () => {
+    const writer = fakeWriter();
+    const { core } = snapshotCoreWith({ snapshots: { writer: writer.writer } });
+    await core.ask(pagedAskOf());
+    const count = THREAD_WINDOW + 1;
+    for (let index = 0; index < count; index += 1) {
+      const outcome = core.update({
+        askId: "pick-db-x7k2",
+        actions: [{ action: "reply", text: `reply ${index}` }],
+      });
+      expect(outcome.kind).toBe("updated");
+    }
+    await core.snapshot("pick-db-x7k2");
+    const texts = (writer.written.at(-1)?.ask.status.thread ?? []).map((entry) => entry.text);
+    expect(texts).toHaveLength(count);
+    expect(texts[0]).toBe("reply 0");
+    // The board still gets its window.
+    const board = core.board("pick-db-x7k2");
+    expect(board?.state === "discarded" ? [] : board?.status.thread).toHaveLength(THREAD_WINDOW);
   });
 });
