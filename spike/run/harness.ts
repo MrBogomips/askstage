@@ -146,6 +146,22 @@ export const shellState = (page: Page): Promise<{ refused: string[]; violations:
     return { refused: shell.refused, violations: shell.violations, live: Boolean(shell.live) };
   });
 
+/** True while "Send" would send nothing: nothing to send, the ask closed, or the hold after a page's change. */
+export const sendHeld = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const button = document.getElementById("send") as HTMLButtonElement;
+    return button.disabled || button.getAttribute("aria-disabled") === "true";
+  });
+
+/** The user's click on "Send", once the button would send. */
+export async function clickSend(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const button = document.getElementById("send") as HTMLButtonElement;
+    return !button.disabled && button.getAttribute("aria-disabled") !== "true";
+  });
+  await page.click("#send");
+}
+
 export const settle = (ms = 400): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function tokenFetch(world: World, ask: TestAsk, operation: string, body?: unknown, headers: Record<string, string> = {}): Promise<Response> {

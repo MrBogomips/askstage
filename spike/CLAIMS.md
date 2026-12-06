@@ -36,18 +36,18 @@ The spike's topology: a shell server on `http://127.0.0.1:<port>`; a sink that s
 ## D. Authority of a page (question 4)
 
 - **D1** An `answer` for a question the page does not cover is dropped by the shell and never reaches the server.
-- **D2** An `answer` that is malformed, too large or not plain JSON is dropped; a summary that contains markup is shown as text.
+- **D2** An `answer` that is malformed, too large or not plain JSON is dropped; a summary that contains markup is shown as text. *Extended after the security reviews:* the size limit counts every character of the JSON text; one-line text holds no character that does not show or that changes how the rest reads; the value view spells such characters out; the shell's marks come before the page's text.
 - **D3** A message from any window other than the frame the shell loaded for that page is ignored.
 - **D4** Nothing a page can send makes the shell send, postpone, decline, close or chat: those come only from the shell's own controls, and the server refuses them without the token.
-- **D5** An ask or update that names a page file outside the allowed folder (`..`, an absolute path elsewhere, a symbolic link out, a hard link, not a regular file, too large) is refused. The file is read once, when it is declared: a later change on disk is not served until an `update` declares it. *Extended after the security review:* a second process that swaps the file or a folder on its path while the reader runs never gets a symbolic link followed (asserted); how often a hard link added and removed during the read gets through is measured. A page removed and declared again gets a new revision number, never an earlier one.
+- **D5** An ask or update that names a page file outside the allowed folder (`..`, an absolute path elsewhere, a symbolic link out, a hard link, not a regular file, too large) is refused. The file is read once, when it is declared: a later change on disk is not served until an `update` declares it. *Extended after the security reviews:* a second process that swaps the file, or a folder on its path, for a symbolic link or a hard link while the reader runs never gets outside content returned (four races, each asserted at zero). A page removed and declared again gets a new revision number for that file, never an earlier one.
 - **D6** After closing, the page receives `closed`, later `answer` messages are ignored, and unsent answers are discarded.
 - **D7** A rewritten page (a new revision) reloads and gets its questions' answers back through `state`.
 
 Added after the security review:
 
-- **D8** "Send" sends what the answers bar shows. After a page hands over or changes an answer, Send is held for a second; a Send that names an answer the session no longer holds is refused; an answer changed while its value view is open is marked.
-- **D9** A page that posts answers without pause reaches the server as a trickle (the shell keeps the last answer per question), and stalls only Send for its own answers: Postpone, Decline, Close and the chat stay usable.
-- **D10** An unsent answer does not outlive a change to its question: it is dropped when the agent changes the question or moves it to another page, marked when its page is declared again, and refused when it comes from a frame showing a replaced revision.
+- **D8** "Send" sends what the answers bar shows. After a page hands over or changes an answer, Send is held for a second and a click in that time is answered with a notice; a Send that names an answer the session no longer holds is refused; once the user has read a value, every later change to that answer is marked until the user looks again, also after the answer was withdrawn and handed over again or the user left the page and came back.
+- **D9** A page that posts answers without pause reaches the server as a trickle (one request per page every 150 ms, each question keeping its last answer, whatever the number of questions), and stalls only Send for its own answers: Postpone, Decline, Close and the chat stay usable.
+- **D10** An unsent answer does not outlive a change to its question: it is dropped when the agent changes the question or moves it to another page, marked when its page is declared again, and refused when it names an earlier wording of the question, a replaced revision, or a page that no longer has the question. The plain form on screen is redrawn when its question changes.
 
 ## E. Tools (questions 5 and 6)
 

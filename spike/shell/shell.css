@@ -16,4 +16,6 @@ aside{width:300px;display:flex;flex-direction:column;gap:6px;padding:8px;border-
 #thread{flex:1;margin:0;padding-left:20px;overflow:auto}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .muted{color:var(--muted)}
-.changed { font-weight: 700; color: var(--warn); }
+.changed,.hidden-text,#send-note{font-weight:700;color:var(--warn)}
+#send[aria-disabled="true"]{opacity:.5}
+.marks{font-size:13px}

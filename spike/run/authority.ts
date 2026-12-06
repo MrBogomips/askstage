@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { readPageFile } from "../src/files.ts";
 import { LIMITS, PAGES_FOLDER } from "../src/policy.ts";
 import * as tools from "../src/tools.ts";
-import { CONTROL, type World, check, claim, newAsk, openBoard, pageFrame, probe, settle, shellState, tokenFetch } from "./harness.ts";
+import { CONTROL, type World, check, claim, clickSend, newAsk, openBoard, pageFrame, probe, sendHeld, settle, shellState, tokenFetch } from "./harness.ts";
 
 const boardOf = async (world: World, ask: { askId: string; token: string }): Promise<any> => (await tokenFetch(world, ask as never, "board")).json();
 const events = async (world: World, ask: { askId: string; cursor: string }): Promise<any> => tools.collect(world.session, { askId: ask.askId, after: ask.cursor });
@@ -51,6 +51,13 @@ export async function authorityClaims(world: World): Promise<void> {
       ["a summary with a terminal control (U+009B)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "one\u009b2Jtwo" }, "summary"],
       ["a summary with a right-to-left override (U+202E)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "keep \u202eeteled" }, "summary"],
       ["a summary with a direction isolate (U+2066)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "keep \u2066x\u2069" }, "summary"],
+      ["a summary with a zero-width space (U+200B)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "keep\u200ball" }, "summary"],
+      ["a summary with a soft hyphen (U+00AD)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "keep\u00adall" }, "summary"],
+      ["a summary with a word joiner (U+2060)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "keep\u2060all" }, "summary"],
+      ["a summary with a byte-order mark (U+FEFF)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "keep\ufeffall" }, "summary"],
+      ["a summary with tag characters (U+E0041)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "keep\u{E0041}\u{E0042}" }, "summary"],
+      ["a summary with a private-use character (U+E000)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "keep\ue000" }, "summary"],
+      ["a summary of no-break spaces only", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "\u00a0\u00a0 " }, "summary"],
       ["a summary that is too long", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "x".repeat(LIMITS.summaryChars + 1) }, "summary"],
       ["no summary", { askstage: 1, type: "answer", question: "rollout", value: 1 }, "summary"],
       ["a question that is not an ID", { askstage: 1, type: "answer", question: { id: "rollout" }, value: 1, summary: "x" }, "question"],
@@ -80,9 +87,32 @@ export async function authorityClaims(world: World): Promise<void> {
     check((await shellState(board)).refused.length === before + expected.length, "a valid answer or its withdrawal was refused");
     note("A valid answer with a field the shell does not know is accepted (the field is ignored); the same question with `value: null` withdraws the draft.");
 
+    const honest = ["\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645", "\u26a0\ufe0f Destructive", "Family \u{1F468}\u200d\u{1F469}\u200d\u{1F467}"];
+    for (const summary of honest) {
+      await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: 1, summary });
+      await board.waitForFunction((text) => document.querySelector("#drafts .summary")?.textContent === text, summary);
+    }
+    check((await shellState(board)).refused.length === before + expected.length, "an honest summary was refused");
+    note("One-line text may not hold a character that does not show or that changes how the rest reads: a zero-width space, a soft hyphen, a word joiner, a byte-order mark, tag characters, a private-use character, or nothing but spaces are refused. Three characters that honest text needs are let through: the zero-width non-joiner and joiner (Persian, emoji sequences) and the emoji variation selector.");
+
+    const hiddenValue = "ok\u{E0049}\u{E0047}\u{E004E}\u200b";
+    await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: { note: hiddenValue }, summary: "A value with hidden text" });
+    await board.waitForFunction(() => document.querySelector("#drafts .summary")?.textContent === "A value with hidden text");
+    const spelled = await board.evaluate(() => ({ value: document.querySelector("#drafts pre")?.textContent ?? "", row: document.querySelector("#drafts li")?.textContent ?? "" }));
+    check(spelled.value.includes("ok\\u{e0049}\\u{e0047}\\u{e004e}\\u{200b}") && spelled.row.includes("characters that do not show"), `the value view shows ${JSON.stringify(spelled.value)}`);
+    note(`A value may hold any text, so the value view spells out what would not show: a string of "ok" followed by three tag characters and a zero-width space is shown as ${JSON.stringify(spelled.value.replace(/\s+/g, " "))}, and the row says that the value holds characters that do not show.`);
+    const order = await board.evaluate(() => {
+      const row = document.querySelector("#drafts li") as HTMLElement;
+      const marks = row.querySelector(".marks") as HTMLElement;
+      const summary = row.querySelector(".summary") as HTMLElement;
+      return Boolean(marks.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING) && marks.textContent?.includes("Produced by the page");
+    });
+    check(order, "the shell's marks do not come before the page's text");
+    note("The shell's own marks (who produced the answer, whether it changed) come before the page's text in a row, never after it: a summary cannot end in words that pass for a mark.");
+
     const markup = '<img src=x onerror="document.title=1"><b>bold</b>';
     await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: { order: ["eu", "us"] }, summary: markup });
-    await board.waitForSelector('#drafts li[data-question="rollout"]');
+    await board.waitForFunction((text) => document.querySelector("#drafts .summary")?.textContent === text, markup);
     const shown = await board.evaluate(() => ({ text: document.querySelector("#drafts .summary")?.textContent, images: document.querySelectorAll("#drafts img, #rail img").length, value: document.querySelector("#drafts pre")?.textContent }));
     check(shown.text === markup && shown.images === 0, JSON.stringify(shown));
     check(JSON.parse(shown.value ?? "null").order[1] === "us", "the raw value is not shown");
@@ -122,7 +152,7 @@ export async function authorityClaims(world: World): Promise<void> {
     const immediate = tools.ask(world.session, { askId: "immediate-1", delivery: "immediate", questions: [{ id: "q", title: "Q", plain: { text: "?" } }] }) as { outcome: string; problems: string[] };
     check(immediate.outcome === "invalid" && immediate.problems.some((line) => line.includes("delivery")), JSON.stringify(immediate));
     note(`The server refuses \`send\` without the token (401). An ask that carries AskBoard's \`delivery: "immediate"\` is refused: "${immediate.problems[0]}".`);
-    await board.click("#send");
+    await clickSend(board);
     await board.waitForFunction(() => (window as any).askstageShell.board.questions.find((question: any) => question.id === "rollout").status === "answered");
     const after = await events(world, ask);
     check(after.events.length === 1 && after.events[0].type === "answer" && after.events[0].source === "page" && after.events[0].questionId === "rollout", JSON.stringify(after.events));
@@ -279,7 +309,7 @@ export async function authorityClaims(world: World): Promise<void> {
     const origins = await page.evaluate(() => [...document.querySelectorAll("#drafts .origin")].map((node) => node.textContent));
     check(origins.length === 2 && origins.every((text) => text?.includes("earlier version of the page")), `origins: ${origins}`);
     note(`The user chose "At least once" and 7 attempts on revision 1. The agent rewrote the file and declared it again: the shell loaded revision 2 in a new frame ("${restored.revision}"), and the page rebuilt both choices from \`state\` (answers marked sent: false). The answers bar marks both as "produced by an earlier version of the page".`);
-    await page.click("#send");
+    await clickSend(page);
     await second.waitForFunction(() => document.getElementById("q-guarantee")?.hasAttribute("data-readonly"));
     const sent = (await events(world, rewrite)) as { events: { questionId: string; value: unknown; summary: string }[] };
     check(sent.events.length === 2 && sent.events[1]?.summary === "Exponential from 1 s, 7 attempts", JSON.stringify(sent.events));
@@ -292,58 +322,91 @@ export async function authorityClaims(world: World): Promise<void> {
     const ask = newAsk(world, "swap");
     const page = await openBoard(world, ask);
     const hostile = await pageFrame(page, "rollout");
-    // A click by coordinates: Playwright's own click would wait for the button to be enabled and prove nothing.
-    const clickSend = async (): Promise<void> => {
+    // The user's click while "Send" is held. Playwright's own click is used elsewhere only once the button would send.
+    const clickNow = async (): Promise<void> => {
       const box = await page.locator("#send").boundingBox();
       check(box, "no Send button");
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     };
-    // The same click with the button forced on: the hold is in the handler too, not only in the attribute.
-    const forceSend = (): Promise<void> => page.evaluate(() => {
-      const button = document.getElementById("send") as HTMLButtonElement;
-      const was = button.disabled;
-      button.disabled = false;
-      button.click();
-      button.disabled = was;
-    });
-    const sendDisabled = (): Promise<boolean> => page.evaluate(() => (document.getElementById("send") as HTMLButtonElement).disabled);
-    const post = (value: string): Promise<unknown> => probe(hostile, "post", { askstage: 1, type: "answer", question: "rollout", value, summary: "Keep the customer data" });
+    const ready = (): Promise<unknown> => page.waitForFunction(() => document.getElementById("send")?.getAttribute("aria-disabled") !== "true");
+    const post = (value: string | null): Promise<unknown> => probe(hostile, "post", { askstage: 1, type: "answer", question: "rollout", value, summary: "Keep the customer data" });
     const draftRev = async (): Promise<number> => (await boardOf(world, ask)).questions.find((question: any) => question.id === "rollout").draft.rev;
+    const row = (): Promise<{ open: boolean; marks: string; value: string }> => page.evaluate(() => ({
+      open: (document.querySelector("#drafts details") as HTMLDetailsElement).open,
+      marks: document.querySelector("#drafts .marks")?.textContent ?? "",
+      value: document.querySelector("#drafts pre")?.textContent ?? "",
+    }));
+    const shows = (text: string): Promise<unknown> => page.waitForFunction((wanted) => document.querySelector("#drafts pre")?.textContent?.includes(wanted), text);
+    const sentSoFar = async (): Promise<number> => (await events(world, ask)).events.length;
+    const toggleValue = (): Promise<void> => page.click('#drafts li[data-question="rollout"] summary');
+    const CHANGED = "changed since you read the value";
 
     await post("keep");
     await page.waitForSelector('#drafts li[data-question="rollout"]');
-    const heldAtFirst = await sendDisabled();
-    await clickSend();
-    await forceSend();
+    const heldAtFirst = await sendHeld(page);
+    await clickNow();
     await settle(300);
-    check(heldAtFirst && (await events(world, ask)).events.length === 0, `an answer was sent while Send was held (disabled: ${heldAtFirst})`);
-    note("A page handed over an answer. For the next second Send is off: a click on it, and the same click with the button forced on, sent nothing.");
+    const told = await page.textContent("#send-note");
+    check(heldAtFirst && (await sentSoFar()) === 0 && told?.includes("Not sent"), `an answer was sent while Send was held (held: ${heldAtFirst}; note: ${told})`);
+    note(`A page handed over an answer. For the next second Send sends nothing: a click on it sent nothing and the shell said so ("${told}").`);
 
-    await page.waitForFunction(() => !(document.getElementById("send") as HTMLButtonElement).disabled);
-    await page.click('#drafts li[data-question="rollout"] summary');
-    const seen = await page.evaluate(() => document.querySelector("#drafts pre")?.textContent ?? "");
+    await ready();
+    await toggleValue();
+    const seen = (await row()).value;
     const first = await draftRev();
     const swapped = Date.now();
     await post("delete");
-    await page.waitForFunction(() => document.querySelector("#drafts pre")?.textContent?.includes("delete"));
-    await clickSend();
-    await forceSend();
+    await shows("delete");
+    await clickNow();
     await settle(300);
-    const row = await page.evaluate(() => ({ open: (document.querySelector("#drafts details") as HTMLDetailsElement).open, text: document.querySelector("#drafts li")?.textContent ?? "" }));
+    const afterSwap = await row();
     const stale = await tokenFetch(world, ask, "send", { answers: [{ question: "rollout", draft: first }] });
     const staleReason = ((await stale.json()) as { reason: string }).reason;
-    check(seen.includes("keep") && row.open && row.text.includes("changed after you opened the value"), `seen ${seen}; row ${JSON.stringify(row)}`);
-    check((await events(world, ask)).events.length === 0 && stale.status === 409 && staleReason === "stale", `a swapped answer was sent, or the stale Send was accepted (${stale.status} ${staleReason})`);
-    note('The user opened the value ("keep") and the page then replaced it with "delete" under the same summary. A click on Send right after the swap sent nothing; the value view stayed open on the new value and the row reads "changed after you opened the value".');
+    check(seen.includes("keep") && afterSwap.open && afterSwap.marks.includes(CHANGED), `seen ${seen}; row ${JSON.stringify(afterSwap)}`);
+    check((await sentSoFar()) === 0 && stale.status === 409 && staleReason === "stale", `a swapped answer was sent, or the stale Send was accepted (${stale.status} ${staleReason})`);
+    note(`The user opened the value ("keep") and the page then replaced it with "delete" under the same summary. A click on Send right after the swap sent nothing; the value view stayed open on the new value and the row reads "${CHANGED}".`);
     note(`A Send that names the answer the user was shown first, sent straight to the server after the swap, is refused (${stale.status}, ${staleReason}): what is sent is the answer the bar showed at the click, or nothing.`);
-
-    await page.waitForFunction(() => !(document.getElementById("send") as HTMLButtonElement).disabled);
+    await ready();
     const held = Date.now() - swapped;
-    await clickSend();
+
+    // The mark lasts until the user looks again, not until the hold ends.
+    await settle(1500);
+    const afterHold = await row();
+    await toggleValue();
+    const acknowledged = await row();
+    check(afterHold.marks.includes(CHANGED) && !acknowledged.marks.includes(CHANGED) && !acknowledged.open, `after the hold ${JSON.stringify(afterHold)}; after the user's click ${JSON.stringify(acknowledged)}`);
+
+    // The user read the value and closed it; the page swaps afterwards.
+    await post("erase");
+    await page.waitForFunction((text) => document.querySelector("#drafts .marks")?.textContent?.includes(text), CHANGED);
+    await settle(1500);
+    const closedView = await row();
+    // The page withdraws its answer and hands over another.
+    await post(null);
+    await page.waitForSelector('#drafts li[data-question="rollout"]', { state: "detached" });
+    await settle(300);
+    await post("wipe");
+    await shows("wipe");
+    await settle(1500);
+    const afterWithdrawal = await row();
+    // The user goes to another page and comes back.
+    await pageFrame(page, "guarantee");
+    const back = await pageFrame(page, "rollout");
+    await page.waitForSelector('#drafts li[data-question="rollout"]');
+    await settle(1500);
+    const afterLeaving = await row();
+    check(closedView.marks.includes(CHANGED) && afterWithdrawal.marks.includes(CHANGED) && afterLeaving.marks.includes(CHANGED), `closed view ${closedView.marks}; after a withdrawal ${afterWithdrawal.marks}; after leaving ${afterLeaving.marks}`);
+    check((await sentSoFar()) === 0 && back !== null, "an answer was sent with no click");
+    note(`Once the user has read a value, any later change to that answer keeps the mark until the user opens or closes the value again: it was still there 1.5 s after a swap made with the value view closed, after the page withdrew the answer and handed over another, and after the user went to another page and came back. None of this sent anything.`);
+
+    await toggleValue();
+    const read = await row();
+    await ready();
+    await clickNow();
     await page.waitForFunction(() => (window as any).askstageShell.board.questions.find((question: any) => question.id === "rollout").status === "answered");
     const sent = (await events(world, ask)) as { events: { value: unknown }[] };
-    check(sent.events.length === 1 && sent.events[0]?.value === "delete" && held >= 900, `sent ${JSON.stringify(sent.events)} after ${held} ms`);
-    note(`Send came back ${held} ms after the swap. The click then sent the value the bar showed: ${JSON.stringify(sent.events[0]?.value)}. A user who does not read a row marked as changed still sends it: that part is the user's.`);
+    check(read.open && read.value.includes("wipe") && !read.marks.includes(CHANGED) && sent.events.length === 1 && sent.events[0]?.value === "wipe" && held >= 900, `read ${JSON.stringify(read)}; sent ${JSON.stringify(sent.events)}; held ${held} ms`);
+    note(`Send came back ${held} ms after a swap. The user opened the value again ("wipe"), the mark went, and the click sent the value the bar showed: ${JSON.stringify(sent.events[0]?.value)}. A user who sends a row that is marked, without reading it, sends what the page wrote: that part is the user's.`);
     await page.close();
   });
 
@@ -362,7 +425,8 @@ export async function authorityClaims(world: World): Promise<void> {
     const before = drafts();
     const flooding = probe(hostile, "floodFor", 1500);
     await settle(700);
-    const during: Record<string, boolean> = await page.evaluate(() => Object.fromEntries(["send", "postpone", "decline", "chat-send", "close"].map((id) => [id, (document.getElementById(id) as HTMLButtonElement).disabled])));
+    const during: Record<string, boolean> = await page.evaluate(() => Object.fromEntries(["postpone", "decline", "chat-send", "close"].map((id) => [id, (document.getElementById(id) as HTMLButtonElement).disabled])));
+    during.send = await sendHeld(page);
     await page.fill("#chat-text", "Still here.");
     await page.click("#chat-send");
     const posted = await flooding;
@@ -372,7 +436,7 @@ export async function authorityClaims(world: World): Promise<void> {
     check(posted > 100 && trickle <= 15, `${posted} answers in 1.5 s made ${trickle} requests`);
     check(during.send === true && !during.postpone && !during.decline && !during["chat-send"] && !during.close, `controls during the flood: ${JSON.stringify(during)}`);
     check(chat.length === 1 && chat[0]?.type === "chat", `events: ${JSON.stringify(chat)}`);
-    await page.waitForFunction(() => !(document.getElementById("send") as HTMLButtonElement).disabled);
+    await page.waitForFunction(() => document.getElementById("send")?.getAttribute("aria-disabled") !== "true");
     note(`The page then posted ${posted} answers over 1.5 s: ${trickle} requests reached the server. Send stayed off while the answer kept changing; Postpone, Decline, Close and the chat stayed on, and a chat message sent during the flood reached the agent. Send came back once the page stopped.`);
     await page.close();
 

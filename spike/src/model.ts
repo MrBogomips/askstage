@@ -147,15 +147,22 @@ export function isText(value: unknown, maxChars: number): value is string {
 }
 
 /**
- * What a one-line text must not hold: the control characters (C0, DEL and C1, which include the
- * next-line character and the terminal controls), the line and paragraph separators, and the
- * characters that change the direction of the text around them.
+ * Characters that do not show, or that change how the text around them reads: the control
+ * characters (C0, DEL, C1), every format character (the direction controls, the zero-width
+ * characters, the tag characters), the line and paragraph separators, lone surrogates, private-use
+ * and unassigned code points, and whatever else Unicode marks as ignorable when shown.
+ * The shell holds the same pattern: keep the two alike.
  */
-export const NOT_ONE_LINE = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/;
+export const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Cn}\p{Default_Ignorable_Code_Point}]/u;
 
-/** One line of text for the shell to show beside its own words. */
+/** Let through in one-line text, because honest text needs them: the zero-width non-joiner and joiner, the emoji variation selector. */
+const NEEDED = /[\u200c\u200d\ufe0f]/g;
+
+/** One line of text for the shell to show beside its own words: nothing hidden in it, and something to see. */
 export function isOneLine(value: unknown, maxChars: number): value is string {
-  return isText(value, maxChars) && !NOT_ONE_LINE.test(value);
+  if (!isText(value, maxChars)) return false;
+  const rest = value.replace(NEEDED, "");
+  return !HIDDEN.test(rest) && /\P{White_Space}/u.test(rest);
 }
 
 function checkPlain(value: unknown, at: string, problems: Problems): void {

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PAGES_FOLDER, SNAPSHOTS_FOLDER } from "../src/policy.ts";
 import * as tools from "../src/tools.ts";
-import { type World, check, claim, newAsk, openBoard, settle, tokenFetch } from "./harness.ts";
+import { type World, check, claim, clickSend, newAsk, openBoard, settle, tokenFetch } from "./harness.ts";
 
 const text = (page: import("playwright").Page, selector: string): Promise<string> => page.evaluate((query) => document.querySelector(query)?.textContent ?? "", selector);
 
@@ -72,7 +72,7 @@ export async function toolClaims(world: World): Promise<void> {
     await board.click('#rail [data-question="retention"]');
     await board.click('[data-option="d30"]');
     await board.waitForSelector('#drafts li[data-question="retention"]');
-    await board.click("#send");
+    await clickSend(board);
     await board.waitForFunction(() => (window as any).askstageShell.board.questions.find((question: any) => question.id === "retention").status === "answered");
     const draft = tools.fetch(world.session, { askId: ask.askId, questionId: "rollout" }) as { question: Record<string, any> };
     const sent = tools.fetch(world.session, { askId: ask.askId, questionId: "retention" }) as { question: Record<string, any> };
