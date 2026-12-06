@@ -36,10 +36,13 @@ A feedback Issue replaces the first three sections with one: `## What I would ch
 
 ## Hand it over
 
-Reply in the chat with the title and body for the user to read and edit, and with the address that opens the filled-in Issue:
+A chat reply holds at most 2,000 characters, so hand it over in two replies:
 
-```text
-https://github.com/MrBogomips/askstage/issues/new?template=bug.md&title=<title>&body=<body>
-```
+1. the title and the body, for the user to read and correct;
+2. once the user agrees, the address that opens the filled-in Issue:
 
-Use `template=feedback.md` for feedback. Encode the title and body with `encodeURIComponent`, and keep the whole address under 8,000 characters: shorten the body if needed. The user opens it, checks it and posts it.
+   ```text
+   https://github.com/MrBogomips/askstage/issues/new?template=bug.md&title=<title>&body=<body>
+   ```
+
+Use `template=feedback.md` for feedback. Encode the title and body with `encodeURIComponent`, and keep the whole address under 2,000 characters: shorten the body if needed. The user opens it, checks it and posts it.

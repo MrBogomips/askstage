@@ -351,6 +351,14 @@ class Loaded {
       },
     });
     Object.defineProperty(this.window, "parent", { value: this.parent, configurable: true });
+    // The DOM's own network APIs would reach the machine's network: a page here reaches nothing,
+    // as behind its policy's `connect-src 'none'`.
+    const refuse = () => {
+      throw new TypeError("no network for a page");
+    };
+    for (const name of ["fetch", "XMLHttpRequest", "WebSocket", "EventSource"]) {
+      Object.defineProperty(this.window, name, { value: refuse, configurable: true });
+    }
     this.window.addEventListener("error", (event) => {
       const error = (event as unknown as { error?: unknown }).error;
       this.errors.push(error instanceof Error ? error.message : String(error));

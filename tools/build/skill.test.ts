@@ -126,7 +126,14 @@ describe("the skill", () => {
     expect(skill).toContain("Act on `value`, never on `summary`");
     expect(skill).toContain('then `update` with `{ "action": "page"');
     expect(pages).toContain("can send it out");
+    expect(skill).toContain("confirm it with the user in words");
   });
+});
+
+test("the feedback draft fits the chat: every reply under 2,000 characters", () => {
+  const feedback = skills.get("askstage/references/feedback.md") ?? "";
+  expect(feedback).toContain("under 2,000 characters");
+  expect(feedback).not.toContain("8,000");
 });
 
 describe("the bridge", () => {

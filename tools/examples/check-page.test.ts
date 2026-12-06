@@ -164,6 +164,33 @@ describe("a page's side of the messages", () => {
     expect(problems.some((problem) => problem.includes("text field has no maxlength"))).toBe(true);
   });
 
+  test("a page's own script reaches no network, however it names the call", async () => {
+    let hits = 0;
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch: () => {
+        hits++;
+        return new Response("x");
+      },
+    });
+    try {
+      const url = `http://127.0.0.1:${server.port}/`;
+      const page = broken(
+        `say({ type: "ready" });`,
+        `say({ type: "ready" });
+  try { window["fe" + "tch"]("${url}").catch(() => {}); } catch {}
+  try { const x = new window["XML" + "HttpRequest"](); x.open("GET", "${url}"); x.send(); } catch {}
+  try { new window["Web" + "Socket"]("${url.replace("http", "ws")}"); } catch {}`,
+      );
+      await pageProblems(page, GUARANTEE);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(hits).toBe(0);
+    } finally {
+      server.stop(true);
+    }
+  });
+
   test("a control labelled like the shell's fails", async () => {
     const page = broken(
       `<button data-v="At least once">At least once</button>`,
