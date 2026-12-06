@@ -8,7 +8,8 @@ in `packages/`, a plain shell in `packages/view`, the spike's 39 claims as tests
 
 ```text
  agent ─MCP─► mcp-tools ─► core (Ask: questions, pages, wordings, revisions, drafts, thread, closing)
-                 │  reads page files first (page-file reader, confined open) and hands core the bytes
+                              │  reads a declared page file once, through its `pages` port
+                              │  (page-file reader, confined open, at the server's entry level)
                  ▼
             board-host ── /b/<askId>?t=<token>   the shell document, script and style inline, by hash
                        ── /o/<ticket>            the launch link (S2)
@@ -37,8 +38,10 @@ in `packages/`, a plain shell in `packages/view`, the spike's 39 claims as tests
   - the drafts, the thread, the activity line, and the closing with its count of discarded drafts.
 
   The log holds what the user did (`answer`, `declined`, `postponed`, `chat`, `closed`) and the carried
-  `discarded`. Core never touches the file system: mcp-tools reads the files an `ask` or `update` names
-  before core applies it, and an unreadable file refuses the whole call.
+  `discarded`. Core never touches the file system: it reads the files an `ask` or `update` names
+  through its `pages` port (`PageFiles`), which the session process fills with the page-file reader,
+  and an unreadable file refuses the whole call. (Built this way in place of mcp-tools reading the
+  files first: the core decides when a file is read, which is once, when it is declared.)
 - **Shared checks in `contract`**, used by both the session process and the shell: `isOneLine`,
   `readJsonValue`, `plainValueOf`, the limits and the policies. They are pure TypeScript.
 - **Page file reader.** A port of `spike/src/files.ts` at the server's entry level, with the darwin flag
@@ -139,5 +142,7 @@ in git history, and the claim IDs stay in the test names so that the contract's 
 - C2, the LAN half of C3, and the chat half of D11 move to S5 with LAN and chat.
 - The board document is sent whole after every change. Its thread keeps the latest messages in a
   window, and the socket's send-buffer bound is computed again from the new bounds, as S2 did.
-- The page-file reader is injected into mcp-tools as a port; core stays free of the file system.
+- The page-file reader is injected into core as a port (`PageFiles`); core stays free of the file system.
+- The shell carries the look's classes and state values (`DESIGN.md`, section 6) beside its `data-shell` names; it does not load the look's style sheets, which the stream that integrates the look adds (`docs/shell-seams.md`, section 1).
+- A launch link opened again is reported once per link: a line on stderr and a notice appended to the agent's next tool result, whatever the tool (Issue #14).
 - The agent's state is in the board document so that S5 can draw it; S4 draws nothing of it.
