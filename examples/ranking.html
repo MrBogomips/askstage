@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order of the next quarter's work</title>
+<style>
+  :root { --ground: #09090B; --surface: #18181B; --line: #27272A; --text: #FAFAFA; --body: #D4D4D8; --muted: #A1A1AA; --ink-1: #FAFAFA; --on-ink: #18181B; }
+  body { margin: 0; padding: 16px; background: var(--ground); color: var(--body); font: 15px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 18px; color: var(--text); }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  ol { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+  li { display: grid; grid-template-columns: 2ch 1fr auto; gap: 12px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  li .rank { color: var(--muted); font-variant-numeric: tabular-nums; }
+  li strong { color: var(--text); display: block; }
+  li small { color: var(--muted); }
+  button { min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: var(--ground); color: var(--text); font: inherit; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .4; }
+  .keep { padding: 0 12px; }
+  .keep[aria-pressed="true"] { background: var(--ink-1); color: var(--on-ink); border-color: var(--ink-1); }
+</style>
+</head>
+<body>
+<h1>Order of the next quarter's work</h1>
+<p class="muted">Put the most important first. Each move is your answer; use "Use this order" to answer with the order as it is.</p>
+<ol id="list"></ol>
+<p><button type="button" class="keep" id="keep" aria-pressed="false">Use this order</button> <span id="status" class="muted" aria-live="polite"></span></p>
+
+<script>
+  // ---- What this page asks: the agent writes these, the rest stays. ----
+  const QUESTION = "priorities";
+  const ITEMS = [
+    { id: "search", label: "Faster search", note: "p95 from 900 ms to 300 ms" },
+    { id: "export", label: "CSV export", note: "Asked for by 14 customers" },
+    { id: "sso", label: "Single sign-on", note: "Blocks two enterprise deals" },
+    { id: "audit", label: "Audit log", note: "Needed for the next certification" },
+    { id: "mobile", label: "Mobile layout", note: "31% of visits are on phones" },
+  ];
+
+  // ---- The bridge to the shell: the same in every page. ----
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let state = null;
+  const questionOf = (id) => state?.questions.find((question) => question.id === id);
+  const isLocked = (id) => {
+    const question = questionOf(id);
+    return !question || state.closed !== null || question.status === "answered" || question.status === "declined";
+  };
+  const answer = (id, value, summary) => {
+    if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
+  };
+  const applyTheme = (theme) => {
+    for (const [name, value] of Object.entries(theme?.tokens ?? {})) document.documentElement.style.setProperty(`--${name}`, value);
+  };
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1) return;
+    if (event.data.type === "state") {
+      state = event.data;
+      applyTheme(state.theme);
+      render();
+    } else if (event.data.type === "closed") {
+      state = { ...(state ?? { questions: [] }), closed: { by: event.data.by, reason: event.data.reason } };
+      render();
+    }
+  });
+
+  // ---- The page ----
+  const labelOf = (id) => ITEMS.find((item) => item.id === id).label;
+  const defaultOrder = ITEMS.map((item) => item.id);
+  // The order on screen: the held answer when there is one and it names exactly these items.
+  const heldOrder = () => {
+    const value = questionOf(QUESTION)?.answer?.value;
+    const valid = Array.isArray(value) && value.length === ITEMS.length && defaultOrder.every((id) => value.includes(id));
+    return valid ? value : null;
+  };
+  let order = defaultOrder;
+
+  // The summary is made of the page's own words, cut to one line of at most 200 characters.
+  const summaryOf = (ids) => {
+    const full = `First ${labelOf(ids[0])}, then ${ids.slice(1).map(labelOf).join(", ")}`;
+    return full.length <= 200 ? full : `${full.slice(0, 199)}…`;
+  };
+  const handOver = (ids) => answer(QUESTION, ids, summaryOf(ids));
+  const move = (index, step) => {
+    const next = [...order];
+    [next[index], next[index + step]] = [next[index + step], next[index]];
+    order = next;
+    draw();
+    handOver(order);
+  };
+  document.getElementById("keep").addEventListener("click", () => handOver(order));
+
+  function draw() {
+    const locked = isLocked(QUESTION);
+    const list = document.getElementById("list");
+    list.replaceChildren(...order.map((id, index) => {
+      const item = ITEMS.find((candidate) => candidate.id === id);
+      const li = document.createElement("li");
+      li.dataset.id = id;
+      const rank = document.createElement("span");
+      rank.className = "rank";
+      rank.textContent = String(index + 1);
+      const text = document.createElement("span");
+      const strong = document.createElement("strong");
+      strong.textContent = item.label;
+      const note = document.createElement("small");
+      note.textContent = item.note;
+      text.append(strong, note);
+      const moves = document.createElement("span");
+      for (const [step, symbol, word] of [[-1, "↑", "up"], [1, "↓", "down"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = symbol;
+        button.setAttribute("aria-label", `Move ${item.label} ${word}`);
+        button.disabled = locked || index + step < 0 || index + step >= order.length;
+        button.addEventListener("click", () => move(index, step));
+        moves.append(button);
+      }
+      li.append(rank, text, moves);
+      return li;
+    }));
+    document.getElementById("keep").disabled = locked;
+  }
+
+  function render() {
+    order = heldOrder() ?? defaultOrder;
+    draw();
+    // Pressed while the order on screen is the answer the shell holds.
+    document.getElementById("keep").setAttribute("aria-pressed", String(heldOrder() !== null));
+    const question = questionOf(QUESTION);
+    document.getElementById("status").textContent =
+      state?.closed ? "This session is closed."
+      : question?.status === "answered" ? "Sent. The answer is final."
+      : question?.status === "declined" ? "Declined."
+      : heldOrder() ? "Ready to send from the answers bar." : "Not answered yet.";
+  }
+
+  render();
+  say({ type: "ready" });
+</script>
+</body>
+</html>

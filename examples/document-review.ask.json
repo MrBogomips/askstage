@@ -1,0 +1,12 @@
+{
+  "askId": "payment-retries-adr-k5w1",
+  "title": "Payment client · ADR 0007 review",
+  "questions": [
+    {
+      "id": "adr-0007",
+      "title": "Approve ADR 0007, retry policy of the payment client",
+      "topic": "Review"
+    }
+  ],
+  "pages": [{ "file": ".askstage/pages/document-review.html", "questions": ["adr-0007"] }]
+}
