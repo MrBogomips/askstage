@@ -73,6 +73,12 @@ describe("D6: closing", () => {
       "closed to reach the page",
     );
     expect(told).toMatchObject({ askstage: 1, type: "closed", by: "user" });
+    // A later answer of the page is ignored.
+    const before = (await board.refused()).count;
+    await post(frame, answer(1, "after closing"));
+    await board.refusedCount(before + 1);
+    expect((await board.refused()).reasons).toContain("closed");
+    expect(board.sent("draft")).toBe(0);
     const { events } = await world.session.collect(ask);
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ type: "closed", by: "user" });

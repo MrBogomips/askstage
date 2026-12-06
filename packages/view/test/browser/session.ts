@@ -81,21 +81,30 @@ export async function startSession(): Promise<Session> {
     stub(join(stubs, name));
   }
   const client = new Client({ name: "askstage-browser-test", version: "0.0.0" });
-  await client.connect(
-    new StdioClientTransport({
-      command: process.execPath,
-      args: [ENTRY],
-      cwd: project,
-      env: {
-        PATH: `${stubs}:${process.env.PATH ?? ""}`,
-        HOME: home,
-        XDG_RUNTIME_DIR: runtime,
-        CLAUDE_PROJECT_DIR: project,
-        BROWSER: join(stubs, "browser"),
-      },
-      stderr: "pipe",
-    }),
-  );
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [ENTRY],
+    cwd: project,
+    env: {
+      PATH: `${stubs}:${process.env.PATH ?? ""}`,
+      HOME: home,
+      XDG_RUNTIME_DIR: runtime,
+      CLAUDE_PROJECT_DIR: project,
+      BROWSER: join(stubs, "browser"),
+    },
+    stderr: "pipe",
+  });
+  // What the process writes to stderr, for the error of a session that does not start.
+  const stderr: string[] = [];
+  transport.stderr?.on("data", (chunk) => stderr.push(String(chunk)));
+  try {
+    await client.connect(transport);
+  } catch (error) {
+    rmSync(scratch, { recursive: true, force: true });
+    rmSync(runtime, { recursive: true, force: true });
+    const why = error instanceof Error ? error.message : String(error);
+    throw new Error(`the session process did not start: ${why}\n${stderr.join("")}`);
+  }
   const call = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
     const result = await client.callTool({ name, arguments: args });
     const [content] = result.content as { text: string }[];

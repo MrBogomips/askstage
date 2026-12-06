@@ -130,10 +130,11 @@ export async function startWorld(): Promise<World> {
   return { session, sink, browser, context, consoleLines, requested, answered };
 }
 
-export async function stopWorld(world: World): Promise<void> {
-  await world.browser.close();
-  await world.sink.close();
-  await world.session.stop();
+/** Stops what started; a world that did not start (`undefined`) has nothing to stop. */
+export async function stopWorld(world: World | undefined): Promise<void> {
+  await world?.browser.close();
+  await world?.sink.close();
+  await world?.session.stop();
 }
 
 let askCount = 0;

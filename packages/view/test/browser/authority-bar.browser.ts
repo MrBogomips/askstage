@@ -252,51 +252,122 @@ describe("D9: a page that floods the shell", () => {
 });
 
 describe("T-4: the controls stay where the user aimed", () => {
-  test("T-4: on a short viewport, a page withdrawing an answer does not move Decline, Postpone or Send", async () => {
-    const ids = ["q0", "q1", "q2"];
-    const file = world.session.copyPage("short.html", `${import.meta.dir}/pages/probe.html`);
-    const ask = await world.session.ask({
-      askId: "t4-short-1",
-      questions: ids.map((id) => ({ id, title: `Question ${id}` })),
-      pages: [{ file, questions: ids }],
-    });
-    const board = await Board.open(world, ask);
-    await board.page.setViewportSize({ width: 900, height: 600 });
-    const frame = await board.pageFrame("q0");
-    for (const id of ids) {
-      await post(frame, {
-        askstage: 1,
-        type: "answer",
-        question: id,
-        value: { note: `the value of ${id} `.repeat(20) },
-        summary: `Answer for ${id}`,
-      });
-      await until(() => board.draftOf(id), `the draft of ${id}`);
-    }
-    await until(
-      async () => (await board.page.locator('[data-shell="row"]').count()) === 3,
-      "three rows",
-    );
-    // The user opens one value view: the bar grows.
-    await board.row("q1").locator("summary").click();
-    await sleep(300);
-    const boxes = async () => ({
-      decline: await board.part("decline").boundingBox(),
-      postpone: await board.part("postpone").boundingBox(),
-      send: await board.part("send").boundingBox(),
-    });
-    const before = await boxes();
-    expect(before.decline).not.toBeNull();
+  const ids = Array.from({ length: 12 }, (_, index) => `q${index}`);
+  const post1 = (question: string, value: unknown, summary = "an answer") => ({
+    askstage: 1,
+    type: "answer",
+    question,
+    value,
+    summary,
+  });
 
-    // The page withdraws one answer: the row goes, and the controls stay where they were.
-    await post(frame, { askstage: 1, type: "answer", question: "q2", value: null });
-    await until(() => board.draftOf("q2") === undefined, "the withdrawal to reach the session");
-    await until(
-      async () => (await board.page.locator('[data-shell="row"]').count()) === 2,
-      "two rows",
-    );
-    await sleep(300);
-    expect(await boxes()).toEqual(before);
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 900, height: 420 },
+  ]) {
+    test(`T-4: at ${viewport.width}x${viewport.height}, Decline, Postpone and Send stay put and in view while a page fills the bar, refuses messages and withdraws answers`, async () => {
+      const file = world.session.copyPage(
+        `short-${viewport.height}.html`,
+        `${import.meta.dir}/pages/probe.html`,
+      );
+      const ask = await world.session.ask({
+        askId: `t4-${viewport.height}-1`,
+        questions: ids.map((id) => ({ id, title: `Question ${id}` })),
+        pages: [{ file, questions: ids }],
+      });
+      const board = await Board.open(world, ask);
+      await board.page.setViewportSize(viewport);
+      const frame = await board.pageFrame("q0");
+      // Decline and Postpone keep their whole rectangle; Send keeps its place and its height, and
+      // its width follows its label ("Send these 12 answers").
+      const boxes = async () => {
+        const send = await board.part("send").boundingBox();
+        return {
+          decline: await board.part("decline").boundingBox(),
+          postpone: await board.part("postpone").boundingBox(),
+          send: send === null ? null : { x: send.x, y: send.y, height: send.height },
+        };
+      };
+      const rows = () => board.page.locator('[data-shell="row"]').count();
+      const inView = (box: { y: number; height: number } | null) =>
+        box !== null && box.y >= 0 && box.y + box.height <= viewport.height;
+
+      // The bar is empty.
+      const empty = await boxes();
+      expect(inView(empty.decline)).toBe(true);
+
+      // The page fills the bar, with values long enough to make rows tall, and the user opens one.
+      for (const id of ids) {
+        await post(
+          frame,
+          post1(id, { note: `the value of ${id} `.repeat(30) }, `Answer for ${id}`),
+        );
+      }
+      await until(async () => (await rows()) === ids.length, "a row for each answer", 15_000);
+      await board.row("q3").locator("summary").click();
+      // A long notice of refused messages, and the note of a click during the hold.
+      for (const message of [
+        "text",
+        { askstage: 2, type: "ready" },
+        { askstage: 1, type: "send" },
+        post1("q1", 1, "one\ntwo"),
+        post1("nobody", 1),
+      ]) {
+        await post(frame, message);
+      }
+      await board.refusedCount(5);
+      await board.page.evaluate(() => {
+        // A held click is answered with a note below the rows: put the bar in that state.
+        (document.querySelector('[data-shell="send"]') as HTMLButtonElement).click();
+      });
+      await sleep(400);
+      const full = await boxes();
+      expect(inView(full.decline)).toBe(true);
+      expect(full).toEqual(empty);
+
+      // The page withdraws most of its answers: the rows go, the controls do not move.
+      for (const id of ids.slice(2)) await post(frame, post1(id, null));
+      await until(async () => (await rows()) === 2, "two rows", 15_000);
+      await sleep(300);
+      expect(await boxes()).toEqual(empty);
+      await board.close();
+    });
+  }
+});
+
+describe("T-5: a page that floods the shell with refused messages", () => {
+  test("T-5: the notice of refusals is drawn once per burst, and its count is the whole burst's", async () => {
+    const { board, frame } = await openProbe("t5");
+    await board.page.evaluate(() => {
+      const notice = document.querySelector('[data-shell="refused"]') as HTMLElement;
+      const counted = { redraws: 0 };
+      (globalThis as unknown as { redraws: typeof counted }).redraws = counted;
+      new MutationObserver((records) => {
+        counted.redraws += records.filter((record) => record.type === "childList").length;
+      }).observe(notice, { childList: true });
+    });
+    const redraws = () =>
+      board.page.evaluate(
+        () => (globalThis as unknown as { redraws: { redraws: number } }).redraws.redraws,
+      );
+    await frame.evaluate(() => {
+      for (let count = 0; count < 500; count++) parent.postMessage("not a message", "*");
+    });
+    expect(await board.refusedCount(500)).toEqual(["not-a-message"]);
+    await sleep(500);
+    // One burst, one redraw (a second only if the burst straddled the shell's gap).
+    expect(await redraws()).toBeLessThanOrEqual(2);
+    expect((await board.refused()).count).toBe(500);
+
+    // A later burst is drawn again, once.
+    const before = await redraws();
+    await frame.evaluate(() => {
+      for (let count = 0; count < 300; count++) parent.postMessage({ askstage: 2 }, "*");
+    });
+    await board.refusedCount(800);
+    await sleep(500);
+    expect((await redraws()) - before).toBeLessThanOrEqual(2);
+    expect((await board.refused()).reasons).toEqual(["not-a-message", "wrong-version"]);
     await board.close();
   });
 });

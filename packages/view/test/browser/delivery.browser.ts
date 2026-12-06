@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { PAGE_HEADERS } from "@askstage/contract";
+import { BOARD_PROTOCOL_VERSION, PAGE_HEADERS } from "@askstage/contract";
 import {
   Board,
   CONTROL,
@@ -20,7 +20,7 @@ import {
   violationsOf,
   type World,
 } from "./harness.ts";
-import { PAGES_FOLDER } from "./session.ts";
+import { PAGES_FOLDER, type TestAsk } from "./session.ts";
 
 let world: World;
 beforeAll(async () => {
@@ -46,6 +46,32 @@ async function childSaid(name: string, body: string, policy: string): Promise<st
   await page.close();
   return got;
 }
+
+/** What a socket that never sent the token hears, after it opens and asks for something. */
+async function bareSocketHears(
+  ask: TestAsk,
+  request: Record<string, unknown>,
+): Promise<Record<string, unknown>[]> {
+  const origin = new URL(ask.board).origin;
+  // Bun's WebSocket takes the headers a browser would send.
+  const socket = new WebSocket(`ws://${new URL(ask.board).host}/ws/${ask.askId}`, {
+    headers: { Origin: origin },
+  } as never);
+  const heard: string[] = [];
+  socket.onmessage = (event) => heard.push(String(event.data));
+  await new Promise((opened) => {
+    socket.onopen = opened;
+  });
+  socket.send(JSON.stringify({ version: BOARD_PROTOCOL_VERSION, id: 1, ...request }));
+  await sleep(400);
+  socket.close();
+  return heard.map((line) => JSON.parse(line));
+}
+
+/** The only thing a socket without the token is told: that it needs one, naming no content. */
+const NEEDS_TOKEN = [{ version: BOARD_PROTOCOL_VERSION, type: "refused", reason: "token" }];
+const refusals = (heard: Record<string, unknown>[]) =>
+  heard.map(({ detail: _detail, ...rest }) => rest);
 
 describe("A: delivery", () => {
   test("A1: a srcdoc frame inherits the shell's policy: inline script does not run", async () => {
@@ -163,19 +189,14 @@ describe("A: delivery", () => {
     );
     await foreign.close();
     expect(opened).toBe("refused");
-    // Without the token's `connect` first, nothing is served on a socket.
-    const bare = new WebSocket(`ws://${new URL(ask.board).host}/ws/${ask.askId}`, {
-      headers: { Origin: new URL(ask.board).origin },
-    } as never);
-    const heard: string[] = [];
-    bare.onmessage = (event) => heard.push(String(event.data));
-    await new Promise((done) => {
-      bare.onopen = done;
-    });
-    bare.send(JSON.stringify({ version: "1.0", id: 1, type: "ticket", file: "x.html" }));
-    await sleep(400);
-    bare.close();
-    expect(heard.some((line) => line.includes('"issued"'))).toBe(false);
+    // Without the token's `connect` first, nothing is served on a socket: the same request that
+    // the shell's own socket is answered with a ticket for gets no answer here.
+    const file = `${PAGES_FOLDER}/probe.html`;
+    const heard = await bareSocketHears(ask, { type: "ticket", file });
+    expect(refusals(heard)).toEqual(NEEDS_TOKEN);
+    const board = await Board.open(world, ask);
+    expect((await board.ticket(file)).rev).toBe(1);
+    await board.close();
   });
 
   test("A5: a ticket address opened as a top-level document is still sandboxed", async () => {
@@ -213,9 +234,16 @@ describe("A: delivery", () => {
     const violations = await violationsOf(frame);
     expect(result).toStartWith("rejected");
     expect(violations.some((line) => line.startsWith("connect-src"))).toBe(true);
-    // The board's address without its token opens nothing.
+    // The board's address without its token opens nothing, and the socket serves nothing before the
+    // token: no message of any kind, on a request for the board or for a ticket.
     const bare = await fetch(board.url(`/b/${ask.askId}`));
     expect(bare.status).toBeGreaterThanOrEqual(400);
+    const other = await newAsk(world, "a7-socket");
+    expect(
+      refusals(
+        await bareSocketHears(other, { type: "ticket", file: `${PAGES_FOLDER}/probe.html` }),
+      ),
+    ).toEqual(NEEDS_TOKEN);
     expect((await board.refused()).count).toBe(0);
     await board.close();
   });
