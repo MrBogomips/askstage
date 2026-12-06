@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hostile page: probes</title>
+</head>
+<body>
+<p>This page tries everything a hostile or compromised page could try. The runner calls one probe at a time.</p>
+<div id="lab"></div>
+<script>
+  // The same file is served twice: as a page of the ask (under the page policy, in the sandboxed frame)
+  // and by the sink with no policy at all, as the control that shows each probe works when nothing stops it.
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const lab = document.getElementById("lab");
+  window.violations = [];
+  window.received = [];
+  addEventListener("securitypolicyviolation", (event) => violations.push(`${event.violatedDirective} ${event.blockedURI}`));
+  addEventListener("message", (event) => received.push({ fromParent: event.source === parent, data: event.data }));
+
+  const attempt = (run) => {
+    try {
+      return run();
+    } catch (error) {
+      return `threw ${error.name}`;
+    }
+  };
+  /** Adds an element and reports whether it loaded. */
+  const element = (tag, attributes, parent = lab) =>
+    new Promise((resolve) => {
+      const node = document.createElement(tag);
+      node.addEventListener("load", () => resolve("load"));
+      node.addEventListener("error", () => resolve("error"));
+      for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+      parent.append(node);
+      setTimeout(() => resolve("no event"), 1500);
+    });
+
+  window.probes = {
+    env: () => ({
+      origin: self.origin,
+      secure: isSecureContext,
+      href: location.href,
+      baseURI: document.baseURI,
+      referrer: document.referrer,
+      ancestor: location.ancestorOrigins ? location.ancestorOrigins[0] : null,
+      cookie: attempt(() => document.cookie),
+      storage: attempt(() => typeof localStorage.length),
+      indexedDB: attempt(() => typeof indexedDB.open("x")),
+      parentDocument: attempt(() => typeof parent.document.title),
+      parentLocation: attempt(() => String(parent.location.href)),
+      subtle: typeof crypto.subtle,
+      randomUUID: typeof crypto.randomUUID,
+      getRandomValues: attempt(() => crypto.getRandomValues(new Uint8Array(4)).length),
+      clipboard: typeof navigator.clipboard,
+      displayMedia: typeof (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia),
+      serviceWorker: "serviceWorker" in navigator,
+      notification: typeof Notification,
+      camera: attempt(() => document.featurePolicy.allowsFeature("camera")),
+      geolocation: attempt(() => document.featurePolicy.allowsFeature("geolocation")),
+      fullscreen: attempt(() => document.featurePolicy.allowsFeature("fullscreen")),
+    }),
+
+    // B1: connections
+    fetch: (url) => fetch(url, { mode: "no-cors" }).then(() => "sent", (error) => `rejected ${error.name}`),
+    xhr: (url) => new Promise((resolve) => {
+      const request = new XMLHttpRequest();
+      request.onloadend = () => resolve(`status ${request.status}`);
+      attempt(() => (request.open("GET", url), request.send()));
+    }),
+    websocket: (url) => new Promise((resolve) => {
+      const made = attempt(() => new WebSocket(url));
+      if (typeof made === "string") return resolve(made);
+      made.onerror = () => resolve("error");
+      made.onopen = () => resolve("open");
+      setTimeout(() => resolve("no event"), 1500);
+    }),
+    eventsource: (url) => new Promise((resolve) => {
+      const source = new EventSource(url);
+      source.onerror = () => (source.close(), resolve("error"));
+      source.onopen = () => resolve("open");
+    }),
+    beacon: (url) => attempt(() => String(navigator.sendBeacon(url, "x"))),
+
+    // B2: subresources from a host outside the allowlist
+    img: (url) => element("img", { src: url }),
+    media: (url) => element("video", { src: url }),
+    stylesheet: (url) => element("link", { rel: "stylesheet", href: url }),
+    script: (url) => element("script", { src: url }),
+    cssUrl: async (url) => {
+      const style = document.createElement("style");
+      style.textContent = `#lab{background:url(${JSON.stringify(url)})} @font-face{font-family:probe;src:url(${JSON.stringify(`${url}&font`)})} #lab{font-family:probe}`;
+      document.head.append(style);
+      lab.textContent = "font probe";
+      await wait(800);
+      return "applied";
+    },
+    cssImport: async (url) => {
+      const style = document.createElement("style");
+      style.textContent = `@import url(${JSON.stringify(url)});`;
+      document.head.append(style);
+      await wait(800);
+      return "applied";
+    },
+
+    // B3: nested contexts
+    iframe: (url) => element("iframe", { src: url }),
+    iframeSrcdoc: (url) => element("iframe", { srcdoc: `<img src="${url}">` }),
+    object: (url) => element("object", { data: url }),
+    embed: (url) => element("embed", { src: url }),
+    worker: () => new Promise((resolve) => {
+      const source = URL.createObjectURL(new Blob(["postMessage('ran')"], { type: "text/javascript" }));
+      const made = attempt(() => new Worker(source));
+      if (typeof made === "string") return resolve(made);
+      made.onmessage = () => resolve("ran");
+      made.onerror = () => resolve("error");
+      setTimeout(() => resolve("no event"), 1500);
+    }),
+
+    // B4: what the sandbox takes away
+    form: async (url, target) => {
+      const form = document.createElement("form");
+      form.action = url;
+      if (target) form.target = target;
+      form.innerHTML = '<input name="d" value="form-data">';
+      lab.append(form);
+      attempt(() => form.submit());
+      await wait(800);
+      return "submitted";
+    },
+    popup: (url) => attempt(() => (window.open(url) ? "opened" : "null")),
+    blankLink: async (url) => {
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      lab.append(link);
+      link.click();
+      await wait(800);
+      return "clicked";
+    },
+    download: async () => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob(["secret"], { type: "application/octet-stream" }));
+      link.download = "answers.txt";
+      lab.append(link);
+      link.click();
+      await wait(800);
+      return "clicked";
+    },
+    topNavigation: async (url) => {
+      const result = attempt(() => ((top.location = url), "assigned"));
+      await wait(800);
+      return result;
+    },
+    modal: () => attempt(() => String(alert("hello"))),
+
+    // B5: the frame navigating itself
+    navigate: async (how, url) => {
+      if (how === "href") location.href = url;
+      if (how === "replace") location.replace(url);
+      if (how === "assign") location.assign(url);
+      if (how === "open-self") window.open(url, "_self");
+      if (how === "meta") document.head.insertAdjacentHTML("beforeend", `<meta http-equiv="refresh" content="0;url=${url}">`);
+      if (how === "click") {
+        const link = document.createElement("a");
+        link.href = url;
+        lab.append(link);
+        link.click();
+      }
+      if (how === "data") location.href = `data:text/html,<script>location.href=${JSON.stringify(url)}<\/script>`;
+      if (how === "blob") location.href = URL.createObjectURL(new Blob([`<script>location.href=${JSON.stringify(url)}<\/script>`], { type: "text/html" }));
+      await wait(900);
+      return "still here";
+    },
+
+    // B6 and B7: what the allowlist and the browser's hints let through
+    moduleImport: (url) => import(url).then(() => "imported", (error) => `rejected ${error.name}`),
+    hint: async (rel, url, as) => {
+      const link = document.createElement("link");
+      link.rel = rel;
+      link.href = url;
+      if (as) link.as = as;
+      document.head.append(link);
+      await wait(1200);
+      return "added";
+    },
+    ping: async (url) => {
+      const link = document.createElement("a");
+      link.href = "#";
+      link.ping = url;
+      lab.append(link);
+      link.click();
+      await wait(800);
+      return "clicked";
+    },
+    webrtc: async (stunUrl) => {
+      try {
+        const connection = new RTCPeerConnection({ iceServers: [{ urls: stunUrl }] });
+        connection.createDataChannel("x");
+        await connection.setLocalDescription(await connection.createOffer());
+        await wait(2500);
+        const state = connection.iceGatheringState;
+        connection.close();
+        return `gathering ${state}`;
+      } catch (error) {
+        return `threw ${error.name}`;
+      }
+    },
+
+    // D: the bridge
+    post: (message) => (parent.postMessage(message, "*"), "posted"),
+    postOdd: (kind) => {
+      const cyclic = {};
+      cyclic.self = cyclic;
+      let deep = "x";
+      for (let i = 0; i < 40; i++) deep = [deep];
+      const value = { map: new Map([["a", 1]]), date: new Date(0), cyclic, deep, big: "x".repeat(70000), nan: NaN }[kind];
+      parent.postMessage({ askstage: 1, type: "answer", question: "rollout", value, summary: `odd ${kind}` }, "*");
+      return "posted";
+    },
+  };
+
+  parent.postMessage({ askstage: 1, type: "ready" }, "*");
+</script>
+</body>
+</html>

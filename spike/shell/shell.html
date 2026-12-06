@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Askstage · contract spike</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <strong>Askstage · spike</strong>
+  <span id="title"></span>
+  <span id="status" role="status"></span>
+  <span class="grow"></span>
+  <button id="close" type="button">Close</button>
+</header>
+<p id="notice" role="status" hidden></p>
+<div id="work">
+  <nav id="rail" aria-label="Questions"></nav>
+  <main>
+    <p id="page-head"></p>
+    <div id="page-slot"></div>
+    <p id="refused" hidden></p>
+    <section id="answers" aria-label="Answers ready to send">
+      <ul id="drafts"></ul>
+      <button id="postpone" type="button">Postpone</button>
+      <button id="decline" type="button">Decline</button>
+      <button id="send" type="button">Send these answers</button>
+    </section>
+  </main>
+  <aside aria-label="Chat with the agent">
+    <ol id="thread"></ol>
+    <label><input id="chat-change" type="checkbox"> Ask for a change to this question</label>
+    <input id="chat-text" type="text" aria-label="Message to the agent">
+    <button id="chat-send" type="button">Send message</button>
+  </aside>
+</div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

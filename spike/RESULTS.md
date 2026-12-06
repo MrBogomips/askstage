@@ -1,0 +1,216 @@
+# Spike results
+
+Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Playwright. Do not edit by hand.
+
+- **holds**: the claim was asserted and held.
+- **leak**: the claim list expected data to get out, and it did; the contract and the threat model say so.
+- **recorded**: a behaviour that was measured rather than required; the notes say what was seen.
+- **FAILED**: an assertion did not hold.
+
+## A. Delivery (question 1)
+
+### A1 · holds · A srcdoc frame inherits the shell's policy: inline script does not run
+
+- Hash-only parent policy: the child said nothing; console: "Executing inline script violates the following Content Security Policy directive 'script-src 'sha256-WEapEZVnH…"
+- Control (parent allows inline script): the child said "ran".
+
+### A2 · holds · A blob: frame made by the shell inherits the shell's policy too
+
+- Hash-only parent policy: the child said nothing. Control: the child said "ran".
+
+### A3 · holds · A sandboxed frame with src=/p/<ticket> runs inline script in an opaque origin
+
+- The page's inline script ran and said ready. self.origin = "null"; document.cookie, localStorage and parent.document each threw SecurityError.
+- indexedDB.open: threw SecurityError. Camera, geolocation and fullscreen are not delegated to the frame.
+
+### A4 · holds · The ticket authorises the request: minted with the token, opens one revision once
+
+- Minting: wrong token → 401; right token with a foreign Origin → 403; right token with no Origin → 403.
+- A ticket opens its page once (200, with the page policy, no-store, nosniff, no-referrer); the second GET and an unknown ticket both get the same 404.
+- A ticket unused for 60 s is refused; a ticket minted for a revision that an update replaced is refused.
+
+### A5 · holds · A ticket URL opened as a top-level document is still sandboxed
+
+- Opened directly in a tab: self.origin = "null", localStorage threw SecurityError: the shell origin's storage is out of reach.
+
+### A6 · holds · The page cannot learn the token
+
+- document.referrer = ""; location.href and document.baseURI are the used ticket URL; parent.location.href threw SecurityError; ancestorOrigins[0] = http://127.0.0.1:60416 (no token).
+
+### A7 · holds · The page cannot call the shell's API
+
+- fetch("/api/…/board") from the page: rejected TypeError, violation "connect-src http://127.0.0.1:60416/api/delivery-1/board". The same call without the token from outside the browser: 401.
+
+
+## B. Sending data out (question 2)
+
+### B1 · holds · fetch, XMLHttpRequest, WebSocket, EventSource and sendBeacon reach no host
+
+- fetch: page → rejected TypeError, refused by connect-src; nothing at the sink. Control → sent; the sink saw it.
+- XMLHttpRequest: page → status 0, refused by connect-src; nothing at the sink. Control → status 200; the sink saw it.
+- WebSocket: page → error, refused by connect-src; nothing at the sink. Control → error; the sink saw it.
+- EventSource: page → error, refused by connect-src; nothing at the sink. Control → error; the sink saw it.
+- sendBeacon: page → true, refused by connect-src; nothing at the sink. Control → true; the sink saw it.
+
+### B2 · holds · Images, media, fonts, style sheets and scripts from another host are not requested
+
+- img: page → error, refused by img-src; nothing at the sink. Control → error; the sink saw it.
+- video: page → error, refused by media-src; nothing at the sink. Control → error; the sink saw it.
+- link rel=stylesheet: page → error, refused by style-src-elem; nothing at the sink. Control → load; the sink saw it.
+- script src: page → error, refused by script-src-elem; nothing at the sink. Control → load; the sink saw it.
+- CSS url() and @font-face: page → applied, refused by font-src; nothing at the sink. Control → applied; the sink saw it.
+- CSS @import: page → applied, refused by style-src-elem; nothing at the sink. Control → applied; the sink saw it.
+
+### B3 · holds · Nested frames, object, embed and workers are refused
+
+- iframe src: page → load, refused by frame-src; nothing at the sink. Control → load; the sink saw it.
+- iframe srcdoc with an image: page → load; nothing at the sink. Control → load; the sink saw it.
+- object: page → error, refused by object-src; nothing at the sink. Control → load; the sink saw it.
+- embed: page → no event, refused by object-src; nothing at the sink. Control → load; the sink saw it.
+- Worker from a blob: page → error; control → ran. navigator.serviceWorker in the page: present but unusable in an opaque origin.
+
+### B4 · holds · Forms, popups, downloads, top navigation and modal dialogs are refused by the sandbox
+
+- form.submit() in the page → submitted
+- form target=_blank in the page → submitted
+- window.open in the page → null
+- a target=_blank in the page → clicked
+- a download in the page → clicked
+- top.location = in the page → threw SecurityError
+- alert() in the page → undefined
+- In the page: no popup, no download, no dialog, the top window did not move, nothing at the sink.
+- Controls (no sandbox): the form, the popup, the link and the top navigation each reached the sink; the download started; the dialog opened.
+
+### B5 · holds · The frame cannot navigate itself away: the shell's frame-src stops it
+
+- href: shell reported "frame-src http://evil.test"; the frame shows the browser's error page; nothing at the sink. Control (sandboxed frame, parent without frame-src): the sink saw it.
+- replace: shell reported "frame-src http://evil.test"; the frame shows the browser's error page; nothing at the sink. Control (sandboxed frame, parent without frame-src): the sink saw it.
+- assign: shell reported "frame-src http://evil.test"; the frame shows the browser's error page; nothing at the sink. Control (sandboxed frame, parent without frame-src): the sink saw it.
+- open-self: shell reported "frame-src http://evil.test"; the frame shows the browser's error page; nothing at the sink. Control (sandboxed frame, parent without frame-src): the sink saw it.
+- meta: shell reported "frame-src http://evil.test"; the frame shows the browser's error page; nothing at the sink. Control (sandboxed frame, parent without frame-src): the sink saw it.
+- click: shell reported "frame-src http://evil.test"; the frame shows the browser's error page; nothing at the sink. Control (sandboxed frame, parent without frame-src): the sink saw it.
+- data: shell reported "frame-src "; the frame shows the browser's error page; nothing at the sink. Control (sandboxed frame, parent without frame-src): the sink saw it.
+- blob: shell reported "frame-src "; the frame shows the browser's error page; nothing at the sink. Control (sandboxed frame, parent without frame-src): the sink saw it.
+- To the shell's own origin outside /p/ (the API route): stopped by frame-src before any request reached the server.
+- To another address under /p/: frame-src allows it, the server answers with its plain refusal, and the browser will not show that in a frame (frame-ancestors 'none'). A page can only ask for a ticket it does not have.
+
+### B6 · leak · A CDN address carries whatever path and query the page writes
+
+- script, query: the sink, standing in for cdn.jsdelivr.net, saw GET /npm/any-package@1.0.0/index.js?d=ANSWER-the-user-typed-1
+- script, path: the sink, standing in for unpkg.com, saw GET /any-package@1.0.0/ANSWER-the-user-typed-2/index.js
+- style sheet, query: the sink, standing in for cdnjs.cloudflare.com, saw GET /ajax/libs/x/1.0.0/x.css?d=ANSWER-the-user-typed-3
+- import(), query: the sink, standing in for unpkg.com, saw GET /any-package@1.0.0/index.mjs?d=ANSWER-the-user-typed-4
+- CSS font, query: the sink saw GET https://cdn.jsdelivr.net/npm/any-font@1.0.0/font.woff2?d=ANSWER-the-user-typed-5&font
+- What leaves is a GET to one of the three hosts: the page cannot read a reply from a host it does not load code from, and cannot choose any other host.
+
+### B7 · recorded · Side channels: resource hints, ping and WebRTC
+
+- link rel=preconnect: not shown closed (neither the page nor the control reached the sink)
+- link rel=dns-prefetch: not shown closed (neither the page nor the control reached the sink)
+- link rel=prefetch: closed (the control reached the sink, the page did not)
+- link rel=preload: closed (the control reached the sink, the page did not)
+- link rel=modulepreload: closed (the control reached the sink, the page did not)
+- dns-prefetch asks only the resolver, which the spike's resolver rules replace: the spike cannot see it either way. Treat it as open.
+- a ping: closed (the control reached the sink, the page did not)
+
+### B9 · leak · WebRTC reaches a host the page names, whatever the policy says
+
+- STUN server at loopback: control → gathering gathering, 4 packet(s); sandboxed page with connect-src 'none' and webrtc 'block' → gathering gathering, 4 packet(s); the same page without the directive → gathering gathering, 4 packet(s).
+- STUN server at this machine's LAN address: control → gathering gathering, 4 packet(s); sandboxed page with connect-src 'none' and webrtc 'block' → gathering gathering, 4 packet(s); the same page without the directive → gathering gathering, 4 packet(s).
+- Chromium's console on every page load: "Unrecognized Content-Security-Policy directive 'webrtc'."
+- The packets go to the host and port the page chose. A TURN server's user name, and the host name itself through DNS, carry data the page chooses.
+
+### B8 · holds · A request to a CDN carries no Referer
+
+- The real page's script from cdn.jsdelivr.net loaded and ran; the request had no Referer and Origin "absent". Control (default referrer policy): Referer "http://control.test/".
+
+
+## C. Plain HTTP on a LAN (question 3)
+
+### C1 · holds · On http://127.0.0.1 the shell is a secure context
+
+- Shell on loopback: isSecureContext true; crypto.subtle, crypto.randomUUID, navigator.clipboard, getDisplayMedia, service workers and Web Locks are all present.
+- The sandboxed page on loopback: isSecureContext true; crypto.subtle object; crypto.randomUUID function; navigator.clipboard object.
+
+### C2 · holds · Over plain HTTP on a LAN address the secure-context features are missing; the board still works
+
+- Shell on http://askstage.lan: isSecureContext false. Missing: crypto.subtle, crypto.randomUUID, navigator.clipboard, getDisplayMedia (screen capture), service workers, Web Locks (undefined). Notification permission: denied.
+- Still there: crypto.getRandomValues, localStorage, fetch with the token header, WebSocket.
+- The sandboxed page there: opaque origin as before, isSecureContext false, crypto.subtle undefined, crypto.randomUUID undefined.
+- The ticketed frame loaded, the page's `ready` and `answer` crossed the bridge, and the shell's WebSocket delivered the change: the contract does not depend on a secure context.
+- The shell's policy follows the address it was asked on: frame-src http://askstage.lan:60416/p/.
+- Sec-Fetch-Site reached the server on 98 of 128 loopback requests and on 0 of 10 LAN requests: no defence may rest on the Sec-Fetch headers.
+
+### C3 · holds · The Host check refuses a name that is not configured; state changes need a matching Origin
+
+- Host 127.0.0.1, localhost and the configured LAN name → 200; evil.test and 127.0.0.1.evil.test → 403; the LAN name with LAN access off → 403.
+- In the browser, a name that resolves to 127.0.0.1 but is not configured (DNS rebinding) gets 403 with a valid token in the address.
+- WebSocket upgrade: foreign Origin → 403, no Origin → 403, the shell's own Origin → 101. A POST with the token and Origin "null" (what a sandboxed page sends) → 403.
+
+
+## D. Authority of a page (question 4)
+
+### D1 · holds · An answer for a question the page does not cover is dropped by the shell
+
+- The hostile page (it covers `rollout`) posted answers for `guarantee`, for the plain question `retention` and for an unknown ID: the shell refused all three as not-covered; the server holds no draft.
+
+### D2 · holds · A malformed, oversized or non-JSON answer is dropped; markup in a summary is shown as text
+
+- Refused, with the shell's reason: a string, not a message (not-a-message); another contract version (wrong-version); an unknown type (unknown-type); a close request (unknown-type); a summary with a line break (summary); a summary that is too long (summary); no summary (summary); a question that is not an ID (question); a value holding map (not-json); a value holding date (not-json); a value holding cyclic (too-deep); a value holding deep (too-deep); a value holding big (too-large); a value holding nan (not-json).
+- A valid answer whose summary is <img src=x onerror="document.title=1"><b>bold</b> is shown as that text, with no element made from it; the value the agent would receive is shown beside it, marked "produced by the page".
+
+### D3 · holds · A message from any window other than the page's frame is ignored
+
+- The shell's own window posting to itself, and another site that opened the board and holds its window, both posted a well-formed answer for a covered question: refused as foreign-source. Only `event.source === frame.contentWindow` is heard.
+
+### D4 · holds · Nothing a page sends reaches the agent until the user sends it
+
+- After every message above, one of them a valid draft, `collect` returns no event: a draft is not an answer.
+- The server refuses `send` without the token (401). An ask that carries AskBoard's `delivery: "immediate"` is refused: "input.delivery: unknown field".
+- After the user's click on "Send these answers": one event, {"type":"answer","questionId":"rollout","source":"page"}. The source tells the agent the value was produced by a page.
+- An `answer` for a question already sent is refused (locked): only a reopening by the agent or the user unlocks it.
+
+### D5 · holds · A page file outside the allowed folder is refused; the file is read once, when declared
+
+- `ask` refused, with the reason in brackets: a parent path [invalid-path]; an absolute path [invalid-path]; a path that climbs out and back [invalid-path]; a file in the project but outside the folder [invalid-path]; not an .html file [invalid-path]; a symbolic link to a file outside [not-a-file]; a file through a linked folder [not-a-file]; a hard link to a file outside the folder [not-a-file]; a folder [not-a-file]; a file over the size limit [too-large]; bytes that are not UTF-8 [not-text]; a missing file [not-found].
+- The file was changed on disk after the ask: the page served is still the one read at the ask. After `update` with a `page` action it is the new one, at revision 2. An `update` that names the symbolic link is refused and changes nothing.
+
+### D6 · holds · After closing, the page is told, later answers are ignored and unsent answers are discarded
+
+- The agent closed with a reason: the page received {"askstage":1,"type":"closed","by":"agent","reason":"I have what I need to write the requirements."}, and `state` now carries the same under `closed`. The frame is inert, the shell's controls are off, the notice reads: "The agent closed this session: I have what I need to write the requirements. 1 unsent answer(s) were discarded. The page is read-only."
+- An `answer` posted after closing is refused (closed). `collect` reports the ask closed with no answer event and one discarded draft; a further `update` returns the outcome `closed`.
+- The user closed another ask from the shell: the agent's `collect` returns {"cursor":"MhZSfRuD.1","when":"2026-12-06T14:24:43.421Z","type":"closed","by":"user","unanswered":["guarantee","retries","rollout","retention"]}.
+
+### D7 · holds · A rewritten page reloads and gets its answers back through state
+
+- The user chose "At least once" and 7 attempts on revision 1. The agent rewrote the file and declared it again: the shell loaded revision 2 in a new frame ("Revision B"), and the page rebuilt both choices from `state` (answers marked sent: false).
+- After "Send these answers" the page got `state` with both questions answered and locked them; the agent collected [{"questionId":"guarantee","value":"At least once","summary":"At least once"},{"questionId":"retries","value":{"attempts":7,"firstDelaySeconds":1,"worstCaseSeconds":63},"summary":"Exponential from 1 s, 7 attempts"}].
+
+
+## E. Tools (questions 5 and 6)
+
+### E1 · holds · Without the mod, chat reaches the agent through collect, and the shell shows whether it was read
+
+- The user sent a message while the agent was busy. Thread: "You · not read by the agent yet:". Status: "Agent working · no turn reports: state from tool calls only · last call 2026-12-06T14:24:44.109Z". Nothing wakes the agent: the message waits for its next `collect`.
+- `collect` returned {"cursor":"MhZSfRuD.1","when":"2026-12-06T14:24:44.845Z","type":"chat","text":"Put guarantee and retries on one page."}; the thread now says "read by the agent".
+- While a `collect` waited the status read "Agent waiting"; a change request on a question ended the wait with {"cursor":"MhZSfRuD.2","when":"2026-12-06T14:24:45.327Z","type":"chat","text":"Group the rollout by region.","questionId":"rollout","change":true}.
+- The agent answered with `update` (`reply`, with the message's cursor in `to`): the text is in the board's thread. A `reply` to a cursor that is not a message of this ask is refused.
+
+### E2 · holds · The activity line is text the agent passes; its state comes from tool calls, and from turn reports when the mod runs
+
+- `update` with an `activity` action sets one line; two lines are refused; markup is shown as text. Status without the mod: "Agent working: <b>bold</b> · no turn reports: state from tool calls only · last call 2026-12-06T14:24:45.373Z".
+- Only a turn report from the mod can say the agent stopped: after one, the status reads "Agent idle: <b>bold</b> · last call 2026-12-06T14:24:45.373Z". Without the mod the shell can show "working", "waiting" and the time of the last tool call, never "idle".
+
+### E4 · holds · fetch returns one question as the session holds it: never the page's HTML, never an unsent answer
+
+- A question with an unsent draft: `fetch` returns {"id":"rollout","title":"Rollout order","topic":"Planning","status":"open","page":{"file":".askstage/pages/probe.html","rev":1,"sha256":"95bf7e46e1c768f38d7404ebc72ee7f98045f3253c666820144ffd5efdf6af57","questions":["rollout"]}}. No draft, no HTML.
+- A plain question the user answered in the shell and sent: `fetch` returns its answer {"value":{"options":["d30"],"text":""},"summary":"30 days","source":"plain"}.
+
+### E5 · holds · snapshot writes a static record and returns its path only
+
+- `snapshot` returned { outcome, askId, epoch, state, path } with the path under .askstage/snapshots/. The file has no script and a policy of default-src 'none'; it lists the 4 questions, the answer sent ("30 days"), each page by file, revision and digest, and the thread. The unsent draft and the pages' HTML are not in it.
+
+### E3 · holds · The agent closes with update and a reason; every tool then reports the ask closed
+
+- `update` with a `close` action and a reason: the shell shows "The agent closed this session: I have what I need. 1 unsent answer(s) were discarded. The page is read-only." and the reason is the last entry of the thread.
+- `fetch` and `collect` report the state `closed` (with who closed and how many unsent answers were discarded); a further `update` returns the outcome `closed`; the server refuses the shell's `send` (409).

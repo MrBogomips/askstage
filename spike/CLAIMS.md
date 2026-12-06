@@ -1,0 +1,53 @@
+# Claims the spike must prove
+
+Written before any contract text. Each claim is asserted by `spike/run.ts` in Chromium against the spike's server; `spike/RESULTS.md` records what was observed. A claim marked *expected leak* is one the spike is expected to show does **not** hold: the contract and the threat model then say so.
+
+The spike's topology: a shell server on `http://127.0.0.1:<port>`; a sink that stands in for the internet (the three CDN hosts and a hostile host, mapped to loopback by Chromium's resolver rules, so that every request that leaves the page is logged with its path and query); a UDP sink for STUN.
+
+## A. Delivery (question 1)
+
+- **A1** A frame filled through `srcdoc` inherits the shell's policy: under the shell's hash-only `script-src` the page's inline script does not run. This is why `srcdoc` is rejected.
+- **A2** A frame filled through a `blob:` URL made by the shell inherits it too.
+- **A3** A frame with `sandbox="allow-scripts"` and `src=/p/<ticket>`, served with its own policy header, runs the page's inline script in an opaque origin: `self.origin` is `"null"`, cookies and storage are unavailable, `parent.document` throws.
+- **A4** The ticket authorises the request. It is minted only for a request that carries the token and passes the `Host` and `Origin` checks; it opens one page revision once (a second `GET` is refused), expires unused, and an unknown ticket is refused with the same answer as a used one.
+- **A5** A ticket URL opened as a top-level document is still sandboxed by its own policy header: opaque origin, no access to the shell origin's storage.
+- **A6** The page cannot learn the token: `document.referrer` is empty, `document.baseURI` and `location` hold only the ticket, and the shell's URL is unreadable.
+- **A7** The page cannot call the shell's API: `fetch` is blocked by the page's policy, and the API refuses a request without the token.
+
+## B. Sending data out (question 2)
+
+- **B1** `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and `sendBeacon` reach no host.
+- **B2** Images, media, fonts, style sheets and scripts from a host outside the allowlist are not requested.
+- **B3** Nested frames, `object`, `embed` and workers are refused.
+- **B4** Forms, popups (`window.open`, `target=_blank`), downloads, top navigation and modal dialogs are refused by the sandbox.
+- **B5** The frame cannot navigate itself away: `location=`, a link click and `<meta http-equiv=refresh>` to another host, or to the shell's origin outside `/p/`, are blocked by the shell's `frame-src`.
+- **B6** *Expected leak.* A script or style address on an allowed CDN host is requested with whatever path and query the page writes: the sink sees the data. "The page cannot send anything" is false as written.
+- **B7** Side channels, observed and recorded whichever way they go: `<link rel=preconnect|dns-prefetch|prefetch|preload>`, `<a ping>`, and whether `webrtc 'block'` stops WebRTC (it does not: see B9).
+- **B9** *Expected leak; added after the first run of B7.* WebRTC sends packets to a host and port the page names, under `connect-src 'none'` and with `webrtc 'block'` in the policy: Chromium does not implement the directive. If this claim ever fails, the browser has started to enforce it and the contract's network section can be tightened.
+- **B8** A request to a CDN carries no `Referer`: neither the ticket nor a LAN address leaves with it.
+
+## C. Plain HTTP on a LAN (question 3)
+
+- **C1** On `http://127.0.0.1` the shell is a secure context; what the sandboxed page gets is recorded.
+- **C2** On a host that is not loopback, over plain HTTP: `isSecureContext` is false and `crypto.subtle`, `crypto.randomUUID`, `navigator.clipboard`, `getDisplayMedia`, service workers and notifications are missing; `crypto.getRandomValues`, the ticket frame, the message bridge and the shell's live connection still work.
+- **C3** The `Host` check refuses a name that is not configured (DNS rebinding); in LAN mode only the configured address is added; a state-changing request needs a matching `Origin`.
+
+## D. Authority of a page (question 4)
+
+- **D1** An `answer` for a question the page does not cover is dropped by the shell and never reaches the server.
+- **D2** An `answer` that is malformed, too large or not plain JSON is dropped; a summary that contains markup is shown as text.
+- **D3** A message from any window other than the frame the shell loaded for that page is ignored.
+- **D4** Nothing a page can send makes the shell send, postpone, decline, close or chat: those come only from the shell's own controls, and the server refuses them without the token.
+- **D5** An ask or update that names a page file outside the allowed folder (`..`, an absolute path elsewhere, a symbolic link out, a hard link, not a regular file, too large) is refused. The file is read once, when it is declared: a later change on disk is not served until an `update` declares it.
+- **D6** After closing, the page receives `closed`, later `answer` messages are ignored, and unsent answers are discarded.
+- **D7** A rewritten page (a new revision) reloads and gets its questions' answers back through `state`.
+
+## E. Tools (questions 5 and 6)
+
+The spike models the five tools as functions over the session state; it does not run MCP.
+
+- **E1** Without the mod, a chat message from the user reaches the agent in the next `collect`, a waiting `collect` returns on it, and the agent's reply through `update` appears in the board's thread.
+- **E2** The activity line is text the agent passes on `update`; the agent's state without the mod is derived from its tool calls (working, or waiting in a `collect`).
+- **E3** The agent closes with `update` and a reason: the shell shows it, the page receives `closed`, the tools then report the ask as closed.
+- **E4** `fetch` returns one question as the session holds it (declaration, state, the answer sent, the page's file, revision and digest), never the page's HTML and never an unsent answer.
+- **E5** `snapshot` writes a static, script-free record of the session (questions, answers sent, thread, the pages by file, revision and digest) and returns its path, never content and never an unsent answer.

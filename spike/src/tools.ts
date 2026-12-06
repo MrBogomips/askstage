@@ -1,0 +1,279 @@
+// The five tools as the contract shapes them, as functions over the session state.
+// The spike does not run MCP: this shows that the shapes are coherent, nothing more.
+
+import { randomBytes } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  type Ask,
+  type Page,
+  type Problems,
+  type Question,
+  askStateOf,
+  checkAskInput,
+  checkPageInput,
+  checkQuestion,
+  coverageProblems,
+  isOneLine,
+  isText,
+  onlyKeys,
+  pageOf,
+  readJsonValue,
+} from "./model.ts";
+import { LIMITS, SNAPSHOTS_FOLDER } from "./policy.ts";
+import type { Session } from "./session.ts";
+
+type Invalid = { outcome: "invalid"; problems: Problems };
+const invalid = (...problems: string[]): Invalid => ({ outcome: "invalid", problems });
+
+const newQuestion = (input: { id: string; title: string; topic?: string; plain?: Question["plain"] }): Question => ({
+  id: input.id,
+  title: input.title,
+  topic: input.topic ?? "",
+  ...(input.plain ? { plain: input.plain } : {}),
+  status: "open",
+});
+
+export function ask(session: Session, input: unknown): object {
+  const problems: Problems = [];
+  if (!checkAskInput(input, problems)) return invalid(...problems);
+  if (session.asks.has(input.askId)) return { outcome: "in-use", askId: input.askId };
+  const pages: Page[] = [];
+  for (const page of input.pages ?? []) {
+    if (pages.some((known) => known.file === page.file)) problems.push(`page ${JSON.stringify(page.file)}: declared twice`);
+    const read = session.readPage(page, undefined, problems);
+    if (read) pages.push(read);
+  }
+  const created: Ask = {
+    askId: input.askId,
+    title: input.title ?? input.askId,
+    agentName: input.agentName ?? "Agent",
+    token: randomBytes(16).toString("base64url"),
+    questions: input.questions.map(newQuestion),
+    pages,
+    events: [],
+    received: 0,
+    thread: [],
+    drafts: new Map(),
+    activity: "",
+    closed: null,
+  };
+  problems.push(...coverageProblems(created));
+  if (problems.length > 0) return invalid(...problems);
+  session.asks.set(created.askId, created);
+  session.toolCalled(created.askId);
+  session.changed(created.askId);
+  return { outcome: "ok", askId: created.askId, epoch: session.epoch, state: askStateOf(created), cursor: session.cursorOf(0), link: `/b/${created.askId}?t=${created.token}` };
+}
+
+const ACTION_FIELDS: Record<string, readonly string[]> = {
+  add: ["question", "after"],
+  change: ["questionId", "title", "topic", "plain"],
+  delete: ["questionId"],
+  reopen: ["questionId"],
+  answer: ["questionId", "value", "summary"],
+  page: ["file", "questions"],
+  "remove-page": ["file"],
+  reply: ["text", "questionId", "to"],
+  activity: ["text"],
+  close: ["reason"],
+};
+
+/** Applies one action to a working copy. Returns a problem, or null. */
+function applyAction(session: Session, ask: Ask, action: Record<string, unknown>): string | null {
+  const kind = String(action.action);
+  const fields = ACTION_FIELDS[kind];
+  if (!fields) return `unknown action ${JSON.stringify(kind)}`;
+  const problems: Problems = [];
+  onlyKeys(action, ["action", ...fields], kind, problems);
+  if (problems.length > 0) return problems.join("; ");
+  const question = ask.questions.find((candidate) => candidate.id === action.questionId);
+  const now = new Date(session.now()).toISOString();
+  switch (kind) {
+    case "add": {
+      if (!checkQuestion(action.question, "question", problems)) return problems.join("; ");
+      const index = action.after === undefined ? ask.questions.length : ask.questions.findIndex((candidate) => candidate.id === action.after) + 1;
+      if (index === 0) return `after: unknown question`;
+      ask.questions.splice(index, 0, newQuestion(action.question));
+      return ask.questions.length > LIMITS.questions ? "too many questions" : null;
+    }
+    case "change": {
+      if (!question) return "unknown question";
+      const merged = { id: question.id, title: action.title ?? question.title, topic: action.topic ?? (question.topic || undefined), plain: action.plain ?? question.plain };
+      if (merged.topic === undefined) delete merged.topic;
+      if (merged.plain === undefined) delete merged.plain;
+      if (!checkQuestion(merged, "question", problems)) return problems.join("; ");
+      Object.assign(question, { title: merged.title, topic: merged.topic ?? "", plain: merged.plain });
+      return null;
+    }
+    case "delete": {
+      if (!question) return "unknown question";
+      ask.questions = ask.questions.filter((candidate) => candidate !== question);
+      ask.drafts.delete(question.id);
+      for (const page of ask.pages) page.questions = page.questions.filter((id) => id !== question.id);
+      return ask.questions.length === 0 ? "an ask keeps at least one question" : null;
+    }
+    case "reopen": {
+      if (!question) return "unknown question";
+      question.status = "open";
+      delete question.answer;
+      return null;
+    }
+    case "answer": {
+      if (!question) return "unknown question";
+      if (question.status === "answered") return "already answered: reopen it first";
+      const value = readJsonValue(action.value);
+      if (!value.ok) return `value: ${value.reason}`;
+      if (!isOneLine(action.summary, LIMITS.summaryChars)) return "summary: one line";
+      question.status = "answered";
+      question.answer = { value: JSON.parse(value.text), summary: action.summary, source: "terminal" };
+      ask.drafts.delete(question.id);
+      return null;
+    }
+    case "page": {
+      const input = { file: action.file, questions: action.questions };
+      if (!checkPageInput(input, "page", problems)) return problems.join("; ");
+      const previous = ask.pages.find((page) => page.file === input.file);
+      const read = session.readPage(input, previous, problems);
+      if (!read) return problems.join("; ");
+      ask.pages = previous ? ask.pages.map((page) => (page === previous ? read : page)) : [...ask.pages, read];
+      return ask.pages.length > LIMITS.pages ? "too many pages" : null;
+    }
+    case "remove-page": {
+      if (!ask.pages.some((page) => page.file === action.file)) return "unknown page";
+      ask.pages = ask.pages.filter((page) => page.file !== action.file);
+      return null;
+    }
+    case "reply": {
+      if (!isText(action.text, LIMITS.chatChars)) return "text: required";
+      if (action.questionId !== undefined && !question) return "unknown question";
+      if (action.to !== undefined && !ask.thread.some((entry) => entry.from === "user" && entry.cursor === action.to)) return "to: not the cursor of a message of this ask";
+      ask.thread.push({ from: "agent", text: action.text, when: now, ...(question ? { questionId: question.id } : {}), ...(action.to ? { to: action.to as string } : {}) });
+      return null;
+    }
+    case "activity": {
+      if (action.text !== "" && !isOneLine(action.text, LIMITS.activityChars)) return `text: one line of at most ${LIMITS.activityChars} characters, or empty`;
+      ask.activity = action.text as string;
+      return null;
+    }
+    default: {
+      if (!isText(action.reason, LIMITS.reasonChars)) return "reason: required";
+      ask.closed = { by: "agent", reason: action.reason, discardedDrafts: ask.drafts.size };
+      ask.drafts.clear();
+      ask.thread.push({ from: "agent", text: action.reason, when: now });
+      return null;
+    }
+  }
+}
+
+/** All the actions apply, in order, or none does. */
+export function update(session: Session, input: unknown): object {
+  const record = input as { askId?: unknown; actions?: unknown };
+  const current = typeof record?.askId === "string" ? session.asks.get(record.askId) : undefined;
+  if (!current) return invalid("askId: unknown ask");
+  if (!Array.isArray(record.actions) || record.actions.length === 0) return invalid("actions: at least one");
+  session.toolCalled(current.askId);
+  if (current.closed) return { outcome: "closed", askId: current.askId, by: current.closed.by };
+  const working: Ask = structuredClone(current);
+  for (const [index, action] of record.actions.entries()) {
+    if (working.closed) return { outcome: "refused", detail: `actions[${index}]: nothing follows close` };
+    const problem = typeof action === "object" && action !== null ? applyAction(session, working, action) : "must be an object";
+    if (problem) return { outcome: "refused", detail: `actions[${index}]: ${problem}` };
+  }
+  const problems = coverageProblems(working);
+  if (problems.length > 0) return { outcome: "refused", detail: problems.join("; ") };
+  session.asks.set(working.askId, working);
+  session.changed(working.askId);
+  return { outcome: "ok", askId: working.askId, epoch: session.epoch, state: askStateOf(working), applied: record.actions.length };
+}
+
+function eventsAfter(session: Session, askRecord: Ask, after: number): object {
+  const events = askRecord.events.filter((logged) => logged.seq > after).map((logged) => ({ cursor: session.cursorOf(logged.seq), when: logged.when, ...logged.event }));
+  askRecord.received = Math.max(askRecord.received, askRecord.events.at(-1)?.seq ?? 0);
+  const closing = askRecord.closed ? { closed: { by: askRecord.closed.by, discardedDrafts: askRecord.closed.discardedDrafts } } : {};
+  return { askId: askRecord.askId, state: askStateOf(askRecord), cursor: session.cursorOf(askRecord.received), events, ...closing };
+}
+
+/** Returns the events after the cursor; with `wait`, returns when there is one, when the ask closes, or at the limit. */
+export async function collect(session: Session, input: { askId: string; after: string; wait?: boolean; waitMs?: number }): Promise<object> {
+  const askRecord = session.asks.get(input.askId);
+  const [epoch, seqText] = String(input.after).split(".");
+  if (!askRecord || epoch !== session.epoch) return { outcome: "discarded", askId: input.askId };
+  const after = Number(seqText);
+  if (!Number.isInteger(after) || after < 0 || after > (askRecord.events.at(-1)?.seq ?? 0)) return invalid("after: not a cursor of this ask");
+  session.toolCalled(askRecord.askId);
+  const pending = (): boolean => (session.asks.get(input.askId)?.events.at(-1)?.seq ?? 0) > after || session.asks.get(input.askId)?.closed != null;
+  if (input.wait && !pending()) {
+    session.waitStarted(input.askId);
+    await new Promise<void>((resolve) => {
+      const stop = session.onChange(() => pending() && finish());
+      const timer = setTimeout(finish, input.waitMs ?? LIMITS.collectWaitMs);
+      function finish(): void {
+        clearTimeout(timer);
+        stop();
+        resolve();
+      }
+    });
+    session.waitEnded(input.askId);
+  }
+  const latest = session.asks.get(input.askId) as Ask;
+  const result = eventsAfter(session, latest, after);
+  session.changed(input.askId);
+  return { outcome: "ok", epoch: session.epoch, ...result };
+}
+
+/** One question as the session holds it: never the page's HTML, never the draft record. */
+export function fetch(session: Session, input: { askId: string; questionId: string }): object {
+  const askRecord = session.asks.get(input.askId);
+  const question = askRecord?.questions.find((candidate) => candidate.id === input.questionId);
+  if (!askRecord || !question) return invalid("unknown ask or question");
+  session.toolCalled(askRecord.askId);
+  const page = pageOf(askRecord, question.id);
+  return {
+    outcome: "ok",
+    askId: askRecord.askId,
+    epoch: session.epoch,
+    state: askStateOf(askRecord),
+    question: {
+      id: question.id,
+      title: question.title,
+      topic: question.topic,
+      status: question.status,
+      ...(question.plain ? { plain: question.plain } : {}),
+      ...(page ? { page: { file: page.file, rev: page.rev, sha256: page.sha256, questions: page.questions } } : {}),
+      ...(question.answer ? { answer: question.answer } : {}),
+    },
+  };
+}
+
+const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
+/** A static record of the session: no script, no page content, no unsent answer. Returns the path only. */
+export function snapshot(session: Session, input: { askId: string }): object {
+  const askRecord = session.asks.get(input.askId);
+  if (!askRecord) return invalid("unknown ask");
+  session.toolCalled(askRecord.askId);
+  const rows = askRecord.questions.map((question) => {
+    const page = pageOf(askRecord, question.id);
+    const where = page ? `${page.file} · rev ${page.rev} · sha256 ${page.sha256}` : "plain question";
+    const answer = question.answer ? `${escapeHtml(question.answer.summary)}<pre>${escapeHtml(JSON.stringify(question.answer.value, null, 2))}</pre>` : "";
+    return `<tr><td>${escapeHtml(question.topic)}</td><td>${escapeHtml(question.title)}</td><td>${question.status}</td><td>${answer}</td><td>${escapeHtml(where)}</td></tr>`;
+  });
+  const thread = askRecord.thread.map((entry) => `<li><b>${entry.from}</b> ${escapeHtml(entry.when)}: ${escapeHtml(entry.text)}</li>`);
+  const html = [
+    "<!doctype html>",
+    '<html lang="en"><head><meta charset="utf-8">',
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'">`,
+    `<title>${escapeHtml(askRecord.title)}</title></head><body>`,
+    `<h1>${escapeHtml(askRecord.title)}</h1><p>State: ${askStateOf(askRecord)}</p>`,
+    `<table><thead><tr><th>Topic</th><th>Question</th><th>Status</th><th>Answer sent</th><th>Asked through</th></tr></thead><tbody>${rows.join("")}</tbody></table>`,
+    `<h2>Thread</h2><ul>${thread.join("")}</ul>`,
+    "</body></html>",
+  ].join("\n");
+  const folder = join(session.projectRoot, SNAPSHOTS_FOLDER);
+  const stamp = new Date(session.now()).toISOString().replace(/[-:]|\.\d+/g, "");
+  const path = join(folder, `${askRecord.askId}-${stamp}-${randomBytes(4).toString("hex")}.html`);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(path, html, { flag: "wx" });
+  return { outcome: "ok", askId: askRecord.askId, epoch: session.epoch, state: askStateOf(askRecord), path };
+}

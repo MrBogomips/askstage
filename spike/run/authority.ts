@@ -1,0 +1,213 @@
+// Group D: what a page can and cannot make the shell do.
+
+import { linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { LIMITS, PAGES_FOLDER } from "../src/policy.ts";
+import * as tools from "../src/tools.ts";
+import { CONTROL, type World, check, claim, newAsk, openBoard, pageFrame, probe, settle, shellState, tokenFetch } from "./harness.ts";
+
+const boardOf = async (world: World, ask: { askId: string; token: string }): Promise<any> => (await tokenFetch(world, ask as never, "board")).json();
+const events = async (world: World, ask: { askId: string; cursor: string }): Promise<any> => tools.collect(world.session, { askId: ask.askId, after: ask.cursor });
+
+export async function authorityClaims(world: World): Promise<void> {
+  const ask = newAsk(world, "authority");
+  const board = await openBoard(world, ask);
+  const frame = await pageFrame(board, "rollout");
+
+  await claim(world, "D1", "An answer for a question the page does not cover is dropped by the shell", "holds", async (note) => {
+    await probe(frame, "post", { askstage: 1, type: "answer", question: "guarantee", value: "Exactly once", summary: "forged by the other page" });
+    await probe(frame, "post", { askstage: 1, type: "answer", question: "retention", value: { options: ["d7"], text: "" }, summary: "forged plain answer" });
+    await probe(frame, "post", { askstage: 1, type: "answer", question: "no-such-question", value: 1, summary: "x" });
+    await settle();
+    const state = await shellState(board);
+    const held = await boardOf(world, ask);
+    check(state.refused.filter((reason) => reason === "not-covered").length === 3, `refusals: ${state.refused}`);
+    check(held.questions.every((question: any) => !question.draft), "a forged answer became a draft");
+    note("The hostile page (it covers `rollout`) posted answers for `guarantee`, for the plain question `retention` and for an unknown ID: the shell refused all three as not-covered; the server holds no draft.");
+  });
+
+  await claim(world, "D2", "A malformed, oversized or non-JSON answer is dropped; markup in a summary is shown as text", "holds", async (note) => {
+    const before = (await shellState(board)).refused.length;
+    const bad: [string, unknown, string][] = [
+      ["a string, not a message", "hello", "not-a-message"],
+      ["another contract version", { askstage: 2, type: "ready" }, "wrong-version"],
+      ["an unknown type", { askstage: 1, type: "send" }, "unknown-type"],
+      ["a close request", { askstage: 1, type: "closed" }, "unknown-type"],
+      ["a summary with a line break", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "one\ntwo" }, "summary"],
+      ["a summary that is too long", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "x".repeat(LIMITS.summaryChars + 1) }, "summary"],
+      ["no summary", { askstage: 1, type: "answer", question: "rollout", value: 1 }, "summary"],
+      ["a question that is not an ID", { askstage: 1, type: "answer", question: { id: "rollout" }, value: 1, summary: "x" }, "question"],
+    ];
+    for (const [, message] of bad) await probe(frame, "post", message);
+    const odd: [string, string][] = [["map", "not-json"], ["date", "not-json"], ["cyclic", "too-deep"], ["deep", "too-deep"], ["big", "too-large"], ["nan", "not-json"]];
+    for (const [kind] of odd) await probe(frame, "postOdd", kind);
+    await settle();
+    const refused = (await shellState(board)).refused.slice(before);
+    const expected = [...bad.map(([, , reason]) => reason), ...odd.map(([, reason]) => reason)];
+    check(JSON.stringify(refused) === JSON.stringify(expected), `refusals ${JSON.stringify(refused)}, expected ${JSON.stringify(expected)}`);
+    check(!(await boardOf(world, ask)).questions.some((question: any) => question.draft), "a refused answer became a draft");
+    note(`Refused, with the shell's reason: ${[...bad.map(([label, , reason]) => `${label} (${reason})`), ...odd.map(([kind, reason]) => `a value holding ${kind} (${reason})`)].join("; ")}.`);
+
+    const markup = '<img src=x onerror="document.title=1"><b>bold</b>';
+    await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: { order: ["eu", "us"] }, summary: markup });
+    await board.waitForSelector('#drafts li[data-question="rollout"]');
+    const shown = await board.evaluate(() => ({ text: document.querySelector("#drafts .summary")?.textContent, images: document.querySelectorAll("#drafts img, #rail img").length, value: document.querySelector("#drafts pre")?.textContent }));
+    check(shown.text === markup && shown.images === 0, JSON.stringify(shown));
+    check(JSON.parse(shown.value ?? "null").order[1] === "us", "the raw value is not shown");
+    note(`A valid answer whose summary is ${markup} is shown as that text, with no element made from it; the value the agent would receive is shown beside it, marked "produced by the page".`);
+  });
+
+  await claim(world, "D3", "A message from any window other than the page's frame is ignored", "holds", async (note) => {
+    const forged = { askstage: 1, type: "answer", question: "rollout", value: "forged", summary: "forged by another window" };
+    const before = (await shellState(board)).refused.length;
+    await board.evaluate((message) => window.postMessage(message, "*"), forged);
+    await settle(200);
+    check((await shellState(board)).refused.slice(before).join() === "foreign-source", "the shell accepted a message from its own window");
+
+    world.sink.serve("opener", `<!doctype html><title>opener</title><script>var w=window.open(${JSON.stringify(world.origin + ask.link)});setInterval(function(){w.postMessage(${JSON.stringify(forged)},"*")},300)</script>`);
+    const opener = await world.context.newPage();
+    const [popup] = await Promise.all([world.context.waitForEvent("page"), opener.goto(`${CONTROL}/doc/opener`)]);
+    await popup.waitForFunction(() => (window as any).askstageShell?.refused.length > 0);
+    const state = await shellState(popup);
+    await opener.close();
+    await popup.close();
+    check(state.refused.every((reason) => reason === "foreign-source"), `refusals in the opened board: ${state.refused}`);
+    const held = (await boardOf(world, ask)).questions.find((question: any) => question.id === "rollout");
+    check(held.draft.value !== "forged", "a forged answer replaced the draft");
+    note("The shell's own window posting to itself, and another site that opened the board and holds its window, both posted a well-formed answer for a covered question: refused as foreign-source. Only `event.source === frame.contentWindow` is heard.");
+  });
+
+  await claim(world, "D4", "Nothing a page sends reaches the agent until the user sends it", "holds", async (note) => {
+    const pending = await events(world, ask);
+    check(pending.events.length === 0, `events before any user action: ${JSON.stringify(pending.events)}`);
+    note("After every message above, one of them a valid draft, `collect` returns no event: a draft is not an answer.");
+    const noToken = await fetch(`${world.origin}/api/${ask.askId}/send`, { method: "POST", headers: { origin: world.origin, "content-type": "application/json" }, body: JSON.stringify({ questions: ["rollout"] }) });
+    check(noToken.status === 401, `send without the token: ${noToken.status}`);
+    const immediate = tools.ask(world.session, { askId: "immediate-1", delivery: "immediate", questions: [{ id: "q", title: "Q", plain: { text: "?" } }] }) as { outcome: string; problems: string[] };
+    check(immediate.outcome === "invalid" && immediate.problems.some((line) => line.includes("delivery")), JSON.stringify(immediate));
+    note(`The server refuses \`send\` without the token (401). An ask that carries AskBoard's \`delivery: "immediate"\` is refused: "${immediate.problems[0]}".`);
+    await board.click("#send");
+    await board.waitForFunction(() => (window as any).askstageShell.board.questions.find((question: any) => question.id === "rollout").status === "answered");
+    const after = await events(world, ask);
+    check(after.events.length === 1 && after.events[0].type === "answer" && after.events[0].source === "page" && after.events[0].questionId === "rollout", JSON.stringify(after.events));
+    note(`After the user's click on "Send these answers": one event, ${JSON.stringify({ type: after.events[0].type, questionId: after.events[0].questionId, source: after.events[0].source })}. The source tells the agent the value was produced by a page.`);
+    await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: "changed after sending", summary: "changed" });
+    await settle();
+    check((await shellState(board)).refused.at(-1) === "locked", "an answer for a sent question was accepted");
+    note("An `answer` for a question already sent is refused (locked): only a reopening by the agent or the user unlocks it.");
+  });
+  await board.close();
+
+  await claim(world, "D5", "A page file outside the allowed folder is refused; the file is read once, when declared", "holds", async (note) => {
+    const pages = join(world.root, PAGES_FOLDER);
+    const outside = join(tmpdir(), `askstage-outside-${Date.now()}.html`);
+    writeFileSync(outside, "<p>SECRET outside the project</p>");
+    writeFileSync(join(world.root, "secret.html"), "<p>SECRET in the project root</p>");
+    symlinkSync(outside, join(pages, "link.html"));
+    symlinkSync(world.root, join(pages, "linked-dir"));
+    linkSync(join(world.root, "secret.html"), join(pages, "hard.html"));
+    mkdirSync(join(pages, "folder.html"));
+    writeFileSync(join(pages, "big.html"), "x".repeat(LIMITS.pageBytes + 1));
+    writeFileSync(join(pages, "binary.html"), Buffer.from([0x3c, 0x70, 0x3e, 0xff, 0xfe]));
+    const cases: [string, string, string][] = [
+      ["a parent path", "../secret.html", "invalid-path"],
+      ["an absolute path", "/etc/hosts", "invalid-path"],
+      ["a path that climbs out and back", `${PAGES_FOLDER}/../../secret.html`, "invalid-path"],
+      ["a file in the project but outside the folder", "secret.html", "invalid-path"],
+      ["not an .html file", `${PAGES_FOLDER}/notes.txt`, "invalid-path"],
+      ["a symbolic link to a file outside", `${PAGES_FOLDER}/link.html`, "not-a-file"],
+      ["a file through a linked folder", `${PAGES_FOLDER}/linked-dir/secret.html`, "not-a-file"],
+      ["a hard link to a file outside the folder", `${PAGES_FOLDER}/hard.html`, "not-a-file"],
+      ["a folder", `${PAGES_FOLDER}/folder.html`, "not-a-file"],
+      ["a file over the size limit", `${PAGES_FOLDER}/big.html`, "too-large"],
+      ["bytes that are not UTF-8", `${PAGES_FOLDER}/binary.html`, "not-text"],
+      ["a missing file", `${PAGES_FOLDER}/missing.html`, "not-found"],
+    ];
+    for (const [label, file, reason] of cases) {
+      const result = tools.ask(world.session, { askId: `files-${cases.findIndex((item) => item[1] === file)}`, questions: [{ id: "q", title: "Q" }], pages: [{ file, questions: ["q"] }] }) as { outcome: string; problems?: string[] };
+      check(result.outcome === "invalid" && result.problems?.some((line) => line.endsWith(`: ${reason}`)), `${label}: ${JSON.stringify(result)}`);
+    }
+    note(`\`ask\` refused, with the reason in brackets: ${cases.map(([label, , reason]) => `${label} [${reason}]`).join("; ")}.`);
+
+    writeFileSync(join(pages, "edit.html"), "<p>REV-ONE</p>");
+    const edit = tools.ask(world.session, { askId: "files-edit", questions: [{ id: "q", title: "Q" }], pages: [{ file: `${PAGES_FOLDER}/edit.html`, questions: ["q"] }] }) as { link: string };
+    const editAsk = { askId: "files-edit", link: edit.link, token: new URL(edit.link, "http://x").searchParams.get("t") as string, cursor: "" };
+    const served = async (): Promise<string> => {
+      const ticket = (await (await tokenFetch(world, editAsk, "ticket", { file: `${PAGES_FOLDER}/edit.html` })).json()) as { url: string };
+      return (await fetch(world.origin + ticket.url)).text();
+    };
+    writeFileSync(join(pages, "edit.html"), "<p>REV-TWO</p>");
+    const stale = await served();
+    const refusedUpdate = tools.update(world.session, { askId: "files-edit", actions: [{ action: "page", file: `${PAGES_FOLDER}/link.html`, questions: ["q"] }] }) as { outcome: string };
+    tools.update(world.session, { askId: "files-edit", actions: [{ action: "page", file: `${PAGES_FOLDER}/edit.html`, questions: ["q"] }] });
+    const fresh = await served();
+    const record = tools.fetch(world.session, { askId: "files-edit", questionId: "q" }) as { question: { page: { rev: number } } };
+    check(stale.includes("REV-ONE") && fresh.includes("REV-TWO") && record.question.page.rev === 2 && refusedUpdate.outcome === "refused", `stale ${stale}; fresh ${fresh}; rev ${record.question.page.rev}`);
+    note("The file was changed on disk after the ask: the page served is still the one read at the ask. After `update` with a `page` action it is the new one, at revision 2. An `update` that names the symbolic link is refused and changes nothing.");
+  });
+
+  await claim(world, "D6", "After closing, the page is told, later answers are ignored and unsent answers are discarded", "holds", async (note) => {
+    const closing = newAsk(world, "closing");
+    const page = await openBoard(world, closing);
+    const hostile = await pageFrame(page, "rollout");
+    await probe(hostile, "post", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "unsent" });
+    await page.waitForSelector('#drafts li[data-question="rollout"]');
+    const result = tools.update(world.session, { askId: closing.askId, actions: [{ action: "close", reason: "I have what I need to write the requirements." }] }) as { outcome: string; state: string };
+    await page.waitForFunction(() => !(document.getElementById("notice") as HTMLElement).hidden);
+    await settle();
+    const received: any[] = await hostile.evaluate(() => (window as any).received.map((item: any) => item.data));
+    const closedMessage = received.find((message) => message.type === "closed");
+    const lastState = received.filter((message) => message.type === "state").at(-1);
+    const shown = await page.evaluate(() => ({ notice: document.getElementById("notice")?.textContent, inert: document.querySelector("iframe")?.hasAttribute("inert"), sendDisabled: (document.getElementById("send") as HTMLButtonElement).disabled }));
+    check(result.outcome === "ok" && result.state === "closed", JSON.stringify(result));
+    check(closedMessage?.by === "agent" && closedMessage.reason.startsWith("I have what") && lastState.closed.by === "agent", JSON.stringify(closedMessage));
+    check(shown.inert && shown.sendDisabled && shown.notice?.includes("1 unsent answer(s) were discarded"), JSON.stringify(shown));
+    await probe(hostile, "post", { askstage: 1, type: "answer", question: "rollout", value: 2, summary: "after closing" });
+    await settle();
+    check((await shellState(page)).refused.at(-1) === "closed", "an answer after closing was accepted");
+    const collected = (await events(world, closing)) as { state: string; events: unknown[]; closed: { by: string; discardedDrafts: number } };
+    const again = tools.update(world.session, { askId: closing.askId, actions: [{ action: "activity", text: "still here" }] }) as { outcome: string };
+    check(collected.state === "closed" && collected.events.length === 0 && collected.closed.discardedDrafts === 1 && again.outcome === "closed", JSON.stringify(collected));
+    note(`The agent closed with a reason: the page received ${JSON.stringify(closedMessage)}, and \`state\` now carries the same under \`closed\`. The frame is inert, the shell's controls are off, the notice reads: "${shown.notice}"`);
+    note("An `answer` posted after closing is refused (closed). `collect` reports the ask closed with no answer event and one discarded draft; a further `update` returns the outcome `closed`.");
+    await page.close();
+
+    const byUser = newAsk(world, "closing-user");
+    const userPage = await openBoard(world, byUser);
+    await userPage.click("#close");
+    await userPage.waitForFunction(() => !(document.getElementById("notice") as HTMLElement).hidden);
+    const userEvents = (await events(world, byUser)) as { events: { type: string; by: string; unanswered: string[] }[] };
+    check(userEvents.events.length === 1 && userEvents.events[0]?.type === "closed" && userEvents.events[0].unanswered.length === 4, JSON.stringify(userEvents));
+    note(`The user closed another ask from the shell: the agent's \`collect\` returns ${JSON.stringify(userEvents.events[0])}.`);
+    await userPage.close();
+  });
+
+  await claim(world, "D7", "A rewritten page reloads and gets its answers back through state", "holds", async (note) => {
+    const file = `${PAGES_FOLDER}/delivery-rewrite.html`;
+    const source = readFileSync(join(world.root, PAGES_FOLDER, "delivery.html"), "utf8");
+    writeFileSync(join(world.root, file), source);
+    const created = tools.ask(world.session, { askId: "rewrite", questions: [{ id: "guarantee", title: "Delivery guarantee" }, { id: "retries", title: "Retry policy" }], pages: [{ file, questions: ["guarantee", "retries"] }] }) as { link: string; cursor: string };
+    const rewrite = { askId: "rewrite", link: created.link, token: new URL(created.link, "http://x").searchParams.get("t") as string, cursor: created.cursor };
+    const page = await openBoard(world, rewrite);
+    const first = await pageFrame(page, "guarantee");
+    await first.click('[data-guarantee="At least once"]');
+    await first.fill("#attempts", "7");
+    await page.waitForSelector('#drafts li[data-question="retries"]');
+    writeFileSync(join(world.root, file), source.replace("Revision A", "Revision B"));
+    tools.update(world.session, { askId: "rewrite", actions: [{ action: "page", file, questions: ["guarantee", "retries"] }, { action: "reply", text: "Done: the page is rewritten." }] });
+    await page.waitForFunction(() => (window as any).askstageShell.slot?.rev === 2 && (window as any).askstageShell.slot.ready);
+    const second = page.frames().find((candidate) => candidate.url().includes("/p/"));
+    check(second, "no frame after the rewrite");
+    await second.waitForFunction(() => document.querySelector('[data-guarantee="At least once"]')?.getAttribute("aria-pressed") === "true");
+    const restored = await second.evaluate(() => ({ revision: document.getElementById("revision")?.textContent, attempts: (document.getElementById("attempts") as HTMLInputElement).value, head: "" }));
+    check(restored.revision === "Revision B" && restored.attempts === "7", JSON.stringify(restored));
+    note(`The user chose "At least once" and 7 attempts on revision 1. The agent rewrote the file and declared it again: the shell loaded revision 2 in a new frame ("${restored.revision}"), and the page rebuilt both choices from \`state\` (answers marked sent: false).`);
+    await page.click("#send");
+    await second.waitForFunction(() => document.getElementById("q-guarantee")?.hasAttribute("data-readonly"));
+    const sent = (await events(world, rewrite)) as { events: { questionId: string; value: unknown; summary: string }[] };
+    check(sent.events.length === 2 && sent.events[1]?.summary === "Exponential from 1 s, 7 attempts", JSON.stringify(sent.events));
+    note(`After "Send these answers" the page got \`state\` with both questions answered and locked them; the agent collected ${JSON.stringify(sent.events.map((event) => ({ questionId: event.questionId, value: event.value, summary: event.summary })))}.`);
+    await page.close();
+  });
+}

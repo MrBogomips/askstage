@@ -1,0 +1,115 @@
+// Group E: what the tools carry. This shows the shapes are coherent and what the shell shows for them;
+// the tools are functions over the session state here, not MCP calls.
+
+import { existsSync, readFileSync } from "node:fs";
+import { PAGES_FOLDER, SNAPSHOTS_FOLDER } from "../src/policy.ts";
+import * as tools from "../src/tools.ts";
+import { type World, check, claim, newAsk, openBoard, settle, tokenFetch } from "./harness.ts";
+
+const text = (page: import("playwright").Page, selector: string): Promise<string> => page.evaluate((query) => document.querySelector(query)?.textContent ?? "", selector);
+
+export async function toolClaims(world: World): Promise<void> {
+  const ask = newAsk(world, "tools");
+  const board = await openBoard(world, ask);
+  const say = async (message: string, change = false): Promise<void> => {
+    await board.fill("#chat-text", message);
+    await board.setChecked("#chat-change", change);
+    await board.click("#chat-send");
+  };
+
+  await claim(world, "E1", "Without the mod, chat reaches the agent through collect, and the shell shows whether it was read", "holds", async (note) => {
+    await say("Put guarantee and retries on one page.");
+    await board.waitForSelector('#thread li[data-from="user"]');
+    const unread = await text(board, "#thread li:last-child b");
+    const status = await text(board, "#status");
+    check(unread.includes("not read by the agent yet") && status.startsWith("Agent working") && status.includes("no turn reports"), `${unread} | ${status}`);
+    note(`The user sent a message while the agent was busy. Thread: "${unread.trim()}". Status: "${status}". Nothing wakes the agent: the message waits for its next \`collect\`.`);
+
+    const first = (await tools.collect(world.session, { askId: ask.askId, after: ask.cursor })) as { cursor: string; events: { type: string; text: string; cursor: string }[] };
+    await board.waitForFunction(() => document.querySelector("#thread li:last-child b")?.textContent?.includes("· read by the agent"));
+    check(first.events.length === 1 && first.events[0]?.type === "chat", JSON.stringify(first));
+    note(`\`collect\` returned ${JSON.stringify(first.events[0])}; the thread now says "read by the agent".`);
+
+    const waiting = tools.collect(world.session, { askId: ask.askId, after: first.cursor, wait: true, waitMs: 10_000 });
+    await board.waitForFunction(() => document.getElementById("status")?.textContent?.startsWith("Agent waiting"));
+    await board.click('#rail [data-question="rollout"]');
+    await say("Group the rollout by region.", true);
+    const woke = (await waiting) as { cursor: string; events: { type: string; questionId: string; change: boolean; cursor: string }[] };
+    check(woke.events.length === 1 && woke.events[0]?.questionId === "rollout" && woke.events[0].change === true, JSON.stringify(woke));
+    note(`While a \`collect\` waited the status read "Agent waiting"; a change request on a question ended the wait with ${JSON.stringify(woke.events[0])}.`);
+
+    const reply = tools.update(world.session, { askId: ask.askId, actions: [{ action: "reply", text: "Doing it now: the page reloads when it is ready.", questionId: "rollout", to: woke.events[0]?.cursor }] }) as { outcome: string };
+    const wrong = tools.update(world.session, { askId: ask.askId, actions: [{ action: "reply", text: "x", to: `${world.session.epoch}.999` }] }) as { outcome: string };
+    await board.waitForSelector('#thread li[data-from="agent"]');
+    check(reply.outcome === "ok" && wrong.outcome === "refused" && (await text(board, '#thread li[data-from="agent"]')).includes("Doing it now"), "the reply did not reach the thread");
+    note("The agent answered with `update` (`reply`, with the message's cursor in `to`): the text is in the board's thread. A `reply` to a cursor that is not a message of this ask is refused.");
+  });
+
+  await claim(world, "E2", "The activity line is text the agent passes; its state comes from tool calls, and from turn reports when the mod runs", "holds", async (note) => {
+    const set = tools.update(world.session, { askId: ask.askId, actions: [{ action: "activity", text: "Rewriting the page of question 4" }] }) as { outcome: string };
+    await board.waitForFunction(() => document.getElementById("status")?.textContent?.includes("Rewriting the page"));
+    const twoLines = tools.update(world.session, { askId: ask.askId, actions: [{ action: "activity", text: "one\ntwo" }] }) as { outcome: string };
+    const markup = tools.update(world.session, { askId: ask.askId, actions: [{ action: "activity", text: "<b>bold</b>" }] }) as { outcome: string };
+    await board.waitForFunction(() => document.getElementById("status")?.textContent?.includes("<b>bold</b>"));
+    check(set.outcome === "ok" && twoLines.outcome === "refused" && markup.outcome === "ok" && (await board.evaluate(() => document.querySelectorAll("#status b").length)) === 0, "activity");
+    const withoutMod = await text(board, "#status");
+    note(`\`update\` with an \`activity\` action sets one line; two lines are refused; markup is shown as text. Status without the mod: "${withoutMod}".`);
+    world.session.turnReported(false);
+    await board.waitForFunction(() => document.getElementById("status")?.textContent?.startsWith("Agent idle"));
+    const idle = await text(board, "#status");
+    world.session.turnReported(true);
+    await board.waitForFunction(() => document.getElementById("status")?.textContent?.startsWith("Agent working"));
+    check(!idle.includes("no turn reports"), idle);
+    note(`Only a turn report from the mod can say the agent stopped: after one, the status reads "${idle}". Without the mod the shell can show "working", "waiting" and the time of the last tool call, never "idle".`);
+  });
+
+  await claim(world, "E4", "fetch returns one question as the session holds it: never the page's HTML, never an unsent answer", "holds", async (note) => {
+    await tokenFetch(world, ask, "draft", { questionId: "rollout", value: { order: ["eu"] }, summary: "UNSENT-DRAFT-SUMMARY", source: "page" });
+    await board.click('#rail [data-question="retention"]');
+    await board.click('[data-option="d30"]');
+    await board.waitForSelector('#drafts li[data-question="retention"]');
+    await board.click("#send");
+    await board.waitForFunction(() => (window as any).askstageShell.board.questions.find((question: any) => question.id === "retention").status === "answered");
+    const draft = tools.fetch(world.session, { askId: ask.askId, questionId: "rollout" }) as { question: Record<string, any> };
+    const sent = tools.fetch(world.session, { askId: ask.askId, questionId: "retention" }) as { question: Record<string, any> };
+    const raw = JSON.stringify(draft);
+    check(!raw.includes("UNSENT-DRAFT-SUMMARY") && !raw.includes("Hostile page") && !("answer" in draft.question) && !("draft" in draft.question), raw);
+    check(draft.question.page.file === `${PAGES_FOLDER}/probe.html` && draft.question.page.rev === 1 && /^[0-9a-f]{64}$/.test(draft.question.page.sha256), raw);
+    check(sent.question.status === "answered" && sent.question.answer.source === "plain" && sent.question.answer.summary === "30 days", JSON.stringify(sent));
+    note(`A question with an unsent draft: \`fetch\` returns ${JSON.stringify(draft.question)}. No draft, no HTML.`);
+    note(`A plain question the user answered in the shell and sent: \`fetch\` returns its answer ${JSON.stringify(sent.question.answer)}.`);
+  });
+
+  await claim(world, "E5", "snapshot writes a static record and returns its path only", "holds", async (note) => {
+    const result = tools.snapshot(world.session, { askId: ask.askId }) as { outcome: string; path: string };
+    const html = readFileSync(result.path, "utf8");
+    check(Object.keys(result).sort().join() === "askId,epoch,outcome,path,state", `result keys: ${Object.keys(result)}`);
+    check(result.path.startsWith(`${world.root}/${SNAPSHOTS_FOLDER}/`) && existsSync(result.path), result.path);
+    check(!/<script/i.test(html) && html.includes("default-src 'none'"), "the snapshot holds script");
+    check(html.includes("30 days") && html.includes("Put guarantee and retries on one page.") && !html.includes("UNSENT-DRAFT-SUMMARY") && !html.includes("Hostile page"), "the snapshot's content");
+    const view = await world.context.newPage();
+    await view.goto(`file://${result.path}`);
+    const rows = await view.evaluate(() => document.querySelectorAll("tbody tr").length);
+    await view.close();
+    check(rows === 4, `rows ${rows}`);
+    note(`\`snapshot\` returned { outcome, askId, epoch, state, path } with the path under ${SNAPSHOTS_FOLDER}/. The file has no script and a policy of default-src 'none'; it lists the 4 questions, the answer sent ("30 days"), each page by file, revision and digest, and the thread. The unsent draft and the pages' HTML are not in it.`);
+  });
+
+  await claim(world, "E3", "The agent closes with update and a reason; every tool then reports the ask closed", "holds", async (note) => {
+    const closed = tools.update(world.session, { askId: ask.askId, actions: [{ action: "reply", text: "Last note before closing." }, { action: "close", reason: "I have what I need." }] }) as { outcome: string; state: string };
+    const afterClose = tools.update(world.session, { askId: ask.askId, actions: [{ action: "close", reason: "again" }, { action: "activity", text: "x" }] }) as { outcome: string };
+    await board.waitForFunction(() => !(document.getElementById("notice") as HTMLElement).hidden);
+    await settle(200);
+    const shown = { notice: await text(board, "#notice"), last: await text(board, "#thread li:last-child") };
+    const fetched = tools.fetch(world.session, { askId: ask.askId, questionId: "rollout" }) as { state: string };
+    const collected = (await tools.collect(world.session, { askId: ask.askId, after: ask.cursor })) as { state: string; closed: { by: string; discardedDrafts: number } };
+    const sendAfter = await tokenFetch(world, ask, "send", { questions: ["rollout"] });
+    check(closed.outcome === "ok" && closed.state === "closed" && afterClose.outcome === "closed", JSON.stringify([closed, afterClose]));
+    check(shown.notice.includes("The agent closed this session: I have what I need.") && shown.last.includes("I have what I need."), JSON.stringify(shown));
+    check(fetched.state === "closed" && collected.state === "closed" && collected.closed.by === "agent" && collected.closed.discardedDrafts === 1 && sendAfter.status === 409, JSON.stringify(collected));
+    note(`\`update\` with a \`close\` action and a reason: the shell shows "${shown.notice}" and the reason is the last entry of the thread.`);
+    note("`fetch` and `collect` report the state `closed` (with who closed and how many unsent answers were discarded); a further `update` returns the outcome `closed`; the server refuses the shell's `send` (409).");
+  });
+
+  await board.close();
+}
