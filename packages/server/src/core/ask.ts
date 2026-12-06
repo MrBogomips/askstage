@@ -9,6 +9,7 @@ import {
   type AskState,
   type BoardClosing,
   type BoardDocument,
+  type BoardFeedback,
   type ClosedReason,
   type DiscardedEvent,
   type DiscardReason,
@@ -83,6 +84,7 @@ export type ShellState = {
   readonly questions: readonly QuestionStatusView[];
   readonly thread: readonly ThreadEntry[];
   readonly activity: string;
+  readonly feedback?: BoardFeedback;
   readonly closed?: BoardClosing;
 };
 
@@ -504,6 +506,7 @@ export class Ask {
       questions,
       thread,
       activity: body.activity,
+      ...(body.feedback === undefined ? {} : { feedback: body.feedback }),
       ...(body.closing === undefined ? {} : { closed: body.closing }),
     };
   }

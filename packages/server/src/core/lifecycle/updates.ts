@@ -26,6 +26,7 @@ import {
   sizeProblem,
   takeOff,
 } from "./body.ts";
+import { draftIssue } from "./feedback.ts";
 
 /** Which notifications an applied update owes the subscribers. */
 export type UpdateEffects = {
@@ -247,6 +248,12 @@ const step = (
       return done({ action: "activity" }, false);
     case "close":
       return close(body, action.reason, context.when);
+    case "feedback": {
+      const drafted = draftIssue(body, action);
+      if (!drafted.ok) return refused(drafted.detail);
+      body.feedback = drafted.feedback;
+      return done({ action: "feedback" }, false);
+    }
   }
 };
 
