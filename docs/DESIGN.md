@@ -107,8 +107,8 @@ One easing curve, `cubic-bezier(.2,.8,.2,1)`, for every timed movement.
 | Status dot | Pulses while the agent works | 1.6 s loop, the only looping animation on the board |
 | Hover | Borders and opacity | 0.15 s |
 
-- **Limits.** The activation, lift included, stays under 2 s (Q17); every other animation stays under 1 s (D6). No animation delays keyboard use: any key or click on the activation screen lifts it at once, and the board takes focus as soon as it is there.
-- **The setting.** Animation on is the default; the `animation` token (or the shell's setting) turns it off. Off means no transition and no keyframe anywhere: screens appear and disappear at once, the prompt shows in full, the figures show their final values.
+- **Limits.** The activation, lift included, and the closing screen's entrance stay under 2 s, as approved in prototype 3 (Q17); every other animation stays under 1 s (D6). No animation delays keyboard use: any key or click on the activation screen lifts it at once, and the board takes focus as soon as it is there.
+- **The setting.** Animation on is the default; the `animation` token in a token file turns it off. Off means no transition and no keyframe anywhere: screens appear and disappear at once, the prompt shows in full, the figures show their final values.
 
 ## 6. Open points
 

@@ -155,7 +155,10 @@ jobs:
             echo "::error::CHANGELOG.md has no section for ${VERSION}."
             exit 1
           fi
-      - name: Fetch the release branch and refuse a version already published
+      # A re-run after a failed `gh release create` finds its own commit at the tip and resumes:
+      # it skips the commit and the push when the tip's tree equals the verified tree. Any other tip
+      # for this version, or a tip of a newer version, is refused, so the branch never goes back.
+      - name: Fetch the release branch and refuse a published or older version
         run: |
           gh auth setup-git
           export GIT_DIR="$RUNNER_TEMP/release.git"
@@ -163,9 +166,15 @@ jobs:
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           if [ -n "$(git ls-remote --heads origin release)" ]; then
             git fetch --quiet --depth 1 origin release:refs/remotes/origin/release
-            if git log -1 --format=%s refs/remotes/origin/release | grep -q "^release: v${VERSION} "; then
-              echo "::error::The release branch already holds v${VERSION}."
-              exit 1
+            SUBJECT=$(git log -1 --format=%s refs/remotes/origin/release)
+            if [ "$SUBJECT" = "release: v${VERSION} from ${GITHUB_SHA}" ]; then
+              echo "RESUME=1" >> "$GITHUB_ENV"
+            elif [[ $SUBJECT =~ ^release:\ v([0-9]+\.[0-9]+\.[0-9]+)\  ]]; then
+              TIP=${BASH_REMATCH[1]}
+              if [ "$(printf '%s\n%s\n' "$TIP" "$VERSION" | sort -V | tail -n 1)" != "$VERSION" ] || [ "$TIP" = "$VERSION" ]; then
+                echo "::error::The release branch holds v${TIP}; v${VERSION} is not newer."
+                exit 1
+              fi
             fi
           fi
         env:
@@ -178,6 +187,14 @@ jobs:
           cd "$GIT_WORK_TREE"
           git add --all
           TREE=$(git write-tree)
+          if [ "${RESUME:-}" = 1 ]; then
+            if [ "$(git rev-parse 'refs/remotes/origin/release^{tree}')" != "$TREE" ]; then
+              echo "::error::The release branch holds v${VERSION} from this commit with a different tree."
+              exit 1
+            fi
+            echo "The release branch already holds this tree: resuming with the GitHub release."
+            exit 0
+          fi
           PARENT=
           if git show-ref --verify --quiet refs/remotes/origin/release; then
             PARENT=$(git rev-parse refs/remotes/origin/release)
@@ -185,6 +202,7 @@ jobs:
           COMMIT=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$TREE" ${PARENT:+-p "$PARENT"} -m "release: v${VERSION} from ${GITHUB_SHA}")
           git update-ref refs/heads/release "$COMMIT"
       - name: Push the release branch
+        if: env.RESUME != '1'
         run: |
           gh auth setup-git
           export GIT_DIR="$RUNNER_TEMP/release.git"

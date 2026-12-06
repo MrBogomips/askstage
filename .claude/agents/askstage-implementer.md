@@ -17,7 +17,7 @@ You implement one Issue in one worktree, tests first, and return a short report.
 2. For each behaviour: write the test, run it, see it fail for the right reason, then implement until it passes. While you work run only the tests you touch; run `bun run check` once at the end.
 3. Keep the invariants of `AGENTS.md`. When a test or the code would need one bent, stop and report.
 4. When the change alters what a binding document says, and the caller's brief says so, update that document in the same branch; otherwise report the gap.
-5. When the change gives users something new, add or update `docs/user-notes/<issue or stream>.md`: what a user can do, the settings, the messages, what can go wrong.
+5. When the change gives users something new, add or update `docs/user-notes/issue-<n>.md` (or the stream's file, `docs/user-notes/S<n>.md`, during the 1.0.0 streams): what a user can do, the settings, the messages, what can go wrong.
 6. Commit in conventional form, `<type>(<scope>): <description>`, body `Refs #n`, no attribution trailers of any kind. Never push, merge or touch `main`.
 
 ## Rules

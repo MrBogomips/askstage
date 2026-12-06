@@ -18,7 +18,7 @@ Each Issue has one `type:`, one `source:`, one or more `area:`; a defect also ha
 | `type:feedback` | A `[feedback]` Issue from the shell: an opinion to weigh, not yet a request |
 | `type:question` | A decision that belongs to the PO |
 | `type:chore` | Maintenance, tooling, documents, the harness |
-| `sev:H` | A wrong or lost answer, a security hole, data loss |
+| `sev:H` | A wrong or lost answer (including answers not restored after a rewrite), a security hole, data loss |
 | `sev:M` | A requirement not met |
 | `sev:L` | Wording, records, minor gaps |
 | `source:user` | Posted by a user, usually from the shell's Help menu |
@@ -27,7 +27,7 @@ Each Issue has one `type:`, one `source:`, one or more `area:`; a defect also ha
 | `needs-po` | Waiting for a PO decision |
 | `in-progress` | A branch is working on it |
 
-Areas: `area:shell` (layout, list, frame, answers bar, closing), `area:page-contract` (the ask, the bridge, page serving), `area:chat` (chat, change requests, activity), `area:look` (themes, tokens, brand screens, motion), `area:feedback` (Help menu, the drafted Issue, capture), `area:session` (session process, event log, MCP tools), `area:hooks-mod`, `area:security` (token, `Host` and `Origin`, LAN), `area:agent-skill` (the plugin's skill and example pages), `area:ci`, `area:release`, `area:docs`, `area:harness`. When none fits, create one (`gh label create area:<name> --color BFDADC --description "<what it covers>"`) and add it here in the same pull request.
+Areas (take every one the Issue touches, the most specific first): `area:shell` (layout, list, frame, answers bar, closing), `area:page-contract` (the ask, the bridge, page serving), `area:chat` (chat, change requests, activity), `area:look` (themes, tokens, brand screens, motion), `area:feedback` (Help menu, the drafted Issue, capture), `area:session` (session process, event log, MCP tools), `area:hooks-mod`, `area:security` (token, `Host` and `Origin`, LAN), `area:agent-skill` (the plugin's skill and example pages), `area:ci`, `area:release`, `area:docs`, `area:harness`. When none fits, create one (`gh label create area:<name> --color BFDADC --description "<what it covers>"`) and add it here in the same pull request.
 
 The labels are created on the repository by `.github/labels.sh` (idempotent: `sh .github/labels.sh`). A label added here is added there too.
 
@@ -49,8 +49,8 @@ The labels are created on the repository by `.github/labels.sh` (idempotent: `sh
 
 For each new Issue: check the type, source, areas and, for a defect, the severity.
 
-- **From the shell** (`source:user`): check the body has the fixed format of section 5 and no content of a session (questions, answers, page text). If it has, edit it out and say so in a comment. A `[bug]` that reproduces on neutral content becomes `type:defect` with a severity; one that does not gets a comment asking for steps. A `[feedback]` stays `type:feedback` until the PO turns it into a feature, a question or a close.
-- **A decision only the PO can take:** `needs-po` and one comment with the question, the options and their consequences, and the proposed default with its reason. A proposed default is not an answer: work that depends on it waits; an unattended run that takes it records it and leaves `needs-po` on.
+- **From the shell** (`source:user`): check the body has the fixed format of section 5 and no content of a session (questions, answers, page text; a description of the behaviour, such as "my earlier answers were lost", is not content). If it has, edit it out, then delete the revision that holds it from the Issue's edit history (the "edited" menu; a repository admin can), and say so in a comment; when the content is in the first revision, close the Issue as not planned, delete it if you can, and open a clean copy. A `[bug]` that reproduces on neutral content gets its `sev:` label; one that does not gets a comment asking for steps and stays without `sev:` until it reproduces, and an unattended run goes on with another Issue. A `[feedback]` stays `type:feedback` until the PO turns it into a feature, a question or a close.
+- **A decision only the PO can take:** `needs-po` and one comment with the question, the options and their consequences, and the proposed default with its reason. A proposed default is not an answer. **The one rule for unattended runs:** a run may build on a proposed default only when it can be undone by a later pull request (not a release, a deletion, a public announcement or a change of visibility); it records the default under "Defaults taken" in the pull request and leaves `needs-po` on. Otherwise the work that depends on it waits.
 
 ## 4. Lanes, and from Issue to pull request
 
@@ -58,13 +58,13 @@ The coordinator chooses the lane from the Issue's content when it picks it up, a
 
 | Lane | When | Steps |
 |---|---|---|
-| **small** | Code that alters no FR, NFR or AD, no message of the page contract, no section of `DESIGN.md` or `EXPERIENCE.md` | implementer tests first, review, pull request |
-| **design** | Code that adds or alters a requirement, a decision, a message or a designed behaviour | the binding documents change first, in the branch's first commit; then as small. A reversal of a PO decision waits for the PO (`needs-po`) |
-| **docs** | Documents, Issue templates, workflows or the harness only, no product code | the coordinator writes it, review, pull request |
+| **design** | Any change, with or without code, that adds or alters an FR, NFR or AD, a message of the page contract, or a section of `DESIGN.md` or `EXPERIENCE.md` | the binding documents change first, in the branch's first commit; then the code, if any, as in small. A reversal of a PO decision waits for the PO (`needs-po`) |
+| **small** | Code that alters none of the above | implementer tests first, review, pull request |
+| **docs** | Documents, Issue templates, workflows or the harness only, altering none of the above | the coordinator writes it, review, pull request |
 
 Every lane: one Issue, one branch, one pull request that says `Closes #n`; the security reviewer joins when the diff touches a path `docs/threat-model.md` names. The steps, the agents and the merge rule are in the `askstage-delivery` skill. An Issue too big for one pull request is split into Issues first, each closed by its own pull request; the parent lists them and closes with the last.
 
-Picking up: `gh issue edit <n> --add-label in-progress` and a comment with the branch. Dropping: a comment with where the work went, and the label off. A pull request merged with `Closes #n` closes the Issue; an Issue that needs no change is closed by hand with the reason (`--reason "not planned"`, `--duplicate-of <m>`, or a comment with the decision and where it is recorded).
+Picking: with no Issue given, list the ready ones (`gh issue list --state open --search "-label:needs-po -label:in-progress"`) and take, in order, `sev:H` defects, then `source:po` Issues, then the oldest. Picking up: once the branch exists, `gh issue edit <n> --add-label in-progress` and a comment `Branch <branch>`. Dropping: a comment with where the work went, and the label off. A pull request merged with `Closes #n` closes the Issue; an Issue that needs no change is closed by hand with the reason (`--reason "not planned"`, `--duplicate-of <m>`, or a comment with the decision and where it is recorded).
 
 ## 5. The feedback format (FR-22)
 

@@ -1,6 +1,6 @@
 ---
 name: askstage-reviewer
-description: Read-only reviewer of one Askstage pull request or branch range - correctness, tests for each behaviour, agreement with the binding documents (PRD, spine, page contract, DESIGN.md, EXPERIENCE.md), the invariants in AGENTS.md, the Issue link and the user notes. Use it from the askstage-delivery skill on every pull request before merge, and on the re-review of its medium and high findings; give it the absolute worktree path, base and head SHAs, the Issue number and the IDs of findings already open. Not for security review of the threat model's paths, which askstage-security-reviewer does, and not for writing code.
+description: Read-only reviewer of one Askstage pull request or branch range - correctness, tests for each behaviour, agreement with the binding documents (PRD, spine, page contract, DESIGN.md, EXPERIENCE.md), the invariants in AGENTS.md, the Issue link and the user notes. Use it from the askstage-delivery skill on every pull request before merge, and on the re-review of its medium and high findings; give it the absolute worktree path, base and head SHAs, the Issue number, the lane, the planned Closes line and the IDs of findings already open. Not for security review of the threat model's paths, which askstage-security-reviewer does, and not for writing code.
 model: claude-opus-5-5
 effort: medium
 tools: Read, Grep, Glob, Bash
@@ -29,7 +29,7 @@ Refuse, saying what is missing, when a fact is absent or they disagree (the work
 2. **Tests.** Each new behaviour has a test that fails without the change; a test asserts the property, not a happy path that would pass anyway.
 3. **Documents.** A change that alters what `docs/prd.md`, `docs/spine.md`, `docs/page-contract.md`, `docs/DESIGN.md` or `docs/EXPERIENCE.md` says updates it in the same range; IDs stay stable (amended in place, never renumbered). A document change that the code does not match is a finding.
 4. **Invariants** of `AGENTS.md`: fail closed, local by default, pages isolated, the shell never edits a page, no model call and no telemetry, minimal runtime, the licence.
-5. **Process.** The pull request (or the brief) says `Closes #n` for an open Issue and names the lane; `docs/user-notes/` covers what users gain; no attribution of any kind in commits, comments or documents.
+5. **Process.** The brief's planned `Closes #n` names an open Issue and the lane fits the change (`askstage-issues` section 4: a change to an FR, NFR, AD, a contract message or a designed behaviour is the design lane, with the documents changed first); `docs/user-notes/` covers what users gain; no attribution of any kind in commits, comments or documents.
 
 When the range touches a path the threat model names, say so in the report: `askstage-security-reviewer` must review it too.
 

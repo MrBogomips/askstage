@@ -61,14 +61,14 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 
 - **NFR-1 Local by default.** The board listens on `127.0.0.1`. Only an explicit setting listens on a LAN interface. There is no TLS; the risk of plain HTTP on an untrusted network is documented for the user. (Q6, Q6a)
 - **NFR-2 Every request authorised.** Every request carries the board's token; the `Host` and `Origin` checks apply, extended to the LAN address when LAN access is on. (Q6, Q10)
-- **NFR-3 Pages are isolated.** A page runs in an opaque-origin frame that holds no token and cannot call the shell's API. What a page can reach and send is stated, with evidence, in `page-contract.md` and `threat-model.md`. (Q1)
+- **NFR-3 Pages are isolated.** A page runs in an opaque-origin frame that holds no token, cannot call the shell's API and makes no network call from script; it may only load libraries from the CDN allowlist. Any exception, and what a page can still send out, is stated with evidence in `page-contract.md` and `threat-model.md`. (Q1)
 - **NFR-4 Fail closed.** Askstage never returns an answer the user did not give. An ask unknown to the current epoch is `discarded`, never "no answer yet". (D3)
 - **NFR-5 No telemetry.** Askstage's own code makes no outbound connection. Feedback reaches GitHub only through the user's browser and the user's own action. (Q18)
 - **NFR-6 No model call.** Askstage holds no keys and calls no model; the chat goes through the session's agent. (Q2)
 - **NFR-7 Minimal runtime.** No library set served by the shell, no pre-built widgets beyond the plain question, no infrastructure the four jobs of B4 do not need. (B2, B3)
-- **NFR-8 Licence.** MIT. Dependencies are pinned exactly. (Q8a)
-- **NFR-9 Platforms.** macOS and Linux, including devcontainers; Windows through WSL. The browser is the user's own. (D3)
-- **NFR-10 Keyboard and contrast.** Every control of the shell works from the keyboard; no animation delays keyboard use; text meets WCAG 2.2 AA contrast in every theme. (D6)
+- **NFR-8 Licence.** MIT, as AskBoard, whose code is carried over. Dependencies are pinned exactly. (plan, "Defaults taken"; Q10) *Default.*
+- **NFR-9 Platforms.** macOS and Linux, including devcontainers; Windows through WSL. The browser is the user's own. (carried from AskBoard with the session process, Q10) *Default.*
+- **NFR-10 Keyboard and contrast.** No animation delays keyboard use (D6). Every control of the shell works from the keyboard, and text meets WCAG 2.2 AA contrast in every theme. (*Default*, stricter than AskBoard's best-effort accessibility; the PO may relax it.)
 - **NFR-11 Privacy of feedback.** A feedback Issue carries counts of the session, never its content. A picture is taken only by the user's explicit act and never leaves the machine except by the user's hand. (Q19, Q20)
 
 ## 4. Non-goals

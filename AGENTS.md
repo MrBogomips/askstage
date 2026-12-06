@@ -47,7 +47,7 @@ One line each; the binding text is in the cited IDs.
 | Location | Role | Status | Git |
 |---|---|---|---|
 | `docs/` (the table above) | Binding documents | Authoritative | committed |
-| `docs/user-notes/` | What a user can do, settings, messages, what can go wrong; one file per stream or Issue; the docsite is written from them | Record | committed |
+| `docs/user-notes/` | What a user can do, settings, messages, what can go wrong; one file per stream (`S<n>.md`) or Issue (`issue-<n>.md`); the docsite is written from them | Record | committed |
 | `docs/harness-history.md` | Why the agents, skills and instruction files are shaped as they are, one row per change | Record | committed |
 | `drafts/` | Decisions log, plans, prototypes, research a later session needs | Draft; never overrides `docs/` | committed |
 | GitHub Issues (`MrBogomips/askstage`) | The backlog | Authoritative | remote |
@@ -87,6 +87,7 @@ The scripts and their steps are in `package.json`; what came from AskBoard is in
 - New behaviour has tests written first. Run `bun run check` before the pull request.
 - The pull request body says what changed and why, the lane, the checks run and their results, the `Closes` line, the defaults taken and what is left for the PO.
 - **Merging.** While the repository is private, the session that opened a pull request merges it (squash) once CI is green and its review has no open finding of medium or higher severity. Once the repository is public, the PO merges. Nobody pushes to `main` directly.
+- **Releases.** A pull request sets the version in every manifest and adds a `## <version>` section to `CHANGELOG.md`; once merged, the PO (or a session the PO asks) pushes the tag `v<version>` on that commit of `main`. `release.yml` builds the plugin tree, commits it to the `release` branch and creates the GitHub release. Releases are the PO's call.
 - **No AI attribution of any kind**: no tool, model or vendor named as author, co-author or generator; no co-author or session trailers; no links to an assistant's sessions or service; no "generated with" notes. This holds for commits, pull requests, Issues, comments, code comments and documents.
 
 ## Git / PR Working Policy
@@ -96,6 +97,6 @@ The scripts and their steps are in `package.json`; what came from AskBoard is in
 - Base branch: main
 - Recorded on: 2026-12-06
 
-- Worktrees live beside the repository in `../askstage-worktrees/<branch>`, one per branch: `git worktree add ../askstage-worktrees/<slug> -b feature/<slug> origin/main`.
+- Worktrees live beside the repository in `../askstage-worktrees/<slug>`, named after the branch's slug, one per branch. From the main checkout: `git fetch origin && git worktree add ../askstage-worktrees/<slug> -b feature/<slug> origin/main`.
 - Run `./setup.sh` in a new worktree: `node_modules/` is not shared between checkouts.
 - After the merge, remove the worktree and the branch once nothing is uncommitted or unpushed.
