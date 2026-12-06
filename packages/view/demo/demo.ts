@@ -1,5 +1,9 @@
 // The demo of the look: the board on made-up content, driven by the look module alone. What the
 // real shell does (the session, the bridge, the list's logic) is faked here in the plainest way.
+//
+// NOT A MODEL FOR THE SHELL. The demo fills its frame through `srcdoc` and talks to the page with
+// made-up messages. The shell must never do either: a page is a document of its own, served once
+// by ticket, and the bridge is the one of docs/page-contract.md (threat model, T-1 and T-2).
 
 import {
   applyLook,
@@ -117,7 +121,8 @@ const showAnswers = (): void => {
   $("send-list").replaceChildren(...answers.map(answerRow));
 };
 
-// The frame: a sandboxed page for questions 1 and 2, the plain question for question 5.
+// The frame: a made-up page for questions 1 and 2, the plain question for question 5. `srcdoc`
+// is for this demo only (see the top of the file).
 frame.srcdoc = SAMPLE_PAGE;
 addEventListener("message", (event) => {
   if (event.source !== frame.contentWindow) return;
@@ -336,7 +341,7 @@ const useFiles = (user: string | undefined): void => {
   if (!look.themes.some((t) => t.id === theme)) theme = "neutral";
   const lines = result.diagnostics.map((d) => {
     const line = document.createElement("li");
-    line.textContent = `${d.level === "ignored" ? "Ignored" : "Note"} · ${d.path || "the file"}: ${d.message}`;
+    line.textContent = `Ignored · ${d.path || "the file"}: ${d.message}`;
     return line;
   });
   $("tokens-diagnostics").replaceChildren(...lines);

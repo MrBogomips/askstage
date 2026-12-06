@@ -1,7 +1,10 @@
 // The token override files: the per-user file and the project file, from JSON text to a validated
 // `Look` (docs/DESIGN.md section 3; threat model T-14). Pure functions: reading the files from disk
 // is the caller's. Every value is checked on its own and an invalid one is dropped and named in the
-// diagnostics, the rest still applies. A value that is kept is either stored as written (a colour,
+// diagnostics, the rest still applies. Colours are then checked together: a block of colours that
+// would bring a pair of the board under its contrast limit is dropped whole, whichever file it is
+// in, because the shell's own marks and notices are drawn in these colours (threat model, T-4, T-8)
+// and a project file is not the user's choice. A value that is kept is either stored as written (a colour,
 // a pixel size) or built here (a font list), never passed through, because it reaches every page
 // through `state`. No message, and no path made from a key that is not plainly safe, echoes input.
 
@@ -29,8 +32,8 @@ import {
 } from "./tokens.ts";
 
 export type Diagnostic = {
-  /** `ignored`: the value was dropped; `warning`: applied, but the user should know. */
-  level: "ignored" | "warning";
+  /** The value was dropped. */
+  level: "ignored";
   source: "user" | "project";
   /** Where, such as `tokens.radius-control` or `themes.Amber.light.on-ink`; empty for the whole file. */
   path: string;
@@ -44,7 +47,6 @@ export type TokenFiles = { user?: string; project?: string };
 const MAX_BYTES = 64 * 1024;
 const MAX_THEMES = 8;
 const MAX_DIAGNOSTICS = 50;
-const MAX_WARNINGS = 20;
 const NOT_LISTED = "Further problems were not listed.";
 const BAD_THEME_NAME_MESSAGE =
   "Expected a theme name of 1 to 24 letters, digits, spaces, - and _ that starts with a letter, so the theme was ignored.";
@@ -54,7 +56,7 @@ const TOO_MANY_THEMES_MESSAGE = "At most 8 themes can be added in all, so this o
 
 type Source = Diagnostic["source"];
 type Report = {
-  add: (level: Diagnostic["level"], path: string, message: string) => void;
+  add: (level: "ignored", path: string, message: string) => void;
   done: () => Diagnostic[];
 };
 
@@ -204,73 +206,91 @@ const parseFile = (text: string, report: Report): Parsed | undefined => {
 // --- Merging ---------------------------------------------------------------------------------
 
 type Input = { source: Source; report: Report; parsed: Parsed | undefined };
-
-/** The defaults, then each file in turn: a value of a later file wins, key by key. */
-const merge = (inputs: readonly Input[]): Look => {
-  let scalars: Partial<Record<keyof Scalars, string>> = {};
-  let dark: SomeColours = {};
-  let light: SomeColours = {};
-  let animation = true;
-  const added: Theme[] = [];
-  for (const { parsed, report } of inputs) {
-    if (parsed === undefined) continue;
-    scalars = { ...scalars, ...parsed.scalars };
-    dark = { ...dark, ...parsed.colours.dark };
-    light = { ...light, ...parsed.colours.light };
-    animation = parsed.animation ?? animation;
-    for (const theme of parsed.themes) {
-      const position = added.findIndex((other) => other.id === theme.id);
-      if (position >= 0) added[position] = theme;
-      else if (added.length < MAX_THEMES) added.push(theme);
-      else report.add("ignored", `themes.${theme.name}`, TOO_MANY_THEMES_MESSAGE);
-    }
-  }
-  return Object.freeze({
-    themes: Object.freeze([...PRESETS, ...added]),
-    colours: Object.freeze({ dark: Object.freeze(dark), light: Object.freeze(light) }),
-    scalars: Object.freeze(scalars),
-    animation,
-  });
+type State = {
+  scalars: Partial<Record<keyof Scalars, string>>;
+  colours: Record<Mode, SomeColours>;
+  animation: boolean;
+  added: readonly Theme[];
 };
 
-// --- Contrast --------------------------------------------------------------------------------
+const lookOf = (state: State): Look =>
+  Object.freeze({
+    themes: Object.freeze([...PRESETS, ...state.added]),
+    colours: Object.freeze({ ...state.colours }),
+    scalars: Object.freeze({ ...state.scalars }),
+    animation: state.animation,
+  });
 
 /** A ratio cut to two decimals, never rounded up: a pair under its limit never reads as at it. */
 const shown = (ratio: number): string => (Math.floor(ratio * 100) / 100).toFixed(2);
 
-const contrastWarnings = (look: Look, source: Source): Diagnostic[] => {
-  const report = collector(source, MAX_WARNINGS);
-  for (const theme of look.themes) {
-    for (const mode of MODES) {
-      const path = theme.preset ? mode : `themes.${theme.name}.${mode}`;
-      for (const found of findings(coloursOf(look, theme.id, mode))) {
-        report.add(
-          "warning",
-          path,
-          `${found.fore} on ${found.back} is ${shown(found.ratio)}:1 in the ${theme.name} theme (${mode}), under ${found.limit}:1.`,
-        );
-      }
-    }
+/** Why a state cannot stand in a mode: the first pair under its limit, in the themes given. */
+const failure = (state: State, mode: Mode, themes: readonly Theme[]): string | undefined => {
+  const look = lookOf(state);
+  for (const theme of themes) {
+    const [found] = findings(coloursOf(look, theme.id, mode));
+    if (found === undefined) continue;
+    return `${found.fore} on ${found.back} would be ${shown(found.ratio)}:1 in the ${theme.name} theme, under ${found.limit}:1, so these colours were ignored.`;
   }
-  return report.done();
+  return undefined;
 };
 
-const keyOf = (warning: Diagnostic): string => `${warning.path}\n${warning.message}`;
+// A file's colours for a mode stand only if every theme known so far keeps every pair.
+const withColours = (state: State, parsed: Parsed, report: Report): State => {
+  let next = state;
+  for (const mode of MODES) {
+    if (Object.keys(parsed.colours[mode]).length === 0) continue;
+    const merged = Object.freeze({ ...next.colours[mode], ...parsed.colours[mode] });
+    const candidate = { ...next, colours: { ...next.colours, [mode]: merged } };
+    const why = failure(candidate, mode, lookOf(candidate).themes);
+    if (why === undefined) next = candidate;
+    else report.add("ignored", mode, why);
+  }
+  return next;
+};
 
-// A warning names the file that brought the pair under its limit: the per-user file when the same
-// pair fails with that file alone, the project file otherwise.
-const warningsOf = (look: Look, inputs: readonly Input[]): Diagnostic[] => {
-  const project = inputs.some((input) => input.source === "project" && input.parsed !== undefined);
-  if (!project) return contrastWarnings(look, "user");
-  const alone = inputs
-    .filter((input) => input.source === "user")
-    .map((input) => ({ ...input, report: collector("user", MAX_DIAGNOSTICS) }));
-  const fromUser = new Set(contrastWarnings(merge(alone), "user").map(keyOf));
-  return contrastWarnings(look, "project").map((warning) =>
-    warning.level === "warning" && fromUser.has(keyOf(warning))
-      ? { ...warning, source: "user" as const }
-      : warning,
-  );
+// A theme's colours for a mode stand only if the theme keeps every pair with them; without them
+// the theme shows that mode in the greys and ink every theme shares.
+const checkedTheme = (state: State, theme: Theme, report: Report): Theme => {
+  let checked = theme;
+  for (const mode of MODES) {
+    const candidate = { ...state, added: [checked] };
+    const why = failure(candidate, mode, [checked]);
+    if (why === undefined) continue;
+    report.add("ignored", `themes.${theme.name}.${mode}`, why);
+    checked = Object.freeze({ ...checked, [mode]: Object.freeze({}) });
+  }
+  return checked;
+};
+
+const withThemes = (state: State, parsed: Parsed, report: Report): State => {
+  const added = [...state.added];
+  for (const theme of parsed.themes) {
+    const position = added.findIndex((other) => other.id === theme.id);
+    if (position === -1 && added.length >= MAX_THEMES) {
+      report.add("ignored", `themes.${theme.name}`, TOO_MANY_THEMES_MESSAGE);
+      continue;
+    }
+    const checked = checkedTheme(state, theme, report);
+    if (position >= 0) added[position] = checked;
+    else added.push(checked);
+  }
+  return { ...state, added };
+};
+
+/** The defaults, then each file in turn: a value of a later file wins, key by key. */
+const merge = (inputs: readonly Input[]): Look => {
+  let state: State = { scalars: {}, colours: { dark: {}, light: {} }, animation: true, added: [] };
+  for (const { parsed, report } of inputs) {
+    if (parsed === undefined) continue;
+    state = {
+      ...state,
+      scalars: { ...state.scalars, ...parsed.scalars },
+      animation: parsed.animation ?? state.animation,
+    };
+    state = withThemes(withColours(state, parsed, report), parsed, report);
+  }
+  return lookOf(state);
 };
 
 /** The shell's defaults, then the per-user file, then the project file. */
@@ -283,8 +303,5 @@ export const lookFrom = (files: TokenFiles): { look: Look; diagnostics: Diagnost
     inputs.push({ source, report, parsed: parseFile(text, report) });
   }
   const look = merge(inputs);
-  return {
-    look,
-    diagnostics: [...inputs.flatMap((input) => input.report.done()), ...warningsOf(look, inputs)],
-  };
+  return { look, diagnostics: inputs.flatMap((input) => input.report.done()) };
 };

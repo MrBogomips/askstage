@@ -172,7 +172,7 @@ Each area names the adversaries, the defence, the evidence, what stays open, and
 
 Named here so that their first change is reviewed against a rule; each stream fills in its area.
 
-- **Token and configuration files** (look): tokens only, validated one by one; a value is never written into a style sheet or a page without validation, since it reaches every page through `state`.
+- **Token and configuration files** (look): tokens only, validated one by one; a value is never written into a style sheet or a page without validation, since it reaches every page through `state`. As built (`DESIGN.md`, section 3): a colour is `#RGB` or `#RRGGBB` only, a size is a bounded number of pixels, a font list is rebuilt from checked names and never passed through, and values are set one by one as custom properties. Valid colours can still hide the marks of T-4 and the notice of T-8 (a `warn` equal to the surface), and a project file is not the user's choice: the colours of a mode are therefore ignored whole when they would bring any text pair of the board under its contrast limit. Left open: a file can name an installed font in which letters do not read as letters (a symbol font) for `font-mono`, the font of the marks and the value view; the family must already be on the user's machine.
 - **Feedback and capture** (feedback): counts, never content; a picture only by the user's act; no Capture over LAN.
 - **Dependencies and the release workflow**: exact pins; a workflow that writes to the `release` branch runs nothing from a pull request.
 

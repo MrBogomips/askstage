@@ -89,7 +89,8 @@ The shell has more custom properties than these (the type sizes, the easing curv
   | `animation` | `on` or `off` |
   | A theme's name | 1 to 24 letters, digits, spaces, `-` and `_`, starting with a letter, not the name of a preset; at most 8 themes in all |
 
-  A file is a JSON object of at most 64 KiB. A colour of a file that brings a text pair under 4.5:1 is applied all the same and named in the diagnostics with its ratio: the user's choice stands, and the user is told.
+  A file is a JSON object of at most 64 KiB.
+- **Colours are also checked together** (threat model, T-4 and T-8). The shell's own marks and notices are drawn in these colours, and a project file comes with a repository, not from the user. So the colours a file sets for a mode stand only if every theme then keeps every pair of section 2 at its limit; otherwise the colours of that mode are ignored whole, and the diagnostics name the first pair that would fail, with its ratio. The same holds for the colours of a theme a file adds: a mode that fails shows in the shared greys and ink. Whatever the files hold, every theme of the result meets NFR-10.
 - **How they are applied.** The presets are a fixed style sheet. Values from a file are set one by one as custom properties on the root element, after validation; no style sheet is ever written from a file's text.
 - **Pages.** A page may read the shell's tokens to match it (FR-18). The values reach the page as described in `page-contract.md`; a page that ignores them is valid.
 - The agent passes no tokens (Q14).
@@ -151,6 +152,8 @@ The look styles class names and reads state from attributes; it never asks for a
 | Chat | `as-chat-head`, `as-thread`, `as-msg`, `as-msg-author`, `as-composer` | `as-msg[data-from]`: `user`, `agent` |
 | Dialogs | `as-dialog` on a `dialog` element, `as-dialog-body`, `as-dialog-title`, `as-dialog-actions`, `as-draft`, `as-shot`, `as-shot-preview` | |
 | Helpers | `as-label`, `as-muted`, `as-small`, `as-warn`, `as-grow`, `as-visually-hidden` | |
+
+Text that comes from the agent or from a page (titles, summaries, chat messages, the activity line) is isolated in direction by the shell, with `bdi` or `dir="auto"` (threat model, T-10): the look adds no rule for it.
 
 The brand screens are built by the module itself (`showActivation`, `showClosing`); the shell gives them a host element and nothing else. These names stand until `docs/shell-seams.md` says otherwise.
 

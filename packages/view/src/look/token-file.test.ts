@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { findings } from "./contrast.ts";
 import { type Diagnostic, lookFrom } from "./token-file.ts";
 import { COLOUR_TOKENS, coloursOf, DEFAULT_LOOK, PRESETS } from "./tokens.ts";
 
@@ -171,18 +172,12 @@ describe("colours", () => {
     "red; background: url(http://x)", "#fff}body{display:none", "</style><script>",
     "expression(1)", "var(--x)", "#fff\n", "#fff\u0000", " #fff",
   ];
-  test.each(ACCEPTED)(
-    "%s is accepted, as written, in every colour token of both modes",
-    (value) => {
-      const names = COLOUR_TOKENS;
-      const { look } = user({
-        dark: Object.fromEntries(names.map((n) => [n, value])),
-        light: Object.fromEntries(names.map((n) => [n, value])),
-      });
-      expect(Object.keys(look.colours.dark)).toHaveLength(10);
-      expect(Object.values(look.colours.light).every((v) => v === value)).toBe(true);
-    },
-  );
+  test.each(ACCEPTED)("%s is accepted, as written, in both modes", (value) => {
+    // `line` draws borders only: no pair of the board depends on it.
+    const { look, diagnostics } = user({ dark: { line: value }, light: { line: value } });
+    expect(diagnostics).toEqual([]);
+    expect(look.colours).toEqual({ dark: { line: value }, light: { line: value } });
+  });
 
   test.each(REJECTED)("%p is ignored and not echoed", (value) => {
     for (const mode of ["dark", "light"]) {
@@ -375,15 +370,15 @@ describe("themes", () => {
 
   test("a theme is added with an ID made from its name", () => {
     const { look, diagnostics } = user({
-      themes: { "My Theme": theme({ "ink-1": "#112233" }, { "ink-1": "#445566" }) },
+      themes: { "My Theme": theme({ "ink-1": "#A5B4FC" }, { "ink-1": "#3730A3" }) },
     });
     expect(diagnostics.filter((d) => d.level === "ignored")).toEqual([]);
     expect(look.themes.at(-1)).toEqual({
       id: "x-my-theme",
       name: "My Theme",
       preset: false,
-      dark: { "ink-1": "#112233" },
-      light: { "ink-1": "#445566" },
+      dark: { "ink-1": "#A5B4FC" },
+      light: { "ink-1": "#3730A3" },
     });
   });
 
@@ -493,12 +488,12 @@ describe("themes", () => {
 
   test("a theme keeps its own colours over what the files set for every theme", () => {
     const { look } = user({
-      dark: { "ink-1": "#111111", ground: "#0A0A0A" },
-      themes: { Own: theme({ "ink-1": "#222222" }) },
+      dark: { "ink-1": "#EEEEEE", ground: "#0A0A0A" },
+      themes: { Own: theme({ "ink-1": "#DDDDDD" }) },
     });
-    expect(coloursOf(look, "x-own", "dark")["ink-1"]).toBe("#222222");
+    expect(coloursOf(look, "x-own", "dark")["ink-1"]).toBe("#DDDDDD");
     expect(coloursOf(look, "x-own", "dark").ground).toBe("#0A0A0A");
-    expect(coloursOf(look, "violet", "dark")["ink-1"]).toBe("#111111");
+    expect(coloursOf(look, "violet", "dark")["ink-1"]).toBe("#EEEEEE");
   });
 });
 
@@ -519,11 +514,11 @@ describe("merging the user file and the project file", () => {
 
   test("the colours of each mode merge key by key", () => {
     const { look } = both(
-      { dark: { "ink-1": "#111111", ground: "#0A0A0A" }, light: { text: "#202020" } },
+      { dark: { "ink-1": "#EEEEEE", ground: "#0A0A0A" }, light: { text: "#202020" } },
       { dark: { ground: "#0B0B0B", surface: "#151515" }, light: { text: "#303030" } },
     );
     expect(look.colours.dark).toEqual({
-      "ink-1": "#111111",
+      "ink-1": "#EEEEEE",
       ground: "#0B0B0B",
       surface: "#151515",
     });
@@ -568,7 +563,7 @@ describe("merging the user file and the project file", () => {
           C: {},
         },
       },
-      { themes: { D: {}, "b B": { light: { ground: "#EEEEEE" } } } },
+      { themes: { D: {}, "b B": { light: { ground: "#FAFAFA" } } } },
     );
     expect(diagnostics.filter((d) => d.level === "ignored")).toEqual([]);
     expect(addedThemes(look)).toEqual(["x-a", "x-b-b", "x-c", "x-d"]);
@@ -578,7 +573,7 @@ describe("merging the user file and the project file", () => {
       name: "b B",
       preset: false,
       dark: {},
-      light: { ground: "#EEEEEE" },
+      light: { ground: "#FAFAFA" },
     });
   });
 
@@ -711,94 +706,117 @@ describe("the cap on diagnostics", () => {
   });
 });
 
-describe("contrast warnings", () => {
-  test("the defaults raise none", () => {
-    expect(lookFrom({}).diagnostics).toEqual([]);
+describe("colours that would bring a pair under its limit (T-4, T-8, NFR-10)", () => {
+  const SURFACE = "#18181B";
+  const pass = (look: Parameters<typeof coloursOf>[0]) => {
+    for (const theme of look.themes) {
+      for (const mode of ["dark", "light"] as const) {
+        expect(findings(coloursOf(look, theme.id, mode))).toEqual([]);
+      }
+    }
+  };
+
+  test("the defaults give no diagnostic", () => {
+    expect(lookFrom({ user: "{}", project: "{}" }).diagnostics).toEqual([]);
   });
 
-  test("an added theme under 4.5:1 is applied and named with its ratio", () => {
-    const { look, diagnostics } = user({
-      themes: { Pale: { light: { "ink-1": "#EEEEEE" } } },
-    });
-    expect(look.themes.at(-1)?.light).toEqual({ "ink-1": "#EEEEEE" });
-    const warning = diagnostics.find(
-      (d) => d.path === "themes.Pale.light" && d.message.startsWith("ink-1 on ground"),
-    );
-    expect(warning).toEqual({
-      level: "warning",
-      source: "user",
-      path: "themes.Pale.light",
-      message: expect.stringMatching(
-        /^ink-1 on ground is 1\.\d\d:1 in the Pale theme \(light\), under 4\.5:1\.$/,
-      ),
-    });
-    expect(diagnostics.every((d) => d.level === "warning")).toBe(true);
+  test("a project file cannot hide the shell's marks: the colours of that mode are ignored whole", () => {
+    const hostile = {
+      dark: { warn: SURFACE, muted: SURFACE, text: "#FFFFFF" },
+      light: { muted: "#5F5F68" },
+    };
+    const { look, diagnostics } = lookFrom({ project: json(hostile) });
+    expect(look.colours.dark).toEqual({});
+    expect(look.colours.light).toEqual({ muted: "#5F5F68" });
+    expect(diagnostics).toEqual([
+      {
+        level: "ignored",
+        source: "project",
+        path: "dark",
+        message: expect.stringMatching(
+          /^muted on ground would be 1\.1\d:1 in the Neutral theme, under 4\.5:1, so these colours were ignored\.$/,
+        ),
+      },
+    ]);
+    pass(look);
   });
 
-  test("a `light.muted` override that fails warns for every theme of that mode", () => {
+  test("the same holds for the per-user file", () => {
     const { look, diagnostics } = user({ light: { muted: "#CCCCCC" } });
-    expect(look.colours.light).toEqual({ muted: "#CCCCCC" });
-    const onGround = diagnostics.filter((d) => d.message.startsWith("muted on ground"));
-    expect(onGround.map((d) => d.path)).toEqual(Array(PRESETS.length).fill("light"));
-    expect(onGround.map((d) => d.message.split(" in the ")[1]?.split(" theme")[0])).toEqual(
-      PRESETS.map((p) => p.name),
+    expect(look.colours.light).toEqual({});
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toMatchObject({ source: "user", path: "light" });
+  });
+
+  test("a colour that fails in one preset only is named with that preset", () => {
+    // Passes on Neutral's ink, fails as the text on Violet's.
+    const { look, diagnostics } = user({ dark: { "on-ink": "#8A8A8A" } });
+    expect(look.colours.dark).toEqual({});
+    expect(diagnostics[0]?.message).toMatch(
+      /^on-ink on ink-1 would be .* in the \w+ theme, under 4\.5:1/,
     );
-    expect(diagnostics.every((d) => d.level === "warning" && d.path === "light")).toBe(true);
   });
 
-  test("the ratio is cut, not rounded: a failing pair never reads as 4.50", () => {
-    // #777777 on white is 4.4778:1, which rounds to 4.48 and floors to 4.47: assert the cut form
-    const { diagnostics } = user({ light: { muted: "#777777" } });
-    const message = diagnostics.find((d) => d.message.startsWith("muted on ground"))?.message;
-    expect(message).toContain("is 4.47:1 in the Neutral theme");
+  test("a ratio is cut, never rounded up", () => {
+    // #777777 on white is 4.478:1
+    const { diagnostics } = user({ light: { muted: "#777777", surface: "#FFFFFF" } });
+    expect(diagnostics[0]?.message).toContain("would be 4.47:1");
   });
 
-  test("the graphic limit is named as 3:1", () => {
+  test("the border of a field is held to 3:1", () => {
     const { diagnostics } = user({ dark: { edge: "#222222" } });
-    expect(
-      diagnostics.some(
-        (d) => d.message.startsWith("edge on ground") && d.message.endsWith("under 3:1."),
-      ),
-    ).toBe(true);
+    expect(diagnostics[0]?.message).toMatch(/^edge on ground would be .*under 3:1/);
   });
 
-  test("a warning names the file that brought the pair under its limit", () => {
-    const bad = { light: { muted: "#CCCCCC" } };
-    expect(lookFrom({ user: json(bad), project: "{}" }).diagnostics[0]?.source).toBe("user");
-    const sources = both(bad, { dark: { muted: "#333333" } }).diagnostics.map(
-      (d) => `${d.path} ${d.source}`,
-    );
-    expect(new Set(sources)).toEqual(new Set(["light user", "dark project"]));
-    // The user's colour passes on the user's ground; the project's ground is what breaks it.
-    const broken = both({ light: { muted: "#6E6E77" } }, { light: { ground: "#BBBBBB" } });
-    expect(broken.diagnostics.length).toBeGreaterThan(0);
-    expect(broken.diagnostics.every((d) => d.source === "project")).toBe(true);
-    expect(lookFrom({ user: json(bad), project: "nope" }).diagnostics.at(-1)?.source).toBe("user");
-    expect(lookFrom({ user: json(bad) }).diagnostics[0]?.source).toBe("user");
-    expect(lookFrom({ project: json(bad) }).diagnostics[0]?.source).toBe("project");
-  });
-
-  test("a project file can fix what the user file broke", () => {
-    const { diagnostics } = both({ light: { muted: "#CCCCCC" } }, { light: { muted: "#555555" } });
-    expect(diagnostics).toEqual([]);
-  });
-
-  test("at most 20 warnings, then one note", () => {
-    const flat = Object.fromEntries(
-      ["text", "body", "muted", "warn", "ink-1"].map((name) => [name, "#808080"]),
-    );
-    const { diagnostics } = user({
-      dark: { ...flat, ground: "#808080" },
-      light: { ...flat, ground: "#808080" },
+  test("a theme's failing mode falls back to the shared colours; its other mode stands", () => {
+    const { look, diagnostics } = user({
+      themes: {
+        Pale: { dark: { "ink-1": "#F5B942", "on-ink": "#0B0D14" }, light: { "ink-1": "#EEEEEE" } },
+      },
     });
-    expect(diagnostics).toHaveLength(21);
-    expect(diagnostics.at(-1)).toMatchObject({ level: "ignored", path: "" });
-    expect(diagnostics.at(-1)?.message).toContain("not listed");
+    const pale = look.themes.at(-1);
+    expect(pale).toMatchObject({ id: "x-pale", dark: { "ink-1": "#F5B942" }, light: {} });
+    expect(diagnostics).toEqual([
+      expect.objectContaining({ level: "ignored", path: "themes.Pale.light" }),
+    ]);
+    expect(diagnostics[0]?.message).toContain("in the Pale theme");
+    pass(look);
   });
 
-  test("warnings come after the ignored values", () => {
-    const { diagnostics } = user({ tokens: { nope: 1 }, light: { muted: "#CCCCCC" } });
-    expect(diagnostics[0]?.level).toBe("ignored");
-    expect(diagnostics.slice(1).every((d) => d.level === "warning")).toBe(true);
+  test("a project file's colours are checked against the themes the user file added", () => {
+    const mine = { themes: { Mine: { light: { "ink-1": "#6E6E77", "on-ink": "#FFFFFF" } } } };
+    const { look, diagnostics } = both(mine, { light: { surface: "#E0E0E0" } });
+    expect(look.colours.light).toEqual({});
+    expect(diagnostics).toEqual([expect.objectContaining({ source: "project", path: "light" })]);
+    pass(look);
+  });
+
+  test("a project file may change what the user file set, when the result stands", () => {
+    const { look, diagnostics } = both(
+      { light: { muted: "#5F5F68" } },
+      { light: { muted: "#555555" } },
+    );
+    expect(diagnostics).toEqual([]);
+    expect(look.colours.light).toEqual({ muted: "#555555" });
+  });
+
+  test("whatever two files hold, every theme of the result keeps every pair", () => {
+    const wild = (seed: number) => {
+      const colour = (n: number) =>
+        `#${((seed * 2654435761 * (n + 1)) >>> 8).toString(16).padStart(6, "0").slice(-6)}`;
+      const block = (n: number) =>
+        Object.fromEntries(
+          COLOUR_TOKENS.filter((_, i) => (seed + i + n) % 3 === 0).map((t, i) => [
+            t,
+            colour(n + i),
+          ]),
+        );
+      return {
+        dark: block(1),
+        light: block(2),
+        themes: { [`T${seed}`]: { dark: block(3), light: block(4) } },
+      };
+    };
+    for (let seed = 1; seed <= 200; seed++) pass(both(wild(seed), wild(seed + 1000)).look);
   });
 });
