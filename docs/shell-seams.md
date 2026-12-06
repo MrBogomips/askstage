@@ -53,7 +53,7 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `chat` | `aside` | `as-chat` | empty: the seam for the chat (section 5) |
 | `ended` | `div`, `role=alert` | `as-notice` | why the board ended; shown alone |
 
-**Layout rule (threat model, T-4).** `actions` is the last part of `main`, and `main` does not scroll: what grows above it (the notices, `rows`, an open `value`) takes room from `page`, and `rows` scrolls within 30% of the viewport. A page's message therefore never moves Decline, Postpone or Send under the pointer. A look keeps this rule.
+**Layout rule (threat model, T-4).** `actions` is the last part of `main`, `main` does not scroll, and `page` fills what is left, so `actions` sits at the foot of `main` at every window height. Everything above it can shrink: what grows (the notices, `rows`, an open `value`) takes room from `page`, down to the smaller of 120 px and 20% of the viewport, then scrolls within its own box (`notice` and `refused` up to 6em, `rows` up to 30% of the viewport). A page's message therefore never moves Decline, Postpone or Send under the pointer, nor out of reach. A look keeps this rule: it must not make `main` scroll or give `page` a larger minimum height. (The look's `board.css` does both today, with `.as-main { overflow: auto }` and `.as-frame { min-height: 220px }`; the stream that loads it in the shell fixes that first.)
 
 The body carries `as-shell`. Text from the agent or a page is always in a `bdi` or under `dir="auto"` (threat model, T-10).
 

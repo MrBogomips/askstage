@@ -83,8 +83,10 @@ body {
 [data-shell="question"][aria-current="true"] {
   outline: 2px solid var(--ink-1);
 }
-/* The main area never scrolls: what grows (the notices, the rows, an open value) takes room from the
-   page, and the controls at its foot stay where the pointer expects them (threat model, T-4). */
+/* The main area never scrolls, and the page always fills what is left, so the controls (`actions`)
+   sit at its foot at every window height. Everything above them can shrink: what grows (the
+   notices, the rows, an open value) takes room from the page, then scrolls within its own box, and
+   never moves a control under the pointer or out of reach (threat model, T-4). */
 [data-shell="main"] {
   flex: 1;
   min-width: var(--main-min-width);
@@ -96,8 +98,8 @@ body {
   padding: var(--space-2);
 }
 [data-shell="page"] {
-  flex: 1;
-  min-height: 120px;
+  flex: 1 1 0;
+  min-height: min(120px, 20vh);
   display: flex;
   flex-direction: column;
 }
@@ -135,16 +137,31 @@ body {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--warn);
 }
+[data-shell="notice"],
+[data-shell="refused"] {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 6em;
+  overflow: auto;
+}
+[data-shell="answers"] {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
 [data-shell="rows"] {
+  flex: 0 1 auto;
+  min-height: 0;
   list-style: none;
   margin: 0;
   padding: 0;
   max-height: 30vh;
   overflow: auto;
 }
-[data-shell="answers"],
-[data-shell="notice"],
-[data-shell="refused"] {
+[data-shell="send-note"],
+[data-shell="actions"] {
   flex: none;
 }
 [data-shell="row"] {
