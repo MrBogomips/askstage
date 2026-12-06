@@ -19,6 +19,7 @@ import {
 import {
   type AgentStatusMessage,
   type ClosedEvent,
+  type LookMessage,
   type OriginMessage,
   type PresenceMessage,
   type PushMessage,
@@ -163,3 +164,7 @@ export const validateOrigin = (value: unknown): Checked<OriginMessage> =>
 /** Validates `board-host`'s agent message; the board protocol's major first. */
 export const validateAgentStatus = (value: unknown): Checked<AgentStatusMessage> =>
   validateStandalone(BOARD_PROTOCOL, PUSH_SCHEMA_IDS.agent, value);
+
+/** Validates `board-host`'s look message; the board protocol's major first. */
+export const validateLook = (value: unknown): Checked<LookMessage> =>
+  validateStandalone(BOARD_PROTOCOL, PUSH_SCHEMA_IDS.look, value);

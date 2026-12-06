@@ -1,6 +1,6 @@
 // Push delivery's messages outside the local API: the push message of the output format (owner
 // `contract`), whose `closed` event joined the output format's own set with the ask lifecycle, and
-// the board protocol's presence, origin and agent messages (owner `board-host`). Their schemas are
+// the board protocol's presence, origin, agent and look messages (owner `board-host`). Their schemas are
 // standalone: each group below names the set it will join and that set's version, and is in no set
 // until then.
 
@@ -9,6 +9,7 @@ import { type AskState, OUTPUT_FORMAT_VERSION } from "../schemas/output/index.ts
 import type { CollectAskEntry } from "../schemas/tool-envelopes/index.ts";
 import type { SchemaSet } from "../versions.ts";
 import agent from "./agent.json" with { type: "json" };
+import look from "./look.json" with { type: "json" };
 import origin from "./origin.json" with { type: "json" };
 import presence from "./presence.json" with { type: "json" };
 import pushMessage from "./push-message.json" with { type: "json" };
@@ -28,7 +29,7 @@ export const pushBoardProtocolSchemas: SchemaSet = {
   title: "board protocol",
   owner: "board-host",
   version: BOARD_PROTOCOL_VERSION,
-  schemas: [presence, origin, agent],
+  schemas: [presence, origin, agent, look],
 };
 
 /** The line before every push message's JSON, whatever the path. */
@@ -79,4 +80,36 @@ export type AgentStatusMessage = {
   readonly version: string;
   readonly type: "agent";
   readonly status: AgentStatus;
+};
+
+/** The scalar tokens a token file may set: the fonts and the sizes. */
+export type LookScalars = Readonly<Record<string, string>>;
+
+/** One theme a token file added, with the colours it sets for each mode. */
+export type LookTheme = {
+  readonly id: string;
+  readonly name: string;
+  readonly dark: Readonly<Record<string, string>>;
+  readonly light: Readonly<Record<string, string>>;
+};
+
+/** What a token file's check ignored: where, and one plain sentence that never holds the value. */
+export type LookDiagnostic = {
+  readonly source: "user" | "project";
+  readonly path: string;
+  readonly message: string;
+};
+
+/** `board-host` to board page: the token files' checked result, at each connect. */
+export type LookMessage = {
+  readonly version: string;
+  readonly type: "look";
+  readonly themes: readonly LookTheme[];
+  readonly colours: {
+    readonly dark: Readonly<Record<string, string>>;
+    readonly light: Readonly<Record<string, string>>;
+  };
+  readonly scalars: LookScalars;
+  readonly animation: boolean;
+  readonly diagnostics: readonly LookDiagnostic[];
 };

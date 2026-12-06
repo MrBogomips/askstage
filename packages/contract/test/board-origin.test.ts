@@ -101,19 +101,25 @@ describe("the agent message", () => {
 });
 
 describe("the board protocol's new messages", () => {
-  test("are presence, origin and agent, at the board protocol's version, in its namespace", () => {
+  test("are presence, origin, agent and look, at the board protocol's version, in its namespace", () => {
     expect(pushBoardProtocolSchemas.version).toBe(BOARD_PROTOCOL_VERSION);
     expect(
       pushBoardProtocolSchemas.schemas.map((schema) => (schema as { $id: string }).$id),
-    ).toEqual([PUSH_SCHEMA_IDS.presence, PUSH_SCHEMA_IDS.origin, PUSH_SCHEMA_IDS.agent]);
+    ).toEqual([
+      PUSH_SCHEMA_IDS.presence,
+      PUSH_SCHEMA_IDS.origin,
+      PUSH_SCHEMA_IDS.agent,
+      PUSH_SCHEMA_IDS.look,
+    ]);
   });
 });
 
 describe("the host messages push delivery adds", () => {
-  test("name origin and agent by their type, with their $id, as the board protocol's toPage messages are named", () => {
+  test("name origin, agent and look by their type, with their $id, as the board protocol's toPage messages are named", () => {
     expect(PUSH_HOST_MESSAGES).toEqual({
       origin: PUSH_SCHEMA_IDS.origin,
       agent: PUSH_SCHEMA_IDS.agent,
+      look: PUSH_SCHEMA_IDS.look,
     });
   });
 });

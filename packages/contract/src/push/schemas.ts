@@ -27,6 +27,7 @@ export const PUSH_SCHEMA_IDS = {
   presence: "urn:askstage:board-protocol:presence",
   origin: "urn:askstage:board-protocol:origin",
   agent: "urn:askstage:board-protocol:agent",
+  look: "urn:askstage:board-protocol:look",
 } as const;
 
 /**
@@ -36,4 +37,5 @@ export const PUSH_SCHEMA_IDS = {
 export const PUSH_HOST_MESSAGES = {
   origin: PUSH_SCHEMA_IDS.origin,
   agent: PUSH_SCHEMA_IDS.agent,
+  look: PUSH_SCHEMA_IDS.look,
 } as const;
