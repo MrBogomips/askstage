@@ -109,10 +109,10 @@ const boardPage = (deps: HttpDeps, askId: string, query: URLSearchParams): Reply
 const SPENT: Reply = { answer: BOARD_RESPONSES.spentLaunch, body: SPENT_LAUNCH_PAGE };
 
 // A launch ticket, spent here, redirects once to its board's link. A ticket presented again after
-// it was used is reported: a process other than the user's browser may have read it.
+// it was used is reported, once: a process other than the user's browser may have read it.
 const launch = (deps: HttpDeps, ticket: string): Reply => {
   const redeemed = deps.tickets.redeem(ticket);
-  if (redeemed.kind === "used") {
+  if (redeemed.kind === "used" && redeemed.first) {
     deps.report(
       new Error(`board-host: a used launch link of ${redeemed.askId} was presented again`),
     );

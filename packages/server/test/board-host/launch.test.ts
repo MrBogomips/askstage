@@ -58,6 +58,35 @@ describe("the launch link", () => {
     }
   });
 
+  test("a used launch link presented many times is reported once", async () => {
+    const t = await hosted();
+    try {
+      const path = pathOf(t.host.launch(t.link) ?? "");
+      expect((await request(t.port, path)).status).toBe(BOARD_RESPONSES.launched.status);
+      for (let at = 0; at < 20; at += 1) {
+        expect((await request(t.port, path)).status).toBe(BOARD_RESPONSES.spentLaunch.status);
+      }
+      expect(t.reported).toHaveLength(1);
+    } finally {
+      await t.host.close();
+    }
+  });
+
+  test("a used launch link presented after a fresh one replaced it is still reported", async () => {
+    const t = await hosted();
+    try {
+      const stolen = pathOf(t.host.launch(t.link) ?? "");
+      expect((await request(t.port, stolen)).status).toBe(BOARD_RESPONSES.launched.status);
+      t.host.launch(t.link);
+      expect((await request(t.port, stolen)).status).toBe(BOARD_RESPONSES.spentLaunch.status);
+      expect(t.reported.map(String)).toEqual([
+        `Error: board-host: a used launch link of ${t.askId} was presented again`,
+      ]);
+    } finally {
+      await t.host.close();
+    }
+  });
+
   test("past its lifetime it answers the spent-link page, and reports nothing", async () => {
     const t = await hosted();
     try {

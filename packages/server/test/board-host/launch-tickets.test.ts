@@ -18,11 +18,26 @@ const A = "Qw8nZ2kLpR5tV7xB3cYh9A";
 const B = "Lm3pX9qRtV2wN7bK4cZh8D";
 
 describe("a launch ticket", () => {
-  test("opens its ask once, then reads as used", () => {
+  test("opens its ask once, then reads as used, first once and then as used again", () => {
     const { tickets } = ticketsWith([A]);
     expect(tickets.issue("order-db-x7k2")).toBe(A);
     expect(tickets.redeem(A)).toEqual({ kind: "opened", askId: "order-db-x7k2" });
-    expect(tickets.redeem(A)).toEqual({ kind: "used", askId: "order-db-x7k2" });
+    expect(tickets.redeem(A)).toEqual({ kind: "used", askId: "order-db-x7k2", first: true });
+    for (let at = 0; at < 50; at += 1) {
+      expect(tickets.redeem(A)).toEqual({ kind: "used", askId: "order-db-x7k2", first: false });
+    }
+  });
+
+  test("a used ticket stays known as used after a new one replaces it, until it expires", () => {
+    const { tickets, advance } = ticketsWith([A, B]);
+    tickets.issue("order-db-x7k2");
+    expect(tickets.redeem(A)).toEqual({ kind: "opened", askId: "order-db-x7k2" });
+    tickets.issue("order-db-x7k2");
+    expect(tickets.redeem(A)).toEqual({ kind: "used", askId: "order-db-x7k2", first: true });
+    expect(tickets.redeem(B)).toEqual({ kind: "opened", askId: "order-db-x7k2" });
+    advance(LAUNCH_TICKET_LIFETIME_MS + 1);
+    tickets.issue("order-db-x7k2");
+    expect(tickets.redeem(A)).toEqual({ kind: "unknown" });
   });
 
   test("opens within its lifetime, and reads as expired after it, unspent", () => {

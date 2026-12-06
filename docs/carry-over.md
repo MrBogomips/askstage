@@ -122,7 +122,7 @@ Beside them: `scripts/askstage` (the start script), `hooks/hooks.json`, `setup.s
   `http://127.0.0.1:<port>/o/<ticket>`: a random ticket of 16 bytes, drawn apart from the token,
   one live per ask, used once and living 60 seconds (`LAUNCH_TICKET_LIFETIME_MS`). A GET redirects
   it once (303) to the board's link; a used, expired or unknown ticket gets the spent-link page
-  (410) and no redirect, and a used one presented again is reported on stderr. HEAD and other
+  (410) and no redirect, and a used one presented again is reported on stderr, once, even after a fresh ticket replaced it. HEAD and other
   methods spend nothing. Each opening, the automatic one for a new ask and a notification's click,
   mints a fresh ticket. A process that reads the ticket and fetches it before the browser still
   gets the token: that race is inherent to anything passed in arguments.
