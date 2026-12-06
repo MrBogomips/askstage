@@ -29,7 +29,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/server";
 import type { ParentArgv } from "../src/board-host/index.ts";
 import type { Clock } from "../src/core/index.ts";
 import type { ExitSignal, SessionProcess } from "../src/mcp-tools/index.ts";
-import { startSessionProcess } from "../src/session-process.ts";
+import { type SessionProcessOptions, startSessionProcess } from "../src/session-process.ts";
 import { TEST_SHELL } from "./board-host/test-shell.ts";
 import { notifierRecorders } from "./notifier-recorders.ts";
 
@@ -200,6 +200,8 @@ export const composedSessions = () => {
     client: ClientIdentity = CLAUDE_CODE,
     clock?: Clock,
     parentArgv: ParentArgv = ORDINARY_PARENT,
+    /** Options the entry point gives and the other tests do not, such as `checkTokens`. */
+    extra: Partial<SessionProcessOptions> = {},
   ) => {
     const runtime = mkdtempSync("/tmp/abs-");
     runtimes.push(runtime);
@@ -232,6 +234,7 @@ export const composedSessions = () => {
       stderr: (line) => stderr.push(line),
       transport: serverEnd,
       ...(clock ? { clock } : {}),
+      ...extra,
     });
     const connected = new Client(
       { name: client.name, version: client.version },

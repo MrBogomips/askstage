@@ -6,7 +6,9 @@
 // board-host's context header, the local API started at the first request other than
 // `server/discover`, and its close beside the board host's. The configuration joins as ask-core's
 // `Config` port over the two files; the local API starts once ask-core has read them, so that its
-// first `/v1/rule` answers the rule in effect. Snapshots join through `composeSnapshots`.
+// first `/v1/rule` answers the rule in effect. Snapshots join through `composeSnapshots`. The token
+// files join as the board host's look: read at each connect and checked by the function the entry
+// point hands in.
 
 import { randomBytes } from "node:crypto";
 import type { Transport } from "@modelcontextprotocol/server";
@@ -28,6 +30,7 @@ import { createNotifier, type Environment } from "./notifier/index.ts";
 import { pageFilesOf } from "./page-files.ts";
 import { composePush } from "./push-composition.ts";
 import { composeSnapshots } from "./snapshot-composition.ts";
+import { type CheckTokens, tokenLook } from "./token-files.ts";
 
 export type SessionProcessOptions = {
   readonly env: Environment;
@@ -41,6 +44,11 @@ export type SessionProcessOptions = {
   readonly stderr: (line: string) => void;
   /** The shell document the board link serves: the entry point gives the one `@askstage/view` built. */
   readonly shell: BoardShell;
+  /**
+   * Checks the token files' text: the look's `lookFrom`, which the entry point gives. Without it, no
+   * board is sent a look: no unit of the server imports `@askstage/view`.
+   */
+  readonly checkTokens?: CheckTokens;
   /** The transport to serve on; the process's stdio by default. */
   readonly transport?: Transport;
   /**
@@ -95,6 +103,7 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
       coreOf().launchReplayed(askId);
     },
     projectDir: push.projectDir,
+    ...(options.checkTokens ? { look: tokenLook(options.env, options.checkTokens) } : {}),
   });
   core = new AskCore({
     address: host.address,

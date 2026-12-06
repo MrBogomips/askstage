@@ -175,8 +175,24 @@ describe("unit boundaries", () => {
     "./hooks/index.ts",
     "./identity.ts",
     "@askstage/view/shell-bundle",
+    "@askstage/view/look",
   ])("the session process entry point may import %s", (specifier) => {
     expect(checkSource("packages/server/src/main.ts", importOf(specifier))).toEqual([]);
+  });
+
+  // Only the entry point reaches the view: the session process's units get the look's check as an
+  // option.
+  test.each([
+    "packages/server/src/core/a.ts",
+    "packages/server/src/board-host/a.ts",
+    "packages/server/src/mcp-tools/a.ts",
+    "packages/server/src/snapshot/a.ts",
+    "packages/server/src/notifier/a.ts",
+    "packages/server/src/hooks/a.ts",
+  ])("%s may not import @askstage/view/look", (file) => {
+    const violations = checkSource(file, importOf("@askstage/view/look"));
+    expect(violations).toHaveLength(1);
+    expect(violations[0]?.target).toBe("view");
   });
 
   test.each(["@askstage/mod"])("the session process entry point may not import %s", (specifier) => {
