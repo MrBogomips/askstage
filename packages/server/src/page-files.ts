@@ -73,36 +73,48 @@ export function openConfined(
   return { ok: false, reason: "not-a-file" };
 }
 
+/** The path that opens `name` inside the folder open as `folderFd`, at `folderPath`. */
+export type ChildPath = (folderFd: number, folderPath: string, name: string) => string;
+
+/** Linux: the kernel's name for the open folder, so the look-up starts from that very folder. */
+const procChild: ChildPath = (folderFd, _folderPath, name) => `/proc/self/fd/${folderFd}/${name}`;
+
 /**
  * Linux has no flag that refuses a link at any position of a path, so the path is walked one
  * component at a time from the resolved root. Each folder is opened through the descriptor of the
- * one before it (by the kernel's /proc/self/fd name for that descriptor), without following a link,
- * and the last component the same way: a link at any position fails with ELOOP whatever it points
- * to, and nothing is created or read in a folder other than the one that was opened, even if the
- * path is swapped meanwhile.
+ * one before it (`childOf`), without following a link, and the last component the same way: a link
+ * at any position fails with ELOOP whatever it points to, and nothing is created or read in a
+ * folder other than the one that was opened, even if the path is swapped meanwhile. Throws the
+ * failed open's error, which openConfined maps to a refusal.
  */
-function openBelow(root: string, segments: readonly string[], flags: number): ConfinedOpen {
-  const folders = segments.slice(0, -1);
+export function openBelow(
+  root: string,
+  segments: readonly string[],
+  flags: number,
+  childOf: ChildPath = procChild,
+): ConfinedOpen {
+  const path = [root, ...segments].join(sep);
   const last = segments.at(-1);
+  if (last === undefined)
+    return { ok: true, fd: openSync(root, flags | constants.O_NONBLOCK), path };
   let folderFd = openSync(root, constants.O_RDONLY | constants.O_DIRECTORY);
+  let folderPath = root;
   try {
-    for (const segment of folders) {
+    for (const segment of segments.slice(0, -1)) {
       const next = openSync(
-        `/proc/self/fd/${folderFd}/${segment}`,
+        childOf(folderFd, folderPath, segment),
         constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
       );
       closeSync(folderFd);
       folderFd = next;
+      folderPath += sep + segment;
     }
-    const fd =
-      last === undefined
-        ? openSync(`/proc/self/fd/${folderFd}`, flags | constants.O_NONBLOCK)
-        : openSync(
-            `/proc/self/fd/${folderFd}/${last}`,
-            flags | constants.O_NONBLOCK | constants.O_NOFOLLOW,
-            0o600,
-          );
-    return { ok: true, fd, path: [root, ...segments].join(sep) };
+    const fd = openSync(
+      childOf(folderFd, folderPath, last),
+      flags | constants.O_NONBLOCK | constants.O_NOFOLLOW,
+      0o600,
+    );
+    return { ok: true, fd, path };
   } finally {
     closeSync(folderFd);
   }

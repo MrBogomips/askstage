@@ -14,7 +14,14 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PAGE_LIMITS, PAGES_FOLDER } from "@askstage/contract";
-import { makeFolders, openConfined, pageFilesOf, readPageFile } from "../../src/page-files.ts";
+import {
+  type ChildPath,
+  makeFolders,
+  openBelow,
+  openConfined,
+  pageFilesOf,
+  readPageFile,
+} from "../../src/page-files.ts";
 
 // The confined page-file reader (page contract, section 4.1; threat model T-6), on real temporary
 // project folders.
@@ -267,5 +274,64 @@ describe("makeFolders and openConfined", () => {
     const created = openConfined(root, [".askstage", "pages", "new.html"], flags);
     expect(created.ok).toBe(true);
     if (created.ok) closeSync(created.fd);
+  });
+});
+
+// The Linux walk opens each folder through the one before it, by /proc/self/fd. Its logic is the
+// same with a child named by its path, which every platform has: these tests run it so; the real
+// /proc look-up runs in the tests above on Linux.
+describe("openBelow, the folder-by-folder walk", () => {
+  const byPath: ChildPath = (_fd, folderPath, name) => join(folderPath, name);
+  const codeOf = (run: () => unknown): string | undefined => {
+    try {
+      const opened = run() as { ok: boolean; fd: number };
+      if (opened.ok) closeSync(opened.fd);
+      return undefined;
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code;
+    }
+  };
+
+  test("opens a file folders down, and the root itself with no segment", () => {
+    const { root, pages } = project();
+    mkdirSync(join(pages, "sub"));
+    writeFileSync(join(pages, "sub", "x.html"), "<p>x</p>");
+    const segments = [...PAGES_FOLDER.split("/"), "sub", "x.html"];
+    const opened = openBelow(root, segments, constants.O_RDONLY, byPath);
+    expect(opened).toMatchObject({ ok: true, path: join(root, ...segments) });
+    if (opened.ok) closeSync(opened.fd);
+    const itself = openBelow(root, [], constants.O_RDONLY | constants.O_DIRECTORY, byPath);
+    expect(itself).toMatchObject({ ok: true, path: root });
+    if (itself.ok) closeSync(itself.fd);
+  });
+
+  test("a linked folder fails the same way whatever it points to, a linked file with ELOOP", () => {
+    const { root, pages } = project();
+    const elsewhere = temporaryFolder("askstage-outside-");
+    writeFileSync(join(elsewhere, "x.html"), "<p>outside</p>");
+    symlinkSync(elsewhere, join(pages, "real-target"));
+    symlinkSync(join(root, "nowhere"), join(pages, "no-target"));
+    symlinkSync(join(elsewhere, "x.html"), join(pages, "file-link.html"));
+    const open =
+      (...rest: string[]) =>
+      () =>
+        openBelow(root, [...PAGES_FOLDER.split("/"), ...rest], constants.O_RDONLY, byPath);
+    // Linux says ELOOP for a linked folder, darwin ENOTDIR; openConfined refuses both as
+    // not-a-file. What matters is that the target makes no difference: never ENOENT.
+    const folderLink = codeOf(open("real-target", "x.html"));
+    expect(["ELOOP", "ENOTDIR"]).toContain(folderLink ?? "opened");
+    expect(codeOf(open("no-target", "x.html"))).toBe(folderLink);
+    expect(codeOf(open("file-link.html"))).toBe("ELOOP");
+  });
+
+  test("a missing folder fails with ENOENT, a file in place of a folder with ENOTDIR", () => {
+    const { root, pages } = project();
+    writeFileSync(join(pages, "plain.html"), "x");
+    const open =
+      (...rest: string[]) =>
+      () =>
+        openBelow(root, [...PAGES_FOLDER.split("/"), ...rest], constants.O_RDONLY, byPath);
+    expect(codeOf(open("missing", "x.html"))).toBe("ENOENT");
+    expect(codeOf(open("plain.html", "x.html"))).toBe("ENOTDIR");
   });
 });
