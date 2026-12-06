@@ -1,5 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { BOARD_CLOSE_CODES, ITEM_MAX_CHARS, ITEMS_MAX } from "@askstage/contract";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  ANSWER_VALUE_MAX_CHARS,
+  BOARD_CLOSE_CODES,
+  ITEM_MAX_CHARS,
+  ITEMS_MAX,
+  NOTE_MAX_CHARS,
+  REPLIES_MAX,
+  SUMMARY_MAX_CHARS,
+} from "@askstage/contract";
 import { createBoardHost, type HostCore } from "../../src/board-host/index.ts";
 import { fakeHostCore } from "./fake-core.ts";
 import {
@@ -123,22 +134,51 @@ describe("a peer that sends without reading", () => {
 
 describe("the largest board", () => {
   test("opens whole with the default limits: its document and state fit the send buffer", async () => {
-    const fixture = startHost({ ports: await freeRange(1) });
+    // A project folder makes the host send the agent's status after the state, so the buffer is
+    // checked with the whole opening in it.
+    const projectDir = await mkdtemp(join(tmpdir(), "askstage-largest-"));
+    const fixture = startHost({ ports: await freeRange(1), projectDir });
     try {
-      // Items near the size bound, of two-byte characters, as many as an ask holds.
-      const text = "é".repeat(ITEM_MAX_CHARS - 100);
-      const items = Array.from({ length: ITEMS_MAX }, (_, at) => ({ id: `item-${at}`, text }));
+      // Every field at its bound, in the characters that take the most bytes: three-byte ones
+      // where a bound counts UTF-16 units, escaped control characters where it counts characters.
+      const wide = "\u0800";
+      const escaped = "\u0001";
+      const items = Array.from({ length: ITEMS_MAX }, (_, at) => {
+        const id = `item-${String(at).padStart(3, "0")}`;
+        return { id, t: wide.repeat(ITEM_MAX_CHARS - JSON.stringify({ id, t: "" }).length) };
+      });
       const big = "largest-board-q4m2";
       const { port, token: bigToken } = await fixture.ask(big, { askId: big, items });
+      for (const { id } of items) {
+        const value = wide.repeat(ANSWER_VALUE_MAX_CHARS - 2);
+        const summary = escaped.repeat(SUMMARY_MAX_CHARS);
+        const answer = { kind: "answer", itemId: id, rev: 1, value, summary } as const;
+        expect(fixture.core.boardCommand(big, answer).ok).toBe(true);
+        const actions = Array.from({ length: REPLIES_MAX }, () => {
+          const asked = fixture.core.boardCommand(big, {
+            kind: "follow-up",
+            itemId: id,
+            rev: 1,
+            text: "?",
+          });
+          if (!asked.ok) throw new Error("follow-up refused");
+          const text = escaped.repeat(NOTE_MAX_CHARS);
+          return { action: "reply", itemId: id, followUp: asked.event.cursor, text } as const;
+        });
+        expect(fixture.core.update({ askId: big, actions }).kind).toBe("updated");
+      }
       const tab = await openSocket(port, big);
       await tab.send({ version, type: "connect", token: bigToken });
       expect(await tab.next()).toMatchObject({ type: "board" });
       expect(await tab.next()).toMatchObject({ type: "state" });
+      await Bun.sleep(200);
       expect(fixture.reported).toEqual([]);
+      expect(tab.socket.readyState).toBe(WebSocket.OPEN);
     } finally {
       await fixture.host.close();
+      await rm(projectDir, { recursive: true, force: true });
     }
-  }, 30_000);
+  }, 60_000);
 });
 
 describe("sockets that do not send their first message", () => {

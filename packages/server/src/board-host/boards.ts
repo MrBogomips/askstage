@@ -61,24 +61,23 @@ export const MESSAGE_MAX_BYTES = BOARD_MESSAGE_MAX_BYTES;
  */
 export const PRE_CONNECT_MAX_BYTES = 8 * 1024;
 
-// What one item weighs at most in a board's opening, in JSON characters: its content in the
-// document, and in the state its answer with its summary and who gave it, its replies with their
-// cursors, and the fields around them.
-const ITEM_OPENING_MAX_CHARS =
-  ITEM_MAX_CHARS +
-  ANSWER_VALUE_MAX_CHARS +
-  SUMMARY_MAX_CHARS +
-  NAME_MAX_CHARS +
-  REPLIES_MAX * (NOTE_MAX_CHARS + 64) +
+// What one item weighs at most in a board's opening, in bytes. Its content and its answer's value
+// are bounded in UTF-16 units of their JSON, and a unit takes at most 3 bytes of UTF-8. The answer's
+// summary and who gave it, and the replies, are bounded in characters, and a character takes at most
+// 6 bytes (a control character, escaped). The rest is cursors, revisions and field names.
+const ITEM_OPENING_MAX_BYTES =
+  3 * (ITEM_MAX_CHARS + ANSWER_VALUE_MAX_CHARS) +
+  6 * (SUMMARY_MAX_CHARS + NAME_MAX_CHARS + REPLIES_MAX * NOTE_MAX_CHARS) +
+  REPLIES_MAX * 128 +
   1024;
 
 /**
  * The most a board's socket may hold unsent: a peer that keeps sending without reading the replies
  * is ended at this point, rather than growing the session process's memory. It holds the largest
- * opening an ask can have, its document and its state, at three bytes of UTF-8 per JSON character,
- * so a board within the contract's bounds always opens.
+ * opening an ask can have, its document and its state, so a board within the contract's bounds
+ * always opens.
  */
-export const SEND_BUFFER_MAX_BYTES = 3 * ITEMS_MAX * ITEM_OPENING_MAX_CHARS + MESSAGE_MAX_BYTES;
+export const SEND_BUFFER_MAX_BYTES = ITEMS_MAX * ITEM_OPENING_MAX_BYTES + MESSAGE_MAX_BYTES;
 
 /**
  * How long a socket may wait before its first message. The board page sends `connect` as soon as

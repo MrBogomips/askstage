@@ -132,9 +132,9 @@ describe("the agent's update", () => {
     ]);
   });
 
-  test(`an item holds at most ${REPLIES_MAX} replies: one more is refused`, async () => {
+  test(`an item keeps its latest ${REPLIES_MAX} replies, so every follow-up can be answered`, async () => {
     const { core, askId } = await created();
-    const replyTo = () => {
+    const replyTo = (text: string) => {
       const followUp = core.boardCommand(askId, {
         kind: "follow-up",
         itemId: "region",
@@ -144,16 +144,16 @@ describe("the agent's update", () => {
       if (!followUp.ok) throw new Error("refused");
       return core.update({
         askId,
-        actions: [
-          { action: "reply", itemId: "region", followUp: followUp.event.cursor, text: "Ok" },
-        ],
+        actions: [{ action: "reply", itemId: "region", followUp: followUp.event.cursor, text }],
       });
     };
-    for (let at = 0; at < REPLIES_MAX; at += 1) expect(replyTo().kind).toBe("updated");
-    const outcome = replyTo();
-    expect(outcome).toMatchObject({ kind: "refused", index: 0 });
-    expect(JSON.stringify(outcome)).toContain(`at most ${REPLIES_MAX} replies`);
-    expect(openView(core.board(askId)).items[1]?.replies).toHaveLength(REPLIES_MAX);
+    for (let at = 0; at <= REPLIES_MAX; at += 1) {
+      expect(replyTo(`Reply ${at}`).kind).toBe("updated");
+    }
+    const replies = openView(core.board(askId)).items[1]?.replies ?? [];
+    expect(replies.map(({ text }) => text)).toEqual(
+      Array.from({ length: REPLIES_MAX }, (_, at) => `Reply ${at + 1}`),
+    );
   });
 
   test("a reply to a cursor that is not a follow-up on the item is refused", async () => {

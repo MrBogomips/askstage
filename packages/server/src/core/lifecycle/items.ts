@@ -101,14 +101,16 @@ export class ItemModel {
     return undefined;
   }
 
-  /** Records the agent's reply to a follow-up on an item. */
+  /**
+   * Records the agent's reply to a follow-up on an item. An item keeps its latest `REPLIES_MAX`
+   * replies: an older one leaves the board, so a board's state stays bounded and a follow-up can
+   * always be answered.
+   */
   reply(id: string, reply: ThreadReply): ItemRefusal | undefined {
     const record = this.#items.get(id);
     if (record === undefined) return this.#missing(id);
-    if (record.replies.length >= REPLIES_MAX) {
-      return { detail: `an item holds at most ${REPLIES_MAX} replies` };
-    }
-    this.#items.set(id, { ...record, replies: [...record.replies, frozenCopy(reply)] });
+    const replies = [...record.replies, frozenCopy(reply)].slice(-REPLIES_MAX);
+    this.#items.set(id, { ...record, replies });
     return undefined;
   }
 
