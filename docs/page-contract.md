@@ -8,6 +8,8 @@ Claim IDs in brackets, such as [A3], point to the evidence: the tests named afte
 
 Change note, 2026-12-07 (Issue #23): when `spike/` was deleted, this document's informative pointers to it were retargeted to the tests that now hold the claims and to `shell-seams.md`, section 6. No message, field, limit, source value or rule changed, and the version stays 1.
 
+Change note, 2026-12-07 (Issue #19): version 1.1 adds the `update` action `feedback` (section 6.2), which hands the shell a drafted Issue for its feedback dialog. It is an addition: nothing a page sees or sends changed.
+
 ## 1. What is frozen, and how it may change
 
 Frozen:
@@ -373,10 +375,11 @@ Input: section 3. It returns at once with the board's link and the first cursor,
 | `answer` | `questionId`, `value`, `summary` | Records an answer the user gave in the terminal: any value within the limits of section 5.2, and a one-line summary. Its `source` is `terminal`. It is not returned by `collect`. Refused for a question the user answered or declined [E7]. |
 | `reply` | `text`, `questionId?`, `to?` | **The agent's side of the chat.** Adds the agent's message, of at most 2,000 characters, to the board's thread. `to` is the cursor of the user's message it answers; it must be a chat message of this ask. Without `to` the agent speaks first. |
 | `activity` | `text` | **The activity line.** One line of at most 120 characters, shown beside the agent's state; an empty text clears it. |
+| `feedback` | `kind`, `title`, `environment`; for `kind: "bug"` also `happened`, `expected`, `steps`; for `kind: "feedback"` also `change` | **The drafted Issue** (added in 1.1). Opens the shell's dialog "Issue drafted by your agent" with the draft, which the user can edit there before the browser opens GitHub with it. `kind` is `bug` or `feedback`. `title` is one line of at most 200 characters, without the `[bug]` or `[feedback]` prefix that the session process adds. `environment` is one line of at most 500 characters. Each other field is a text of 1 to 2,000 characters. The session process writes the body in the fixed format: the agent's sections, then Session, with counts it takes itself (questions, pages, rewrites), and Pictures. It refuses a draft when any field holds a board, launch or page address, a `t=` parameter or a path into the session folder, and when the address that would open the Issue on GitHub is over 8,000 characters. A later `feedback` replaces the draft. Nothing comes back to the agent: the user decides whether to post the Issue on GitHub. |
 | `close` | `reason` | **Closing by the agent.** Required reason: one line of at most 500 characters [E7]. The shell shows it in the notice, in the chat and in the state indicator; pages receive `closed`; drafts are discarded; nothing may follow it in the same update. A closed ask is never reopened. |
 
 - A page left with no question, because its questions were deleted or taken by another page or by a plain form, is removed. There is no action to remove a page [D10, E7].
-- Text the agent passes (`text`, `reason`, titles) is shown as text, never as markup [E2].
+- Text the agent passes (`text`, `reason`, titles, a draft's fields) is shown as text, never as markup [E2].
 - There is no `reopen`: a sent answer is final in its session.
 - After a closing, `update` returns the outcome `closed` and changes nothing [E3].
 
@@ -442,7 +445,7 @@ Choices this document makes that no decision fixed. Each can be widened later wi
 - `'unsafe-eval'` is allowed: with inline script allowed it adds nothing a page could not already do, and libraries need it.
 - Fonts may come from the three CDN hosts, because their style sheets point to fonts there; media may be `data:` or `blob:` like images. Workers are not allowed [B3].
 - `webrtc 'block'` stays in the policy although no browser enforces it yet.
-- The limits: 2 MiB a page, 255 characters its `file`, 100 questions, 50 pages, 12,000 characters a question's declaration, 200 characters a title, 80 a topic or an agent name, 4,000 a plain question's text or an option's description, 20 options, 200 an option's label, 12,000 characters and 32 levels a value, 200 characters a summary, 50 actions an `update`, 120 characters an activity line, 500 a reason, 2,000 a chat message or a reply. Informative: 60 seconds a ticket, 64 KiB a request of the shell. A size in characters counts every character of the JSON text, as `JSON.stringify(...).length` gives it.
+- The limits: 2 MiB a page, 255 characters its `file`, 100 questions, 50 pages, 12,000 characters a question's declaration, 200 characters a title, 80 a topic or an agent name, 4,000 a plain question's text or an option's description, 20 options, 200 an option's label, 12,000 characters and 32 levels a value, 200 characters a summary, 50 actions an `update`, 120 characters an activity line, 500 a reason, 2,000 a chat message or a reply, 200 a drafted Issue's title, 500 its environment, 2,000 each of its other sections, 8,000 the address that opens it on GitHub. Informative: 60 seconds a ticket, 64 KiB a request of the shell. A size in characters counts every character of the JSON text, as `JSON.stringify(...).length` gives it.
 - A value and a question's declaration are small on purpose. Each travels whole in one tool result (`collect` returns an answer in one piece, `fetch` a question with its answer), and the code carried from AskBoard holds a result to 30,000 characters and these two to 12,000 each [E6]. A limit can be raised later without breaking a page and can never be lowered, so version 1 starts from what the tools carry today. A page that needs to hand over more hands over a reference to what the agent already has (an ID, a choice, an order), not the content.
 - The pages folder is `.askstage/pages/` and the snapshots folder `.askstage/snapshots/`.
 - A decline is its own event (`declined`), not an answer with a flag as in AskBoard.

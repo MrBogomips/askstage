@@ -105,8 +105,8 @@ Each area names the adversaries, the defence, the evidence, what stays open, and
 - **Defence, hard links:** three looks at the file: the opened file has one name; the name, looked up again through real folders after the read, leads to the same file with one name; and the file's change time is the same at all three. A link added and removed between two looks passes the first two, and every link and removal sets the change time. A racer doing nothing but that got reads through before the third look was added, and none after it (D5 asserts zero for four races).
 - **Open (R-6):** the third look rests on a file system that moves the change time at every link and removal (APFS, in nanoseconds). Where the change time is coarser, a link and its removal inside one tick are not seen. On Linux the race test (`server/test/page-file/races.test.ts`) runs in CI on the runner's file system and has never had a read go through; the change time's granularity there was not measured beyond that.
 - **Open:** a file the agent can already write into the pages folder is by definition one it may show. A snapshot sits in the project tree and holds the answers sent and the chat: a project that commits `.askstage/` publishes them.
-- **Rules:** no route and no tool takes a path that is not confined this way, and no check is made on a name that is opened afterwards. `snapshot` writes only under `.askstage/snapshots/`, with a name the process chooses, never over an existing file and never through a link.
-- **Paths:** the page file reader; `ask` and `update`; `snapshot`.
+- **Rules:** no route and no tool takes a path that is not confined this way, and no check is made on a name that is opened afterwards. `snapshot` writes only under `.askstage/snapshots/`, and the picture route only under `.askstage/media/`, each with a name the process chooses, never over an existing file and never through a link.
+- **Paths:** the page file reader; `ask` and `update`; `snapshot`; the picture writer.
 
 ### T-7 Another web page reaches the board
 
@@ -114,7 +114,7 @@ Each area names the adversaries, the defence, the evidence, what stays open, and
 - **Threat:** requests to the port from a page the user has open; a name that resolves to `127.0.0.1` (DNS rebinding); framing the board; holding the board's window after opening it.
 - **Defence:** every request needs the token, except a page's document, which needs a single-use ticket minted with it (T-1), and the launch address, which needs its own single-use credential (T-15). `Host` must be a loopback name or the one configured LAN address, so a rebinding name gets nothing even with a valid token in the address [C3]. A state change and a WebSocket upgrade need an `Origin` equal to the board's own [A4, C3]. The upgrade carries no credential: a connection is told nothing until its first message carries the token, and is closed on a wrong one [C3]. The shell's document has `frame-ancestors 'none'`, a page's `frame-ancestors 'self'`: another site that frames the board's link or a ticket address is shown neither [A8]. A window that opened the board can post to it, and is refused by the source check [D3].
 - **Open:** none known. The `Sec-Fetch-*` headers are not a defence: they do not arrive over plain HTTP on a LAN address [C2].
-- **Paths:** the gate; the token check; the WebSocket's first message; the policies' `frame-ancestors`.
+- **Paths:** the gate; the token check; the WebSocket's first message; the policies' `frame-ancestors`; the picture route (`POST /m/<askId>`), the only route that takes a request body: the token in a header, never in the address, and the gate's `Origin`. A cross-site form cannot set that header, and the host answers no preflight.
 
 ### T-8 LAN access over plain HTTP
 
@@ -173,7 +173,21 @@ Each area names the adversaries, the defence, the evidence, what stays open, and
 Named here so that their first change is reviewed against a rule; each stream fills in its area.
 
 - **Token and configuration files** (look): tokens only, validated one by one; a value is never written into a style sheet or a page without validation, since it reaches every page through `state`. As built (`DESIGN.md`, section 3): a colour is `#RGB` or `#RRGGBB` only, a size is a bounded number of pixels, a font list is rebuilt from checked names and never passed through, and values are set one by one as custom properties. Valid colours can still hide the marks of T-4 and the notice of T-8 (a `warn` equal to the surface), and a project file is not the user's choice: the colours of a mode are therefore ignored whole when they would bring any text pair of the board under its contrast limit. The `line` colour is not checked: it draws borders only (the frame's outline, the box of a mark), and the label of the frame and the words of every mark are text, held to their limits. Left open (R-8): a file can name, for `font-sans` or `font-mono`, an installed font in which letters do not read as letters (a symbol font); these are the fonts of the notices, the marks, the frame's label and the value view, and such fonts ship with some systems.
-- **Feedback and capture** (feedback): counts, never content; a picture only by the user's act; no Capture over LAN.
+- **Feedback and capture** (feedback). As built (Issue #19):
+  - **The draft.** It is the agent's `update` action `feedback`.
+    - The session process writes the Session section from its own counts (questions, pages, rewrites), never from the agent's words.
+    - It refuses a draft that holds a board, launch or page address, a `t=` parameter or a path into the session folder.
+    - It refuses a draft whose GitHub address would be over 8,000 characters.
+    - The shell checks the edited text again before it opens GitHub, this time against its own token and its own origin too. The user may still type anything into the draft: what they post is theirs.
+  - **Opening GitHub.** The shell opens one address, built in the contract from a fixed origin and path (`https://github.com/MrBogomips/askstage/issues/new`). The template comes from the draft's kind, and the title and body are encoded as query values. The agent never supplies an address. The new tab opens with `noopener` and `noreferrer`.
+  - **Display.** The draft is shown as text in fields, never as markup (T-10).
+  - **The picture.** It is taken only by the user's click on Capture, after the browser's own permission. One frame is taken and the stream is stopped at once.
+    - The shell posts it to the board host's picture route only when the user continues to GitHub (`POST /m/<askId>`). The route needs the board's token in a request header and the gate's `Origin`, and it is refused unless the request came to a loopback address. It takes a PNG of at most 8 MiB, by its signature, and at most 20 pictures an ask.
+    - The session process writes it under `.askstage/media/` with the snapshot writer's rules (T-6): a name the process chooses, inside the project, no link followed, nothing overwritten.
+    - It shows the unsent drafts and the questions, so no tool, event or notice tells the agent that it exists or where it is (T-13).
+    - There is no Capture over LAN, outside a secure context, or without the browser's capture API.
+  - **Left open (R-9):** the picture sits in the project's `.askstage/media/`, where any process of the user can read it (T-11). Askstage's `.gitignore` keeps it out of version control unless the user commits it. A picture the user attaches on GitHub is public.
+  - **Paths:** the `feedback` action and its checks; the shell's feedback dialog and the address builder; the picture route; the picture writer.
 - **Dependencies and the release workflow**: exact pins; a workflow that writes to the `release` branch runs nothing from a pull request.
 
 ### T-15 The board link on a command line
@@ -210,6 +224,7 @@ What the product owner accepts with version 1. None of them has a fix inside thi
 | R-6 | On a file system with a coarse change time, a process that adds and removes a hard link to an outside file while a page file is read may have that file shown as a page. On Linux, only the CI race test speaks to it | O, G | An open that refuses a file with a second name, which neither macOS nor Linux offers |
 | R-7 | Another account on the machine that reads the launch link from the opener's arguments and uses it before the browser does gets the board's token and keeps it; the user is told by the used-link page and by the agent, whose next result carries a notice, but the board shows nothing | O | A file hand-over of the launch link; replacing the token on a replay; a notice in the board (T-15) |
 | R-8 | A project's token file can name a symbol font for `font-sans` or `font-mono`, so the shell's notices, marks and value view may not read as letters. Whether a browser draws Latin text in such a font, or falls back, is not measured | G | A fixed font stack for the marks, the value view and the notices, which no file can change (Issue #20) |
+| R-9 | A session picture, saved in the project's `.askstage/media/` for the user to attach, shows questions, answers and unsent drafts; any process of the user can read it, and it is public once attached on GitHub | O, and the public once posted | Nothing inside Askstage: the picture exists because the user asked for it; the warning in the dialog and the `.gitignore` reduce it |
 
 ## 6. Checklist for a review
 
