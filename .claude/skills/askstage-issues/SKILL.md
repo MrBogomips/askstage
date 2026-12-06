@@ -1,0 +1,87 @@
+---
+name: askstage-issues
+description: Use when opening, searching, labelling, triaging, commenting on, picking up or closing an Issue of MrBogomips/askstage - a defect, a feature, a question for the PO, a review finding to file, or a [bug] or [feedback] Issue posted from the shell - and when deciding which lane a piece of work takes or how an Issue becomes a pull request. Holds the labels, the duplicate search, the lanes, the fixed feedback format and the Issue templates. Not for GitHub work outside this repository.
+---
+
+# Askstage Issues
+
+The Issues of `MrBogomips/askstage` are the backlog (`AGENTS.md`, The backlog). Every `gh` command below takes `--repo MrBogomips/askstage`, left out for brevity. Write bodies to a file outside the repository and pass `--body-file`.
+
+## 1. Labels
+
+Each Issue has one `type:`, one `source:`, one or more `area:`; a defect also has one `sev:`.
+
+| Label | Meaning |
+|---|---|
+| `type:defect` | Behaviour that differs from the binding documents or the PO's intent; `[bug]` Issues from the shell |
+| `type:feature` | A capability wanted |
+| `type:feedback` | A `[feedback]` Issue from the shell: an opinion to weigh, not yet a request |
+| `type:question` | A decision that belongs to the PO |
+| `type:chore` | Maintenance, tooling, documents, the harness |
+| `sev:H` | A wrong or lost answer, a security hole, data loss |
+| `sev:M` | A requirement not met |
+| `sev:L` | Wording, records, minor gaps |
+| `source:user` | Posted by a user, usually from the shell's Help menu |
+| `source:po` | Asked by the PO |
+| `source:review` | Found by a review or during other work |
+| `needs-po` | Waiting for a PO decision |
+| `in-progress` | A branch is working on it |
+
+Areas: `area:shell` (layout, list, frame, answers bar, closing), `area:page-contract` (the ask, the bridge, page serving), `area:chat` (chat, change requests, activity), `area:look` (themes, tokens, brand screens, motion), `area:feedback` (Help menu, the drafted Issue, capture), `area:session` (session process, event log, MCP tools), `area:hooks-mod`, `area:security` (token, `Host` and `Origin`, LAN), `area:agent-skill` (the plugin's skill and example pages), `area:ci`, `area:release`, `area:docs`, `area:harness`. When none fits, create one (`gh label create area:<name> --color BFDADC --description "<what it covers>"`) and add it here in the same pull request.
+
+The labels are created on the repository by `.github/labels.sh` (idempotent: `sh .github/labels.sh`). A label added here is added there too.
+
+## 2. Open an Issue
+
+1. **Search first**, open and closed, with two or three wordings (the symptom, the component, the message text):
+   ```sh
+   gh issue list --state all --search "<words> in:title,body"
+   ```
+   An open match gets what is new as a comment. A closed one that came back gets a new Issue whose Origin says "Regression of #n".
+2. **Title** states the problem or the want, never the fix; a question starts with "Question:", a chore with "Chore:". Issues from the shell keep their `[bug]` or `[feedback]` prefix.
+3. **Body** follows its template in `.github/ISSUE_TEMPLATE/` (without the front matter and comments): `task.md` for work found by the PO or an agent, `bug.md` and `feedback.md` for the shell's format. One finding per Issue.
+4. **Self-contained.** Steps, expected and observed behaviour and the evidence, inline. Never a board link (it carries the token), a token, a session file, or a page's or answer's content; reproduce on neutral content. Images are attached on GitHub, never local paths.
+   ```sh
+   gh issue create --title "<title>" --body-file <file> --label type:defect --label sev:M --label source:review --label area:shell
+   ```
+
+## 3. Triage
+
+For each new Issue: check the type, source, areas and, for a defect, the severity.
+
+- **From the shell** (`source:user`): check the body has the fixed format of section 5 and no content of a session (questions, answers, page text). If it has, edit it out and say so in a comment. A `[bug]` that reproduces on neutral content becomes `type:defect` with a severity; one that does not gets a comment asking for steps. A `[feedback]` stays `type:feedback` until the PO turns it into a feature, a question or a close.
+- **A decision only the PO can take:** `needs-po` and one comment with the question, the options and their consequences, and the proposed default with its reason. A proposed default is not an answer: work that depends on it waits; an unattended run that takes it records it and leaves `needs-po` on.
+
+## 4. Lanes, and from Issue to pull request
+
+The coordinator chooses the lane from the Issue's content when it picks it up, and names it in the pull request body.
+
+| Lane | When | Steps |
+|---|---|---|
+| **small** | Code that alters no FR, NFR or AD, no message of the page contract, no section of `DESIGN.md` or `EXPERIENCE.md` | implementer tests first, review, pull request |
+| **design** | Code that adds or alters a requirement, a decision, a message or a designed behaviour | the binding documents change first, in the branch's first commit; then as small. A reversal of a PO decision waits for the PO (`needs-po`) |
+| **docs** | Documents, Issue templates, workflows or the harness only, no product code | the coordinator writes it, review, pull request |
+
+Every lane: one Issue, one branch, one pull request that says `Closes #n`; the security reviewer joins when the diff touches a path `docs/threat-model.md` names. The steps, the agents and the merge rule are in the `askstage-delivery` skill. An Issue too big for one pull request is split into Issues first, each closed by its own pull request; the parent lists them and closes with the last.
+
+Picking up: `gh issue edit <n> --add-label in-progress` and a comment with the branch. Dropping: a comment with where the work went, and the label off. A pull request merged with `Closes #n` closes the Issue; an Issue that needs no change is closed by hand with the reason (`--reason "not planned"`, `--duplicate-of <m>`, or a comment with the decision and where it is recorded).
+
+## 5. The feedback format (FR-22)
+
+The shell's agent drafts it; the browser opens `https://github.com/MrBogomips/askstage/issues/new?template=<bug.md|feedback.md>&title=<title>&body=<body>`, both values URL-encoded, so the template's labels apply and the body replaces its text. Keep the encoded address under 8,000 characters.
+
+```markdown
+Title: [bug] <one line>   |   [feedback] <one line>
+
+## What happened              ← a feedback has "## What I would change, and why" in place of these three
+## What I expected
+## Steps
+## Environment
+Askstage <version> · <harness> <version> · <browser> <version> · <system> · local | LAN access
+## Session
+<n> questions, <n> pages, <n> rewrites. No question, answer or page content.
+## Pictures
+<n> picture(s), attached by the reporter. | None.
+```
+
+The section names, their order and the template file names are an interface: the shell's feedback code and these templates change together.

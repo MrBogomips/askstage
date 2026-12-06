@@ -1,0 +1,40 @@
+# Askstage: architecture spine
+
+The architecture decisions every change respects. What Askstage does is in `prd.md`; the ask, the page and the message bridge are in `page-contract.md`; threats and defences are in `threat-model.md`. Each decision cites the requirements it serves and its source in `drafts/decisions-1.0.0.md`.
+
+IDs are stable: a decision is amended in place, a new one takes the next number, a dropped one stays marked "Withdrawn" with the reason. A change that alters a decision updates this file in the same pull request.
+
+## Components
+
+```text
+ agent ──MCP (stdio)──► session process ──HTTP + WebSocket, token──► shell (browser)
+   │                     │  event log, epochs                         │  rail or strip, answers bar,
+   │ writes page files   │  serves the shell and the pages            │  chat, notices, brand screens
+   ▼                     ▼                                            ▼
+ session folder ◄─── reads pages, saves pictures             page frame (opaque origin)
+                                                               └─ message bridge ◄─► shell
+ hooks and mod ── carry follow-ups (chat, change requests) and closing to the agent
+```
+
+## Decisions
+
+- **AD-1 Shell and pages.** The agent supplies each question's interface as a page; the shell supplies the list, the frame, the answers bar, the chat, the notices and the closing. The main area is the agent's canvas: a page may hold several related questions and what-if controls. The contract covers only the flow of questions and answers and the state the shell keeps. (FR-1, FR-2; B1, Q7b)
+- **AD-2 Page format and frame.** A page is one HTML document with inline script, a file in the session's folder named by the ask. It runs in a sandboxed frame with an opaque origin, holding no token; its content policy allows inline script and the CDN allowlist. How the page reaches the frame, and what it can send out, is fixed by `page-contract.md` and `threat-model.md`. (FR-2, NFR-3; Q1, D1)
+- **AD-3 Message bridge.** Page and shell talk only by messages across the frame boundary: the page sends `ready` and `answer`, the shell sends `state` and the closing. Sending, postponing, declining, change requests and chat belong to the shell, never to the page. The messages and their validation are in `page-contract.md`. (FR-3, FR-5; Q12, D2)
+- **AD-4 Session process and event log.** One local process per session, carried over from AskBoard, holds the session's state in an append-only event log with epochs. It fails closed: an answer exists only if the user sent it, and an ask unknown to the current epoch is `discarded`. The closing screen's figures are read from the log. (FR-14, NFR-4; D3, D7, Q10)
+- **AD-5 MCP tools.** The five tools carried over (`ask`, `update`, `collect`, `fetch`, `snapshot`) are the agent's only interface; their meaning for pages, closing and activity is in `page-contract.md`. (FR-6; D3, Q10)
+- **AD-6 Security envelope.** The process listens on `127.0.0.1`; an explicit setting adds a LAN interface. Every request carries the board's token and passes the `Host` and `Origin` checks, extended to the LAN address when it is on. No TLS. The token never reaches a page frame. (NFR-1, NFR-2, FR-24; Q6, Q10)
+- **AD-7 Chat and follow-ups.** The chat is one board-level thread delivered to the session's agent on the follow-up mechanism, through the hooks and the mod carried over from AskBoard. A change request is a follow-up tied to a question. What works without the mod is in `page-contract.md`. (FR-10, FR-11, NFR-6; Q2)
+- **AD-8 The shell never edits a page.** State lives in the shell and the session process; a change to a page is the agent rewriting its file. A rewritten page reloads and receives its answers back through `state`. (FR-10; Q3, D5)
+- **AD-9 One built-in renderer.** The plain question (text, options, free answer) is the only interface the shell draws itself. (FR-4, NFR-7; Q5, B2)
+- **AD-10 Tokens and themes.** The shell's look is a set of CSS custom properties. A theme and a mode are attributes on the root element, so a change needs no reload. The tokens are merged in order: the shell's defaults, then the per-user file, then the project file; the files hold tokens only and may add a theme. The agent passes no tokens. The token names and files are in `DESIGN.md`. (FR-16, FR-17, FR-18; Q9c, Q14, Q21, D8)
+- **AD-11 Preferences in the browser.** Theme, mode, list form and area widths are kept per user in the browser's storage. Storage is per origin, so the board's origin must stay the same across sessions for a preference to survive; if it cannot, the preference moves to the per-user file. (FR-7, FR-8, FR-16; Q11, D5, D8)
+- **AD-12 Feedback through the browser.** The shell opens GitHub's new-Issue page with the title and body in the address; the user posts it. A session picture is taken with the browser's screen-capture permission and written by the session process to the session folder; capture needs a secure context and is not offered over LAN. Askstage itself sends nothing. (FR-21 to FR-23, NFR-5, NFR-11; Q18, Q19, Q20)
+- **AD-13 Packaging and release.** One Claude Code plugin. `main` carries no build output; a version tag builds the plugin tree, and the release workflow commits it to the `release` branch, which the plugin's marketplace entry reads. (Q8a, Q10)
+- **AD-14 Minimal runtime.** No library set served by the shell, no model call, no TLS, no pre-built widgets. A capability is added only when one of B4's four jobs needs it. (NFR-5 to NFR-7; B2, B3, Q1, Q2, Q6)
+- **AD-15 Brand and board.** The MrBogomips brand is on the activation and closing screens and the header's wordmark only; the board is neutral and follows the chosen theme. Fonts ship with the plugin; nothing is loaded from a font service. (FR-19, NFR-5; Q16, Q22)
+- **AD-16 Stack.** TypeScript built with Bun, shipped as a JavaScript bundle on Node, as carried over from AskBoard; the pins are in `package.json` and the inventory in `docs/carry-over.md`. (Q10)
+
+## Deferred
+
+- Publication on the web through a port mapper, with TLS (Q6b).

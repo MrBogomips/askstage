@@ -1,0 +1,101 @@
+# AGENTS.md: Askstage
+
+The rules for every coding agent in this repository. Claude Code reads this file through `CLAUDE.md`, a symbolic link to it: edit `AGENTS.md`, never the link. Write code, documents, Issues, comments, commits and pull requests in English.
+
+- Session context: MRB-ASKS
+
+## Overview
+
+Askstage is a local shell for question pages written by a coding agent. The agent writes each page as one HTML file and asks through Askstage's MCP tools; the shell shows the page in an isolated frame beside the list of questions and a chat with the agent, keeps the answers, and hands them back as JSON. It ships as one Claude Code plugin.
+
+This file holds rules, never status. Where the state lives:
+
+- **Merged:** `git log origin/main`; what users can do, `docs/user-notes/`.
+- **In flight:** the open pull requests and the Issues labelled `in-progress`.
+- **Left to the PO:** the Issues labelled `needs-po`.
+
+## Binding documents
+
+| Document | Holds | IDs |
+|---|---|---|
+| `docs/prd.md` | What Askstage does: requirements and non-goals | FR-n, NFR-n |
+| `docs/spine.md` | Architecture decisions every change respects | AD-n |
+| `docs/page-contract.md` | The ask, the page and the message bridge between page and shell | its own |
+| `docs/threat-model.md` | Adversaries, threat areas and the paths each covers | its own |
+| `docs/DESIGN.md` | How it looks: board, themes, tokens, brand screens, motion | sections |
+| `docs/EXPERIENCE.md` | How it works: layout, states, flows, messages | sections |
+
+- A change that alters what one of them says updates it in the same pull request.
+- IDs are stable: amend an item in place, add the next number for a new one, never renumber or reuse. A dropped item stays with "Withdrawn" and the reason.
+- Where they disagree, the page contract wins on messages and the ask, the threat model on security, the spine on architecture, the PRD on scope. A disagreement found is a defect Issue.
+- `drafts/` (the decisions log, the plan, the prototype) is the provenance of these documents and never overrides them.
+
+## Invariants every change respects
+
+One line each; the binding text is in the cited IDs.
+
+- **Fail closed** (NFR-4, AD-4): never return an answer the user did not give; an ask unknown to the current epoch is `discarded`.
+- **Local by default** (NFR-1, NFR-2, AD-6): listen on `127.0.0.1`; a LAN interface only by an explicit setting; a token and `Host` and `Origin` checks on every request.
+- **Pages are isolated** (NFR-3, AD-2): an agent page runs in an opaque-origin frame that holds no token; what it can reach is in the page contract and the threat model.
+- **The shell never edits a page** (AD-8): a change to a page is the agent rewriting its file.
+- **No model call, no telemetry** (NFR-5, NFR-6): Askstage's own code calls no model and makes no outbound connection; feedback leaves through the user's browser.
+- **Minimal runtime** (NFR-7, AD-14): no served library set, no built-in widgets beyond the plain question, no TLS.
+- **Licence** (NFR-8): MIT; dependencies pinned exactly.
+
+## Working documents
+
+| Location | Role | Status | Git |
+|---|---|---|---|
+| `docs/` (the table above) | Binding documents | Authoritative | committed |
+| `docs/user-notes/` | What a user can do, settings, messages, what can go wrong; one file per stream or Issue; the docsite is written from them | Record | committed |
+| `docs/harness-history.md` | Why the agents, skills and instruction files are shaped as they are, one row per change | Record | committed |
+| `drafts/` | Decisions log, plans, prototypes, research a later session needs | Draft; never overrides `docs/` | committed |
+| GitHub Issues (`MrBogomips/askstage`) | The backlog | Authoritative | remote |
+| `.claude/agents/`, `.claude/skills/` | The agent harness, edited by hand | Tooling | committed |
+| `.github/` | Issue templates, CI and release workflows | Tooling | committed |
+| `release` branch | The built plugin tree, one commit per release, written only by `release.yml`, never merged | Generated | remote only |
+
+There is no spec-driven framework: one Issue, one pull request.
+
+## The backlog
+
+The Issues are the backlog: requests, defects, feedback from users and the decisions that belong to the PO. Session notes, agent memory and chat are not: hand work between sessions as Issue numbers.
+
+- Load the `askstage-issues` skill before you open, label, triage, pick up or close an Issue. It holds the labels, the duplicate search, the lanes and the feedback format.
+- An Issue is self-contained: steps, expected and observed behaviour and the evidence, inline. Never a local path as the only evidence.
+- Never put a board link (it carries the token), a token, a session file or a page's content in an Issue. Reproduce on neutral content.
+
+## Agent harness
+
+The `askstage-delivery` skill takes an Issue to a merged pull request and says who does what: `askstage-implementer` writes code tests first, `askstage-reviewer` reviews every pull request, `askstage-security-reviewer` joins on the paths the threat model names. Use it to implement, review, fix review findings or prepare a pull request. Answer questions directly. A change to the harness adds a row to `docs/harness-history.md`.
+
+## Commands
+
+```sh
+./setup.sh        # set up a checkout or worktree; run it in every new worktree
+./setup.sh --ci   # as CI runs it: frozen lockfile
+bun run check     # what CI runs: types, lint, tests with coverage, repository checks
+bun run build     # the plugin's bundle, which the end-to-end tests and the release use
+```
+
+The scripts and their steps are in `package.json`; what came from AskBoard is in `docs/carry-over.md`.
+
+## Git and pull requests
+
+- One Issue, one branch, one worktree, one pull request. Branch `feature/<slug>` or `fix/<slug>` from `origin/main`.
+- Conventional commits: `<type>(<scope>): <description>`, type `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` or `ci`. A commit body may say `Refs #n`; the pull request body says `Closes #n`.
+- New behaviour has tests written first. Run `bun run check` before the pull request.
+- The pull request body says what changed and why, the lane, the checks run and their results, the `Closes` line, the defaults taken and what is left for the PO.
+- **Merging.** While the repository is private, the session that opened a pull request merges it (squash) once CI is green and its review has no open finding of medium or higher severity. Once the repository is public, the PO merges. Nobody pushes to `main` directly.
+- **No AI attribution of any kind**: no tool, model or vendor named as author, co-author or generator; no co-author or session trailers; no links to an assistant's sessions or service; no "generated with" notes. This holds for commits, pull requests, Issues, comments, code comments and documents.
+
+## Git / PR Working Policy
+
+- Worktree usage: enabled
+- Worktree location: sibling
+- Base branch: main
+- Recorded on: 2026-12-06
+
+- Worktrees live beside the repository in `../askstage-worktrees/<branch>`, one per branch: `git worktree add ../askstage-worktrees/<slug> -b feature/<slug> origin/main`.
+- Run `./setup.sh` in a new worktree: `node_modules/` is not shared between checkouts.
+- After the merge, remove the worktree and the branch once nothing is uncommitted or unpushed.
