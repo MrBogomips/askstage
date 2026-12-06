@@ -1,0 +1,380 @@
+// What every browser test shares: the world (the agent's session process with the real shell, the
+// sink that stands in for the internet, Chromium) and the board a test drives. The shell has no hooks
+// of its own for tests: a test reads its parts by their `data-shell` names, taps the board's WebSocket
+// through Playwright, and reads what a page received from a recorder installed in every frame before
+// any script of the frame runs.
+
+import { realpathSync } from "node:fs";
+import { join } from "node:path";
+import { BOARD_PROTOCOL_VERSION } from "@askstage/contract";
+import {
+  type Browser,
+  type BrowserContext,
+  chromium,
+  type Frame,
+  type Locator,
+  type Page,
+  type WebSocketRoute,
+} from "playwright";
+import { PAGES_FOLDER, type Session, startSession, type TestAsk } from "./session.ts";
+import { type Sink, startSink } from "./sink.ts";
+
+export const HOSTILE = "evil.test";
+export const CONTROL = "http://control.test";
+const FIXTURES = join(import.meta.dir, "pages");
+
+/**
+ * The shapes of the board protocol and of a probe's answer are the contract's and the probe page's:
+ * a test reads the fields it names and nothing checks the rest, so they are not typed again here.
+ */
+// biome-ignore lint/suspicious/noExplicitAny: a message of the protocol, read field by field
+export type Loose = any;
+
+/** One message of the board protocol, as the tap saw it. */
+export type Message = Record<string, Loose>;
+
+declare global {
+  /** What the recorder keeps in every frame. */
+  var __test: { received: { fromParent: boolean; data: Message }[]; violations: string[] };
+  /** The probe page's probes, and what the delivery page's CDN script left behind. */
+  var probes: Record<string, (...args: unknown[]) => unknown> | undefined;
+  var __loaded: string[] | undefined;
+  var got: string[] | undefined;
+}
+
+export type World = {
+  readonly session: Session;
+  readonly sink: Sink;
+  readonly browser: Browser;
+  readonly context: BrowserContext;
+  /** Every line the browser logged to its console, in order. */
+  readonly consoleLines: string[];
+  /** Every request the browser made, as its URL. */
+  readonly requested: string[];
+  /** Every response the browser got for a document: its URL and status. */
+  readonly answered: { readonly url: string; readonly status: number }[];
+};
+
+export const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+
+/** Polls until `read` gives something other than false or undefined, or the time is up. */
+export async function until<T>(
+  read: () => T | Promise<T>,
+  what: string,
+  timeoutMs = 10_000,
+): Promise<NonNullable<T>> {
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    const value = await read();
+    if (value !== undefined && value !== false && value !== null) return value as NonNullable<T>;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await sleep(25);
+  }
+}
+
+/**
+ * Runs in every frame before its scripts: the messages the frame received (and whether its parent
+ * sent them) and the policy violations it suffered.
+ */
+export function installRecorder(): void {
+  const recorded: typeof globalThis.__test = { received: [], violations: [] };
+  globalThis.__test = recorded;
+  addEventListener(
+    "message",
+    (event) => recorded.received.push({ fromParent: event.source === parent, data: event.data }),
+    true,
+  );
+  addEventListener("securitypolicyviolation", (event: SecurityPolicyViolationEvent) =>
+    recorded.violations.push(`${event.violatedDirective} ${event.blockedURI}`),
+  );
+}
+
+/**
+ * A new browser context that records its frames. Its resolver rules, set at the launch, send every
+ * host on ports 80 and 443 to the sink: whatever leaves a page lands there.
+ */
+export async function recordingContext(browser: Browser): Promise<BrowserContext> {
+  const context = await browser.newContext({ ignoreHTTPSErrors: true });
+  await context.addInitScript(installRecorder);
+  return context;
+}
+
+export async function launchBrowser(sink: Sink): Promise<Browser> {
+  const rules = [`MAP *:80 127.0.0.1:${sink.httpPort}`, `MAP *:443 127.0.0.1:${sink.httpsPort}`];
+  return chromium.launch({
+    channel: "chromium",
+    headless: true,
+    args: [`--host-resolver-rules=${rules.join(",")}`, "--ignore-certificate-errors"],
+  });
+}
+
+/** The session, the sink and the browser, with the two fixture pages in the project. */
+export async function startWorld(): Promise<World> {
+  const session = await startSession();
+  session.copyPage("delivery.html", join(FIXTURES, "delivery.html"));
+  session.copyPage("probe.html", join(FIXTURES, "probe.html"));
+  session.writePage("silent.html", "<!doctype html><title>silent</title><p>Never says ready.</p>");
+  const sink = await startSink();
+  const browser = await launchBrowser(sink);
+  const context = await recordingContext(browser);
+  const consoleLines: string[] = [];
+  const requested: string[] = [];
+  const answered: { url: string; status: number }[] = [];
+  context.on("console", (message) => consoleLines.push(message.text()));
+  context.on("request", (request) => requested.push(request.url()));
+  context.on("response", (response) => {
+    if (response.request().resourceType() === "document") {
+      answered.push({ url: response.url(), status: response.status() });
+    }
+  });
+  return { session, sink, browser, context, consoleLines, requested, answered };
+}
+
+export async function stopWorld(world: World): Promise<void> {
+  await world.browser.close();
+  await world.sink.close();
+  await world.session.stop();
+}
+
+let askCount = 0;
+
+/** The ask most claims use: two questions on a real page, one on the hostile page, one plain. */
+export async function newAsk(world: World, label: string): Promise<TestAsk> {
+  askCount += 1;
+  return world.session.ask({
+    askId: `${label}-${askCount}`,
+    title: "Notification service · requirements review",
+    questions: [
+      { id: "guarantee", title: "Delivery guarantee", topic: "Delivery" },
+      { id: "retries", title: "Retry policy", topic: "Delivery" },
+      { id: "rollout", title: "Rollout order", topic: "Planning" },
+      {
+        id: "retention",
+        title: "Retention of payloads",
+        topic: "Data",
+        plain: {
+          text: "How long are payloads kept?",
+          options: [
+            { id: "d7", label: "7 days" },
+            { id: "d30", label: "30 days", recommended: true },
+          ],
+          free: true,
+        },
+      },
+    ],
+    pages: [
+      { file: `${PAGES_FOLDER}/delivery.html`, questions: ["guarantee", "retries"] },
+      { file: `${PAGES_FOLDER}/probe.html`, questions: ["rollout"] },
+    ],
+  });
+}
+
+/** Calls one probe of the probe page in a frame or a page. */
+export const probe = (target: Frame | Page, name: string, ...args: unknown[]): Promise<Loose> =>
+  target.evaluate(
+    ([probeName, probeArgs]) =>
+      globalThis.probes?.[probeName as string]?.(...(probeArgs as unknown[])),
+    [name, args],
+  );
+
+/** Posts a message to the shell from a page's frame, as a page does. */
+export const post = (frame: Frame, message: unknown): Promise<Loose> =>
+  probe(frame, "post", message);
+
+/** Everything a frame received, in order: the messages, whoever sent them. */
+export const receivedBy = (frame: Frame): Promise<{ fromParent: boolean; data: Message }[]> =>
+  frame.evaluate(() => globalThis.__test.received);
+
+/** What the shell sent a frame: `state` and `closed`. */
+export async function shellSaid(frame: Frame): Promise<Message[]> {
+  return (await receivedBy(frame)).filter((item) => item.fromParent).map((item) => item.data);
+}
+
+export const violationsOf = (target: Frame | Page): Promise<string[]> =>
+  target.evaluate(() => globalThis.__test.violations);
+
+/** The probe page with no policy and no sandbox, served by the sink: the control of every "blocked" claim. */
+export async function controlPage(world: World): Promise<Page> {
+  const probeHtml = await Bun.file(join(FIXTURES, "probe.html")).text();
+  world.sink.serve("probe", probeHtml);
+  const page = await world.context.newPage();
+  await page.goto(`${CONTROL}/doc/probe`);
+  await page.waitForFunction(() => globalThis.probes);
+  return page;
+}
+
+const REQUEST_BASE = 100_000;
+let requestCount = REQUEST_BASE;
+
+/** The shell, open on one ask, with its socket tapped. */
+export class Board {
+  /** Every message the shell sent the session process. */
+  readonly up: Message[] = [];
+  /** Every message the session process sent the shell. */
+  readonly down: Message[] = [];
+  #server: WebSocketRoute | undefined;
+
+  private constructor(
+    readonly world: World,
+    readonly page: Page,
+    readonly ask: TestAsk,
+  ) {}
+
+  static async open(world: World, ask: TestAsk): Promise<Board> {
+    const page = await world.context.newPage();
+    const board = new Board(world, page, ask);
+    await page.routeWebSocket(/\/ws\//, (client) => {
+      const server = client.connectToServer();
+      board.#server = server;
+      client.onMessage((message) => {
+        board.up.push(JSON.parse(String(message)));
+        server.send(message);
+      });
+      server.onMessage((message) => {
+        board.down.push(JSON.parse(String(message)));
+        client.send(message);
+      });
+    });
+    await page.goto(ask.board);
+    await page.waitForSelector('[data-shell="question"]');
+    return board;
+  }
+
+  part(name: string): Locator {
+    return this.page.locator(`[data-shell="${name}"]`);
+  }
+
+  /** The text of a part, or an empty string. */
+  async text(name: string): Promise<string> {
+    return (await this.part(name).first().textContent()) ?? "";
+  }
+
+  /** Whether a part is shown. */
+  async shown(name: string): Promise<boolean> {
+    return this.part(name).first().isVisible();
+  }
+
+  /** The user picks a question in the list. */
+  async select(questionId: string): Promise<void> {
+    await this.page.click(`[data-shell="question"][data-question="${questionId}"]`);
+  }
+
+  /** The frames of pages, newest last. */
+  frames(): Frame[] {
+    return this.page.frames().filter((frame) => frame.url().includes("/p/"));
+  }
+
+  /**
+   * Picks a question and returns the frame of its page once the shell has answered the page's
+   * `ready` with its first `state`.
+   */
+  async pageFrame(questionId: string): Promise<Frame> {
+    await this.select(questionId);
+    return until(
+      async () => {
+        for (const frame of this.frames()) {
+          const told = await shellSaid(frame).catch(() => []);
+          const covers = (message: Message) =>
+            message.type === "state" && message.questions.some((q: Message) => q.id === questionId);
+          if (told.some(covers)) return frame;
+        }
+        return undefined;
+      },
+      `the page of ${questionId} to be ready`,
+      15_000,
+    );
+  }
+
+  /** How many messages the shell has refused, and for which reasons (the shell says so itself). */
+  async refused(): Promise<{ count: number; reasons: string[] }> {
+    if (!(await this.shown("refused"))) return { count: 0, reasons: [] };
+    const said = await this.text("refused");
+    const found = /refused (\d+) message\(s\).*?: (.*)\.$/.exec(said);
+    return { count: Number(found?.[1] ?? 0), reasons: (found?.[2] ?? "").split(", ") };
+  }
+
+  /** Waits until the shell has refused `count` messages in all and returns the reasons it names. */
+  async refusedCount(count: number): Promise<string[]> {
+    return until(async () => {
+      const { count: now, reasons } = await this.refused();
+      return now >= count ? reasons : undefined;
+    }, `${count} refused messages`);
+  }
+
+  /** The state the session process sent last. */
+  lastState(): Message {
+    const state = this.down.findLast((message) => message.type === "state");
+    if (state === undefined) throw new Error("the session process sent no state");
+    return state;
+  }
+
+  /** The draft the session holds for a question, or none. */
+  draftOf(questionId: string): Message | undefined {
+    return this.lastState().questions.find((question: Message) => question.id === questionId)
+      ?.draft;
+  }
+
+  /** How many requests of one type the shell has sent. */
+  sent(type: string): number {
+    return this.up.filter((message) => message.type === type).length;
+  }
+
+  /** Sends a request over the shell's own socket, as the shell would, and returns its reply. */
+  async request(message: Message): Promise<Message> {
+    if (this.#server === undefined) throw new Error("the board has no socket");
+    requestCount += 1;
+    const id = requestCount;
+    this.#server.send(JSON.stringify({ version: BOARD_PROTOCOL_VERSION, id, ...message }));
+    return until(() => this.down.find((reply) => reply.id === id), `the reply to request ${id}`);
+  }
+
+  /** A ticket for a page of the ask, as the shell asks for one: the path of its single use. */
+  async ticket(file: string): Promise<{ path: string; rev: number }> {
+    const reply = await this.request({ type: "ticket", file });
+    if (reply.type !== "issued") throw new Error(`no ticket: ${JSON.stringify(reply)}`);
+    return { path: reply.path, rev: reply.rev };
+  }
+
+  /** The address of a path on the board's own origin. */
+  url(path: string): string {
+    return new URL(path, this.ask.board).href;
+  }
+
+  /** The violations the shell's own document suffered. */
+  violations(): Promise<string[]> {
+    return violationsOf(this.page);
+  }
+
+  /** True while Send would send nothing: nothing to send, closed, or the hold after a page's change. */
+  sendHeld(): Promise<boolean> {
+    return this.page.evaluate(() => {
+      const button = document.querySelector('[data-shell="send"]') as HTMLButtonElement;
+      return button.disabled || button.getAttribute("aria-disabled") === "true";
+    });
+  }
+
+  /** The user's click on a part, now: also while a button is held, which Playwright's own click waits out. */
+  async clickNow(name: string): Promise<void> {
+    const box = await this.part(name).boundingBox();
+    if (box === null) throw new Error(`no ${name} to click`);
+    await this.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  }
+
+  /** The user's click on "Send", once the button would send. */
+  async clickSend(): Promise<void> {
+    await until(async () => !(await this.sendHeld()), "Send to be free");
+    await this.part("send").click();
+  }
+
+  /** The answers bar's row of a question. */
+  row(questionId: string): Locator {
+    return this.page.locator(`[data-shell="row"][data-question="${questionId}"]`);
+  }
+
+  async close(): Promise<void> {
+    await this.page.close();
+  }
+}
+
+/** The project's real path, for a test that names a file by it. */
+export const projectOf = (world: World): string => realpathSync(world.session.project);

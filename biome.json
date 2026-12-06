@@ -6,7 +6,16 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.md", "!.claude", "!docs", "!drafts", "!spike", "!bun.lock"]
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!.claude",
+      "!docs",
+      "!drafts",
+      "!spike",
+      "!bun.lock",
+      "!packages/view/test/browser/pages"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
