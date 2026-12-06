@@ -107,6 +107,9 @@ Beside them: `scripts/askstage` (the start script), `hooks/hooks.json`, `setup.s
 - **Bounds.** An item and an answer's value each hold at most 12,000 characters of JSON, so one
   `fetch` result, holding both, stays under the 30,000-character result limit. `fetch` has no
   pagination.
+  An item holds at most 10 replies, so a board's opening has a largest size, and a board's socket
+  may hold that opening unsent (about 14 MB): a board within the bounds always opens, and a socket
+  ended for holding more is reported.
 - **Snapshots** are the ask's state and log as JSON, for the agent; the board no longer requests
   them.
 - **Takeover.** A second tab takes the ask's socket at once: the old tab gets `moved` and close

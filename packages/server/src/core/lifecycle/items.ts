@@ -1,7 +1,7 @@
 // An ask's items: opaque content with a revision each, in board order, and the agent's replies to
 // the user's follow-ups. Deleted IDs are remembered and never reused.
 
-import { ITEMS_MAX, type Item, type ThreadReply } from "@askstage/contract";
+import { ITEMS_MAX, type Item, REPLIES_MAX, type ThreadReply } from "@askstage/contract";
 import { frozenCopy } from "./log.ts";
 
 export type ItemRecord = {
@@ -105,6 +105,9 @@ export class ItemModel {
   reply(id: string, reply: ThreadReply): ItemRefusal | undefined {
     const record = this.#items.get(id);
     if (record === undefined) return this.#missing(id);
+    if (record.replies.length >= REPLIES_MAX) {
+      return { detail: `an item holds at most ${REPLIES_MAX} replies` };
+    }
     this.#items.set(id, { ...record, replies: [...record.replies, frozenCopy(reply)] });
     return undefined;
   }

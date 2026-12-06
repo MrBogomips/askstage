@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { REPLIES_MAX } from "@askstage/contract";
 import { answerOf, created, openView } from "./fakes.ts";
 
 const ids = (core: Awaited<ReturnType<typeof created>>["core"], askId: string) =>
@@ -129,6 +130,30 @@ describe("the agent's update", () => {
     expect(openView(core.board(askId)).items[1]?.replies).toEqual([
       { followUp: cursor, text: "Under 50 ms." },
     ]);
+  });
+
+  test(`an item holds at most ${REPLIES_MAX} replies: one more is refused`, async () => {
+    const { core, askId } = await created();
+    const replyTo = () => {
+      const followUp = core.boardCommand(askId, {
+        kind: "follow-up",
+        itemId: "region",
+        rev: 1,
+        text: "And?",
+      });
+      if (!followUp.ok) throw new Error("refused");
+      return core.update({
+        askId,
+        actions: [
+          { action: "reply", itemId: "region", followUp: followUp.event.cursor, text: "Ok" },
+        ],
+      });
+    };
+    for (let at = 0; at < REPLIES_MAX; at += 1) expect(replyTo().kind).toBe("updated");
+    const outcome = replyTo();
+    expect(outcome).toMatchObject({ kind: "refused", index: 0 });
+    expect(JSON.stringify(outcome)).toContain(`at most ${REPLIES_MAX} replies`);
+    expect(openView(core.board(askId)).items[1]?.replies).toHaveLength(REPLIES_MAX);
   });
 
   test("a reply to a cursor that is not a follow-up on the item is refused", async () => {

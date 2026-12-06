@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { BOARD_CLOSE_CODES } from "@askstage/contract";
+import { BOARD_CLOSE_CODES, ITEM_MAX_CHARS, ITEMS_MAX } from "@askstage/contract";
 import { createBoardHost, type HostCore } from "../../src/board-host/index.ts";
 import { fakeHostCore } from "./fake-core.ts";
 import {
@@ -109,6 +109,9 @@ describe("a peer that sends without reading", () => {
       peer.resume();
       for (let tries = 0; tries < 200 && !ended; tries += 1) await Bun.sleep(10);
       expect(ended).toBe(true);
+      expect(fixture.reported.map(String)).toContainEqual(
+        expect.stringContaining(`ended the board socket of ${askId}`),
+      );
       const tab = await openSocket(port, askId);
       await tab.send({ version, type: "connect", token });
       expect(await tab.next()).toMatchObject({ type: "board" });
@@ -116,6 +119,26 @@ describe("a peer that sends without reading", () => {
       await fixture.host.close();
     }
   });
+});
+
+describe("the largest board", () => {
+  test("opens whole with the default limits: its document and state fit the send buffer", async () => {
+    const fixture = startHost({ ports: await freeRange(1) });
+    try {
+      // Items near the size bound, of two-byte characters, as many as an ask holds.
+      const text = "é".repeat(ITEM_MAX_CHARS - 100);
+      const items = Array.from({ length: ITEMS_MAX }, (_, at) => ({ id: `item-${at}`, text }));
+      const big = "largest-board-q4m2";
+      const { port, token: bigToken } = await fixture.ask(big, { askId: big, items });
+      const tab = await openSocket(port, big);
+      await tab.send({ version, type: "connect", token: bigToken });
+      expect(await tab.next()).toMatchObject({ type: "board" });
+      expect(await tab.next()).toMatchObject({ type: "state" });
+      expect(fixture.reported).toEqual([]);
+    } finally {
+      await fixture.host.close();
+    }
+  }, 30_000);
 });
 
 describe("sockets that do not send their first message", () => {

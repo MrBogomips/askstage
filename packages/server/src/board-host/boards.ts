@@ -16,12 +16,19 @@ import type { Duplex } from "node:stream";
 import {
   type ActCommand,
   type AgentStatus,
+  ANSWER_VALUE_MAX_CHARS,
   type AnswerCommand,
   BOARD_CLOSE_CODES,
   BOARD_MESSAGE_MAX_BYTES,
   type DiscardReason,
   type HostMessage,
+  ITEM_MAX_CHARS,
+  ITEMS_MAX,
+  NAME_MAX_CHARS,
+  NOTE_MAX_CHARS,
   type PageMessage,
+  REPLIES_MAX,
+  SUMMARY_MAX_CHARS,
 } from "@askstage/contract";
 import { validateBoardMessage } from "@askstage/contract/validate";
 import { type RawData, WebSocket } from "ws";
@@ -54,11 +61,24 @@ export const MESSAGE_MAX_BYTES = BOARD_MESSAGE_MAX_BYTES;
  */
 export const PRE_CONNECT_MAX_BYTES = 8 * 1024;
 
+// What one item weighs at most in a board's opening, in JSON characters: its content in the
+// document, and in the state its answer with its summary and who gave it, its replies with their
+// cursors, and the fields around them.
+const ITEM_OPENING_MAX_CHARS =
+  ITEM_MAX_CHARS +
+  ANSWER_VALUE_MAX_CHARS +
+  SUMMARY_MAX_CHARS +
+  NAME_MAX_CHARS +
+  REPLIES_MAX * (NOTE_MAX_CHARS + 64) +
+  1024;
+
 /**
  * The most a board's socket may hold unsent: a peer that keeps sending without reading the replies
- * is ended at this point, rather than growing the session process's memory.
+ * is ended at this point, rather than growing the session process's memory. It holds the largest
+ * opening an ask can have, its document and its state, at three bytes of UTF-8 per JSON character,
+ * so a board within the contract's bounds always opens.
  */
-export const SEND_BUFFER_MAX_BYTES = MESSAGE_MAX_BYTES + 1024 * 1024;
+export const SEND_BUFFER_MAX_BYTES = 3 * ITEMS_MAX * ITEM_OPENING_MAX_CHARS + MESSAGE_MAX_BYTES;
 
 /**
  * How long a socket may wait before its first message. The board page sends `connect` as soon as
@@ -515,6 +535,11 @@ export class Boards {
     if (socket.bufferedAmount > this.#limits.sendBufferMaxBytes) {
       connection.phase = "closed";
       socket.terminate();
+      this.#report(
+        new Error(
+          `board-host: ended the board socket of ${connection.askId}: ${socket.bufferedAmount} bytes unsent`,
+        ),
+      );
       return;
     }
     socket.send(JSON.stringify(message));

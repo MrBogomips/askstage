@@ -31,6 +31,7 @@ import {
   NOTE_MAX_CHARS,
   parseBoardRoute,
   REFUSAL_DETAIL_MAX_CHARS,
+  REPLIES_MAX,
   RESULT_MAX_CHARS,
   SUMMARY_MAX_CHARS,
   socketPath,
@@ -41,6 +42,7 @@ import {
 import recordsRequest from "../src/push/local-api/records-request.json";
 import connect from "../src/schemas/board-protocol/connect.json";
 import refused from "../src/schemas/board-protocol/refused.json";
+import boardState from "../src/schemas/board-protocol/state.json";
 import ask from "../src/schemas/input/ask.json";
 import id from "../src/schemas/input/id.json";
 import update from "../src/schemas/input/update.json";
@@ -145,6 +147,9 @@ describe("shared constants", () => {
     expect(answerEvent.properties.summary.maxLength).toBe(SUMMARY_MAX_CHARS);
     expect(declinedEvent.properties.note.maxLength).toBe(NOTE_MAX_CHARS);
     expect(followUpEvent.properties.text.maxLength).toBe(NOTE_MAX_CHARS);
+    const replies = boardState.properties.items.items.properties.replies;
+    expect(replies.maxItems).toBe(REPLIES_MAX);
+    expect(replies.items.properties.text.maxLength).toBe(NOTE_MAX_CHARS);
     expect(recordsRequest.properties.askIds.maxItems).toBe(COLLECT_ASKS_MAX);
     expect(collectRequest.properties.asks.items.properties.after.maxLength).toBeGreaterThan(0);
   });

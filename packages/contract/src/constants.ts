@@ -41,6 +41,9 @@ export const SUMMARY_MAX_CHARS = 200;
 /** The longest note of a decline, follow-up text or agent reply. */
 export const NOTE_MAX_CHARS = 2_000;
 
+/** The most replies an item holds: with the other bounds, it keeps a board's state message finite. */
+export const REPLIES_MAX = 10;
+
 /** The deepest nesting of an item or an answer's value. */
 export const JSON_MAX_DEPTH = 32;
 

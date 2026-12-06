@@ -51,7 +51,8 @@
               },
               "required": ["followUp", "text"],
               "additionalProperties": false
-            }
+            },
+            "maxItems": 10
           }
         },
         "required": ["itemId", "rev", "state"],
