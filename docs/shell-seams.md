@@ -97,7 +97,7 @@ The look reads state from attributes and never from text.
 
 ## 6. Claims and their tests
 
-The spike's claims (`spike/CLAIMS.md` in git history, commit `347a58b`) are held by these tests; the claim ID is in each test's name. Unit tests run in `bun run check`; browser tests run in Chromium with `bun run test:browser`, in CI after the checks.
+The spike's claims (`spike/CLAIMS.md` in git history, commit `347a58b`) are held by these tests. Each browser test's name starts with its claim ID, as do most unit tests' names; the unit tests listed for E1, E2 and E5 cover their claims without naming them. Unit tests run in `bun run check`; browser tests run in Chromium with `bun run test:browser`, in CI after the checks.
 
 Browser tests are in `packages/view/test/browser/`; the session process they drive is the real one (`packages/server/src/main.ts`, started as a child over MCP stdio), and the shell is the one it serves.
 
@@ -109,7 +109,7 @@ Browser tests are in `packages/view/test/browser/`; the session process they dri
 | B6, B9 | `outbound.browser.ts`, asserted as the leaks R-1 records: a failure means the browser closed the road | |
 | C1 | `delivery.browser.ts` | |
 | C2, C3 (LAN) | | S5 (#22). C3's loopback half: `server/test/board-host/page-route.test.ts`, `routes.test.ts` |
-| D1 | `authority.browser.ts`, `authority-pages.browser.ts` | `contract/test/page/bridge.test.ts`, `view/test/model.test.ts`, `server/test/core/d10-drafts.test.ts` |
+| D1 | `authority.browser.ts` | `contract/test/page/bridge.test.ts`, `view/test/model.test.ts`, `server/test/core/d10-drafts.test.ts` |
 | D2 | `authority.browser.ts` | `contract/test/page/json-value.test.ts`, `contract/test/board-protocol.test.ts`, `contract/test/update-request.test.ts`, `server/test/core/board.test.ts`, `server/test/board-host/first-message.test.ts`, `protocol-fake-core.test.ts`, `view/test/values.test.ts`, `view/test/refusals.test.ts` |
 | D3 | `authority.browser.ts` | |
 | D4 | `authority.browser.ts` | `server/test/board-host/protocol.test.ts` (no request before the token), `contract/test/requests.test.ts` (no delivery mode) |
