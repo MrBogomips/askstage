@@ -12,7 +12,6 @@
       "!.claude",
       "!docs",
       "!drafts",
-      "!spike",
       "!bun.lock",
       "!packages/view/test/browser/pages"
     ]

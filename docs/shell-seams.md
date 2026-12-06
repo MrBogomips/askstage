@@ -99,4 +99,36 @@ The look reads state from attributes and never from text.
 
 The spike's claims (`spike/CLAIMS.md` in git history, commit `347a58b`) are held by these tests; the claim ID is in each test's name. Unit tests run in `bun run check`; browser tests run in Chromium with `bun run test:browser`, in CI after the checks.
 
-<!-- claim table: filled when the browser tests land -->
+Browser tests are in `packages/view/test/browser/`; the session process they drive is the real one (`packages/server/src/main.ts`, started as a child over MCP stdio), and the shell is the one it serves.
+
+| Claim | Browser test (Chromium) | Unit and integration tests |
+|---|---|---|
+| A1, A2, A3, A5, A6, A7, A8 | `delivery.browser.ts` | A7: `server/test/board-host/gate.test.ts` (`Origin: null` refused) |
+| A4 | `delivery.browser.ts` (a ticket opens once, used and unknown alike, an outdated revision, minted only after the token) | `server/test/board-host/page-tickets.test.ts`, `page-route.test.ts` (expiry); `server/test/e2e/bundle.test.ts` |
+| B1 to B5, B7, B8 | `outbound.browser.ts` | B5: `server/test/board-host/routes.test.ts` (`frame-src` of the request's origin) |
+| B6, B9 | `outbound.browser.ts`, asserted as the leaks R-1 records: a failure means the browser closed the road | |
+| C1 | `delivery.browser.ts` | |
+| C2, C3 (LAN) | | S5 (#22). C3's loopback half: `server/test/board-host/page-route.test.ts`, `routes.test.ts` |
+| D1 | `authority.browser.ts`, `authority-pages.browser.ts` | `contract/test/page/bridge.test.ts`, `view/test/model.test.ts`, `server/test/core/d10-drafts.test.ts` |
+| D2 | `authority.browser.ts` | `contract/test/page/json-value.test.ts`, `contract/test/board-protocol.test.ts`, `contract/test/update-request.test.ts`, `server/test/core/board.test.ts`, `server/test/board-host/first-message.test.ts`, `protocol-fake-core.test.ts`, `view/test/values.test.ts`, `view/test/refusals.test.ts` |
+| D3 | `authority.browser.ts` | |
+| D4 | `authority.browser.ts` | `server/test/board-host/protocol.test.ts` (no request before the token), `contract/test/requests.test.ts` (no delivery mode) |
+| D5 | | `server/test/page-file/read.test.ts`, `races.test.ts`, `server/test/core/d5-revisions.test.ts`, `server/test/e2e/bundle.test.ts` |
+| D6 | `authority-pages.browser.ts` (the agent closes; the user closes) | `server/test/core/d6-closing.test.ts`, `view/test/model.test.ts` |
+| D7 | `authority-pages.browser.ts` | `server/test/core/d7-rewrite.test.ts` |
+| D8 | `authority-bar.browser.ts` | `server/test/core/d8-send.test.ts`, `view/test/answers.test.ts` |
+| D9 | `authority-bar.browser.ts` | `view/test/trickle.test.ts` |
+| D10 | `authority-pages.browser.ts` | `server/test/core/d10-drafts.test.ts` |
+| D11, the plain form | `authority.browser.ts` | `view/test/values.test.ts`, `trickle.test.ts` |
+| D11, the chat | | S5 (#22) |
+| E1, E2 | | `server/test/mcp-tools/collect-lifecycle.test.ts`, `server/test/core/update.test.ts`, `server/test/board-host/state-message.test.ts` |
+| E3 | `authority.browser.ts` | `server/test/core/e3-agent-close.test.ts`, `server/test/mcp-tools/collect-lifecycle.test.ts`, `contract/test/update-request.test.ts` |
+| E4 | | `server/test/core/fetch.test.ts` |
+| E5 | | `server/test/core/snapshot-gathering.test.ts`, `server/test/mcp-tools/snapshot-core.test.ts` |
+| E6 | | `contract/test/constants.test.ts` |
+| E7 | | `server/test/core/e7-finals.test.ts`, `server/test/core/read.test.ts`, `contract/test/update-request.test.ts` |
+| E8 | | `server/test/core/e8-plain.test.ts`, `view/test/values.test.ts` |
+
+The shell's own duties, which the spike did not show, are browser tests too: the page that never says `ready` and the reload after a navigation (`authority-pages.browser.ts`); Postpone and Decline over a page's open questions (`authority-pages.browser.ts`); the T-4 layout rule at 1280x800 and 900x420, and T-5's one redraw of the refusal notice per burst (`authority-bar.browser.ts`). `examples.browser.ts` runs every page under `examples/` in a real frame through `page-harness.ts`.
+
+Paths in the third column are under `packages/`.
