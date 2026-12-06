@@ -1,0 +1,104 @@
+# Writing a page
+
+A page is one HTML document, UTF-8, with its script and style inline, saved under `.askstage/pages/` (segments of `A-Z a-z 0-9 . _ -`, ending in `.html`). The shell serves it once to a sandboxed frame with an opaque origin. The page sees only its own questions, the theme and whether the ask is closed; it holds no token and cannot reach the shell's API.
+
+Start from an example in the plugin's `examples/` folder. Each has three parts in its script: what it asks (the data you change), the bridge (the same in every page) and the drawing.
+
+## The bridge
+
+Copy it as it is; set your question IDs and write `render()`.
+
+```js
+const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+let state = null; // the last `state`: what the shell holds, and the only source of truth
+const questionOf = (id) => state?.questions.find((question) => question.id === id);
+const isLocked = (id) => {
+  const question = questionOf(id);
+  return !question || state.closed !== null || question.status === "answered" || question.status === "declined";
+};
+const answer = (id, value, summary) => {
+  if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
+};
+const applyTheme = (theme) => {
+  for (const [name, value] of Object.entries(theme?.tokens ?? {})) document.documentElement.style.setProperty(`--${name}`, value);
+};
+addEventListener("message", (event) => {
+  if (event.source !== parent || event.data?.askstage !== 1) return;
+  if (event.data.type === "state") {
+    state = event.data;
+    applyTheme(state.theme);
+    render();
+  } else if (event.data.type === "closed") {
+    state = { ...(state ?? { questions: [] }), closed: { by: event.data.by, reason: event.data.reason } };
+    render();
+  }
+});
+// … build the page, define render() …
+render();
+say({ type: "ready" });
+```
+
+## What the shell sends
+
+`state`, after `ready` and again whenever something changes (a draft, a sending, the selection, the theme, the closing). Each one is complete: rebuild from the last and keep no history.
+
+```js
+{ askstage: 1, type: "state",
+  questions: [{ id: "guarantee", title: "Delivery guarantee", topic: "Delivery", status: "open",
+                answer: { value: "at-least-once", summary: "At least once", sent: false } }],
+  active: "guarantee",                      // the question selected in the list, or null
+  theme: { mode: "dark", tokens: { "ground": "#09090B", "ink-1": "#FAFAFA" } },
+  closed: null }                            // or { by: "user" | "agent", reason? }
+```
+
+- `status` is `open`, `answered` (sent: final), `postponed` or `declined` (final).
+- `answer` is present when the shell holds one; `sent: false` is a draft the user has not sent.
+- `closed` (a message `{ type: "closed", by, reason? }`) means the ask is over: turn read-only.
+- Ignore a field or a message type you do not know.
+
+## How to draw and answer
+
+- **Draw from `state` only.** `render()` sets every control from the held answer, or to its default when none is held: a page reloaded, or rewritten, gets its answers back this way, and an answer the shell dropped disappears.
+- **The control the user is in stays theirs.** While a slider is dragged or a text field typed in (`document.activeElement`), leave its value alone and draw it again on `change`.
+- **Answer in the handler of the user's input**, as soon as the input makes an answer: never on a timer, on load or in reply to `state`. The shell keeps a question's last answer; `value: null` withdraws the draft.
+- **Make the value small and typed**: option IDs, numbers, an order of IDs, short texts. At most 12,000 characters of JSON and 32 levels. To refer to something the agent already has, pass its ID, not its content.
+- **Make the summary from the page's own words** and counts ("Approved, 2 comments"), one line of at most 200 characters. Never put typed text in it: a line break or an invisible character makes the shell refuse the answer.
+- **Cap every text field** with `maxlength`, so the value stays within its limit at the longest input.
+- **A slider or an order that starts on a default** needs a way to answer with the default: a "Use this value" button.
+- **Several questions on one page**: give each its own answer, with its own ID; the shell refuses an answer for a question the ask did not list for this page.
+- **Read-only**: when `isLocked` is true, disable the question's controls and show it as final.
+- **`active`**: highlight or scroll to the selected question, if the page has several.
+
+## Look
+
+- Set the shell's tokens as CSS custom properties (`applyTheme` above) and write the CSS with them, with dark defaults until the first `state`: `ground`, `surface`, `line`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, `font-sans`, `font-mono`, `radius-control`, `radius-panel`, `space-1` to `space-6`. A page may ignore them.
+- Targets at least 44 px high, every control usable from the keyboard, text on `ground` or `surface` in `text`, `body` or `muted`.
+- Draw charts as inline SVG: a bar or line chart is a few dozen lines, needs no library and follows the tokens.
+
+## What a page cannot do
+
+The page's policy and sandbox block these: plan without them.
+
+- `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`; images or media except `data:` and `blob:`.
+- Cookies, `localStorage`, `sessionStorage`, IndexedDB: nothing survives a reload except what `state` brings back.
+- Forms, `alert`, `confirm`, `prompt`, new windows or tabs, downloads, nested frames, workers, camera, microphone, location, full screen.
+- Controls named "Send", "Postpone", "Decline", "Close" or a chat: the user is told to trust only the shell's.
+
+## Libraries
+
+Prefer none. If a page needs one (a chart with many series, a diagram layout):
+
+- load it from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` or `unpkg.com`, never another host;
+- name an exact version in the address (`chart.js@4.5.1`, never `@latest` or no version);
+- add `integrity="sha384-…"` with the file's digest and `crossorigin="anonymous"`;
+- keep the page working without it: Askstage may drop the hosts for security, and the page must still say `ready`, show its questions and hand over answers.
+
+A library sees everything the page sees and what the user types into it, and can send it out: load only what you would run in the user's project.
+
+## Before you declare the page
+
+- It says `ready` once, and nothing else until the user acts.
+- Every question the ask lists for it can be answered; it answers no other.
+- A reload with a held answer shows that answer; a `state` without it shows the default.
+- After `closed`, or for a question answered or declined, nothing can be changed.
+- The longest input still gives a value under 12,000 characters and a one-line summary.

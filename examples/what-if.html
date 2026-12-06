@@ -55,7 +55,7 @@
 
   // ---- The bridge to the shell: the same in every page. ----
   const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
-  let state = null;
+  let state = null; // the last `state`: what the shell holds, and the only source of truth
   const questionOf = (id) => state?.questions.find((question) => question.id === id);
   const isLocked = (id) => {
     const question = questionOf(id);
