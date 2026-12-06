@@ -48,10 +48,12 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `mark` | `span` | `as-mark` | "changed since you read the value", "just changed", or "holds characters that do not show" |
 | `row-summary` | `span` | `as-answer-summary` | the page's summary, in a `bdi`; `data-empty` when it is empty |
 | `value` | `details` | `as-value` | "Value the agent will receive", and `value-text` (`pre`), the value with hidden characters spelled out |
-| `actions` | `div` | `as-actions` | `postpone`, `decline-reason` (`as-field`), `decline`, `send` (`data-variant="primary"`), all `as-btn` |
 | `send-note` | `p`, `role=status` | `as-warn` | why a click did nothing: the hold, a stale answer, a refusal |
+| `actions` | `div` | `as-actions` | `postpone`, `decline-reason` (`as-field`), `decline`, `send` (`data-variant="primary"`), all `as-btn`; the last thing in `main` |
 | `chat` | `aside` | `as-chat` | empty: the seam for the chat (section 5) |
 | `ended` | `div`, `role=alert` | `as-notice` | why the board ended; shown alone |
+
+**Layout rule (threat model, T-4).** `actions` is the last part of `main`, and `main` does not scroll: what grows above it (the notices, `rows`, an open `value`) takes room from `page`, and `rows` scrolls within 30% of the viewport. A page's message therefore never moves Decline, Postpone or Send under the pointer. A look keeps this rule.
 
 The body carries `as-shell`. Text from the agent or a page is always in a `bdi` or under `dir="auto"` (threat model, T-10).
 

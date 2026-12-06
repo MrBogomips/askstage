@@ -25,6 +25,7 @@ import {
   statusOf,
 } from "./model.ts";
 import { plainForm, plainKeyOf } from "./plain-form.ts";
+import { RefusalTally } from "./refusals.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
 import { barView, listView } from "./views.ts";
@@ -58,7 +59,9 @@ export class Shell {
     set: (run, ms) => setTimeout(run, ms),
     clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
   });
-  readonly #refusals: BridgeRefusal[] = [];
+  readonly #refusals = new RefusalTally();
+  /** The notice of refusals waits for the burst's end: drawing it is not paid per message. */
+  #refusalTimer: ReturnType<typeof setTimeout> | undefined;
   #stateTimer: ReturnType<typeof setTimeout> | undefined;
   #turnTimer: ReturnType<typeof setTimeout> | undefined;
   #shownAnswers: readonly { questionId: string; draft: number }[] = [];
@@ -418,12 +421,13 @@ export class Shell {
    * and a message that did not come from the page's frame gets nothing.
    */
   #refuse(reason: BridgeRefusal): void {
-    this.#refusals.push(reason);
-    const reasons = [...new Set(this.#refusals)].join(", ");
-    say(
-      part("refused"),
-      `Askstage refused ${this.#refusals.length} message(s) from the page or another window: ${reasons}.`,
-    );
+    this.#refusals.add(reason);
+    if (this.#refusalTimer === undefined) {
+      this.#refusalTimer = setTimeout(() => {
+        this.#refusalTimer = undefined;
+        say(part("refused"), this.#refusals.text());
+      }, DRAFT_GAP_MS);
+    }
     if (reason === "foreign-source" || this.#stateTimer !== undefined) return;
     this.#stateTimer = setTimeout(() => {
       this.#stateTimer = undefined;

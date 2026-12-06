@@ -26,13 +26,13 @@ export const SHELL_BODY = `<div data-shell="root">
     <p data-shell="refused" class="as-warn" role="status" hidden></p>
     <section data-shell="answers" class="as-answers" aria-label="Answers ready to send">
       <ul data-shell="rows" class="as-answer-list"></ul>
+      <p data-shell="send-note" class="as-warn" role="status" hidden></p>
       <div data-shell="actions" class="as-actions">
         <button data-shell="postpone" class="as-btn" type="button">Postpone</button>
         <input data-shell="decline-reason" class="as-field" type="text" maxlength="500" aria-label="Why you decline (optional)" placeholder="Reason (optional)">
         <button data-shell="decline" class="as-btn" type="button">Decline</button>
         <button data-shell="send" class="as-btn" data-variant="primary" type="button">Send these answers</button>
       </div>
-      <p data-shell="send-note" class="as-warn" role="status" hidden></p>
     </section>
   </main>
   <aside data-shell="chat" class="as-chat" aria-label="Chat with the agent"></aside>
