@@ -109,6 +109,7 @@
     });
   }
 
+  let shown = null; // the answer the last render drew
   function render() {
     const value = held();
     const locked = isLocked(QUESTION);
@@ -118,9 +119,11 @@
     }
     for (const [id, field] of fields) {
       // The field the user is typing in stays theirs; `state` takes over when they leave it.
-      if (document.activeElement !== field) field.value = value?.comments?.find((comment) => comment.section === id)?.text ?? "";
+      // Comments typed before the decision have no answer yet: they stay until the shell drops one.
+      if (document.activeElement !== field && (value || shown)) field.value = value?.comments?.find((comment) => comment.section === id)?.text ?? "";
       field.disabled = locked;
     }
+    shown = value;
     const question = questionOf(QUESTION);
     document.getElementById("status").textContent =
       state?.closed ? "This session is closed."

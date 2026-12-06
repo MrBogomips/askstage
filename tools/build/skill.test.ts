@@ -130,7 +130,7 @@ describe("the skill", () => {
   });
 });
 
-test("the feedback draft fits the chat: every reply under 2,000 characters", () => {
+test("the feedback guide keeps the address within a chat reply's 2,000 characters", () => {
   const feedback = skills.get("askstage/references/feedback.md") ?? "";
   expect(feedback).toContain("under 2,000 characters");
   expect(feedback).not.toContain("8,000");

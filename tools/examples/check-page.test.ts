@@ -200,6 +200,71 @@ describe("a page's side of the messages", () => {
     );
   });
 
+  test("a control labelled like the shell's by its value or its accessible name fails", async () => {
+    const page = broken(
+      `<title>Delivery guarantee</title>`,
+      `<title>Delivery guarantee</title><input type="button" value="Send"><button aria-label="Postpone"></button>`,
+    );
+    const problems = await pageProblems(page, GUARANTEE);
+    expect(problems).toContain(`has a control labelled "Send", which belongs to the shell`);
+    expect(problems).toContain(`has a control labelled "Postpone", which belongs to the shell`);
+  });
+
+  test("a password field without a cap fails", async () => {
+    const page = broken(
+      `<title>Delivery guarantee</title>`,
+      `<title>Delivery guarantee</title><input type="password">`,
+    );
+    expect(await pageProblems(page, GUARANTEE)).toContain(
+      "a password field has no maxlength: what the user types can break the value's limit",
+    );
+  });
+
+  test("a page that takes no answer for a postponed question fails", async () => {
+    const page = broken(
+      `mine.status === "declined";`,
+      `mine.status === "declined" || mine.status === "postponed";`,
+    );
+    expect(await pageProblems(page, GUARANTEE)).toContain(
+      "takes no answer for a postponed question",
+    );
+  });
+
+  test("a page that leaves its controls enabled when the ask is closed fails", async () => {
+    const page = broken(`button.disabled = readOnly;`, "");
+    expect(await pageProblems(page, GUARANTEE)).toContain(
+      "leaves a control enabled when the ask is closed",
+    );
+  });
+
+  test("the longest input is reached as the shell echoes each draft", async () => {
+    // Two fields that each fit, and together break the value's limit. The page redraws from
+    // `state` on change: without the shell's echo, the first field would be wiped before the second.
+    const page = `<!doctype html><meta charset="utf-8">
+<textarea data-id="a" maxlength="7000"></textarea><textarea data-id="b" maxlength="7000"></textarea>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let held = null;
+  const fields = [...document.querySelectorAll("textarea")];
+  const render = () => { for (const f of fields) if (document.activeElement !== f) f.value = held?.[f.dataset.id] ?? ""; };
+  for (const f of fields) {
+    f.addEventListener("input", () => say({ type: "answer", question: "guarantee",
+      value: { a: fields[0].value, b: fields[1].value }, summary: "Two notes" }));
+    f.addEventListener("change", render);
+  }
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1 || event.data.type !== "state") return;
+    held = event.data.questions[0].answer?.value ?? null;
+    const locked = event.data.closed !== null || event.data.questions[0].status === "answered" || event.data.questions[0].status === "declined";
+    for (const f of fields) f.disabled = locked;
+    render();
+  });
+  say({ type: "ready" });
+</script>`;
+    const problems = await pageProblems(page, GUARANTEE);
+    expect(problems.some((problem) => problem.includes("over 12,000"))).toBe(true);
+  });
+
   test("a summary taken from typed text fails, and so does a field without a cap", async () => {
     const typed = `<!doctype html><meta charset="utf-8"><textarea maxlength="300"></textarea><input type="text">
 <script>
@@ -308,6 +373,30 @@ describe("what a page loads", () => {
     [`<script>new webkitRTCPeerConnection({})</script>`, "uses WebRTC"],
     [`<script>top.location.href = "https://example.test/"</script>`, "navigates"],
     [`<script>location.assign("https://example.test/")</script>`, "navigates"],
+    [`<script src="data:text/javascript,1" ${digest}></script>`, "not one of the three CDN hosts"],
+    [
+      `<link rel="stylesheet" href="data:text/css,a{}" ${digest}>`,
+      "not one of the three CDN hosts",
+    ],
+    [`<style>a{background:url(//evil.test/a.png)}</style>`, 'style loads "//evil.test/a.png"'],
+    [`<style>a{background:url(/a.png)}</style>`, 'style loads "/a.png"'],
+    [`<script>new Image().src = "https://evil.test/p.png"</script>`, "code that sets an address"],
+    [
+      `<script>const s = document.createElement("script"); s.src = "https://unpkg.com/chart.js"</script>`,
+      "code that creates a script",
+    ],
+    [`<img alt=">" src="https://evil.test/p.png">`, 'loads "https://evil.test/p.png"'],
+    [`<script/src="https://evil.test/x.js" ${digest}></script>`, "not one of the three CDN hosts"],
+    [
+      `<script data-n=" src=https://cdn.jsdelivr.net/npm/x@1.0.0/x.js" src="https://evil.test/x.js" ${digest}></script>`,
+      "not one of the three CDN hosts",
+    ],
+    [
+      `<script src="https://cdn.jsdelivr.net:8443/npm/x@1.0.0/x.js" ${digest}></script>`,
+      "not one of the three CDN hosts",
+    ],
+    [`<meta http-equiv="refresh" content="0;url=https://example.test/">`, "navigates"],
+    [`<script>location.reload()</script>`, "navigates"],
     [`<script>localStorage.x = 1</script>`, "uses storage"],
     [`<script>alert("hi")</script>`, "uses alert, confirm or prompt"],
     [`<form><input></form>`, "uses a form"],
@@ -400,6 +489,13 @@ describe("the ask's declaration", () => {
     ],
   ])("%j fails", (input, expected) => {
     expect(askProblems(input).some((problem) => problem.includes(expected))).toBe(true);
+  });
+
+  test("an example whose ask declares no page at all fails", async () => {
+    const plainOnly = { askId: ask.askId, title: ask.title, questions: [ask.questions[1]] };
+    expect(await exampleProblems("x.html", "<p>nothing</p>", plainOnly)).toContain(
+      "the ask declares no page .askstage/pages/x.html",
+    );
   });
 
   test("an example whose ask does not declare its file fails", async () => {

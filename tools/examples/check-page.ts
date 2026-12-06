@@ -228,7 +228,7 @@ const FORBIDDEN: readonly (readonly [RegExp, string])[] = [
   [/\bsendBeacon\b/, "sendBeacon"],
   [/RTCPeerConnection\b/, "WebRTC"],
   [
-    /\b(?:top|parent)\.location\b|\blocation\.(?:href\s*=|assign\b|replace\b)|\blocation\s*=[^=]/,
+    /\b(?:top|parent)\.location\b|\blocation\.(?:href\s*=|assign\b|replace\b|reload\b)|\blocation\s*=[^=]/,
     "navigation: a page never navigates",
   ],
   [/\b(?:local|session)Storage\b/, "storage"],
@@ -239,6 +239,14 @@ const FORBIDDEN: readonly (readonly [RegExp, string])[] = [
   [/<form\b/i, "a form"],
   [/<(?:iframe|object|embed)\b/i, "a nested frame, object or embed"],
   [/\bnew\s+(?:Shared)?Worker\b/, "a worker"],
+  [
+    /\.(?:src|srcset|href|poster)\s*=\s*["'`](?!data:|blob:|#)|setAttribute\(\s*["'](?:src|srcset|href|xlink:href|poster|data)["']\s*,\s*["'`](?!data:|blob:|#)/,
+    "code that sets an address: images and media only as data: or blob:",
+  ],
+  [
+    /createElement(?:NS)?\([^)]*["'`](?:script|link|iframe|frame|object|embed)["'`]/i,
+    "code that creates a script, a link or a frame: write it in the page, pinned",
+  ],
 ];
 
 const VERSIONED: Readonly<Record<string, RegExp>> = {
@@ -254,9 +262,12 @@ function addressProblems(address: string, tag: string): string[] {
   } catch {
     return [`${tag} "${address}": not an absolute address`];
   }
-  if (url.protocol === "data:") return [];
   const host = url.hostname;
-  if (url.protocol !== "https:" || !(CDN_HOSTS as readonly string[]).includes(host)) {
+  if (
+    url.protocol !== "https:" ||
+    url.port !== "" ||
+    !(CDN_HOSTS as readonly string[]).includes(host)
+  ) {
     return [`${tag} "${address}": not one of the three CDN hosts over https`];
   }
   const pinned = VERSIONED[host];
@@ -275,11 +286,54 @@ const LOADING_ATTRIBUTES = [
   "formaction",
 ] as const;
 
-const attribute = (tag: string, name: string): string | undefined =>
-  new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i")
-    .exec(tag)
-    ?.slice(1)
-    .find((v) => v !== undefined);
+// Parses without running anything: script evaluation is off unless a window turns it on.
+let parser: Window | undefined;
+const parse = (html: string) => {
+  parser ??= new Window({
+    settings: { disableJavaScriptFileLoading: true, disableCSSFileLoading: true },
+  });
+  return new parser.DOMParser().parseFromString(html, "text/html");
+};
+
+const LOCAL_ADDRESS = /^\s*(?:data:|blob:|#)/i;
+
+/** What one element of the page loads or opens, from its parsed attributes. */
+function elementProblems(element: {
+  tagName: string;
+  getAttribute(name: string): string | null;
+}): string[] {
+  const tag = element.tagName.toLowerCase();
+  const attribute = (name: string) => element.getAttribute(name) ?? undefined;
+  if (tag === "script" || tag === "link") {
+    const isScript = tag === "script";
+    const address = attribute(isScript ? "src" : "href");
+    if (address === undefined) return [];
+    if (!isScript && !/(?:^|\s)stylesheet(?:\s|$)/i.test(attribute("rel") ?? "")) {
+      return [`link "${address}": only style sheets may be linked`];
+    }
+    const problems = addressProblems(address, isScript ? "script" : "style sheet");
+    if (!/^sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}$/.test(attribute("integrity") ?? "")) {
+      problems.push(`"${address}": no integrity digest`);
+    }
+    if (attribute("crossorigin") !== "anonymous")
+      problems.push(`"${address}": no crossorigin="anonymous"`);
+    return problems;
+  }
+  if (tag === "meta" && /^\s*refresh\s*$/i.test(attribute("http-equiv") ?? "")) {
+    return ["uses navigation: a page never navigates (a refresh)"];
+  }
+  const problems: string[] = [];
+  for (const name of LOADING_ATTRIBUTES) {
+    const address = attribute(name);
+    if (address === undefined || LOCAL_ADDRESS.test(address)) continue;
+    problems.push(
+      tag === "a"
+        ? `links out to "${address}": a page cannot open or navigate`
+        : `loads "${address}": images and media only as data: or blob:`,
+    );
+  }
+  return problems;
+}
 
 /** What section 4 refuses or forbids in a page's file, found without running it. */
 export function staticProblems(html: string): string[] {
@@ -289,42 +343,22 @@ export function staticProblems(html: string): string[] {
   if (!/^\s*<!doctype html>/i.test(html)) problems.push("no <!doctype html>");
   if (!/<meta\s+charset\s*=\s*["']?utf-8/i.test(html)) problems.push('no <meta charset="utf-8">');
   for (const [pattern, name] of FORBIDDEN) if (pattern.test(html)) problems.push(`uses ${name}`);
-  for (const tag of html.match(/<(?:script|link)\b[^>]*>/gi) ?? []) {
-    const isScript = /^<script/i.test(tag);
-    const address = attribute(tag, isScript ? "src" : "href");
-    if (address === undefined) continue;
-    if (!isScript && !/\brel\s*=\s*["']?stylesheet/i.test(tag)) {
-      problems.push(`link "${address}": only style sheets may be linked`);
-      continue;
-    }
-    problems.push(...addressProblems(address, isScript ? "script" : "style sheet"));
-    if (!/^sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}$/.test(attribute(tag, "integrity") ?? "")) {
-      problems.push(`"${address}": no integrity digest`);
-    }
-    if (attribute(tag, "crossorigin") !== "anonymous")
-      problems.push(`"${address}": no crossorigin="anonymous"`);
-  }
-  for (const tag of html.match(/<(?!script\b|link\b|\/)[a-z][\w:-]*\b[^>]*>/gi) ?? []) {
-    const isLink = /^<a\b/i.test(tag);
-    for (const name of LOADING_ATTRIBUTES) {
-      const address = attribute(tag, name);
-      if (address === undefined || /^\s*(?:data:|blob:|#)/i.test(address)) continue;
-      problems.push(
-        isLink
-          ? `links out to "${address}": a page cannot open or navigate`
-          : `loads "${address}": images and media only as data: or blob:`,
-      );
-    }
+  for (const element of parse(html).querySelectorAll("*")) {
+    problems.push(...elementProblems(element));
   }
   if (/\bimport\s*(?:\(\s*)?["'`]|\bimport\b[^;\n]*\bfrom\s*["'`]/.test(html)) {
     problems.push(
       "imports a module: a module cannot carry an integrity digest; load a pinned script",
     );
   }
-  for (const address of html.match(/(?:@import\s+|url\()\s*["']?https?:[^"')\s]+/gi) ?? []) {
-    problems.push(
-      `style loads "${address.replace(/^(?:@import\s+|url\()\s*["']?/i, "")}": load styles with a <link> and a digest`,
-    );
+  for (const match of html.matchAll(/@import\s+(?:url\()?\s*["']?([^"');\s]+)/gi)) {
+    problems.push(`style loads "${match[1]}": load styles with a <link> and a digest`);
+  }
+  for (const match of html.matchAll(/url\(\s*["']?\s*([^"')\s]+)/gi)) {
+    const address = match[1] ?? "";
+    if (!LOCAL_ADDRESS.test(address)) {
+      problems.push(`style loads "${address}": images and fonts only as data: or blob:`);
+    }
   }
   return problems;
 }
@@ -360,6 +394,18 @@ const TIMER_CAP_MS = 5;
 // Labels of the shell's own controls, which a page must not imitate (section 4.6).
 const SHELL_CONTROL = /^\s*(?:send|postpone|decline|close|chat)\b/i;
 const CONTROLS = "input, select, textarea, button[aria-pressed], [aria-checked], [data-id]";
+const CLICKABLE =
+  "button, [role=button], input[type=button], input[type=submit], input[type=reset]";
+const FIELDS = "input:not([type=button]):not([type=submit]):not([type=reset]), textarea, select";
+const TEXT_TYPES: readonly string[] = [
+  "text",
+  "search",
+  "textarea",
+  "email",
+  "url",
+  "password",
+  "tel",
+];
 
 class Loaded {
   readonly posted: Posted[] = [];
@@ -429,9 +475,19 @@ class Loaded {
       new Promise((resolve) => setTimeout(resolve, SETTLE_MS * 4)),
     ]);
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-    for (const button of this.document.querySelectorAll("button, [role=button]")) {
-      const label = button.textContent?.trim() ?? "";
-      if (SHELL_CONTROL.test(label)) this.shellLabels.add(label);
+    for (const node of this.document.querySelectorAll(CLICKABLE)) {
+      const element = node as unknown as {
+        textContent: string | null;
+        getAttribute(name: string): string | null;
+      };
+      for (const label of [
+        element.textContent,
+        element.getAttribute("value"),
+        element.getAttribute("aria-label"),
+      ]) {
+        const trimmed = label?.trim() ?? "";
+        if (SHELL_CONTROL.test(trimmed)) this.shellLabels.add(trimmed);
+      }
     }
   }
 
@@ -462,56 +518,78 @@ class Loaded {
   }
 
   /** What the user can do on the page, at its extremes: every button, every field filled to its cap. */
-  async drive(): Promise<string[]> {
+  async drive(echo?: (held: Map<string, Held>) => unknown): Promise<string[]> {
     const problems: string[] = [];
-    const document = this.document;
-    for (const button of document.querySelectorAll("button, [role=button]")) {
-      this.act(() => (button as unknown as { click(): void }).click());
+    const start = this.posted.length;
+    // As the shell does: each draft comes back in a `state` before the user's next input.
+    const act = async (action: () => void) => {
+      const before = this.posted.length;
+      this.act(action);
+      if (echo && this.answers(before).length > 0)
+        await this.say(echo(lastAnswers(this.answers(start))));
+    };
+    // By position, queried again each time: a page may draw its controls again on `state`.
+    const nth = (selector: string, index: number) =>
+      this.document.querySelectorAll(selector)[index];
+    for (let index = 0; nth(CLICKABLE, index); index++) {
+      await act(() => (nth(CLICKABLE, index) as unknown as { click(): void }).click());
     }
-    for (const field of document.querySelectorAll("input, textarea, select")) {
-      const element = field as unknown as {
+    for (let index = 0; nth(FIELDS, index); index++) {
+      const element = nth(FIELDS, index) as unknown as {
         tagName: string;
         type: string;
         value: string;
         max: string;
         maxLength: number;
-        disabled: boolean;
         options?: { length: number; item(index: number): { value: string } | null };
         click(): void;
+        focus(): void;
+        blur(): void;
         dispatchEvent(event: unknown): boolean;
       };
       const tag = element.tagName.toLowerCase();
       const type = tag === "input" ? element.type : tag;
       if (type === "checkbox" || type === "radio") {
-        this.act(() => element.click());
+        await act(() => element.click());
         continue;
       }
+      let value: string;
       if (type === "range" || type === "number") {
-        element.value = element.max || "100";
+        value = element.max || "100";
       } else if (tag === "select") {
         const last = element.options?.item(element.options.length - 1);
-        if (last) element.value = last.value;
-      } else if (["text", "search", "textarea", "email", "url"].includes(type)) {
+        if (!last) continue;
+        value = last.value;
+      } else if (TEXT_TYPES.includes(type)) {
         if (!(element.maxLength > 0)) {
           problems.push(
             `a ${type} field has no maxlength: what the user types can break the value's limit`,
           );
           continue;
         }
-        element.value = FILLER.repeat(Math.ceil(element.maxLength / FILLER.length)).slice(
+        value = FILLER.repeat(Math.ceil(element.maxLength / FILLER.length)).slice(
           0,
           element.maxLength,
         );
       } else {
         continue;
       }
-      this.act(() => {
-        element.dispatchEvent(new this.window.Event("input", { bubbles: true }));
-        element.dispatchEvent(new this.window.Event("change", { bubbles: true }));
-      });
+      // Typed in: the field has the focus while its value changes, and loses it before `change`.
+      element.focus();
+      element.value = value;
+      await act(() => element.dispatchEvent(new this.window.Event("input", { bubbles: true })));
+      element.blur();
+      await act(() => element.dispatchEvent(new this.window.Event("change", { bubbles: true })));
     }
     await this.settle();
     return problems;
+  }
+
+  /** The controls the user could still change. */
+  enabledControls(): number {
+    return [...this.document.querySelectorAll(`${FIELDS}, button`)].filter(
+      (node) => !(node as unknown as { disabled: boolean }).disabled,
+    ).length;
   }
 
   /** The state of every control, in document order: what restoring from `state` must reproduce. */
@@ -538,14 +616,16 @@ class Loaded {
   }
 }
 
-async function load(html: string): Promise<Loaded> {
+/** A page loaded as the shell's frame would load it, its script running. */
+export async function openPage(html: string): Promise<Loaded> {
   const page = new Loaded();
   page.document.write(html);
   await page.settle();
   return page;
 }
 
-const stateOf = (
+/** A complete `state` for these questions, as the shell sends it. */
+export const stateOf = (
   questions: readonly Question[],
   each: (question: Question) => { status?: Status; answer?: Held } = () => ({}),
   closed: unknown = null,
@@ -613,7 +693,7 @@ export async function pageProblems(
   const covered = new Set(questions.map((question) => question.id));
   const loaded: Loaded[] = [];
   const open = async (): Promise<Loaded> => {
-    const page = await load(html);
+    const page = await openPage(html);
     loaded.push(page);
     if (page.answers().length > 0) problems.add("posts an answer before the user did anything");
     return page;
@@ -635,7 +715,9 @@ export async function pageProblems(
     );
     if (first.snapshot() !== empty) problems.add("obeys a message from another window");
     const before = first.posted.length;
-    for (const problem of await first.drive()) problems.add(problem);
+    const holding = (held: Map<string, Held>) =>
+      stateOf(questions, (question) => ({ answer: held.get(question.id) }));
+    for (const problem of await first.drive(holding)) problems.add(problem);
     const driven = first.posted.slice(before);
     for (const message of driven)
       for (const problem of messageProblems(message, covered)) problems.add(problem);
@@ -698,6 +780,18 @@ export async function pageProblems(
     await closedByState.drive();
     if (closedByState.answers().length > 0)
       problems.add("still answers when state says the ask is closed");
+    if (closedByState.enabledControls() > 0)
+      problems.add("leaves a control enabled when the ask is closed");
+
+    // A postponed question still takes an answer (section 5.3).
+    const postponed = await open();
+    await postponed.say(stateOf(questions, () => ({ status: "postponed" })));
+    await postponed.drive((held) =>
+      stateOf(questions, (question) => ({ status: "postponed", answer: held.get(question.id) })),
+    );
+    const late = lastAnswers(postponed.answers());
+    if ([...covered].some((id) => !late.has(id)))
+      problems.add("takes no answer for a postponed question");
 
     // Messages it must ignore without failing: another version, an unknown type.
     const odd = await open();
@@ -705,7 +799,7 @@ export async function pageProblems(
     await odd.say({ askstage: 2, type: "closed", by: "user" });
     await odd.say({ askstage: 1, type: "later-addition" });
     const beforeOdd = odd.posted.length;
-    await odd.drive();
+    await odd.drive(holding);
     if (odd.answers(beforeOdd).length === 0) problems.add("obeys a message of another version");
 
     // Over each page's whole life: one `ready`, answers only from the user's input, no shell labels.
@@ -729,8 +823,8 @@ export async function pageProblems(
 /** Everything wrong with one page and the ask that declares it, found statically and by running it. */
 export async function exampleProblems(name: string, html: string, ask: unknown): Promise<string[]> {
   const problems = [...askProblems(ask), ...staticProblems(html)];
-  if (!isRecord(ask) || !Array.isArray(ask.questions) || !Array.isArray(ask.pages)) return problems;
-  const page = ask.pages.find(
+  if (!isRecord(ask) || !Array.isArray(ask.questions)) return problems;
+  const page = (Array.isArray(ask.pages) ? ask.pages : []).find(
     (candidate: unknown) => isRecord(candidate) && candidate.file === `.askstage/pages/${name}`,
   );
   if (!isRecord(page) || !Array.isArray(page.questions)) {

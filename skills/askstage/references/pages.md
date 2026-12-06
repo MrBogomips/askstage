@@ -59,7 +59,7 @@ say({ type: "ready" });
 ## How to draw and answer
 
 - **Draw from `state` only.** `render()` sets every control from the held answer, or to its default when none is held: a page reloaded, or rewritten, gets its answers back this way, and an answer the shell dropped disappears.
-- **The control the user is in stays theirs.** While a slider is dragged or a text field typed in (`document.activeElement`), leave its value alone and draw it again on `change`.
+- **The control the user is in stays theirs.** While a slider is dragged or a text field typed in (`document.activeElement`), leave its value alone and draw it again on `change`. Text typed before its question has an answer (a comment before the decision) stays in its field: clear it only when `state` drops an answer it held.
 - **Answer in the handler of the user's input**, as soon as the input makes an answer: never on a timer, on load or in reply to `state`. The shell keeps a question's last answer; `value: null` withdraws the draft.
 - **One value per question, small and typed**: option IDs, numbers, an order of IDs, short texts; an object when a question has parts (`{ "hours": 3, "note": "…" }`). At most 12,000 characters of JSON and 32 levels. To refer to something the agent already has, pass its ID, not its content.
 - **Make the summary from the page's own words** and counts ("Approved, 2 comments"), one line of at most 200 characters. Never put typed text in it: a line break or an invisible character makes the shell refuse the answer.
