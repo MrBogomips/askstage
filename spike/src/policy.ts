@@ -33,6 +33,8 @@ export const LIMITS = {
   reasonChars: 500,
   ticketTtlMs: 60_000,
   collectWaitMs: 20 * 60_000,
+  /** A request body of the shell: one value at its limit, with room for the rest. */
+  requestBytes: 256 * 1024,
 } as const;
 
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;

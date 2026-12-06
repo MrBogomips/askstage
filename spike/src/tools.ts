@@ -28,6 +28,7 @@ const invalid = (...problems: string[]): Invalid => ({ outcome: "invalid", probl
 
 const newQuestion = (input: { id: string; title: string; topic?: string; plain?: Question["plain"] }): Question => ({
   id: input.id,
+  rev: 1,
   title: input.title,
   topic: input.topic ?? "",
   ...(input.plain ? { plain: input.plain } : {}),
@@ -105,7 +106,7 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
       if (merged.topic === undefined) delete merged.topic;
       if (merged.plain === undefined) delete merged.plain;
       if (!checkQuestion(merged, "question", problems)) return problems.join("; ");
-      Object.assign(question, { title: merged.title, topic: merged.topic ?? "", plain: merged.plain });
+      Object.assign(question, { title: merged.title, topic: merged.topic ?? "", plain: merged.plain, rev: question.rev + 1 });
       // The unsent answer was given to the earlier wording.
       ask.drafts.delete(question.id);
       return null;

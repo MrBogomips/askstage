@@ -4,7 +4,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { COMMON_HEADERS, PLAIN_POLICY, pagePolicy, shellPolicy } from "./policy.ts";
+import { COMMON_HEADERS, LIMITS, PLAIN_POLICY, pagePolicy, shellPolicy } from "./policy.ts";
 import type { Session } from "./session.ts";
 
 const LOOPBACK_NAMES = new Set(["127.0.0.1", "localhost", "[::1]"]);
@@ -92,6 +92,8 @@ export function startServer(session: Session, shellFolder: string, options: Spik
   }
 
   const server = Bun.serve<{ askId: string; connected: boolean }, never>({
+    // A larger body is refused before it is read.
+    maxRequestBodySize: LIMITS.requestBytes,
     port: 0,
     hostname: "127.0.0.1",
     async fetch(request, bunServer) {

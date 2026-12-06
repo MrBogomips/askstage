@@ -7,8 +7,8 @@ const LIMITS = { idChars: 64, summaryChars: 200, valueBytes: 64 * 1024, valueDep
 // After a page hands over or changes an answer, "Send" stays off this long: a click aimed at the
 // answer the user read cannot land on one a page put there a moment before.
 const SEND_HOLD_MS = 1000;
-// At most one request per question in this time, the last answer winning: a page that floods the
-// shell with answers reaches the server as a trickle.
+// At most one request for a page's answers in this time, whatever the number of its questions, the
+// last answer of each question winning: a page that floods the shell reaches the server as a trickle.
 const DRAFT_GAP_MS = 150;
 const askId = location.pathname.split("/")[2];
 const token = new URLSearchParams(location.search).get("t");
@@ -29,7 +29,9 @@ let holdUntil = 0;
 let holdTimer = 0;
 const openValues = new Set();
 const changedWhileOpen = new Set();
+// Answers of the page in the frame that wait to be passed on: question → the request's body, oldest first.
 const outbox = new Map();
+let outboxTimer = 0;
 window.askstageShell = shell;
 shell.violations = [];
 addEventListener("securitypolicyviolation", (event) => shell.violations.push(`${event.violatedDirective} ${event.blockedURI}`));
@@ -68,10 +70,11 @@ function readJsonValue(value) {
       if (node.length > budget) throw new Error("too-large");
       return spend(JSON.stringify(node));
     }
+    // Every character of the text is counted, brackets and colons too: nesting alone must not pass the limit.
     // Array.from visits the holes of a sparse array, which are not JSON; map would skip them.
-    if (Array.isArray(node)) return `[${Array.from(node, (item, index) => (index ? spend(",") : "") + write(item, depth + 1)).join("")}]`;
+    if (Array.isArray(node)) return `${spend("[")}${Array.from(node, (item, index) => (index ? spend(",") : "") + write(item, depth + 1)).join("")}${spend("]")}`;
     if (typeof node === "object" && Object.getPrototypeOf(node) === Object.prototype) {
-      return `{${Object.keys(node).map((key, index) => `${index ? spend(",") : ""}${spend(JSON.stringify(key))}:${write(node[key], depth + 1)}`).join("")}}`;
+      return `${spend("{")}${Object.keys(node).map((key, index) => `${index ? spend(",") : ""}${spend(JSON.stringify(key))}${spend(":")}${write(node[key], depth + 1)}`).join("")}${spend("}")}`;
     }
     throw new Error("not-json");
   };
@@ -121,10 +124,13 @@ addEventListener("message", (event) => {
     return postState();
   }
   if (shell.board.closed) return refuse("closed");
+  // Once the board shows another revision of this page, or the page gone, its frame is no longer heard,
+  // also while the frame of the new revision is still loading.
+  if (!shell.board.pages.some((page) => page.file === slot.file && page.rev === slot.rev)) return refuse("outdated-page");
   if (!slot.questions.includes(message.question)) return refuse("not-covered");
   const question = shell.board.questions.find((candidate) => candidate.id === message.question);
   if (!question || question.status === "answered" || question.status === "declined") return refuse("locked");
-  queueDraft({ questionId: message.question, value: message.value, summary: message.summary, source: "page", pageRev: slot.rev });
+  queueDraft({ questionId: message.question, questionRev: question.rev, value: message.value, summary: message.summary, source: "page", page: slot.file, pageRev: slot.rev });
 });
 
 function sendDraft(body) {
@@ -133,24 +139,24 @@ function sendDraft(body) {
   });
 }
 
-/** The first answer for a question goes at once; those that follow within the gap wait, and only the last is sent. */
+/**
+ * The first answer goes at once; while the gap runs the others wait, each question keeping only its
+ * last one, and one request leaves per gap, the question that has waited longest first.
+ */
 function queueDraft(body) {
-  const waiting = outbox.get(body.questionId);
-  if (waiting) {
-    waiting.next = body;
+  outbox.set(body.questionId, body);
+  if (!outboxTimer) passOn();
+}
+
+function passOn() {
+  const next = outbox.entries().next();
+  if (next.done) {
+    outboxTimer = 0;
     return;
   }
-  const entry = { next: null };
-  outbox.set(body.questionId, entry);
-  sendDraft(body);
-  const tick = () => {
-    if (!entry.next) return void outbox.delete(body.questionId);
-    const next = entry.next;
-    entry.next = null;
-    sendDraft(next);
-    setTimeout(tick, DRAFT_GAP_MS);
-  };
-  setTimeout(tick, DRAFT_GAP_MS);
+  outbox.delete(next.value[0]);
+  sendDraft(next.value[1]);
+  outboxTimer = setTimeout(passOn, DRAFT_GAP_MS);
 }
 
 function themeOf() {
@@ -191,6 +197,8 @@ async function showPage(page) {
   if (loading !== shell.loading || !ticket.ok) return;
   const frame = el("iframe", undefined, { sandbox: "allow-scripts", referrerpolicy: "no-referrer", title: "Page written by the agent" });
   frame.src = ticket.url;
+  // What the earlier frame handed over and the shell has not passed on yet is dropped with it.
+  outbox.clear();
   shell.slot = { file: page.file, rev: ticket.rev, questions: page.questions, frame, ready: false };
   shell.closedTold = false;
   $("page-slot").replaceChildren(frame);
@@ -208,7 +216,9 @@ function showPlain(question) {
   const draft = () => {
     const labels = (question.plain.options || []).filter((option) => chosen.has(option.id)).map((option) => option.label);
     const summary = [...labels, free.value.trim()].filter(Boolean).join(" · ").replace(/\s+/g, " ").slice(0, LIMITS.summaryChars);
-    api("draft", { questionId: question.id, value: summary ? { options: [...chosen], text: free.value } : null, summary, source: "plain" });
+    api("draft", { questionId: question.id, questionRev: question.rev, value: summary ? { options: [...chosen], text: free.value } : null, summary, source: "plain" }).then((done) => {
+      if (!done.ok) refuse(`server:${done.reason}`);
+    });
   };
   for (const option of question.plain.options || []) {
     const button = el("button", option.recommended ? `${option.label} (recommended)` : option.label, { type: "button", "aria-pressed": String(chosen.has(option.id)), "data-option": option.id });
@@ -254,8 +264,10 @@ function render() {
   const page = board.pages.find((candidate) => candidate.questions.includes(active.id));
   const shown = page ? page.questions : [active.id];
   if (page) showPage(page).then(postState);
-  else if ($("page-slot").dataset.plain !== `${active.id}:${JSON.stringify(active.draft || null)}`) showPlain(active);
-  $("page-slot").dataset.plain = page ? "" : `${active.id}:${JSON.stringify(active.draft || null)}`;
+  // The plain form is drawn again when its question's wording or its answer changes: a click must answer what is on screen.
+  const plainKey = page ? "" : `${active.id}:${active.rev}:${JSON.stringify(active.draft || null)}`;
+  if (!page && $("page-slot").dataset.plain !== plainKey) showPlain(active);
+  $("page-slot").dataset.plain = plainKey;
   const ready = board.questions.filter((question) => shown.includes(question.id) && question.draft);
   const now = performance.now();
   const before = painted;
@@ -318,9 +330,25 @@ function render() {
   postState();
 }
 
+// One fetch of the board at a time, and one more when something changed meanwhile: the answers
+// arrive in order, and a burst of changes costs two fetches, not one each.
+let refreshing = false;
+let refreshAgain = false;
 async function refresh() {
-  shell.board = await api("board");
-  render();
+  if (refreshing) {
+    refreshAgain = true;
+    return;
+  }
+  refreshing = true;
+  try {
+    do {
+      refreshAgain = false;
+      shell.board = await api("board");
+      render();
+    } while (refreshAgain);
+  } finally {
+    refreshing = false;
+  }
 }
 
 $("send").addEventListener("click", () => {

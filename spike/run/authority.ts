@@ -56,13 +56,18 @@ export async function authorityClaims(world: World): Promise<void> {
       ["a question that is not an ID", { askstage: 1, type: "answer", question: { id: "rollout" }, value: 1, summary: "x" }, "question"],
     ];
     for (const [, message] of bad) await probe(frame, "post", message);
-    const odd: [string, string][] = [["map", "not-json"], ["date", "not-json"], ["cyclic", "too-deep"], ["deep", "too-deep"], ["big", "too-large"], ["nan", "not-json"], ["sparse", "not-json"]];
+    const odd: [string, string][] = [["map", "not-json"], ["date", "not-json"], ["cyclic", "too-deep"], ["deep", "too-deep"], ["big", "too-large"], ["nan", "not-json"], ["sparse", "not-json"], ["nested", "too-large"]];
     for (const [kind] of odd) await probe(frame, "postOdd", kind);
     await settle();
     const refused = (await shellState(board)).refused.slice(before);
     const expected = [...bad.map(([, , reason]) => reason), ...odd.map(([, reason]) => reason)];
     check(JSON.stringify(refused) === JSON.stringify(expected), `refusals ${JSON.stringify(refused)}, expected ${JSON.stringify(expected)}`);
     check(!(await boardOf(world, ask)).questions.some((question: any) => question.draft), "a refused answer became a draft");
+    const direct = (body: unknown): Promise<Response> => tokenFetch(world, ask, "draft", body);
+    const nested = await direct({ questionId: "rollout", questionRev: 1, value: Array.from({ length: 30000 }, () => []), summary: "30,000 empty arrays", source: "page", page: `${PAGES_FOLDER}/probe.html`, pageRev: 1 });
+    const huge = await direct({ questionId: "rollout", questionRev: 1, value: 1, summary: "x", source: "page", page: `${PAGES_FOLDER}/probe.html`, pageRev: 1, padding: "x".repeat(1024 * 1024) });
+    check(nested.status === 409 && ((await nested.json()) as { reason: string }).reason === "too-large" && huge.status === 413, `nested ${nested.status}, a 1 MiB request ${huge.status}`);
+    note("The size limit counts every character of the JSON text, brackets included: 30,000 empty arrays are refused by the shell and, sent straight to the session process, by it too (too-large). A request body of 1 MiB is refused before it is read (413).");
     const titles = ["Delete \u202eeteled", "one\u0085two", "one\u009btwo", "\u200fmark"].map((title, index) => tools.ask(world.session, { askId: `one-line-${index}`, questions: [{ id: "q", title, plain: { text: "?" } }] }) as { outcome: string });
     check(titles.every((result) => result.outcome === "invalid"), `titles: ${JSON.stringify(titles)}`);
     note("The same rule holds for what the agent supplies: an ask whose question title carries a right-to-left override, a next-line character, a terminal control or a direction mark is refused.");
@@ -278,6 +283,7 @@ export async function authorityClaims(world: World): Promise<void> {
     await second.waitForFunction(() => document.getElementById("q-guarantee")?.hasAttribute("data-readonly"));
     const sent = (await events(world, rewrite)) as { events: { questionId: string; value: unknown; summary: string }[] };
     check(sent.events.length === 2 && sent.events[1]?.summary === "Exponential from 1 s, 7 attempts", JSON.stringify(sent.events));
+    check((sent.events as any[]).every((event) => event.page?.file === file && event.page.rev === 1), `the events do not name the page revision that made them: ${JSON.stringify(sent.events)}`);
     note(`After "Send these answers" the page got \`state\` with both questions answered and locked them; the agent collected ${JSON.stringify(sent.events.map((event) => ({ questionId: event.questionId, value: event.value, summary: event.summary })))}.`);
     await page.close();
   });
@@ -369,32 +375,95 @@ export async function authorityClaims(world: World): Promise<void> {
     await page.waitForFunction(() => !(document.getElementById("send") as HTMLButtonElement).disabled);
     note(`The page then posted ${posted} answers over 1.5 s: ${trickle} requests reached the server. Send stayed off while the answer kept changing; Postpone, Decline, Close and the chat stayed on, and a chat message sent during the flood reached the agent. Send came back once the page stopped.`);
     await page.close();
+
+    const ids = Array.from({ length: 20 }, (_, index) => `q${index}`);
+    writeFileSync(join(world.root, PAGES_FOLDER, "wide.html"), readFileSync(join(world.root, PAGES_FOLDER, "probe.html")));
+    const wide = tools.ask(world.session, { askId: "flood-wide", questions: ids.map((id) => ({ id, title: `Question ${id}` })), pages: [{ file: `${PAGES_FOLDER}/wide.html`, questions: ids }] }) as { link: string; cursor: string };
+    const wideAsk = { askId: "flood-wide", link: wide.link, token: new URL(wide.link, "http://x").searchParams.get("t") as string, cursor: wide.cursor };
+    const widePage = await openBoard(world, wideAsk);
+    const wideFrame = await pageFrame(widePage, "q0");
+    const wideDrafts = (): number => world.server.requests.filter((request) => request.path === "/api/flood-wide/draft").length;
+    await probe(wideFrame, "floodMany", ids, 50);
+    await settle(1200);
+    const early = wideDrafts();
+    check(early <= 10, `1,000 answers over 20 questions made ${early} requests in 1.2 s`);
+    const deadline = Date.now() + 8000;
+    let lastValues: number[] = [];
+    while (Date.now() < deadline && !(lastValues.length === 20 && lastValues.every((value) => value === 49))) {
+      await settle(300);
+      lastValues = (await boardOf(world, wideAsk)).questions.filter((question: any) => question.draft).map((question: any) => question.draft.value);
+    }
+    check(lastValues.length === 20 && lastValues.every((value) => value === 49), `after the flood the session holds ${JSON.stringify(lastValues)}`);
+    note(`A page that covers 20 questions posted 1,000 answers at once, 50 for each: ${early} requests reached the server in the first 1.2 s (one page gets one request every 150 ms, whatever the number of its questions), and a few seconds later the last answer of each question was held.`);
+    await widePage.close();
   });
 
   await claim(world, "D10", "An unsent answer does not outlive a change to its question", "holds", async (note) => {
     const ask = newAsk(world, "drafts");
-    const draft = (questionId: string, value: unknown, extra: object): Promise<Response> => tokenFetch(world, ask, "draft", { questionId, value, summary: `draft of ${questionId}`, ...extra });
+    const delivery = `${PAGES_FOLDER}/delivery.html`;
+    const hostilePage = `${PAGES_FOLDER}/probe.html`;
+    const draft = (questionId: string, value: unknown, extra: object): Promise<Response> => tokenFetch(world, ask, "draft", { questionId, questionRev: 1, value, summary: `draft of ${questionId}`, ...extra });
+    const reasonOf = async (response: Response): Promise<string> => `${response.status} ${((await response.json()) as { reason?: string }).reason ?? "ok"}`;
     const held = async (): Promise<Record<string, { rev: number; outdated?: boolean }>> =>
       Object.fromEntries((await boardOf(world, ask)).questions.filter((question: any) => question.draft).map((question: any) => [question.id, question.draft]));
-    await draft("rollout", 1, { source: "page", pageRev: 1 });
-    await draft("guarantee", "At least once", { source: "page", pageRev: 1 });
-    await draft("retries", { attempts: 3 }, { source: "page", pageRev: 1 });
+    await draft("rollout", 1, { source: "page", page: hostilePage, pageRev: 1 });
+    await draft("guarantee", "At least once", { source: "page", page: delivery, pageRev: 1 });
+    await draft("retries", { attempts: 3 }, { source: "page", page: delivery, pageRev: 1 });
     await draft("retention", { options: ["d7"], text: "" }, { source: "plain" });
     check(Object.keys(await held()).sort().join() === "guarantee,retention,retries,rollout", `drafts: ${Object.keys(await held())}`);
 
+    // The plain form is on screen, with no answer yet, when the agent rewords it.
+    const board = await openBoard(world, ask);
+    await board.click('#rail [data-question="retention"]');
+    await board.waitForSelector('[data-option="d7"]');
+    const labelBefore = await board.textContent('[data-option="d7"]');
     tools.update(world.session, { askId: ask.askId, actions: [{ action: "change", questionId: "rollout", title: "Rollout order, by region" }, { action: "change", questionId: "retention", plain: { text: "How long?", options: [{ id: "d7", label: "7 years" }] } }] });
     check(Object.keys(await held()).sort().join() === "guarantee,retries", `after change: ${Object.keys(await held())}`);
-    note("Four unsent answers were held. The agent changed the title of one question and the options of a plain one (the same option ID now reads \"7 years\"): both unsent answers were dropped, so the user cannot send an answer given to the earlier wording.");
+    await board.waitForFunction(() => document.querySelector('[data-option="d7"]')?.textContent?.includes("7 years"));
+    const earlierWording = await reasonOf(await draft("retention", { options: ["d7"], text: "" }, { source: "plain" }));
+    const currentWording = await reasonOf(await tokenFetch(world, ask, "draft", { questionId: "retention", questionRev: 2, value: { options: ["d7"], text: "" }, summary: "7 years", source: "plain" }));
+    check(labelBefore?.includes("7 days") && earlierWording === "409 outdated-question" && currentWording === "200 ok", `label ${labelBefore}; earlier wording ${earlierWording}; current ${currentWording}`);
+    note('Four unsent answers were held. The agent changed the title of one question and the options of a plain one (the same option ID now reads "7 years"): both unsent answers were dropped, so the user cannot send an answer given to the earlier wording.');
+    note("The plain form on screen was redrawn with the new label. An answer that names the earlier wording of the question is refused by the session process (outdated-question): a form the shell has not redrawn yet cannot answer the new wording with an old click.");
+    await tokenFetch(world, ask, "draft", { questionId: "retention", questionRev: 2, value: null, source: "plain" });
 
-    tools.update(world.session, { askId: ask.askId, actions: [{ action: "page", file: `${PAGES_FOLDER}/delivery.html`, questions: ["retries"] }, { action: "page", file: `${PAGES_FOLDER}/probe.html`, questions: ["rollout", "guarantee"] }] });
+    tools.update(world.session, { askId: ask.askId, actions: [{ action: "page", file: delivery, questions: ["retries"] }, { action: "page", file: hostilePage, questions: ["rollout", "guarantee"] }] });
     const moved = await held();
     check(Object.keys(moved).join() === "retries" && moved.retries?.outdated === true, `after the move: ${JSON.stringify(moved)}`);
     note("The agent moved a question to another page and declared the first page again: the moved question's unsent answer was dropped; the other question keeps its own, marked as made by an earlier revision of the page.");
 
-    const outdated = await draft("retries", { attempts: 4 }, { source: "page", pageRev: 1 });
-    const current = await draft("retries", { attempts: 4 }, { source: "page", pageRev: 2 });
+    const outdated = await reasonOf(await draft("retries", { attempts: 4 }, { source: "page", page: delivery, pageRev: 1 }));
+    const current = await reasonOf(await draft("retries", { attempts: 4 }, { source: "page", page: delivery, pageRev: 2 }));
     const now = await held();
-    check(outdated.status === 409 && ((await outdated.json()) as { reason: string }).reason === "outdated-page" && current.status === 200 && now.retries?.outdated !== true, `outdated ${outdated.status}, current ${current.status}`);
+    check(outdated === "409 outdated-page" && current === "200 ok" && now.retries?.outdated !== true, `outdated ${outdated}, current ${current}`);
     note("An answer that names revision 1 of the page, after revision 2 was declared, is refused (outdated-page): a frame still showing the earlier page cannot hand over an answer. The same answer from revision 2 is accepted and the mark is gone.");
+
+    // Another file takes the question over, at the same revision number the removed page had.
+    const other = `${PAGES_FOLDER}/other.html`;
+    writeFileSync(join(world.root, other), readFileSync(join(world.root, hostilePage)));
+    const fresh = newAsk(world, "takeover");
+    const takeover = (extra: object): Promise<Response> => tokenFetch(world, fresh, "draft", { questionId: "rollout", questionRev: 1, value: "from the removed page", summary: "stale", source: "page", ...extra });
+    tools.update(world.session, { askId: fresh.askId, actions: [{ action: "remove-page", file: hostilePage }, { action: "page", file: other, questions: ["rollout"] }] });
+    const otherFile = await reasonOf(await takeover({ page: hostilePage, pageRev: 1 }));
+    const rightFile = await reasonOf(await takeover({ page: other, pageRev: 1 }));
+    check(otherFile === "409 outdated-page" && rightFile === "200 ok", `removed page ${otherFile}; new page ${rightFile}`);
+    note("The agent removed a page and gave its question to another file, which is revision 1 too. An answer that names the removed file is refused: a page is told apart by its file and its revision together.");
+
+    // Through a real frame: the shell has learned of revision 2 and is still waiting for its ticket.
+    await board.click('#rail [data-question="rollout"]');
+    const stale = await pageFrame(board, "rollout");
+    await board.evaluate(() => {
+      const real = window.fetch.bind(window);
+      window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => (String(input).endsWith("/ticket") ? new Promise((resolve) => setTimeout(() => resolve(real(input, init)), 1500)) : real(input, init))) as typeof fetch;
+    });
+    const before = (await shellState(board)).refused.length;
+    tools.update(world.session, { askId: ask.askId, actions: [{ action: "page", file: hostilePage, questions: ["rollout", "guarantee"] }] });
+    await board.waitForFunction((file) => (window as any).askstageShell.board.pages.find((candidate: any) => candidate.file === file).rev === 3, hostilePage);
+    await probe(stale, "post", { askstage: 1, type: "answer", question: "rollout", value: "from the replaced frame", summary: "stale" });
+    await settle(300);
+    const refusedNow = (await shellState(board)).refused.slice(before);
+    check(refusedNow.join() === "outdated-page" && !(await held()).rollout, `the replaced frame's answer: refusals ${refusedNow}, held ${JSON.stringify((await held()).rollout)}`);
+    note("In the shell: once the board shows that a page has a new revision, the frame of the earlier one is no longer heard, also while the new one is still loading (outdated-page).");
+    await board.close();
   });
 }

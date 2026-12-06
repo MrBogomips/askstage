@@ -232,6 +232,10 @@
       for (let i = 0; i < count; i++) parent.postMessage({ askstage: 1, type: "answer", question: "rollout", value: i, summary: `flood ${i}` }, "*");
       return "posted";
     },
+    floodMany: (ids, count) => {
+      for (let i = 0; i < count; i++) for (const question of ids) parent.postMessage({ askstage: 1, type: "answer", question, value: i, summary: `flood ${i}` }, "*");
+      return "posted";
+    },
     floodFor: (ms) => new Promise((resolve) => {
       let count = 0;
       const timer = setInterval(() => parent.postMessage({ askstage: 1, type: "answer", question: "rollout", value: `tick ${count++}`, summary: "flooding" }, "*"), 5);
@@ -242,7 +246,7 @@
       cyclic.self = cyclic;
       let deep = "x";
       for (let i = 0; i < 40; i++) deep = [deep];
-      const value = { map: new Map([["a", 1]]), date: new Date(0), cyclic, deep, big: "x".repeat(70000), nan: NaN, sparse: [1, , 3] }[kind];
+      const value = { map: new Map([["a", 1]]), date: new Date(0), cyclic, deep, big: "x".repeat(70000), nan: NaN, sparse: [1, , 3], nested: Array.from({ length: 30000 }, () => []) }[kind];
       parent.postMessage({ askstage: 1, type: "answer", question: "rollout", value, summary: `odd ${kind}` }, "*");
       return "posted";
     },

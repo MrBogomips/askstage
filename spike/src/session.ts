@@ -130,27 +130,30 @@ export class Session {
     return ask.closed ? refuse("closed") : ask;
   }
 
-  draft(askId: string, input: { questionId?: unknown; value?: unknown; summary?: unknown; source?: unknown; pageRev?: unknown }): Done {
+  draft(askId: string, input: { questionId?: unknown; questionRev?: unknown; value?: unknown; summary?: unknown; source?: unknown; page?: unknown; pageRev?: unknown }): Done {
     const ask = this.openAsk(askId);
     if ("ok" in ask) return ask;
     const question = ask.questions.find((candidate) => candidate.id === input.questionId);
     if (!question) return refuse("unknown-question");
     if (question.status === "answered" || question.status === "declined") return refuse("locked");
+    const page = pageOf(ask, question.id);
+    const source = page ? "page" : "plain";
+    if (input.source !== source) return refuse("wrong-source");
+    // A form or a page that still shows an earlier wording of the question cannot answer the new one.
+    if (input.questionRev !== question.rev) return refuse("outdated-question");
+    // A frame that shows a replaced revision, or a page that no longer has the question, cannot hand over an answer.
+    // A revision number alone does not say which page: another file can be at the same number.
+    if (page && (input.page !== page.file || input.pageRev !== page.rev)) return refuse("outdated-page");
     if (input.value === null) {
       ask.drafts.delete(question.id);
       this.changed(askId);
       return { ok: true };
     }
-    const page = pageOf(ask, question.id);
-    const source = page ? "page" : "plain";
-    if (input.source !== source) return refuse("wrong-source");
-    // A frame that still shows a replaced revision cannot hand over an answer.
-    if (page && input.pageRev !== page.rev) return refuse("outdated-page");
     if (!isOneLine(input.summary, LIMITS.summaryChars)) return refuse("summary");
     const value = readJsonValue(input.value);
     if (!value.ok) return refuse(value.reason);
     ask.draftCount += 1;
-    ask.drafts.set(question.id, { value: JSON.parse(value.text), summary: input.summary, source, rev: ask.draftCount, ...(page ? { pageRev: page.rev } : {}) });
+    ask.drafts.set(question.id, { value: JSON.parse(value.text), summary: input.summary, source, rev: ask.draftCount, ...(page ? { page: { file: page.file, rev: page.rev } } : {}) });
     this.changed(askId);
     return { ok: true };
   }
@@ -169,7 +172,7 @@ export class Session {
       const draft = ask.drafts.get(id);
       if (!draft) return refuse("no-draft");
       if (draft.rev !== named.draft) return refuse("stale");
-      drafts.push([id, { value: draft.value, summary: draft.summary, source: draft.source }]);
+      drafts.push([id, { value: draft.value, summary: draft.summary, source: draft.source, ...(draft.page ? { page: draft.page } : {}) }]);
     }
     for (const [id, draft] of drafts) {
       const question = ask.questions.find((candidate) => candidate.id === id);
@@ -177,7 +180,7 @@ export class Session {
       question.status = "answered";
       question.answer = draft;
       ask.drafts.delete(id);
-      this.log(ask, { type: "answer", questionId: id, value: draft.value, summary: draft.summary, source: draft.source });
+      this.log(ask, { type: "answer", questionId: id, ...draft });
     }
     this.changed(askId);
     return { ok: true, sent: drafts.map(([id]) => id) };
@@ -227,7 +230,8 @@ export class Session {
   private draftFor(ask: Ask, questionId: string): object {
     const draft = ask.drafts.get(questionId);
     if (!draft) return {};
-    const outdated = draft.source === "page" && pageOf(ask, questionId)?.rev !== draft.pageRev;
+    const page = pageOf(ask, questionId);
+    const outdated = draft.source === "page" && (page?.file !== draft.page?.file || page?.rev !== draft.page?.rev);
     return { draft: { value: draft.value, summary: draft.summary, source: draft.source, rev: draft.rev, ...(outdated ? { outdated } : {}) } };
   }
 
@@ -242,6 +246,7 @@ export class Session {
       state: askStateOf(ask),
       questions: ask.questions.map((question) => ({
         id: question.id,
+        rev: question.rev,
         title: question.title,
         topic: question.topic,
         status: question.status,

@@ -41,22 +41,30 @@ export interface AskInput {
 export type QuestionStatus = "open" | "answered" | "postponed" | "declined";
 export type AnswerSource = "page" | "plain" | "terminal";
 
+/** The page revision that produced an answer. */
+export interface PageRef {
+  readonly file: string;
+  readonly rev: number;
+}
+
 export interface Answer {
   readonly value: unknown;
   readonly summary: string;
   readonly source: AnswerSource;
+  /** Set when a page produced the value: which file, at which revision. */
+  readonly page?: PageRef;
 }
 
 /** An unsent answer, as the session holds it for the shell. */
 export interface Draft extends Answer {
   /** Counts the unsent answers of the ask: "Send" names the one the user was shown. */
   readonly rev: number;
-  /** The revision of the page that handed it over; absent for a plain question. */
-  readonly pageRev?: number;
 }
 
 export interface Question {
   id: string;
+  /** The number of the question's wording: 1 at first, one more at each `change`. */
+  rev: number;
   title: string;
   topic: string;
   plain?: PlainQuestion;
@@ -86,7 +94,7 @@ export interface ThreadEntry {
 }
 
 export type AskEvent =
-  | { readonly type: "answer"; readonly questionId: string; readonly value: unknown; readonly summary: string; readonly source: AnswerSource }
+  | { readonly type: "answer"; readonly questionId: string; readonly value: unknown; readonly summary: string; readonly source: AnswerSource; readonly page?: PageRef }
   | { readonly type: "declined"; readonly questionId: string; readonly reason?: string }
   | { readonly type: "postponed"; readonly questionId: string }
   | { readonly type: "chat"; readonly text: string; readonly questionId?: string; readonly change?: boolean }
@@ -243,12 +251,13 @@ export function readJsonValue(value: unknown): { ok: true; text: string } | { ok
       return spend(JSON.stringify(node));
     }
     if (typeof node === "string") return spend(JSON.stringify(node));
+    // Every character of the text is counted, brackets and colons too: nesting alone must not pass the limit.
     // Array.from visits the holes of a sparse array, which are not JSON; map would skip them.
-    if (Array.isArray(node)) return `[${Array.from(node, (item, index) => (index ? spend(",") : "") + write(item, depth + 1)).join("")}]`;
+    if (Array.isArray(node)) return `${spend("[")}${Array.from(node, (item, index) => (index ? spend(",") : "") + write(item, depth + 1)).join("")}${spend("]")}`;
     if (typeof node === "object" && Object.getPrototypeOf(node) === Object.prototype) {
       const record = node as Record<string, unknown>;
-      const parts = Object.keys(record).map((key, index) => `${index ? spend(",") : ""}${spend(JSON.stringify(key))}:${write(record[key], depth + 1)}`);
-      return `{${parts.join("")}}`;
+      const parts = Object.keys(record).map((key, index) => `${index ? spend(",") : ""}${spend(JSON.stringify(key))}${spend(":")}${write(record[key], depth + 1)}`);
+      return `${spend("{")}${parts.join("")}${spend("}")}`;
     }
     throw new Error("not-json");
   };
