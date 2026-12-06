@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:local-api:stop-request",
   "title": "Stop",
-  "description": "The SubagentStop hook's question: may this subagent stop? stop_hook_active is Claude Code's flag that the stop follows a block (AD-10).",
+  "description": "The SubagentStop hook's question: may this subagent stop? stop_hook_active is Claude Code's flag that the stop follows a block.",
   "type": "object",
   "properties": {
     "version": {

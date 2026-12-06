@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:output:push-message",
   "title": "Push message",
-  "description": "What every push, catch-up submit and stop block carries after its one-line preface (AD-3, design decision 8): the output format version, the epoch, and per ask the entry collect returns, with its ID, state, latest cursor and events, each event with its cursor, so the agent reads one shape whatever the path. A stop block adds the subagent's open asks.",
+  "description": "What every push, catch-up submit and stop block carries after its one-line preface: the output format version, the epoch, and per ask the entry collect returns, with its ID, state, latest cursor and events, each event with its cursor, so the agent reads one shape whatever the path. A stop block adds the subagent's open asks.",
   "type": "object",
   "properties": {
     "versions": {

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:local-api:mod-hello-request",
   "title": "Mod hello",
-  "description": "The mod's report, once per epoch, of the client it runs in and that client's version, as the mod API gives them (AD-18).",
+  "description": "The mod's report, once per epoch, of the client it runs in and that client's version, as the mod API gives them.",
   "type": "object",
   "properties": {
     "version": {

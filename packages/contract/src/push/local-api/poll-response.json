@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:local-api:poll-response",
   "title": "Poll",
-  "description": "What one poll gives the mod (design decision 2): for each ask with a bound owner and events above received, its ID, its owner's agent_id (none for the main conversation), its state, its latest cursor and those events, each with its cursor; then the pending asks. Events of unchecked asks are never listed. A response that would pass 1 MiB stops at the last whole event, with more and the continuation the next poll passes back, always together.",
+  "description": "What one poll gives the mod: for each ask with a bound owner and events above received, its ID, its owner's agent_id (none for the main conversation), its state, its latest cursor and those events, each with its cursor; then the pending asks. Events of unchecked asks are never listed. A response that would pass 1 MiB stops at the last whole event, with more and the continuation the next poll passes back, always together.",
   "type": "object",
   "properties": {
     "version": {

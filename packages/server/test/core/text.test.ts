@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { CURSOR_PATTERN, NAME_MAX_CHARS, TITLE_MAX_CHARS } from "@askstage/contract";
+import { CURSOR_PATTERN, NAME_MAX_CHARS } from "@askstage/contract";
 import { cursorOf, EPOCH_LENGTH, isRealUtcTime, parseCursor } from "../../src/core/index.ts";
-import { deriveTitle, makeEpoch, nameOf, timeOf } from "../../src/core/text.ts";
+import { makeEpoch, nameOf, timeOf } from "../../src/core/text.ts";
 
 describe("the epoch", () => {
   test("is eight characters of lower-case letters and digits", () => {
@@ -102,13 +102,5 @@ describe("names and titles", () => {
   test("a name is cut to the contract's limit, counting characters, not code units", () => {
     const long = "😀".repeat(NAME_MAX_CHARS + 10);
     expect([...(nameOf(long) as string)]).toHaveLength(NAME_MAX_CHARS);
-  });
-
-  test("a title is kept when it fits, else cut with an ellipsis within the limit", () => {
-    expect(deriveTitle("Which database?")).toBe("Which database?");
-    const cut = deriveTitle(`${"word ".repeat(40)}end`);
-    expect([...cut].length).toBeLessThanOrEqual(TITLE_MAX_CHARS);
-    expect(cut.endsWith("…")).toBe(true);
-    expect(cut).not.toContain(" …");
   });
 });

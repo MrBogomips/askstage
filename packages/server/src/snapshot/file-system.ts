@@ -1,7 +1,7 @@
 // The file-system calls the `snapshot` unit makes, through `node:fs/promises` only, so it runs the
 // same on Bun and Node 24. Tests replace any of them.
 
-import { link, open, readFile, realpath, unlink } from "node:fs/promises";
+import { link, open, realpath, unlink } from "node:fs/promises";
 
 /** What the unit does with an open file; Node's `FileHandle` is one. */
 export type SnapshotFileHandle = {
@@ -18,11 +18,9 @@ export type SnapshotFileSystem = {
   readonly unlink: (path: string) => Promise<void>;
   /** Follows every symbolic link, and fails when the path does not exist. */
   readonly realpath: (path: string) => Promise<string>;
-  /** A licence notice's text, from the view build's folder. */
-  readonly readFile: (path: string, encoding: "utf8") => Promise<string>;
 };
 
-const NODE_FILE_SYSTEM: SnapshotFileSystem = { open, link, unlink, realpath, readFile };
+const NODE_FILE_SYSTEM: SnapshotFileSystem = { open, link, unlink, realpath };
 
 /** Node's calls, with the given ones in their place. */
 export const fileSystemOf = (replaced: Partial<SnapshotFileSystem> = {}): SnapshotFileSystem => ({

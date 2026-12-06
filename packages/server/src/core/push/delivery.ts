@@ -157,7 +157,7 @@ export class PushDelivery {
       const ask = this.#host.ask(askId);
       const seq = parseCursor(cursor)?.seq;
       if (ask === undefined || seq === undefined || !endsCommand(ask, seq)) {
-        throw new Error(`The stop block cuts ask ${askId} inside a command at ${cursor} (AD-20)`);
+        throw new Error(`The stop block cuts ask ${askId} inside a command at ${cursor}`);
       }
     }
     for (const [askId, cursor] of raised) this.#host.markRead(askId, cursor);

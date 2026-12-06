@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:local-api:rule-response",
   "title": "Effective asking rule",
-  "description": "The asking rule in effect, from the asking rules' closed set, and whether a board can be shown by the rule of AD-18 (AD-16, FR-30). Until the session process reads configuration, the rule is none.",
+  "description": "The asking rule in effect, from the asking rules' closed set, and whether a board can be shown by the board-detection rule. Until the session process reads configuration, the rule is none.",
   "type": "object",
   "properties": {
     "version": {

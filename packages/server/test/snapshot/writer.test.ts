@@ -158,7 +158,6 @@ describe("no Snapshot without a project root", () => {
       link: refused("link"),
       unlink: refused("unlink"),
       realpath: refused("realpath"),
-      readFile: refused("readFile"),
     };
     const { options, lines, prepared } = setup(undefined, { fs });
     const before = process.cwd();
@@ -258,7 +257,7 @@ describe("what .askstage/ holds is never deleted by the unit", () => {
     const importing = sources.filter(({ text }) => /from "node:fs/.test(text));
     expect(importing.map(({ name }) => name)).toEqual(["file-system.ts"]);
     expect(importing[0]?.text).toContain(
-      'import { link, open, readFile, realpath, unlink } from "node:fs/promises";',
+      'import { link, open, realpath, unlink } from "node:fs/promises";',
     );
     for (const { text } of sources) expect(text).not.toMatch(/\b(rm|rmdir|rmSync|rename)\(/);
   });

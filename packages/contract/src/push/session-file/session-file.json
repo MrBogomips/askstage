@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:session-file:session-file",
   "title": "Session file",
-  "description": "How the hooks and the mod find the session process (AD-5; design decision 3): written 0600 in the session folder as <key>.json, where key is the PID of the Claude Code process, parent of the session process and of every hook. A file that fails validation, or names another format major, is no session: its reader treats the session process as unreachable.",
+  "description": "How the hooks and the mod find the session process: written 0600 in the session folder as <key>.json, where key is the PID of the Claude Code process, parent of the session process and of every hook. A file that fails validation, or names another format major, is no session: its reader treats the session process as unreachable.",
   "type": "object",
   "properties": {
     "format": {
@@ -36,7 +36,7 @@
       "maxLength": 256
     },
     "projectDir": {
-      "description": "The session project root, the real path of CLAUDE_PROJECT_DIR (AD-12); absent when the session has none, as when the variable is not set.",
+      "description": "The session project root, the real path of CLAUDE_PROJECT_DIR; absent when the session has none, as when the variable is not set.",
       "type": "string",
       "pattern": "^/",
       "maxLength": 4096

@@ -1,11 +1,6 @@
 // Small text rules of the core: the epoch, the derived title, names cut to fit, and cursors.
 
-import {
-  CURSOR_PATTERN,
-  NAME_MAX_CHARS,
-  TITLE_MAX_CHARS,
-  UTC_TIME_PATTERN,
-} from "@askstage/contract";
+import { CURSOR_PATTERN, NAME_MAX_CHARS, UTC_TIME_PATTERN } from "@askstage/contract";
 import type { Randomness } from "./ports.ts";
 
 const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
@@ -35,9 +30,6 @@ const cut = (text: string, max: number, ending: string): string => {
     .join("")
     .trimEnd()}${ending}`;
 };
-
-/** An ask's title from its first question's text, cut at the contract's length. */
-export const deriveTitle = (text: string): string => cut(text, TITLE_MAX_CHARS, "…");
 
 /** A name as an answer's `who` carries it: trimmed, and cut to the contract's limit. */
 export const nameOf = (name: string | undefined): string | undefined => {
