@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:tool-envelopes:fetch-result",
+  "title": "Fetch result",
+  "description": "An item as the ask holds it now: its revision, state, the item as last sent, and its current answer when it has one.",
+  "type": "object",
+  "properties": {
+    "versions": {
+      "$ref": "urn:askstage:tool-envelopes:versions"
+    },
+    "epoch": {
+      "$ref": "urn:askstage:output:epoch"
+    },
+    "askId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "state": {
+      "$ref": "urn:askstage:output:ask-state"
+    },
+    "item": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "urn:askstage:input:id"
+        },
+        "rev": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "state": {
+          "$ref": "urn:askstage:output:item-state"
+        },
+        "content": {
+          "$ref": "urn:askstage:input:item"
+        },
+        "answer": {
+          "$ref": "urn:askstage:output:event"
+        }
+      },
+      "required": [
+        "id",
+        "rev",
+        "state",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "unchecked": {
+      "const": true
+    }
+  },
+  "required": [
+    "versions",
+    "epoch",
+    "askId",
+    "state",
+    "item"
+  ],
+  "additionalProperties": false
+}

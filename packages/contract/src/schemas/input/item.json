@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:input:item",
+  "title": "Item",
+  "description": "An item of an ask: an object with an ID unique in the ask. Its other members are opaque to Askstage until the page contract defines them; the session process checks only its size and depth.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:askstage:input:id"
+    }
+  },
+  "required": [
+    "id"
+  ]
+}

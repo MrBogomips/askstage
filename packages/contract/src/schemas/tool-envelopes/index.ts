@@ -1,0 +1,133 @@
+// The tool envelopes: the five tools' requests and results.
+
+import type { SchemaSet } from "../../versions.ts";
+import type { Item } from "../input/index.ts";
+import type { AnswerEvent, AskState, DeclinedEvent, ItemState, OutputEvent } from "../output/index.ts";
+import { OUTPUT_FORMAT_VERSION, type UnavailableReason } from "../output/index.ts";
+import askResult from "./ask-result.json" with { type: "json" };
+import askUnavailable from "./ask-unavailable.json" with { type: "json" };
+import collectRequest from "./collect-request.json" with { type: "json" };
+import collectResult from "./collect-result.json" with { type: "json" };
+import fetchOutcome from "./fetch-outcome.json" with { type: "json" };
+import fetchRequest from "./fetch-request.json" with { type: "json" };
+import fetchResult from "./fetch-result.json" with { type: "json" };
+import snapshotOutcome from "./snapshot-outcome.json" with { type: "json" };
+import snapshotRequest from "./snapshot-request.json" with { type: "json" };
+import snapshotResult from "./snapshot-result.json" with { type: "json" };
+import updateOutcome from "./update-outcome.json" with { type: "json" };
+import updateResult from "./update-result.json" with { type: "json" };
+import versions from "./versions.json" with { type: "json" };
+
+export const TOOL_ENVELOPES_VERSION = "1.0";
+
+export const toolEnvelopes: SchemaSet = {
+  name: "tool-envelopes",
+  title: "tool envelopes",
+  owner: "mcp-tools",
+  version: TOOL_ENVELOPES_VERSION,
+  schemas: [
+    versions,
+    askResult,
+    askUnavailable,
+    collectRequest,
+    collectResult,
+    fetchRequest,
+    fetchResult,
+    fetchOutcome,
+    updateResult,
+    updateOutcome,
+    snapshotRequest,
+    snapshotResult,
+    snapshotOutcome,
+  ],
+};
+
+export type ResultVersions = { readonly result: string; readonly output: string };
+
+/** The versions every result names. */
+export const RESULT_VERSIONS: ResultVersions = {
+  result: TOOL_ENVELOPES_VERSION,
+  output: OUTPUT_FORMAT_VERSION,
+};
+
+type Head = { readonly versions: ResultVersions; readonly epoch: string; readonly askId: string };
+type Unchecked = { readonly unchecked?: true };
+
+export type AskResult = Head & {
+  readonly state: AskState;
+  readonly cursor: string;
+  readonly board: string;
+};
+
+export type AskUnavailableResult = Head & {
+  readonly outcome: "unavailable";
+  readonly reason: UnavailableReason;
+  readonly message: string;
+};
+
+export type CollectRequest = {
+  readonly asks: readonly { readonly askId: string; readonly after: string }[];
+  readonly wait?: { readonly askId: string; readonly itemId: string };
+};
+
+export type CollectAskEntry = Unchecked & {
+  readonly askId: string;
+  readonly state: AskState;
+  readonly cursor: string;
+  readonly events: readonly OutputEvent[];
+};
+
+export type CollectResult = {
+  readonly versions: ResultVersions;
+  readonly epoch: string;
+  readonly asks: readonly CollectAskEntry[];
+  readonly more?: true;
+  /** Why a waiting collect ended without an event for its item. */
+  readonly outcome?: "open" | "postponed" | "closed";
+};
+
+export type FetchRequest = { readonly askId: string; readonly itemId: string };
+
+export type FetchItem = {
+  readonly id: string;
+  readonly rev: number;
+  readonly state: ItemState;
+  readonly content: Item;
+  readonly answer?: AnswerEvent | DeclinedEvent;
+};
+
+export type FetchResult = Head &
+  Unchecked & {
+    readonly state: AskState;
+    readonly item: FetchItem;
+  };
+
+export type FetchOutcomeResult = Head &
+  Unchecked & {
+    readonly outcome: "discarded" | "deleted" | "unknown-item";
+    readonly itemId?: string;
+  };
+
+export type AppliedAction = {
+  readonly action: "add" | "change" | "delete" | "reply" | "close";
+  readonly itemId?: string;
+  readonly rev?: number;
+};
+
+export type UpdateResult = Head &
+  Unchecked & {
+    readonly state: AskState;
+    readonly applied: readonly AppliedAction[];
+  };
+
+export type UpdateOutcomeResult = Head & { readonly outcome: "closed" | "discarded" };
+
+export type SnapshotRequest = { readonly askId: string };
+
+export type SnapshotResult = Head &
+  Unchecked & {
+    readonly state: AskState;
+    readonly path: string;
+  };
+
+export type SnapshotOutcomeResult = Head & { readonly outcome: "discarded" };

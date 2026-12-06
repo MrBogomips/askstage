@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:tool-envelopes:ask-unavailable",
+  "title": "Ask unavailable",
+  "description": "What ask returns when no board can be shown: nothing was created.",
+  "type": "object",
+  "properties": {
+    "versions": {
+      "$ref": "urn:askstage:tool-envelopes:versions"
+    },
+    "epoch": {
+      "$ref": "urn:askstage:output:epoch"
+    },
+    "askId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "outcome": {
+      "const": "unavailable"
+    },
+    "reason": {
+      "$ref": "urn:askstage:output:unavailable-reason"
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "versions",
+    "epoch",
+    "askId",
+    "outcome",
+    "reason",
+    "message"
+  ],
+  "additionalProperties": false
+}

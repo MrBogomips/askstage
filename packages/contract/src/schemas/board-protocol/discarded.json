@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:discarded",
+  "title": "Discarded",
+  "description": "The ask was discarded.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "discarded"
+    },
+    "reason": {
+      "enum": [
+        "session-exit",
+        "board-closed"
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "type",
+    "reason"
+  ],
+  "additionalProperties": false
+}

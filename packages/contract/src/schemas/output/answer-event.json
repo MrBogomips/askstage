@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:output:answer-event",
+  "title": "Answer event",
+  "description": "An answer the user gave on the board for an item's revision: the value the page handed over, opaque JSON, and an optional one-line summary.",
+  "type": "object",
+  "properties": {
+    "cursor": {
+      "$ref": "urn:askstage:output:cursor"
+    },
+    "type": {
+      "const": "answer"
+    },
+    "itemId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "who": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "when": {
+      "$ref": "urn:askstage:output:time"
+    },
+    "value": {},
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "cursor",
+    "type",
+    "itemId",
+    "rev",
+    "who",
+    "when",
+    "value"
+  ],
+  "additionalProperties": false
+}

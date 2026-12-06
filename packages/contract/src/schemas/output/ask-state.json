@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:output:ask-state",
+  "title": "Ask state",
+  "description": "waiting until the first answer, decline or postpone; answered while every item that is not postponed is answered or declined and at least one is; partly-answered otherwise; closed by the agent or when its owner finished; discarded at session exit, when its board is gone past the grace period, or when its cursor is of another epoch.",
+  "enum": [
+    "waiting",
+    "partly-answered",
+    "answered",
+    "closed",
+    "discarded"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:moved",
+  "title": "Moved",
+  "description": "Another tab took the board.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "moved"
+    }
+  },
+  "required": [
+    "version",
+    "type"
+  ],
+  "additionalProperties": false
+}

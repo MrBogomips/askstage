@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:state",
+  "title": "State",
+  "description": "The ask's state and each item's, with its current answer and whether the agent has received it.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "state"
+    },
+    "state": {
+      "$ref": "urn:askstage:output:ask-state"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "$ref": "urn:askstage:input:id"
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "state": {
+            "$ref": "urn:askstage:output:item-state"
+          },
+          "answer": {
+            "$ref": "urn:askstage:output:event"
+          },
+          "delivered": {
+            "type": "boolean"
+          },
+          "replies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "followUp": {
+                  "$ref": "urn:askstage:output:cursor"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "followUp",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "itemId",
+          "rev",
+          "state"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "version",
+    "type",
+    "state",
+    "items"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:tool-envelopes:snapshot-result",
+  "title": "Snapshot result",
+  "description": "Where the snapshot was written.",
+  "type": "object",
+  "properties": {
+    "versions": {
+      "$ref": "urn:askstage:tool-envelopes:versions"
+    },
+    "epoch": {
+      "$ref": "urn:askstage:output:epoch"
+    },
+    "askId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "state": {
+      "$ref": "urn:askstage:output:ask-state"
+    },
+    "path": {
+      "description": "The snapshot file's absolute path.",
+      "type": "string",
+      "pattern": "^/"
+    },
+    "unchecked": {
+      "const": true
+    }
+  },
+  "required": [
+    "versions",
+    "epoch",
+    "askId",
+    "state",
+    "path"
+  ],
+  "additionalProperties": false
+}

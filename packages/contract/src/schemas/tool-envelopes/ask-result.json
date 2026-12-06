@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:tool-envelopes:ask-result",
+  "title": "Ask result",
+  "description": "What ask returns for a created or resent ask: its state, its first cursor and the board link.",
+  "type": "object",
+  "properties": {
+    "versions": {
+      "$ref": "urn:askstage:tool-envelopes:versions"
+    },
+    "epoch": {
+      "$ref": "urn:askstage:output:epoch"
+    },
+    "askId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "state": {
+      "$ref": "urn:askstage:output:ask-state"
+    },
+    "cursor": {
+      "$ref": "urn:askstage:output:cursor"
+    },
+    "board": {
+      "description": "http://127.0.0.1:<port>/b/<askId>?t=<token>",
+      "type": "string",
+      "pattern": "^http://127\\.0\\.0\\.1:[1-9][0-9]{0,4}/b/[A-Za-z0-9_-]{1,64}\\?t=[A-Za-z0-9_-]{22,256}$"
+    }
+  },
+  "required": [
+    "versions",
+    "epoch",
+    "askId",
+    "state",
+    "cursor",
+    "board"
+  ],
+  "additionalProperties": false
+}

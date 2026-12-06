@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:output:epoch",
+  "title": "Epoch",
+  "description": "The session process's random scope of ask IDs and cursors.",
+  "type": "string",
+  "pattern": "^[a-z0-9]{4,16}$"
+}
