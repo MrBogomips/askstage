@@ -35,7 +35,7 @@ This file holds rules, never status. Where the state lives:
 One line each; the binding text is in the cited IDs.
 
 - **Fail closed** (NFR-4, AD-4): never return an answer the user did not give; an ask unknown to the current epoch is `discarded`.
-- **Local by default** (NFR-1, NFR-2, AD-6): listen on `127.0.0.1`; a LAN interface only by an explicit setting; a token and `Host` and `Origin` checks on every request.
+- **Local by default** (NFR-1, NFR-2, AD-6): listen on `127.0.0.1`; a LAN interface only by an explicit setting; a token, or for a page's document and for the launch link a single-use credential minted with it, and `Host` and `Origin` checks on every request.
 - **Pages are isolated** (NFR-3, AD-2): an agent page runs in an opaque-origin frame that holds no token; what it can reach is in the page contract and the threat model.
 - **The shell never edits a page** (AD-8): a change to a page is the agent rewriting its file.
 - **No model call, no telemetry** (NFR-5, NFR-6): Askstage's own code calls no model and makes no outbound connection; feedback leaves through the user's browser.

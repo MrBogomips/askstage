@@ -34,14 +34,22 @@ The decisions are in `drafts/decisions-1.0.0.md`; the layout and motion are show
 5. What the chat and the activity line do without the mod, and which tool carries closing, activity text and the board-level chat.
 6. What `snapshot` and `fetch` mean for pages.
 
-## Wave 2 (after S1 is frozen and S2 is merged)
+## Wave 2 (the contract is frozen: `docs/page-contract.md`, merged 2026-12-06)
+
+First, in parallel:
 
 | Stream | Output |
 |---|---|
-| S4 Shell | The board: rail and strip, the page frame, the answers bar, resizing, the built-in plain question, closing by user and by agent |
-| S5 Chat and activity | The board-level thread, the agent's state and activity line, change requests |
-| S6 Look | The neutral board, five themes in dark and light, the token override files, the activation and closing screens, animations with their setting |
-| S7 The agent's side | The plugin's skill that teaches an agent to write pages and run a session; example pages; LAN access |
+| S4 Core | The frozen contract working end to end in `packages/`: the ask's declaration, page delivery by single-use ticket with its CSP and sandbox, `ready`, `answer`, `state`, `closed`, the plain question, sending, postponing, declining, closing by user and by agent, and a plain shell that shows it. The spike's claims become its tests; `spike/` is deleted at the end |
+| S6 Look | Tokens, the neutral board's styles, five themes in dark and light, the activation and closing screens and their motion, as a module of the view with a demo page, plugged into the shell after S4 |
+| S7 The agent's side | The plugin's skill that teaches an agent to write pages and run a session, with example pages checked against the contract |
+
+Then, after S4 is merged:
+
+| Stream | Output |
+|---|---|
+| S5 Chat and activity | The board-level thread, the agent's state and activity line, change requests, preferences kept by the session process (#2), LAN access |
+| S6b Look in the shell | Rail and strip, resizing, theme and mode selectors, token override files, the brand screens wired in, reduced motion (#4), closing with unsent answers (#3) |
 | S8 Feedback | The Help menu, the agent-drafted Issue in the fixed format, the session picture |
 
 ## Wave 3
