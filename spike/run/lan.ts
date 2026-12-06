@@ -114,5 +114,24 @@ export async function lanClaims(world: World): Promise<void> {
     const nullOrigin = await rawStatus(port, `/api/${ask.askId}/close`, { host: `127.0.0.1:${port}`, origin: "null", "x-askstage-token": ask.token, "content-type": "application/json" }, "POST");
     check(foreignSocket === 403 && bareSocket === 403 && ownSocket === 101 && nullOrigin === 403, `sockets ${foreignSocket}, ${bareSocket}, ${ownSocket}; null origin ${nullOrigin}`);
     note(`WebSocket upgrade: foreign Origin → 403, no Origin → 403, the shell's own Origin → 101. A POST with the token and Origin "null" (what a sandboxed page sends) → ${nullOrigin}.`);
+
+    // The upgrade itself carries no credential: what a connection gets before its first message, and with a wrong token.
+    const connect = (first: string | null): Promise<{ got: string[]; closed: number | null }> => new Promise((resolve) => {
+      const socket = new WebSocket(`ws://127.0.0.1:${port}/ws/${ask.askId}`, { headers: { origin: `http://127.0.0.1:${port}` } } as never);
+      const seen = { got: [] as string[], closed: null as number | null };
+      socket.onmessage = (event) => void seen.got.push(String(event.data));
+      socket.onclose = (event) => void (seen.closed = event.code);
+      socket.onopen = () => {
+        if (first !== null) socket.send(first);
+        world.session.changed(ask.askId);
+        setTimeout(() => (socket.close(), resolve(seen)), 500);
+      };
+      socket.onerror = () => resolve(seen);
+    });
+    const silent = await connect(null);
+    const wrong = await connect(JSON.stringify({ type: "connect", token: "not-the-token" }));
+    const right = await connect(JSON.stringify({ type: "connect", token: ask.token }));
+    check(silent.got.length === 0 && wrong.got.length === 0 && wrong.closed === 1008 && right.got.length > 0, `silent ${JSON.stringify(silent)}; wrong ${JSON.stringify(wrong)}; right ${JSON.stringify(right)}`);
+    note(`The upgrade request carries no credential. A connection that sends nothing is told nothing when the board changes; one whose first message holds a wrong token is closed (${wrong.closed}); one that sends the token is told of the change.`);
   });
 }
