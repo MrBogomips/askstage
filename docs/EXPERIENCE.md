@@ -83,7 +83,7 @@ A closed session is never reopened; a new ask starts a new session.
 
 ### Closing screen (FR-14)
 
-"That's a wrap.", the line on why it ended, three figures counting up (answers sent, pages built for you, minutes start to finish), the tagline, and the links: Star it on GitHub, Read the docs, Give feedback, Report a bug.
+"That's a wrap.", the line on why it ended, three figures counting up (answers sent, pages built for you, minutes, start to finish), the tagline, and the links: Star it on GitHub, Read the docs, Give feedback, Report a bug.
 
 ### Feedback and bug reports (FR-20 to FR-23)
 

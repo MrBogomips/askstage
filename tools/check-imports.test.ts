@@ -36,6 +36,7 @@ const ALLOWED: [string, string][] = [
   ]),
   ["mod", "@askstage/contract"],
   ["hooks", "@askstage/contract"],
+  ["view", "@askstage/contract"],
 ];
 
 // Disallowed edges, as [importing unit, specifier].
@@ -56,6 +57,9 @@ const DISALLOWED: [string, string][] = [
   ["hooks", "@askstage/server"],
   ["hooks", "@askstage/mod"],
   ["core", "@askstage/view"],
+  ["view", "@askstage/server"],
+  ["view", "@askstage/mod"],
+  ["mod", "@askstage/view"],
   ["core", "@askstage/unknown"],
 ];
 

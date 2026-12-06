@@ -1,6 +1,6 @@
 # Askstage: design
 
-How Askstage looks: the neutral board, the themes, the tokens and their override files, the brand screens, and motion. How it behaves is in `EXPERIENCE.md`. The reference rendering is `drafts/prototype-shell.html` (prototype 3); where it and this document differ, this document wins. Requirements: FR-15 to FR-19 and NFR-10 in `prd.md`; decisions AD-10, AD-11 and AD-15 in `spine.md`.
+How Askstage looks: the neutral board, the themes, the tokens and their override files, the brand screens, and motion. How it behaves is in `EXPERIENCE.md`. It is built as the look module, `packages/view/src/look/`, and shown without the shell by the demo page under `packages/view/demo/`; `drafts/prototype-shell.html` (prototype 3) is where it started. Where the prototype and this document differ, this document wins. Requirements: FR-15 to FR-19 and NFR-10 in `prd.md`; decisions AD-10, AD-11 and AD-15 in `spine.md`.
 
 Two registers, kept apart (Q22):
 
@@ -9,24 +9,28 @@ Two registers, kept apart (Q22):
 
 ## 1. The board
 
-- **Surfaces.** Three levels: `ground` (the page background, the list, the chat, the page frame and the answers bar), `surface` (options, chat messages, menus, dialogs) and `line` (1 px borders and splitters). No shadows on the board except menus and dialogs (`0 12px 32px rgba(0,0,0,.28)`).
+- **Surfaces.** Three levels: `ground` (the page background, the list, the chat, the page frame and the answers bar), `surface` (options, chat messages, menus, dialogs) and `line` (1 px borders and splitters; decoration only: nothing is told by a border alone, so `line` has no contrast limit). A fourth colour, `edge`, draws the border of a field the user types in, at 3:1 or more on both surfaces, so that the field is found without its text (WCAG 1.4.11). No shadows on the board except menus and dialogs (`0 12px 32px rgba(0,0,0,.28)`).
 - **Shape.** Radius 6 px on controls (buttons, options, list items, chat messages, inputs, the status chip); 8 px on panels (the page frame, the answers bar, menus, dialogs). No offset shadows, no pills.
-- **Accent.** One ink, `ink-1`, set by the theme: the primary button's fill, the selected list item's left edge, a selected option's ring, the status dot, focus and hover borders, splitters on hover. The board never shows the brand's three-ink band.
-- **Primary button.** Filled with `ink-1`, text in `on-ink`, weight 600; hover lowers opacity to .88. Other buttons are transparent with a `line` border, `ink-1` border on hover.
+- **Accent.** One ink, `ink-1`, set by the theme: the primary button's fill, the selected list item's left edge, a selected option's ring, the status dot, hover borders, splitters on hover. The board never shows the brand's three-ink band.
+- **Primary button.** Filled with `ink-1`, text in `on-ink`, weight 600; hover adds a 3 px ring of the ink at 35% around it. The fill is never dimmed on hover: at .88, as in the prototype, the text of light Green fell to 4.05:1. Other buttons are transparent with a `line` border, `ink-1` border on hover. A chosen option of the plain question has a ring in `ink-1` and a tick: a shape, not a colour alone.
+- **Focus.** A control that has keyboard focus shows a 2 px outline in `ink-1`, 2 px away from it; inside a list item or a menu the outline sits inside the item. Focus is never shown by a border colour alone.
 - **Targets.** Every control is at least 44 px high.
 - **Type.** The board's sans is the system stack (`Inter, system-ui, -apple-system, "Segoe UI", sans-serif`): no font file is shipped for it. Body 15 px, line height 1.45; small 13 px; the page title 24 px weight 600. Labels (topic headers, the page head, chat authors, figure captions) use the mono font at 11 to 12 px, letter spacing .04em, upper case.
 - **Status.** A status is never shown by colour alone: a list item says "Ready to send", "Sent", "Postponed", "Change asked · being rewritten" in words, and the colour (`ink-1`, `warn`) only reinforces it.
-- **Read-only.** When the session is closed, the page body and the answers bar drop to 50% opacity, and the composer and answer buttons are hidden.
+- **Read-only.** When the session is closed, the agent's page drops to 50% opacity (a plain question keeps its contrast: it is the shell's own text), the composer and the answer buttons are hidden, and the page head says "Read-only". The answers bar keeps its full contrast: it is the shell's own text, and the user may still read what was and was not sent.
+- **Marks.** The marks of the answers bar ("Produced by the page", "Typed in the shell", "From an earlier version of the page", "Changed since you read the value") are mono labels in a 1 px box: `line` and `muted` for the origin, `warn` for the two that ask for a second look. The exact value shows in the mono font on `surface`, wrapped, never cut.
+- **Network notice.** The header's notice that the board is reached over the network and unencrypted is text in `warn` with a `warn` border, never an icon alone.
 
 ## 2. Themes
 
-Five themes, each dark and light (Q21). Every theme shares the neutral greys; a theme sets only `ink-1` and `on-ink`. The first theme is Neutral, in the mode the system prefers; the choice is kept per user (D8).
+Five themes, each dark and light (Q21). Every preset shares the neutral greys; a preset sets only `ink-1` and `on-ink`. The first theme is Neutral, in the mode the system prefers; the choice is kept per user (D8).
 
 | Token | Dark | Light |
 |---|---|---|
 | `ground` | #09090B | #FFFFFF |
 | `surface` | #18181B | #F4F4F5 |
 | `line` | #27272A | #E4E4E7 |
+| `edge` | #6B6B76 | #85858F |
 | `text` | #FAFAFA | #09090B |
 | `body` | #D4D4D8 | #3F3F46 |
 | `muted` | #A1A1AA | #6E6E77 |
@@ -40,9 +44,9 @@ Five themes, each dark and light (Q21). Every theme shares the neutral greys; a 
 | Green | #4ADE80 | #0B0D14 | #15803D | #FFFFFF |
 | Rose | #FB7185 | #0B0D14 | #BE123C | #FFFFFF |
 
-- **Contrast (NFR-10).** Every text token and every `ink-1` meets 4.5:1 on `ground` and `surface` in its mode, and `on-ink` meets 4.5:1 on `ink-1`. The lowest pairs are light Green on `surface` (4.56:1) and light `muted` on `surface` (4.59:1).
+- **Contrast (NFR-10).** `text`, `body`, `muted`, `warn` and every `ink-1` meet 4.5:1 on `ground` and `surface` in their mode, and `on-ink` meets 4.5:1 on `ink-1`; `edge` meets 3:1 on both. The lowest text pairs are light Green on `surface` (4.56:1) and light `muted` on `surface` (4.59:1). The module's tests compute every pair from the values that ship, and fail under the limit.
 - **Deviation from the prototype.** The prototype's light `muted`, #71717A, gives 4.40:1 on the light `surface`; this document darkens it to #6E6E77, same hue.
-- A theme and a mode are attributes on the root element (`data-theme`, `data-mode`), so switching needs no reload (AD-10).
+- A theme and a mode are attributes on the root element (`data-theme`, `data-mode`), so switching needs no reload (AD-10). With no `data-mode`, the mode is the one the system prefers, so the first paint is right before any script runs.
 
 ## 3. Tokens and their override files
 
@@ -50,11 +54,13 @@ The shell's look is a set of CSS custom properties (AD-10). The tokens a user or
 
 | Group | Tokens |
 |---|---|
-| Colour | `ground`, `surface`, `line`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, per mode |
+| Colour | `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, per mode |
 | Font | `font-sans`, `font-mono`, `font-brand` (families only; no font file is loaded from an address) |
 | Shape | `radius-control` (6 px), `radius-panel` (8 px) |
 | Spacing | `space-1` to `space-6` (4, 8, 12, 16, 20, 24 px) |
 | Motion | `animation` (on or off) |
+
+The shell has more custom properties than these (the type sizes, the easing curve, the durations, the 44 px target, the shadow of menus and dialogs). They are fixed: a file cannot set them, and a page does not receive them.
 
 - **Files.** A per-user file applies to every project; an optional file in the project wins over it. Both hold tokens only: no CSS, no script, no selectors. Their locations sit beside the configuration files carried over from AskBoard and are named in the user notes of the stream that builds them.
 - **Order.** The shell's defaults, then the per-user file, then the project file. A value that fails validation (an unknown token, a colour that is not a colour) is ignored and named in the shell's diagnostics; the rest still applies.
@@ -71,7 +77,21 @@ The shell's look is a set of CSS custom properties (AD-10). The tokens a user or
   }
   ```
 
-  `themes` adds a theme to the five presets, shown last in the selector (D8). `dark` and `light` override the colours of every theme in that mode.
+  `themes` adds a theme to the five presets, shown last in the selector (D8). `dark` and `light` override the colours of every preset in that mode; a theme the files add keeps its own colours over them. A theme of the project file replaces a theme of the same name in the per-user file; names are compared without case, and with spaces, `-` and `_` taken as the same. A file's `dark` and `light` are checked before its own themes are read.
+- **What a value may be** (threat model, T-14). Each value is checked on its own, and nothing else is accepted:
+
+  | Token | Accepted |
+  |---|---|
+  | A colour | `#RGB` or `#RRGGBB`, nothing else: no names, no functions, no transparency |
+  | A font | Up to 8 family names separated by commas; a name is letters, digits, spaces, `-` and `_`, starting with a letter, up to 64 characters, with or without quotes |
+  | `radius-control`, `radius-panel` | A number of pixels from `0px` to `24px` |
+  | `space-1` to `space-6` | A number of pixels from `0px` to `64px` |
+  | `animation` | `on` or `off` |
+  | A theme's name | 1 to 24 letters, digits, spaces, `-` and `_`, starting with a letter and not ending with a space, not the name of a preset; at most 8 themes in all |
+
+  A file is a JSON object of at most 64 KiB.
+- **Colours are also checked together** (threat model, T-4 and T-8). The shell's own marks and notices are drawn in these colours, and a project file comes with a repository, not from the user. So the colours a file sets for a mode stand only if every theme then keeps every pair of section 2 at its limit; otherwise the colours of that mode are ignored whole, and the diagnostics name the first pair that would fail, with its ratio. The same holds for the colours of a theme a file adds: a mode that fails shows in the shared greys and ink. Whatever the files hold, every theme of the result meets NFR-10.
+- **How they are applied.** The presets are a fixed style sheet. Values from a file are set one by one as custom properties on the root element, after validation; no style sheet is ever written from a file's text.
 - **Pages.** A page may read the shell's tokens to match it (FR-18). The values reach the page as described in `page-contract.md`; a page that ignores them is valid.
 - The agent passes no tokens (Q14).
 
@@ -88,11 +108,13 @@ The activation and closing screens, and the wordmark, follow the MrBogomips web 
 | Type | Hanken Grotesk for the wordmark and headings, Spline Sans Mono for the prompt and labels, both shipped with the plugin (SIL Open Font License) |
 | Shape | radius 0 to 2 px; the primary link has a solid offset shadow in the second ink |
 
+The screens carry these values themselves and read none of the board's tokens: a theme, a mode or a token file never reaches them, but for `animation`.
+
 - **Wordmark.** "Ask" in weight 200 and "stage" in weight 900, no space, in Hanken Grotesk. In the header it is 20 px, in the board's `text` colour.
-- **Mark.** Three shapes in a 96 px square field: a violet square bottom-left, a blue circle top-right, an amber quarter circle bottom-right, each 56 px; the circle and the quarter circle blend over the square with `mix-blend-mode: screen`.
+- **Mark.** Three shapes in a square field of 96 units: a violet square bottom-left, a blue circle top-right, an amber quarter circle bottom-right, each 56 units; the circle and the quarter circle blend over the square with `mix-blend-mode: screen`. It is one drawing that scales: 96 px on the screens.
 - **Ink band.** Three equal 3 px segments in the three inks.
-- **Activation screen.** The mark, the wordmark at display size (44 to 88 px, fluid), the ink band, and a typed prompt: `~/askstage $ <n> questions from your agent`.
-- **Closing screen.** The mark; "That's a **wrap**." with the highlighter stroke in violet under "wrap"; the ink band; one line on why the session ended (agent closed, user closed); three figures counting up (answers sent, pages built, minutes from start to finish; D7); the tagline ("Askstage is the stage where your coding agent asks, and you decide. Local, open source, yours."); links: Star it on GitHub (primary), Read the docs, Give feedback, Report a bug; the signed line `~/mrbogomips $ Made with LOVE for the next generation of builders!`.
+- **Activation screen.** The mark, the wordmark at display size (44 to 88 px, fluid), the ink band, and a typed prompt: `~/askstage $ <n> questions from your agent` ("1 question" for one).
+- **Closing screen.** The mark; "That's a **wrap**." with the highlighter stroke under "wrap" (the violet at 70% on the ground, #705AB9, so that the headline keeps 4.5:1 where it crosses the stroke); the ink band; one line on why the session ended (agent closed, user closed); three figures counting up (answers sent, pages built, minutes from start to finish; D7); the tagline ("Askstage is the stage where your coding agent asks, and you decide. Local, open source, yours."); four actions: Star it on GitHub (primary), Read the docs, Give feedback, Report a bug; the signed line `~/mrbogomips $ Made with LOVE for the next generation of builders!`.
 
 ## 5. Motion
 
@@ -100,17 +122,42 @@ One easing curve, `cubic-bezier(.2,.8,.2,1)`, for every timed movement.
 
 | Moment | What moves | Timing |
 |---|---|---|
-| Activation | The mark's three shapes fly in from left, top and right; the wordmark rises; the band draws; the highlighter strokes; the prompt types | 0 to 1.3 s |
-| Lift | The activation screen slides up and away | starts at 1.45 s, 0.5 s long: under 2 s in all (Q17) |
+| Activation | The mark's three shapes fly in from left, top and right; the wordmark rises; the band draws; the prompt types | 0 to 1.2 s |
+| Lift | The activation screen slides up and away | starts at 1.4 s, 0.45 s long: 1.85 s in all (Q17) |
 | Board entrance | The list slides from the left, the chat from the right, the main area rises | 0.4 s each, staggered 0, 0.1 and 0.2 s |
-| Closing | The board fades, then the closing screen's parts rise in turn and the figures count up | entrance under 2 s; the screen then stays |
+| Closing | The board fades (0.3 s), then the mark assembles, the headline rises, the highlighter strokes, the closing screen's parts rise in turn and the figures count up | 1.8 s in all, the fade included; the screen then stays |
 | Status dot | Pulses while the agent works | 1.6 s loop, the only looping animation on the board |
-| Hover | Borders and opacity | 0.15 s |
+| Hover | Borders, backgrounds and the primary button's ring | 0.15 s |
 
-- **Limits.** The activation, lift included, and the closing screen's entrance stay under 2 s, as approved in prototype 3 (Q17); every other animation stays under 1 s (D6). No animation delays keyboard use: any key or click on the activation screen lifts it at once, and the board takes focus as soon as it is there.
-- **The setting.** Animation on is the default; the `animation` token in a token file turns it off. Off means no transition and no keyframe anywhere: screens appear and disappear at once, the prompt shows in full, the figures show their final values.
+- **Limits.** The activation, lift included, and the closing screen's entrance stay under 2 s, as approved in prototype 3 (Q17); every other animation stays under 1 s (D6). The timings are one table in the module, which its style sheet and its tests are both made from. The figures count up in a fixed 0.8 s whatever their value. No animation delays keyboard use: any key or click on the activation screen lifts it at once, the screen takes no key and no click while it lifts, and the board takes focus as soon as it is there.
+- **The setting.** Animation on is the default; the `animation` token in a token file turns it off. Off means no transition and no keyframe anywhere: the activation screen is not shown and the board shows directly; the closing screen appears at once, whole, with the figures at their final values.
+- **Reduced motion** (#4). When the system asks for reduced motion, the shell behaves as with animation off, whatever the setting says. This differs from the MrBogomips web platform, which keeps its motion: the shell is a working tool opened many times a day.
 
-## 6. Open points
+## 6. What the shell puts on its elements
 
-- **Final brand inks.** Violet, blue and amber are assumed until Askstage has its number in the web platform's registry; then the mark and band take the registry's inks.
-- **Reduced motion.** No decision covers the system's reduced-motion preference; until one does, only Askstage's own setting turns animation off.
+The look styles class names and reads state from attributes; it never asks for a class to say a state. The style sheets are `packages/view/src/look/css/` (entry `look.css`); the list below is what they expect.
+
+| Where | Classes | State |
+|---|---|---|
+| Root element | | `data-theme`, `data-mode` (`dark`, `light`; absent: as the system prefers), `data-animation="off"`, `data-list="strip"`, `data-closed` |
+| Body | `as-shell` | `data-entering` during the board's entrance |
+| Header | `as-header`, `as-wordmark` (`<i>Ask</i><b>stage</b>`), `as-session-title`, `as-status` with `as-status-dot` and `as-status-text`, `as-net`, `as-progress`, `as-select`, `as-btn` | `as-status[data-agent]`: `working`, `idle`, `closed`; `as-btn[data-variant="primary"]`; `disabled` or `aria-disabled` |
+| Menus | `as-menu-host`, `as-menu`, `as-menu-item`, `as-menu-note` | `hidden` |
+| List | `as-rail`, `as-topic`, `as-question`; `as-strip`, `as-step`; `as-state` | `aria-current="true"`; `as-state[data-state]`: `ready`, `sent`, `change`, `postponed`, `declined`, `unanswered` |
+| Areas | `as-work`, `as-splitter`, `as-main`, `as-main-head`, `as-title`, `as-chat` | `as-splitter[data-for="rail"]`; widths in `--as-rail-width` and `--as-chat-width` on the body |
+| Notice | `as-notice`, `as-notice-text`, `as-notice-counts`, `as-countdown` | `hidden` |
+| Page frame | `as-frame`, `as-frame-head`, `as-frame-readonly`, `as-frame-sandbox`, `as-frame-body` (the frame, or the plain question) | |
+| Plain question | `as-plain`, `as-plain-text`, `as-options`, `as-option` with `as-option-title`, `as-option-note`, `as-tag`; `as-free`, `as-field` | `aria-pressed` or `aria-checked` |
+| Answers bar | `as-answers`, `as-answer-list`, `as-answer`, `as-answer-no`, `as-answer-marks`, `as-mark`, `as-answer-summary`, `as-value`, `as-actions` | `as-mark[data-mark]`: `page`, `shell`, `earlier`, `changed`; `as-answer-summary[data-empty]` |
+| Chat | `as-chat-head`, `as-thread`, `as-msg`, `as-msg-author`, `as-composer` | `as-msg[data-from]`: `user`, `agent` |
+| Dialogs | `as-dialog` on a `dialog` element, `as-dialog-body`, `as-dialog-title`, `as-dialog-actions`, `as-draft`, `as-shot`, `as-shot-preview` | |
+| Labels | `as-topic`, `as-frame-head`, `as-tag`, `as-mark`, `as-chat-head`, `as-msg-author`, `as-menu-note` and `as-countdown` are mono labels by themselves; `as-label` makes one of any other element | |
+| Helpers | `as-label`, `as-muted`, `as-small`, `as-warn`, `as-grow`, `as-visually-hidden` | |
+
+Text that comes from the agent or from a page (titles, summaries, chat messages, the activity line) is isolated in direction by the shell, with `bdi` or `dir="auto"` (threat model, T-10): the look adds no rule for it.
+
+The brand screens are built by the module itself (`showActivation`, `showClosing`); the shell gives them a host element, and to the closing screen also the board's elements under it (`behind`), which are inert while it shows so that no key reaches a control the screen covers. These names stand until `docs/shell-seams.md` says otherwise.
+
+## 7. Open points
+
+- **Final brand inks, mark and band.** Violet, blue and amber are assumed until Askstage has its number in the web platform's registry; then the mark and band take the registry's inks. The registry number also sets the arrangement of the platform's mark (which shape sits at which corner, and overlaps drawn in the text colour instead of blended), and the platform's band has short gaps in the text colour between its inks: until the number exists, the mark and the band stay as approved in prototype 3.

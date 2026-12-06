@@ -1,0 +1,116 @@
+/* The shell's ground rules: the box model, the body's type, focus, and the few helpers. */
+
+.as-shell,
+.as-shell *,
+.as-shell *::before,
+.as-shell *::after {
+  box-sizing: border-box;
+}
+
+.as-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--body);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Element rules carry no weight of their own (`:where`), so that any class wins over them:
+   the brand screens sit inside the shell and must not take the board's colours. */
+:where(.as-shell) :where(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+}
+
+:where(.as-shell) :where(h1, h2, h3, strong) {
+  color: var(--text);
+}
+
+:where(.as-shell) :where(h1, h2, h3, p) {
+  margin: 0;
+}
+
+/* `hidden` hides, whatever display a rule below gives the element. */
+.as-shell [hidden] {
+  display: none;
+}
+
+/* Focus is an outline in the ink, clear of the control: never a border colour alone. */
+.as-shell :focus-visible {
+  outline: 2px solid var(--ink-1);
+  outline-offset: 2px;
+}
+
+.as-shell ::selection {
+  background: var(--ink-1);
+  color: var(--on-ink);
+}
+
+/* Labels: topic headers, the page head, chat authors, marks, captions. Each of these classes
+   is a label by itself; `as-label` makes one of anything else. */
+.as-label,
+.as-topic,
+.as-frame-head,
+.as-tag,
+.as-mark,
+.as-chat-head,
+.as-msg-author,
+.as-menu-note,
+.as-countdown {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+
+.as-muted {
+  color: var(--muted);
+}
+
+.as-small {
+  font-size: var(--text-small);
+}
+
+.as-warn {
+  color: var(--warn);
+}
+
+.as-grow {
+  flex: 1 1 0;
+}
+
+.as-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The wordmark: "Ask" light, "stage" black, no space. In the header it takes the board's text. */
+.as-wordmark {
+  color: var(--text);
+  font-family: var(--font-brand);
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.as-wordmark i,
+.as-display i {
+  font-style: normal;
+  font-weight: 200;
+}
+
+.as-wordmark b,
+.as-display b {
+  font-weight: 900;
+}

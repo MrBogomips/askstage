@@ -172,7 +172,7 @@ Each area names the adversaries, the defence, the evidence, what stays open, and
 
 Named here so that their first change is reviewed against a rule; each stream fills in its area.
 
-- **Token and configuration files** (look): tokens only, validated one by one; a value is never written into a style sheet or a page without validation, since it reaches every page through `state`.
+- **Token and configuration files** (look): tokens only, validated one by one; a value is never written into a style sheet or a page without validation, since it reaches every page through `state`. As built (`DESIGN.md`, section 3): a colour is `#RGB` or `#RRGGBB` only, a size is a bounded number of pixels, a font list is rebuilt from checked names and never passed through, and values are set one by one as custom properties. Valid colours can still hide the marks of T-4 and the notice of T-8 (a `warn` equal to the surface), and a project file is not the user's choice: the colours of a mode are therefore ignored whole when they would bring any text pair of the board under its contrast limit. The `line` colour is not checked: it draws borders only (the frame's outline, the box of a mark), and the label of the frame and the words of every mark are text, held to their limits. Left open (R-8): a file can name, for `font-sans` or `font-mono`, an installed font in which letters do not read as letters (a symbol font); these are the fonts of the notices, the marks, the frame's label and the value view, and such fonts ship with some systems.
 - **Feedback and capture** (feedback): counts, never content; a picture only by the user's act; no Capture over LAN.
 - **Dependencies and the release workflow**: exact pins; a workflow that writes to the `release` branch runs nothing from a pull request.
 
@@ -209,6 +209,7 @@ What the product owner accepts with version 1. None of them has a fix inside thi
 | R-5 | Withdrawn. It said that the digest `fetch` and `snapshot` reported named a page's HTML and not what its libraries do; the tools no longer report a digest. What a library can do stays under R-1 and R-2 | | |
 | R-6 | On a file system with a coarse change time, a process that adds and removes a hard link to an outside file while a page file is read may have that file shown as a page. Not measured on Linux | O, G | An open that refuses a file with a second name, which neither macOS nor Linux offers |
 | R-7 | Another account on the machine that reads the launch link from the opener's arguments and uses it before the browser does gets the board's token and keeps it; the user sees only a page saying the link was used | O | A file hand-over of the launch link; replacing the token on a replay (T-15) |
+| R-8 | A project's token file can name a symbol font for `font-sans` or `font-mono`, so the shell's notices, marks and value view may not read as letters. Whether a browser draws Latin text in such a font, or falls back, is not measured | G | A fixed font stack for the marks, the value view and the notices, which no file can change (Issue #20) |
 
 ## 6. Checklist for a review
 

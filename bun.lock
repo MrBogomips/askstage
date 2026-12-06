@@ -43,6 +43,10 @@
         "@types/ws": "8.18.2",
       },
     },
+    "packages/view": {
+      "name": "@askstage/view",
+      "version": "0.0.0",
+    },
   },
   "packages": {
     "@askstage/contract": ["@askstage/contract@workspace:packages/contract"],
@@ -50,6 +54,8 @@
     "@askstage/mod": ["@askstage/mod@workspace:packages/mod"],
 
     "@askstage/server": ["@askstage/server@workspace:packages/server"],
+
+    "@askstage/view": ["@askstage/view@workspace:packages/view"],
 
     "@biomejs/biome": ["@biomejs/biome@2.6.7", "", { "optionalDependencies": { "@biomejs/cli-android-arm64": "2.6.7", "@biomejs/cli-android-x64": "2.6.7", "@biomejs/cli-darwin-arm64": "2.6.7", "@biomejs/cli-darwin-x64": "2.6.7", "@biomejs/cli-linux-arm64": "2.6.7", "@biomejs/cli-linux-arm64-musl": "2.6.7", "@biomejs/cli-linux-x64": "2.6.7", "@biomejs/cli-linux-x64-musl": "2.6.7", "@biomejs/cli-win32-arm64": "2.6.7", "@biomejs/cli-win32-x64": "2.6.7" }, "bin": { "biome": "bin/biome" } }, "sha512-2bT1FE6FvZZgPLFw4BjcDyRwG8Ry9zYla4X+Lw8oj2SxvqiXHiYkkEpjcrsWQrik6iYHygAa/D67YxLbVz9P1Q=="],
 
