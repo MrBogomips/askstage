@@ -9,11 +9,13 @@ IDs are stable: a decision is amended in place, a new one takes the next number,
 ```text
  agent ──MCP (stdio)──► session process ──HTTP + WebSocket, token──► shell (browser)
    │                     │  event log, epochs                         │  rail or strip, answers bar,
-   │ writes page files   │  serves the shell and the pages            │  chat, notices, brand screens
+   │ writes page files   │  serves the shell                          │  chat, notices, brand screens
    ▼                     ▼                                            ▼
- session folder ◄─── reads pages, saves pictures             page frame (opaque origin)
+ session folder ◄─── saves pictures                          page frame (opaque origin)
                                                                └─ message bridge ◄─► shell
- hooks and mod ── carry follow-ups (chat, change requests) and closing to the agent
+ hooks and mod ── carry follow-ups (chat, change requests) to the agent
+
+ How a page file reaches its frame, and which tool carries closing and activity: page-contract.md.
 ```
 
 ## Decisions
