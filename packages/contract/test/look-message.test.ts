@@ -65,7 +65,7 @@ const full = {
 
 const empty = {
   version,
-  type: "look",
+  type: "look" as const,
   themes: [],
   colours: { dark: {}, light: {} },
   scalars: {},

@@ -41,7 +41,8 @@ export type LookChecked = {
     readonly scalars: Readonly<Partial<Record<string, string>>>;
     readonly animation: boolean;
   };
-  readonly diagnostics: readonly LookDiagnostic[];
+  /** A diagnostic of the look's own carries a `level` too, which the message leaves out. */
+  readonly diagnostics: readonly (LookDiagnostic & { readonly level?: string })[];
 };
 
 const scalarsOf = (scalars: Readonly<Partial<Record<string, string>>>): Record<string, string> =>
@@ -56,7 +57,7 @@ const scalarsOf = (scalars: Readonly<Partial<Record<string, string>>>): Record<s
  */
 export const lookMessage = (
   checked: LookChecked,
-  problems: readonly LookDiagnostic[] = [],
+  problems: readonly (LookDiagnostic & { readonly level?: string })[] = [],
 ): LookMessage => {
   const { look: result } = checked;
   const themes: LookTheme[] = result.themes

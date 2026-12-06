@@ -35,9 +35,22 @@ const mapDefined = (folder: string | undefined, child: string): string | undefin
  * under `$HOME/.config` when HOME is absolute, else none. A relative `XDG_CONFIG_HOME` is ignored,
  * as the XDG Base Directory specification says.
  */
-export const userConfigPath = (env: Environment): string | undefined => {
+export const userConfigPath = (
+  env: Environment,
+  file: string = CONFIG_FILE,
+): string | undefined => {
   const base = absolute(env.XDG_CONFIG_HOME) ?? mapDefined(absolute(env.HOME), ".config");
-  return base === undefined ? undefined : join(base, USER_FOLDER, CONFIG_FILE);
+  return base === undefined ? undefined : join(base, USER_FOLDER, file);
+};
+
+/**
+ * The real path of `CLAUDE_PROJECT_DIR`, none without it or with a relative one. A folder that
+ * cannot be resolved keeps its absolute path, so a file under it reads as absent.
+ */
+export const projectRootOf = async (env: Environment): Promise<string | undefined> => {
+  const named = env.CLAUDE_PROJECT_DIR;
+  if (named === undefined || !isAbsolute(named)) return undefined;
+  return realpath(named).catch(() => resolve(named));
 };
 
 /**
@@ -47,9 +60,8 @@ export const userConfigPath = (env: Environment): string | undefined => {
  */
 export const resolveConfigPaths = async (env: Environment): Promise<ConfigPaths> => {
   const user = userConfigPath(env);
-  const named = env.CLAUDE_PROJECT_DIR;
-  if (named === undefined || !isAbsolute(named)) return user === undefined ? {} : { user };
-  const projectRoot = await realpath(named).catch(() => resolve(named));
+  const projectRoot = await projectRootOf(env);
+  if (projectRoot === undefined) return user === undefined ? {} : { user };
   const project = join(projectRoot, PROJECT_CONFIG_FILE);
   return user === undefined ? { projectRoot, project } : { user, projectRoot, project };
 };
@@ -101,7 +113,7 @@ const NODE_FILE_SYSTEM: ConfigFileSystem = {
 };
 
 /** A configuration file is a few keys: anything larger is refused before it is read. */
-const MAX_CONFIG_BYTES = 1_048_576;
+export const MAX_CONFIG_BYTES = 1_048_576;
 
 /** Group and world write. */
 const WRITABLE_BY_OTHERS = 0o022;
@@ -133,11 +145,12 @@ const writableByOthers = async (
 /**
  * Reads one configuration file, following a symbolic link: absent when nothing is there, the text
  * with whether others can write it, or unreadable with the error's code. A directory or any other
- * non-file is unreadable, and is never opened.
+ * non-file is unreadable, and is never opened, and neither is one over `maxBytes` (`EFBIG`).
  */
 export const readConfigFile = async (
   path: string | undefined,
   io: ConfigIo = {},
+  maxBytes: number = MAX_CONFIG_BYTES,
 ): Promise<FileRead> => {
   if (path === undefined) return { kind: "absent" };
   const fs = fileSystemOf(io);
@@ -145,7 +158,7 @@ export const readConfigFile = async (
     const status = await fs.stat(path);
     if (status.isDirectory()) return { kind: "unreadable", code: "EISDIR" };
     if (!status.isFile()) return { kind: "unreadable", code: "ENOTFILE" };
-    if (status.size > MAX_CONFIG_BYTES) return { kind: "unreadable", code: "EFBIG" };
+    if (status.size > maxBytes) return { kind: "unreadable", code: "EFBIG" };
     const text = await fs.readFile(path);
     const othersCanWrite = await writableByOthers(path, fs, io.uid ?? process.getuid?.() ?? -1);
     return { kind: "read", text, othersCanWrite };
