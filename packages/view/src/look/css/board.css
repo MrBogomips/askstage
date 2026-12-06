@@ -24,7 +24,7 @@
   cursor: pointer;
   transition:
     border-color var(--time-hover) var(--ease),
-    opacity var(--time-hover) var(--ease);
+    box-shadow var(--time-hover) var(--ease);
 }
 
 .as-btn:hover {
@@ -38,8 +38,9 @@
   font-weight: 600;
 }
 
+/* Hover is a ring of the ink around the button: the fill and its text keep their contrast. */
 .as-btn[data-variant="primary"]:hover {
-  opacity: 0.88;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-1) 35%, transparent);
 }
 
 .as-btn:is(:disabled, [aria-disabled="true"]) {
@@ -49,7 +50,7 @@
 
 .as-btn:is(:disabled, [aria-disabled="true"]):hover {
   border-color: var(--line);
-  opacity: 0.5;
+  box-shadow: none;
 }
 
 .as-btn[data-variant="primary"]:is(:disabled, [aria-disabled="true"]):hover {
@@ -319,7 +320,7 @@ textarea.as-field,
   border-color: var(--line);
 }
 
-:root[data-list="strip"] .as-strip {
+:root[data-list="strip"] .as-strip:not([hidden]) {
   display: flex;
 }
 
@@ -778,11 +779,12 @@ textarea.as-field,
 
 /* Read-only: the session is closed */
 
-:root[data-closed] .as-frame-body {
+/* The agent's page dims; the plain question is the shell's own text and keeps its contrast. */
+:root[data-closed] iframe.as-frame-body {
   opacity: 0.5;
 }
 
-:root[data-closed] .as-frame-readonly {
+:root[data-closed] .as-frame-readonly:not([hidden]) {
   display: inline;
 }
 

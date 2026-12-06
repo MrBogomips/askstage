@@ -101,7 +101,7 @@ const answerRow = (answer: Answer): HTMLLIElement => {
     span.textContent = text;
     return span;
   };
-  const mark = part("as-mark as-label", MARKS[answer.mark]);
+  const mark = part("as-mark", MARKS[answer.mark]);
   mark.dataset.mark = answer.mark;
   const marks = part("as-answer-marks", "");
   marks.append(mark);
@@ -237,7 +237,7 @@ $("composer").addEventListener("submit", (event) => {
   const input = $<HTMLInputElement>("message");
   if (!input.value.trim()) return;
   const author = document.createElement("span");
-  author.className = "as-msg-author as-label";
+  author.className = "as-msg-author";
   author.textContent = "You";
   const message = document.createElement("p");
   message.className = "as-msg";

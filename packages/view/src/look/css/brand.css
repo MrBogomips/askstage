@@ -196,9 +196,9 @@
   text-decoration: none;
   cursor: pointer;
   transition:
-    border-color 150ms var(--ease),
-    box-shadow 150ms var(--ease),
-    transform 150ms var(--ease);
+    border-color var(--time-hover) var(--ease),
+    box-shadow var(--time-hover) var(--ease),
+    transform var(--time-hover) var(--ease);
 }
 
 .as-brand-link:hover {

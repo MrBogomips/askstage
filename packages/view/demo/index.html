@@ -30,7 +30,7 @@
           <button class="as-menu-item" type="button" role="menuitem">Report a bug</button>
           <a class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage#readme" target="_blank" rel="noopener noreferrer">Documentation ↗</a>
           <a class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
-          <span class="as-menu-note as-label">Askstage 1.0.0</span>
+          <span class="as-menu-note">Askstage 1.0.0</span>
         </div>
       </div>
     </header>
@@ -52,18 +52,18 @@
 
     <div class="as-work">
       <nav class="as-rail" id="rail" aria-label="Questions by topic">
-        <div class="as-topic as-label"><span>Delivery</span><span>0 / 2 sent</span></div>
+        <div class="as-topic"><span>Delivery</span><span>0 / 2 sent</span></div>
         <button class="as-question" type="button" data-page="delivery" aria-current="true">
           <span>1 · Delivery guarantee</span><span class="as-state" data-state="ready">Ready to send</span>
         </button>
         <button class="as-question" type="button" data-page="delivery" aria-current="true">
           <span>2 · Retry policy</span><span class="as-state" data-state="ready">Ready to send</span>
         </button>
-        <div class="as-topic as-label"><span>Data</span><span>1 / 1 sent</span></div>
+        <div class="as-topic"><span>Data</span><span>1 / 1 sent</span></div>
         <button class="as-question" type="button" data-page="retention">
           <span>3 · Retention by data class</span><span class="as-state" data-state="sent">Sent · 30 days, 7 for payloads</span>
         </button>
-        <div class="as-topic as-label"><span>Planning</span><span>0 / 2 sent</span></div>
+        <div class="as-topic"><span>Planning</span><span>0 / 2 sent</span></div>
         <button class="as-question" type="button" data-page="priorities">
           <span>4 · Requirement priorities</span><span class="as-state" data-state="change">Change asked · being rewritten</span>
         </button>
@@ -84,13 +84,13 @@
             <strong>The agent closed this session.</strong> “I have what I need to write the requirements.”
             <span class="as-notice-counts">3 answers were received. 2 answers were not sent and are discarded: the agent will not see them. The page is read-only.</span>
           </p>
-          <span class="as-countdown as-label" id="countdown"></span>
+          <span class="as-countdown" id="countdown"></span>
           <button class="as-btn" type="button" id="keep">Keep it on screen</button>
           <button class="as-btn" type="button" id="close-now" data-variant="primary">Close now</button>
         </div>
 
         <section class="as-frame" aria-label="Page written by the agent">
-          <div class="as-frame-head as-label">
+          <div class="as-frame-head">
             <span id="frame-kind">Page by the agent</span><span id="frame-file">pages/delivery.html</span><span id="frame-rev">rev 2</span><span id="frame-questions">questions 1, 2</span>
             <span class="as-frame-readonly">Read-only</span>
             <span class="as-frame-sandbox" id="frame-sandbox">Sandboxed</span>
@@ -102,7 +102,7 @@
               <button class="as-option" type="button" aria-pressed="false">
                 <span class="as-option-title">Smallest region first</span>
                 <span class="as-option-note">Lowest risk; the slowest to full coverage.</span>
-                <span class="as-tag as-label">Recommended</span>
+                <span class="as-tag">Recommended</span>
               </button>
               <button class="as-option" type="button" aria-pressed="false">
                 <span class="as-option-title">Largest region first</span>
@@ -132,12 +132,12 @@
 
       <button class="as-splitter" type="button" data-for="chat" data-direction="-1" aria-label="Resize the chat"></button>
       <aside class="as-chat" id="chat" aria-label="Chat with the agent">
-        <span class="as-chat-head as-label">Chat with the agent</span>
+        <span class="as-chat-head">Chat with the agent</span>
         <div class="as-thread" id="thread">
-          <p class="as-msg" data-from="user"><span class="as-msg-author as-label">You · on question 4</span>Group the priorities by component, the flat list is too long.</p>
-          <p class="as-msg" data-from="agent"><span class="as-msg-author as-label">Agent</span>Doing it now: three groups, drag within a group. The page reloads when it is ready.</p>
-          <p class="as-msg" data-from="user"><span class="as-msg-author as-label">You</span>Put guarantee and retries on one page, they depend on each other.</p>
-          <p class="as-msg" data-from="agent"><span class="as-msg-author as-label">Agent</span>Done: questions 1 and 2 share a page now. Move the slider to see what each choice costs.</p>
+          <p class="as-msg" data-from="user"><span class="as-msg-author">You · on question 4</span>Group the priorities by component, the flat list is too long.</p>
+          <p class="as-msg" data-from="agent"><span class="as-msg-author">Agent</span>Doing it now: three groups, drag within a group. The page reloads when it is ready.</p>
+          <p class="as-msg" data-from="user"><span class="as-msg-author">You</span>Put guarantee and retries on one page, they depend on each other.</p>
+          <p class="as-msg" data-from="agent"><span class="as-msg-author">Agent</span>Done: questions 1 and 2 share a page now. Move the slider to see what each choice costs.</p>
         </div>
         <form class="as-composer" id="composer">
           <input class="as-field" type="text" id="message" aria-label="Message to the agent" placeholder="Ask or tell the agent" />

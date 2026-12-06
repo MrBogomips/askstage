@@ -146,11 +146,13 @@ export const showActivation = (env: Env, host: Elem, options: ActivationOptions)
   );
   const { after, during, stop } = scheduler(clock);
   let lifted = false;
+  let gone = false;
   let finish = (): void => {};
   const done = new Promise<void>((resolve) => {
     finish = resolve;
   });
   const leave = (): void => {
+    gone = true;
     stop();
     doc.removeEventListener("keydown", lift);
     screen.removeEventListener("pointerdown", lift);
@@ -158,7 +160,7 @@ export const showActivation = (env: Env, host: Elem, options: ActivationOptions)
     finish();
   };
   function lift(): void {
-    if (lifted) return;
+    if (lifted || gone) return;
     lifted = true;
     stop();
     doc.removeEventListener("keydown", lift);
@@ -287,13 +289,21 @@ export const showClosing = (env: Env, host: Elem, options: ClosingOptions): Scre
   screen.setAttribute("aria-label", "Session closed");
   screen.setAttribute("tabindex", "-1");
   const { after, during, stop } = scheduler(clock);
+  let finish = (): void => {};
+  const done = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
   const remove = (): void => {
     stop();
     screen.remove();
+    finish();
   };
   host.append(screen);
   screen.focus?.();
-  if (!options.animate) return { done: Promise.resolve(), skip: () => {}, remove };
+  if (!options.animate) {
+    finish();
+    return { done, skip: () => {}, remove };
+  }
   after(CLOSING.count.delay, () =>
     during(CLOSING.count.duration, (elapsed) => {
       figures.forEach((f, index) => {
@@ -303,6 +313,6 @@ export const showClosing = (env: Env, host: Elem, options: ClosingOptions): Scre
       });
     }),
   );
-  const done = new Promise<void>((resolve) => after(endOf(CLOSING.steps), resolve));
+  after(endOf(CLOSING.steps), finish);
   return { done, skip: () => {}, remove };
 };

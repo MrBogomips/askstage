@@ -52,8 +52,17 @@
   color: var(--on-ink);
 }
 
-/* Labels: topic headers, the page head, chat authors, marks, captions. */
-.as-label {
+/* Labels: topic headers, the page head, chat authors, marks, captions. Each of these classes
+   is a label by itself; `as-label` makes one of anything else. */
+.as-label,
+.as-topic,
+.as-frame-head,
+.as-tag,
+.as-mark,
+.as-chat-head,
+.as-msg-author,
+.as-menu-note,
+.as-countdown {
   font-family: var(--font-mono);
   font-size: var(--text-label);
   font-weight: 400;

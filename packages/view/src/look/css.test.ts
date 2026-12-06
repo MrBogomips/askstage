@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { motionCss, tokensCss } from "./css.ts";
-import { ACTIVATION, BOARD_ENTRANCE, CLOSING } from "./schedule.ts";
+import { ACTIVATION, BOARD_ENTRANCE, CLOSING, HOVER_MS } from "./schedule.ts";
 import { BRAND, coloursOf, DEFAULT_LOOK, FIXED, MODES, PRESETS, SCALARS } from "./tokens.ts";
 
 const folder = join(import.meta.dir, "css");
@@ -46,13 +46,68 @@ describe("the brand screens' sheet", () => {
       [...(await read("brand.css")).matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]),
     );
     const own = Object.keys(BRAND).map((name) => `b-${name}`);
-    expect([...used].filter((name) => !own.includes(name as string))).toEqual(["ease"]);
+    expect([...used].filter((name) => !own.includes(name as string)).sort()).toEqual([
+      "ease",
+      "time-hover",
+    ]);
   });
 
   test("the shell's element rules weigh nothing, so no class of the screens loses to them", async () => {
+    // A rule such as `.as-shell h1` would outweigh `.as-display` and darken the headline in light mode.
+    const element =
+      /\.as-shell\s+(?::is\(\s*)?(?:h[1-6]|p|a|b|i|button|input|textarea|select|strong|span|div|dl|dt|dd|svg)\b/;
+    for (const name of ["base.css", "board.css"]) expect(await read(name)).not.toMatch(element);
+    expect(".as-shell h1 {").toMatch(element);
+    expect(".as-shell :is(button, input) {").toMatch(element);
+    expect(await read("base.css")).toContain(":where(.as-shell) :where(h1, h2, h3, strong) {");
+  });
+});
+
+describe("the hand-written sheets", () => {
+  const HAND = ["base.css", "board.css", "brand.css"];
+
+  test("every transition takes its time from the table, and nothing loops or defines keyframes", async () => {
+    for (const name of HAND) {
+      const css = await read(name);
+      expect(css).not.toMatch(/@keyframes|infinite|\banimation(?:-[a-z]+)?:/);
+      // A duration written by hand (150ms, 3s) would escape the timing tests.
+      expect(css).not.toMatch(/(?<![\w.#-])\d*\.?\d+m?s\b/);
+      const transitions = [...css.matchAll(/transition:([^;]+);/g)].map((m) => m[1] as string);
+      for (const value of transitions) {
+        for (const part of value.split(","))
+          expect(part).toContain("var(--time-hover) var(--ease)");
+      }
+    }
+    expect(FIXED["time-hover"]).toBe(`${HOVER_MS}ms`);
+    expect(HOVER_MS).toBeLessThan(1000);
+  });
+
+  test("hover never lowers a control's opacity: text keeps its contrast in every state (NFR-10)", async () => {
+    const board = await read("board.css");
+    const hover = [...board.matchAll(/([^{}]*:hover[^{}]*)\{([^}]*)\}/g)];
+    expect(hover.length).toBeGreaterThan(5);
+    for (const [, , body] of hover) expect(body).not.toContain("opacity");
+  });
+
+  test("each label class is mono by itself, with no helper beside it", async () => {
     const base = await read("base.css");
-    expect(base).not.toMatch(/^\.as-shell :is\((?:button|h1)/m);
-    expect(base).toContain(":where(.as-shell) :where(h1, h2, h3, strong) {");
+    const rule = base.slice(
+      base.indexOf(".as-label,"),
+      base.indexOf("font-family: var(--font-mono)"),
+    );
+    for (const name of [
+      "topic",
+      "frame-head",
+      "tag",
+      "mark",
+      "chat-head",
+      "msg-author",
+      "menu-note",
+      "countdown",
+    ]) {
+      expect(rule).toContain(`.as-${name}`);
+    }
+    expect(rule).not.toContain("}");
   });
 });
 

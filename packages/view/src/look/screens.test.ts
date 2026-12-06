@@ -128,6 +128,24 @@ describe("the activation screen", () => {
     expect(second.doc.listeners.get("keydown")?.size).toBe(0);
   });
 
+  test("after remove() nothing lifts: no call, no entrance of the board, no timer", async () => {
+    const { env, host, clock, board, doc } = setup();
+    let lifted = 0;
+    const screen = showActivation(env, host, {
+      questions: 1,
+      animate: true,
+      board,
+      onLift: () => lifted++,
+    });
+    screen.remove();
+    screen.skip();
+    doc.fire("keydown");
+    await screen.done;
+    expect(lifted).toBe(0);
+    expect(board.attributes.has("data-entering")).toBe(false);
+    expect(clock.pending()).toBe(0);
+  });
+
   test("without motion it is not shown: the board is there at once", async () => {
     const { env, host, clock, board } = setup();
     let lifted = 0;
@@ -258,11 +276,12 @@ describe("the closing screen", () => {
     await closing.done;
   });
 
-  test("remove() takes it away and stops the count", () => {
+  test("remove() takes it away, stops the count and settles done", async () => {
     const { env, host, clock } = setup();
     const closing = showClosing(env, host, options());
     clock.advance(CLOSING.count.delay + 50);
     closing.remove();
+    await closing.done;
     expect(screenIn(host)).toBeUndefined();
     expect(clock.pending()).toBe(0);
   });

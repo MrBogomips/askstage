@@ -12,12 +12,12 @@ Two registers, kept apart (Q22):
 - **Surfaces.** Three levels: `ground` (the page background, the list, the chat, the page frame and the answers bar), `surface` (options, chat messages, menus, dialogs) and `line` (1 px borders and splitters). A fourth colour, `edge`, draws the border of a field the user types in, at 3:1 or more on both surfaces, so that the field is found without its text (WCAG 1.4.11). No shadows on the board except menus and dialogs (`0 12px 32px rgba(0,0,0,.28)`).
 - **Shape.** Radius 6 px on controls (buttons, options, list items, chat messages, inputs, the status chip); 8 px on panels (the page frame, the answers bar, menus, dialogs). No offset shadows, no pills.
 - **Accent.** One ink, `ink-1`, set by the theme: the primary button's fill, the selected list item's left edge, a selected option's ring, the status dot, hover borders, splitters on hover. The board never shows the brand's three-ink band.
-- **Primary button.** Filled with `ink-1`, text in `on-ink`, weight 600; hover lowers opacity to .88. Other buttons are transparent with a `line` border, `ink-1` border on hover. A chosen option of the plain question has a ring in `ink-1` and a tick: a shape, not a colour alone.
+- **Primary button.** Filled with `ink-1`, text in `on-ink`, weight 600; hover adds a 3 px ring of the ink at 35% around it. The fill is never dimmed on hover: at .88, as in the prototype, the text of light Green fell to 4.05:1. Other buttons are transparent with a `line` border, `ink-1` border on hover. A chosen option of the plain question has a ring in `ink-1` and a tick: a shape, not a colour alone.
 - **Focus.** A control that has keyboard focus shows a 2 px outline in `ink-1`, 2 px away from it; inside a list item or a menu the outline sits inside the item. Focus is never shown by a border colour alone.
 - **Targets.** Every control is at least 44 px high.
 - **Type.** The board's sans is the system stack (`Inter, system-ui, -apple-system, "Segoe UI", sans-serif`): no font file is shipped for it. Body 15 px, line height 1.45; small 13 px; the page title 24 px weight 600. Labels (topic headers, the page head, chat authors, figure captions) use the mono font at 11 to 12 px, letter spacing .04em, upper case.
 - **Status.** A status is never shown by colour alone: a list item says "Ready to send", "Sent", "Postponed", "Change asked · being rewritten" in words, and the colour (`ink-1`, `warn`) only reinforces it.
-- **Read-only.** When the session is closed, the page body drops to 50% opacity, the composer and the answer buttons are hidden, and the page head says "Read-only". The answers bar keeps its full contrast: it is the shell's own text, and the user may still read what was and was not sent.
+- **Read-only.** When the session is closed, the agent's page drops to 50% opacity (a plain question keeps its contrast: it is the shell's own text), the composer and the answer buttons are hidden, and the page head says "Read-only". The answers bar keeps its full contrast: it is the shell's own text, and the user may still read what was and was not sent.
 - **Marks.** The marks of the answers bar ("Produced by the page", "Typed in the shell", "From an earlier version of the page", "Changed since you read the value") are mono labels in a 1 px box: `line` and `muted` for the origin, `warn` for the two that ask for a second look. The exact value shows in the mono font on `surface`, wrapped, never cut.
 - **Network notice.** The header's notice that the board is reached over the network and unencrypted is text in `warn` with a `warn` border, never an icon alone.
 
@@ -127,7 +127,7 @@ One easing curve, `cubic-bezier(.2,.8,.2,1)`, for every timed movement.
 | Board entrance | The list slides from the left, the chat from the right, the main area rises | 0.4 s each, staggered 0, 0.1 and 0.2 s |
 | Closing | The board fades (0.3 s), then the mark assembles, the headline rises, the highlighter strokes, the closing screen's parts rise in turn and the figures count up | 1.8 s in all, the fade included; the screen then stays |
 | Status dot | Pulses while the agent works | 1.6 s loop, the only looping animation on the board |
-| Hover | Borders and opacity | 0.15 s |
+| Hover | Borders, backgrounds and the primary button's ring | 0.15 s |
 
 - **Limits.** The activation, lift included, and the closing screen's entrance stay under 2 s, as approved in prototype 3 (Q17); every other animation stays under 1 s (D6). The timings are one table in the module, which its style sheet and its tests are both made from. The figures count up in a fixed 0.8 s whatever their value. No animation delays keyboard use: any key or click on the activation screen lifts it at once, the screen takes no key and no click while it lifts, and the board takes focus as soon as it is there.
 - **The setting.** Animation on is the default; the `animation` token in a token file turns it off. Off means no transition and no keyframe anywhere: the activation screen is not shown and the board shows directly; the closing screen appears at once, whole, with the figures at their final values.
@@ -151,6 +151,7 @@ The look styles class names and reads state from attributes; it never asks for a
 | Answers bar | `as-answers`, `as-answer-list`, `as-answer`, `as-answer-no`, `as-answer-marks`, `as-mark`, `as-answer-summary`, `as-value`, `as-actions` | `as-mark[data-mark]`: `page`, `shell`, `earlier`, `changed`; `as-answer-summary[data-empty]` |
 | Chat | `as-chat-head`, `as-thread`, `as-msg`, `as-msg-author`, `as-composer` | `as-msg[data-from]`: `user`, `agent` |
 | Dialogs | `as-dialog` on a `dialog` element, `as-dialog-body`, `as-dialog-title`, `as-dialog-actions`, `as-draft`, `as-shot`, `as-shot-preview` | |
+| Labels | `as-topic`, `as-frame-head`, `as-tag`, `as-mark`, `as-chat-head`, `as-msg-author`, `as-menu-note` and `as-countdown` are mono labels by themselves; `as-label` makes one of any other element | |
 | Helpers | `as-label`, `as-muted`, `as-small`, `as-warn`, `as-grow`, `as-visually-hidden` | |
 
 Text that comes from the agent or from a page (titles, summaries, chat messages, the activity line) is isolated in direction by the shell, with `bdi` or `dir="auto"` (threat model, T-10): the look adds no rule for it.
