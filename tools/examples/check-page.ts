@@ -226,7 +226,11 @@ const FORBIDDEN: readonly (readonly [RegExp, string])[] = [
   [/\bWebSocket\b/, "WebSocket"],
   [/\bEventSource\b/, "EventSource"],
   [/\bsendBeacon\b/, "sendBeacon"],
-  [/\bRTCPeerConnection\b/, "WebRTC"],
+  [/RTCPeerConnection\b/, "WebRTC"],
+  [
+    /\b(?:top|parent)\.location\b|\blocation\.(?:href\s*=|assign\b|replace\b)|\blocation\s*=[^=]/,
+    "navigation: a page never navigates",
+  ],
   [/\b(?:local|session)Storage\b/, "storage"],
   [/\bindexedDB\b/, "IndexedDB"],
   [/\bdocument\.cookie\b/, "cookies"],
@@ -259,8 +263,20 @@ function addressProblems(address: string, tag: string): string[] {
   return pinned?.test(url.pathname) ? [] : [`${tag} "${address}": no exact version in the address`];
 }
 
+// The attributes through which a tag other than <script> and <link> loads or opens an address.
+const LOADING_ATTRIBUTES = [
+  "src",
+  "srcset",
+  "poster",
+  "data",
+  "href",
+  "xlink:href",
+  "action",
+  "formaction",
+] as const;
+
 const attribute = (tag: string, name: string): string | undefined =>
-  new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i")
+  new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i")
     .exec(tag)
     ?.slice(1)
     .find((v) => v !== undefined);
@@ -288,6 +304,23 @@ export function staticProblems(html: string): string[] {
     if (attribute(tag, "crossorigin") !== "anonymous")
       problems.push(`"${address}": no crossorigin="anonymous"`);
   }
+  for (const tag of html.match(/<(?!script\b|link\b|\/)[a-z][\w:-]*\b[^>]*>/gi) ?? []) {
+    const isLink = /^<a\b/i.test(tag);
+    for (const name of LOADING_ATTRIBUTES) {
+      const address = attribute(tag, name);
+      if (address === undefined || /^\s*(?:data:|blob:|#)/i.test(address)) continue;
+      problems.push(
+        isLink
+          ? `links out to "${address}": a page cannot open or navigate`
+          : `loads "${address}": images and media only as data: or blob:`,
+      );
+    }
+  }
+  if (/\bimport\s*(?:\(\s*)?["'`]|\bimport\b[^;\n]*\bfrom\s*["'`]/.test(html)) {
+    problems.push(
+      "imports a module: a module cannot carry an integrity digest; load a pinned script",
+    );
+  }
   for (const address of html.match(/(?:@import\s+|url\()\s*["']?https?:[^"')\s]+/gi) ?? []) {
     problems.push(
       `style loads "${address.replace(/^(?:@import\s+|url\()\s*["']?/i, "")}": load styles with a <link> and a digest`,
@@ -302,7 +335,8 @@ export type Question = { id: string; title: string; topic?: string };
 type Status = "open" | "answered" | "postponed" | "declined";
 type Held = { value: Json; summary: string; sent: boolean };
 type StateQuestion = Question & { status: Status; answer?: Held };
-type Posted = { data: unknown; target: unknown };
+// `byUser`: posted while the checker was inside a click or an input event it dispatched.
+type Posted = { data: unknown; target: unknown; byUser: boolean };
 
 const THEME = {
   mode: "dark",
@@ -321,6 +355,8 @@ const THEME = {
 const FILLER = "Line one\nline two ‮evil‬ and more. ";
 // A wait that outlasts the page's own reactions, so an answer posted on a timer is seen.
 const SETTLE_MS = 20;
+// The longest a page's timer waits here: under SETTLE_MS, so it fires before the checker moves on.
+const TIMER_CAP_MS = 5;
 // Labels of the shell's own controls, which a page must not imitate (section 4.6).
 const SHELL_CONTROL = /^\s*(?:send|postpone|decline|close|chat)\b/i;
 const CONTROLS = "input, select, textarea, button[aria-pressed], [aria-checked], [data-id]";
@@ -328,11 +364,14 @@ const CONTROLS = "input, select, textarea, button[aria-pressed], [aria-checked],
 class Loaded {
   readonly posted: Posted[] = [];
   readonly errors: string[] = [];
+  /** Controls labelled like the shell's, seen at any point of the page's life. */
+  readonly shellLabels = new Set<string>();
+  private acting = false;
   readonly window: Window;
   readonly parent = {
     postMessage: (data: unknown, target: unknown) => {
       // As the browser does: what crosses the frame boundary is a structured copy.
-      this.posted.push({ data: structuredClone(data), target });
+      this.posted.push({ data: structuredClone(data), target, byUser: this.acting });
     },
   };
 
@@ -359,6 +398,21 @@ class Loaded {
     for (const name of ["fetch", "XMLHttpRequest", "WebSocket", "EventSource"]) {
       Object.defineProperty(this.window, name, { value: refuse, configurable: true });
     }
+    // Every timer fires within the page's life here, however long its delay: an answer on a timer
+    // is then caught however late it would come.
+    const window = this.window as unknown as Record<string, unknown>;
+    for (const name of ["setTimeout", "setInterval"]) {
+      const original = window[name] as (
+        handler: unknown,
+        delay?: number,
+        ...rest: unknown[]
+      ) => unknown;
+      Object.defineProperty(this.window, name, {
+        value: (handler: unknown, delay?: number, ...rest: unknown[]) =>
+          original.call(this.window, handler, Math.min(Number(delay) || 0, TIMER_CAP_MS), ...rest),
+        configurable: true,
+      });
+    }
     this.window.addEventListener("error", (event) => {
       const error = (event as unknown as { error?: unknown }).error;
       this.errors.push(error instanceof Error ? error.message : String(error));
@@ -375,6 +429,20 @@ class Loaded {
       new Promise((resolve) => setTimeout(resolve, SETTLE_MS * 4)),
     ]);
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    for (const button of this.document.querySelectorAll("button, [role=button]")) {
+      const label = button.textContent?.trim() ?? "";
+      if (SHELL_CONTROL.test(label)) this.shellLabels.add(label);
+    }
+  }
+
+  /** Runs what the user does, synchronously: what the page posts meanwhile is the user's. */
+  private act(action: () => void): void {
+    this.acting = true;
+    try {
+      action();
+    } finally {
+      this.acting = false;
+    }
   }
 
   /** A message to the page, from the shell unless another window is named. */
@@ -398,7 +466,7 @@ class Loaded {
     const problems: string[] = [];
     const document = this.document;
     for (const button of document.querySelectorAll("button, [role=button]")) {
-      (button as unknown as { click(): void }).click();
+      this.act(() => (button as unknown as { click(): void }).click());
     }
     for (const field of document.querySelectorAll("input, textarea, select")) {
       const element = field as unknown as {
@@ -415,7 +483,7 @@ class Loaded {
       const tag = element.tagName.toLowerCase();
       const type = tag === "input" ? element.type : tag;
       if (type === "checkbox" || type === "radio") {
-        element.click();
+        this.act(() => element.click());
         continue;
       }
       if (type === "range" || type === "number") {
@@ -437,8 +505,10 @@ class Loaded {
       } else {
         continue;
       }
-      element.dispatchEvent(new this.window.Event("input", { bubbles: true }));
-      element.dispatchEvent(new this.window.Event("change", { bubbles: true }));
+      this.act(() => {
+        element.dispatchEvent(new this.window.Event("input", { bubbles: true }));
+        element.dispatchEvent(new this.window.Event("change", { bubbles: true }));
+      });
     }
     await this.settle();
     return problems;
@@ -545,24 +615,12 @@ export async function pageProblems(
   const open = async (): Promise<Loaded> => {
     const page = await load(html);
     loaded.push(page);
-    const ready = page.posted.filter(
-      (message) => isRecord(message.data) && message.data.type === "ready",
-    );
-    if (ready.length !== 1)
-      problems.add(ready.length === 0 ? "never says ready" : `says ready ${ready.length} times`);
     if (page.answers().length > 0) problems.add("posts an answer before the user did anything");
     return page;
   };
   try {
     // The first load: an empty state, a foreign window's closing, then everything the user can do.
     const first = await open();
-    for (const button of first.document.querySelectorAll("button, [role=button]")) {
-      if (SHELL_CONTROL.test(button.textContent ?? "")) {
-        problems.add(
-          `has a control labelled "${button.textContent?.trim()}", which belongs to the shell`,
-        );
-      }
-    }
     await first.say(stateOf(questions));
     if (first.answers().length > 0) problems.add("posts an answer on state, without the user");
     const empty = first.snapshot();
@@ -650,7 +708,18 @@ export async function pageProblems(
     await odd.drive();
     if (odd.answers(beforeOdd).length === 0) problems.add("obeys a message of another version");
 
-    for (const page of loaded) for (const error of page.errors) problems.add(`throws: ${error}`);
+    // Over each page's whole life: one `ready`, answers only from the user's input, no shell labels.
+    for (const page of loaded) {
+      const ready = page.posted.filter(
+        (message) => isRecord(message.data) && message.data.type === "ready",
+      ).length;
+      if (ready !== 1) problems.add(ready === 0 ? "never says ready" : `says ready ${ready} times`);
+      if (page.answers().some((message) => !message.byUser))
+        problems.add("posts an answer outside the handler of the user's input");
+      for (const label of page.shellLabels)
+        problems.add(`has a control labelled "${label}", which belongs to the shell`);
+      for (const error of page.errors) problems.add(`throws: ${error}`);
+    }
   } finally {
     for (const page of loaded) await page.close();
   }

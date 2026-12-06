@@ -146,6 +146,60 @@ describe("a page's side of the messages", () => {
     });
   }
 
+  test("an answer on a long timer fails, however late it comes", async () => {
+    for (const delay of [300, 800, 1500]) {
+      const page = broken(
+        `say({ type: "ready" });`,
+        `say({ type: "ready" }); setTimeout(() => say({ type: "answer", question: "guarantee", value: 1, summary: "One" }), ${delay});`,
+      );
+      const problems = await pageProblems(page, GUARANTEE);
+      expect({
+        delay,
+        timer: problems.some((problem) =>
+          problem.includes("outside the handler of the user's input"),
+        ),
+      }).toEqual({ delay, timer: true });
+    }
+  });
+
+  test("an answer posted after the user's input, not in its handler, fails", async () => {
+    const page = broken(
+      `if (!readOnly) say({ type: "answer"`,
+      `if (!readOnly) Promise.resolve().then(() => say({ type: "answer"`,
+    ).replace(`summary: button.dataset.v });`, `summary: button.dataset.v }));`);
+    const problems = await pageProblems(page, GUARANTEE);
+    expect(
+      problems.some((problem) => problem.includes("outside the handler of the user's input")),
+    ).toBe(true);
+  });
+
+  test("a page that says ready again on every state fails", async () => {
+    const page = broken(
+      `if (event.data.type === "closed") readOnly = true;`,
+      `if (event.data.type === "closed") readOnly = true;
+    if (event.data.type === "state") say({ type: "ready" });`,
+    );
+    const problems = await pageProblems(page, GUARANTEE);
+    expect(problems.some((problem) => /says ready \d+ times/.test(problem))).toBe(true);
+  });
+
+  test("a shell-labelled control drawn only after state fails", async () => {
+    const page = broken(
+      `if (event.data.type === "closed") readOnly = true;`,
+      `if (event.data.type === "closed") readOnly = true;
+    if (event.data.type === "state" && !document.getElementById("fake")) {
+      const fake = document.createElement("div");
+      fake.id = "fake";
+      fake.setAttribute("role", "button");
+      fake.textContent = "Send";
+      document.body.append(fake);
+    }`,
+    );
+    expect(await pageProblems(page, GUARANTEE)).toContain(
+      `has a control labelled "Send", which belongs to the shell`,
+    );
+  });
+
   test("a summary taken from typed text fails, and so does a field without a cap", async () => {
     const typed = `<!doctype html><meta charset="utf-8"><textarea maxlength="300"></textarea><input type="text">
 <script>
@@ -240,6 +294,20 @@ describe("what a page loads", () => {
       "load styles with a <link>",
     ],
     [`<script>fetch("/api")</script>`, "uses fetch"],
+    [`<img src="https://evil.test/p.png" alt="">`, 'loads "https://evil.test/p.png"'],
+    [`<video poster="https://evil.test/p.png"></video>`, 'loads "https://evil.test/p.png"'],
+    [`<img srcset="https://evil.test/p.png 2x" alt="">`, 'loads "https://evil.test/p.png'],
+    [`<svg><image href="https://evil.test/p.png"/></svg>`, 'loads "https://evil.test/p.png"'],
+    [`<script src=https://evil.test/x.js></script>`, "not one of the three CDN hosts"],
+    [`<script type="module">import("https://evil.test/x.js")</script>`, "imports a module"],
+    [
+      `<script type="module">import x from "https://cdn.jsdelivr.net/npm/x@1.0.0/x.js"</script>`,
+      "imports a module",
+    ],
+    [`<a href="https://example.test/">out</a>`, "links out"],
+    [`<script>new webkitRTCPeerConnection({})</script>`, "uses WebRTC"],
+    [`<script>top.location.href = "https://example.test/"</script>`, "navigates"],
+    [`<script>location.assign("https://example.test/")</script>`, "navigates"],
     [`<script>localStorage.x = 1</script>`, "uses storage"],
     [`<script>alert("hi")</script>`, "uses alert, confirm or prompt"],
     [`<form><input></form>`, "uses a form"],
