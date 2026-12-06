@@ -172,6 +172,7 @@ export class Session {
       const draft = ask.drafts.get(id);
       if (!draft) return refuse("no-draft");
       if (draft.rev !== named.draft) return refuse("stale");
+      if (drafts.some(([seen]) => seen === id)) return refuse("repeated");
       drafts.push([id, { value: draft.value, summary: draft.summary, source: draft.source, ...(draft.page ? { page: draft.page } : {}) }]);
     }
     for (const [id, draft] of drafts) {

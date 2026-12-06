@@ -80,6 +80,17 @@ export async function authorityClaims(world: World): Promise<void> {
     await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: null });
     await board.waitForFunction(() => !document.querySelector('#drafts li[data-question="rollout"]'));
     note(`A value of exactly ${LIMITS.valueChars} characters of JSON text is accepted; one character more is refused (too-large).`);
+    const bodies = await Promise.all([null, [], 7, "text"].flatMap((body) => ["draft", "send", "chat", "ticket"].map(async (operation) => (await tokenFetch(world, ask, operation, body)).status)));
+    check(bodies.every((status) => status === 400), `bodies that are not objects: ${bodies}`);
+    const actions = ["constructor", "toString", "__proto__", "hasOwnProperty"].map((action) => {
+      try {
+        return (tools.update(world.session, { askId: ask.askId, actions: [{ action }] }) as { outcome: string }).outcome;
+      } catch (error) {
+        return `threw ${error}`;
+      }
+    });
+    check(actions.every((outcome) => outcome === "refused"), `action names that are not actions: ${actions}`);
+    note("A request whose body is JSON and not an object (null, an array, a number, a string) is refused (400), and so is an `update` action named after something every object has (`constructor`, `__proto__`).");
     const titles = ["Delete \u202eeteled", "one\u0085two", "one\u009btwo", "\u200fmark"].map((title, index) => tools.ask(world.session, { askId: `one-line-${index}`, questions: [{ id: "q", title, plain: { text: "?" } }] }) as { outcome: string });
     check(titles.every((result) => result.outcome === "invalid"), `titles: ${JSON.stringify(titles)}`);
     note("The same rule holds for what the agent supplies: an ask whose question title carries a right-to-left override, a next-line character, a terminal control or a direction mark is refused.");
@@ -413,6 +424,14 @@ export async function authorityClaims(world: World): Promise<void> {
     check(read.open && read.value.includes("wipe") && !read.marks.includes(CHANGED) && sent.events.length === 1 && sent.events[0]?.value === "wipe" && held >= 900, `read ${JSON.stringify(read)}; sent ${JSON.stringify(sent.events)}; held ${held} ms`);
     note(`Send came back ${held} ms after a swap. The user opened the value again ("wipe"), the mark went, and the click sent the value the bar showed: ${JSON.stringify(sent.events[0]?.value)}. A user who sends a row that is marked, without reading it, sends what the page wrote: that part is the user's.`);
     await page.close();
+
+    tools.ask(world.session, { askId: "twice", questions: [{ id: "q", title: "T", plain: { text: "?" } }] });
+    world.session.draft("twice", { questionId: "q", questionRev: 1, value: "once", summary: "once", source: "plain" });
+    const twice = world.session.send("twice", [{ question: "q", draft: 1 }, { question: "q", draft: 1 }]);
+    const once = world.session.send("twice", [{ question: "q", draft: 1 }]);
+    const logged = ((await tools.collect(world.session, { askId: "twice", after: world.session.cursorOf(0) })) as { events: { type: string }[] }).events.filter((event) => event.type === "answer").length;
+    check(!twice.ok && twice.reason === "repeated" && once.ok && logged === 1, `a question named twice: ${JSON.stringify(twice)}, then ${JSON.stringify(once)}, ${logged} answer events`);
+    note("A Send that names one question twice is refused whole (repeated): the agent never reads one answer as two.");
   });
 
   await claim(world, "D9", "A page that floods the shell with answers reaches the server as a trickle and stalls only its own Send", "holds", async (note) => {
@@ -533,6 +552,16 @@ export async function authorityClaims(world: World): Promise<void> {
     const refusedNow = (await shellState(board)).refused.slice(before);
     check(refusedNow.join() === "outdated-page" && !(await held()).rollout, `the replaced frame's answer: refusals ${refusedNow}, held ${JSON.stringify((await held()).rollout)}`);
     note("In the shell: once the board shows that a page has a new revision, the frame of the earlier one is no longer heard, also while the new one is still loading (outdated-page).");
+
+    tools.ask(world.session, { askId: "to-page", questions: [{ id: "q", title: "T", plain: { text: "?" } }] });
+    world.session.draft("to-page", { questionId: "q", questionRev: 1, value: "typed", summary: "typed", source: "plain" });
+    const formOnly = tools.update(world.session, { askId: "to-page", actions: [{ action: "change", questionId: "q", plain: null }] }) as { outcome: string };
+    const pageOnly = tools.update(world.session, { askId: "to-page", actions: [{ action: "page", file: delivery, questions: ["q"] }] }) as { outcome: string };
+    const toPage = tools.update(world.session, { askId: "to-page", actions: [{ action: "change", questionId: "q", plain: null }, { action: "page", file: delivery, questions: ["q"] }] }) as { outcome: string };
+    const nowOnPage = tools.fetch(world.session, { askId: "to-page", questionId: "q" }) as { question: { plain?: unknown; page?: { file: string } } };
+    const typedSend = world.session.send("to-page", [{ question: "q", draft: 1 }]);
+    check(formOnly.outcome === "refused" && pageOnly.outcome === "refused" && toPage.outcome === "ok" && nowOnPage.question.plain === undefined && nowOnPage.question.page?.file === delivery && !typedSend.ok, JSON.stringify([formOnly, pageOnly, toPage, nowOnPage, typedSend]).slice(0, 500));
+    note("A plain question moves to a page in one update: `change` with `plain: null` takes the form away and `page` covers the question. Either alone is refused, and the answer typed in the form is dropped with it.");
     await board.close();
   });
 }

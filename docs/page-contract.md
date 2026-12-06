@@ -340,7 +340,7 @@ Input: section 3. It returns at once with the board's link and the first cursor,
 | Action | Fields | Effect |
 |---|---|---|
 | `add` | `question`, `after?` | Adds a question (the shape of section 3). |
-| `change` | `questionId`, `title?`, `topic?`, `plain?` | Changes a question's title, topic or plain form. Its draft is dropped: it was given to the earlier wording [D10]. |
+| `change` | `questionId`, `title?`, `topic?`, `plain?` | Changes a question's title, topic or plain form. `plain: null` takes the form away: the question then needs a page in the same update, which is how a plain question moves to a page [D10]. Its draft is dropped: it was given to the earlier wording [D10]. |
 | `delete` | `questionId` | Removes a question and its draft. |
 | `page` | `file`, `questions` | Declares a page, or declares it again: the file is read now and its revision goes up by one. This is how a rewritten page, or a new split of questions over pages, takes effect. A question that moves to another page loses its draft; the others keep theirs, marked as made by an earlier revision [D10]. |
 | `remove-page` | `file` | Removes a page; its questions need another page or `plain` in the same update. |

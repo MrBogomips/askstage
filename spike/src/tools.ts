@@ -85,7 +85,8 @@ const ACTION_FIELDS: Record<string, readonly string[]> = {
 /** Applies one action to a working copy. Returns a problem, or null. */
 function applyAction(session: Session, ask: Ask, action: Record<string, unknown>): string | null {
   const kind = String(action.action);
-  const fields = ACTION_FIELDS[kind];
+  // An own key only: "constructor" and the like name something every object has, and no action.
+  const fields = Object.hasOwn(ACTION_FIELDS, kind) ? ACTION_FIELDS[kind] : undefined;
   if (!fields) return `unknown action ${JSON.stringify(kind)}`;
   const problems: Problems = [];
   onlyKeys(action, ["action", ...fields], kind, problems);
@@ -102,7 +103,7 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
     }
     case "change": {
       if (!question) return "unknown question";
-      const merged = { id: question.id, title: action.title ?? question.title, topic: action.topic ?? (question.topic || undefined), plain: action.plain ?? question.plain };
+      const merged = { id: question.id, title: action.title ?? question.title, topic: action.topic ?? (question.topic || undefined), plain: action.plain === null ? undefined : (action.plain ?? question.plain) };
       if (merged.topic === undefined) delete merged.topic;
       if (merged.plain === undefined) delete merged.plain;
       if (!checkQuestion(merged, "question", problems)) return problems.join("; ");

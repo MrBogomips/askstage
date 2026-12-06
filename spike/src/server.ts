@@ -74,7 +74,9 @@ export function startServer(session: Session, shellFolder: string, options: Spik
     if (request.method !== "POST") return text(404, "not found");
     let body: Record<string, unknown>;
     try {
-      body = (await request.json()) as Record<string, unknown>;
+      const parsed: unknown = await request.json();
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return text(400, "not an object");
+      body = parsed as Record<string, unknown>;
     } catch {
       return text(400, "not JSON");
     }
