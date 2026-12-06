@@ -1,7 +1,8 @@
 // notifier: whether a board can be shown, bringing a new board to the user's browser, and a new
 // ask's system notification (`notices.ts`). It imports only ask-core and the contract. The opener
 // starts with an argument vector, never through a shell: the link reaches it as one argument,
-// whatever it holds.
+// whatever it holds. It receives the board's launch link, never the board's link, whose token any
+// local account could read in the process's arguments.
 
 import { spawn as spawnProcess } from "node:child_process";
 import { statSync } from "node:fs";
@@ -40,6 +41,12 @@ export type NotifierOptions = {
   readonly env: Environment;
   /** Where a failed start goes: the opener never throws. */
   readonly report: (error: unknown) => void;
+  /**
+   * The launch link for a board's link: what the opener receives in its place, since a process's
+   * arguments can be read by other local accounts and the board's link holds its token. None when
+   * the board's link names no board, and then nothing starts.
+   */
+  readonly launch: (link: string) => string | undefined;
   readonly exists?: (path: string) => boolean;
   readonly onPath?: (command: string) => boolean;
   readonly spawn?: Spawn;
@@ -49,6 +56,12 @@ export type NotifierOptions = {
 export class NoBoardOpenerError extends Error {
   override readonly name = "NoBoardOpenerError";
   readonly code = "NO_BOARD_OPENER";
+}
+
+/** The board host made no launch link for the board's link: nothing starts. */
+export class NoLaunchLinkError extends Error {
+  override readonly name = "NoLaunchLinkError";
+  readonly code = "NO_LAUNCH_LINK";
 }
 
 const fileExists = (path: string): boolean => {
@@ -83,7 +96,9 @@ export const createNotifier = (options: NotifierOptions): BoardShowing => {
       try {
         const found = detection();
         if (!found.showable) throw new NoBoardOpenerError(found.detail);
-        const started = spawn(found.opener, [link], {
+        const target = options.launch(link);
+        if (target === undefined) throw new NoLaunchLinkError("the board host made no launch link");
+        const started = spawn(found.opener, [target], {
           shell: false,
           detached: true,
           stdio: "ignore",

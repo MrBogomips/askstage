@@ -200,7 +200,7 @@ describe("the built bundle, through the start script", () => {
     expect(first).toMatchObject({ type: "board" });
   });
 
-  test("opened the board with the BROWSER the environment names", async () => {
+  test("opened the board with the BROWSER the environment names, through a launch link", async () => {
     const opened = join(scratch, "opened.txt");
     const deadline = Date.now() + 5_000;
     let text = "";
@@ -213,6 +213,17 @@ describe("the built bundle, through the start script", () => {
       }
       await Bun.sleep(50);
     }
-    expect(text.trim()).toBe(boardUrl().href);
+    // The opener received a single-use launch link, never the board's token.
+    const url = boardUrl();
+    const launch = new URL(text.trim());
+    expect(launch.origin).toBe(url.origin);
+    expect(launch.pathname).toMatch(/^\/o\/[A-Za-z0-9_-]{22}$/);
+    expect(text).not.toContain(url.searchParams.get("t") ?? "no token");
+    expect(text).not.toContain("t=");
+    // It redirects once to the board's link, then is spent.
+    const first = await get(launch);
+    expect(first.status).toBe(303);
+    expect(first.headers.location).toBe(`${url.pathname}${url.search}`);
+    expect((await get(launch)).status).toBe(410);
   });
 });

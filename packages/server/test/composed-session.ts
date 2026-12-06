@@ -71,6 +71,29 @@ export const waitForFile = async (path: string) => {
   return readFileSync(path, "utf8");
 };
 
+/**
+ * Where the launch link the opener received redirects, once: the board's path and query. The
+ * opener's text must name the board's listener and a ticket, and hold no token.
+ */
+export const launchedBoard = async (opened: string, board: string): Promise<string> => {
+  const launch = new URL(opened.trim());
+  const boardUrl = new URL(board);
+  if (launch.origin !== boardUrl.origin || !/^\/o\/[A-Za-z0-9_-]{22}$/.test(launch.pathname)) {
+    throw new Error(`not a launch link of ${boardUrl.origin}: ${opened}`);
+  }
+  if (opened.includes(boardUrl.searchParams.get("t") ?? "no token")) {
+    throw new Error("the opener received the board's token");
+  }
+  const answer = await fetch(launch, { redirect: "manual" });
+  return answer.headers.get("location") ?? `no redirect: ${answer.status}`;
+};
+
+/** The board's path and query, as a launch link redirects to it. */
+export const boardTarget = (board: string): string => {
+  const url = new URL(board);
+  return `${url.pathname}${url.search}`;
+};
+
 /** A test file's throwaway project, its recorders and its sessions, and their removal. */
 export const composedSessions = () => {
   const folder = mkdtempSync(join(tmpdir(), "askstage-session-"));

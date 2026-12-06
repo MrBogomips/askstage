@@ -148,6 +148,10 @@ export const startHost = (
   options: {
     ports?: { first: number; last: number };
     tokens?: readonly string[];
+    /** Launch tickets to issue in order, before random ones. */
+    tickets?: readonly string[];
+    /** The host's clock for launch tickets; the runtime's by default. */
+    now?: () => number;
     limits?: Partial<SocketLimits>;
     /** ask-core's clock; the runtime's by default. */
     clock?: Clock;
@@ -160,6 +164,7 @@ export const startHost = (
   const reported: unknown[] = [];
   const opened: string[] = [];
   const tokens = [...(options.tokens ?? [])];
+  const tickets = [...(options.tickets ?? [])];
   let core: AskCore | undefined;
   const host = createBoardHost({
     core: () => {
@@ -171,6 +176,8 @@ export const startHost = (
     ...(options.limits ? { limits: options.limits } : {}),
     ...(options.tokens ? { token: () => tokens.shift() ?? `random-${crypto.randomUUID()}` } : {}),
     ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
+    ...(options.tickets ? { ticket: () => tickets.shift() ?? `r${crypto.randomUUID()}` } : {}),
+    ...(options.now ? { now: options.now } : {}),
   });
   const created = new AskCore({
     address: host.address,

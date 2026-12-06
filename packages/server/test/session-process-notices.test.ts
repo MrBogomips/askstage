@@ -4,7 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BOARD_PROTOCOL_VERSION } from "@askstage/contract";
 import { openSocket } from "./board-host/helpers.ts";
-import { composedAsk, composedSessions, waitForFile } from "./composed-session.ts";
+import {
+  boardTarget,
+  composedAsk,
+  composedSessions,
+  launchedBoard,
+  waitForFile,
+} from "./composed-session.ts";
 
 // The notifier's notices and the boards' working flags in the composed session process: a new ask
 // opens its board through BROWSER and shows one notification, through the recorders on PATH; while
@@ -36,7 +42,9 @@ describe("a new ask", () => {
     const { script, record } = recorder("notice-browser");
     const run = await start({ BROWSER: script });
     const asked = await run.call("ask", composedAsk("notice-one"));
-    expect(await waitForFile(record)).toBe(`${asked.board}\n`);
+    expect(await launchedBoard(await waitForFile(record), String(asked.board))).toBe(
+      boardTarget(String(asked.board)),
+    );
     await waitFor(() => run.notified().length === 1, "the notification");
     const [notified] = run.notified();
     expect(notified?.[0]).toBe(NOTIFIER);
@@ -73,7 +81,9 @@ describe("a new ask", () => {
     const { script, record } = recorder("notice-working");
     const run = await start({ BROWSER: script });
     const first = await run.call("ask", composedAsk("notice-first"));
-    expect(await waitForFile(record)).toBe(`${first.board}\n`);
+    expect(await launchedBoard(await waitForFile(record), String(first.board))).toBe(
+      boardTarget(String(first.board)),
+    );
     const link = new URL(first.board);
     const board = await openSocket(Number(link.port), first.askId);
     board.send({ version, type: "connect", token: link.searchParams.get("t") });
@@ -90,7 +100,9 @@ describe("a new ask", () => {
     board.send(working(false));
     await Bun.sleep(50);
     const third = await run.call("ask", composedAsk("notice-third"));
-    expect(await waitForFile(record)).toBe(`${third.board}\n`);
+    expect(await launchedBoard(await waitForFile(record), String(third.board))).toBe(
+      boardTarget(String(third.board)),
+    );
     run.emit("SIGTERM");
     expect(await run.session.ended).toBe(0);
   });

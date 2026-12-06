@@ -85,6 +85,8 @@ export const composePush = (
      * configuration; `none` without it.
      */
     readonly rule?: () => AskingRule;
+    /** The board host's launch link for a board's link, which a notification's action opens. */
+    readonly launch: (link: string) => string | undefined;
   },
 ): PushComposition => {
   const { env, platform } = options;
@@ -96,7 +98,12 @@ export const composePush = (
   const projectRoot = sessionProjectRoot(env);
   // The board opener the notification's action uses, and the board-detection check for the local
   // API.
-  const showing = createNotifier({ platform, env, report: reportAs("opening the board failed") });
+  const showing = createNotifier({
+    platform,
+    env,
+    report: reportAs("opening the board failed"),
+    launch: context.launch,
+  });
   const notices = createNotices({
     platform,
     env,

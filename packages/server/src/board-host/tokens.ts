@@ -30,6 +30,11 @@ export class BoardTokens {
     return token;
   }
 
+  /** The token of this ask's board, for the launch link's redirect; none for an unknown ask. */
+  of(askId: string): string | undefined {
+    return this.#tokens.get(askId);
+  }
+
   /** Whether `presented` is the token of this ask's board. */
   opens(askId: string, presented: string): boolean {
     const token = this.#tokens.get(askId);

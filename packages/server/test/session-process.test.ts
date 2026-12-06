@@ -20,9 +20,11 @@ import {
 import { sessionProjectRoot } from "../src/push-composition.ts";
 import { manualClock, openSocket, request } from "./board-host/helpers.ts";
 import {
+  boardTarget,
   CLAUDE_CODE,
   composedAsk,
   composedSessions,
+  launchedBoard,
   QUESTION_TEXT,
   waitForFile,
 } from "./composed-session.ts";
@@ -63,7 +65,9 @@ describe("the composed session process", () => {
     expect(link.hostname).toBe("127.0.0.1");
     expect(port).toBeGreaterThanOrEqual(BOARD_PORT_RANGE.first);
     expect(port).toBeLessThanOrEqual(BOARD_PORT_RANGE.last);
-    expect(await waitForFile(record)).toBe(`${asked.board}\n`);
+    expect(await launchedBoard(await waitForFile(record), String(asked.board))).toBe(
+      boardTarget(String(asked.board)),
+    );
 
     const page = await request(port, `${link.pathname}${link.search}`);
     expect(page.status).toBe(BOARD_RESPONSES.boardPage.status);
@@ -420,7 +424,9 @@ describe("Snapshots in the composed session process", () => {
     const { script, record } = recorder("snapshot-no-root");
     const run = await start({ BROWSER: script, CLAUDE_PROJECT_DIR: undefined });
     const asked = await run.call("ask", composedAsk("snapshot-no-root-b4n8"));
-    expect(await waitForFile(record)).toBe(`${asked.board}\n`);
+    expect(await launchedBoard(await waitForFile(record), String(asked.board))).toBe(
+      boardTarget(String(asked.board)),
+    );
     // The session's working folder, which stands in for the project in its display only.
     const working = dirname(project);
     const before = readdirSync(working).sort();

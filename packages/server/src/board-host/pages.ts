@@ -34,6 +34,12 @@ export const INVALID_LINK_PAGES = {
   discarded: page("Ask discarded", "This ask was discarded."),
 } as const;
 
+/** A launch link already used, expired, or never issued: it opens nothing again. */
+export const SPENT_LAUNCH_PAGE = page(
+  "This link has been used",
+  "A board's launch link opens the board once, within a minute. Open the board from the link the agent gave you, in the conversation or the terminal.",
+);
+
 /** The policy of every response but the board page: nothing loads, and no page may frame it. */
 export const PLAIN_POLICY =
   "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";

@@ -40,6 +40,8 @@ const macOS = (env: Readonly<Record<string, string>> = {}) => ({
   env,
   exists: () => false,
   onPath: (command: string) => command === "open",
+  // These tests are about the opener: the link it is given passes through unchanged.
+  launch: (link: string) => link,
 });
 
 describe("the opener", () => {
@@ -95,6 +97,38 @@ describe("the opener", () => {
   });
 });
 
+describe("the launch link", () => {
+  const LAUNCH = "http://127.0.0.1:47213/o/Qw8nZ2kLpR5tV7xB3cYh9A";
+
+  test("the opener receives the launch link made for the board's link, never the board's link", () => {
+    const { spawn, spawned } = fakeSpawn();
+    const asked: string[] = [];
+    const launch = (link: string) => {
+      asked.push(link);
+      return LAUNCH;
+    };
+    createNotifier({ ...macOS(), spawn, launch, report: () => undefined }).open(LINK);
+    expect(asked).toEqual([LINK]);
+    expect(spawned.map(({ args }) => args)).toEqual([[LAUNCH]]);
+    expect(JSON.stringify(spawned)).not.toContain("t=");
+  });
+
+  test("with no launch link, nothing starts and the failure is reported, naming no link", () => {
+    const { spawn, spawned } = fakeSpawn();
+    const reported: unknown[] = [];
+    const notifier = createNotifier({
+      ...macOS(),
+      spawn,
+      launch: () => undefined,
+      report: (error) => reported.push(error),
+    });
+    notifier.open(LINK);
+    expect(spawned).toEqual([]);
+    expect(reported).toHaveLength(1);
+    expect(String(reported[0])).not.toContain(LINK);
+  });
+});
+
 describe("the check", () => {
   test("says a board can be shown, naming no opener", async () => {
     const notifier = createNotifier({ ...macOS(), report: () => undefined });
@@ -142,6 +176,7 @@ describe("a real run", () => {
     const notifier = createNotifier({
       platform: process.platform,
       env: { PATH: process.env.PATH ?? "", BROWSER: recorder },
+      launch: (link) => link,
       // Inside a container the rule shows no board, so the run there skips the marker files.
       ...(existsSync("/.dockerenv") || existsSync("/run/.containerenv")
         ? { exists: () => false }

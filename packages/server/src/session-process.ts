@@ -69,6 +69,8 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
   };
   const push = composePush(options, {
     core: coreOf,
+    // The board host is made below; a notification's action reaches it only after an ask.
+    launch: (link) => host.launch(link),
     diagnostics,
     reportAs,
     rule: () => coreOf().askingRule(),
@@ -85,6 +87,7 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
       platform: options.platform,
       env: options.env,
       report: reportAs("opening the board failed"),
+      launch: host.launch,
     }),
     identity: systemIdentity({
       projectDir: options.env.CLAUDE_PROJECT_DIR || options.cwd,

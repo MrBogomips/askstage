@@ -1,6 +1,7 @@
-// The board listener's HTTP side: the gate of every request, then the board page at its link, each
-// answer with the status and type of the contract's `BOARD_RESPONSES`, and the WebSocket upgrade at
-// `/ws/<askId>`, whose token comes in the first message.
+// The board listener's HTTP side: the gate of every request, then the board page at its link and
+// the launch link's single redirect to it, each answer with the status and type of the contract's
+// `BOARD_RESPONSES`, and the WebSocket upgrade at `/ws/<askId>`, whose token comes in the first
+// message.
 
 import { type IncomingMessage, type ServerResponse, STATUS_CODES } from "node:http";
 import type { Duplex } from "node:stream";
@@ -8,17 +9,20 @@ import {
   BOARD_RESPONSES,
   BOARD_TOKEN_QUERY,
   type BoardRoute,
+  boardPath,
   parseBoardRoute,
 } from "@askstage/contract";
 import { BOARD_PAGE, BOARD_PAGE_POLICY } from "./board-page.ts";
 import { gateRefusal } from "./gate.ts";
 import type { HostCore } from "./index.ts";
-import { INVALID_LINK_PAGES, PLAIN_POLICY } from "./pages.ts";
+import { INVALID_LINK_PAGES, PLAIN_POLICY, SPENT_LAUNCH_PAGE } from "./pages.ts";
+import type { LaunchTickets } from "./tickets.ts";
 import type { BoardTokens } from "./tokens.ts";
 
 export type HttpDeps = {
   readonly core: HostCore;
   readonly tokens: BoardTokens;
+  readonly tickets: LaunchTickets;
   readonly report: (error: unknown) => void;
   /** Whether the host is closing: no socket is accepted then. */
   readonly closed: () => boolean;
@@ -38,6 +42,8 @@ type Reply = {
   readonly answer: Answer;
   readonly body: string;
   readonly policy?: string;
+  /** The redirect's target, a path on this listener. */
+  readonly location?: string;
 };
 
 const text = (answer: Answer): Reply => ({
@@ -52,6 +58,7 @@ const send = (request: IncomingMessage, response: ServerResponse, reply: Reply):
     "Content-Type": reply.answer.contentType,
     "Content-Length": bytes.length,
     "Content-Security-Policy": reply.policy ?? PLAIN_POLICY,
+    ...(reply.location === undefined ? {} : { Location: reply.location }),
   });
   response.end(request.method === "HEAD" ? undefined : bytes);
 };
@@ -99,12 +106,34 @@ const boardPage = (deps: HttpDeps, askId: string, query: URLSearchParams): Reply
   return { answer: BOARD_RESPONSES.boardPage, body: BOARD_PAGE, policy: BOARD_PAGE_POLICY };
 };
 
+const SPENT: Reply = { answer: BOARD_RESPONSES.spentLaunch, body: SPENT_LAUNCH_PAGE };
+
+// A launch ticket, spent here, redirects once to its board's link. A ticket presented again after
+// it was used is reported: a process other than the user's browser may have read it.
+const launch = (deps: HttpDeps, ticket: string): Reply => {
+  const redeemed = deps.tickets.redeem(ticket);
+  if (redeemed.kind === "used") {
+    deps.report(
+      new Error(`board-host: a used launch link of ${redeemed.askId} was presented again`),
+    );
+  }
+  if (redeemed.kind !== "opened") return SPENT;
+  const token = deps.tokens.of(redeemed.askId);
+  if (token === undefined) return SPENT;
+  const location = `${boardPath(redeemed.askId)}?${BOARD_TOKEN_QUERY}=${token}`;
+  return { ...text(BOARD_RESPONSES.launched), location };
+};
+
 const replyTo = (deps: HttpDeps, request: IncomingMessage): Reply => {
   if (gateOf(request, false) !== undefined) return text(BOARD_RESPONSES.refused);
   const { route: target, query } = targetOf(request.url);
   const readable = request.method === "GET" || request.method === "HEAD";
   if (target === undefined || !readable || target.kind === "socket") {
     return text(BOARD_RESPONSES.notFound);
+  }
+  if (target.kind === "launch") {
+    // Only the browser's GET spends a ticket.
+    return request.method === "GET" ? launch(deps, target.ticket) : text(BOARD_RESPONSES.notFound);
   }
   return boardPage(deps, target.askId, query);
 };

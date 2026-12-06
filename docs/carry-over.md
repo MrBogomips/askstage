@@ -117,6 +117,15 @@ Beside them: `scripts/askstage` (the start script), `hooks/hooks.json`, `setup.s
 - **Defaults kept from AskBoard.** The push schemas' field `openQuestions` keeps its name, though
   it now counts open items. A postponed item counts as settled, but postpones alone never make an
   ask answered.
+- **Launch link.** The system opener no longer receives the board's link, whose token any local
+  account could read in the process's arguments. It receives a launch link,
+  `http://127.0.0.1:<port>/o/<ticket>`: a random ticket of 16 bytes, drawn apart from the token,
+  one live per ask, used once and living 60 seconds (`LAUNCH_TICKET_LIFETIME_MS`). A GET redirects
+  it once (303) to the board's link; a used, expired or unknown ticket gets the spent-link page
+  (410) and no redirect, and a used one presented again is reported on stderr. HEAD and other
+  methods spend nothing. Each opening, the automatic one for a new ask and a notification's click,
+  mints a fresh ticket. A process that reads the ticket and fetches it before the browser still
+  gets the token: that race is inherent to anything passed in arguments.
 - **References.** Comments and schema descriptions no longer cite AskBoard's planning documents
   (architecture decisions, requirement IDs, epics, tasks, review findings); they state the rule.
   The group-of-events machinery in push delivery (`commandsOf`, event groups in the poll and the
@@ -142,6 +151,11 @@ Where the page contract (S1) and the shell (wave 2) plug in:
   and script, served under `BOARD_PAGE_POLICY`, which `boardPagePolicy` (`packages/contract/src/hash.ts`)
   builds from the SHA-256 of each inline script and style. The shell replaces the page and keeps
   the policy's construction.
+- **Single-use tickets.** `LaunchTickets` (`packages/server/src/board-host/tickets.ts`) holds one
+  random, single-use, expiring ticket per ask, compared in constant time, with its lifetime as an
+  option. The route is `BOARD_ROUTES.launch` and its answers `BOARD_RESPONSES.launched` and
+  `spentLaunch` in `packages/contract/src/routes.ts`. A page's single-use ticket can share the store
+  with its own lifetime and route.
 - **`fetch` and `snapshot`.** `FetchItem` (`schemas/tool-envelopes/index.ts`) and `SnapshotData`
   (`packages/server/src/core/snapshot/gather.ts`, version `1.0`) are what the agent gets back; S1
   decides what they mean for pages.

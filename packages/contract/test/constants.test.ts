@@ -27,6 +27,9 @@ import {
   ITEM_MAX_CHARS,
   ITEMS_MAX,
   JSON_MAX_DEPTH,
+  LAUNCH_TICKET_LIFETIME_MS,
+  LAUNCH_TICKET_PATTERN,
+  launchLink,
   NAME_MAX_CHARS,
   NOTE_MAX_CHARS,
   parseBoardRoute,
@@ -212,7 +215,7 @@ describe("shared constants", () => {
 
 describe("board routes and the token's place", () => {
   test("the routes and the token's query parameter", () => {
-    expect(BOARD_ROUTES).toEqual({ board: "/b/", socket: "/ws/" });
+    expect(BOARD_ROUTES).toEqual({ board: "/b/", socket: "/ws/", launch: "/o/" });
     expect(BOARD_TOKEN_QUERY).toBe("t");
     expect(boardPath("order-db-choice-x7k2")).toBe("/b/order-db-choice-x7k2");
     expect(socketPath("order-db-choice-x7k2")).toBe("/ws/order-db-choice-x7k2");
@@ -228,6 +231,13 @@ describe("board routes and the token's place", () => {
     expect(47213).toBeGreaterThanOrEqual(BOARD_PORT_RANGE.first - 100);
   });
 
+  test("the launch link is host, port and a ticket, with no token, and lives a minute", () => {
+    const ticket = "Qw8nZ2kLpR5tV7xB3cYh9A";
+    expect(launchLink({ port: 47213, ticket })).toBe(`http://127.0.0.1:47213/o/${ticket}`);
+    expect(new RegExp(LAUNCH_TICKET_PATTERN).test(ticket)).toBe(true);
+    expect(LAUNCH_TICKET_LIFETIME_MS).toBe(60_000);
+  });
+
   test("a request path names its route, or none", () => {
     expect(parseBoardRoute("/b/order-db-choice-x7k2")).toEqual({
       kind: "board",
@@ -237,7 +247,16 @@ describe("board routes and the token's place", () => {
       kind: "socket",
       askId: "order-db-choice-x7k2",
     });
+    expect(parseBoardRoute("/o/Qw8nZ2kLpR5tV7xB3cYh9A")).toEqual({
+      kind: "launch",
+      ticket: "Qw8nZ2kLpR5tV7xB3cYh9A",
+    });
     for (const path of [
+      "/o/",
+      "/o/short",
+      `/o/${"A".repeat(23)}`,
+      "/o/Qw8nZ2kLpR5tV7xB3cYh9A/",
+      "/o/Qw8nZ2kLpR5tV7x.3cYh9A",
       "/",
       "/m",
       "/c/abc",
@@ -265,6 +284,11 @@ describe("what each HTTP route answers", () => {
     expect(BOARD_RESPONSES.boardPage).toEqual({ status: 200, contentType: html });
     expect(BOARD_RESPONSES.invalidLink).toEqual({ status: 403, contentType: html });
     expect(BOARD_RESPONSES.discardedLink).toEqual({ status: 410, contentType: html });
+  });
+
+  test("a launch link redirects once, then answers the spent-link page", () => {
+    expect(BOARD_RESPONSES.launched).toEqual({ status: 303, contentType: text });
+    expect(BOARD_RESPONSES.spentLaunch).toEqual({ status: 410, contentType: html });
   });
 
   test("a path that names no route, and a request the Host or Origin check refuses", () => {

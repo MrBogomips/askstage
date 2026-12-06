@@ -5,12 +5,20 @@
 // other's routes.
 
 import { createServer, type Server } from "node:http";
-import { BOARD_PORT_RANGE, boardLink } from "@askstage/contract";
+import {
+  BOARD_HOST,
+  BOARD_PORT_RANGE,
+  BOARD_TOKEN_QUERY,
+  boardLink,
+  launchLink,
+  parseBoardRoute,
+} from "@askstage/contract";
 import { type ServerOptions, WebSocketServer } from "ws";
 import type { AskCore, BoardAddress } from "../core/index.ts";
 import { Boards, CLOSE_GRACE_MS, MESSAGE_MAX_BYTES, type SocketLimits } from "./boards.ts";
 import { handleRequest, handleUpgrade } from "./http.ts";
 import { listen, type PortRange, stop } from "./listener.ts";
+import { LaunchTickets } from "./tickets.ts";
 import { BoardTokens, newToken } from "./tokens.ts";
 
 /**
@@ -33,6 +41,10 @@ export type BoardHostOptions = {
   readonly ports?: PortRange;
   /** Makes a board token; 16 random bytes in base64url by default. */
   readonly token?: () => string;
+  /** Makes a launch ticket; 16 random bytes in base64url by default. */
+  readonly ticket?: () => string;
+  /** Milliseconds, for a launch ticket's lifetime; the runtime's clock by default. */
+  readonly now?: () => number;
   /** Bounds on sockets that have not sent their first message; `boards.ts`'s constants by default. */
   readonly limits?: Partial<SocketLimits>;
   /**
@@ -61,6 +73,12 @@ export {
 export type BoardHost = {
   /** The `BoardAddress` port ask-core holds: the first link opens the listener. */
   readonly address: BoardAddress;
+  /**
+   * The launch link for a board's link this host made, with a new single-use ticket that replaces
+   * the board's earlier one: what the system opener receives, so the token never reaches a
+   * process's arguments. None for any other link, or while the listener is not running.
+   */
+  launch(link: string): string | undefined;
   /** Closes every board socket and the listener; no link is made afterwards. */
   close(): Promise<void>;
 };
@@ -80,8 +98,13 @@ type Running = {
 
 export const createBoardHost = (options: BoardHostOptions): BoardHost => {
   const tokens = new BoardTokens(options.token ?? newToken);
+  const tickets = new LaunchTickets({
+    ...(options.ticket ? { make: options.ticket } : {}),
+    now: options.now ?? Date.now,
+  });
   const range = options.ports ?? BOARD_PORT_RANGE;
   let running: Promise<Running> | undefined;
+  let listening: number | undefined;
   let closed = false;
 
   const start = async (): Promise<Running> => {
@@ -102,7 +125,7 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       closeTimeout: CLOSE_GRACE_MS,
     };
     const sockets = new WebSocketServer(socketOptions);
-    const deps = { core, tokens, report: options.report, closed: () => closed };
+    const deps = { core, tokens, tickets, report: options.report, closed: () => closed };
     const server = createServer((request, response) => handleRequest(deps, request, response));
     server.on("upgrade", (request, socket, head) =>
       handleUpgrade(deps, request, socket, (askId) =>
@@ -110,6 +133,7 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       ),
     );
     const port = await listen(server, range);
+    listening = port;
     // A failure of the listening server, such as on accepting a connection, is reported: with no
     // listener it would end the session process.
     server.on("error", options.report);
@@ -131,6 +155,19 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
     },
   };
 
+  const launch = (link: string): string | undefined => {
+    if (closed || listening === undefined || !URL.canParse(link)) return undefined;
+    const url = new URL(link);
+    const route = parseBoardRoute(url.pathname);
+    const token = url.searchParams.get(BOARD_TOKEN_QUERY);
+    if (url.protocol !== "http:" || url.hostname !== BOARD_HOST) return undefined;
+    if (url.port !== String(listening) || route?.kind !== "board" || token === null) {
+      return undefined;
+    }
+    if (!tokens.opens(route.askId, token)) return undefined;
+    return launchLink({ port: listening, ticket: tickets.issue(route.askId) });
+  };
+
   const close = async (): Promise<void> => {
     closed = true;
     const started = await running?.catch(() => undefined);
@@ -140,5 +177,5 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
     await stop(started.server);
   };
 
-  return { address, close };
+  return { address, launch, close };
 };
