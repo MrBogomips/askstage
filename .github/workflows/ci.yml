@@ -20,7 +20,7 @@ jobs:
   check:
     name: Setup and check
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,3 +31,9 @@ jobs:
         env:
           # Read-only: the licence check may ask the GitHub API about dependencies.
           GITHUB_TOKEN: ${{ github.token }}
+      # The browser tests drive the real shell in Chromium, at the version the pinned Playwright
+      # installs; they run after the checks, so a failed check never waits for a browser download.
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+      - name: Browser tests
+        run: bun run test:browser
