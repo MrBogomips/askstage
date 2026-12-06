@@ -1,7 +1,9 @@
 // Group E: what the tools carry. This shows the shapes are coherent and what the shell shows for them;
 // the tools are functions over the session state here, not MCP calls.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PAGES_FOLDER, SNAPSHOTS_FOLDER } from "../src/policy.ts";
 import * as tools from "../src/tools.ts";
 import { type World, check, claim, newAsk, openBoard, settle, tokenFetch } from "./harness.ts";
@@ -49,6 +51,8 @@ export async function toolClaims(world: World): Promise<void> {
     const set = tools.update(world.session, { askId: ask.askId, actions: [{ action: "activity", text: "Rewriting the page of question 4" }] }) as { outcome: string };
     await board.waitForFunction(() => document.getElementById("status")?.textContent?.includes("Rewriting the page"));
     const twoLines = tools.update(world.session, { askId: ask.askId, actions: [{ action: "activity", text: "one\ntwo" }] }) as { outcome: string };
+    const hidden = ["one\u0085two", "safe \u202eefasnu"].map((text) => tools.update(world.session, { askId: ask.askId, actions: [{ action: "activity", text }] }) as { outcome: string });
+    check(hidden.every((result) => result.outcome === "refused"), `activity with hidden characters: ${JSON.stringify(hidden)}`);
     const markup = tools.update(world.session, { askId: ask.askId, actions: [{ action: "activity", text: "<b>bold</b>" }] }) as { outcome: string };
     await board.waitForFunction(() => document.getElementById("status")?.textContent?.includes("<b>bold</b>"));
     check(set.outcome === "ok" && twoLines.outcome === "refused" && markup.outcome === "ok" && (await board.evaluate(() => document.querySelectorAll("#status b").length)) === 0, "activity");
@@ -81,6 +85,12 @@ export async function toolClaims(world: World): Promise<void> {
   });
 
   await claim(world, "E5", "snapshot writes a static record and returns its path only", "holds", async (note) => {
+    const elsewhere = mkdtempSync(join(tmpdir(), "askstage-outside-"));
+    symlinkSync(elsewhere, join(world.root, SNAPSHOTS_FOLDER));
+    const linked = tools.snapshot(world.session, { askId: ask.askId }) as { outcome: string };
+    check(linked.outcome === "refused" && readdirSync(elsewhere).length === 0, `snapshot through a linked folder: ${JSON.stringify(linked)}, ${readdirSync(elsewhere)}`);
+    unlinkSync(join(world.root, SNAPSHOTS_FOLDER));
+    note("With the snapshots folder replaced by a link to a folder outside the project, `snapshot` is refused and nothing is written there.");
     const result = tools.snapshot(world.session, { askId: ask.askId }) as { outcome: string; path: string };
     const html = readFileSync(result.path, "utf8");
     check(Object.keys(result).sort().join() === "askId,epoch,outcome,path,state", `result keys: ${Object.keys(result)}`);

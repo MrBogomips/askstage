@@ -47,18 +47,25 @@ export async function authorityClaims(world: World): Promise<void> {
       ["an unknown type", { askstage: 1, type: "send" }, "unknown-type"],
       ["a close request", { askstage: 1, type: "closed" }, "unknown-type"],
       ["a summary with a line break", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "one\ntwo" }, "summary"],
+      ["a summary with a next-line character (U+0085)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "one\u0085two" }, "summary"],
+      ["a summary with a terminal control (U+009B)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "one\u009b2Jtwo" }, "summary"],
+      ["a summary with a right-to-left override (U+202E)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "keep \u202eeteled" }, "summary"],
+      ["a summary with a direction isolate (U+2066)", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "keep \u2066x\u2069" }, "summary"],
       ["a summary that is too long", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "x".repeat(LIMITS.summaryChars + 1) }, "summary"],
       ["no summary", { askstage: 1, type: "answer", question: "rollout", value: 1 }, "summary"],
       ["a question that is not an ID", { askstage: 1, type: "answer", question: { id: "rollout" }, value: 1, summary: "x" }, "question"],
     ];
     for (const [, message] of bad) await probe(frame, "post", message);
-    const odd: [string, string][] = [["map", "not-json"], ["date", "not-json"], ["cyclic", "too-deep"], ["deep", "too-deep"], ["big", "too-large"], ["nan", "not-json"]];
+    const odd: [string, string][] = [["map", "not-json"], ["date", "not-json"], ["cyclic", "too-deep"], ["deep", "too-deep"], ["big", "too-large"], ["nan", "not-json"], ["sparse", "not-json"]];
     for (const [kind] of odd) await probe(frame, "postOdd", kind);
     await settle();
     const refused = (await shellState(board)).refused.slice(before);
     const expected = [...bad.map(([, , reason]) => reason), ...odd.map(([, reason]) => reason)];
     check(JSON.stringify(refused) === JSON.stringify(expected), `refusals ${JSON.stringify(refused)}, expected ${JSON.stringify(expected)}`);
     check(!(await boardOf(world, ask)).questions.some((question: any) => question.draft), "a refused answer became a draft");
+    const titles = ["Delete \u202eeteled", "one\u0085two", "one\u009btwo", "\u200fmark"].map((title, index) => tools.ask(world.session, { askId: `one-line-${index}`, questions: [{ id: "q", title, plain: { text: "?" } }] }) as { outcome: string });
+    check(titles.every((result) => result.outcome === "invalid"), `titles: ${JSON.stringify(titles)}`);
+    note("The same rule holds for what the agent supplies: an ask whose question title carries a right-to-left override, a next-line character, a terminal control or a direction mark is refused.");
     note(`Refused, with the shell's reason: ${[...bad.map(([label, , reason]) => `${label} (${reason})`), ...odd.map(([kind, reason]) => `a value holding ${kind} (${reason})`)].join("; ")}.`);
 
     await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "a draft", futureField: true });

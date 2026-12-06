@@ -138,9 +138,16 @@ export function isText(value: unknown, maxChars: number): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= maxChars;
 }
 
-/** One line of text for the shell to show: no control characters, no line breaks. */
+/**
+ * What a one-line text must not hold: the control characters (C0, DEL and C1, which include the
+ * next-line character and the terminal controls), the line and paragraph separators, and the
+ * characters that change the direction of the text around them.
+ */
+export const NOT_ONE_LINE = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/;
+
+/** One line of text for the shell to show beside its own words. */
 export function isOneLine(value: unknown, maxChars: number): value is string {
-  return isText(value, maxChars) && !/[\u0000-\u001f\u007f\u2028\u2029]/.test(value);
+  return isText(value, maxChars) && !NOT_ONE_LINE.test(value);
 }
 
 function checkPlain(value: unknown, at: string, problems: Problems): void {
@@ -236,7 +243,8 @@ export function readJsonValue(value: unknown): { ok: true; text: string } | { ok
       return spend(JSON.stringify(node));
     }
     if (typeof node === "string") return spend(JSON.stringify(node));
-    if (Array.isArray(node)) return `[${node.map((item, index) => (index ? spend(",") : "") + write(item, depth + 1)).join("")}]`;
+    // Array.from visits the holes of a sparse array, which are not JSON; map would skip them.
+    if (Array.isArray(node)) return `[${Array.from(node, (item, index) => (index ? spend(",") : "") + write(item, depth + 1)).join("")}]`;
     if (typeof node === "object" && Object.getPrototypeOf(node) === Object.prototype) {
       const record = node as Record<string, unknown>;
       const parts = Object.keys(record).map((key, index) => `${index ? spend(",") : ""}${spend(JSON.stringify(key))}:${write(record[key], depth + 1)}`);

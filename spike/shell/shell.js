@@ -6,6 +6,8 @@ const CONTRACT = 1;
 const LIMITS = { idChars: 64, summaryChars: 200, valueBytes: 64 * 1024, valueDepth: 32 };
 const askId = location.pathname.split("/")[2];
 const token = new URLSearchParams(location.search).get("t");
+// One line: no control characters (C0, DEL, C1), no line separators, no characters that change the direction of text.
+const NOT_ONE_LINE = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/;
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, attributes = {}) => {
   const node = document.createElement(tag);
@@ -53,7 +55,8 @@ function readJsonValue(value) {
       if (node.length > budget) throw new Error("too-large");
       return spend(JSON.stringify(node));
     }
-    if (Array.isArray(node)) return `[${node.map((item, index) => (index ? spend(",") : "") + write(item, depth + 1)).join("")}]`;
+    // Array.from visits the holes of a sparse array, which are not JSON; map would skip them.
+    if (Array.isArray(node)) return `[${Array.from(node, (item, index) => (index ? spend(",") : "") + write(item, depth + 1)).join("")}]`;
     if (typeof node === "object" && Object.getPrototypeOf(node) === Object.prototype) {
       return `{${Object.keys(node).map((key, index) => `${index ? spend(",") : ""}${spend(JSON.stringify(key))}:${write(node[key], depth + 1)}`).join("")}}`;
     }
@@ -74,7 +77,7 @@ function readPageMessage(data) {
   if (data.type !== "answer") return { ok: false, reason: "unknown-type" };
   if (typeof data.question !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(data.question)) return { ok: false, reason: "question" };
   if (data.value === null) return { ok: true, type: "answer", question: data.question, value: null };
-  if (typeof data.summary !== "string" || data.summary.length === 0 || data.summary.length > LIMITS.summaryChars || /[\u0000-\u001f\u007f\u2028\u2029]/.test(data.summary)) {
+  if (typeof data.summary !== "string" || data.summary.length === 0 || data.summary.length > LIMITS.summaryChars || NOT_ONE_LINE.test(data.summary)) {
     return { ok: false, reason: "summary" };
   }
   const value = readJsonValue(data.value);
@@ -92,7 +95,13 @@ function refuse(reason) {
 addEventListener("message", (event) => {
   const slot = shell.slot;
   if (!slot || event.source !== slot.frame.contentWindow) return refuse("foreign-source");
-  const message = readPageMessage(event.data);
+  let message;
+  try {
+    message = readPageMessage(event.data);
+  } catch {
+    // Whatever a page posts, reading it must not stop the shell.
+    message = { ok: false, reason: "not-a-message" };
+  }
   if (!message.ok) return refuse(message.reason);
   if (message.type === "ready") {
     slot.ready = true;

@@ -2,8 +2,8 @@
 // The spike does not run MCP: this shows that the shapes are coherent, nothing more.
 
 import { randomBytes } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { closeSync, constants, writeSync } from "node:fs";
+import { makeFolders, openConfined } from "./files.ts";
 import {
   type Ask,
   type Page,
@@ -273,10 +273,19 @@ export function snapshot(session: Session, input: { askId: string }): object {
     `<h2>Thread</h2><ul>${thread.join("")}</ul>`,
     "</body></html>",
   ].join("\n");
-  const folder = join(session.projectRoot, SNAPSHOTS_FOLDER);
+  // The folders are made one at a time and the file is created without following a link: a link
+  // planted where the snapshots go cannot send the record, with its answers and chat, elsewhere.
+  const folders = SNAPSHOTS_FOLDER.split("/");
   const stamp = new Date(session.now()).toISOString().replace(/[-:]|\.\d+/g, "");
-  const path = join(folder, `${askRecord.askId}-${stamp}-${randomBytes(4).toString("hex")}.html`);
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(path, html, { flag: "wx" });
-  return { outcome: "ok", askId: askRecord.askId, epoch: session.epoch, state: askStateOf(askRecord), path };
+  const name = `${askRecord.askId}-${stamp}-${randomBytes(4).toString("hex")}.html`;
+  const refused = { outcome: "refused", detail: `${SNAPSHOTS_FOLDER} is not a folder of the project` };
+  if (!makeFolders(session.projectRoot, folders)) return refused;
+  const opened = openConfined(session.projectRoot, [...folders, name], constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL);
+  if (!opened.ok) return refused;
+  try {
+    writeSync(opened.fd, html);
+  } finally {
+    closeSync(opened.fd);
+  }
+  return { outcome: "ok", askId: askRecord.askId, epoch: session.epoch, state: askStateOf(askRecord), path: opened.path };
 }
