@@ -26,10 +26,13 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
   const { plain } = question;
   const start = chosenOf(options.held);
   const chosen = start.chosen;
-  const box = el("div", { "data-shell": "plain" });
-  box.append(el("p", { "data-shell": "plain-text", dir: "auto" }, plain.text));
+  const box = el("div", { "data-shell": "plain", class: "as-plain" });
+  box.append(
+    el("p", { "data-shell": "plain-text", class: "as-plain-text", dir: "auto" }, plain.text),
+  );
   const free = el("textarea", {
     "data-shell": "plain-free",
+    class: "as-free as-field",
     "aria-label": "Your answer",
     rows: "3",
   });
@@ -42,21 +45,29 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
     const answer = plainAnswer(plain, chosen, free.value);
     options.changed(answer, plainKeyOf(question, answer?.value ?? null));
   };
-  const list = el("div", { "data-shell": "plain-options", role: "group" });
+  const list = el("div", { "data-shell": "plain-options", class: "as-options", role: "group" });
   for (const option of plain.options ?? []) {
     const button = el("button", {
       type: "button",
+      class: "as-option",
       "data-option": option.id,
       "aria-pressed": String(chosen.has(option.id)),
     });
     // The agent's label in an element of its own: it cannot reorder the shell's word after it.
-    button.append(theirs(option.label));
+    button.append(el("span", { class: "as-option-title" }, theirs(option.label)));
     if (option.recommended === true) {
-      button.append(" ", el("span", { "data-shell": "recommended" }, "(recommended)"));
+      button.append(
+        " ",
+        el("span", { "data-shell": "recommended", class: "as-tag" }, "(recommended)"),
+      );
     }
     if (option.description !== undefined) {
       button.append(
-        el("span", { "data-shell": "option-description", dir: "auto" }, option.description),
+        el(
+          "span",
+          { "data-shell": "option-description", class: "as-option-note", dir: "auto" },
+          option.description,
+        ),
       );
     }
     button.disabled = readOnly;

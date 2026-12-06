@@ -9,6 +9,7 @@ export const THEME_TOKENS = [
   "ground",
   "surface",
   "line",
+  "edge",
   "text",
   "body",
   "muted",

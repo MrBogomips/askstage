@@ -29,6 +29,16 @@ export const LIST_STATE_TEXT: Readonly<Record<ListState, string>> = {
   "not-answered": "Not answered",
 };
 
+/** The list state as the look names it (DESIGN.md, section 6). */
+export const LIST_STATE_LOOK: Readonly<Record<ListState, string>> = {
+  open: "unanswered",
+  ready: "ready",
+  sent: "sent",
+  postponed: "postponed",
+  declined: "declined",
+  "not-answered": "unanswered",
+};
+
 export const statusOf = (board: Board, questionId: string): QuestionStatusView | undefined =>
   board.state.questions.find((question) => question.id === questionId);
 

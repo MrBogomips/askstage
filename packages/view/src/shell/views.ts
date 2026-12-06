@@ -3,7 +3,14 @@
 
 import type { AnswerMarks, BarRow } from "./answers.ts";
 import { el, theirs } from "./dom.ts";
-import { type Board, LIST_STATE_TEXT, questionOf, statusOf, topicsOf } from "./model.ts";
+import {
+  type Board,
+  LIST_STATE_LOOK,
+  LIST_STATE_TEXT,
+  questionOf,
+  statusOf,
+  topicsOf,
+} from "./model.ts";
 import { valueView } from "./value-view.ts";
 
 /** The question list, grouped by topic, each topic with its count of sent answers. */
@@ -15,7 +22,7 @@ export const listView = (
   topicsOf(board).map((group) => {
     const head = el(
       "h2",
-      { "data-shell": "topic-head" },
+      { "data-shell": "topic-head", class: "as-topic" },
       ...(group.topic === undefined ? ["Questions"] : [theirs(group.topic)]),
       " ",
       el("span", { "data-shell": "topic-count" }, `${group.sent} / ${group.entries.length} sent`),
@@ -24,6 +31,7 @@ export const listView = (
       const button = el("button", {
         type: "button",
         "data-shell": "question",
+        class: "as-question",
         "data-question": entry.question.id,
         "data-state": entry.state,
         "aria-current": String(entry.question.id === active),
@@ -33,7 +41,15 @@ export const listView = (
         " ",
         theirs(entry.question.title),
         " ",
-        el("span", { "data-shell": "question-state" }, LIST_STATE_TEXT[entry.state]),
+        el(
+          "span",
+          {
+            "data-shell": "question-state",
+            class: "as-state",
+            "data-state": LIST_STATE_LOOK[entry.state],
+          },
+          LIST_STATE_TEXT[entry.state],
+        ),
         ...(entry.summary === undefined
           ? []
           : [" · ", el("span", { "data-shell": "question-summary" }, theirs(entry.summary))]),
@@ -66,6 +82,9 @@ const ORIGIN_TEXT = {
   outdated: "Produced by an earlier version of the page",
 } as const;
 
+/** The mark of origin as the look names it (DESIGN.md, section 6). */
+const ORIGIN_MARK = { plain: "shell", page: "page", outdated: "earlier" } as const;
+
 /** One line per draft of the questions shown: the marks, the summary, and the value on request. */
 export const barView = (options: BarOptions): readonly HTMLElement[] =>
   options.rows.map((row) => {
@@ -79,30 +98,45 @@ export const barView = (options: BarOptions): readonly HTMLElement[] =>
     // The mark of origin and the value view are not optional (threat model, T-4).
     const shellMarks = el(
       "span",
-      { "data-shell": "marks" },
-      el("span", { "data-shell": "origin", "data-origin": origin }, ORIGIN_TEXT[origin]),
+      { "data-shell": "marks", class: "as-answer-marks" },
+      el(
+        "span",
+        {
+          "data-shell": "origin",
+          class: "as-mark",
+          "data-mark": ORIGIN_MARK[origin],
+          "data-origin": origin,
+        },
+        ORIGIN_TEXT[origin],
+      ),
     );
     if (changedSinceRead) {
       shellMarks.append(
         el(
           "span",
-          { "data-shell": "mark", "data-mark": "changed" },
+          { "data-shell": "mark", class: "as-mark", "data-mark": "changed" },
           "changed since you read the value: read it again",
         ),
       );
     } else if (fresh) {
-      shellMarks.append(el("span", { "data-shell": "mark", "data-mark": "fresh" }, "just changed"));
+      shellMarks.append(
+        el(
+          "span",
+          { "data-shell": "mark", class: "as-mark", "data-mark": "fresh" },
+          "just changed",
+        ),
+      );
     }
     if (value.found) {
       shellMarks.append(
         el(
           "span",
-          { "data-shell": "mark", "data-mark": "hidden-text" },
+          { "data-shell": "mark", class: "as-mark as-warn", "data-mark": "hidden-text" },
           "the value holds characters that do not show: they are spelled out in the value",
         ),
       );
     }
-    const details = el("details", { "data-shell": "value" });
+    const details = el("details", { "data-shell": "value", class: "as-value" });
     details.open = options.open.has(row.questionId);
     const opener = el("summary", {}, "Value the agent will receive");
     // The user's own click is what says "I have read this one".
@@ -112,10 +146,23 @@ export const barView = (options: BarOptions): readonly HTMLElement[] =>
     details.append(opener, el("pre", { "data-shell": "value-text" }, value.text));
     return el(
       "li",
-      { "data-shell": "row", "data-question": row.questionId, "data-origin": origin },
+      {
+        "data-shell": "row",
+        class: "as-answer",
+        "data-question": row.questionId,
+        "data-origin": origin,
+      },
       shellMarks,
       el("strong", { "data-shell": "row-title" }, theirs(question.title)),
-      el("span", { "data-shell": "row-summary" }, theirs(draft.summary)),
+      el(
+        "span",
+        {
+          "data-shell": "row-summary",
+          class: "as-answer-summary",
+          ...(draft.summary === "" ? { "data-empty": "" } : {}),
+        },
+        theirs(draft.summary),
+      ),
       details,
     );
   });

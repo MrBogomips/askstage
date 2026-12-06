@@ -115,8 +115,14 @@ export class Shell {
     // Seams for the look: the ask's state, and who closed it.
     const root = part("root");
     root.dataset.state = board.state.state;
-    if (board.state.closed === undefined) delete root.dataset.closedBy;
-    else root.dataset.closedBy = board.state.closed.by;
+    if (board.state.closed === undefined) {
+      delete root.dataset.closedBy;
+      document.documentElement.removeAttribute("data-closed");
+    } else {
+      root.dataset.closedBy = board.state.closed.by;
+      // The look reads the closing on the root element (DESIGN.md, section 6).
+      document.documentElement.setAttribute("data-closed", "");
+    }
     part("title").replaceChildren(el("bdi", {}, board.document.title));
     document.title = `${board.document.title} · Askstage`;
     this.#renderProgress(board);
@@ -193,7 +199,11 @@ export class Shell {
 
   #trouble(text: string, page: BoardPage): void {
     const box = part("page-trouble");
-    const again = el("button", { type: "button", "data-shell": "reload" }, "Load the page again");
+    const again = el(
+      "button",
+      { type: "button", "data-shell": "reload", class: "as-btn" },
+      "Load the page again",
+    );
     again.addEventListener("click", () => {
       const board = this.#board;
       const now = board === undefined ? undefined : pageOf(board, page.questions[0] ?? "");
