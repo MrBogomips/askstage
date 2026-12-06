@@ -1,8 +1,8 @@
 # Askstage: threat model
 
-Version 1 · 2026-12-06 · goes with `page-contract.md` version 1 · evidence: `spike/RESULTS.md`
+Version 1 · 2026-12-06 · goes with `page-contract.md` version 1 · evidence: the tests named after the claims (`shell-seams.md`, section 6); the spike's `spike/RESULTS.md`, which first measured them, is in the repository's history at commit `347a58b`
 
-Who can attack Askstage, what each can reach, what stops them, and what is left open. A change that touches one of the paths named here is reviewed for security against this document. Claim IDs in brackets, such as [B9], point to the evidence in `spike/RESULTS.md`.
+Who can attack Askstage, what each can reach, what stops them, and what is left open. A change that touches one of the paths named here is reviewed for security against this document. Claim IDs in brackets, such as [B9], point to the evidence: the tests named after them, which `shell-seams.md` (section 6) lists.
 
 IDs are stable: an area or a residual is amended in place, a new one takes the next number, a dropped one stays marked "Withdrawn" with the reason.
 
@@ -75,7 +75,7 @@ Each area names the adversaries, the defence, the evidence, what stays open, and
 - **Threat:** the questions shown on the page and what the user enters there, unsent drafts included, leave the machine.
 - **Defence:** `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, subresources from other hosts, nested addresses, workers, forms, windows, downloads, top navigation and navigation of the frame itself are all stopped [B1 to B5]. A page sees only its own questions (contract, 4.4) [D1]. Requests to the CDNs carry no `Referer` [B8].
 - **Open (R-1):** a CDN address carries any path and query the page writes [B6]; WebRTC reaches any host and carries data [B9]; DNS look-ups and `preconnect` are not shown closed [B7]. Through WebRTC a page can also *receive*: a page that is compromised can be steered from outside. "Any host" includes the user's machine and the local network, which `connect-src 'none'` otherwise keeps a page away from.
-- **Rules:** never widen what `state` shows a page. Never claim, in the product or its documents, that a page cannot send anything: the frame's label says "Sandboxed", which names the mechanism, and never "Isolated", which a user reads as "cannot send". Keep `webrtc 'block'` in the policy, and re-run the spike on a browser update: when claim B9 fails, the road is closed and this area is amended.
+- **Rules:** never widen what `state` shows a page. Never claim, in the product or its documents, that a page cannot send anything: the frame's label says "Sandboxed", which names the mechanism, and never "Isolated", which a user reads as "cannot send". Keep `webrtc 'block'` in the policy, and re-run the browser tests (`bun run test:browser`) on a browser update: when claim B9 fails, the road is closed and this area is amended.
 - **Paths:** the page policy; the frame; `state`.
 
 ### T-4 A page deceives the user
@@ -100,7 +100,7 @@ Each area names the adversaries, the defence, the evidence, what stays open, and
 
 - **Adversary:** G; O racing the folder.
 - **Threat:** the agent names a file its harness would not let it read; the content reaches the board, and from a page's script could come back as an answer. A link is swapped between the check and the read.
-- **Defence, symbolic links:** a page file is a path under `.askstage/pages/` with a fixed grammar. It is opened in one step in which the operating system refuses a symbolic link at any position of the path (`O_NOFOLLOW_ANY` on macOS; on Linux the kernel's own name for the opened file is compared with the path asked for, written and not run in the spike). Nothing is checked on a name before the open, so swapping a name leads nowhere: a second process swapping a folder for a link as fast as it could never got a read through [D5]. A refusal never depends on a link's target, so it says nothing about files outside.
+- **Defence, symbolic links:** a page file is a path under `.askstage/pages/` with a fixed grammar. It is opened in one step in which the operating system refuses a symbolic link at any position of the path (`O_NOFOLLOW_ANY` on macOS; on Linux the path is walked one folder at a time, each opened through the descriptor of the one before without following a link, and the tests run on Linux in CI). Nothing is checked on a name before the open, so swapping a name leads nowhere: a second process swapping a folder for a link as fast as it could never got a read through [D5]. A refusal never depends on a link's target, so it says nothing about files outside.
 - **Defence, the rest:** the type, the number of names and the size are taken from the opened file; UTF-8 is checked on what was read; every failure is a refusal, never an exception in the process that serves every ask [D5]. The file is read once, at the declaration; HTTP serves only those bytes and never takes a path [D5]. `fetch` and `snapshot` never return a page's content [E4, E5]. `snapshot` makes its folders one at a time and creates its file without following a link [E5].
 - **Defence, hard links:** three looks at the file: the opened file has one name; the name, looked up again through real folders after the read, leads to the same file with one name; and the file's change time is the same at all three. A link added and removed between two looks passes the first two, and every link and removal sets the change time. A racer doing nothing but that got reads through before the third look was added, and none after it (D5 asserts zero for four races).
 - **Open (R-6):** the third look rests on a file system that moves the change time at every link and removal (APFS, in nanoseconds). Where the change time is coarser, a link and its removal inside one tick are not seen. Not measured on Linux.
@@ -219,4 +219,4 @@ What the product owner accepts with version 1. None of them has a fix inside thi
 4. Does anything new reach a page: a field of `state`, a header, an address?
 5. Does anything new need a secure context, and what happens over LAN?
 6. Does anything new leave on the user's click that the user was not shown at that click?
-7. Does the spike (or, once it exists, the shell's test suite for these claims) still pass?
+7. Do the tests named after the claims, unit and browser (`bun run test:browser`), still pass?

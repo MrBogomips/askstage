@@ -134,7 +134,7 @@ describe("a subagent's finish", () => {
 });
 
 describe("what a record of the session holds of the discarded drafts", () => {
-  // Contract 6.3: no count of drafts reaches the agent; the spike shows the count to the user only.
+  // Contract 6.3: no count of drafts reaches the agent; the shell shows the count to the user only.
   // The Snapshot's ask keeps the shell's `status.closed`, count included, in a file the agent reads.
   test("D6: a closed ask's Snapshot carries no count of discarded drafts", async () => {
     const writer = fakeWriter();
