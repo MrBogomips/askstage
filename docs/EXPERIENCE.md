@@ -9,21 +9,21 @@ How Askstage works for the user: the layout, the states of a question, and the f
 ├ strip of steps (strip form only) ─────────────────────────────────────────────────────────────────────────────┤
 │ rail by topic │┃│ main area: title · Ask for a change                                     │┃│ chat         │
 │               │┃│ [notice, when the agent closes]                                         │┃│ messages     │
-│               │┃│ page frame: head (Page by the agent · file · rev · questions · Isolated)│┃│              │
+│               │┃│ page frame: head (Page by the agent · file · rev · questions · Sandboxed)│┃│              │
 │               │┃│             page body                                                   │┃│ composer     │
 │               │┃│ answers bar: summaries · Postpone · Decline · Send these answers        │┃│              │
 └───────────────┴─┴─────────────────────────────────────────────────────────────────────────┴─┴──────────────┘
 ```
 
-- **Header.** The wordmark; the session's title; the status chip (a dot and the agent's state with one line of activity, e.g. "Agent working: rewriting the page of question 4"); progress ("1 of 5 sent · 2 ready"); the theme selector; the Light/Dark switch; the Rail/Strip switch; the primary "Send n answers"; Close; Help.
+- **Header.** The wordmark; the session's title; the status chip (a dot and the agent's state with one line of activity, e.g. "Agent working: rewriting the page of question 4"); progress ("1 of 5 sent · 2 ready"); the theme selector; the Light/Dark switch; the Rail/Strip switch; the primary "Send n answers"; Close; Help. When the board is reached over the network, the header also shows, for as long as that lasts, that it is on the network and unencrypted (threat model, T-8).
 - **Question list** (FR-7). Two forms of the same list:
   - the **rail**, a column grouped by topic, each topic with its count ("0 / 2 sent"), each question with its number, title and state;
   - the **strip**, a row of steps under the header, one per page or question, for few questions on one topic.
 
   The shell picks the strip for one topic and up to six questions, the rail otherwise; the switch in the header overrides it, and the choice is kept (Q11). Questions answered by the same page are selected together.
 - **Main area.** The current page's title and "Ask for a change"; the closing notice when there is one; the page frame; the answers bar.
-- **Page frame.** A head in mono labels ("Page by the agent", the file name, the revision, the question numbers it answers, "Isolated"), then the agent's page. A question with no page shows the built-in plain renderer here: the text, its options, a free answer (FR-4).
-- **Answers bar.** One line per question of the current page with the summary the page returned; Postpone, Decline and "Send these answers" (FR-5).
+- **Page frame.** A head in mono labels ("Page by the agent", the file name, the revision, the question numbers it answers, "Sandboxed"), then the agent's page. The label names the mechanism and promises no more: a page can still send out what it sees (threat model, T-3), and the help says so. A question with no page shows the built-in plain renderer here: the text, its options, a free answer (FR-4).
+- **Answers bar.** One line per question of the current page: the shell's marks first (where the answer came from: "Produced by the page" or "Typed in the shell"; "produced by an earlier version of the page"; "changed since you read the value"), then the summary the page returned, and on request the exact value the agent will receive. The mark of origin and the value view are not optional (threat model, T-4). Then Postpone, Decline and "Send these answers" (FR-5).
 - **Chat** (FR-11). Always present at the side: the thread with the agent, newest last, and the composer ("Ask or tell the agent", Send).
 - **Resizing** (FR-8). The splitters between list, main area and chat move with the pointer or with the arrow keys (16 px a press). The rail ranges from 190 to 480 px, the chat from 230 to 560 px; the main area keeps at least 280 px. Widths are kept per user in the browser.
 
@@ -39,7 +39,7 @@ How Askstage works for the user: the layout, the states of a question, and the f
 | Declined | "Declined" | the user declined it |
 | Not answered | "Not answered" | the session closed while it was open |
 
-A page may return a new answer for a question any number of times before it is sent; the last one is what "Send" sends. A sent answer is final in that session.
+A page may return a new answer for a question any number of times before it is sent; the last one is what "Send" sends. "Send" sends what the answers bar shows: when a page changes an answer, the row is marked as changed and "Send" is held for a moment (threat model, T-4). A sent answer is final in that session.
 
 ## 3. Flows
 
@@ -52,7 +52,7 @@ The activation screen shows the mark, the wordmark, the band and the prompt "~/a
 1. The user picks a question in the list, or the first open one is selected.
 2. The page loads in the frame; the shell sends it the current state, so a page reopened shows the answers it had.
 3. The user works on the page; each answer the page returns shows in the answers bar and turns its question "Ready to send".
-4. "Send these answers" sends the current page's ready answers; "Send n answers" in the header sends every ready answer of the board. Postpone and Decline apply to the current page's questions.
+4. "Send these answers" sends the current page's ready answers; "Send n answers" in the header sends every ready answer of the board. It lists the answers first, each with its value on request. Postpone and Decline apply to the current page's questions.
 
 ### Change requests (FR-10)
 

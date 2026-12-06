@@ -18,7 +18,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 ### Asking and answering
 
 - **FR-1 Ask.** The agent opens a set of questions with one ask: each question has an ID, a title and a topic; each page names its file and the question IDs it answers. A page may answer several related questions at once. (Q12, Q7b)
-- **FR-2 Pages.** A page is one HTML document with inline script, written by the agent to a file on disk that the ask points to. It may load libraries from the allowed CDNs. The shell shows it as it is. (Q1, D1)
+- **FR-2 Pages.** A page is one HTML document with inline script, written by the agent to a file under `.askstage/pages/` that the ask points to; the file is read when the agent declares it. It may load libraries from the allowed CDNs. The shell shows it as it is. (Q1, D1)
 - **FR-3 Answers from a page.** A page reports that it is ready and hands each answer to the shell: the question ID, a JSON value and one line of summary. The shell tells the page the current state. The exact messages are in `page-contract.md`. (Q12, D2)
 - **FR-4 Plain questions.** A question with no page is shown by one built-in renderer: a text, options, a free answer. (Q5)
 - **FR-5 Sending, postponing, declining.** The shell, not the page, sends answers to the agent, postpones a question or declines it. Only answers the user sent reach the agent. (Q12)
@@ -60,8 +60,8 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 ## 3. Non-functional requirements
 
 - **NFR-1 Local by default.** The board listens on `127.0.0.1`. Only an explicit setting listens on a LAN interface. There is no TLS; the risk of plain HTTP on an untrusted network is documented for the user. (Q6, Q6a)
-- **NFR-2 Every request authorised.** Every request carries the board's token; the `Host` and `Origin` checks apply, extended to the LAN address when LAN access is on. (Q6, Q10)
-- **NFR-3 Pages are isolated.** A page runs in an opaque-origin frame that holds no token, cannot call the shell's API and makes no network call from script; it may only load libraries from the CDN allowlist. Any exception, and what a page can still send out, is stated with evidence in `page-contract.md` and `threat-model.md`. (Q1)
+- **NFR-2 Every request authorised.** Every request carries the board's token or one of two single-use credentials the session process mints: a ticket for a page's document, and a launch link, which is what the session process hands to the browser so that the token never sits on a command line. A WebSocket connection is served nothing until its first message carries the token. The `Host` and `Origin` checks apply, extended to the LAN address when LAN access is on. (Q6, Q10)
+- **NFR-3 Pages are isolated.** A page runs in an opaque-origin frame that holds no token. It cannot call the shell's API, act for the user, or see anything of the session but its own questions; its script cannot use `fetch`, navigate, open windows, submit forms or download, and it loads libraries only from the CDN allowlist. Isolation limits what a page can do, not what its code can send: a page can still send what it sees to the CDN hosts and, through WebRTC, to any host. The exact limits and the evidence are in `page-contract.md` (4.3 to 4.5) and `threat-model.md` (T-3, R-1). (Q1, S1-1)
 - **NFR-4 Fail closed.** Askstage never returns an answer the user did not give. An ask unknown to the current epoch is `discarded`, never "no answer yet". (D3)
 - **NFR-5 No telemetry.** Askstage's own code makes no outbound connection. Feedback reaches GitHub only through the user's browser and the user's own action. (Q18)
 - **NFR-6 No model call.** Askstage holds no keys and calls no model; the chat goes through the session's agent. (Q2)

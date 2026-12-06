@@ -1,0 +1,221 @@
+# Askstage: threat model
+
+Version 1 · 2026-12-06 · goes with `page-contract.md` version 1 · evidence: `spike/RESULTS.md`
+
+Who can attack Askstage, what each can reach, what stops them, and what is left open. A change that touches one of the paths named here is reviewed for security against this document. Claim IDs in brackets, such as [B9], point to the evidence in `spike/RESULTS.md`.
+
+IDs are stable: an area or a residual is amended in place, a new one takes the next number, a dropped one stays marked "Withdrawn" with the reason.
+
+## 1. What is protected
+
+| Asset | Why it matters |
+|---|---|
+| The board token | Whoever holds it is the user for that board: reads the session, answers, chats, closes. |
+| The user's answers and unsent drafts | Decisions about the user's project; drafts are what the user chose not to send. |
+| The agent's instructions | Answers and chat messages are read by an agent that can run commands on the user's machine. A forged one is a command. |
+| The user's files | The session process reads files the agent names; it must not read for the agent what the harness would not let it read. |
+| The session process | One process serves every ask of the session; a stall or a crash stops them all. |
+| The user's attention | The user decides on what the board shows. A board that lies gets wrong decisions. |
+
+## 2. Boundaries
+
+```text
+ agent ──tools──► session process ◄──token, Host, Origin──► shell (browser, real origin)
+   │ writes         │ reads page files once                    │ postMessage, source checked
+   ▼                ▼                                          ▼
+ .askstage/pages   serves /p/<ticket> ────────────────► page frame (opaque origin, no token)
+                                                               │ CDN hosts (GET)   │ WebRTC (any host)
+                                                               ▼                   ▼
+                                                            outside the machine
+```
+
+- **Agent to session process.** Tool input is checked against the contract; file paths are confined.
+- **Shell to session process.** The token, the `Host` check and the `Origin` check, on every request of the shell. Two requests carry a single-use credential instead of the token: a page's document carries a ticket that was minted through a request with the token (T-1), and the first request of the browser carries a launch link the session process minted for it (T-15).
+- **Page to shell.** Four messages, checked by the shell; the page has no other way in.
+- **Page to the outside.** Not closed (R-1).
+
+## 3. Adversaries
+
+| ID | Adversary | Can |
+|---|---|---|
+| P | Code in a page that the user's agent did not intend: a library from a CDN, or a page written by an agent that something it read misled | run any script in the page's frame |
+| W | Another web page open in the user's browser | send requests to the board's port, frame it, open it, resolve a name of its own to `127.0.0.1` |
+| L | A host on the same network, when LAN access is on | read the traffic; with more effort, change it |
+| O | Another process or user on the machine | reach the port; read files its rights allow |
+| G | The agent itself, misled or careless | call the tools with any input, write any file its harness allows |
+| C | A CDN operator, or whoever controls a package served there | see every request to the CDN; change what a version-less address returns |
+
+The user's own agent, acting as intended, is trusted: it runs commands on the machine already. The isolation of pages is not there to hold the agent; it is there to hold P, and to keep the shell's own promises true whatever a page contains.
+
+## 4. Threat areas
+
+Each area names the adversaries, the defence, the evidence, what stays open, and the paths whose change calls for a security review. The paths are by component until the code lands; the stream that lands a component replaces them with file paths.
+
+### T-1 A page reaches the shell's authority
+
+- **Adversary:** P.
+- **Threat:** the page reads the token, calls the session process as the user, reads the shell's storage or another page.
+- **Defence:** the frame is `sandbox="allow-scripts"` and nothing else, so the page has an opaque origin [A3]. The page document carries `sandbox` in its own policy, so it stays opaque when its address is opened directly [A5]. The frame's request carries a single-use ticket, never the token [A4]. A ticket is bound to a page's file and revision, and a file's revision number is never used twice in an ask, so a ticket of an earlier revision cannot pass for the current one [D5]. Shell and session process tell a page apart by file and revision together, and the shell stops hearing a frame once the board shows its page replaced or gone [D10]. `Referrer-Policy: no-referrer` on every response and on the frame keeps the board's address, which holds the token, out of `document.referrer` [A6]. The page's policy has `connect-src 'none'`; the API refuses a request without the token, and a request whose `Origin` is `null`, which is what a sandboxed page sends [A7, C3]. No cookie exists.
+- **Open:** none known.
+- **Rules:** never add a sandbox keyword, an `allow` attribute or `allow-same-origin`. Never fill the frame through `srcdoc` or `blob:` (it would need the shell's own policy loosened [A1, A2]). Never put the token where a page's document can read it: its address, a message, `state`.
+- **Paths:** the page frame and its creation in the shell; the `/p/` route and the ticket store; the policies; the response headers.
+
+### T-2 A page acts for the user
+
+- **Adversary:** P.
+- **Threat:** the page sends, postpones, declines, closes or chats; answers a question of another page; forges messages from another window.
+- **Defence:** a page can say only `ready` and `answer`. The shell hears a message only when its source is the window of the frame it loaded [D3], reads it against the contract [D2], and takes an answer only for a question the page was declared to cover [D1]. An answer becomes a draft; only the user's "Send" in the shell turns it into an event for the agent [D4]. Sending, postponing, declining, closing and chat are the shell's controls and need the token on the server [D4]. After closing, the shell refuses answers and makes the frame inert [D6].
+- **Open:** the *value* of a draft is written by the page (T-4).
+- **Rules:** a new message type from page to shell must not carry authority; anything that changes what the agent sees needs the user's act in the shell. No tool output may depend on what a page did without the user: no draft, no count of drafts, no refusals [D4, D6].
+- **Paths:** the shell's message handler and its reader; the draft record; the events `collect` returns.
+
+### T-3 A page sends out what it sees
+
+- **Adversary:** P, with C or any host as the receiver.
+- **Threat:** the questions shown on the page and what the user enters there, unsent drafts included, leave the machine.
+- **Defence:** `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, subresources from other hosts, nested addresses, workers, forms, windows, downloads, top navigation and navigation of the frame itself are all stopped [B1 to B5]. A page sees only its own questions (contract, 4.4) [D1]. Requests to the CDNs carry no `Referer` [B8].
+- **Open (R-1):** a CDN address carries any path and query the page writes [B6]; WebRTC reaches any host and carries data [B9]; DNS look-ups and `preconnect` are not shown closed [B7]. Through WebRTC a page can also *receive*: a page that is compromised can be steered from outside. "Any host" includes the user's machine and the local network, which `connect-src 'none'` otherwise keeps a page away from.
+- **Rules:** never widen what `state` shows a page. Never claim, in the product or its documents, that a page cannot send anything: the frame's label says "Sandboxed", which names the mechanism, and never "Isolated", which a user reads as "cannot send". Keep `webrtc 'block'` in the policy, and re-run the spike on a browser update: when claim B9 fails, the road is closed and this area is amended.
+- **Paths:** the page policy; the frame; `state`.
+
+### T-4 A page deceives the user
+
+- **Adversary:** P.
+- **Threat:** the page shows one thing and hands over another (a summary that does not match the value); replaces an answer between the user's last look and the click on "Send"; imitates the shell's controls; asks for a secret ("paste your token to continue").
+- **Defence:** the answers bar shows the summary as text, marks it "produced by the page", and lets the user open the value the agent will receive [D2]. Every agent-supplied and page-supplied string is shown as text, never as markup [D2, E2]. The frame is labelled as the agent's page; the shell's controls are outside it. `collect` marks each answer with its `source`, so the agent knows a value came from a program [D4].
+- **Defence against a swap:** each unsent answer has a number the session process mints. "Send" names the answers as the bar shows them, and the session process sends nothing if it holds another one by then. After a page hands over or changes an answer, "Send" is off for one second, in the button and in its handler, so a click aimed at the answer the user read cannot land on one put there a moment before. The value view stays as the user left it when the bar updates. Once the user has read a value, every later answer for that question is marked until the user opens or closes the view again; the record outlives the row, so a withdrawal followed by another answer, or leaving the page and coming back, clears nothing. A click during the hold, or one the session process refuses, is answered with a notice [D8]. The value view spells out characters that do not show, and the shell's marks come before the page's text [D2]. An answer is taken only for the current wording of its question, and a wording's number is never given twice in an ask, also when the agent deletes a question and adds one under the same ID [D10, E7]. A question the user answered or declined cannot be reworded, answered or deleted by the agent, so it cannot come back under its ID with another wording either [E7]. An answer made by an earlier revision of the page is marked; one given to an earlier wording of its question is dropped [D7, D10]. Another site cannot lay the board under a frame of its own to steal a click (T-7) [A8].
+- **Open (R-2):** a user who never opens the value sends what the page wrote and gets no lasting mark when it changes: the shell cannot tell a change the user made in the page from one the page made alone. A user who sends a marked row unread, or clicks again after the notice without reading, sends it too: the hold answers the first click, not the second. A page can draw anything inside its frame, including a fake notice.
+- **Rules:** the label and the value view are not optional. "Send" sends only what the answers bar has shown, unchanged, for the hold. A "Send" that covers answers that are not on screen (the header's "Send n answers") lists them first, each with its value on request; an answer still inside its hold is left out of that Send, and the list says which. The hold stops nothing but the sending of the answers it covers. A control whose effect cannot be taken back (Decline, Close) is not placed where a page's message can move it under the pointer: the answers bar and the notice of refused messages grow away from those controls, or the controls wait until the layout has settled (not shown by the spike). The agent's skill tells it to act on `value`, to check it against what its page can produce, and to confirm anything destructive with the user in words.
+- **Paths:** the answers bar and "Send"; the draft record and the send route; the frame's head; the rendering of every string from the agent or a page.
+
+### T-5 A page stops the board
+
+- **Adversary:** P.
+- **Threat:** endless script, memory, a flood of messages, huge values, stealing focus.
+- **Defence:** the reader of a value stops at the first excess of size or depth, and whatever a page posts, reading it cannot stop the shell [D2]. Modal dialogs are off [B4]. The shell passes on at most one answer per page in a short interval, whatever the number of its questions, each question keeping its last, and drops what it has not passed on when the page's frame goes [D9, D11]; a burst of refused messages is answered with one `state`, not one each [D2]; it fetches the board one at a time; a request over 64 KiB is refused unread and the value limit counts every character [D2, D9], so a flood of messages does not become a flood of requests to the session process, which serves every ask of the session [D9]. A page that keeps changing its answer keeps "Send" off for its own answers only: Postpone, Decline, Close and the chat stay usable [D9]. The user can move to another question, which removes the frame, or close.
+- **Open (R-3):** a page can use the processor and memory of its frame, and can keep the shell's message handler busy by posting as fast as it likes. Whether the shell stays responsive then is for the shell's stream to measure and bound (a frame that is dropped after a flood). The contract lets it (contract, section 1, "Security comes first").
+- **Paths:** the message handler and the queue behind it; the draft route of the session process; the frame's life cycle.
+
+### T-6 The session process reads a file for the agent
+
+- **Adversary:** G; O racing the folder.
+- **Threat:** the agent names a file its harness would not let it read; the content reaches the board, and from a page's script could come back as an answer. A link is swapped between the check and the read.
+- **Defence, symbolic links:** a page file is a path under `.askstage/pages/` with a fixed grammar. It is opened in one step in which the operating system refuses a symbolic link at any position of the path (`O_NOFOLLOW_ANY` on macOS; on Linux the kernel's own name for the opened file is compared with the path asked for, written and not run in the spike). Nothing is checked on a name before the open, so swapping a name leads nowhere: a second process swapping a folder for a link as fast as it could never got a read through [D5]. A refusal never depends on a link's target, so it says nothing about files outside.
+- **Defence, the rest:** the type, the number of names and the size are taken from the opened file; UTF-8 is checked on what was read; every failure is a refusal, never an exception in the process that serves every ask [D5]. The file is read once, at the declaration; HTTP serves only those bytes and never takes a path [D5]. `fetch` and `snapshot` never return a page's content [E4, E5]. `snapshot` makes its folders one at a time and creates its file without following a link [E5].
+- **Defence, hard links:** three looks at the file: the opened file has one name; the name, looked up again through real folders after the read, leads to the same file with one name; and the file's change time is the same at all three. A link added and removed between two looks passes the first two, and every link and removal sets the change time. A racer doing nothing but that got reads through before the third look was added, and none after it (D5 asserts zero for four races).
+- **Open (R-6):** the third look rests on a file system that moves the change time at every link and removal (APFS, in nanoseconds). Where the change time is coarser, a link and its removal inside one tick are not seen. Not measured on Linux.
+- **Open:** a file the agent can already write into the pages folder is by definition one it may show. A snapshot sits in the project tree and holds the answers sent and the chat: a project that commits `.askstage/` publishes them.
+- **Rules:** no route and no tool takes a path that is not confined this way, and no check is made on a name that is opened afterwards. `snapshot` writes only under `.askstage/snapshots/`, with a name the process chooses, never over an existing file and never through a link.
+- **Paths:** the page file reader; `ask` and `update`; `snapshot`.
+
+### T-7 Another web page reaches the board
+
+- **Adversary:** W.
+- **Threat:** requests to the port from a page the user has open; a name that resolves to `127.0.0.1` (DNS rebinding); framing the board; holding the board's window after opening it.
+- **Defence:** every request needs the token, except a page's document, which needs a single-use ticket minted with it (T-1), and the launch address, which needs its own single-use credential (T-15). `Host` must be a loopback name or the one configured LAN address, so a rebinding name gets nothing even with a valid token in the address [C3]. A state change and a WebSocket upgrade need an `Origin` equal to the board's own [A4, C3]. The upgrade carries no credential: a connection is told nothing until its first message carries the token, and is closed on a wrong one [C3]. The shell's document has `frame-ancestors 'none'`, a page's `frame-ancestors 'self'`: another site that frames the board's link or a ticket address is shown neither [A8]. A window that opened the board can post to it, and is refused by the source check [D3].
+- **Open:** none known. The `Sec-Fetch-*` headers are not a defence: they do not arrive over plain HTTP on a LAN address [C2].
+- **Paths:** the gate; the token check; the WebSocket's first message; the policies' `frame-ancestors`.
+
+### T-8 LAN access over plain HTTP
+
+- **Adversary:** L.
+- **Threat:** everything on the wire is readable: the board's address with the token, the questions, the answers, the chat, every page.
+- **What that gives L:** with the token, L is the user for that board. L can read the session, answer for the user, and **write in the chat, which the agent reads as the user's instruction.** An agent with a shell may act on it. LAN access on a network the user does not control is therefore not only a loss of privacy: it lets a stranger instruct the user's agent. An active L can also change the shell's script in transit.
+- **Defence:** off by default; one explicit setting; only the one configured address is added to the `Host` check [C3]. Nothing else: there is no TLS (decision Q6).
+- **Open (R-4):** all of the above, whenever the setting is on.
+- **Rules:** the shell shows that it is reached over the network and unencrypted for as long as it is. The user notes say in plain words that the setting is for a network the user trusts. No feature that needs a secret (a second token, a password) is added over plain HTTP in the belief that it helps.
+- **Also missing over LAN** (features, not attacks): `crypto.subtle`, `crypto.randomUUID`, the clipboard, screen capture, service workers [C2]. Shell code must not need them. AskBoard's board page checks the digest of its script chunks in the browser; this stream did not read that code, and if it uses `crypto.subtle` it fails over LAN (an open item for the carry-over and the shell streams).
+- **Paths:** the listener's address and the LAN setting; the gate; any use of a secure-context API in the shell.
+
+### T-9 The token leaks
+
+- **Adversary:** W, L, O, and the user by accident.
+- **Threat:** the board's link, which carries the token, ends up in a referrer, a log, an Issue, a picture.
+- **Defence:** `Referrer-Policy: no-referrer` everywhere; the frame and the CDNs never see the link [A6, B8]; `Cache-Control: no-store`; no cookie; the token is compared in constant time; a ticket is not a token and opens one page once [A4]. The repository's rules keep board links out of Issues.
+- **Open:** the link is in the browser's history and in the terminal's scroll-back, as in AskBoard. `ask` returns it to the agent, so it is also in the agent's conversation, which the agent's harness may keep on disk as a transcript: who can read that file is the harness's matter, not Askstage's.
+- **Paths:** token creation and comparison; every place that builds or logs a link; feedback and capture.
+
+### T-10 Text from the agent becomes markup or control
+
+- **Adversary:** G, P.
+- **Threat:** a title, a topic, an option label, the activity line, a reply, a closing reason or a summary is treated as HTML, carries control characters into the terminal's notices, or reads differently from what it holds (a right-to-left override that turns "deleted" around in a summary).
+- **Defence:** the shell writes all of them as text [D2, E2]; one-line fields refuse every character that does not show or that changes how the rest reads, but for the two joiners and the emoji selector (contract, section 3) [D2, E2]. A one-line text needs a character that shows [E7]. Look-alike letters of another script, marks drawn over letters and letters of a right-to-left script placed to reorder a line cannot be told from honest text by a rule on characters: for an answer the defence against those is the value view (T-4), for a title, a label or a reason it is the isolation the rules below ask for, and nothing more; lengths are bounded (contract, 3 and 6). `snapshot` escapes everything it writes and its file allows no script [E5].
+- **Rules:** no `innerHTML`, no Markdown renderer and no link-making for these strings without a new review of this area. The longer texts (a chat message, a plain question's text, a reason) may hold direction characters: the shell shows each agent or page string in an element isolated for direction (`<bdi>`, or `dir="auto"`), so that it cannot reorder the shell's own words around it.
+- **Paths:** every renderer of agent or page text in the shell, the mod's notices, the snapshot writer.
+
+### T-11 Another local process
+
+- **Adversary:** O.
+- **Threat:** reading answers through the port or the session's files; racing the session folder; talking to the hooks' channel.
+- **Defence:** carried over from AskBoard unchanged: the token on the port, the Unix socket and session file with owner-only rights for the hooks and the mod, their own token.
+- **Open:** as in AskBoard; another process of the same user is not held.
+- **Paths:** the local API, the session file, the hooks and the mod.
+
+### T-12 Code from a CDN
+
+- **Adversary:** C, P.
+- **Threat:** a page loads a library that is not what the agent meant: a package taken over, a typo in a name, an address without a version whose content changed.
+- **What it can do:** everything P can: see the page, write its answers (T-4), send out what it sees (T-3).
+- **Defence:** the three hosts only. Nothing else: Askstage does not pin or check what a page loads.
+- **Open:** nothing Askstage holds says what a page's libraries do. The same HTML can behave differently tomorrow, and through WebRTC a compromised library can be steered while the user watches. What such code can then do is bounded by T-3 and T-4 and is left open there (R-1, R-2). R-5 is withdrawn: it was about a digest of the page's HTML that `fetch` and `snapshot` reported, and they no longer report one (no decision asked for it).
+- **Rules:** the agent's skill tells it to load libraries by exact version, with an `integrity` attribute where it has the digest, and to prefer no library for a simple page.
+- **Paths:** the page policy's host list; the skill that teaches agents to write pages.
+
+### T-13 An answer the user did not give
+
+- **Adversary:** P, G, a defect.
+- **Threat:** the agent acts on something the user never sent.
+- **Defence:** fail closed, carried over: an ask unknown to the current epoch is `discarded`; nothing starts chosen; a recommended option is only labelled. Added by the contract: there is no immediate delivery [D4]; drafts live in a record no tool reads [E4, E5]; a closing discards drafts and tells the agent neither their content nor their number [D6, E3]; a sent answer is final; "Send" sends the answer the user was shown or nothing [D8]; an unsent answer does not outlive a change to its question [D10].
+- **Paths:** `collect`, `fetch`, `snapshot`; the draft record; the closing.
+
+### T-14 Areas other streams own
+
+Named here so that their first change is reviewed against a rule; each stream fills in its area.
+
+- **Token and configuration files** (look): tokens only, validated one by one; a value is never written into a style sheet or a page without validation, since it reaches every page through `state`.
+- **Feedback and capture** (feedback): counts, never content; a picture only by the user's act; no Capture over LAN.
+- **Dependencies and the release workflow**: exact pins; a workflow that writes to the `release` branch runs nothing from a pull request.
+
+### T-15 The board link on a command line
+
+Added on 2026-12-06 from Issue #8. The defence was built by the carry-over stream (pull request #7, which holds its tests and states its exact behaviour); this stream did not build or measure it.
+
+- **Adversary:** O, as another account on the machine.
+- **Threat:** the session process starts the browser with `open`, `xdg-open`, `wslview` or `$BROWSER` and the board link as an argument. Every account on the machine can read command lines (`ps`). The link holds the token, loopback is shared by all accounts, and a client that is not a browser sets `Host` and `Origin` as it likes: the other account reads the session, answers and chats as the user.
+- **Defence, as built:** the opener receives a **launch link**, `/o/<ticket>`, never the board link, and no process Askstage starts receives the token. The ticket is 128 random bits drawn independently of the token; one is live per ask, and each opening (a new ask's board, a click on a notification) mints a new one that replaces the earlier. It lives 60 seconds and opens once: a `GET` that passes the same `Host` and `Origin` gate as every route spends it and is answered with a redirect to the board link, with `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. A used, expired or unknown ticket gets a page that says the link has been used, and no token. A `HEAD` spends nothing.
+- **Open (R-7), the race:** an account that reads the ticket from the opener's arguments and asks first gets the redirect, and with it the token. It keeps the token: nothing replaces it. The user's browser then gets the page that says the link has been used, which is the one sign the user gets. The session process also writes one line to its error stream, but that line names an error class and not what happened (`askstage: the board host failed: Error`: its diagnostics keep no message, so that no token or agent text reaches a log), and the stream belongs to a process the agent's harness started, not to a terminal the user reads. The replay is therefore not reported in any way the user can act on. The window lasts from the opener's start to the browser's request: short when the browser is running, up to seconds on a cold start, against a process that polls the process list. How often the race can be won was not measured (on Linux `xdg-open` is a chain of processes), nor whether each platform shows another account's arguments.
+- **Open, not confirmed:** the terminal shows the user the full board link (the mod's band and toast; the used-link page sends the user back to it). Many Linux terminals open a clicked link by running `xdg-open <address>`, which would put the token on a command line again, through the terminal and not through Askstage.
+- **Rules:**
+  - A launch link and a page ticket are one mechanism and two kinds: one store (the launch store takes its lifetime as an option for this), one generator, one use, a short life, a comparison in constant time, and one and the same refusal for an unknown, used or expired value. They differ in what they open and in who mints them, and neither is ever accepted as the other: a page ticket is minted through a request that carries the token and opens a page's bytes for a frame that must never hold the token; a launch link is minted by the session process itself, for a browser it starts, and opens the token. No request from the network mints a launch link.
+  - The kind is checked before a value is spent: a page ticket presented at the launch route is refused and stays valid, and the reverse.
+  - Askstage puts the board link on no command line and writes it to no file or log of its own (the mod gets it over the local API). It is shown to the user only where the user must be able to open it, and returned to the agent by `ask` (T-9).
+- **What would close R-7** (not built; for the product owner):
+  - Handing the launch link over in a file only the user can read (mode 0600 in a folder of mode 0700) that redirects to it, wherever the platform's launcher opens a file: a command line then shows a path and nothing else.
+  - Telling the user of a replay where the user looks: a fixed line of the session process that says what happened, and a notice in the board that its link was opened by something else.
+  - Replacing the board's token, and closing the connections opened with the old one, when a spent launch link is asked for again. Today the other account keeps the token, so it can go on chatting as the user. The cost of replacing: another account can force one replacement per launch link.
+  - Showing a launch link in the terminal instead of the board link, if the terminal case above is confirmed.
+- **Paths:** the launch store and route (`board-host/tickets.ts` when this was written); whatever starts the browser; the notification's click; the mod's band and toast.
+
+## 5. Residual risks
+
+What the product owner accepts with version 1. None of them has a fix inside this contract's scope; each has what would close it.
+
+| ID | Residual | Who gains | Would close it |
+|---|---|---|---|
+| R-1 | Code in a page can send what that page sees to the three CDN hosts and, through WebRTC, to any host | P, C | Browsers enforcing `webrtc 'block'` (then only the CDNs remain); dropping the CDNs |
+| R-2 | A page can show one thing and hand over another, or draw a fake notice inside its frame. A user who does not open the value, or does not read a row marked as changed, sends what the page wrote | P | Nothing fully; the value view, the hold on "Send", the marks and the `source` mark reduce it |
+| R-3 | A page can use up its frame's processor and memory, and keep the shell's message handler busy | P | Bounds in the shell (its stream); requests to the session process are already bounded |
+| R-4 | With LAN access on, anyone who can read the network can read the session and act as the user towards the agent | L | TLS (deferred with web publication, Q6b) |
+| R-5 | Withdrawn. It said that the digest `fetch` and `snapshot` reported named a page's HTML and not what its libraries do; the tools no longer report a digest. What a library can do stays under R-1 and R-2 | | |
+| R-6 | On a file system with a coarse change time, a process that adds and removes a hard link to an outside file while a page file is read may have that file shown as a page. Not measured on Linux | O, G | An open that refuses a file with a second name, which neither macOS nor Linux offers |
+| R-7 | Another account on the machine that reads the launch link from the opener's arguments and uses it before the browser does gets the board's token and keeps it; the user sees only a page saying the link was used | O | A file hand-over of the launch link; replacing the token on a replay (T-15) |
+
+## 6. Checklist for a review
+
+1. Does the change touch a path of section 4? Review that area's defence and rules.
+2. Does any new string from the agent or a page reach the screen as markup?
+3. Does any new output of a tool depend on what a page did without the user?
+4. Does anything new reach a page: a field of `state`, a header, an address?
+5. Does anything new need a secure context, and what happens over LAN?
+6. Does anything new leave on the user's click that the user was not shown at that click?
+7. Does the spike (or, once it exists, the shell's test suite for these claims) still pass?
