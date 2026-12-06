@@ -275,7 +275,10 @@ const closing = (reason: string): void => {
     onFeedback: () => {},
     onBug: () => {},
     animate: animate(),
-    behind: [...shell.children] as HTMLElement[],
+    // Everything of the board; the demo's own bar stays usable, to replay.
+    behind: [...shell.children].filter(
+      (child) => !child.classList.contains("demo-bar"),
+    ) as HTMLElement[],
   });
 };
 const reopen = (): void => {
