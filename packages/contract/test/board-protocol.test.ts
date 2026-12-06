@@ -4,49 +4,107 @@ import {
   BOARD_PROTOCOL_VERSION,
   boardProtocol,
   PUSH_HOST_MESSAGES,
+  THREAD_WINDOW,
 } from "../src/index.ts";
 import { type Checked, validateBoardMessage } from "../src/validate.ts";
 
 const version = BOARD_PROTOCOL_VERSION;
 const token = "pV3xK9qLmT2wR7nB4cYh8A";
 const when = "2026-10-29T09:41:27Z";
-const answerEvent = {
-  cursor: "k3x9.1",
-  type: "answer",
-  itemId: "database",
-  rev: 1,
-  who: "Paola Greco",
-  when,
-  value: { choice: ["PostgreSQL"] },
-} as const;
-const open = { itemId: "database", rev: 1, state: "open" } as const;
-const answered = {
-  itemId: "database",
-  rev: 1,
-  state: "answered",
-  answer: answerEvent,
-  delivered: true,
-} as const;
+const MAX_ID = Number.MAX_SAFE_INTEGER;
+const page = { file: "database.html", rev: 2 } as const;
 const document = {
   askId: "order-db-choice-x7k2",
   title: "Which database should the order service use?",
-  items: [
-    { rev: 1, content: { id: "database", options: ["PostgreSQL", "SQLite"] } },
-    { rev: 2, content: { id: "cache" } },
+  agentName: "Planner",
+  questions: [
+    { id: "database", wording: 1, title: "Database", topic: "Storage" },
+    {
+      id: "cache",
+      wording: 2,
+      title: "Cache",
+      plain: { text: "Which cache?", options: [{ id: "redis", label: "Redis" }], multiple: false },
+    },
   ],
+  pages: [{ file: "database.html", rev: 2, questions: ["database"] }],
 };
+const draftView = {
+  number: 3,
+  value: { choice: ["SQLite"] },
+  summary: "SQLite",
+  source: "page",
+  page,
+} as const;
+const answerView = {
+  value: { choice: ["PostgreSQL"] },
+  summary: "PostgreSQL",
+  source: "page",
+  page,
+  delivered: true,
+} as const;
+const thread = [
+  { from: "user", text: "Why Postgres?", when, cursor: "k3x9.4", read: true },
+  { from: "agent", text: "Because of the GDPR rule.", when, to: "k3x9.4" },
+] as const;
+const state = {
+  version,
+  type: "state",
+  state: "partly-answered",
+  questions: [
+    { id: "database", status: "answered", answer: answerView },
+    { id: "cache", status: "open", draft: draftView },
+  ],
+  thread,
+  activity: "Reading the schema",
+} as const;
 
 // One valid message of each type, per direction.
 const toHost = {
   connect: { version, type: "connect", token },
-  answer: { version, type: "answer", itemId: "database", rev: 1, value: { choice: ["SQLite"] } },
-  act: { version, type: "act", act: "decline", itemId: "database", rev: 1 },
+  ticket: { version, type: "ticket", id: 1, file: "database.html" },
+  draft: {
+    version,
+    type: "draft",
+    id: 2,
+    questionId: "database",
+    wording: 1,
+    page,
+    value: { choice: ["SQLite"] },
+    summary: "SQLite, for now",
+  },
+  send: { version, type: "send", id: 3, answers: [{ questionId: "database", draft: 3 }] },
+  postpone: { version, type: "postpone", id: 4, questionId: "database" },
+  decline: { version, type: "decline", id: 5, questionId: "database", reason: "Not now." },
+  chat: {
+    version,
+    type: "chat",
+    id: 6,
+    text: "Why Postgres?",
+    questionId: "database",
+    change: true,
+  },
+  close: { version, type: "close", id: 7 },
 } as const;
 const toPage = {
   board: { version, type: "board", document },
-  state: { version, type: "state", state: "answered", items: [answered] },
-  refused: { version, type: "refused", reason: "token", detail: "this board link is not valid" },
-  closed: { version, type: "closed", reason: "agent" },
+  state,
+  issued: {
+    version,
+    type: "issued",
+    id: 1,
+    file: "database.html",
+    rev: 2,
+    path: "/p/pV3xK9qLmT2wR7nB4cYh8A",
+  },
+  done: { version, type: "done", id: 3, sent: ["database"] },
+  refused: {
+    version,
+    type: "refused",
+    id: 2,
+    reason: "token",
+    detail: "this board link is not valid",
+  },
+  closed: { version, type: "closed", by: "agent", reason: "Done for today." },
   discarded: { version, type: "discarded", reason: "session-exit" },
   moved: { version, type: "moved" },
 } as const;
@@ -54,9 +112,32 @@ const toPage = {
 const problemPaths = (result: Checked<unknown>) =>
   result.ok ? [] : result.problems.map((problem) => problem.path);
 
+const hostPaths = (message: unknown) => problemPaths(validateBoardMessage("toHost", message));
+const pagePaths = (message: unknown) => problemPaths(validateBoardMessage("toPage", message));
+
 describe("the board protocol (owner board-host)", () => {
-  test("the message types are connect, answer and act to the host; board, state, refused, closed, discarded and moved to the page", () => {
+  test("the message types are the shell's eight requests to the host and the host's eight messages to the page", () => {
+    expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toHost)).toEqual([
+      "connect",
+      "ticket",
+      "draft",
+      "send",
+      "postpone",
+      "decline",
+      "chat",
+      "close",
+    ]);
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toHost)).toEqual(Object.keys(toHost));
+    expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toPage)).toEqual([
+      "board",
+      "state",
+      "issued",
+      "done",
+      "refused",
+      "closed",
+      "discarded",
+      "moved",
+    ]);
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toPage)).toEqual(Object.keys(toPage));
   });
 
@@ -68,6 +149,10 @@ describe("the board protocol (owner board-host)", () => {
         expect(held.has(id)).toBe(true);
       }
     }
+  });
+
+  test("the thread window is 50 messages", () => {
+    expect(THREAD_WINDOW).toBe(50);
   });
 
   test.each(Object.entries(toHost))("the board page's %s message validates", (_type, message) => {
@@ -89,14 +174,54 @@ describe("the board protocol (owner board-host)", () => {
   });
 });
 
+describe("the request id every request but connect carries", () => {
+  const requests = Object.entries(toHost).filter(([type]) => type !== "connect");
+
+  test.each(requests)("a %s request without its id is refused, naming it", (_type, message) => {
+    const { id: _, ...bare } = message as { id: number };
+    expect(hostPaths(bare)).toEqual(["/id"]);
+  });
+
+  test("connect carries no id", () => {
+    expect(hostPaths({ ...toHost.connect, id: 1 })).toEqual(["/id"]);
+  });
+
+  test.each([
+    ["1", 1, true],
+    ["2^53-1", MAX_ID, true],
+    ["0", 0, false],
+    ["-1", -1, false],
+    ["2^53", MAX_ID + 1, false],
+    ["a fraction", 1.5, false],
+    ["a string", "1", false],
+    ["null", null, false],
+  ])("a request with the id %s", (_case, id, ok) => {
+    for (const [, message] of requests) {
+      const result = validateBoardMessage("toHost", { ...message, id });
+      expect(result.ok).toBe(ok);
+      if (!ok) expect(problemPaths(result)).toEqual(["/id"]);
+    }
+  });
+
+  test.each(["issued", "done"])(
+    "the %s message names its request's id at the same bounds",
+    (type) => {
+      const message = toPage[type as "issued" | "done"];
+      expect(validateBoardMessage("toPage", { ...message, id: MAX_ID }).ok).toBe(true);
+      expect(pagePaths({ ...message, id: 0 })).toEqual(["/id"]);
+      expect(pagePaths({ ...message, id: MAX_ID + 1 })).toEqual(["/id"]);
+      const { id: _, ...bare } = message;
+      expect(pagePaths(bare)).toEqual(["/id"]);
+    },
+  );
+});
+
 describe("connect", () => {
   test("carries the token, and nothing else", () => {
     expect(validateBoardMessage("toHost", toHost.connect).ok).toBe(true);
-    expect(problemPaths(validateBoardMessage("toHost", { version, type: "connect" }))).toEqual([
-      "/token",
-    ]);
+    expect(hostPaths({ version, type: "connect" })).toEqual(["/token"]);
     const extra = { ...toHost.connect, askId: "order-db-choice-x7k2" };
-    expect(problemPaths(validateBoardMessage("toHost", extra))).toEqual(["/askId"]);
+    expect(hostPaths(extra)).toEqual(["/askId"]);
   });
 
   test.each([
@@ -111,238 +236,761 @@ describe("connect", () => {
   });
 });
 
-describe("the board commands answer, decline, postpone and follow-up", () => {
-  test("an answer carries any JSON value and an optional one-line summary", () => {
-    for (const value of [null, true, 0, "Yes", ["a", "b"], { choice: ["a"], other: "x" }]) {
-      const message = { ...toHost.answer, value };
-      expect(validateBoardMessage("toHost", message).ok).toBe(true);
-    }
-    const summarised = { ...toHost.answer, summary: "SQLite, for now" };
-    expect(validateBoardMessage("toHost", summarised).ok).toBe(true);
-  });
-
+describe("ticket", () => {
   test.each([
-    ["no value", { version, type: "answer", itemId: "database", rev: 1 }, "/value"],
-    ["rev 0", { ...toHost.answer, rev: 0 }, "/rev"],
-    ["a fractional rev", { ...toHost.answer, rev: 1.5 }, "/rev"],
-    ["a malformed item ID", { ...toHost.answer, itemId: "data base" }, "/itemId"],
-    ["an empty summary", { ...toHost.answer, summary: "" }, "/summary"],
-    ["a summary of 201 characters", { ...toHost.answer, summary: "s".repeat(201) }, "/summary"],
-    ["a time the host stamps itself", { ...toHost.answer, when }, "/when"],
-    ["an author the host knows itself", { ...toHost.answer, who: "Paola Greco" }, "/who"],
-  ])("an answer with %s is refused, naming the field", (_case, message, path) => {
+    ["a file of 255 characters", { ...toHost.ticket, file: "f".repeat(255) }, true],
+    ["a file of 256 characters", { ...toHost.ticket, file: "f".repeat(256) }, false],
+    ["an empty file", { ...toHost.ticket, file: "" }, false],
+    ["a file that is not text", { ...toHost.ticket, file: 3 }, false],
+  ])("a ticket request with %s", (_case, message, ok) => {
     const result = validateBoardMessage("toHost", message);
-    expect(result).toMatchObject({ ok: false, reason: "schema" });
-    expect(problemPaths(result)).toContain(path);
+    expect(result.ok).toBe(ok);
+    if (!ok) expect(problemPaths(result)).toEqual(["/file"]);
   });
 
-  test("a summary of 200 characters validates", () => {
-    const message = { ...toHost.answer, summary: "s".repeat(200) };
-    expect(validateBoardMessage("toHost", message).ok).toBe(true);
-  });
-
-  test.each(["decline", "postpone"])("%s names the item and its revision", (act) => {
-    expect(validateBoardMessage("toHost", { ...toHost.act, act }).ok).toBe(true);
-  });
-
-  test("a decline may carry a note, and a follow-up carries its text", () => {
-    const decline = { ...toHost.act, text: "Not now." };
-    expect(validateBoardMessage("toHost", decline).ok).toBe(true);
-    const followUp = { ...toHost.act, act: "follow-up", text: "Why Postgres?" };
-    expect(validateBoardMessage("toHost", followUp).ok).toBe(true);
-  });
-
-  test.each([
-    ["an unknown act", { ...toHost.act, act: "approve" }, "/act"],
-    ["no act", { version, type: "act", itemId: "database", rev: 1 }, "/act"],
-    ["rev 0", { ...toHost.act, rev: 0 }, "/rev"],
-    ["no revision", { version, type: "act", act: "postpone", itemId: "database" }, "/rev"],
-    ["an empty text", { ...toHost.act, text: "" }, "/text"],
-    ["a text of 2,001 characters", { ...toHost.act, text: "t".repeat(2_001) }, "/text"],
-    ["an unknown field", { ...toHost.act, urgent: true }, "/urgent"],
-  ])("an act with %s is refused, naming the field", (_case, message, path) => {
-    expect(problemPaths(validateBoardMessage("toHost", message))).toContain(path);
+  test("a ticket request names a file and no revision: the host picks the current one", () => {
+    const { file: _, ...bare } = toHost.ticket;
+    expect(hostPaths(bare)).toEqual(["/file"]);
+    expect(hostPaths({ ...toHost.ticket, rev: 2 })).toEqual(["/rev"]);
   });
 });
 
-describe("the messages the host sends", () => {
-  test("a board holds the title and each item with its revision and content", () => {
-    expect(validateBoardMessage("toPage", toPage.board).ok).toBe(true);
-    const empty = { ...toPage.board, document: { ...document, items: [] } };
-    expect(validateBoardMessage("toPage", empty).ok).toBe(true);
+describe("draft", () => {
+  test("carries any JSON value, null included, which withdraws the draft", () => {
+    for (const value of [null, true, 0, "Yes", ["a", "b"], { choice: ["a"], other: "x" }]) {
+      expect(validateBoardMessage("toHost", { ...toHost.draft, value }).ok).toBe(true);
+    }
+  });
+
+  test("a draft of the plain form has no page, and its summary is optional", () => {
+    const { page: _p, summary: _s, ...plain } = toHost.draft;
+    expect(validateBoardMessage("toHost", plain).ok).toBe(true);
   });
 
   test.each([
-    ["no title", { askId: document.askId, items: [] }, "/document/title"],
-    ["an empty title", { ...document, title: "" }, "/document/title"],
+    ["no value", (({ value: _, ...rest }) => rest)(toHost.draft), "/value"],
+    ["no question", (({ questionId: _, ...rest }) => rest)(toHost.draft), "/questionId"],
+    ["no wording", (({ wording: _, ...rest }) => rest)(toHost.draft), "/wording"],
+    ["a malformed question ID", { ...toHost.draft, questionId: "data base" }, "/questionId"],
+    ["wording 0", { ...toHost.draft, wording: 0 }, "/wording"],
+    ["a fractional wording", { ...toHost.draft, wording: 1.5 }, "/wording"],
+    ["an empty summary", { ...toHost.draft, summary: "" }, "/summary"],
+    ["a summary of 201 characters", { ...toHost.draft, summary: "s".repeat(201) }, "/summary"],
+    ["a page without its revision", { ...toHost.draft, page: { file: "a.html" } }, "/page/rev"],
+    ["a page without its file", { ...toHost.draft, page: { rev: 1 } }, "/page/file"],
+    ["page revision 0", { ...toHost.draft, page: { ...page, rev: 0 } }, "/page/rev"],
+    ["an empty page file", { ...toHost.draft, page: { ...page, file: "" } }, "/page/file"],
     [
-      "an item without its revision",
-      { ...document, items: [{ content: { id: "a" } }] },
-      "/document/items/0/rev",
+      "a page file of 256 characters",
+      { ...toHost.draft, page: { ...page, file: "f".repeat(256) } },
+      "/page/file",
+    ],
+    ["an unknown page field", { ...toHost.draft, page: { ...page, hash: "x" } }, "/page/hash"],
+    ["a time the host stamps itself", { ...toHost.draft, when }, "/when"],
+    ["an unknown field", { ...toHost.draft, urgent: true }, "/urgent"],
+  ])("a draft with %s is refused, naming the field", (_case, message, path) => {
+    const result = validateBoardMessage("toHost", message);
+    expect(result).toMatchObject({ ok: false, reason: "schema" });
+    expect(problemPaths(result)).toEqual([path]);
+  });
+
+  test("a summary of 200 characters and a page file of 255 validate", () => {
+    const message = {
+      ...toHost.draft,
+      summary: "s".repeat(200),
+      page: { file: "f".repeat(255), rev: 1 },
+    };
+    expect(validateBoardMessage("toHost", message).ok).toBe(true);
+  });
+});
+
+describe("send", () => {
+  const answer = { questionId: "database", draft: 3 };
+
+  test("names, for each answer, the question and the draft number", () => {
+    const many = { ...toHost.send, answers: [answer, { questionId: "cache", draft: 1 }] };
+    expect(validateBoardMessage("toHost", many).ok).toBe(true);
+  });
+
+  test("holds 1 to 100 answers", () => {
+    const answers = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({ questionId: `q${index}`, draft: 1 }));
+    expect(validateBoardMessage("toHost", { ...toHost.send, answers: answers(100) }).ok).toBe(true);
+    expect(hostPaths({ ...toHost.send, answers: answers(101) })).toEqual(["/answers"]);
+    expect(hostPaths({ ...toHost.send, answers: [] })).toEqual(["/answers"]);
+  });
+
+  test.each([
+    ["no answers", (({ answers: _, ...rest }) => rest)(toHost.send), "/answers"],
+    ["answers that are no list", { ...toHost.send, answers: answer }, "/answers"],
+    [
+      "an answer without its question",
+      { ...toHost.send, answers: [{ draft: 1 }] },
+      "/answers/0/questionId",
     ],
     [
-      "an item whose content has no ID",
-      { ...document, items: [{ rev: 1, content: { text: "x" } }] },
-      "/document/items/0/content/id",
+      "an answer without its draft",
+      { ...toHost.send, answers: [{ questionId: "a" }] },
+      "/answers/0/draft",
+    ],
+    ["draft number 0", { ...toHost.send, answers: [{ ...answer, draft: 0 }] }, "/answers/0/draft"],
+    [
+      "a fractional draft number",
+      { ...toHost.send, answers: [{ ...answer, draft: 1.5 }] },
+      "/answers/0/draft",
+    ],
+    [
+      "a malformed question ID",
+      { ...toHost.send, answers: [{ ...answer, questionId: "a b" }] },
+      "/answers/0/questionId",
+    ],
+    [
+      "a value in an answer: the host holds the draft's value",
+      { ...toHost.send, answers: [{ ...answer, value: 1 }] },
+      "/answers/0/value",
+    ],
+    ["an unknown field", { ...toHost.send, urgent: true }, "/urgent"],
+  ])("a send with %s is refused, naming the field", (_case, message, path) => {
+    expect(hostPaths(message)).toEqual([path]);
+  });
+});
+
+describe("postpone and decline", () => {
+  test.each(["postpone", "decline"] as const)("%s names the question", (type) => {
+    const { questionId: _, ...bare } = toHost[type];
+    expect(hostPaths(bare)).toEqual(["/questionId"]);
+    expect(hostPaths({ ...toHost[type], questionId: "a b" })).toEqual(["/questionId"]);
+    expect(hostPaths({ ...toHost[type], itemId: "database" })).toEqual(["/itemId"]);
+  });
+
+  test("a postpone carries nothing but its question: no reason", () => {
+    expect(hostPaths({ ...toHost.postpone, reason: "later" })).toEqual(["/reason"]);
+  });
+
+  test("a decline's reason is optional, 1 to 500 characters", () => {
+    const { reason: _, ...bare } = toHost.decline;
+    expect(validateBoardMessage("toHost", bare).ok).toBe(true);
+    expect(validateBoardMessage("toHost", { ...bare, reason: "r".repeat(500) }).ok).toBe(true);
+    expect(hostPaths({ ...bare, reason: "r".repeat(501) })).toEqual(["/reason"]);
+    expect(hostPaths({ ...bare, reason: "" })).toEqual(["/reason"]);
+    expect(hostPaths({ ...bare, reason: 3 })).toEqual(["/reason"]);
+  });
+});
+
+describe("chat", () => {
+  test("a message may stand alone, name a question, or ask that question to change", () => {
+    const { questionId: _q, change: _c, ...alone } = toHost.chat;
+    expect(validateBoardMessage("toHost", alone).ok).toBe(true);
+    expect(validateBoardMessage("toHost", { ...alone, questionId: "database" }).ok).toBe(true);
+    expect(validateBoardMessage("toHost", toHost.chat).ok).toBe(true);
+  });
+
+  test.each([
+    ["no text", (({ text: _, ...rest }) => rest)(toHost.chat), "/text"],
+    ["an empty text", { ...toHost.chat, text: "" }, "/text"],
+    ["a text of 2,001 characters", { ...toHost.chat, text: "t".repeat(2_001) }, "/text"],
+    ["a text that is not text", { ...toHost.chat, text: 1 }, "/text"],
+    ["a malformed question ID", { ...toHost.chat, questionId: "a b" }, "/questionId"],
+    ["change false", { ...toHost.chat, change: false }, "/change"],
+    ["change as text", { ...toHost.chat, change: "true" }, "/change"],
+    ["an unknown field", { ...toHost.chat, urgent: true }, "/urgent"],
+  ])("a chat with %s is refused, naming the field", (_case, message, path) => {
+    expect(hostPaths(message)).toEqual([path]);
+  });
+
+  test("a text of 2,000 characters validates", () => {
+    expect(validateBoardMessage("toHost", { ...toHost.chat, text: "t".repeat(2_000) }).ok).toBe(
+      true,
+    );
+  });
+
+  // The schema alone cannot tie `change` to a question; the session process refuses it with the
+  // reason change-needs-question.
+  test("a change without its question passes the schema and is refused later by the session", () => {
+    const { questionId: _, ...noQuestion } = toHost.chat;
+    expect(validateBoardMessage("toHost", noQuestion).ok).toBe(true);
+    expect(
+      validateBoardMessage("toPage", {
+        ...toPage.refused,
+        reason: "change-needs-question",
+      }).ok,
+    ).toBe(true);
+  });
+});
+
+describe("close", () => {
+  test("carries nothing but its id", () => {
+    expect(hostPaths({ ...toHost.close, reason: "enough" })).toEqual(["/reason"]);
+    expect(hostPaths({ ...toHost.close, questionId: "database" })).toEqual(["/questionId"]);
+  });
+});
+
+describe("the messages the old model had are gone", () => {
+  test.each(["answer", "act", "follow-up"])("the host refuses a %s message at its type", (type) => {
+    expect(hostPaths({ version, type, itemId: "database", rev: 1 })).toEqual(["/type"]);
+  });
+
+  test("a request that still names an item, or a revision of it, is refused", () => {
+    expect(hostPaths({ ...toHost.postpone, itemId: "database", rev: 1 })).toEqual([
+      "/itemId",
+      "/rev",
+    ]);
+  });
+});
+
+describe("board", () => {
+  test("holds the ask's title, the agent's name, the questions and the pages", () => {
+    expect(validateBoardMessage("toPage", toPage.board).ok).toBe(true);
+  });
+
+  test("a board with no page validates: every question may have a plain form", () => {
+    const plain = { ...document, questions: [document.questions[1]], pages: [] };
+    expect(validateBoardMessage("toPage", { ...toPage.board, document: plain }).ok).toBe(true);
+  });
+
+  test.each([
+    ["no title", (({ title: _, ...rest }) => rest)(document), "/document/title"],
+    ["an empty title", { ...document, title: "" }, "/document/title"],
+    ["a title of 201 characters", { ...document, title: "t".repeat(201) }, "/document/title"],
+    ["no agent name", (({ agentName: _, ...rest }) => rest)(document), "/document/agentName"],
+    ["an empty agent name", { ...document, agentName: "" }, "/document/agentName"],
+    [
+      "an agent name of 81 characters",
+      { ...document, agentName: "a".repeat(81) },
+      "/document/agentName",
+    ],
+    ["no ask ID", (({ askId: _, ...rest }) => rest)(document), "/document/askId"],
+    ["a malformed ask ID", { ...document, askId: "a b" }, "/document/askId"],
+    ["no questions", { ...document, questions: [] }, "/document/questions"],
+    ["no pages field", (({ pages: _, ...rest }) => rest)(document), "/document/pages"],
+    ["an unknown field", { ...document, items: [] }, "/document/items"],
+    [
+      "a question without its wording",
+      { ...document, questions: [{ id: "a", title: "A" }] },
+      "/document/questions/0/wording",
+    ],
+    [
+      "wording 0",
+      { ...document, questions: [{ id: "a", wording: 0, title: "A" }] },
+      "/document/questions/0/wording",
+    ],
+    [
+      "a question without its title",
+      { ...document, questions: [{ id: "a", wording: 1 }] },
+      "/document/questions/0/title",
+    ],
+    [
+      "a question title of 201 characters",
+      { ...document, questions: [{ id: "a", wording: 1, title: "t".repeat(201) }] },
+      "/document/questions/0/title",
+    ],
+    [
+      "a topic of 81 characters",
+      { ...document, questions: [{ id: "a", wording: 1, title: "A", topic: "t".repeat(81) }] },
+      "/document/questions/0/topic",
+    ],
+    [
+      "an empty topic",
+      { ...document, questions: [{ id: "a", wording: 1, title: "A", topic: "" }] },
+      "/document/questions/0/topic",
+    ],
+    [
+      "a plain form without its text",
+      { ...document, questions: [{ id: "a", wording: 1, title: "A", plain: { options: [] } }] },
+      "/document/questions/0/plain/text",
+    ],
+    [
+      "an unknown question field",
+      { ...document, questions: [{ id: "a", wording: 1, title: "A", kind: "choice" }] },
+      "/document/questions/0/kind",
+    ],
+    [
+      "a page without its revision",
+      { ...document, pages: [{ file: "a.html", questions: ["a"] }] },
+      "/document/pages/0/rev",
+    ],
+    [
+      "page revision 0",
+      { ...document, pages: [{ file: "a.html", rev: 0, questions: ["a"] }] },
+      "/document/pages/0/rev",
+    ],
+    [
+      "a page that lists no question",
+      { ...document, pages: [{ file: "a.html", rev: 1, questions: [] }] },
+      "/document/pages/0/questions",
+    ],
+    [
+      "a page that lists a malformed question ID",
+      { ...document, pages: [{ file: "a.html", rev: 1, questions: ["a b"] }] },
+      "/document/pages/0/questions/0",
+    ],
+    [
+      "a page file of 256 characters",
+      { ...document, pages: [{ file: "f".repeat(256), rev: 1, questions: ["a"] }] },
+      "/document/pages/0/file",
     ],
   ])("a board with %s is refused", (_case, doc, path) => {
     const result = validateBoardMessage("toPage", { version, type: "board", document: doc });
-    expect(problemPaths(result)).toContain(path);
+    expect(problemPaths(result)).toEqual([path]);
   });
 
-  test("a state holds the ask's state and each item's, open, answered, declined or postponed", () => {
-    const waiting = { version, type: "state", state: "waiting", items: [open] };
-    expect(validateBoardMessage("toPage", waiting).ok).toBe(true);
-    const mixed = [
-      open,
-      answered,
-      { itemId: "cache", rev: 2, state: "postponed" },
-      {
-        itemId: "region",
+  test("holds at most 100 questions and 50 pages", () => {
+    const questions = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({ id: `q${index}`, wording: 1, title: "Q" }));
+    const pages = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        file: `p${index}.html`,
         rev: 1,
-        state: "declined",
-        answer: {
-          cursor: "k3x9.2",
-          type: "declined",
-          itemId: "region",
-          rev: 1,
-          who: "Paola Greco",
-          when,
-        },
+        questions: ["q0"],
+      }));
+    const board = (doc: object) => ({ version, type: "board", document: { ...document, ...doc } });
+    expect(validateBoardMessage("toPage", board({ questions: questions(100) })).ok).toBe(true);
+    expect(pagePaths(board({ questions: questions(101) }))).toEqual(["/document/questions"]);
+    expect(validateBoardMessage("toPage", board({ pages: pages(50) })).ok).toBe(true);
+    expect(pagePaths(board({ pages: pages(51) }))).toEqual(["/document/pages"]);
+  });
+
+  test("a page lists at most 100 questions", () => {
+    const listed = (count: number) => ({
+      ...toPage.board,
+      document: {
+        ...document,
+        pages: [
+          {
+            file: "a.html",
+            rev: 1,
+            questions: Array.from({ length: count }, (_, index) => `q${index}`),
+          },
+        ],
       },
-    ];
-    const partly = { version, type: "state", state: "partly-answered", items: mixed };
-    expect(validateBoardMessage("toPage", partly).ok).toBe(true);
-  });
-
-  test("a state may tell whether the agent has the answer, and carry the agent's replies", () => {
-    const replied = {
-      ...open,
-      delivered: false,
-      replies: [{ followUp: "k3x9.4", text: "Because of the GDPR rule." }],
-    };
-    expect(
-      validateBoardMessage("toPage", { version, type: "state", state: "waiting", items: [replied] })
-        .ok,
-    ).toBe(true);
-    const badReply = { ...open, replies: [{ followUp: "4", text: "" }] };
-    const result = validateBoardMessage("toPage", {
-      version,
-      type: "state",
-      state: "waiting",
-      items: [badReply],
     });
-    expect(problemPaths(result)).toEqual([
-      "/items/0/replies/0/followUp",
-      "/items/0/replies/0/text",
-    ]);
+    expect(validateBoardMessage("toPage", listed(100)).ok).toBe(true);
+    expect(pagePaths(listed(101))).toEqual(["/document/pages/0/questions"]);
   });
+});
 
-  test.each([
-    ["an ask state the protocol does not define", { state: "unknown", items: [open] }, "/state"],
-    [
-      "an item state it does not define",
-      { state: "waiting", items: [{ ...open, state: "seen" }] },
-      "/items/0/state",
-    ],
-    ["no items", { state: "waiting" }, "/items"],
-    [
-      "an item without its revision",
-      { state: "waiting", items: [{ itemId: "a", state: "open" }] },
-      "/items/0/rev",
-    ],
-    [
-      "delivered that is not a flag",
-      { state: "waiting", items: [{ ...open, delivered: "yes" }] },
-      "/items/0/delivered",
-    ],
-  ])("a state with %s is refused", (_case, change, path) => {
-    const result = validateBoardMessage("toPage", { version, type: "state", ...change });
-    expect(problemPaths(result)).toContain(path);
-  });
+describe("state", () => {
+  const withQuestions = (questions: unknown) => ({ ...state, questions });
+  const withDraft = (change: object) =>
+    withQuestions([{ id: "cache", status: "open", draft: { ...draftView, ...change } }]);
+  const withAnswer = (change: object) =>
+    withQuestions([{ id: "cache", status: "answered", answer: { ...answerView, ...change } }]);
 
-  test.each(["token", "version", "schema", "unknown-item", "stale-rev", "not-open", "too-large"])(
-    "a refusal for the reason %s validates",
-    (reason) => {
-      expect(validateBoardMessage("toPage", { ...toPage.refused, reason }).ok).toBe(true);
+  test.each(["waiting", "partly-answered", "answered", "closed", "discarded"])(
+    "the ask state %s validates",
+    (name) => {
+      expect(validateBoardMessage("toPage", { ...state, state: name }).ok).toBe(true);
     },
   );
 
-  test("a refusal for another reason, or without its detail, is refused", () => {
+  test.each(["open", "answered", "declined", "postponed"])(
+    "the question status %s validates",
+    (status) => {
+      expect(validateBoardMessage("toPage", withQuestions([{ id: "database", status }])).ok).toBe(
+        true,
+      );
+    },
+  );
+
+  test("a state with no question, no thread and an empty activity line validates", () => {
     expect(
-      problemPaths(validateBoardMessage("toPage", { ...toPage.refused, reason: "rude" })),
-    ).toEqual(["/reason"]);
-    const { detail: _, ...bare } = toPage.refused;
-    expect(problemPaths(validateBoardMessage("toPage", bare))).toEqual(["/detail"]);
+      validateBoardMessage("toPage", { ...state, questions: [], thread: [], activity: "" }).ok,
+    ).toBe(true);
+  });
+
+  test("a declined question carries an optional reason", () => {
+    for (const declined of [{}, { reason: "Not now." }]) {
+      expect(
+        validateBoardMessage("toPage", withQuestions([{ id: "a", status: "declined", declined }]))
+          .ok,
+      ).toBe(true);
+    }
+    expect(
+      pagePaths(withQuestions([{ id: "a", status: "declined", declined: { reason: "" } }])),
+    ).toEqual(["/questions/0/declined/reason"]);
+    expect(
+      pagePaths(
+        withQuestions([{ id: "a", status: "declined", declined: { reason: "r".repeat(501) } }]),
+      ),
+    ).toEqual(["/questions/0/declined/reason"]);
+    expect(
+      pagePaths(withQuestions([{ id: "a", status: "declined", declined: { who: "P" } }])),
+    ).toEqual(["/questions/0/declined/who"]);
+  });
+
+  test.each([
+    ["no ask state", (({ state: _, ...rest }) => rest)(state), "/state"],
+    ["an ask state the protocol does not define", { ...state, state: "unknown" }, "/state"],
+    ["no questions", (({ questions: _, ...rest }) => rest)(state), "/questions"],
+    ["no thread", (({ thread: _, ...rest }) => rest)(state), "/thread"],
+    ["no activity", (({ activity: _, ...rest }) => rest)(state), "/activity"],
+    ["an activity of 121 characters", { ...state, activity: "a".repeat(121) }, "/activity"],
+    ["items, which the old model had", { ...state, items: [] }, "/items"],
+    [
+      "a question state it does not define",
+      withQuestions([{ id: "a", status: "seen" }]),
+      "/questions/0/status",
+    ],
+    ["a question without its status", withQuestions([{ id: "a" }]), "/questions/0/status"],
+    ["a question without its ID", withQuestions([{ status: "open" }]), "/questions/0/id"],
+    [
+      "an item ID instead of a question ID",
+      withQuestions([{ itemId: "a", status: "open" }]),
+      "/questions/0/itemId",
+    ],
+    [
+      "a revision on a question",
+      withQuestions([{ id: "a", status: "open", rev: 1 }]),
+      "/questions/0/rev",
+    ],
+  ])("a state with %s is refused, naming the field", (_case, message, path) => {
+    expect(pagePaths(message)).toContain(path);
+  });
+
+  test("holds at most 100 questions", () => {
+    const some = (count: number) =>
+      withQuestions(
+        Array.from({ length: count }, (_, index) => ({ id: `q${index}`, status: "open" })),
+      );
+    expect(validateBoardMessage("toPage", some(100)).ok).toBe(true);
+    expect(pagePaths(some(101))).toEqual(["/questions"]);
+  });
+
+  describe("an answer the session holds", () => {
+    test.each(["page", "plain", "terminal"])("from the source %s validates", (source) => {
+      expect(validateBoardMessage("toPage", withAnswer({ source })).ok).toBe(true);
+    });
+
+    test("carries any JSON value, and a plain or terminal answer names no page", () => {
+      for (const value of [null, true, 0, "Yes", ["a"], { choice: ["a"] }]) {
+        expect(validateBoardMessage("toPage", withAnswer({ value })).ok).toBe(true);
+      }
+      const { page: _, ...noPage } = answerView;
+      expect(validateBoardMessage("toPage", withAnswer({ ...noPage, source: "terminal" })).ok).toBe(
+        true,
+      );
+    });
+
+    test.each([
+      ["a source it does not define", { source: "voice" }, "/questions/0/answer/source"],
+      ["an empty summary", { summary: "" }, "/questions/0/answer/summary"],
+      ["a summary of 201 characters", { summary: "s".repeat(201) }, "/questions/0/answer/summary"],
+      ["delivered that is not a flag", { delivered: "yes" }, "/questions/0/answer/delivered"],
+      ["a page without its revision", { page: { file: "a.html" } }, "/questions/0/answer/page/rev"],
+      ["an unknown field", { who: "Paola Greco" }, "/questions/0/answer/who"],
+    ])("an answer with %s is refused, naming the field", (_case, change, path) => {
+      expect(pagePaths(withAnswer(change))).toEqual([path]);
+    });
+
+    test.each(["value", "summary", "source", "delivered"])(
+      "an answer without %s is refused",
+      (field) => {
+        const { [field as keyof typeof answerView]: _, ...rest } = answerView;
+        expect(pagePaths(withQuestions([{ id: "a", status: "answered", answer: rest }]))).toEqual([
+          `/questions/0/answer/${field}`,
+        ]);
+      },
+    );
+
+    test("a summary of 200 characters validates", () => {
+      expect(validateBoardMessage("toPage", withAnswer({ summary: "s".repeat(200) })).ok).toBe(
+        true,
+      );
+    });
+  });
+
+  describe("a draft the shell shows", () => {
+    test("is numbered, with its value and summary, from the page or the plain form", () => {
+      expect(validateBoardMessage("toPage", withDraft({})).ok).toBe(true);
+      const { page: _, ...plain } = draftView;
+      expect(validateBoardMessage("toPage", withDraft({ ...plain, source: "plain" })).ok).toBe(
+        true,
+      );
+    });
+
+    test("may be outdated, which is only ever true", () => {
+      expect(validateBoardMessage("toPage", withDraft({ outdated: true })).ok).toBe(true);
+      expect(pagePaths(withDraft({ outdated: false }))).toEqual(["/questions/0/draft/outdated"]);
+    });
+
+    test("a draft whose value is null validates: the host holds none then, but the shape allows it", () => {
+      expect(validateBoardMessage("toPage", withDraft({ value: null })).ok).toBe(true);
+    });
+
+    test.each([
+      ["draft number 0", { number: 0 }, "/questions/0/draft/number"],
+      ["a fractional draft number", { number: 1.5 }, "/questions/0/draft/number"],
+      [
+        "terminal as its source: only a page or the form makes a draft",
+        { source: "terminal" },
+        "/questions/0/draft/source",
+      ],
+      ["an empty summary", { summary: "" }, "/questions/0/draft/summary"],
+      ["a summary of 201 characters", { summary: "s".repeat(201) }, "/questions/0/draft/summary"],
+      ["a page revision of 0", { page: { ...page, rev: 0 } }, "/questions/0/draft/page/rev"],
+      ["an unknown field", { delivered: false }, "/questions/0/draft/delivered"],
+    ])("a draft with %s is refused, naming the field", (_case, change, path) => {
+      expect(pagePaths(withDraft(change))).toEqual([path]);
+    });
+
+    test.each(["number", "value", "summary", "source"])(
+      "a draft without %s is refused",
+      (field) => {
+        const { [field as keyof typeof draftView]: _, ...rest } = draftView;
+        expect(pagePaths(withQuestions([{ id: "a", status: "open", draft: rest }]))).toEqual([
+          `/questions/0/draft/${field}`,
+        ]);
+      },
+    );
+  });
+
+  describe("the thread", () => {
+    const withThread = (entries: unknown) => ({ ...state, thread: entries });
+    const entry = thread[0];
+
+    test("holds the user's messages with their cursor and read flag, and the agent's replies with the cursor they answer", () => {
+      expect(validateBoardMessage("toPage", state).ok).toBe(true);
+    });
+
+    test("an entry may name a question, be a change request, or be the agent's closing", () => {
+      const entries = [
+        { ...entry, questionId: "database", change: true },
+        { from: "agent", text: "Closing.", when, closing: true },
+      ];
+      expect(validateBoardMessage("toPage", withThread(entries)).ok).toBe(true);
+    });
+
+    test.each([
+      ["a sender it does not define", { ...entry, from: "system" }, "/thread/0/from"],
+      ["no text", (({ text: _, ...rest }) => rest)(entry), "/thread/0/text"],
+      ["an empty text", { ...entry, text: "" }, "/thread/0/text"],
+      ["a text of 2,001 characters", { ...entry, text: "t".repeat(2_001) }, "/thread/0/text"],
+      ["no time", (({ when: _, ...rest }) => rest)(entry), "/thread/0/when"],
+      ["a malformed cursor", { ...entry, cursor: "4" }, "/thread/0/cursor"],
+      ["a malformed reply target", { ...entry, to: "4" }, "/thread/0/to"],
+      ["read that is not a flag", { ...entry, read: "yes" }, "/thread/0/read"],
+      ["change false", { ...entry, change: false }, "/thread/0/change"],
+      ["closing false", { ...entry, closing: false }, "/thread/0/closing"],
+      ["a malformed question ID", { ...entry, questionId: "a b" }, "/thread/0/questionId"],
+      ["an unknown field", { ...entry, urgent: true }, "/thread/0/urgent"],
+    ])("an entry with %s is refused, naming the field", (_case, bad, path) => {
+      expect(pagePaths(withThread([bad]))).toEqual([path]);
+    });
+
+    test("an entry's text of 2,000 characters validates", () => {
+      expect(
+        validateBoardMessage("toPage", withThread([{ ...entry, text: "t".repeat(2_000) }])).ok,
+      ).toBe(true);
+    });
+
+    test("holds the latest 50 messages, no more", () => {
+      const some = (count: number) => withThread(Array.from({ length: count }, () => entry));
+      expect(validateBoardMessage("toPage", some(THREAD_WINDOW)).ok).toBe(true);
+      expect(pagePaths(some(THREAD_WINDOW + 1))).toEqual(["/thread"]);
+    });
+
+    test.each([
+      "2026-13-29T09:41:27Z",
+      "2026-10-32T09:41:27Z",
+      "2026-10-29T24:00:00Z",
+      "2026-10-29T09:41:60Z",
+      "2026-10-29t09:41:27z",
+    ])("a time out of range, %s, is refused", (bad) => {
+      expect(pagePaths(withThread([{ ...entry, when: bad }]))).toEqual(["/thread/0/when"]);
+    });
+
+    test("a time with a fraction of a second validates", () => {
+      const fraction = { ...entry, when: "2026-10-29T09:41:27.123Z" };
+      expect(validateBoardMessage("toPage", withThread([fraction])).ok).toBe(true);
+    });
+  });
+
+  describe("the closing", () => {
+    const closing = { by: "user", reason: "Enough for today.", discardedDrafts: 2 };
+
+    test.each(["user", "agent", "askstage"])("closed by %s validates", (by) => {
+      expect(validateBoardMessage("toPage", { ...state, closed: { ...closing, by } }).ok).toBe(
+        true,
+      );
+    });
+
+    test("its reason is optional, and the count of discarded drafts may be 0", () => {
+      expect(
+        validateBoardMessage("toPage", { ...state, closed: { by: "user", discardedDrafts: 0 } }).ok,
+      ).toBe(true);
+    });
+
+    test.each([
+      ["a closer it does not define", { ...closing, by: "timeout" }, "/closed/by"],
+      ["no closer", (({ by: _, ...rest }) => rest)(closing), "/closed/by"],
+      ["no count", (({ discardedDrafts: _, ...rest }) => rest)(closing), "/closed/discardedDrafts"],
+      ["a negative count", { ...closing, discardedDrafts: -1 }, "/closed/discardedDrafts"],
+      ["a fractional count", { ...closing, discardedDrafts: 1.5 }, "/closed/discardedDrafts"],
+      ["an empty reason", { ...closing, reason: "" }, "/closed/reason"],
+      ["a reason of 501 characters", { ...closing, reason: "r".repeat(501) }, "/closed/reason"],
+      ["an unknown field", { ...closing, who: "P" }, "/closed/who"],
+    ])("a closing with %s is refused, naming the field", (_case, bad, path) => {
+      expect(pagePaths({ ...state, closed: bad })).toEqual([path]);
+    });
+
+    test("a reason of 500 characters validates", () => {
+      const long = { ...closing, reason: "r".repeat(500) };
+      expect(validateBoardMessage("toPage", { ...state, closed: long }).ok).toBe(true);
+    });
+  });
+});
+
+describe("issued", () => {
+  test.each([
+    ["no file", (({ file: _, ...rest }) => rest)(toPage.issued), "/file"],
+    ["no revision", (({ rev: _, ...rest }) => rest)(toPage.issued), "/rev"],
+    ["revision 0", { ...toPage.issued, rev: 0 }, "/rev"],
+    ["no path", (({ path: _, ...rest }) => rest)(toPage.issued), "/path"],
+    ["a path of 21 characters", { ...toPage.issued, path: `/p/${"a".repeat(21)}` }, "/path"],
+    ["a path of 23 characters", { ...toPage.issued, path: `/p/${"a".repeat(23)}` }, "/path"],
+    [
+      "a path with a character out of the alphabet",
+      { ...toPage.issued, path: `/p/${"a".repeat(21)}.` },
+      "/path",
+    ],
+    ["a path on another prefix", { ...toPage.issued, path: `/b/${"a".repeat(22)}` }, "/path"],
+    ["a path that is not anchored", { ...toPage.issued, path: `x/p/${"a".repeat(22)}` }, "/path"],
+    ["a path with a query", { ...toPage.issued, path: `/p/${"a".repeat(22)}?t=1` }, "/path"],
+    ["an unknown field", { ...toPage.issued, token }, "/token"],
+  ])("a ticket address with %s is refused, naming the field", (_case, message, path) => {
+    expect(pagePaths(message)).toEqual([path]);
+  });
+
+  test("a path of 22 characters from the URL-safe alphabet validates", () => {
+    const path = `/p/${"aZ09_-".repeat(4).slice(0, 22)}`;
+    expect(validateBoardMessage("toPage", { ...toPage.issued, path }).ok).toBe(true);
+  });
+});
+
+describe("done", () => {
+  test("a done may name the questions a send sent, 1 to 100", () => {
+    const { sent: _, ...bare } = toPage.done;
+    expect(validateBoardMessage("toPage", bare).ok).toBe(true);
+    const sent = (count: number) => Array.from({ length: count }, (_, index) => `q${index}`);
+    expect(validateBoardMessage("toPage", { ...toPage.done, sent: sent(100) }).ok).toBe(true);
+    expect(pagePaths({ ...toPage.done, sent: sent(101) })).toEqual(["/sent"]);
+    expect(pagePaths({ ...toPage.done, sent: [] })).toEqual(["/sent"]);
+    expect(pagePaths({ ...toPage.done, sent: ["a b"] })).toEqual(["/sent/0"]);
+    expect(pagePaths({ ...toPage.done, sent: "database" })).toEqual(["/sent"]);
+    expect(pagePaths({ ...toPage.done, urgent: true })).toEqual(["/urgent"]);
+  });
+});
+
+describe("refused", () => {
+  const reasons = [
+    "token",
+    "version",
+    "schema",
+    "unknown-question",
+    "unknown-page",
+    "locked",
+    "closed",
+    "outdated-question",
+    "outdated-page",
+    "summary",
+    "not-json",
+    "too-deep",
+    "too-large",
+    "value",
+    "no-draft",
+    "stale",
+    "repeated",
+    "text",
+    "reason",
+    "change-needs-question",
+    "too-many-tickets",
+  ];
+
+  test.each(reasons)("a refusal for the reason %s validates", (reason) => {
+    expect(validateBoardMessage("toPage", { ...toPage.refused, reason }).ok).toBe(true);
+  });
+
+  test.each(["unknown-item", "stale-rev", "not-open", "rude"])(
+    "a refusal for the reason %s, which the protocol does not define, is refused",
+    (reason) => {
+      expect(pagePaths({ ...toPage.refused, reason })).toEqual(["/reason"]);
+    },
+  );
+
+  test("a refusal of a message that has no id, such as connect, names none", () => {
+    const { id: _, ...unnamed } = toPage.refused;
+    expect(validateBoardMessage("toPage", unnamed).ok).toBe(true);
+    expect(pagePaths({ ...toPage.refused, id: 0 })).toEqual(["/id"]);
+    expect(pagePaths({ ...toPage.refused, id: MAX_ID + 1 })).toEqual(["/id"]);
+    expect(validateBoardMessage("toPage", { ...toPage.refused, id: MAX_ID }).ok).toBe(true);
+  });
+
+  test("a refusal without its reason or its detail is refused", () => {
+    const { detail: _d, ...noDetail } = toPage.refused;
+    expect(pagePaths(noDetail)).toEqual(["/detail"]);
+    const { reason: _r, ...noReason } = toPage.refused;
+    expect(pagePaths(noReason)).toEqual(["/reason"]);
   });
 
   test("a refusal's detail is at most 1,000 characters", () => {
     expect(
       validateBoardMessage("toPage", { ...toPage.refused, detail: "x".repeat(1_000) }).ok,
     ).toBe(true);
-    const long = validateBoardMessage("toPage", { ...toPage.refused, detail: "x".repeat(1_001) });
-    expect(problemPaths(long)).toEqual(["/detail"]);
+    expect(pagePaths({ ...toPage.refused, detail: "x".repeat(1_001) })).toEqual(["/detail"]);
   });
 
-  test("a refusal names no item: its reason says which check failed", () => {
-    const named = { ...toPage.refused, itemId: "database" };
-    expect(problemPaths(validateBoardMessage("toPage", named))).toEqual(["/itemId"]);
+  test("a refusal names no question: its reason and detail say which check failed", () => {
+    expect(pagePaths({ ...toPage.refused, questionId: "database" })).toEqual(["/questionId"]);
+    expect(pagePaths({ ...toPage.refused, itemId: "database" })).toEqual(["/itemId"]);
+  });
+});
+
+describe("closed, discarded and moved", () => {
+  test.each(["user", "agent", "askstage"])("closed by %s validates", (by) => {
+    expect(validateBoardMessage("toPage", { ...toPage.closed, by }).ok).toBe(true);
   });
 
-  test.each(["agent", "agent-finished"])("closed for the reason %s validates", (reason) => {
-    expect(validateBoardMessage("toPage", { ...toPage.closed, reason }).ok).toBe(true);
+  test("closed needs its closer, whose reason is optional and at most 500 characters", () => {
+    const { by: _, ...noBy } = toPage.closed;
+    expect(pagePaths(noBy)).toEqual(["/by"]);
+    expect(pagePaths({ ...toPage.closed, by: "timeout" })).toEqual(["/by"]);
+    const { reason: _r, ...noReason } = toPage.closed;
+    expect(validateBoardMessage("toPage", noReason).ok).toBe(true);
+    expect(validateBoardMessage("toPage", { ...noReason, reason: "r".repeat(500) }).ok).toBe(true);
+    expect(pagePaths({ ...noReason, reason: "r".repeat(501) })).toEqual(["/reason"]);
+    expect(pagePaths({ ...noReason, reason: "" })).toEqual(["/reason"]);
   });
 
-  test("closed for another reason is refused", () => {
-    const result = validateBoardMessage("toPage", { ...toPage.closed, reason: "session-exit" });
-    expect(problemPaths(result)).toEqual(["/reason"]);
+  test("closed names its closer in by, and its reason is free text", () => {
+    expect(validateBoardMessage("toPage", { ...toPage.closed, reason: "agent-finished" }).ok).toBe(
+      true,
+    );
+    expect(pagePaths({ ...toPage.closed, by: "agent-finished" })).toEqual(["/by"]);
   });
 
   test.each(["session-exit", "board-closed"])("discarded for the reason %s validates", (reason) => {
     expect(validateBoardMessage("toPage", { ...toPage.discarded, reason }).ok).toBe(true);
   });
 
-  test("a discard reason the protocol does not define is refused", () => {
-    const result = validateBoardMessage("toPage", { ...toPage.discarded, reason: "timeout" });
-    expect(problemPaths(result)).toEqual(["/reason"]);
+  test("a discard reason the protocol does not define, or none, is refused", () => {
+    expect(pagePaths({ ...toPage.discarded, reason: "timeout" })).toEqual(["/reason"]);
+    expect(pagePaths({ version, type: "discarded" })).toEqual(["/reason"]);
   });
 
   test("moved holds nothing but its type and version", () => {
-    expect(validateBoardMessage("toPage", { ...toPage.moved, reason: "tab" })).toMatchObject({
-      ok: false,
-    });
-  });
-
-  test.each([
-    "2026-13-29T09:41:27Z",
-    "2026-10-32T09:41:27Z",
-    "2026-10-29T24:00:00Z",
-    "2026-10-29T09:41:60Z",
-    "2026-10-29t09:41:27z",
-  ])("a time out of range, %s, is refused in a state's answer", (bad) => {
-    const state = {
-      ...toPage.state,
-      items: [{ ...answered, answer: { ...answerEvent, when: bad } }],
-    };
-    expect(problemPaths(validateBoardMessage("toPage", state))).toContain("/items/0/answer/when");
-  });
-
-  test("a time with a fraction of a second validates in a state's answer", () => {
-    const state = {
-      ...toPage.state,
-      items: [{ ...answered, answer: { ...answerEvent, when: "2026-10-29T09:41:27.123Z" } }],
-    };
-    expect(validateBoardMessage("toPage", state).ok).toBe(true);
+    expect(pagePaths({ ...toPage.moved, reason: "tab" })).toEqual(["/reason"]);
   });
 });
 
 describe("what the protocol refuses before its schema", () => {
   test("a message the protocol does not define for that direction is refused at its type", () => {
     for (const [direction, message] of [
-      ["toHost", { version, type: "telemetry", itemId: "database" }],
+      ["toHost", { version, type: "telemetry", questionId: "database" }],
       ["toHost", toPage.moved],
       ["toHost", toPage.state],
-      ["toPage", toHost.answer],
+      ["toHost", toPage.done],
+      ["toPage", toHost.send],
+      ["toPage", toHost.draft],
       ["toPage", toHost.connect],
     ] as const) {
       const result = validateBoardMessage(direction, message);

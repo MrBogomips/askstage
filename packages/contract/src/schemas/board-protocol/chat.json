@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:chat",
+  "title": "Chat",
+  "description": "The user's message in the board's chat; with a question and change true, a change request for it.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "chat"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "questionId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "change": {
+      "const": true
+    }
+  },
+  "required": ["version", "type", "id", "text"],
+  "additionalProperties": false
+}

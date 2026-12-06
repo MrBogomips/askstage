@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:output:declined-event",
   "title": "Declined event",
-  "description": "The user declined an item, with an optional reason.",
+  "description": "The user declined a question, with an optional reason. Do not ask it again in this task.",
   "type": "object",
   "properties": {
     "cursor": {
@@ -11,12 +11,13 @@
     "type": {
       "const": "declined"
     },
-    "itemId": {
+    "questionId": {
       "$ref": "urn:askstage:input:id"
     },
-    "rev": {
-      "type": "integer",
-      "minimum": 1
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
     },
     "who": {
       "type": "string",
@@ -25,13 +26,8 @@
     },
     "when": {
       "$ref": "urn:askstage:output:time"
-    },
-    "note": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 2000
     }
   },
-  "required": ["cursor", "type", "itemId", "rev", "who", "when"],
+  "required": ["cursor", "type", "questionId", "who", "when"],
   "additionalProperties": false
 }

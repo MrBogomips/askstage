@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:tool-envelopes:collect-request",
   "title": "Collect request",
-  "description": "The asks to read, each after the latest cursor received for it, and optionally an item to wait for.",
+  "description": "The asks to read, each after the latest cursor received for it, and optionally a question to wait for.",
   "type": "object",
   "properties": {
     "asks": {
@@ -30,11 +30,11 @@
         "askId": {
           "$ref": "urn:askstage:input:id"
         },
-        "itemId": {
+        "questionId": {
           "$ref": "urn:askstage:input:id"
         }
       },
-      "required": ["askId", "itemId"],
+      "required": ["askId", "questionId"],
       "additionalProperties": false
     }
   },

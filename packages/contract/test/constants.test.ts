@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  ANSWER_VALUE_MAX_CHARS,
-  ASK_TITLE_MAX_CHARS,
   BOARD_CLOSE_CODES,
   BOARD_HOST,
   BOARD_MESSAGE_MAX_BYTES,
@@ -24,22 +22,17 @@ import {
   ERROR_TEXT_MAX_CHARS,
   GRACE_PERIOD_MS,
   ID_PATTERN,
-  ITEM_MAX_CHARS,
-  ITEMS_MAX,
-  JSON_MAX_DEPTH,
   LAUNCH_TICKET_LIFETIME_MS,
   LAUNCH_TICKET_PATTERN,
   launchLink,
   NAME_MAX_CHARS,
-  NOTE_MAX_CHARS,
+  PAGE_LIMITS,
   parseBoardRoute,
   REFUSAL_DETAIL_MAX_CHARS,
-  REPLIES_MAX,
   RESULT_MAX_CHARS,
-  SUMMARY_MAX_CHARS,
   socketPath,
+  THREAD_WINDOW,
   TITLE_MAX_CHARS,
-  UPDATE_ACTIONS_MAX,
   UTC_TIME_PATTERN,
 } from "../src/index.ts";
 import recordsRequest from "../src/push/local-api/records-request.json";
@@ -48,12 +41,13 @@ import refused from "../src/schemas/board-protocol/refused.json";
 import boardState from "../src/schemas/board-protocol/state.json";
 import ask from "../src/schemas/input/ask.json";
 import id from "../src/schemas/input/id.json";
+import question from "../src/schemas/input/question.json";
 import update from "../src/schemas/input/update.json";
 import answerEvent from "../src/schemas/output/answer-event.json";
+import chatEvent from "../src/schemas/output/chat-event.json";
 import cursor from "../src/schemas/output/cursor.json";
 import declinedEvent from "../src/schemas/output/declined-event.json";
 import epoch from "../src/schemas/output/epoch.json";
-import followUpEvent from "../src/schemas/output/follow-up-event.json";
 import time from "../src/schemas/output/time.json";
 import collectRequest from "../src/schemas/tool-envelopes/collect-request.json";
 
@@ -71,40 +65,44 @@ describe("shared constants", () => {
     expect(ERROR_TEXT_MAX_CHARS).toBe(4_000);
   });
 
-  test("a derived title is cut at 80 characters, an ask's own title may hold 256", () => {
+  test("a derived title is cut at 80 characters, an ask's own title may hold 200", () => {
     expect(TITLE_MAX_CHARS).toBe(80);
-    expect(ASK_TITLE_MAX_CHARS).toBe(256);
-    expect(ASK_TITLE_MAX_CHARS).toBeGreaterThanOrEqual(TITLE_MAX_CHARS);
+    expect(PAGE_LIMITS.titleChars).toBe(200);
+    expect(PAGE_LIMITS.titleChars).toBeGreaterThanOrEqual(TITLE_MAX_CHARS);
   });
 
-  test("an ask holds at most 100 items of 12,000 characters, nested 32 levels", () => {
-    expect(ITEMS_MAX).toBe(100);
-    expect(ITEM_MAX_CHARS).toBe(12_000);
-    expect(JSON_MAX_DEPTH).toBe(32);
+  test("an ask holds at most 100 questions of 12,000 characters and 50 pages; values nest 32 levels", () => {
+    expect(PAGE_LIMITS.questions).toBe(100);
+    expect(PAGE_LIMITS.questionChars).toBe(12_000);
+    expect(PAGE_LIMITS.pages).toBe(50);
+    expect(PAGE_LIMITS.valueDepth).toBe(32);
   });
 
   test("an update takes at most 50 actions, a collect at most 40 asks", () => {
-    expect(UPDATE_ACTIONS_MAX).toBe(50);
+    expect(PAGE_LIMITS.actions).toBe(50);
     expect(COLLECT_ASKS_MAX).toBe(40);
   });
 
-  test("an answer's value, an item and a few other fields are well under the result limit", () => {
-    expect(ANSWER_VALUE_MAX_CHARS).toBe(12_000);
-    // A fetch result holds an item and its answer together.
+  test("E6: a question and its answer, with names and a summary, fit one result", () => {
+    expect(PAGE_LIMITS.valueChars).toBe(12_000);
+    // A fetch result holds a question and its answer together.
     expect(
-      ITEM_MAX_CHARS + ANSWER_VALUE_MAX_CHARS + 2 * NAME_MAX_CHARS + SUMMARY_MAX_CHARS,
+      PAGE_LIMITS.questionChars +
+        PAGE_LIMITS.valueChars +
+        2 * NAME_MAX_CHARS +
+        PAGE_LIMITS.summaryChars,
     ).toBeLessThan(RESULT_MAX_CHARS);
-    expect(ITEMS_MAX * ITEM_MAX_CHARS).toBeGreaterThan(RESULT_MAX_CHARS);
-    expect(ITEM_MAX_CHARS).toBeLessThan(RESULT_MAX_CHARS);
-    expect(ANSWER_VALUE_MAX_CHARS + 2 * NAME_MAX_CHARS + SUMMARY_MAX_CHARS).toBeLessThan(
+    expect(PAGE_LIMITS.questions * PAGE_LIMITS.questionChars).toBeGreaterThan(RESULT_MAX_CHARS);
+    expect(PAGE_LIMITS.valueChars + 2 * NAME_MAX_CHARS + PAGE_LIMITS.summaryChars).toBeLessThan(
       RESULT_MAX_CHARS,
     );
   });
 
-  test("the text limits: a name 256, a summary 200, a note 2,000", () => {
+  test("the text limits: a name 256, a summary 200, a chat message 2,000, a reason 500", () => {
     expect(NAME_MAX_CHARS).toBe(256);
-    expect(SUMMARY_MAX_CHARS).toBe(200);
-    expect(NOTE_MAX_CHARS).toBe(2_000);
+    expect(PAGE_LIMITS.summaryChars).toBe(200);
+    expect(PAGE_LIMITS.chatChars).toBe(2_000);
+    expect(PAGE_LIMITS.reasonChars).toBe(500);
   });
 
   test("a board page's message is at most 64 KiB, and an ask waits 120 s for a board to return", () => {
@@ -141,18 +139,21 @@ describe("shared constants", () => {
     expect(time.pattern).toBe(UTC_TIME_PATTERN);
     expect(connect.properties.token.maxLength).toBe(BOARD_TOKEN_MAX_CHARS);
     expect(refused.properties.detail.maxLength).toBe(REFUSAL_DETAIL_MAX_CHARS);
-    expect(ask.properties.title.maxLength).toBe(ASK_TITLE_MAX_CHARS);
-    expect(ask.properties.agentName.maxLength).toBe(NAME_MAX_CHARS);
+    expect(ask.properties.title.maxLength).toBe(PAGE_LIMITS.titleChars);
+    expect(ask.properties.agentName.maxLength).toBe(PAGE_LIMITS.topicChars);
     expect(ask.properties.expectedUser.maxLength).toBe(NAME_MAX_CHARS);
-    expect(ask.properties.items.maxItems).toBe(ITEMS_MAX);
-    expect(update.properties.actions.maxItems).toBe(UPDATE_ACTIONS_MAX);
+    expect(ask.properties.questions.maxItems).toBe(PAGE_LIMITS.questions);
+    expect(ask.properties.pages.maxItems).toBe(PAGE_LIMITS.pages);
+    expect(question.properties.title.maxLength).toBe(PAGE_LIMITS.titleChars);
+    expect(question.properties.topic.maxLength).toBe(PAGE_LIMITS.topicChars);
+    expect(update.properties.actions.maxItems).toBe(PAGE_LIMITS.actions);
     expect(answerEvent.properties.who.maxLength).toBe(NAME_MAX_CHARS);
-    expect(answerEvent.properties.summary.maxLength).toBe(SUMMARY_MAX_CHARS);
-    expect(declinedEvent.properties.note.maxLength).toBe(NOTE_MAX_CHARS);
-    expect(followUpEvent.properties.text.maxLength).toBe(NOTE_MAX_CHARS);
-    const replies = boardState.properties.items.items.properties.replies;
-    expect(replies.maxItems).toBe(REPLIES_MAX);
-    expect(replies.items.properties.text.maxLength).toBe(NOTE_MAX_CHARS);
+    expect(answerEvent.properties.summary.maxLength).toBe(PAGE_LIMITS.summaryChars);
+    expect(declinedEvent.properties.reason.maxLength).toBe(PAGE_LIMITS.reasonChars);
+    expect(chatEvent.properties.text.maxLength).toBe(PAGE_LIMITS.chatChars);
+    const thread = boardState.properties.thread;
+    expect(thread.maxItems).toBe(THREAD_WINDOW);
+    expect(thread.items.properties.text.maxLength).toBe(PAGE_LIMITS.chatChars);
     expect(recordsRequest.properties.askIds.maxItems).toBe(COLLECT_ASKS_MAX);
     expect(collectRequest.properties.asks.items.properties.after.maxLength).toBeGreaterThan(0);
   });

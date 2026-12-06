@@ -1,22 +1,23 @@
 // Validation of tool requests against the contract. The server validates every request here. Checks
-// a schema cannot express report like schema errors: in an ask or an update, item IDs unique and
-// each item within the size and depth bounds; in a collect, cursors and each ask once.
+// a schema cannot express report like schema errors: in an ask, question IDs unique, each question
+// within its size, one-line texts, page files under the pages folder, and every question answered in
+// exactly one way; in an update, each action's own fields; in a collect, cursors and each ask once.
+// What depends on the ask as it is (an unknown question, a final one) is ask-core's.
 
 import { schemaErrors } from "./compiled.ts";
-import {
-  COLLECT_ASKS_MAX,
-  CURSOR_PATTERN,
-  ITEM_MAX_CHARS,
-  ITEMS_MAX,
-  JSON_MAX_DEPTH,
-  UPDATE_ACTIONS_MAX,
-} from "./constants.ts";
+import { COLLECT_ASKS_MAX, CURSOR_PATTERN } from "./constants.ts";
+import { isPagePath } from "./page/files.ts";
+import { readJsonValue } from "./page/json-value.ts";
+import { PAGE_LIMITS, PAGES_FOLDER } from "./page/limits.ts";
+import { isOneLine } from "./page/text.ts";
 import {
   expectedAt,
   inDocumentOrder,
   isRecord,
+  keyOf,
   located,
   problemAt,
+  type QuestionPath,
   type RequestProblem,
   type Segments,
   schemaProblem,
@@ -41,69 +42,86 @@ export type CheckedRequest<T> =
       readonly problems: readonly RequestProblem[];
     };
 
-/** A waiting collect's target: an item of one of the asks it passes. */
+/** A waiting collect's target: a question of one of the asks it passes. */
 export type CollectWait = NonNullable<CollectRequest["wait"]>;
 
+const L = PAGE_LIMITS;
 const ID_SHAPE = "an ID of 1 to 64 characters from A-Z, a-z, 0-9, _ and -";
-const ITEM_SHAPE = `an object {id, ...} of at most ${ITEM_MAX_CHARS} characters of JSON, nested at most ${JSON_MAX_DEPTH} levels`;
+const ONE_LINE = (max: number) =>
+  `one line of 1 to ${max} characters that shows something, with no control, format or invisible character`;
+const QUESTION_SHAPE = `a question {id, title, topic?, plain?} of at most ${L.questionChars} characters as JSON text`;
+const PLAIN_SHAPE = `a plain form {text, options?, multiple?, free?}: a text of 1 to ${L.plainTextChars} characters and at most ${L.options} options`;
+const FILE_SHAPE = `a path under ${PAGES_FOLDER}/ ending in .html, of at most ${L.fileChars} characters, whose segments use A-Z, a-z, 0-9, ., _ and - with no . or .. segment`;
 const CURSOR = new RegExp(CURSOR_PATTERN);
 
-// Whether `value` nests no deeper than `maxDepth` levels of objects and arrays, walked with an
-// explicit stack so that a deep value is answered, never thrown on.
-const nestsWithin = (value: unknown, maxDepth: number): boolean => {
-  const stack: { readonly value: unknown; readonly depth: number }[] = [{ value, depth: 0 }];
-  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
-    const { value: at, depth } = next;
-    if (typeof at !== "object" || at === null) continue;
-    if (depth >= maxDepth) return false;
-    for (const child of Object.values(at)) stack.push({ value: child, depth: depth + 1 });
-  }
-  return true;
-};
+/** Question fields worded under a prefix: `questions[]`, `actions[].question`. */
+const questionWords = (at: string): Record<string, string> => ({
+  [at]: QUESTION_SHAPE,
+  [`${at}.id`]: ID_SHAPE,
+  [`${at}.title`]: ONE_LINE(L.titleChars),
+  [`${at}.topic`]: ONE_LINE(L.topicChars),
+  ...plainWords(`${at}.plain`),
+});
 
-/**
- * Why a JSON value is too large or too deep for Askstage to hold, or undefined when it fits. Used
- * for items and for answers' values alike.
- */
-export const jsonSizeProblem = (value: unknown, maxChars: number): string | undefined => {
-  if (!nestsWithin(value, JSON_MAX_DEPTH)) {
-    return `it is nested deeper than ${JSON_MAX_DEPTH} levels`;
-  }
-  const size = JSON.stringify(value).length;
-  return size <= maxChars
-    ? undefined
-    : `it takes ${size} characters of JSON, more than the ${maxChars} allowed`;
-};
+const plainWords = (at: string): Record<string, string> => ({
+  [at]: PLAIN_SHAPE,
+  [`${at}.text`]: `a text of 1 to ${L.plainTextChars} characters`,
+  [`${at}.options`]: `a list of at most ${L.options} options {id, label, description?, recommended?}`,
+  [`${at}.options[]`]: "an option {id, label, description?, recommended?}",
+  [`${at}.options[].id`]: `${ID_SHAPE}, unique in the question`,
+  [`${at}.options[].label`]: ONE_LINE(L.optionChars),
+  [`${at}.options[].description`]: `a text of 1 to ${L.plainTextChars} characters`,
+  [`${at}.options[].recommended`]: "true or false",
+  [`${at}.multiple`]: "true or false",
+  [`${at}.free`]: "true or false",
+});
+
+const plainFields = (at: string): Record<string, string> => ({
+  [at]: "a plain form takes only text, options, multiple and free",
+  [`${at}.options[]`]: "an option takes only id, label, description and recommended",
+});
 
 const usableId = (value: unknown): string | undefined =>
   isRecord(value) && typeof value.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(value.id)
     ? value.id
     : undefined;
 
-// The item a path into an ask is in: `items/<n>/...`.
-const askItemOf = (value: unknown, segments: Segments) => {
+// The question a path into an ask is in: `questions/<n>/...`.
+const askQuestionOf = (value: unknown, segments: Segments): QuestionPath | undefined => {
   const [list, index, ...rest] = segments;
-  if (list !== "items" || index === undefined || !isRecord(value)) return undefined;
-  const items = Array.isArray(value.items) ? value.items : [];
-  const itemId = usableId(items[Number(index)]);
-  return itemId === undefined ? undefined : { itemId, rest };
+  if (list !== "questions" || index === undefined || !isRecord(value)) return undefined;
+  const questions = Array.isArray(value.questions) ? value.questions : [];
+  const questionId = usableId(questions[Number(index)]);
+  return questionId === undefined ? undefined : { questionId, rest };
 };
 
 const ASK: Wording = {
   root: "(the request)",
   expected: {
-    "": "an ask: an object {askId, title?, agentName?, expectedUser?, items}",
+    "": "an ask: an object {askId, title?, agentName?, questions, pages?}",
     askId: ID_SHAPE,
-    title: "a text of 1 to 256 characters",
-    agentName: "a text of 1 to 256 characters",
+    title: ONE_LINE(L.titleChars),
+    agentName: ONE_LINE(L.topicChars),
     expectedUser: "a text of 1 to 256 characters",
-    items: `a list of 1 to ${ITEMS_MAX} items`,
-    "items[]": ITEM_SHAPE,
-    "items[].id": ID_SHAPE,
+    questions: `a list of 1 to ${L.questions} questions`,
+    ...questionWords("questions[]"),
     id: ID_SHAPE,
+    topic: ONE_LINE(L.topicChars),
+    ...plainWords("plain"),
+    pages: `a list of at most ${L.pages} pages {file, questions}`,
+    "pages[]": "a page {file, questions}",
+    "pages[].file": FILE_SHAPE,
+    "pages[].questions": "a list of at least one question ID of this ask, none twice",
+    "pages[].questions[]": "the ID of a question of this ask",
   },
-  fields: { "": "an ask takes only askId, title, agentName, expectedUser and items" },
-  itemOf: askItemOf,
+  fields: {
+    "": "an ask takes only askId, title, agentName, expectedUser, questions and pages",
+    "questions[]": "a question takes only id, title, topic and plain",
+    "pages[]": "a page takes only file and questions",
+    ...plainFields("questions[].plain"),
+    ...plainFields("plain"),
+  },
+  questionOf: askQuestionOf,
 };
 
 const worded = (wording: Wording, id: string, value: unknown): RequestProblem[] =>
@@ -116,53 +134,171 @@ const checked = <T>(value: unknown, problems: readonly RequestProblem[]): Checke
     ? { ok: true, value: value as T }
     : { ok: false, reason: "schema", problems: inDocumentOrder(value, problems) };
 
-// Each item too large or too deep, at its place in the request.
-const itemSizeProblems = (
-  wording: Wording,
-  request: unknown,
-  placed: readonly { readonly item: unknown; readonly segments: Segments }[],
-): RequestProblem[] =>
-  placed.flatMap(({ item, segments }) => {
-    const why = isRecord(item) ? jsonSizeProblem(item, ITEM_MAX_CHARS) : undefined;
-    if (why === undefined) return [];
-    const expected = expectedAt(wording, segments);
-    return [problemAt(wording, request, segments, `{where} is refused: ${why}`, expected)];
-  });
+type Problems = RequestProblem[];
 
-// Each item ID used twice, at its second place.
-const repeatedIdProblems = (
+/** A one-line field: a problem when it is a string that breaks the rule (the schema checks the rest). */
+const oneLine = (
   wording: Wording,
   request: unknown,
-  placed: readonly { readonly item: unknown; readonly segments: Segments }[],
-): RequestProblem[] => {
+  segments: Segments,
+  value: unknown,
+  max: number,
+  problems: Problems,
+): void => {
+  if (typeof value !== "string" || isOneLine(value, max)) return;
+  const expected = ONE_LINE(max);
+  problems.push(problemAt(wording, request, segments, `{where} must be ${expected}`, expected));
+};
+
+/** A plain form's one-line labels and its option IDs, unique in the question. */
+const plainProblems = (
+  wording: Wording,
+  request: unknown,
+  plain: unknown,
+  at: Segments,
+  problems: Problems,
+): void => {
+  if (!isRecord(plain) || !Array.isArray(plain.options)) return;
   const seen = new Set<string>();
-  return placed.flatMap(({ item, segments }) => {
-    const id = usableId(item);
-    if (id === undefined) return [];
-    if (!seen.has(id)) {
-      seen.add(id);
-      return [];
+  plain.options.forEach((option, index) => {
+    if (!isRecord(option)) return;
+    const here = [...at, "options", String(index)];
+    oneLine(wording, request, [...here, "label"], option.label, L.optionChars, problems);
+    if (typeof option.id !== "string") return;
+    if (seen.has(option.id)) {
+      const segments = [...here, "id"];
+      const message = `{where}: the option ID ${JSON.stringify(option.id)} is used twice in the question`;
+      problems.push(problemAt(wording, request, segments, message, expectedAt(wording, segments)));
     }
-    const at = [...segments, "id"];
-    const message = `{where}: the ID ${JSON.stringify(id)} is used twice; every item ID is unique in the ask`;
-    return [problemAt(wording, request, at, message, expectedAt(wording, at))];
+    seen.add(option.id);
   });
 };
 
-const askItems = (request: unknown) =>
-  (isRecord(request) && Array.isArray(request.items) ? request.items : []).map((item, index) => ({
-    item,
-    segments: ["items", String(index)],
-  }));
+/** A question's one-line texts, its plain form and its size as JSON text. */
+const questionProblems = (
+  wording: Wording,
+  request: unknown,
+  question: unknown,
+  at: Segments,
+  problems: Problems,
+): void => {
+  if (!isRecord(question)) return;
+  oneLine(wording, request, [...at, "title"], question.title, L.titleChars, problems);
+  oneLine(wording, request, [...at, "topic"], question.topic, L.topicChars, problems);
+  plainProblems(wording, request, question.plain, [...at, "plain"], problems);
+  const size = JSON.stringify(question).length;
+  if (size > L.questionChars) {
+    const message = `{where} is refused: it takes ${size} characters as JSON text, more than the ${L.questionChars} allowed`;
+    problems.push(problemAt(wording, request, at, message, expectedAt(wording, at)));
+  }
+};
 
-/** Validates an `ask` request: its schema, then unique item IDs and each item's size and depth. */
+const fileProblem = (
+  wording: Wording,
+  request: unknown,
+  segments: Segments,
+  file: unknown,
+  problems: Problems,
+): void => {
+  if (typeof file !== "string" || isPagePath(file)) return;
+  problems.push(problemAt(wording, request, segments, `{where} must be ${FILE_SHAPE}`, FILE_SHAPE));
+};
+
+const listOf = (value: unknown, key: string): readonly unknown[] =>
+  isRecord(value) && Array.isArray(value[key]) ? (value[key] as unknown[]) : [];
+
+// Every question answered in exactly one way: listed by exactly one page, or with a plain form.
+const coverageProblems = (request: unknown, problems: Problems): void => {
+  const questions = listOf(request, "questions");
+  const ids = new Map<string, number>();
+  questions.forEach((question, index) => {
+    const id = usableId(question);
+    if (id === undefined) return;
+    if (ids.has(id)) {
+      const segments = ["questions", String(index), "id"];
+      const message = `{where}: the ID ${JSON.stringify(id)} is used twice; every question ID is unique in the ask`;
+      problems.push(problemAt(ASK, request, segments, message, expectedAt(ASK, segments)));
+      return;
+    }
+    ids.set(id, index);
+  });
+  const shownBy = new Map<string, string>();
+  const files = new Set<string>();
+  listOf(request, "pages").forEach((page, index) => {
+    if (!isRecord(page)) return;
+    const file = typeof page.file === "string" ? page.file : undefined;
+    fileProblem(ASK, request, ["pages", String(index), "file"], page.file, problems);
+    if (file !== undefined && files.has(file)) {
+      const segments = ["pages", String(index), "file"];
+      const message = `{where}: the page ${JSON.stringify(file)} is declared twice; declare each page once, with all its questions`;
+      problems.push(problemAt(ASK, request, segments, message, FILE_SHAPE));
+    }
+    if (file !== undefined) files.add(file);
+    listOf(page, "questions").forEach((id, at) => {
+      if (typeof id !== "string") return;
+      const segments = ["pages", String(index), "questions", String(at)];
+      const expected = expectedAt(ASK, segments);
+      if (!ids.has(id)) {
+        problems.push(
+          problemAt(
+            ASK,
+            request,
+            segments,
+            `{where}: the ask declares no question ${JSON.stringify(id)}`,
+            expected,
+          ),
+        );
+        return;
+      }
+      const other = shownBy.get(id);
+      if (other !== undefined && other !== file) {
+        const message = `{where}: the question ${JSON.stringify(id)} is already listed by the page ${JSON.stringify(other)}; a question is answered by one page only`;
+        problems.push(problemAt(ASK, request, segments, message, expected));
+      }
+      shownBy.set(id, file ?? "");
+    });
+  });
+  for (const [id, index] of ids) {
+    const question = questions[index];
+    const plain = isRecord(question) && question.plain !== undefined;
+    const paged = shownBy.has(id);
+    if (plain === paged) {
+      const segments = ["questions", String(index)];
+      const message = plain
+        ? "{where} has a plain form and is listed by a page: a question is answered in exactly one way; drop the plain form or take it off the page"
+        : "{where} has neither a plain form nor a page that lists it: give it a plain form, or list it in a page";
+      problems.push(problemAt(ASK, request, segments, message, QUESTION_SHAPE));
+    }
+  }
+};
+
+/**
+ * Validates an `ask` request: its schema, then unique question IDs, each question's one-line texts
+ * and size, the page files' shape, and that every question is answered in exactly one way.
+ */
 export const validateAskRequest = (value: unknown): CheckedRequest<AskInput> => {
-  const placed = askItems(value);
-  return checked(value, [
-    ...worded(ASK, SCHEMA_IDS.ask, value),
-    ...repeatedIdProblems(ASK, value, placed),
-    ...itemSizeProblems(ASK, value, placed),
-  ]);
+  const problems = worded(ASK, SCHEMA_IDS.ask, value);
+  if (isRecord(value)) {
+    oneLine(ASK, value, ["title"], value.title, L.titleChars, problems);
+    oneLine(ASK, value, ["agentName"], value.agentName, L.topicChars, problems);
+  }
+  listOf(value, "questions").forEach((question, index) =>
+    questionProblems(ASK, value, question, ["questions", String(index)], problems),
+  );
+  coverageProblems(value, problems);
+  return checked(value, problems);
+};
+
+// The question a path into an update is in: only an added question, by its ID. Every other field
+// is the action's, named by its index.
+const updateQuestionOf = (value: unknown, segments: Segments): QuestionPath | undefined => {
+  const [list, index, field, ...rest] = segments;
+  if (list !== "actions" || index === undefined || field !== "question" || rest.length === 0)
+    return undefined;
+  const action = listOf(value, "actions")[Number(index)];
+  if (!isRecord(action)) return undefined;
+  const questionId = usableId(action.question);
+  return questionId === undefined ? undefined : { questionId, rest };
 };
 
 const UPDATE: Wording = {
@@ -170,37 +306,120 @@ const UPDATE: Wording = {
   expected: {
     "": "an update: an object {askId, actions}",
     askId: ID_SHAPE,
-    actions: `a list of 1 to ${UPDATE_ACTIONS_MAX} actions`,
+    actions: `a list of 1 to ${L.actions} actions`,
     "actions[]":
-      "an action: {action: add, item, after?}, {action: change, item}, {action: delete, itemId}, {action: reply, itemId, followUp, text} or {action: close}",
-    "actions[].action": '"add", "change", "delete", "reply" or "close"',
-    "actions[].item": ITEM_SHAPE,
-    "actions[].item.id": ID_SHAPE,
-    "actions[].after": "the ID of the item to add after",
-    "actions[].itemId": "the ID of an item of the ask",
-    "actions[].followUp": "the cursor of the follow-up event you reply to",
-    "actions[].text": "a text of 1 to 2000 characters",
+      "an action: {action: add, question, after?}, {action: change, questionId, title?, topic?, plain?}, {action: delete, questionId}, {action: page, file, questions}, {action: answer, questionId, value, summary}, {action: reply, text, questionId?, to?}, {action: activity, text} or {action: close, reason}",
+    "actions[].action":
+      '"add", "change", "delete", "page", "answer", "reply", "activity" or "close"',
+    ...questionWords("actions[].question"),
+    "actions[].after": "the ID of the question to add after",
+    "actions[].questionId": "the ID of a question of the ask",
+    "actions[].file": FILE_SHAPE,
+    "actions[].questions": "a list of at least one question ID of this ask, none twice",
+    "actions[].questions[]": "the ID of a question of this ask",
+    "actions[].value": `a JSON value of at most ${L.valueChars} characters as JSON text, nested at most ${L.valueDepth} levels`,
+    "actions[].summary": ONE_LINE(L.summaryChars),
+    "actions[].to": "the cursor of the user's chat message you answer",
+    "actions[].reason": ONE_LINE(L.reasonChars),
+    title: ONE_LINE(L.titleChars),
+    topic: ONE_LINE(L.topicChars),
+    ...plainWords("plain"),
+    value: `a JSON value of at most ${L.valueChars} characters as JSON text, nested at most ${L.valueDepth} levels`,
+    summary: ONE_LINE(L.summaryChars),
+    text: `a text of 1 to ${L.chatChars} characters`,
+    ...plainWords("actions[].plain"),
+    "actions[].title": ONE_LINE(L.titleChars),
+    "actions[].topic": ONE_LINE(L.topicChars),
   },
   fields: {
     "": "an update takes only askId and actions",
     "actions[]": "each action takes only the fields its kind names",
+    "actions[].question": "a question takes only id, title, topic and plain",
+    ...plainFields("actions[].question.plain"),
+    ...plainFields("actions[].plain"),
+    ...plainFields("plain"),
+  },
+  questionOf: updateQuestionOf,
+  // A text is the activity line's or a reply's, by the action's kind.
+  keyOf: (value, segments) => {
+    const [list, index, field] = segments;
+    if (list === "actions" && index !== undefined && field === "text" && segments.length === 3) {
+      const action = listOf(value, "actions")[Number(index)];
+      return isRecord(action) && action.action === "activity"
+        ? "actions[].activity"
+        : "actions[].text";
+    }
+    return keyOf(segments);
   },
 };
+Object.assign(UPDATE.expected, {
+  "actions[].text": `a text of 1 to ${L.chatChars} characters`,
+  "actions[].activity": `${ONE_LINE(L.activityChars)}, or empty to clear the line`,
+});
 
-const updateItems = (request: unknown) =>
-  (isRecord(request) && Array.isArray(request.actions) ? request.actions : []).flatMap(
-    (action, index) =>
-      isRecord(action) && isRecord(action.item)
-        ? [{ item: action.item, segments: ["actions", String(index), "item"] }]
-        : [],
-  );
+// Each action's own fields: what the schema cannot express.
+const actionProblems = (request: unknown, problems: Problems): void => {
+  listOf(request, "actions").forEach((action, index) => {
+    if (!isRecord(action)) return;
+    const at = ["actions", String(index)];
+    switch (action.action) {
+      case "add":
+        questionProblems(UPDATE, request, action.question, [...at, "question"], problems);
+        return;
+      case "change":
+        oneLine(UPDATE, request, [...at, "title"], action.title, L.titleChars, problems);
+        oneLine(UPDATE, request, [...at, "topic"], action.topic, L.topicChars, problems);
+        plainProblems(UPDATE, request, action.plain, [...at, "plain"], problems);
+        return;
+      case "page":
+        fileProblem(UPDATE, request, [...at, "file"], action.file, problems);
+        return;
+      case "answer": {
+        oneLine(UPDATE, request, [...at, "summary"], action.summary, L.summaryChars, problems);
+        const read = readJsonValue(action.value);
+        if (!read.ok) {
+          const segments = [...at, "value"];
+          const expected = expectedAt(UPDATE, segments, request);
+          const why =
+            read.reason === "not-json"
+              ? "it is not plain JSON"
+              : read.reason === "too-deep"
+                ? `it is nested deeper than ${L.valueDepth} levels`
+                : `it takes more than ${L.valueChars} characters as JSON text`;
+          problems.push(
+            problemAt(UPDATE, request, segments, `{where} is refused: ${why}`, expected),
+          );
+        }
+        return;
+      }
+      case "activity":
+        if (action.text !== "")
+          oneLine(UPDATE, request, [...at, "text"], action.text, L.activityChars, problems);
+        return;
+      case "close": {
+        oneLine(UPDATE, request, [...at, "reason"], action.reason, L.reasonChars, problems);
+        const after = listOf(request, "actions").length - index - 1;
+        if (after > 0) {
+          const segments = [...at, "action"];
+          const message = `{where}: close ends the ask, so nothing may follow it in the same update; ${after} action${after === 1 ? "" : "s"} follow${after === 1 ? "s" : ""} it`;
+          problems.push(
+            problemAt(UPDATE, request, segments, message, expectedAt(UPDATE, segments, request)),
+          );
+        }
+        return;
+      }
+      default:
+        return;
+    }
+  });
+};
 
-/** Validates an `update` request: its schema, then each added or changed item's size and depth. */
-export const validateUpdateRequest = (value: unknown): CheckedRequest<UpdateInput> =>
-  checked(value, [
-    ...worded(UPDATE, SCHEMA_IDS.update, value),
-    ...itemSizeProblems(UPDATE, value, updateItems(value)),
-  ]);
+/** Validates an `update` request: its schema, then each action's one-line texts, files and values. */
+export const validateUpdateRequest = (value: unknown): CheckedRequest<UpdateInput> => {
+  const problems = worded(UPDATE, SCHEMA_IDS.update, value);
+  actionProblems(value, problems);
+  return checked(value, problems);
+};
 
 const COLLECT: Wording = {
   root: "(the request)",
@@ -210,14 +429,14 @@ const COLLECT: Wording = {
     "asks[]": "an entry {askId, after}",
     "asks[].askId": ID_SHAPE,
     "asks[].after": "the latest cursor <epoch>.<seq> you received for that ask",
-    wait: "{askId, itemId}: the ask and the item to wait for",
+    wait: "{askId, questionId}: the ask and the question to wait for",
     "wait.askId": "the ID of one of the asks you pass",
-    "wait.itemId": "the ID of an item of that ask",
+    "wait.questionId": "the ID of a question of that ask",
   },
   fields: {
     "": "collect takes only asks and wait",
     "asks[]": "an entry holds only askId and after",
-    wait: "wait holds only askId and itemId",
+    wait: "wait holds only askId and questionId",
   },
 };
 
@@ -276,11 +495,11 @@ export const validateCollectRequest = (value: unknown): CheckedRequest<CollectRe
 const FETCH: Wording = {
   root: "(the request)",
   expected: {
-    "": "a fetch request: an object {askId, itemId}",
+    "": "a fetch request: an object {askId, questionId}",
     askId: ID_SHAPE,
-    itemId: "the ID of an item of the ask",
+    questionId: "the ID of a question of the ask",
   },
-  fields: { "": "fetch takes only askId and itemId" },
+  fields: { "": "fetch takes only askId and questionId" },
 };
 
 /** Validates a `fetch` request against its envelope. */

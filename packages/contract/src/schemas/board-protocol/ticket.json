@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:ticket",
+  "title": "Ticket request",
+  "description": "The shell asks for a single-use ticket that opens one page's current revision once. Answered with ticket or refused.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "ticket"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "file": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  },
+  "required": ["version", "type", "id", "file"],
+  "additionalProperties": false
+}

@@ -58,6 +58,21 @@ const problemOf = ({ keyword, instancePath, params, message }: ErrorObject): Pro
   return { path: instancePath || "/", message: message ?? "is invalid" };
 };
 
+// An `if` only picks the branch whose own errors follow, and two branches may report the same field:
+// each problem is listed once.
+const problemsOf = (errors: readonly ErrorObject[]): readonly Problem[] => {
+  const seen = new Set<string>();
+  return errors
+    .filter((error) => error.keyword !== "if")
+    .map(problemOf)
+    .filter((problem) => {
+      const key = `${problem.path}\u0000${problem.message}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+};
+
 const refused = <T>(reason: "version" | "schema", problems: readonly Problem[]): Checked<T> => ({
   ok: false,
   reason,
@@ -86,7 +101,7 @@ const validateStandalone = <T>(
     }
   }
   const errors = schemaErrors(id, value);
-  if (errors.length > 0) return refused("schema", errors.map(problemOf));
+  if (errors.length > 0) return refused("schema", problemsOf(errors));
   return { ok: true, value: value as T };
 };
 

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:input:plain",
+  "title": "Plain question",
+  "description": "The shell's built-in form: a text, up to 20 options, whether several may be chosen, and whether a free answer is offered (default true). A recommended option is only labelled; nothing starts chosen.",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "options": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "urn:askstage:input:id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "recommended": {
+            "type": "boolean"
+          }
+        },
+        "required": ["id", "label"],
+        "additionalProperties": false
+      }
+    },
+    "multiple": {
+      "type": "boolean"
+    },
+    "free": {
+      "type": "boolean"
+    }
+  },
+  "required": ["text"],
+  "additionalProperties": false
+}

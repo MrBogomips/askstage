@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:input:update",
   "title": "Update",
-  "description": "The agent's changes to an open ask, applied in order, all or none: add an item, change an item (sent whole, which starts its next revision), delete an item, reply to a follow-up, or close the ask.",
+  "description": "The agent's changes to an open ask, 1 to 50 actions applied in order, all or none: add, change or delete a question; declare a page (again); record an answer given in the terminal; reply in the board's chat; set the activity line; close the ask with a reason. After them every question is still answered in exactly one way.",
   "type": "object",
   "properties": {
     "askId": {
@@ -24,14 +24,14 @@
               "action": {
                 "const": "add"
               },
-              "item": {
-                "$ref": "urn:askstage:input:item"
+              "question": {
+                "$ref": "urn:askstage:input:question"
               },
               "after": {
                 "$ref": "urn:askstage:input:id"
               }
             },
-            "required": ["action", "item"],
+            "required": ["action", "question"],
             "additionalProperties": false
           },
           {
@@ -40,11 +40,24 @@
               "action": {
                 "const": "change"
               },
-              "item": {
-                "$ref": "urn:askstage:input:item"
+              "questionId": {
+                "$ref": "urn:askstage:input:id"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "topic": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "plain": {
+                "$ref": "urn:askstage:input:plain"
               }
             },
-            "required": ["action", "item"],
+            "required": ["action", "questionId"],
             "additionalProperties": false
           },
           {
@@ -53,11 +66,54 @@
               "action": {
                 "const": "delete"
               },
-              "itemId": {
+              "questionId": {
                 "$ref": "urn:askstage:input:id"
               }
             },
-            "required": ["action", "itemId"],
+            "required": ["action", "questionId"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "page"
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "questions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "urn:askstage:input:id"
+                }
+              }
+            },
+            "required": ["action", "file", "questions"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "answer"
+              },
+              "questionId": {
+                "$ref": "urn:askstage:input:id"
+              },
+              "value": {},
+              "summary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": ["action", "questionId", "value", "summary"],
             "additionalProperties": false
           },
           {
@@ -66,19 +122,33 @@
               "action": {
                 "const": "reply"
               },
-              "itemId": {
-                "$ref": "urn:askstage:input:id"
-              },
-              "followUp": {
-                "$ref": "urn:askstage:output:cursor"
-              },
               "text": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 2000
+              },
+              "questionId": {
+                "$ref": "urn:askstage:input:id"
+              },
+              "to": {
+                "$ref": "urn:askstage:output:cursor"
               }
             },
-            "required": ["action", "itemId", "followUp", "text"],
+            "required": ["action", "text"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "activity"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "required": ["action", "text"],
             "additionalProperties": false
           },
           {
@@ -86,9 +156,14 @@
             "properties": {
               "action": {
                 "const": "close"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
               }
             },
-            "required": ["action"],
+            "required": ["action", "reason"],
             "additionalProperties": false
           }
         ]

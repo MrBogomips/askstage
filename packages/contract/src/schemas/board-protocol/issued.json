@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:issued",
+  "title": "Ticket",
+  "description": "A page's single-use ticket address, for the frame's src: one revision, once, within its lifetime.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "issued"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "file": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^/p/[A-Za-z0-9_-]{22}$"
+    }
+  },
+  "required": ["version", "type", "id", "file", "rev", "path"],
+  "additionalProperties": false
+}

@@ -37,6 +37,7 @@ const ALLOWED: [string, string][] = [
   ["mod", "@askstage/contract"],
   ["hooks", "@askstage/contract"],
   ["view", "@askstage/contract"],
+  ["server", "@askstage/view"],
 ];
 
 // Disallowed edges, as [importing unit, specifier].
@@ -57,8 +58,12 @@ const DISALLOWED: [string, string][] = [
   ["hooks", "@askstage/server"],
   ["hooks", "@askstage/mod"],
   ["core", "@askstage/view"],
+  ["mcp-tools", "@askstage/view"],
+  ["board-host", "@askstage/view"],
   ["view", "@askstage/server"],
+  ["view", "@askstage/core"],
   ["view", "@askstage/mod"],
+  ["contract", "@askstage/view"],
   ["mod", "@askstage/view"],
   ["core", "@askstage/unknown"],
 ];
@@ -169,11 +174,12 @@ describe("unit boundaries", () => {
     "./core/index.ts",
     "./hooks/index.ts",
     "./identity.ts",
+    "@askstage/view/shell-bundle",
   ])("the session process entry point may import %s", (specifier) => {
     expect(checkSource("packages/server/src/main.ts", importOf(specifier))).toEqual([]);
   });
 
-  test.each(["@askstage/view", "@askstage/mod"])(
+  test.each(["@askstage/mod"])(
     "the session process entry point may not import %s",
     (specifier) => {
       const violations = checkSource("packages/server/src/main.ts", importOf(specifier));

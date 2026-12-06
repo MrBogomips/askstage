@@ -1,10 +1,12 @@
-// The input format: what the agent sends to `ask` and `update`. An item is opaque beyond its ID
-// until the page contract defines it.
+// The input format: what the agent sends to `ask` and `update` (page contract, sections 3 and 6.2).
 
+import type { PlainQuestion } from "../../page/plain.ts";
 import type { SchemaSet } from "../../versions.ts";
 import ask from "./ask.json" with { type: "json" };
 import id from "./id.json" with { type: "json" };
-import item from "./item.json" with { type: "json" };
+import page from "./page.json" with { type: "json" };
+import plain from "./plain.json" with { type: "json" };
+import question from "./question.json" with { type: "json" };
 import update from "./update.json" with { type: "json" };
 
 export const INPUT_FORMAT_VERSION = "1.0";
@@ -14,10 +16,10 @@ export const inputFormat: SchemaSet = {
   title: "input format",
   owner: "contract",
   version: INPUT_FORMAT_VERSION,
-  schemas: [id, item, ask, update],
+  schemas: [id, plain, question, page, ask, update],
 };
 
-/** A JSON value, as an item's members and an answer's value hold. */
+/** A JSON value, as an answer's value holds. */
 export type Json =
   | null
   | boolean
@@ -26,29 +28,66 @@ export type Json =
   | readonly Json[]
   | { readonly [key: string]: Json };
 
-/** An item: its ID, and members Askstage does not read. */
-export type Item = { readonly id: string; readonly [member: string]: Json };
+export type QuestionInput = {
+  readonly id: string;
+  readonly title: string;
+  readonly topic?: string;
+  readonly plain?: PlainQuestion;
+};
+
+export type PageInput = { readonly file: string; readonly questions: readonly string[] };
 
 export type AskInput = {
   readonly askId: string;
   readonly title?: string;
   readonly agentName?: string;
   readonly expectedUser?: string;
-  readonly items: readonly [Item, ...Item[]];
+  readonly questions: readonly [QuestionInput, ...QuestionInput[]];
+  readonly pages?: readonly PageInput[];
 };
 
-export type AddAction = { readonly action: "add"; readonly item: Item; readonly after?: string };
-export type ChangeAction = { readonly action: "change"; readonly item: Item };
-export type DeleteAction = { readonly action: "delete"; readonly itemId: string };
+export type AddAction = {
+  readonly action: "add";
+  readonly question: QuestionInput;
+  readonly after?: string;
+};
+export type ChangeAction = {
+  readonly action: "change";
+  readonly questionId: string;
+  readonly title?: string;
+  readonly topic?: string;
+  readonly plain?: PlainQuestion;
+};
+export type DeleteAction = { readonly action: "delete"; readonly questionId: string };
+export type PageAction = {
+  readonly action: "page";
+  readonly file: string;
+  readonly questions: readonly string[];
+};
+export type TerminalAnswerAction = {
+  readonly action: "answer";
+  readonly questionId: string;
+  readonly value: Json;
+  readonly summary: string;
+};
 export type ReplyAction = {
   readonly action: "reply";
-  readonly itemId: string;
-  readonly followUp: string;
   readonly text: string;
+  readonly questionId?: string;
+  readonly to?: string;
 };
-export type CloseAction = { readonly action: "close" };
+export type ActivityAction = { readonly action: "activity"; readonly text: string };
+export type CloseAction = { readonly action: "close"; readonly reason: string };
 
-export type UpdateAction = AddAction | ChangeAction | DeleteAction | ReplyAction | CloseAction;
+export type UpdateAction =
+  | AddAction
+  | ChangeAction
+  | DeleteAction
+  | PageAction
+  | TerminalAnswerAction
+  | ReplyAction
+  | ActivityAction
+  | CloseAction;
 
 export type UpdateInput = {
   readonly askId: string;

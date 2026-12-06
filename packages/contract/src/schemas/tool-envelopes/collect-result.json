@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:tool-envelopes:collect-result",
   "title": "Collect result",
-  "description": "What collect returns, grouped by ask in the order of the request: each ask's ID, state and latest cursor and its events after the cursor passed. An ask without an owner check is unchecked. more is true when events did not fit under the result limit: a collect after the returned cursors gets the rest, and one board command's events are never split. A waiting collect that ends without an event for its item says why in outcome.",
+  "description": "What collect returns, grouped by ask in the order of the request: each ask's ID, state and latest cursor and its events after the cursor passed. An ask without an owner check is unchecked. more is true when events did not fit under the result limit: a collect after the returned cursors gets the rest, and one board command's events are never split. A waiting collect that ends without an event for its question says why in outcome. An ask the user or the agent closed names who in closed; a page's drafts never reach the agent.",
   "type": "object",
   "properties": {
     "versions": {
@@ -48,6 +48,16 @@
         },
         "unchecked": {
           "const": true
+        },
+        "closed": {
+          "type": "object",
+          "properties": {
+            "by": {
+              "enum": ["user", "agent"]
+            }
+          },
+          "required": ["by"],
+          "additionalProperties": false
         }
       },
       "required": ["askId", "state", "cursor", "events"],

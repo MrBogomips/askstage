@@ -18,7 +18,7 @@
       "$ref": "urn:askstage:output:postponed-event"
     },
     {
-      "$ref": "urn:askstage:output:follow-up-event"
+      "$ref": "urn:askstage:output:chat-event"
     },
     {
       "$ref": "urn:askstage:output:closed-event"

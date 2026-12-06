@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:board-protocol:closed",
   "title": "Closed",
-  "description": "The ask closed: the board stays readable and takes no answer.",
+  "description": "The ask closed: by the user, by the agent with its reason, or by Askstage when the agent that owned it finished. The board stays readable and takes nothing more.",
   "type": "object",
   "properties": {
     "version": {
@@ -11,10 +11,15 @@
     "type": {
       "const": "closed"
     },
+    "by": {
+      "enum": ["user", "agent", "askstage"]
+    },
     "reason": {
-      "enum": ["agent", "agent-finished"]
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
     }
   },
-  "required": ["version", "type", "reason"],
+  "required": ["version", "type", "by"],
   "additionalProperties": false
 }

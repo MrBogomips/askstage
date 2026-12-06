@@ -1,16 +1,16 @@
 // Problems in a tool request, worded for the agent that must fix it: each names its field,
-// the item it is in when that item has a usable ID, and the expected shape, and the problems of a
+// the question it is in when that question has a usable ID, and the expected shape, and the problems of a
 // request come in document order, so the first problems come first.
 
 import type { ErrorObject } from "ajv/dist/2020";
-import { JSON_MAX_DEPTH } from "./constants.ts";
+import { PAGE_LIMITS } from "./page/limits.ts";
 import type { Problem } from "./validate.ts";
 
 /** A problem in a tool request. */
 export type RequestProblem = Problem & {
-  /** The item the problem is in, when the item has a usable ID. */
-  readonly itemId?: string;
-  /** The field: from the item when `itemId` is set, else from the request. */
+  /** The question the problem is in, when it has a usable ID. */
+  readonly questionId?: string;
+  /** The field: from the question when `questionId` is set, else from the request. */
   readonly field: string;
   /** The shape the field must have, in words. */
   readonly expected: string;
@@ -28,18 +28,18 @@ export type Located = {
 export type Wording = {
   /** The field name of the whole request. */
   readonly root: string;
-  /** The expected shape of each field, by key (`actions[].item.id`). */
+  /** The expected shape of each field, by key (`actions[].question.id`). */
   readonly expected: Readonly<Record<string, string>>;
   /** What each object holds, by key, for a field it does not define. */
   readonly fields: Readonly<Record<string, string>>;
-  /** The item a path is in, with the path from that item, when the item has a usable ID. */
-  readonly itemOf?: (value: unknown, segments: Segments) => ItemPath | undefined;
+  /** The question a path is in, with the path from it, when it has a usable ID. */
+  readonly questionOf?: (value: unknown, segments: Segments) => QuestionPath | undefined;
   /** The key of a path in `expected` and `fields`, when it depends on the value; `keyOf` otherwise. */
   readonly keyOf?: (value: unknown, segments: Segments) => string;
 };
 
-export type ItemPath = {
-  readonly itemId: string;
+export type QuestionPath = {
+  readonly questionId: string;
   readonly rest: Segments;
 };
 
@@ -93,7 +93,7 @@ export const located = (error: ErrorObject): Located => {
 
 /**
  * A problem at a field. `message` may hold `{where}`, which becomes the field, preceded by its
- * item when the item has a usable ID.
+ * question when the question has a usable ID.
  */
 export const problemAt = (
   wording: Wording,
@@ -102,16 +102,16 @@ export const problemAt = (
   message: string,
   expected: string,
 ): RequestProblem => {
-  const item = wording.itemOf?.(value, segments);
+  const item = wording.questionOf?.(value, segments);
   const field = item
     ? fieldOf(item.rest)
     : segments.length === 0
       ? wording.root
       : fieldOf(segments);
-  const where = item ? `item "${item.itemId}", ${field}` : field;
+  const where = item ? `question "${item.questionId}", ${field}` : field;
   return {
     path: pointer(segments),
-    ...(item ? { itemId: item.itemId } : {}),
+    ...(item ? { questionId: item.questionId } : {}),
     field,
     expected,
     message: message.replace("{where}", where),
@@ -147,7 +147,7 @@ export const schemaProblem = (
 // Each JSON Pointer of the value down to `ORDER_DEPTH` levels, in document order. The walk keeps
 // its own stack and stops at that depth, so a value nested deeper than the call stack allows is
 // still ordered in linear time, never thrown on: a problem below it sorts at its ancestor there.
-const ORDER_DEPTH = JSON_MAX_DEPTH + 1;
+const ORDER_DEPTH = PAGE_LIMITS.valueDepth + 1;
 
 const documentOrder = (value: unknown): Map<string, number> => {
   const order = new Map<string, number>();
@@ -184,14 +184,16 @@ export const inDocumentOrder = (value: unknown, problems: readonly RequestProble
     return 0;
   };
   const seen = new Set<string>();
-  return problems
-    .filter(({ path, message }) => {
-      const key = `${path}\n${message}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .map((entry, position) => ({ entry, position, rank: rank(entry.path) }))
-    .sort((a, b) => a.rank - b.rank || a.position - b.position)
-    .map(({ entry }) => entry);
+  return (
+    problems
+      // One problem per field: the schema's and a check of the same rule word it differently.
+      .filter(({ path }) => {
+        if (seen.has(path)) return false;
+        seen.add(path);
+        return true;
+      })
+      .map((entry, position) => ({ entry, position, rank: rank(entry.path) }))
+      .sort((a, b) => a.rank - b.rank || a.position - b.position)
+      .map(({ entry }) => entry)
+  );
 };

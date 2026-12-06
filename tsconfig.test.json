@@ -4,5 +4,5 @@
   "compilerOptions": {
     "types": ["bun"]
   },
-  "include": ["packages/*/src/**/*.test.ts", "packages/*/test", "tools"]
+  "include": ["packages/*/src/**/*.test.ts", "packages/*/test", "packages/view/build", "tools"]
 }
