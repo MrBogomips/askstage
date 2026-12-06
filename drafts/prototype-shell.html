@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Askstage: prototype 3</title>
+<style>
+:root{--ease:cubic-bezier(.2,.8,.2,1);--brand:"Hanken Grotesk",system-ui,sans-serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Spline Sans Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+body{--ground:#09090B;--surface:#18181B;--line:#27272A;--text:#FAFAFA;--body:#D4D4D8;--muted:#A1A1AA;--warn:#FBBF24;--ink-1:#FAFAFA;--on-ink:#18181B}
+body.light{--ground:#FFFFFF;--surface:#F4F4F5;--line:#E4E4E7;--text:#09090B;--body:#3F3F46;--muted:#71717A;--warn:#92400E;--ink-1:#18181B;--on-ink:#FAFAFA}
+body[data-theme=violet]{--ink-1:#A78BFA;--on-ink:#0B0D14}body.light[data-theme=violet]{--ink-1:#6D28D9;--on-ink:#FFFFFF}
+body[data-theme=blue]{--ink-1:#60A5FA;--on-ink:#0B0D14}body.light[data-theme=blue]{--ink-1:#1D4ED8;--on-ink:#FFFFFF}
+body[data-theme=green]{--ink-1:#4ADE80;--on-ink:#0B0D14}body.light[data-theme=green]{--ink-1:#15803D;--on-ink:#FFFFFF}
+body[data-theme=rose]{--ink-1:#FB7185;--on-ink:#0B0D14}body.light[data-theme=rose]{--ink-1:#BE123C;--on-ink:#FFFFFF}
+body{--ink-2:var(--ink-1);--ink-3:var(--warn)}
+html,body{height:100%}
+body{margin:0;font-family:var(--sans);color:var(--body);font-size:15px;line-height:1.45;display:flex;flex-direction:column;background:var(--ground);overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,strong{color:var(--text)}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.muted{color:var(--muted)}.small{font-size:13px}.grow{flex-grow:1}
+.wm{font-size:20px;color:var(--text);letter-spacing:-.01em}.wm i{font-style:normal;font-weight:200}.wm b{font-weight:900}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:4px 16px;min-height:56px;background:var(--ground)}
+.band{display:flex;height:3px}.band span{flex:1}.band span:nth-child(1){background:var(--ink-1)}.band span:nth-child(2){background:var(--ink-2)}.band span:nth-child(3){background:var(--ink-3)}
+.status{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--line);border-radius:2px;color:var(--text);font-size:13px}
+.status i{width:8px;height:8px;background:var(--ink-1);animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{background:var(--ink-3)}}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:2px;background:var(--surface);color:var(--text);transition:transform .15s var(--ease),box-shadow .15s var(--ease)}
+.btn:hover{border-color:var(--ink-1)}
+.btn.pri{border:0;background:var(--ink-1);color:var(--on-ink);font-weight:800;box-shadow:4px 4px 0 0 var(--ink-2)}
+.btn.pri:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 0 var(--ink-2)}
+#work{flex:1;min-height:0;display:flex}
+#rail,#chat,#main{transition:transform .4s var(--ease),opacity .4s var(--ease)}
+#rail{width:280px;min-width:190px;max-width:480px;display:flex;flex-direction:column;gap:4px;padding:12px;background:var(--surface);overflow:auto;box-sizing:border-box;transform:translateX(-32px);opacity:0}
+#chat{width:330px;min-width:230px;max-width:560px;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--surface);overflow:auto;box-sizing:border-box;transform:translateX(32px);opacity:0}
+#main{flex:1;min-width:280px;display:flex;flex-direction:column;gap:12px;padding:16px;overflow:auto;transform:translateY(24px);opacity:0}
+body.live #rail,body.live #chat,body.live #main{transform:none;opacity:1}
+body.live #main{transition-delay:.1s}body.live #chat{transition-delay:.2s}
+#strip{display:none;flex-wrap:wrap;gap:8px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+body.compact #rail,body.compact #split-l{display:none}
+body.compact #strip{display:flex}
+.topic{margin:12px 0 2px;display:flex;justify-content:space-between;color:var(--muted)}
+.q,.step{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;padding:8px 10px;border:1px solid transparent;border-left:3px solid transparent;border-radius:2px;background:transparent;text-align:left;color:var(--body)}
+.q.on,.step.on{border-color:var(--line);border-left-color:var(--ink-1);background:var(--ground);color:var(--text)}
+.step{flex:1 1 150px;border-color:var(--line)}
+.split{flex:0 0 6px;cursor:col-resize;background:var(--line);border:0;padding:0;touch-action:none}
+.split:hover,.split:focus-visible{background:var(--ink-1)}
+#page{flex:1;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+#page-head{display:flex;flex-wrap:wrap;gap:14px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--muted)}
+#page-body{display:flex;flex-direction:column;gap:18px;padding:20px}
+.opts,.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.opt{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:2px;background:var(--ground);text-align:left;min-height:44px}
+.opt[aria-pressed=true]{border-color:var(--ink-1);box-shadow:4px 4px 0 0 var(--ink-1)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:72px}
+.bars span{flex:1;background:var(--ink-2);min-height:2px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.row label{flex:0 0 110px;color:var(--text)}
+.row input{flex:1 1 180px;min-height:44px;accent-color:var(--ink-1)}
+.kpi{padding:10px 12px;border:1px solid var(--line);border-radius:2px}
+.kpi b{display:block;font-size:28px;font-weight:800;color:var(--text)}
+#answers{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:4px}
+#answers ul{flex:1 1 260px;margin:0;padding:0;list-style:none}
+.msg{margin:0;padding:8px 10px;border-radius:2px;background:var(--ground)}
+.msg.agent{border-left:3px solid var(--ink-1)}
+.msg b{display:block;font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.composer{display:flex;gap:8px}
+.composer input,dialog textarea,dialog select{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:2px;background:var(--ground)}
+#notice{display:none;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--warn);border-left-width:3px;border-radius:2px;background:var(--surface)}
+#notice.on{display:flex}#notice p{margin:0;flex:1 1 320px}
+body.closed #page-body,body.closed #answers{opacity:.5}
+body.closed .composer,body.closed #answers button{display:none}
+details{position:relative}
+summary{list-style:none;display:flex;align-items:center}
+summary::-webkit-details-marker{display:none}
+#help-menu{position:absolute;right:0;top:50px;z-index:5;display:flex;flex-direction:column;width:230px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:4px;box-shadow:4px 4px 0 0 var(--ink-2)}
+#help-menu button{min-height:44px;padding:0 10px;border:0;background:transparent;text-align:left;color:var(--text)}
+#help-menu button:hover{background:var(--ground)}
+dialog{width:min(480px,calc(100% - 32px));padding:20px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--body);box-shadow:8px 8px 0 0 var(--ink-1)}
+dialog::backdrop{background:rgba(11,13,20,.7)}
+dialog form{display:flex;flex-direction:column;gap:12px}
+dialog textarea{min-height:110px;padding:10px}
+#splash{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#0B0D14;color:#C3C7D6;transition:transform .7s var(--ease);overflow:auto}
+#splash.up{transform:translateY(-100%)}
+#splash .box{display:flex;flex-direction:column;gap:22px;align-items:flex-start;padding:32px;max-width:860px;width:100%;box-sizing:border-box}
+#splash.in .outro,#splash.out .intro{display:none}
+.mark{position:relative;width:96px;height:96px}
+.mark span{position:absolute;width:56px;height:56px}
+.mark .sq{left:0;bottom:0;background:#9B7BFF}
+.mark .ci{right:0;top:0;background:#5B9BFF;border-radius:50%;mix-blend-mode:screen}
+.mark .qu{right:0;bottom:0;background:#F5B942;border-radius:100% 0 0 0;mix-blend-mode:screen}
+.big{margin:0;font-size:clamp(44px,8vw,88px);line-height:1;color:#F3F4F8;letter-spacing:-.03em}
+.big i{font-style:normal;font-weight:200}.big b{font-weight:900}
+.hl{background:linear-gradient(#9B7BFF,#9B7BFF) no-repeat 0 88%/0 .22em}
+#splash .band{width:100%;transform-origin:left}
+.prompt{font-family:var(--mono);font-size:16px;color:#F3F4F8;white-space:nowrap;overflow:hidden;border-right:10px solid #9B7BFF;width:0}
+.prompt em{font-style:normal;color:#8E94AB}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;width:100%}
+.stats b{display:block;font-size:54.9px;font-weight:900;line-height:1;color:#F3F4F8}
+.links{display:flex;flex-wrap:wrap;gap:12px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #272C3F;border-radius:2px;color:#F3F4F8;text-decoration:none}
+.links a.pri{border:0;background:#9B7BFF;color:#0B0D14;font-weight:800;box-shadow:4px 4px 0 0 #5B9BFF}
+.lede{margin:0;font-size:22.5px;color:#C3C7D6;max-width:34em}
+#splash.run .sq{animation:from-l .5s var(--ease) both}
+#splash.run .ci{animation:from-t .5s var(--ease) .08s both}
+#splash.run .qu{animation:from-r .5s var(--ease) .16s both}
+#splash.run .big{animation:rise .5s var(--ease) .3s both}
+#splash.run .hl{animation:hl .5s var(--ease) .6s both}
+#splash.run .band{animation:draw .5s var(--ease) .45s both}
+#splash.run .prompt{animation:type .6s steps(34) .7s both,cur .5s steps(2) 6}
+#splash.run .stag>*{animation:rise .7s var(--ease) both}
+#splash.run .stag>*:nth-child(1){animation-delay:.5s}#splash.run .stag>*:nth-child(2){animation-delay:.6s}#splash.run .stag>*:nth-child(3){animation-delay:.7s}#splash.run .stag>*:nth-child(4){animation-delay:.8s}#splash.run .stag>*:nth-child(5){animation-delay:.9s}
+@keyframes from-l{from{transform:translateX(-140px) rotate(-90deg);opacity:0}}
+@keyframes from-t{from{transform:translateY(-140px) scale(.3);opacity:0}}
+@keyframes from-r{from{transform:translateX(140px) rotate(90deg);opacity:0}}
+@keyframes rise{from{transform:translateY(28px);opacity:0}}
+@keyframes draw{from{transform:scaleX(0)}}
+@keyframes hl{to{background-size:100% .22em}}
+@keyframes type{to{width:34ch}}
+@keyframes cur{50%{border-color:#F5B942}}
+body.still *,body.still *::before{animation:none!important;transition:none!important}
+body.still .prompt{width:34ch}body.still .hl{background-size:100% .22em}
+#demo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 16px;background:#000;color:#C3C7D6;font-size:12px;position:relative;z-index:10}
+#demo button{min-height:44px;padding:0 12px;border:1px solid #5C6178;border-radius:2px;background:transparent;color:#FFF}
+/* inner board: neutral, minimal */
+.btn,.opt,.kpi,.msg,.q,.step,.status,#notice,.composer input,.bar select,dialog textarea{border-radius:6px}
+#page,#answers,dialog,#help-menu{border-radius:8px}
+.btn{background:transparent}
+.btn.pri,.btn.pri:hover{box-shadow:none;transform:none;font-weight:600}
+.btn.pri:hover{opacity:.88}
+.opt[aria-pressed=true]{box-shadow:0 0 0 1px var(--ink-1)}
+#help-menu,dialog{box-shadow:0 12px 32px rgba(0,0,0,.28)}
+body>.band{display:none}
+.bar{border-bottom:1px solid var(--line)}
+#rail,#chat{background:var(--ground)}
+#page,#answers{background:var(--ground)}
+.opt,.msg{background:var(--surface)}
+.split{flex-basis:1px;position:relative}.split::after{content:"";position:absolute;inset:0 -4px}
+.status i{border-radius:50%;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.msg.agent{border-left:0;border:1px solid var(--line);background:transparent}
+.bar select{min-height:44px;padding:0 8px;border:1px solid var(--line);background:var(--ground)}
+#splash,.wm{font-family:var(--brand)}
+#splash{transition-duration:.5s}
+.draft{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:6px;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;max-height:220px;overflow:auto;background:var(--ground)}
+.shot{display:flex;gap:12px;align-items:center;padding:10px;border:1px dashed var(--line);border-radius:6px}
+.shot div{flex:0 0 96px;height:60px;border-radius:4px;background:var(--surface);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="bar">
+<span class="wm"><i>Ask</i><b>stage</b></span><span class="muted">Notification service · requirements review</span>
+<span class="status"><i aria-hidden="true"></i><span id="status-text">Agent working: rewriting the page of question 4</span></span>
+<span class="grow"></span>
+<span class="muted small">1 of 5 sent · 2 ready</span>
+<select id="theme-sel" aria-label="Theme"><option value="neutral">Neutral</option><option value="violet">Violet</option><option value="blue">Blue</option><option value="green">Green</option><option value="rose">Rose</option></select>
+<button class="btn" id="light" aria-pressed="false">Light</button>
+<button class="btn" id="mode" aria-pressed="false">Strip</button>
+<button class="btn pri">Send 2 answers</button>
+<button class="btn" id="close">Close</button>
+<details id="help"><summary class="btn">Help</summary>
+<div id="help-menu">
+<button data-kind="Feedback">Give feedback</button>
+<button data-kind="Bug">Report a bug</button>
+<button>Documentation ↗</button>
+<button>Source on GitHub ↗</button>
+<span class="mono muted" style="padding:8px 10px">Askstage 1.0.0</span>
+</div></details>
+</header>
+<div class="band" aria-hidden="true"><span></span><span></span><span></span></div>
+<nav id="strip" aria-label="Questions">
+<button class="step on"><strong>1–2 · Delivery and retries</strong><span class="small">One page, two questions</span></button>
+<button class="step"><span>3 · Retention by data class</span><span class="small muted">Sent</span></button>
+<button class="step"><span>4 · Requirement priorities</span><span class="small">Being rewritten</span></button>
+<button class="step"><span>5 · Rollout order</span><span class="small">Postponed</span></button>
+</nav>
+<div id="work">
+<nav id="rail" aria-label="Questions by topic">
+<div class="topic mono"><span>Delivery</span><span>0 / 2 sent</span></div>
+<button class="q on"><span>1 · Delivery guarantee</span><span class="small muted">Ready to send</span></button>
+<button class="q on"><span>2 · Retry policy</span><span class="small muted">Ready to send</span></button>
+<div class="topic mono"><span>Data</span><span>1 / 1 sent</span></div>
+<button class="q"><span>3 · Retention by data class</span><span class="small muted">Sent · 30 days, 7 for payloads</span></button>
+<div class="topic mono"><span>Planning</span><span>0 / 2 sent</span></div>
+<button class="q"><span>4 · Requirement priorities</span><span class="small" style="color:var(--ink-1)">Change asked · being rewritten</span></button>
+<button class="q"><span>5 · Rollout order</span><span class="small" style="color:var(--warn)">Postponed</span></button>
+</nav>
+<button class="split" id="split-l" aria-label="Resize the question list" data-target="rail" data-dir="1"></button>
+<main id="main">
+<div class="row"><h1 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-.01em">Delivery guarantee and retry policy</h1><span class="grow"></span><button class="btn">Ask for a change</button></div>
+<div id="notice" role="status">
+<p><strong>The agent closed this session.</strong> “I have what I need to write the requirements.”<br><span class="muted">3 answers were received. 2 answers were not sent and are discarded: the agent will not see them. The page is read-only.</span></p>
+<span id="count" class="mono muted"></span>
+<button class="btn" id="keep">Keep it on screen</button>
+<button class="btn pri" id="close-now">Close now</button>
+</div>
+<section id="page" aria-label="Page written by the agent">
+<div id="page-head" class="mono"><span>Page by the agent</span><span>pages/delivery.html</span><span>rev 2</span><span>questions 1, 2</span><span class="grow"></span><span>Isolated</span></div>
+<div id="page-body">
+<div>
+<h2 style="margin:0 0 8px;font-size:18px">1 · Guarantee</h2>
+<div class="opts" id="g">
+<button class="opt" aria-pressed="false" data-v="At most once"><strong>At most once</strong><span class="small muted">No retries. A failed delivery is lost.</span></button>
+<button class="opt" aria-pressed="true" data-v="At least once"><strong>At least once</strong><span class="small muted">Retries until delivered. Duplicates possible.</span></button>
+<button class="opt" aria-pressed="false" data-v="Exactly once"><strong>Exactly once</strong><span class="small muted">Retries plus an idempotency key per message.</span></button>
+</div>
+</div>
+<div>
+<h2 style="margin:0 0 8px;font-size:18px">2 · Retries: what if</h2>
+<div class="row"><label for="att">Attempts</label><input id="att" type="range" min="1" max="8" value="5"><span id="att-v" style="flex:0 0 90px"></span></div>
+<div class="row"><label for="base">First delay</label><input id="base" type="range" min="1" max="10" value="1"><span id="base-v" style="flex:0 0 90px"></span></div>
+<div class="row"><label for="fail">Failure rate</label><input id="fail" type="range" min="1" max="50" value="10"><span id="fail-v" style="flex:0 0 90px"></span></div>
+</div>
+<div class="bars" id="bars" role="img" aria-label="Delay before each attempt"></div>
+<div class="kpis">
+<div class="kpi"><span class="mono muted">Worst case before parking</span><b id="k1"></b></div>
+<div class="kpi"><span class="mono muted">Messages parked</span><b id="k2"></b></div>
+<div class="kpi"><span class="mono muted">Duplicates at the receiver</span><b id="k3"></b></div>
+</div>
+</div>
+</section>
+<div id="answers">
+<ul aria-label="Answers the page returned">
+<li><span class="muted">1 · </span><strong id="a1"></strong></li>
+<li><span class="muted">2 · </span><strong id="a2"></strong></li>
+</ul>
+<button class="btn">Postpone</button><button class="btn">Decline</button><button class="btn pri">Send these answers</button>
+</div>
+</main>
+<button class="split" id="split-r" aria-label="Resize the chat" data-target="chat" data-dir="-1"></button>
+<aside id="chat" aria-label="Chat with the agent">
+<span class="mono muted">Chat with the agent</span>
+<p class="msg"><b>You · on question 4</b>Group the priorities by component, the flat list is too long.</p>
+<p class="msg agent"><b>Agent</b>Doing it now: three groups, drag within a group. The page reloads when it is ready.</p>
+<p class="msg"><b>You</b>Put guarantee and retries on one page, they depend on each other.</p>
+<p class="msg agent"><b>Agent</b>Done: questions 1 and 2 share a page now. Move the sliders to see what each choice costs.</p>
+<span class="grow"></span>
+<div class="composer"><input type="text" aria-label="Message to the agent" placeholder="Ask or tell the agent"><button class="btn pri">Send</button></div>
+</aside>
+</div>
+
+<dialog id="fb" aria-labelledby="fb-t">
+<form method="dialog">
+<h2 id="fb-t" style="margin:0;font-size:20px">Issue drafted by your agent</h2>
+<p class="small muted" style="margin:0">The agent asked you two questions in the chat and wrote this. Edit it here or ask the agent to change it.</p>
+<div class="draft" contenteditable="true" aria-label="Issue text"><strong id="fb-title">[bug] The page of question 4 stays blank after a rewrite</strong>
+## What happened
+After I asked for a change on question 4, the page area stayed blank.
+
+## What I expected
+The rewritten page, with my earlier answers restored.
+
+## Steps
+1. Open a session with 5 questions.
+2. On question 4, use "Ask for a change".
+3. Wait for the agent to rewrite the page.
+
+## Environment
+Askstage 1.0.0 · Claude Code 2.4 · Edge 143 · macOS 27 · local access
+
+## Session
+5 questions, 3 pages, 1 rewrite. No question, answer or page content.
+
+## Pictures
+1 picture, attached by the reporter.</div>
+<div class="shot"><div aria-hidden="true"></div><span class="grow"><strong>Picture of the session</strong><br><span class="small" style="color:var(--warn)">It shows your questions and answers. Look at it before you attach it: the repository is public.</span></span><button class="btn" type="button">Capture</button><button class="btn" type="button">Remove</button></div>
+<p class="small muted" style="margin:0">Nothing is sent from here. GitHub opens with this text; the picture is saved on your machine for you to drop into the Issue.</p>
+<div class="row"><span class="grow"></span><button class="btn" value="cancel">Cancel</button><button class="btn pri" value="go">Continue on GitHub ↗</button></div>
+</form>
+</dialog>
+
+<div id="splash" class="in">
+<div class="box intro">
+<div class="mark" aria-hidden="true"><span class="sq"></span><span class="ci"></span><span class="qu"></span></div>
+<p class="big"><i>Ask</i><b>stage</b></p>
+<div class="band" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="prompt"><em>~/askstage $</em> 5 questions from your agent</div>
+</div>
+<div class="box outro">
+<div class="mark" aria-hidden="true"><span class="sq"></span><span class="ci"></span><span class="qu"></span></div>
+<p class="big"><b>That’s a <span class="hl">wrap</span>.</b></p>
+<div class="band" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="stag" style="display:flex;flex-direction:column;gap:22px;width:100%">
+<p class="lede" id="out-line">Your agent has what it needs and is back at work.</p>
+<div class="stats"><div><b data-n="3">0</b><span class="mono">answers sent</span></div><div><b data-n="2">0</b><span class="mono">pages built for you</span></div><div><b data-n="12">0</b><span class="mono">minutes, start to finish</span></div></div>
+<p class="lede" style="font-size:18px"><span class="wm" style="font-size:18px"><i>Ask</i><b>stage</b></span> is the stage where your coding agent asks, and you decide. Local, open source, yours.</p>
+<div class="links"><a class="pri" href="#">Star it on GitHub ↗</a><a href="#">Read the docs ↗</a><a href="#">Give feedback</a><a href="#">Report a bug</a></div>
+<div class="mono muted">~/mrbogomips $ Made with LOVE for the next generation of builders!</div>
+</div>
+</div>
+</div>
+
+<div id="demo"><span>Prototype controls, not part of the shell:</span><button id="anim" aria-pressed="true">Animations: on</button><button id="replay">Replay activation</button><button id="agent-close">Simulate: the agent closes</button></div>
+<script>
+var $=function(i){return document.getElementById(i)};
+var guarantee='At least once';
+function calc(){
+  var n=+$('att').value,b=+$('base').value,f=+$('fail').value/100;
+  var noRetry=guarantee==='At most once';
+  var attempts=noRetry?1:n,delays=[],total=0;
+  for(var i=1;i<attempts;i++){var d=b*Math.pow(2,i-1);delays.push(d);total+=d}
+  $('att-v').textContent=noRetry?'no retries':n+' attempts';
+  $('base-v').textContent=b+' s';$('fail-v').textContent=Math.round(f*100)+' %';
+  var max=Math.max.apply(null,delays.concat([1]));
+  $('bars').innerHTML='';
+  delays.forEach(function(d){var s=document.createElement('span');s.style.height=Math.max(3,d/max*100)+'%';s.title=d+' s';$('bars').appendChild(s)});
+  $('k1').textContent=noRetry?'0 s':total+' s';
+  $('k2').textContent=(Math.pow(f,attempts)*100).toFixed(attempts>3?3:1)+' %';
+  $('k3').textContent=noRetry?'none':guarantee==='Exactly once'?'none (key)':'possible';
+  $('a1').textContent=guarantee;
+  $('a2').textContent=noRetry?'No retries':'Exponential from '+b+' s, '+n+' attempts';
+}
+document.querySelectorAll('#g .opt').forEach(function(o){o.addEventListener('click',function(){guarantee=o.dataset.v;document.querySelectorAll('#g .opt').forEach(function(x){x.setAttribute('aria-pressed',x===o)});calc()})});
+['att','base','fail'].forEach(function(i){$(i).addEventListener('input',calc)});
+$('mode').addEventListener('click',function(){var on=document.body.classList.toggle('compact');this.setAttribute('aria-pressed',on);this.textContent=on?'Rail':'Strip'});
+document.querySelectorAll('.split').forEach(function(s){
+  var t=$(s.dataset.target),dir=+s.dataset.dir;
+  s.addEventListener('pointerdown',function(e){
+    var x0=e.clientX,w0=t.getBoundingClientRect().width;s.setPointerCapture(e.pointerId);t.style.transition='none';
+    function mv(ev){t.style.width=(w0+dir*(ev.clientX-x0))+'px'}
+    function up(){s.removeEventListener('pointermove',mv);s.removeEventListener('pointerup',up)}
+    s.addEventListener('pointermove',mv);s.addEventListener('pointerup',up);
+  });
+  s.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;var w=t.getBoundingClientRect().width;t.style.width=(w+dir*(e.key==='ArrowRight'?16:-16))+'px'});
+});
+document.querySelectorAll('#help-menu [data-kind]').forEach(function(b){b.addEventListener('click',function(){$('help').open=false;var c=$('chat'),g=c.querySelector('.grow');[['msg','You · '+b.dataset.kind.toLowerCase(),'The page of question 4 stayed blank after the rewrite.'],['msg agent','Agent','Noted. I wrote the Issue for you: check the draft, add a picture if it helps, then continue on GitHub.']].forEach(function(m){var p=document.createElement('p');p.className=m[0];p.innerHTML='<b>'+m[1]+'</b>'+m[2];c.insertBefore(p,g)});$('fb').showModal()})});
+calc();
+
+var sp=$('splash'),t1=null,timer=null;
+function still(){return document.body.classList.contains('still')}
+function play(cls){sp.className=cls;void sp.offsetWidth;sp.classList.add('run')}
+function lift(){clearTimeout(t1);sp.classList.add('up');document.body.classList.add('live')}
+function activate(){document.body.classList.remove('live');play('in');clearTimeout(t1);t1=setTimeout(lift,still()?0:1450)}
+function deactivate(line){
+  clearInterval(timer);document.body.classList.remove('live');$('out-line').textContent=line;
+  setTimeout(function(){play('out');sp.querySelectorAll('[data-n]').forEach(function(b){var n=+b.dataset.n,i=0;b.textContent=still()?n:0;if(still())return;var iv=setInterval(function(){i++;b.textContent=i;if(i>=n)clearInterval(iv)},Math.max(40,700/n));});},still()?0:350);
+}
+sp.addEventListener('click',function(){if(sp.classList.contains('in'))lift()});
+document.addEventListener('keydown',function(){if(sp.classList.contains('in')&&!sp.classList.contains('up'))lift()});
+$('close').addEventListener('click',function(){deactivate('You closed the session. 2 questions stay open: your agent knows they are not answered.')});
+$('replay').addEventListener('click',activate);
+$('anim').addEventListener('click',function(){var off=document.body.classList.toggle('still');this.setAttribute('aria-pressed',!off);this.textContent='Animations: '+(off?'off':'on')});
+$('theme-sel').addEventListener('change',function(){document.body.dataset.theme=this.value});
+$('light').addEventListener('click',function(){var on=document.body.classList.toggle('light');this.setAttribute('aria-pressed',on);this.textContent=on?'Dark':'Light'});
+function agentClose(){
+  document.body.classList.add('closed');$('notice').classList.add('on');
+  document.querySelectorAll('#page-body input,#page-body button').forEach(function(e){e.disabled=true});
+  $('status-text').textContent='Agent closed the session';
+  var m=document.createElement('p');m.className='msg agent';m.innerHTML='<b>Agent · closed the session</b>I have what I need to write the requirements.';
+  var c=$('chat');c.insertBefore(m,c.querySelector('.grow'));
+  var n=15;clearInterval(timer);$('count').textContent='Closing in '+n+' s';
+  timer=setInterval(function(){n--;$('count').textContent='Closing in '+n+' s';if(n<=0)finish()},1000);
+}
+function finish(){deactivate('Your agent has what it needs and is back at work.')}
+$('agent-close').addEventListener('click',agentClose);
+$('keep').addEventListener('click',function(){clearInterval(timer);$('count').textContent='Kept on screen';this.hidden=true});
+$('close-now').addEventListener('click',finish);
+activate();
+</script>
+</body>
+</html>
