@@ -1,0 +1,13 @@
+{
+  "name": "@askstage/mod",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@askstage/contract": "workspace:*"
+  }
+}

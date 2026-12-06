@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:local-api:agent-id",
+  "title": "Claude Code agent ID",
+  "description": "A subagent's or an in-process teammate's agent_id, as Claude Code's hook input gives it: opaque, a teammate's no different in kind from a subagent's, and the main conversation has none. Only the local API carries Claude Code's identifiers, and agents never see them.",
+  "type": "string",
+  "minLength": 1,
+  "maxLength": 256
+}

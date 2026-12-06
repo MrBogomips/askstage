@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:tool-envelopes:snapshot-outcome",
+  "title": "Snapshot outcome",
+  "description": "The ask is discarded: nothing was written.",
+  "type": "object",
+  "properties": {
+    "versions": {
+      "$ref": "urn:askstage:tool-envelopes:versions"
+    },
+    "epoch": {
+      "$ref": "urn:askstage:output:epoch"
+    },
+    "askId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "outcome": {
+      "const": "discarded"
+    }
+  },
+  "required": ["versions", "epoch", "askId", "outcome"],
+  "additionalProperties": false
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:input:update",
+  "title": "Update",
+  "description": "The agent's changes to an open ask, applied in order, all or none: add an item, change an item (sent whole, which starts its next revision), delete an item, reply to a follow-up, or close the ask.",
+  "type": "object",
+  "properties": {
+    "askId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "actions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "discriminator": {
+          "propertyName": "action"
+        },
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "add"
+              },
+              "item": {
+                "$ref": "urn:askstage:input:item"
+              },
+              "after": {
+                "$ref": "urn:askstage:input:id"
+              }
+            },
+            "required": ["action", "item"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "change"
+              },
+              "item": {
+                "$ref": "urn:askstage:input:item"
+              }
+            },
+            "required": ["action", "item"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "delete"
+              },
+              "itemId": {
+                "$ref": "urn:askstage:input:id"
+              }
+            },
+            "required": ["action", "itemId"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "reply"
+              },
+              "itemId": {
+                "$ref": "urn:askstage:input:id"
+              },
+              "followUp": {
+                "$ref": "urn:askstage:output:cursor"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            },
+            "required": ["action", "itemId", "followUp", "text"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "close"
+              }
+            },
+            "required": ["action"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": ["askId", "actions"],
+  "additionalProperties": false
+}

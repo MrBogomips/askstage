@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:output:event",
+  "title": "Event",
+  "description": "Any event of an ask's log, picked by its type.",
+  "type": "object",
+  "discriminator": {
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "urn:askstage:output:answer-event"
+    },
+    {
+      "$ref": "urn:askstage:output:declined-event"
+    },
+    {
+      "$ref": "urn:askstage:output:postponed-event"
+    },
+    {
+      "$ref": "urn:askstage:output:follow-up-event"
+    },
+    {
+      "$ref": "urn:askstage:output:closed-event"
+    },
+    {
+      "$ref": "urn:askstage:output:discarded-event"
+    }
+  ]
+}

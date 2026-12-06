@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:closed",
+  "title": "Closed",
+  "description": "The ask closed: the board stays readable and takes no answer.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "closed"
+    },
+    "reason": {
+      "enum": ["agent", "agent-finished"]
+    }
+  },
+  "required": ["version", "type", "reason"],
+  "additionalProperties": false
+}

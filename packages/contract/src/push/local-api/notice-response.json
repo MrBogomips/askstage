@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:local-api:notice-response",
+  "title": "Ask notice",
+  "description": "An ask's title, as ask-core holds it, and its board link, for the terminal link the PostToolUse hook shows.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:local-api:version"
+    },
+    "title": {
+      "$ref": "urn:askstage:input:ask#/properties/title"
+    },
+    "link": {
+      "$ref": "urn:askstage:tool-envelopes:ask-result#/properties/board"
+    }
+  },
+  "required": ["version", "title", "link"],
+  "additionalProperties": false
+}

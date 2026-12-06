@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:version",
+  "title": "Board protocol version",
+  "description": "major.minor of the board protocol.",
+  "type": "string",
+  "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+}

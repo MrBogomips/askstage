@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:local-api:stop-request",
+  "title": "Stop",
+  "description": "The SubagentStop hook's question: may this subagent stop? stop_hook_active is Claude Code's flag that the stop follows a block.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:local-api:version"
+    },
+    "agent_id": {
+      "$ref": "urn:askstage:local-api:agent-id"
+    },
+    "agent_type": {
+      "$ref": "urn:askstage:local-api:agent-type"
+    },
+    "stop_hook_active": {
+      "type": "boolean"
+    }
+  },
+  "required": ["version", "agent_id", "stop_hook_active"],
+  "additionalProperties": false
+}

@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The core folder uses no DOM, Node-only or Bun-only API, so it compiles on its own with
+    // neither DOM nor runtime types; tsconfig.json compiles it again with the rest of the server.
+    "lib": ["es2024"],
+    "types": []
+  },
+  "include": ["src/core"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+}

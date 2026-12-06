@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:tool-envelopes:collect-result",
+  "title": "Collect result",
+  "description": "What collect returns, grouped by ask in the order of the request: each ask's ID, state and latest cursor and its events after the cursor passed. An ask without an owner check is unchecked. more is true when events did not fit under the result limit: a collect after the returned cursors gets the rest, and one board command's events are never split. A waiting collect that ends without an event for its item says why in outcome.",
+  "type": "object",
+  "properties": {
+    "versions": {
+      "$ref": "urn:askstage:tool-envelopes:versions"
+    },
+    "epoch": {
+      "$ref": "urn:askstage:output:epoch"
+    },
+    "asks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/ask"
+      }
+    },
+    "more": {
+      "const": true
+    },
+    "outcome": {
+      "enum": ["open", "postponed", "closed"]
+    }
+  },
+  "required": ["versions", "epoch", "asks"],
+  "additionalProperties": false,
+  "$defs": {
+    "ask": {
+      "type": "object",
+      "properties": {
+        "askId": {
+          "$ref": "urn:askstage:input:id"
+        },
+        "state": {
+          "$ref": "urn:askstage:output:ask-state"
+        },
+        "cursor": {
+          "$ref": "urn:askstage:output:cursor"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        },
+        "unchecked": {
+          "const": true
+        }
+      },
+      "required": ["askId", "state", "cursor", "events"],
+      "additionalProperties": false
+    },
+    "event": {
+      "$ref": "urn:askstage:output:event"
+    }
+  }
+}

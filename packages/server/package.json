@@ -1,0 +1,19 @@
+{
+  "name": "@askstage/server",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@askstage/contract": "workspace:*",
+    "@modelcontextprotocol/server": "2.4.0",
+    "ws": "8.22.2"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/ws": "8.18.2"
+  }
+}

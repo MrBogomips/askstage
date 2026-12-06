@@ -1,0 +1,21 @@
+# OS
+.DS_Store
+
+# Dependencies and build output
+node_modules/
+dist/
+# The mod's module, which `bun run build:mod` writes beside hooks/hooks.json
+hooks/askstage-mod.js
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Test coverage and TypeScript build state
+coverage/
+*.tsbuildinfo
+
+# Session folders Askstage writes in a project
+.askstage/
+
+# Release files the release workflow writes here
+/release/

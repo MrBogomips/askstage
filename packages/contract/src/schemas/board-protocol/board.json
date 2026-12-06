@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:board",
+  "title": "Board",
+  "description": "The ask as the board shows it: its title and items, after connect and after each change by the agent.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "board"
+    },
+    "document": {
+      "type": "object",
+      "properties": {
+        "askId": {
+          "$ref": "urn:askstage:input:id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rev": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "content": {
+                "$ref": "urn:askstage:input:item"
+              }
+            },
+            "required": ["rev", "content"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["askId", "title", "items"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["version", "type", "document"],
+  "additionalProperties": false
+}

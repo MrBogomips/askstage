@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:tool-envelopes:fetch-request",
+  "title": "Fetch request",
+  "description": "The ask and the item to return whole.",
+  "type": "object",
+  "properties": {
+    "askId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "itemId": {
+      "$ref": "urn:askstage:input:id"
+    }
+  },
+  "required": ["askId", "itemId"],
+  "additionalProperties": false
+}

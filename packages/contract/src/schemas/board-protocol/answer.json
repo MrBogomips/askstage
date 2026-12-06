@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:answer",
+  "title": "Answer",
+  "description": "The board page hands over an answer for an item's revision: an opaque JSON value and an optional one-line summary.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "answer"
+    },
+    "itemId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "value": {},
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": ["version", "type", "itemId", "rev", "value"],
+  "additionalProperties": false
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:tool-envelopes:versions",
+  "title": "Result versions",
+  "description": "The two versions every result names: its result envelope and the output format it carries. A reader supports major 1 of each and accepts any of its minors.",
+  "type": "object",
+  "properties": {
+    "result": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)$"
+    },
+    "output": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)$"
+    }
+  },
+  "required": ["result", "output"],
+  "additionalProperties": false
+}

@@ -1,0 +1,52 @@
+// Every schema set the contract holds. A set added later joins this list, so the schema checks and
+// the validator cover it.
+
+import { BOARD_PROTOCOL_MESSAGES, boardProtocol } from "./schemas/board-protocol/index.ts";
+import { configurationSet } from "./schemas/configuration/index.ts";
+import { inputFormat } from "./schemas/input/index.ts";
+import { outputFormat } from "./schemas/output/index.ts";
+import { toolEnvelopes } from "./schemas/tool-envelopes/index.ts";
+import type { SchemaSet } from "./versions.ts";
+
+export const SCHEMA_SETS: readonly SchemaSet[] = [
+  inputFormat,
+  outputFormat,
+  toolEnvelopes,
+  boardProtocol,
+  configurationSet,
+];
+
+/** The `$id` of each schema that a unit validates against by name. */
+export const SCHEMA_IDS = {
+  id: "urn:askstage:input:id",
+  item: "urn:askstage:input:item",
+  ask: "urn:askstage:input:ask",
+  update: "urn:askstage:input:update",
+  epoch: "urn:askstage:output:epoch",
+  cursor: "urn:askstage:output:cursor",
+  askState: "urn:askstage:output:ask-state",
+  itemState: "urn:askstage:output:item-state",
+  event: "urn:askstage:output:event",
+  answerEvent: "urn:askstage:output:answer-event",
+  declinedEvent: "urn:askstage:output:declined-event",
+  postponedEvent: "urn:askstage:output:postponed-event",
+  followUpEvent: "urn:askstage:output:follow-up-event",
+  closedEvent: "urn:askstage:output:closed-event",
+  discardedEvent: "urn:askstage:output:discarded-event",
+  unavailableReason: "urn:askstage:output:unavailable-reason",
+  askResult: "urn:askstage:tool-envelopes:ask-result",
+  askUnavailable: "urn:askstage:tool-envelopes:ask-unavailable",
+  collectRequest: "urn:askstage:tool-envelopes:collect-request",
+  collectResult: "urn:askstage:tool-envelopes:collect-result",
+  fetchRequest: "urn:askstage:tool-envelopes:fetch-request",
+  fetchResult: "urn:askstage:tool-envelopes:fetch-result",
+  fetchOutcome: "urn:askstage:tool-envelopes:fetch-outcome",
+  updateResult: "urn:askstage:tool-envelopes:update-result",
+  updateOutcome: "urn:askstage:tool-envelopes:update-outcome",
+  snapshotRequest: "urn:askstage:tool-envelopes:snapshot-request",
+  snapshotResult: "urn:askstage:tool-envelopes:snapshot-result",
+  snapshotOutcome: "urn:askstage:tool-envelopes:snapshot-outcome",
+  ...BOARD_PROTOCOL_MESSAGES.toHost,
+  ...BOARD_PROTOCOL_MESSAGES.toPage,
+  configuration: "urn:askstage:configuration:config",
+} as const;

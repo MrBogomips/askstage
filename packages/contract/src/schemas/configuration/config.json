@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:configuration:config",
+  "title": "Configuration",
+  "description": "The user file ($XDG_CONFIG_HOME/askstage/config.json, else $HOME/.config/askstage/config.json) and the project file (.askstage/config.json under the session project root) share this schema. Every key is optional and its value closed. A key this minor does not define passes, so a session on an older minor reads a newer file, and the reader warns on it. A file that fails this schema applies no key at all.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "description": "The configuration version, as major.minor. A reader supports major 1 and accepts any of its minors; a file of another major applies no key.",
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)$"
+    },
+    "askingRule": {
+      "description": "Which AskUserQuestion calls Askstage takes instead.",
+      "enum": ["none", "always", "with-references"]
+    },
+    "snapshotFolder": {
+      "description": "Where snapshots are written, relative to the session project root; ask-core replaces a path that leaves the project.",
+      "type": "string",
+      "maxLength": 1024
+    }
+  },
+  "required": ["version"]
+}

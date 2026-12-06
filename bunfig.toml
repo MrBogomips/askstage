@@ -1,0 +1,12 @@
+[install]
+# Isolated installs: a package resolves only the dependencies it declares.
+linker = "isolated"
+# Dependencies are pinned exactly.
+exact = true
+
+[test]
+coverageThreshold = 0.8
+coverageSkipTestFiles = true
+# The validators the mod build generates are loaded from a temporary folder by their tests; generated code is
+# no source of ours.
+coveragePathIgnorePatterns = ["**/askstage-validators-*/**"]

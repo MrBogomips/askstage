@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:tool-envelopes:update-outcome",
+  "title": "Update outcome",
+  "description": "Why update changed nothing: the ask is closed or discarded.",
+  "type": "object",
+  "properties": {
+    "versions": {
+      "$ref": "urn:askstage:tool-envelopes:versions"
+    },
+    "epoch": {
+      "$ref": "urn:askstage:output:epoch"
+    },
+    "askId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "outcome": {
+      "enum": ["closed", "discarded"]
+    }
+  },
+  "required": ["versions", "epoch", "askId", "outcome"],
+  "additionalProperties": false
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:output:discarded-event",
+  "title": "Discarded event",
+  "description": "The final event of a discarded ask: its unsent answers will not come. An ask is discarded at session exit, or when its board is gone and none reconnects within the grace period (board-closed).",
+  "type": "object",
+  "properties": {
+    "cursor": {
+      "$ref": "urn:askstage:output:cursor"
+    },
+    "type": {
+      "const": "discarded"
+    },
+    "reason": {
+      "enum": ["session-exit", "board-closed"]
+    }
+  },
+  "required": ["cursor", "type", "reason"],
+  "additionalProperties": false
+}
