@@ -14,11 +14,17 @@ export class AgentNotices {
   #held: readonly Held[] = [];
   // The binding of each call that carried a `tool_use_id`, until its result takes its notices.
   readonly #bound = new Map<string, Binding | undefined>();
+  // The owners that finished: a notice about one of their asks goes to the next call.
+  readonly #finished = new Set<string>();
 
-  /** Keeps `text` for `ownerKey`'s next call, or for any call when the ask has no owner. */
+  /**
+   * Keeps `text` for `ownerKey`'s next call, or for any call when the ask has no owner or its
+   * owner has finished.
+   */
   add(text: string, ownerKey: string | undefined): void {
     if (this.#held.some((held) => held.text === text)) return;
-    this.#held = [...this.#held, ownerKey === undefined ? { text } : { text, ownerKey }];
+    const owned = ownerKey !== undefined && !this.#finished.has(ownerKey);
+    this.#held = [...this.#held, owned ? { text, ownerKey } : { text }];
   }
 
   /** Remembers what the call with `toolUseId` was bound to. */
@@ -44,6 +50,7 @@ export class AgentNotices {
 
   /** `ownerKey` finished: its notices go to the next call, whoever makes it. */
   finished(ownerKey: string): void {
+    this.#finished.add(ownerKey);
     this.#held = this.#held.map((held) =>
       held.ownerKey === ownerKey ? { text: held.text } : held,
     );

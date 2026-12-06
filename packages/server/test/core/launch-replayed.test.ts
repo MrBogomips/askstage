@@ -90,5 +90,12 @@ describe("a replayed launch link", () => {
       core.agentFinished("A");
       expect(await callBy("B", OTHER_ASK, "b2")).toEqual([replayNotice(ASK_ID)]);
     });
+
+    test("a replay after the owner has finished goes to the next call, whoever makes it", async () => {
+      const { core, callBy } = await twoOwners();
+      core.agentFinished("A");
+      core.launchReplayed(ASK_ID);
+      expect(await callBy("B", OTHER_ASK, "b2")).toEqual([replayNotice(ASK_ID)]);
+    });
   });
 });
