@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { type Diagnostic, lookFrom } from "./token-file.ts";
-import { coloursOf, DEFAULT_LOOK, PRESETS } from "./tokens.ts";
+import { COLOUR_TOKENS, coloursOf, DEFAULT_LOOK, PRESETS } from "./tokens.ts";
 
 const json = JSON.stringify;
 const user = (value: unknown) => lookFrom({ user: json(value) });
@@ -174,18 +174,7 @@ describe("colours", () => {
   test.each(ACCEPTED)(
     "%s is accepted, as written, in every colour token of both modes",
     (value) => {
-      const names = [
-        "ground",
-        "surface",
-        "line",
-        "edge",
-        "text",
-        "body",
-        "muted",
-        "warn",
-        "ink-1",
-        "on-ink",
-      ];
+      const names = COLOUR_TOKENS;
       const { look } = user({
         dark: Object.fromEntries(names.map((n) => [n, value])),
         light: Object.fromEntries(names.map((n) => [n, value])),
@@ -268,40 +257,17 @@ describe("fonts", () => {
     expect(Object.keys(look.scalars)).toHaveLength(3);
   });
 
-  test.each([
-    '"Inter"; }',
-    "Inter, url(x)",
-    "Inter; color: red",
-    "</style><script>",
-    "expression(1)",
-    "var(--x)",
-    "Inter}body{display:none",
-    "Inter\\ Bold",
-    "Inter/Bold",
-    "Inter\nBold",
-    "Inter\n",
-    "Inter\u0000",
-    "Inter\t",
-    '"In"ter"',
-    "'Inter\"",
-    '"Inter',
-    "Inter'",
-    "Inter,",
-    ",Inter",
-    "Inter,,Inter",
-    "1Inter",
-    "_Inter",
-    "-Inter",
-    ' "" ',
-    "''",
-    "Ünï",
-    "Inter.Bold",
-    "url(http://x/f.woff2)",
-    "A".repeat(65),
-    `"${"A".repeat(65)}"`,
-    "a, b, c, d, e, f, g, h, i",
-    `${"a, ".repeat(400)}z`,
-  ])("%p is ignored and not echoed", (value) => {
+  // biome-ignore format: a table of cases, packed
+  const BAD_FONTS = [
+    '"Inter"; }', "Inter, url(x)", "Inter; color: red", "</style><script>", "expression(1)",
+    "var(--x)", "Inter}body{display:none", "Inter\\ Bold", "Inter/Bold", "Inter\nBold",
+    "Inter\n", "Inter\u0000", "Inter\t", '"In"ter"', "'Inter\"", '"Inter', "Inter'", "Inter,",
+    ",Inter", "Inter,,Inter", "1Inter", "_Inter", "-Inter", ' "" ', "''", "Ünï", "Inter.Bold",
+    "url(http://x/f.woff2)", "A".repeat(65), `"${"A".repeat(65)}"`,
+    "a, b, c, d, e, f, g, h, i", `${"a, ".repeat(400)}z`,
+  ];
+
+  test.each(BAD_FONTS)("%p is ignored and not echoed", (value) => {
     const { look, diagnostics } = tokenOf("font-sans", value);
     expect(look.scalars).toEqual({});
     expect(diagnostics).toEqual([
@@ -340,29 +306,11 @@ describe("sizes", () => {
     }
   });
 
+  // biome-ignore format: a table of cases, packed
   const GRAMMAR = [
-    "-1px",
-    "1e3px",
-    "10 px",
-    "10PX",
-    "10Px",
-    "10",
-    ".5px",
-    "5.px",
-    "1.234px",
-    "100px",
-    "10em",
-    "10%",
-    "calc(1px)",
-    "var(--x)",
-    "10px; color: red",
-    "10px}",
-    "10px\n",
-    "\n10px",
-    "10px\u0000",
-    "1 px",
-    "０px",
-    "",
+    "-1px", "1e3px", "10 px", "10PX", "10Px", "10", ".5px", "5.px", "1.234px", "100px", "10em",
+    "10%", "calc(1px)", "var(--x)", "10px; color: red", "10px}", "10px\n", "\n10px",
+    "10px\u0000", "1 px", "０px", "",
   ];
 
   test.each(GRAMMAR)("radius and space reject %p", (value) => {
@@ -463,25 +411,14 @@ describe("themes", () => {
     expect(addedThemes(look)).toEqual([id]);
   });
 
-  test.each([
-    "",
-    "a".repeat(25),
-    " lead",
-    "trail ",
-    "_x",
-    "-x",
-    "a.b",
-    "a/b",
-    "a;b",
-    "<b>",
-    "</style><script>",
-    "été",
-    "line\nbreak",
-    "nul\u0000",
-    "__proto__",
-    "constructor",
+  // biome-ignore format: a table of cases, packed
+  const BAD_NAMES = [
+    "", "a".repeat(25), " lead", "trail ", "_x", "-x", "a.b", "a/b", "a;b", "<b>",
+    "</style><script>", "été", "line\nbreak", "nul\u0000", "__proto__", "constructor",
     "prototype",
-  ])("the name %p is ignored and not echoed", (name) => {
+  ];
+
+  test.each(BAD_NAMES)("the name %p is ignored and not echoed", (name) => {
     const { look, diagnostics } = user({ themes: { [name]: theme({ "ink-1": "#112233" }) } });
     expect(addedThemes(look)).toEqual([]);
     expect(diagnostics).toEqual([expect.objectContaining({ level: "ignored", path: "themes.#0" })]);
