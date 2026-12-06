@@ -30,7 +30,7 @@ IDs are stable: an area or a residual is amended in place, a new one takes the n
 ```
 
 - **Agent to session process.** Tool input is checked against the contract; file paths are confined.
-- **Shell to session process.** The token, the `Host` check and the `Origin` check, on every request of the shell. A page's document is the one request without the token: it carries a single-use ticket that was minted through such a request (T-1).
+- **Shell to session process.** The token, the `Host` check and the `Origin` check, on every request of the shell. Two requests carry a single-use credential instead of the token: a page's document carries a ticket that was minted through a request with the token (T-1), and the first request of the browser carries a launch link the session process minted for it (T-15).
 - **Page to shell.** Four messages, checked by the shell; the page has no other way in.
 - **Page to the outside.** Not closed (R-1).
 
@@ -111,7 +111,7 @@ Each area names the adversaries, the defence, the evidence, what stays open, and
 
 - **Adversary:** W.
 - **Threat:** requests to the port from a page the user has open; a name that resolves to `127.0.0.1` (DNS rebinding); framing the board; holding the board's window after opening it.
-- **Defence:** every request needs the token, except a page's document, which needs a single-use ticket minted with it (T-1). `Host` must be a loopback name or the one configured LAN address, so a rebinding name gets nothing even with a valid token in the address [C3]. A state change and a WebSocket upgrade need an `Origin` equal to the board's own [A4, C3]. The shell's document has `frame-ancestors 'none'`, a page's `frame-ancestors 'self'`: another site that frames the board's link or a ticket address is shown neither [A8]. A window that opened the board can post to it, and is refused by the source check [D3].
+- **Defence:** every request needs the token, except a page's document, which needs a single-use ticket minted with it (T-1), and the launch address, which needs its own single-use credential (T-15). `Host` must be a loopback name or the one configured LAN address, so a rebinding name gets nothing even with a valid token in the address [C3]. A state change and a WebSocket upgrade need an `Origin` equal to the board's own [A4, C3]. The shell's document has `frame-ancestors 'none'`, a page's `frame-ancestors 'self'`: another site that frames the board's link or a ticket address is shown neither [A8]. A window that opened the board can post to it, and is refused by the source check [D3].
 - **Open:** none known. The `Sec-Fetch-*` headers are not a defence: they do not arrive over plain HTTP on a LAN address [C2].
 - **Paths:** the gate; the token check; the WebSocket's first message; the policies' `frame-ancestors`.
 
@@ -175,6 +175,21 @@ Named here so that their first change is reviewed against a rule; each stream fi
 - **Feedback and capture** (feedback): counts, never content; a picture only by the user's act; no Capture over LAN.
 - **Dependencies and the release workflow**: exact pins; a workflow that writes to the `release` branch runs nothing from a pull request.
 
+### T-15 The board link on a command line
+
+Added on 2026-12-06 from Issue #8. The defence is built by the carry-over stream (its pull request states the exact behaviour); this stream did not build or measure it.
+
+- **Adversary:** O, as another account on the machine.
+- **Threat:** the session process starts the browser with `open`, `xdg-open` or `$BROWSER` and the board link as an argument. Every account on the machine reads command lines (`ps`). The link holds the token, loopback is shared by all accounts, and a client that is not a browser sets `Host` and `Origin` as it likes: the other account reads the session, answers and chats as the user.
+- **Defence:** the browser is started with a **launch link**, `/o/<nonce>`, never with the board link. The nonce opens once, lives about a minute, and the session process answers it with a redirect to the board link; a click on a notification gets a fresh one. What stays on a command line is a credential that is spent by the time anyone reads it.
+- **Open (R-7):** the race before the browser spends the nonce. An account that reads the command line and asks first gets the redirect, and with it the token; the user's browser then gets the refusal. The window is the time the browser takes to start its request.
+- **Rules:**
+  - A launch link and a page ticket are one mechanism and two kinds. One store, one generator (128 random bits), one use, a short life, a comparison in constant time, and one and the same refusal for an unknown, used or expired value. They differ in what they open and in who mints them, and neither is ever accepted as the other: a ticket is minted through a request that carries the token and opens a page's bytes for a frame that must never hold the token; a launch link is minted by the session process itself, for a browser it starts, and opens the token. No request from the network mints a launch link.
+  - The redirect carries `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, passes the `Host` check, and is never served into a frame.
+  - A launch link that is asked for a second time is a sign that someone else spent it. The refusal says so to the user in plain words (the board did not open because the link was already used), and the session process says it in the terminal. Whether the process then replaces the board's token is for the stream that builds it; this document asks that the user is at least told.
+  - No log, notice or error message prints the board link or a launch link that is still valid.
+- **Paths:** the launch route and its store; whatever starts the browser; the notification's click.
+
 ## 5. Residual risks
 
 What the product owner accepts with version 1. None of them has a fix inside this contract's scope; each has what would close it.
@@ -187,6 +202,7 @@ What the product owner accepts with version 1. None of them has a fix inside thi
 | R-4 | With LAN access on, anyone who can read the network can read the session and act as the user towards the agent | L | TLS (deferred with web publication, Q6b) |
 | R-5 | The digest names the HTML, not what its libraries do | C, P | Exact versions and `integrity`, by the agent; a served library set (discarded by Q1) |
 | R-6 | A process that adds and removes a hard link to an outside file while a page file is read can, rarely, have that file shown as a page | O, G | An open that refuses a file with a second name, which neither macOS nor Linux offers; page files in a folder only the session process can write |
+| R-7 | Another account on the machine that reads the launch link from the command line and uses it before the browser does gets the board's token | O | Handing the address to the browser through a channel other accounts cannot read (a file descriptor, a file with owner-only rights), where the platform's launcher allows it |
 
 ## 6. Checklist for a review
 
