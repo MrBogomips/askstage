@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:input:question",
+  "title": "Question",
+  "description": "One thing to decide: its ID, a one-line title, an optional topic the list groups by, and the built-in plain form when no page answers it. At most 12,000 characters as JSON text.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "plain": {
+      "$ref": "urn:askstage:input:plain"
+    }
+  },
+  "required": ["id", "title"],
+  "additionalProperties": false
+}

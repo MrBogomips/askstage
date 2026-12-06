@@ -3,11 +3,11 @@
 // once, lives `LAUNCH_TICKET_LIFETIME_MS`, and is redirected to the board's link. One ticket is live
 // per ask; issuing another replaces it. A used ticket stays known until it expires, even once
 // replaced, so that a second presentation, the sign that another process won the race to it, reads
-// as used the first time and is reported once. The store holds an entry per ask, and the used
-// tickets of the last lifetime.
+// as used the first time and is reported once. The tickets live in the store they share with page
+// tickets (`ticket-store.ts`).
 
 import { LAUNCH_TICKET_LIFETIME_MS } from "@askstage/contract";
-import { newToken, sameToken } from "./tokens.ts";
+import { TicketStore } from "./ticket-store.ts";
 
 /** What a presented ticket reads as. */
 export type Redeemed =
@@ -18,6 +18,8 @@ export type Redeemed =
   | { readonly kind: "unknown" };
 
 export type LaunchTicketsOptions = {
+  /** The store shared with page tickets; one of its own, from `make` and `now`, by default. */
+  readonly store?: TicketStore;
   /** Makes a ticket; 16 random bytes in base64url by default, drawn apart from every token. */
   readonly make?: () => string;
   /** Milliseconds, for the lifetime. */
@@ -26,52 +28,27 @@ export type LaunchTicketsOptions = {
   readonly lifetimeMs?: number;
 };
 
-type Entry = {
-  readonly askId: string;
-  readonly ticket: string;
-  readonly expires: number;
-  spent: boolean;
-  seenAgain: boolean;
-};
-
 export class LaunchTickets {
-  readonly #make: () => string;
-  readonly #now: () => number;
+  readonly #store: TicketStore;
   readonly #lifetimeMs: number;
-  readonly #entries = new Map<string, Entry>();
-  /** Used tickets a newer one replaced, kept until they expire. */
-  #replaced: Entry[] = [];
 
   constructor(options: LaunchTicketsOptions) {
-    this.#make = options.make ?? newToken;
-    this.#now = options.now;
+    this.#store =
+      options.store ??
+      new TicketStore({ ...(options.make ? { make: options.make } : {}), now: options.now });
     this.#lifetimeMs = options.lifetimeMs ?? LAUNCH_TICKET_LIFETIME_MS;
   }
 
-  /** A new ticket for the ask's board, replacing any earlier one. */
+  /** A new ticket for the ask's board, replacing any earlier one that is not spent. */
   issue(askId: string): string {
-    const now = this.#now();
-    const earlier = this.#entries.get(askId);
-    this.#replaced = this.#replaced.filter(({ expires }) => expires >= now);
-    if (earlier?.spent && earlier.expires >= now) this.#replaced.push(earlier);
-    const ticket = this.#make();
-    this.#entries.set(askId, {
-      askId,
-      ticket,
-      expires: now + this.#lifetimeMs,
-      spent: false,
-      seenAgain: false,
-    });
-    return ticket;
+    // A spent ticket stays until it expires: presented again, it is the sign of a replay.
+    this.#store.drop((entry) => entry.kind === "launch" && entry.askId === askId && !entry.spent);
+    return this.#store.issue({ kind: "launch", askId }, this.#lifetimeMs);
   }
 
   /** Spends a live ticket and names its ask; a spent, expired or unknown one opens nothing. */
   redeem(presented: string): Redeemed {
-    let found: Entry | undefined;
-    for (const entry of [...this.#entries.values(), ...this.#replaced]) {
-      // Every ticket is compared, so the time does not say which one matched.
-      if (sameToken(presented, entry.ticket)) found = entry;
-    }
+    const found = this.#store.find("launch", presented);
     if (found === undefined) return { kind: "unknown" };
     const { askId } = found;
     if (found.spent) {
@@ -79,7 +56,7 @@ export class LaunchTickets {
       found.seenAgain = true;
       return { kind: "used", askId, first };
     }
-    if (this.#now() > found.expires) return { kind: "expired", askId };
+    if (this.#store.now() > found.expires) return { kind: "expired", askId };
     found.spent = true;
     return { kind: "opened", askId };
   }

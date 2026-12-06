@@ -84,11 +84,12 @@ export const fixtureSessionFile: SessionFile = {
 const retryAnswer = {
   cursor: `${epoch}.1`,
   type: "answer",
-  itemId: "retry",
-  rev: 1,
+  questionId: "retry",
+  value: { options: ["exponential"], text: "" },
+  summary: "Exponential backoff",
+  source: "plain",
   who: "Paola Greco",
   when: "2026-10-29T09:43:12Z",
-  value: { choice: ["Exponential backoff"] },
 } as const;
 
 const retryPolicyEntry = {
@@ -153,11 +154,12 @@ export const plainChoicePushMessage: PushMessage = {
         {
           cursor: `${epoch}.1`,
           type: "answer",
-          itemId: "database",
-          rev: 1,
+          questionId: "database",
+          value: { options: ["postgresql"], text: "" },
+          summary: "PostgreSQL",
+          source: "plain",
           who: "Paola Greco",
           when: "2026-10-29T09:41:27Z",
-          value: { choice: ["PostgreSQL"] },
         },
       ],
     },

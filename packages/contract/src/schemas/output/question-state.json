@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:output:question-state",
+  "title": "Question state",
+  "description": "A question's status: open, answered (sent by the user, or recorded by the agent), declined or postponed.",
+  "enum": ["open", "answered", "declined", "postponed"]
+}

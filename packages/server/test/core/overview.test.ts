@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ASK_ID, answerOf, askOf, LINK } from "./fakes.ts";
+import { ASK_ID, answer, askOf, LINK } from "./fakes.ts";
 import { callOf, MAIN_ORIGIN, pushCoreWith, REVIEWER_ORIGIN } from "./push-fakes.ts";
 
 // The epoch's asks as the local API reads them for the mod's poll, the pending-asks list and the
@@ -17,7 +17,7 @@ describe("the overview of the epoch's asks", () => {
     expect(pushCoreWith().core.overview()).toEqual([]);
   });
 
-  test("gives an unchecked ask with no owner, its title, link and every item open", async () => {
+  test("gives an unchecked ask with no owner, its title, link and every question open", async () => {
     const { core } = pushCoreWith();
     await core.ask(askOf({ title: "Which database should the order service use?" }));
     expect(core.overview()).toEqual([
@@ -48,39 +48,38 @@ describe("the overview of the epoch's asks", () => {
     expect(ask?.agentName).toBe("Retry review");
   });
 
-  test("an answer the agent has not received is above received and keeps its item open", async () => {
+  test("an answer the agent has not received is above received and keeps its question open", async () => {
     const fixture = pushCoreWith();
     await owned(fixture, ASK_ID, "reviewer-1");
-    const appended = fixture.core.boardCommand(ASK_ID, answerOf("database"));
+    const appended = answer(fixture.core, ASK_ID, "database");
     const [ask] = fixture.core.overview();
     expect(ask).toMatchObject({ state: "partly-answered", cursor: `${fixture.core.epoch}.1` });
-    if (!appended.ok) throw new Error(appended.detail);
-    expect(ask?.unreceived).toEqual([appended.event]);
+    expect(ask?.unreceived).toEqual([appended]);
     expect(ask?.openQuestions).toBe(2);
   });
 
   test("once received, the answer leaves the events and the open count", async () => {
     const fixture = pushCoreWith();
     await owned(fixture, ASK_ID, "reviewer-1");
-    fixture.core.boardCommand(ASK_ID, answerOf("database"));
+    answer(fixture.core, ASK_ID, "database");
     fixture.core.delivered(ASK_ID, `${fixture.core.epoch}.1`);
     expect(fixture.core.overview()[0]).toMatchObject({ unreceived: [], openQuestions: 1 });
   });
 
-  test("a postponed item stays open to the agent even once its event is received", async () => {
+  test("a postponed question stays open to the agent even once its event is received", async () => {
     const fixture = pushCoreWith();
     await owned(fixture, ASK_ID, "reviewer-1");
     const { core } = fixture;
-    core.boardCommand(ASK_ID, { kind: "postpone", itemId: "region", rev: 1 });
+    core.shellCommand(ASK_ID, { kind: "postpone", questionId: "region" });
     core.delivered(ASK_ID, `${core.epoch}.1`);
     expect(core.overview()[0]).toMatchObject({ unreceived: [], openQuestions: 2 });
   });
 
-  test("a declined item is received like an answer: it leaves the open count", async () => {
+  test("a declined question is received like an answer: it leaves the open count", async () => {
     const fixture = pushCoreWith();
     await owned(fixture, ASK_ID, "reviewer-1");
     const { core } = fixture;
-    core.boardCommand(ASK_ID, { kind: "decline", itemId: "region", rev: 1, note: "later" });
+    core.shellCommand(ASK_ID, { kind: "decline", questionId: "region", reason: "later" });
     expect(core.overview()[0]?.openQuestions).toBe(2);
     core.delivered(ASK_ID, `${core.epoch}.1`);
     expect(core.overview()[0]?.openQuestions).toBe(1);
@@ -91,9 +90,9 @@ describe("the overview of the epoch's asks", () => {
   test("gives each event above received its command's group", async () => {
     const { core } = pushCoreWith();
     await core.ask(askOf());
-    core.boardCommand(ASK_ID, answerOf("database"));
-    core.boardCommand(ASK_ID, answerOf("region", "eu-west"));
-    core.boardCommand(ASK_ID, { kind: "follow-up", itemId: "region", rev: 1, text: "Why?" });
+    answer(core, ASK_ID, "database");
+    answer(core, ASK_ID, "region");
+    core.shellCommand(ASK_ID, { kind: "chat", questionId: "region", text: "Why?" });
     const [ask] = core.overview();
     expect(ask?.unreceived.map((event) => event.cursor)).toEqual(
       [1, 2, 3].map((seq) => `${core.epoch}.${seq}`),
@@ -103,7 +102,7 @@ describe("the overview of the epoch's asks", () => {
     expect(Object.isFrozen(ask?.groups)).toBe(true);
   });
 
-  test("a discarded ask carries its discard event above received, and no open item", async () => {
+  test("a discarded ask carries its discard event above received, and no open question", async () => {
     const { core } = pushCoreWith();
     await core.ask(askOf());
     core.discardAll("session-exit");

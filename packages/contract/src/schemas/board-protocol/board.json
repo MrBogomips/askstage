@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:board-protocol:board",
   "title": "Board",
-  "description": "The ask as the board shows it: its title and items, after connect and after each change by the agent.",
+  "description": "The ask's declaration as the shell shows it: title, agent name, the questions in order at their wording, and the pages by file and revision. Sent after connect and whenever the agent changes it.",
   "type": "object",
   "properties": {
     "version": {
@@ -20,27 +20,75 @@
         "title": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 256
+          "maxLength": 200
         },
-        "items": {
+        "agentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "questions": {
           "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
           "items": {
             "type": "object",
             "properties": {
+              "id": {
+                "$ref": "urn:askstage:input:id"
+              },
+              "wording": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "topic": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "plain": {
+                "$ref": "urn:askstage:input:plain"
+              }
+            },
+            "required": ["id", "wording", "title"],
+            "additionalProperties": false
+          }
+        },
+        "pages": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
               "rev": {
                 "type": "integer",
                 "minimum": 1
               },
-              "content": {
-                "$ref": "urn:askstage:input:item"
+              "questions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "$ref": "urn:askstage:input:id"
+                }
               }
             },
-            "required": ["rev", "content"],
+            "required": ["file", "rev", "questions"],
             "additionalProperties": false
           }
         }
       },
-      "required": ["askId", "title", "items"],
+      "required": ["askId", "title", "agentName", "questions", "pages"],
       "additionalProperties": false
     }
   },

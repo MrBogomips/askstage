@@ -4,15 +4,15 @@ import type { SchemaSet } from "../../versions.ts";
 import type { Json } from "../input/index.ts";
 import answerEvent from "./answer-event.json" with { type: "json" };
 import askState from "./ask-state.json" with { type: "json" };
+import chatEvent from "./chat-event.json" with { type: "json" };
 import closedEvent from "./closed-event.json" with { type: "json" };
 import cursor from "./cursor.json" with { type: "json" };
 import declinedEvent from "./declined-event.json" with { type: "json" };
 import discardedEvent from "./discarded-event.json" with { type: "json" };
 import epoch from "./epoch.json" with { type: "json" };
 import event from "./event.json" with { type: "json" };
-import followUpEvent from "./follow-up-event.json" with { type: "json" };
-import itemState from "./item-state.json" with { type: "json" };
 import postponedEvent from "./postponed-event.json" with { type: "json" };
+import questionState from "./question-state.json" with { type: "json" };
 import time from "./time.json" with { type: "json" };
 import unavailableReason from "./unavailable-reason.json" with { type: "json" };
 
@@ -28,12 +28,12 @@ export const outputFormat: SchemaSet = {
     cursor,
     time,
     askState,
-    itemState,
+    questionState,
     unavailableReason,
     answerEvent,
     declinedEvent,
     postponedEvent,
-    followUpEvent,
+    chatEvent,
     closedEvent,
     discardedEvent,
     event,
@@ -41,41 +41,68 @@ export const outputFormat: SchemaSet = {
 };
 
 export type AskState = "waiting" | "partly-answered" | "answered" | "closed" | "discarded";
-export type ItemState = "open" | "answered" | "declined" | "postponed";
+export type QuestionState = "open" | "answered" | "declined" | "postponed";
 export type UnavailableReason = "remote-host" | "container" | "ci" | "no-browser";
 export type DiscardReason = "session-exit" | "board-closed";
-/** Why an ask closed: the agent closed it, or its owner, a subagent, finished. */
-export type ClosedReason = "agent" | "agent-finished";
+/** Why an ask closed: the user or the agent closed it, or its owner, a subagent, finished. */
+export type ClosedReason = "user" | "agent" | "agent-finished";
 
 /** What every event the user's act appends carries. */
 type UserActEvent = {
   readonly cursor: string;
-  readonly itemId: string;
-  readonly rev: number;
   readonly who: string;
   readonly when: string;
 };
 
+/** The page revision that produced an answer. */
+export type PageRef = { readonly file: string; readonly rev: number };
+
+/** Where an answer came from: a page's script, the shell's plain form, or the agent's record. */
+export type AnswerSource = "page" | "plain" | "terminal";
+
 export type AnswerEvent = UserActEvent & {
   readonly type: "answer";
+  readonly questionId: string;
   readonly value: Json;
-  readonly summary?: string;
+  readonly summary: string;
+  readonly source: "page" | "plain";
+  readonly page?: PageRef;
 };
-export type DeclinedEvent = UserActEvent & { readonly type: "declined"; readonly note?: string };
-export type PostponedEvent = UserActEvent & { readonly type: "postponed" };
-export type FollowUpEvent = UserActEvent & { readonly type: "follow-up"; readonly text: string };
-export type ClosedEvent = {
+export type DeclinedEvent = UserActEvent & {
+  readonly type: "declined";
+  readonly questionId: string;
+  readonly reason?: string;
+};
+export type PostponedEvent = UserActEvent & {
+  readonly type: "postponed";
+  readonly questionId: string;
+};
+export type ChatEvent = UserActEvent & {
+  readonly type: "chat";
+  readonly text: string;
+  readonly questionId?: string;
+  readonly change?: true;
+};
+/** The user closed the ask: the open and postponed questions return as not answered. */
+export type UserClosedEvent = UserActEvent & {
+  readonly type: "closed";
+  readonly by: "user";
+  readonly unanswered: readonly string[];
+};
+/** The owner, a subagent, finished. */
+export type FinishedEvent = {
   readonly cursor: string;
   readonly type: "closed";
   readonly reason: "agent-finished";
 };
+export type ClosedEvent = UserClosedEvent | FinishedEvent;
 export type DiscardedEvent = {
   readonly cursor: string;
   readonly type: "discarded";
   readonly reason: DiscardReason;
 };
 
-/** An event the user's act on an item appends. */
-export type ItemEvent = AnswerEvent | DeclinedEvent | PostponedEvent | FollowUpEvent;
+/** An event the user's act appends. */
+export type UserEvent = AnswerEvent | DeclinedEvent | PostponedEvent | ChatEvent | UserClosedEvent;
 
-export type OutputEvent = ItemEvent | ClosedEvent | DiscardedEvent;
+export type OutputEvent = UserEvent | FinishedEvent | DiscardedEvent;

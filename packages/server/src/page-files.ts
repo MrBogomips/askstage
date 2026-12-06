@@ -1,0 +1,231 @@
+// Reads a page file the agent named, confined to <project root>/.askstage/pages (page contract,
+// section 4.1; threat model T-6), and opens files under the project root without following a link.
+// A page file is read once, when an ask or an update declares it; HTTP never names a path.
+//
+// Every check is made on the opened file, not on its name: a name can be swapped between a check
+// and the open (a time-of-check to time-of-use race), so a check on the name proves nothing about
+// the file that is then read.
+
+import {
+  type BigIntStats,
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readSync,
+  realpathSync,
+} from "node:fs";
+import { sep } from "node:path";
+import { isPagePath, PAGE_LIMITS } from "@askstage/contract";
+import type { PageFileRead, PageFileRefusal, PageFiles } from "./core/index.ts";
+import { errorCode } from "./file-errors.ts";
+
+export type ConfinedOpen =
+  | { readonly ok: true; readonly fd: number; readonly path: string }
+  | { readonly ok: false; readonly reason: "not-found" | "not-a-file" | "exists" };
+
+const refused = (reason: PageFileRefusal): PageFileRead => ({ ok: false, reason });
+
+/** darwin: fail with ELOOP when any component of the path is a symbolic link. */
+const O_NOFOLLOW_ANY = 0x20000000;
+
+/**
+ * Opens `<project root>/<segments>` so that no symbolic link below the root is followed, whatever
+ * another process does to the path meanwhile. The caller closes the descriptor.
+ * The root itself is resolved once: its own ancestors are the user's, not the agent's.
+ * O_NONBLOCK is always added, so that opening a FIFO or a device the agent planted never blocks the
+ * session process; the file type is checked on the descriptor afterwards.
+ */
+export function openConfined(
+  projectRoot: string,
+  segments: readonly string[],
+  flags: number,
+): ConfinedOpen {
+  let root: string;
+  try {
+    root = realpathSync(projectRoot);
+  } catch {
+    return { ok: false, reason: "not-found" };
+  }
+  const path = [root, ...segments].join(sep);
+  try {
+    if (process.platform === "darwin") {
+      // darwin refuses the two no-follow flags together (EINVAL): the wider one covers the last
+      // component too. The kernel checks every component in the same call as the open, so there is
+      // no window between a check and the open for a swap to use.
+      return {
+        ok: true,
+        fd: openSync(path, flags | constants.O_NONBLOCK | O_NOFOLLOW_ANY, 0o600),
+        path,
+      };
+    }
+    if (process.platform === "linux") return openBelow(root, segments, flags);
+  } catch (error) {
+    const code = errorCode(error);
+    return {
+      ok: false,
+      reason: code === "ENOENT" ? "not-found" : code === "EEXIST" ? "exists" : "not-a-file",
+    };
+  }
+  // No way is known here to refuse a link at every position of the path: fail closed.
+  return { ok: false, reason: "not-a-file" };
+}
+
+/** The path that opens `name` inside the folder open as `folderFd`, at `folderPath`. */
+export type ChildPath = (folderFd: number, folderPath: string, name: string) => string;
+
+/** Linux: the kernel's name for the open folder, so the look-up starts from that very folder. */
+const procChild: ChildPath = (folderFd, _folderPath, name) => `/proc/self/fd/${folderFd}/${name}`;
+
+/**
+ * Linux has no flag that refuses a link at any position of a path, so the path is walked one
+ * component at a time from the resolved root. Each folder is opened through the descriptor of the
+ * one before it (`childOf`), without following a link, and the last component the same way: a link
+ * at any position fails with ELOOP whatever it points to, and nothing is created or read in a
+ * folder other than the one that was opened, even if the path is swapped meanwhile. Throws the
+ * failed open's error, which openConfined maps to a refusal.
+ */
+export function openBelow(
+  root: string,
+  segments: readonly string[],
+  flags: number,
+  childOf: ChildPath = procChild,
+): ConfinedOpen {
+  const path = [root, ...segments].join(sep);
+  const last = segments.at(-1);
+  if (last === undefined)
+    return { ok: true, fd: openSync(root, flags | constants.O_NONBLOCK), path };
+  let folderFd = openSync(root, constants.O_RDONLY | constants.O_DIRECTORY);
+  let folderPath = root;
+  try {
+    for (const segment of segments.slice(0, -1)) {
+      const next = openSync(
+        childOf(folderFd, folderPath, segment),
+        constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
+      );
+      closeSync(folderFd);
+      folderFd = next;
+      folderPath += sep + segment;
+    }
+    const fd = openSync(
+      childOf(folderFd, folderPath, last),
+      flags | constants.O_NONBLOCK | constants.O_NOFOLLOW,
+      0o600,
+    );
+    return { ok: true, fd, path };
+  } finally {
+    closeSync(folderFd);
+  }
+}
+
+/**
+ * Creates the folders one at a time, each a real folder under real folders: before a folder is
+ * made, its parent is opened without following a link. A link swapped in between that look and
+ * the creation could still get an empty folder made elsewhere; a file that follows is never
+ * written there, because its own open follows no link.
+ */
+export function makeFolders(projectRoot: string, segments: readonly string[]): boolean {
+  for (let depth = 0; depth < segments.length; depth++) {
+    const parent = openConfined(
+      projectRoot,
+      segments.slice(0, depth),
+      constants.O_RDONLY | constants.O_DIRECTORY,
+    );
+    if (!parent.ok) return false;
+    closeSync(parent.fd);
+    const folder = parent.path + sep + segments[depth];
+    try {
+      mkdirSync(folder, { mode: 0o700 });
+    } catch (error) {
+      if (errorCode(error) !== "EEXIST") return false;
+    }
+    try {
+      if (!lstatSync(folder).isDirectory()) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * A file reached through a symbolic link, at any position, is never opened: the kernel refuses it,
+ * whatever another process does to the path meanwhile. A refusal says nothing about what a link
+ * points to.
+ *
+ * A hard link cannot be refused by the open: it is the same file under a second name, inside the
+ * pages folder, so the path is clean. It is refused by three looks at the file instead. The opened
+ * file must be a regular file with one name. The name, looked up again through real folders after
+ * the read, must lead to the same file, still with one name. And the file's change time (ctime)
+ * must be the same at all three looks. A hard link added and removed between two looks would pass
+ * the first two tests, since the name can go between a look-up and the look, but every link and
+ * every removal sets the change time. This rests on a file system whose change time moves at each
+ * such step (APFS: nanoseconds; on Linux only the CI race test speaks to it); where it is coarser, two steps inside one tick are not
+ * seen (threat model, R-6).
+ */
+export function readPageFile(projectRoot: string, file: unknown): PageFileRead {
+  if (!isPagePath(file)) return refused("invalid-path");
+  const segments = file.split("/");
+  const opened = openConfined(projectRoot, segments, constants.O_RDONLY);
+  if (!opened.ok) return refused(opened.reason === "not-found" ? "not-found" : "not-a-file");
+  try {
+    return readOpened(opened.fd, () => namedNow(projectRoot, segments));
+  } catch {
+    return refused("not-a-file");
+  } finally {
+    closeSync(opened.fd);
+  }
+}
+
+/** The page files of a session: with no project root, there is nowhere to read from. */
+export function pageFilesOf(projectRoot: string | undefined): PageFiles {
+  if (projectRoot === undefined) return { read: () => refused("not-found") };
+  return { read: (file) => readPageFile(projectRoot, file) };
+}
+
+/**
+ * What the name leads to at this moment, through real folders only; null when it leads nowhere or
+ * through a link. A failed look throws, and readPageFile refuses the file.
+ */
+function namedNow(projectRoot: string, segments: readonly string[]): BigIntStats | null {
+  const again = openConfined(projectRoot, segments, constants.O_RDONLY);
+  if (!again.ok) return null;
+  try {
+    return fstatSync(again.fd, { bigint: true });
+  } finally {
+    closeSync(again.fd);
+  }
+}
+
+function readOpened(fd: number, namedNowOf: () => BigIntStats | null): PageFileRead {
+  const first = fstatSync(fd, { bigint: true });
+  // A folder, a FIFO or a device is refused here, on the descriptor; a second name means a hard
+  // link, which could be a file from anywhere on the same file system.
+  if (!first.isFile() || first.nlink !== 1n) return refused("not-a-file");
+  if (first.size > BigInt(PAGE_LIMITS.pageBytes)) return refused("too-large");
+  // The size can grow after the look: the read stops one byte past the limit whatever it said.
+  const buffer = Buffer.alloc(PAGE_LIMITS.pageBytes + 1);
+  let length = 0;
+  for (;;) {
+    const read = readSync(fd, buffer, length, buffer.length - length, null);
+    if (read === 0) break;
+    length += read;
+    if (length > PAGE_LIMITS.pageBytes) return refused("too-large");
+  }
+  const named = namedNowOf();
+  const last = fstatSync(fd, { bigint: true });
+  const sameFile = named !== null && named.dev === first.dev && named.ino === first.ino;
+  const oneName = named !== null && named.nlink === 1n && last.nlink === 1n;
+  const untouched =
+    named !== null && named.ctimeNs === first.ctimeNs && last.ctimeNs === first.ctimeNs;
+  if (!sameFile || !oneName || !untouched) return refused("not-a-file");
+  const bytes = new Uint8Array(buffer.subarray(0, length));
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return refused("not-text");
+  }
+  return { ok: true, bytes };
+}

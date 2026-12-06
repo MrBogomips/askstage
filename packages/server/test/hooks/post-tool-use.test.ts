@@ -143,7 +143,8 @@ describe("the main conversation's ask", () => {
   );
 
   test("shows a title's controls as visible escapes, cut to 120 characters", async () => {
-    const title = `Pick one\u001b[2J‮evil\n${"x".repeat(200)}`;
+    // Within the title's 200 characters: the hook escapes what reaches it, whatever ask-core let in.
+    const title = `Pick one\u001b[2J‮evil\n${"x".repeat(150)}`;
     const api = await started(title);
     const outcome = await run(api, inputOf({}));
     const shown = `Pick one\\u001B[2J\\u202Eevil\\u000A${"x".repeat(120 - 33 - 1)}…`;

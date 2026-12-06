@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ASK_ID, answerOf, askOf, openView } from "./fakes.ts";
+import { ASK_ID, answer, askOf, openView } from "./fakes.ts";
 import { callOf, MAIN_ORIGIN, pushCoreWith, REVIEWER_ORIGIN } from "./push-fakes.ts";
 
 // Only the owner acts on an owned ask, and re-sending comes from the owner. `collect` reads
@@ -11,7 +11,7 @@ const ownedAndAnswered = async () => {
   const { core, table } = fixture;
   table.add({ ownerKey: "reviewer-1", tool: "ask", askIds: [ASK_ID], origin: REVIEWER_ORIGIN });
   await core.ask(askOf(), callOf("ask", ASK_ID));
-  core.boardCommand(ASK_ID, answerOf());
+  answer(core, ASK_ID);
   table.add({ ownerKey: "reviewer-1", tool: "collect", askIds: [ASK_ID] });
   const owner = await core.bind(callOf("collect", ASK_ID));
   table.add({ ownerKey: "reviewer-2", tool: "collect", askIds: [ASK_ID] });
@@ -62,7 +62,7 @@ describe("only the owner reads an owned ask", () => {
     const before = heard.length;
     core.read(ASK_ID, `${core.epoch}.0`, other);
     core.read(ASK_ID, `${core.epoch}.0`);
-    expect(openView(core.board(ASK_ID)).items[0]?.delivered).toBe(false);
+    expect(openView(core.board(ASK_ID)).status.questions[0]?.answer?.delivered).toBe(false);
     expect(heard).toHaveLength(before);
   });
 
@@ -80,7 +80,7 @@ describe("an unchecked ask", () => {
   test("is read by any caller, bound or not", async () => {
     const { core, table } = pushCoreWith();
     await core.ask(askOf(), callOf("ask", ASK_ID));
-    core.boardCommand(ASK_ID, answerOf());
+    answer(core, ASK_ID);
     table.add({ ownerKey: "reviewer-2", tool: "collect", askIds: [ASK_ID] });
     const someone = await core.bind(callOf("collect", ASK_ID));
     expect(someone).toBeDefined();

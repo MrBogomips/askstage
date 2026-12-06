@@ -1,14 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import { ERROR_TEXT_MAX_CHARS, RESULT_VERSIONS, SCHEMA_IDS } from "@askstage/contract";
 import { validateAgainst } from "@askstage/contract/validate";
-import type { AskCore, UpdateOutcome } from "../../src/core/index.ts";
+import type { AskCore, CoreEvent, UpdateOutcome } from "../../src/core/index.ts";
 import {
   ASK_ID,
+  answerOnBoard,
   connect,
   depsWith,
   EPOCH,
   fakeCore,
   jsonOf,
+  memoryPages,
+  pageText,
+  plainQuestion,
+  realCore,
   realSession,
   textOf,
 } from "./helpers.ts";
@@ -33,16 +38,16 @@ const call = async (outcome: UpdateOutcome | (() => UpdateOutcome), args: unknow
 const rewording = {
   askId: A,
   actions: [
-    { action: "add", item: { id: "q4", text: "When?" } },
-    { action: "change", item: { id: "q2", text: "Which database, for the EU?" } },
+    { action: "add", question: plainQuestion("q4", "When?") },
+    { action: "change", questionId: "q2", title: "Which database, for the EU?" },
   ],
 };
 
 describe("updating an ask", () => {
-  test("adding and changing: each item with its new rev, the ask's state, unchecked, no cursor", async () => {
+  test("adding and changing: each question with its new wording, the ask's state, unchecked, no cursor", async () => {
     const applied = [
-      { action: "add", itemId: "q4", rev: 1 },
-      { action: "change", itemId: "q2", rev: 2 },
+      { action: "add", questionId: "q4", wording: 1 },
+      { action: "change", questionId: "q2", wording: 2 },
     ] as const;
     const { result, requests } = await call(
       { kind: "updated", askId: A, state: "partly-answered", applied },
@@ -65,9 +70,10 @@ describe("updating an ask", () => {
 
   test("every action of a closing update is reported, in order", async () => {
     const applied = [
-      { action: "add", itemId: "q4", rev: 1 },
-      { action: "delete", itemId: "q1" },
-      { action: "reply", itemId: "q2" },
+      { action: "add", questionId: "q4", wording: 1 },
+      { action: "delete", questionId: "q1" },
+      { action: "page", file: ".askstage/pages/plan.html", rev: 2 },
+      { action: "reply", questionId: "q2" },
       { action: "close" },
     ] as const;
     const { result } = await call({ kind: "updated", askId: A, state: "closed", applied }, {});
@@ -86,23 +92,21 @@ describe("updating an ask", () => {
   test("touches nothing but update after the owner check: no read, no markRead", async () => {
     const { core } = await call(
       { kind: "updated", askId: A, state: "waiting", applied: [] },
-      { askId: A, actions: [{ action: "close" }] },
+      { askId: A, actions: [{ action: "close", reason: "Done." }] },
     );
     expect(core.calls).toEqual(["bind", `ownerRefusal ${A}`, "update"]);
   });
 });
 
 describe("refused updates", () => {
-  test("changing an answered item names the action, the item and its answer's cursor", async () => {
-    const cursor = `${EPOCH}.2`;
+  test("changing an answered question names the action, the question and why", async () => {
     const { result } = await call(
       {
         kind: "refused",
         askId: A,
         index: 1,
-        itemId: "q2",
-        cursor,
-        detail: `the user answered "q2" at cursor ${cursor}, which you have not collected; collect it first`,
+        questionId: "q2",
+        detail: "it cannot be changed: the user answered or declined it, which is final",
       },
       rewording,
     );
@@ -110,33 +114,17 @@ describe("refused updates", () => {
     const text = textOf(result);
     expect(text).toContain("actions[1]");
     expect(text).toContain('"q2"');
-    expect(text).toContain(cursor);
-    expect(text).toContain("collect it first");
+    expect(text).toContain("which is final");
     expect(text).toContain("nothing was changed");
   });
 
-  test("names the answer's cursor even when the reason does not", async () => {
-    const { result } = await call(
-      {
-        kind: "refused",
-        askId: A,
-        index: 0,
-        itemId: "q1",
-        cursor: `${EPOCH}.7`,
-        detail: "the item is answered",
-      },
-      rewording,
-    );
-    expect(textOf(result)).toContain(`${EPOCH}.7`);
-  });
-
-  test("a refusal without an item names the action only", async () => {
+  test("a refusal without a question names the action only", async () => {
     const { result } = await call(
       {
         kind: "refused",
         askId: A,
         index: 2,
-        detail: "no action may follow close in the same update",
+        detail: "an ask holds at most 50 pages",
       },
       rewording,
     );
@@ -145,9 +133,23 @@ describe("refused updates", () => {
     expect(textOf(result)).not.toContain(" on ");
   });
 
+  test("a refusal of the check after every action names no action", async () => {
+    const { result } = await call(
+      {
+        kind: "refused",
+        askId: A,
+        detail: 'the question "q1" has neither a plain form nor a page that lists it',
+      },
+      rewording,
+    );
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("after the actions");
+    expect(textOf(result)).not.toContain("actions[");
+  });
+
   test("stays under 4,000 characters, however long the reason", async () => {
     const { result } = await call(
-      { kind: "refused", askId: A, index: 0, itemId: "q1", detail: "x".repeat(10_000) },
+      { kind: "refused", askId: A, index: 0, questionId: "q1", detail: "x".repeat(10_000) },
       rewording,
     );
     expect(textOf(result).length).toBeLessThan(ERROR_TEXT_MAX_CHARS);
@@ -159,18 +161,18 @@ describe("refused updates", () => {
         kind: "invalid",
         problems: [
           {
-            path: "/actions/0/itemId",
-            field: "actions[0].itemId",
-            expected: "an item ID",
-            message: "actions[0].itemId must be an item ID",
+            path: "/actions/0/questionId",
+            field: "actions[0].questionId",
+            expected: "a question ID",
+            message: "actions[0].questionId must be a question ID",
           },
         ],
       },
-      { askId: A, actions: [{ action: "delete", itemId: "" }] },
+      { askId: A, actions: [{ action: "delete", questionId: "" }] },
     );
     expect(result.isError).toBe(true);
     expect(textOf(result)).toStartWith("The update was not applied");
-    expect(textOf(result)).toContain("actions[0].itemId must be an item ID");
+    expect(textOf(result)).toContain("actions[0].questionId must be a question ID");
   });
 });
 
@@ -180,7 +182,7 @@ describe("closed and discarded asks", () => {
     async (kind) => {
       const { result } = await call(
         { kind, askId: A },
-        { askId: A, actions: [{ action: "close" }] },
+        { askId: A, actions: [{ action: "close", reason: "Done." }] },
       );
       expect(result.isError).toBeFalsy();
       const json = jsonOf(result);
@@ -199,41 +201,51 @@ describe("closed and discarded asks", () => {
   });
 });
 
-// The tool over the real ask-core, with the user answering through the board's commands.
+// The tool over the real ask-core, with the user acting through the shell's commands.
 describe("updates over ask-core", () => {
   const three = {
     askId: ASK_ID,
-    items: [
-      { id: "q1", text: "First?" },
-      { id: "q2", text: "Second?" },
-      { id: "q3", text: "Third?" },
+    questions: [
+      plainQuestion("q1", "First?"),
+      plainQuestion("q2", "Second?"),
+      plainQuestion("q3", "Third?"),
     ],
   };
+  const closing = { action: "close", reason: "I have what I need." };
 
-  const open = async () => {
-    const session = await realSession();
+  const open = async (pages = memoryPages()) => {
+    const session = await realSession(realCore({ pages }));
     await session.call("ask", three);
-    return session;
+    return { ...session, pages };
   };
 
   const orderOf = (core: AskCore) => {
     const view = core.board(ASK_ID);
-    return view?.state === "discarded" ? [] : view?.document.items.map((i) => i.content.id);
+    return view?.state === "discarded" ? [] : view?.document.questions.map((q) => q.id);
   };
 
-  const answer = (core: AskCore, itemId: string, rev = 1) => {
-    const outcome = core.boardCommand(ASK_ID, { kind: "answer", itemId, rev, value: "yes" });
-    if (!outcome.ok) throw new Error(`refused: ${outcome.detail}`);
-    return outcome.event.cursor;
+  const shown = (core: AskCore, questionId: string) => {
+    const view = core.board(ASK_ID);
+    if (view === undefined || view.state === "discarded") return undefined;
+    return {
+      question: view.document.questions.find((q) => q.id === questionId),
+      status: view.status.questions.find((q) => q.id === questionId),
+    };
   };
 
-  test("an item added after another lands there, at rev 1; a changed item takes the next rev", async () => {
+  const heard = (core: AskCore) => {
+    const events: CoreEvent["type"][] = [];
+    core.subscribe((event) => events.push(event.type));
+    return events;
+  };
+
+  test("a question added after another lands there, at wording 1; a changed question takes the next wording", async () => {
     const { core, call, close } = await open();
     const updated = await call("update", {
       askId: ASK_ID,
       actions: [
-        { action: "add", item: { id: "q4", text: "Fourth?" }, after: "q1" },
-        { action: "change", item: { id: "q3", text: "Third, reworded?" } },
+        { action: "add", question: plainQuestion("q4", "Fourth?"), after: "q1" },
+        { action: "change", questionId: "q3", title: "Third, reworded?" },
       ],
     });
     expect(updated).toEqual({
@@ -242,13 +254,89 @@ describe("updates over ask-core", () => {
       askId: ASK_ID,
       state: "waiting",
       applied: [
-        { action: "add", itemId: "q4", rev: 1 },
-        { action: "change", itemId: "q3", rev: 2 },
+        { action: "add", questionId: "q4", wording: 1 },
+        { action: "change", questionId: "q3", wording: 2 },
       ],
       unchecked: true,
     });
     expect(validateAgainst(SCHEMA_IDS.updateResult, updated).ok).toBe(true);
     expect(orderOf(core)).toEqual(["q1", "q4", "q2", "q3"]);
+    expect(shown(core, "q3")?.question).toMatchObject({ wording: 2, title: "Third, reworded?" });
+    await close();
+  });
+
+  test("one update adding, changing and declaring a page reports each action with its wording or revision", async () => {
+    const pages = memoryPages({ ".askstage/pages/plan.html": pageText("Plan") });
+    const { core, call, close } = await open(pages);
+    const updated = await call("update", {
+      askId: ASK_ID,
+      actions: [
+        { action: "add", question: { id: "q4", title: "Fourth?" } },
+        { action: "change", questionId: "q4", title: "Fourth, reworded?" },
+        { action: "page", file: ".askstage/pages/plan.html", questions: ["q4", "q1"] },
+      ],
+    });
+    expect(updated).toEqual({
+      versions: RESULT_VERSIONS,
+      epoch: core.epoch,
+      askId: ASK_ID,
+      state: "waiting",
+      applied: [
+        { action: "add", questionId: "q4", wording: 1 },
+        { action: "change", questionId: "q4", wording: 2 },
+        { action: "page", file: ".askstage/pages/plan.html", rev: 1 },
+      ],
+      unchecked: true,
+    });
+    expect(validateAgainst(SCHEMA_IDS.updateResult, updated).ok).toBe(true);
+    const view = core.board(ASK_ID);
+    expect(view?.state !== "discarded" && view?.document.pages).toEqual([
+      { file: ".askstage/pages/plan.html", rev: 1, questions: ["q4", "q1"] },
+    ]);
+    // The page took q1 from its plain form.
+    expect(shown(core, "q1")?.question?.plain).toBeUndefined();
+    await close();
+  });
+
+  test("a page action naming an unreadable file changes nothing, and uses up no revision", async () => {
+    const pages = memoryPages({ ".askstage/pages/big.html": "too-large" });
+    const { core, callRaw, call, close } = await open(pages);
+    const before = core.board(ASK_ID);
+    const events = heard(core);
+    for (const file of [".askstage/pages/missing.html", ".askstage/pages/big.html"]) {
+      const refused = await callRaw("update", {
+        askId: ASK_ID,
+        actions: [
+          { action: "activity", text: "Drafting the plan" },
+          { action: "page", file, questions: ["q1"] },
+        ],
+      });
+      expect(refused.isError).toBe(true);
+      expect(textOf(refused)).toContain("actions[1]");
+      expect(textOf(refused)).toContain(`"${file}"`);
+      expect(textOf(refused)).toContain("nothing was changed");
+    }
+    expect(core.board(ASK_ID)).toEqual(before);
+    expect(events).toEqual([]);
+    pages.files.set(".askstage/pages/missing.html", pageText("Plan"));
+    const updated = await call("update", {
+      askId: ASK_ID,
+      actions: [{ action: "page", file: ".askstage/pages/missing.html", questions: ["q1"] }],
+    });
+    expect(updated.applied).toEqual([
+      { action: "page", file: ".askstage/pages/missing.html", rev: 1 },
+    ]);
+    await close();
+  });
+
+  test("a page declared again takes the next revision of its file", async () => {
+    const pages = memoryPages({ ".askstage/pages/plan.html": pageText("Plan") });
+    const { call, close } = await open(pages);
+    const page = { action: "page", file: ".askstage/pages/plan.html", questions: ["q1"] };
+    await call("update", { askId: ASK_ID, actions: [page] });
+    pages.files.set(".askstage/pages/plan.html", pageText("Plan, revised"));
+    const again = await call("update", { askId: ASK_ID, actions: [page] });
+    expect(again.applied).toEqual([{ action: "page", file: ".askstage/pages/plan.html", rev: 2 }]);
     await close();
   });
 
@@ -257,8 +345,8 @@ describe("updates over ask-core", () => {
     const result = await callRaw("update", {
       askId: ASK_ID,
       actions: [
-        { action: "add", item: { id: "q5", text: "Fifth?" } },
-        { action: "change", item: { id: "nowhere", text: "Missing" } },
+        { action: "add", question: plainQuestion("q5", "Fifth?") },
+        { action: "change", questionId: "nowhere", title: "Missing" },
       ],
     });
     expect(result.isError).toBe(true);
@@ -270,68 +358,123 @@ describe("updates over ask-core", () => {
     await close();
   });
 
-  test("changing or deleting an item the agent has not received the answer of is refused, with the answer's cursor", async () => {
-    const { core, call, callRaw, close } = await open();
-    const asked = await call("ask", three);
-    const cursor = answer(core, "q2");
+  test("changing or deleting a question the user answered is refused, since the answer is final", async () => {
+    const { core, callRaw, close } = await open();
+    answerOnBoard(core, ASK_ID, "q2");
     for (const action of [
-      { action: "change", item: { id: "q2", text: "Reworded" } },
-      { action: "delete", itemId: "q2" },
+      { action: "change", questionId: "q2", title: "Reworded" },
+      { action: "delete", questionId: "q2" },
+      { action: "answer", questionId: "q2", value: "SQLite", summary: "SQLite" },
     ]) {
       const refused = await callRaw("update", { askId: ASK_ID, actions: [action] });
       expect(refused.isError).toBe(true);
       expect(textOf(refused)).toContain("actions[0]");
       expect(textOf(refused)).toContain('"q2"');
-      expect(textOf(refused)).toContain(cursor);
+      expect(textOf(refused)).toContain("which is final");
     }
-    // Nothing changed: the item is still at rev 1 with its answer.
-    const view = core.board(ASK_ID);
-    expect(view?.state !== "discarded" && view?.items.find((i) => i.itemId === "q2")).toMatchObject(
-      { rev: 1, state: "answered" },
-    );
-    // Once collected, the same change goes through and opens the item at its next rev.
-    await call("collect", { asks: [{ askId: ASK_ID, after: asked.cursor }] });
-    const changed = await call("update", {
-      askId: ASK_ID,
-      actions: [{ action: "change", item: { id: "q2", text: "Reworded" } }],
+    // Nothing changed: the question is still at wording 1 with its answer.
+    expect(shown(core, "q2")?.question?.wording).toBe(1);
+    expect(shown(core, "q2")?.status).toMatchObject({
+      status: "answered",
+      answer: { summary: "PostgreSQL", source: "plain" },
     });
-    expect(changed.applied).toEqual([{ action: "change", itemId: "q2", rev: 2 }]);
-    expect(changed.state).toBe("partly-answered");
-    const after = core.board(ASK_ID);
-    expect(
-      after?.state !== "discarded" && after?.items.find((i) => i.itemId === "q2"),
-    ).toMatchObject({ rev: 2, state: "open" });
     await close();
   });
 
-  test("a deleted item's ID is never reused, and the last item cannot be deleted", async () => {
-    const { core, callRaw, call, close } = await open();
-    await call("update", { askId: ASK_ID, actions: [{ action: "delete", itemId: "q2" }] });
-    const reused = await callRaw("update", {
-      askId: ASK_ID,
-      actions: [{ action: "add", item: { id: "q2", text: "Again" } }],
+  test("a question the agent changes keeps no draft made for its earlier wording", async () => {
+    const { core, call, close } = await open();
+    const drafted = core.shellCommand(ASK_ID, {
+      kind: "draft",
+      questionId: "q1",
+      wording: 1,
+      value: { options: ["sqlite"], text: "" },
+      summary: "SQLite",
     });
-    expect(reused.isError).toBe(true);
-    expect(textOf(reused)).toContain("belonged to a deleted item");
-    await call("update", { askId: ASK_ID, actions: [{ action: "delete", itemId: "q3" }] });
+    expect(drafted.ok).toBe(true);
+    expect(shown(core, "q1")?.status?.draft).toBeDefined();
+    await call("update", {
+      askId: ASK_ID,
+      actions: [{ action: "change", questionId: "q1", title: "First, reworded?" }],
+    });
+    expect(shown(core, "q1")?.status?.draft).toBeUndefined();
+    // The shell's draft for the earlier wording is refused.
+    const stale = core.shellCommand(ASK_ID, {
+      kind: "draft",
+      questionId: "q1",
+      wording: 1,
+      value: { options: ["sqlite"], text: "" },
+      summary: "SQLite",
+    });
+    expect(stale).toMatchObject({ ok: false, refusal: "outdated-question" });
+    await close();
+  });
+
+  test("an answer the agent records appends no event and makes the question answered from the terminal", async () => {
+    const { core, call, close } = await open();
+    const update = await call("update", {
+      askId: ASK_ID,
+      actions: [{ action: "answer", questionId: "q1", value: "PostgreSQL", summary: "PostgreSQL" }],
+    });
+    expect(update).toMatchObject({
+      state: "partly-answered",
+      applied: [{ action: "answer", questionId: "q1" }],
+    });
+    expect(core.board(ASK_ID)?.state).toBe("partly-answered");
+    expect(shown(core, "q1")?.status).toMatchObject({
+      status: "answered",
+      answer: { value: "PostgreSQL", summary: "PostgreSQL", source: "terminal" },
+    });
+    const read = core.read(ASK_ID, `${core.epoch}.0`);
+    expect(read).toMatchObject({ kind: "events", events: [] });
+    await close();
+  });
+
+  test("a deleted question's ID comes back at its next wording, and the last question cannot be deleted", async () => {
+    const { core, callRaw, call, close } = await open();
+    await call("update", { askId: ASK_ID, actions: [{ action: "delete", questionId: "q2" }] });
+    const readded = await call("update", {
+      askId: ASK_ID,
+      actions: [{ action: "add", question: plainQuestion("q2", "Again?") }],
+    });
+    expect(readded.applied).toEqual([{ action: "add", questionId: "q2", wording: 2 }]);
+    await call("update", {
+      askId: ASK_ID,
+      actions: [
+        { action: "delete", questionId: "q2" },
+        { action: "delete", questionId: "q3" },
+      ],
+    });
     const last = await callRaw("update", {
       askId: ASK_ID,
-      actions: [{ action: "delete", itemId: "q1" }],
+      actions: [{ action: "delete", questionId: "q1" }],
     });
     expect(last.isError).toBe(true);
-    expect(textOf(last)).toContain("always holds an item");
+    expect(textOf(last)).toContain("an ask keeps at least one question");
     expect(orderOf(core)).toEqual(["q1"]);
     await close();
   });
 
-  test("an item added after one the ask does not hold is refused", async () => {
+  test("a question added after one the ask does not hold is refused", async () => {
     const { callRaw, close } = await open();
     const result = await callRaw("update", {
       askId: ASK_ID,
-      actions: [{ action: "add", item: { id: "q9", text: "?" }, after: "nowhere" }],
+      actions: [{ action: "add", question: plainQuestion("q9", "?"), after: "nowhere" }],
     });
     expect(result.isError).toBe(true);
-    expect(textOf(result)).toContain('no item "nowhere" to add after');
+    expect(textOf(result)).toContain('no question "nowhere" to add after');
+    await close();
+  });
+
+  test("a question with neither a plain form nor a page is refused after the actions", async () => {
+    const { core, callRaw, close } = await open();
+    const result = await callRaw("update", {
+      askId: ASK_ID,
+      actions: [{ action: "add", question: { id: "q9", title: "Unshown?" } }],
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("after the actions");
+    expect(textOf(result)).toContain('"q9" has neither a plain form nor a page');
+    expect(orderOf(core)).toEqual(["q1", "q2", "q3"]);
     await close();
   });
 
@@ -339,50 +482,57 @@ describe("updates over ask-core", () => {
     const { core, call, callRaw, close } = await open();
     const refused = await callRaw("update", {
       askId: ASK_ID,
-      actions: [{ action: "close" }, { action: "add", item: { id: "q9", text: "?" } }],
+      actions: [closing, { action: "add", question: plainQuestion("q9", "?") }],
     });
     expect(refused.isError).toBe(true);
-    expect(textOf(refused)).toContain("actions[1]");
-    expect(textOf(refused)).toContain("no action may follow close");
+    expect(textOf(refused)).toStartWith("The update was not applied");
+    expect(textOf(refused)).toContain("actions[0].action: close ends the ask");
+    expect(textOf(refused)).toContain("1 action follows it");
     expect(core.board(ASK_ID)?.state).toBe("waiting");
-    const closed = await call("update", { askId: ASK_ID, actions: [{ action: "close" }] });
+    const closed = await call("update", { askId: ASK_ID, actions: [closing] });
     expect(closed).toMatchObject({ state: "closed", applied: [{ action: "close" }] });
-    expect(core.board(ASK_ID)?.state).toBe("closed");
+    const view = core.board(ASK_ID);
+    expect(view?.state).toBe("closed");
+    expect(view?.state !== "discarded" && view?.status.closed).toEqual({
+      by: "agent",
+      reason: closing.reason,
+      discardedDrafts: 0,
+    });
     await close();
   });
 
-  test("a reply must name a follow-up the user asked on that item", async () => {
+  test("a reply answers a chat message of the ask by its cursor", async () => {
     const { core, call, callRaw, close } = await open();
-    const asked = core.boardCommand(ASK_ID, {
-      kind: "follow-up",
-      itemId: "q1",
-      rev: 1,
-      text: "Why?",
-    });
-    if (!asked.ok) throw new Error("follow-up refused");
-    const followUp = asked.event.cursor;
+    const postponed = core.shellCommand(ASK_ID, { kind: "postpone", questionId: "q2" });
+    const chatted = core.shellCommand(ASK_ID, { kind: "chat", questionId: "q1", text: "Why?" });
+    if (!postponed.ok || !chatted.ok) throw new Error("shell command refused");
+    const notChat = postponed.groups[0]?.[0]?.cursor;
+    const to = chatted.groups[0]?.[0]?.cursor;
     const wrong = await callRaw("update", {
       askId: ASK_ID,
-      actions: [{ action: "reply", itemId: "q2", followUp, text: "Because." }],
+      actions: [{ action: "reply", questionId: "q1", to: notChat, text: "Because." }],
     });
     expect(wrong.isError).toBe(true);
-    expect(textOf(wrong)).toContain("is not the cursor of a follow-up");
+    expect(textOf(wrong)).toContain("is not the cursor of a chat message of this ask");
     const replied = await call("update", {
       askId: ASK_ID,
-      actions: [{ action: "reply", itemId: "q1", followUp, text: "Because." }],
+      actions: [{ action: "reply", questionId: "q1", to, text: "Because." }],
     });
-    expect(replied.applied).toEqual([{ action: "reply", itemId: "q1" }]);
+    expect(replied.applied).toEqual([{ action: "reply", questionId: "q1" }]);
     const view = core.board(ASK_ID);
-    expect(view?.state !== "discarded" && view?.items[0]?.replies).toEqual([
-      { followUp, text: "Because." },
-    ]);
+    expect(view?.state !== "discarded" && view?.status.thread.at(-1)).toMatchObject({
+      from: "agent",
+      text: "Because.",
+      questionId: "q1",
+      to,
+    });
     await close();
   });
 
   test("a closed ask answers every later update with the typed closed result", async () => {
     const { core, call, close } = await open();
-    await call("update", { askId: ASK_ID, actions: [{ action: "close" }] });
-    expect(await call("update", { askId: ASK_ID, actions: [{ action: "close" }] })).toEqual({
+    await call("update", { askId: ASK_ID, actions: [closing] });
+    expect(await call("update", { askId: ASK_ID, actions: [closing] })).toEqual({
       versions: RESULT_VERSIONS,
       epoch: core.epoch,
       askId: ASK_ID,
@@ -400,13 +550,9 @@ describe("updates over ask-core", () => {
       outcome: "discarded",
     });
     core.discardAll("session-exit");
-    expect(await call("update", { askId: ASK_ID, actions: [{ action: "close" }] })).toEqual(
-      typed(ASK_ID),
-    );
+    expect(await call("update", { askId: ASK_ID, actions: [closing] })).toEqual(typed(ASK_ID));
     const before = "sent-before-restart-k2m9";
-    expect(await call("update", { askId: before, actions: [{ action: "close" }] })).toEqual(
-      typed(before),
-    );
+    expect(await call("update", { askId: before, actions: [closing] })).toEqual(typed(before));
     await close();
   });
 
@@ -414,7 +560,7 @@ describe("updates over ask-core", () => {
     const { callRaw, close } = await open();
     const actions = Array.from({ length: 51 }, (_, n) => ({
       action: "add",
-      item: { id: `n${n}`, text: "?" },
+      question: plainQuestion(`n${n}`, "?"),
     }));
     const result = await callRaw("update", { askId: ASK_ID, actions });
     expect(result.isError).toBe(true);

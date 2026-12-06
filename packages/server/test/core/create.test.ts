@@ -1,8 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import { ITEMS_MAX } from "@askstage/contract";
+import { PAGE_LIMITS } from "@askstage/contract";
 import { validateAgainst } from "@askstage/contract/validate";
 import { EPOCH_LENGTH, UNKNOWN_USER } from "../../src/core/index.ts";
-import { ASK_ID, askOf, coreWith, created, ITEMS, LINK, openView } from "./fakes.ts";
+import {
+  ASK_ID,
+  act,
+  answer,
+  askOf,
+  coreWith,
+  created,
+  createdPaged,
+  DELIVERY,
+  LINK,
+  openView,
+  PROBE,
+  pagedAskOf,
+  QUESTIONS,
+} from "./fakes.ts";
 
 describe("creating an ask", () => {
   test("is created waiting, with its first cursor and its board's link", async () => {
@@ -16,18 +30,32 @@ describe("creating an ask", () => {
     expect(calls).toContain(`link ${ASK_ID}`);
   });
 
-  test("the board shows the items as sent, each at revision 1, and the title defaults to the ID", async () => {
+  test("the board shows the questions as sent, each at wording 1; title and agent name default", async () => {
     const { core, askId } = await created();
     const view = openView(core.board(askId));
     expect(view.document).toEqual({
       askId,
       title: askId,
-      items: ITEMS.map((content) => ({ rev: 1, content })),
+      agentName: "Agent",
+      questions: QUESTIONS.map((question) => ({ ...question, wording: 1 })),
+      pages: [],
     });
-    expect(view.items.map(({ itemId, rev, state }) => ({ itemId, rev, state }))).toEqual([
-      { itemId: "database", rev: 1, state: "open" },
-      { itemId: "region", rev: 1, state: "open" },
+    expect(view.status.questions).toEqual([
+      { id: "database", status: "open" },
+      { id: "region", status: "open" },
     ]);
+  });
+
+  test("its pages are read once, when it is created, each at revision 1", async () => {
+    const { core, askId, pageFiles } = await createdPaged();
+    expect(pageFiles.reads).toEqual([DELIVERY, PROBE]);
+    expect(openView(core.board(askId)).document.pages).toEqual([
+      { file: DELIVERY, rev: 1, questions: ["guarantee", "retries"] },
+      { file: PROBE, rev: 1, questions: ["rollout"] },
+    ]);
+    core.board(askId);
+    core.page(askId, DELIVERY);
+    expect(pageFiles.reads).toHaveLength(2);
   });
 
   test("a title the agent gives is kept", async () => {
@@ -37,22 +65,36 @@ describe("creating an ask", () => {
 
   test("an invalid request is refused with its problems and nothing is created", async () => {
     const { core, calls } = coreWith();
-    const outcome = await core.ask({ askId: ASK_ID, items: [] });
+    const outcome = await core.ask({ askId: ASK_ID, questions: [] });
     expect(outcome.kind).toBe("invalid");
     expect(calls).not.toContain(`link ${ASK_ID}`);
     expect(core.board(ASK_ID)).toBeUndefined();
   });
 
-  test("items with duplicate IDs are refused", async () => {
+  test("questions with duplicate IDs, and AskBoard's items, are refused", async () => {
     const { core } = coreWith();
-    const outcome = await core.ask(askOf({ items: [{ id: "a" }, { id: "a" }] }));
-    expect(outcome.kind).toBe("invalid");
+    const first = QUESTIONS[0];
+    expect((await core.ask(askOf({ questions: [first, first] }))).kind).toBe("invalid");
+    expect((await core.ask({ askId: ASK_ID, items: [{ id: "a" }] })).kind).toBe("invalid");
   });
 
-  test(`more than ${ITEMS_MAX} items are refused`, async () => {
+  test(`more than ${PAGE_LIMITS.questions} questions, or ${PAGE_LIMITS.pages} pages, are refused`, async () => {
     const { core } = coreWith();
-    const items = Array.from({ length: ITEMS_MAX + 1 }, (_, i) => ({ id: `i${i}` }));
-    const outcome = await core.ask(askOf({ items: items as never }));
+    const questions = Array.from({ length: PAGE_LIMITS.questions + 1 }, (_, i) => ({
+      id: `q${i}`,
+      title: `Q${i}`,
+      plain: { text: "?" },
+    }));
+    expect((await core.ask(askOf({ questions: questions as never }))).kind).toBe("invalid");
+    const ids = Array.from({ length: PAGE_LIMITS.pages + 1 }, (_, i) => `p${i}`);
+    const pages = ids.map((id) => ({ file: `.askstage/pages/${id}.html`, questions: [id] }));
+    const paged = askOf({ questions: ids.map((id) => ({ id, title: id })) as never, pages });
+    expect((await core.ask(paged)).kind).toBe("invalid");
+  });
+
+  test("a question with neither a plain form nor a page is refused", async () => {
+    const { core } = coreWith();
+    const outcome = await core.ask(pagedAskOf({ pages: [] }));
     expect(outcome.kind).toBe("invalid");
   });
 
@@ -103,21 +145,14 @@ describe("creating an ask", () => {
 describe("who answers", () => {
   test("the expected user the ask names", async () => {
     const { core, askId } = await created({ expectedUser: "Grace Hopper" });
-    const outcome = core.boardCommand(askId, {
-      kind: "answer",
-      itemId: "database",
-      rev: 1,
-      value: 1,
-    });
-    expect(outcome.ok && outcome.event.who).toBe("Grace Hopper");
+    expect(answer(core, askId, "database").who).toBe("Grace Hopper");
   });
 
   test("else the git user name, else the login name, else an unknown user", async () => {
     const whoOf = async (options: { git?: string; login?: string }) => {
       const { core } = coreWith(options);
       await core.ask(askOf());
-      const outcome = core.boardCommand(ASK_ID, { kind: "postpone", itemId: "region", rev: 1 });
-      return outcome.ok ? outcome.event.who : undefined;
+      return act(core, ASK_ID, { kind: "postpone", questionId: "region" }).who;
     };
     expect(await whoOf({ git: "Ada", login: "ada" })).toBe("Ada");
     expect(await whoOf({ login: "ada" })).toBe("ada");
@@ -130,8 +165,7 @@ describe("who answers", () => {
       throw new Error("git is missing");
     };
     await core.ask(askOf());
-    const outcome = core.boardCommand(ASK_ID, { kind: "postpone", itemId: "region", rev: 1 });
-    expect(outcome.ok && outcome.event.who).toBe("ada");
+    expect(act(core, ASK_ID, { kind: "postpone", questionId: "region" }).who).toBe("ada");
     expect(reported).toHaveLength(1);
   });
 });

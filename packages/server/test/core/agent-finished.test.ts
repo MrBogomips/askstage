@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ClosedEvent } from "@askstage/contract";
 import { validateClosedEvent } from "@askstage/contract/validate";
-import { answerOf, askOf } from "./fakes.ts";
+import { answer, askOf, CLOSE, tryAnswer } from "./fakes.ts";
 import { callOf, pushCoreWith, REVIEWER_ORIGIN } from "./push-fakes.ts";
 
 // Closing a finished subagent's asks: when the stop guard lets a subagent stop, ask-core closes
@@ -50,10 +50,7 @@ describe("a subagent the stop guard lets finish", () => {
       { type: "closed", askId: ASK_ID, reason: "agent-finished" },
     ]);
     expect(core.board(ASK_ID)).toMatchObject({ state: "closed", closed: "agent-finished" });
-    expect(core.boardCommand(ASK_ID, answerOf("database"))).toMatchObject({
-      ok: false,
-      refusal: "not-open",
-    });
+    expect(tryAnswer(core, ASK_ID, "database")).toMatchObject({ ok: false, refusal: "closed" });
   });
 
   test("tells the subscribers the log's own closed event, frozen", async () => {
@@ -79,7 +76,7 @@ describe("a subagent the stop guard lets finish", () => {
 
   test("a block closes nothing; the stop that follows, with stop_hook_active, closes the ask", async () => {
     const { core } = await fixture();
-    core.boardCommand(ASK_ID, answerOf("database"));
+    answer(core, ASK_ID, "database");
     expect(core.stop("reviewer-1", false)).toMatchObject({ decision: "block" });
     expect(stateOf(core, ASK_ID)).toBe("partly-answered");
     expect(core.stop("reviewer-1", true)).toEqual({ decision: "allow" });
@@ -88,7 +85,7 @@ describe("a subagent the stop guard lets finish", () => {
 
   test("leaves an ask that is already closed or discarded as it is", async () => {
     const { core, heard } = await fixture();
-    core.update({ askId: ASK_ID, actions: [{ action: "close" }] });
+    core.update({ askId: ASK_ID, actions: [CLOSE] });
     core.discardAll("session-exit");
     const before = heard.length;
     expect(core.stop("reviewer-1", false)).toMatchObject({ decision: "allow" });
@@ -103,7 +100,7 @@ describe("a subagent the stop guard lets finish", () => {
 describe("an owner whose stop is idle", () => {
   test("is blocked as a subagent is, and an allow closes none of its asks", async () => {
     const { core, heard } = await fixture();
-    core.boardCommand(ASK_ID, answerOf("database"));
+    answer(core, ASK_ID, "database");
     expect(core.stop("reviewer-1", false, undefined, "idle")).toMatchObject({ decision: "block" });
     const before = heard.length;
     expect(core.stop("reviewer-1", true, undefined, "idle")).toEqual({ decision: "allow" });

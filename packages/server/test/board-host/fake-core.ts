@@ -1,15 +1,16 @@
-// A fake ask-core for board-host's tests: one ask whose board view the test sets, the board
-// commands, connection reports and working signals it was given, and a subscription the test emits
-// on.
+// A fake ask-core for board-host's tests: one ask whose board view the test sets, the shell
+// commands, page lookups, connection reports and working signals it was given, and a subscription
+// the test emits on.
 
 import type { HostCore } from "../../src/board-host/index.ts";
 import type {
   AskView,
-  BoardCommand,
-  BoardCommandOutcome,
   CoreEvent,
+  PageServed,
+  ShellCommand,
+  ShellCommandOutcome,
 } from "../../src/core/index.ts";
-import { PLAIN, plainChoiceAsk } from "./helpers.ts";
+import { PLAIN, PLAIN_QUESTION } from "./helpers.ts";
 
 /** What ask-core shows of an ask that is not discarded. */
 export type OpenView = Exclude<AskView, { readonly state: "discarded" }>;
@@ -21,20 +22,28 @@ export const plainView: OpenView = {
   document: {
     askId: PLAIN.askId,
     title: "Order database",
-    items: [{ rev: 1, content: plainChoiceAsk().items[0] as { id: string } }],
+    agentName: "Agent",
+    questions: [{ ...PLAIN_QUESTION, wording: 1 }],
+    pages: [],
   },
-  items: [{ itemId: PLAIN.itemId, rev: 1, state: "open" }],
+  status: {
+    state: "waiting",
+    questions: [{ id: PLAIN.questionId, status: "open" }],
+    thread: [],
+    activity: "",
+  },
 };
 
-/** A refusal as ask-core gives it for an item that is already answered. */
-export const REFUSING: BoardCommandOutcome = {
+/** A refusal as ask-core gives it for a question that is already answered. */
+export const REFUSING: ShellCommandOutcome = {
   ok: false,
-  refusal: "not-open",
-  detail: "the item is already answered",
+  refusal: "locked",
+  detail: "the question is already answered",
 };
 
 export type Call =
-  | readonly ["boardCommand", string, BoardCommand]
+  | readonly ["shellCommand", string, ShellCommand]
+  | readonly ["page", string, string]
   | readonly ["connected" | "disconnected", string]
   | readonly ["setWorking", string, boolean];
 
@@ -43,18 +52,21 @@ export type FakeHostCore = {
   readonly calls: Call[];
   /** What the core shows now; the test replaces it. */
   view: AskView;
+  /** The pages the core shows now, by file; the test replaces them. */
+  pages: Map<string, PageServed>;
   emit(event: CoreEvent): void;
   /** The connection reports, in order. */
   reports(): string[];
-  /** The board commands the core was given, in order. */
-  commands(): BoardCommand[];
+  /** The shell commands the core was given, in order. */
+  commands(): ShellCommand[];
 };
 
 export const fakeHostCore = (
   options: {
     view?: AskView;
-    /** ask-core's outcome of a board command; a refusal by default. */
-    command?: BoardCommandOutcome | ((askId: string, command: BoardCommand) => BoardCommandOutcome);
+    pages?: readonly PageServed[];
+    /** ask-core's outcome of a shell command; a refusal by default. */
+    command?: ShellCommandOutcome | ((askId: string, command: ShellCommand) => ShellCommandOutcome);
   } = {},
 ): FakeHostCore => {
   const calls: Call[] = [];
@@ -62,18 +74,23 @@ export const fakeHostCore = (
   const fake: FakeHostCore = {
     calls,
     view: options.view ?? plainView,
+    pages: new Map((options.pages ?? []).map((page) => [page.file, page])),
     emit: (event) => {
       for (const listener of listeners) listener(event);
     },
     reports: () =>
       calls.flatMap(([kind]) => (kind === "connected" || kind === "disconnected" ? [kind] : [])),
-    commands: () => calls.flatMap((call) => (call[0] === "boardCommand" ? [call[2]] : [])),
+    commands: () => calls.flatMap((call) => (call[0] === "shellCommand" ? [call[2]] : [])),
     core: {
       board: (askId) => (askId === fake.view.askId ? fake.view : undefined),
-      boardCommand: (askId, command) => {
-        calls.push(["boardCommand", askId, command]);
+      shellCommand: (askId, command) => {
+        calls.push(["shellCommand", askId, command]);
         const { command: outcome } = options;
         return typeof outcome === "function" ? outcome(askId, command) : (outcome ?? REFUSING);
+      },
+      page: (askId, file) => {
+        calls.push(["page", askId, file]);
+        return askId === fake.view.askId ? fake.pages.get(file) : undefined;
       },
       connected: (askId) => {
         calls.push(["connected", askId]);

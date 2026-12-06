@@ -14,36 +14,37 @@
 
 import type { Duplex } from "node:stream";
 import {
-  type ActCommand,
   type AgentStatus,
-  ANSWER_VALUE_MAX_CHARS,
-  type AnswerCommand,
   BOARD_CLOSE_CODES,
   BOARD_MESSAGE_MAX_BYTES,
+  type BoardClosing,
+  type ClosedReason,
   type DiscardReason,
   type HostMessage,
-  ITEM_MAX_CHARS,
-  ITEMS_MAX,
-  NAME_MAX_CHARS,
-  NOTE_MAX_CHARS,
+  PAGE_LIMITS,
   type PageMessage,
-  REPLIES_MAX,
-  SUMMARY_MAX_CHARS,
+  pagePath,
+  type ShellRequest,
+  THREAD_WINDOW,
+  type TicketRequest,
 } from "@askstage/contract";
 import { validateBoardMessage } from "@askstage/contract/validate";
 import { type RawData, WebSocket } from "ws";
-import type { BoardCommand, BoardCommandOutcome, CoreEvent } from "../core/index.ts";
+import type { CoreEvent, ShellCommand, ShellCommandOutcome } from "../core/index.ts";
 import type { HostCore } from "./index.ts";
 import {
   boardMessage,
   closedMessage,
   discardedMessage,
+  doneMessage,
+  issuedMessage,
   MOVED,
   type OpenAskView,
   problemsDetail,
   refusedMessage,
   stateMessage,
 } from "./messages.ts";
+import type { PageTickets } from "./page-tickets.ts";
 import { presenceOf } from "./presence.ts";
 import type { BoardTokens } from "./tokens.ts";
 import { agentMessage, originMessage } from "./who-and-where.ts";
@@ -61,15 +62,26 @@ export const MESSAGE_MAX_BYTES = BOARD_MESSAGE_MAX_BYTES;
  */
 export const PRE_CONNECT_MAX_BYTES = 8 * 1024;
 
-// What one item weighs at most in a board's opening, in bytes. Its content and its answer's value
-// are bounded in UTF-16 units of their JSON, and a unit takes at most 3 bytes of UTF-8. The answer's
-// summary and who gave it, and the replies, are bounded in characters, and a character takes at most
-// 6 bytes (a control character, escaped). The rest is cursors, revisions and field names.
-const ITEM_OPENING_MAX_BYTES =
-  3 * (ITEM_MAX_CHARS + ANSWER_VALUE_MAX_CHARS) +
-  6 * (SUMMARY_MAX_CHARS + NAME_MAX_CHARS + REPLIES_MAX * NOTE_MAX_CHARS) +
-  REPLIES_MAX * 128 +
+// What a board's opening weighs at most, in bytes. Sizes bounded in UTF-16 units of JSON text take
+// at most 3 bytes of UTF-8 a unit; sizes bounded in characters at most 6 (a control character,
+// escaped). The rest is IDs, numbers and field names. A question weighs its declaration, its answer's
+// and its draft's values and summaries, and its decline's reason.
+const ID_MAX_BYTES = 64;
+const QUESTION_OPENING_MAX_BYTES =
+  3 * (PAGE_LIMITS.questionChars + 2 * PAGE_LIMITS.valueChars) +
+  6 * (2 * PAGE_LIMITS.summaryChars + PAGE_LIMITS.reasonChars + 2 * PAGE_LIMITS.fileChars) +
   1024;
+// A page names its file, and the pages together list each question at most once.
+const PAGES_OPENING_MAX_BYTES =
+  PAGE_LIMITS.pages * (6 * PAGE_LIMITS.fileChars + 64) + PAGE_LIMITS.questions * (ID_MAX_BYTES + 8);
+// The thread's window, each message with its cursor, question and the cursor it answers.
+const THREAD_OPENING_MAX_BYTES = THREAD_WINDOW * (6 * PAGE_LIMITS.chatChars + 512);
+const OPENING_MAX_BYTES =
+  PAGE_LIMITS.questions * QUESTION_OPENING_MAX_BYTES +
+  PAGES_OPENING_MAX_BYTES +
+  THREAD_OPENING_MAX_BYTES +
+  6 * (PAGE_LIMITS.activityChars + PAGE_LIMITS.reasonChars + PAGE_LIMITS.titleChars) +
+  4096;
 
 /**
  * The most a board's socket may hold unsent: a peer that keeps sending without reading the replies
@@ -77,7 +89,7 @@ const ITEM_OPENING_MAX_BYTES =
  * opening an ask can have, its document and its state, so a board within the contract's bounds
  * always opens.
  */
-export const SEND_BUFFER_MAX_BYTES = ITEMS_MAX * ITEM_OPENING_MAX_BYTES + MESSAGE_MAX_BYTES;
+export const SEND_BUFFER_MAX_BYTES = OPENING_MAX_BYTES + MESSAGE_MAX_BYTES;
 
 /**
  * How long a socket may wait before its first message. The board page sends `connect` as soon as
@@ -157,44 +169,68 @@ const sizeOf = (data: RawData): number =>
     ? data.reduce((total, chunk) => total + chunk.byteLength, 0)
     : (data as Buffer | ArrayBuffer).byteLength;
 
-type PageCommand = Exclude<PageMessage, { readonly type: "connect" }>;
-
-// The command a message on a live socket carries, or the refusal it gets: the socket stays open
+// The request a message on a live socket carries, or the refusal it gets: the socket stays open
 // and the ask unchanged.
-const commandOf = (value: unknown): PageCommand | HostMessage => {
+const requestOf = (value: unknown): ShellRequest | HostMessage => {
   if (value === undefined) return refusedMessage("schema", NOT_JSON);
   const checked = validateBoardMessage("toHost", value);
   if (!checked.ok) {
     return refusedMessage(
       checked.reason === "version" ? "version" : "schema",
       problemsDetail(checked.problems),
+      idOf(value),
     );
   }
-  if (checked.value.type === "connect") return refusedMessage("schema", CONNECTED);
-  return checked.value;
+  const message = checked.value as PageMessage;
+  if (message.type === "connect") return refusedMessage("schema", CONNECTED);
+  return message;
 };
 
-// The board command ask-core takes for a page's answer or act.
-const boardCommandOf = (command: AnswerCommand | ActCommand): BoardCommand => {
-  const { itemId, rev } = command;
-  if (command.type === "answer") {
-    const summary = command.summary === undefined ? {} : { summary: command.summary };
-    return { kind: "answer", itemId, rev, value: command.value, ...summary };
-  }
-  switch (command.act) {
+// A refused message's `id`, when it carries one the contract would accept.
+const idOf = (value: unknown): number | undefined => {
+  const id = isRecord(value) ? value.id : undefined;
+  return typeof id === "number" && Number.isSafeInteger(id) && id >= 1 ? id : undefined;
+};
+
+// The command ask-core takes for a request of the shell other than a ticket.
+const shellCommandOf = (request: Exclude<ShellRequest, TicketRequest>): ShellCommand => {
+  switch (request.type) {
+    case "draft":
+      return {
+        kind: "draft",
+        questionId: request.questionId,
+        wording: request.wording,
+        value: request.value,
+        ...(request.page === undefined ? {} : { page: request.page }),
+        ...(request.summary === undefined ? {} : { summary: request.summary }),
+      };
+    case "send":
+      return { kind: "send", answers: request.answers };
+    case "postpone":
+      return { kind: "postpone", questionId: request.questionId };
     case "decline":
       return {
         kind: "decline",
-        itemId,
-        rev,
-        ...(command.text === undefined ? {} : { note: command.text }),
+        questionId: request.questionId,
+        ...(request.reason === undefined ? {} : { reason: request.reason }),
       };
-    case "postpone":
-      return { kind: "postpone", itemId, rev };
-    case "follow-up":
-      // The act schema requires a follow-up's text.
-      return { kind: "follow-up", itemId, rev, text: command.text ?? "" };
+    case "chat":
+      return {
+        kind: "chat",
+        text: request.text,
+        ...(request.questionId === undefined ? {} : { questionId: request.questionId }),
+        ...(request.change === undefined ? {} : { change: request.change }),
+      };
+    case "close":
+      return { kind: "close" };
   }
+};
+
+/** Who closed, as the board protocol says it: a subagent's end is Askstage's doing. */
+const CLOSED_BY: Readonly<Record<ClosedReason, BoardClosing["by"]>> = {
+  user: "user",
+  agent: "agent",
+  "agent-finished": "askstage",
 };
 
 type Refusal = { readonly reason: "token" | "version"; readonly detail: string };
@@ -202,6 +238,7 @@ type Refusal = { readonly reason: "token" | "version"; readonly detail: string }
 export type BoardsDeps = {
   readonly core: HostCore;
   readonly tokens: BoardTokens;
+  readonly pageTickets: PageTickets;
   readonly report: (error: unknown) => void;
   /** The defaults of this module unless given. */
   readonly limits?: Partial<SocketLimits>;
@@ -216,12 +253,14 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 export class Boards {
   readonly #core: HostCore;
   readonly #tokens: BoardTokens;
+  readonly #pageTickets: PageTickets;
   readonly #report: (error: unknown) => void;
   readonly #live = new Map<string, Connection>();
   readonly #sockets = new Set<WebSocket>();
   readonly #waiting = new Set<Connection>();
   readonly #limits: SocketLimits;
-  // The connection whose command ask-core is applying: its refusal or state comes from the command.
+  // The connection whose command ask-core is applying: its answer, state and close come from the
+  // command, after the `done` or `refused` that answers it.
   #acting: Connection | undefined;
   readonly #projectDir: string | undefined;
   // Set when the host starts closing: no socket is accepted or heard from then.
@@ -230,6 +269,7 @@ export class Boards {
   constructor(deps: BoardsDeps) {
     this.#core = deps.core;
     this.#tokens = deps.tokens;
+    this.#pageTickets = deps.pageTickets;
     this.#report = deps.report;
     this.#limits = {
       connectTimeoutMs: deps.limits?.connectTimeoutMs ?? CONNECT_TIMEOUT_MS,
@@ -299,13 +339,20 @@ export class Boards {
       if (this.#acting !== connection) this.#sendState(connection);
     },
     received: (connection) => this.#sendState(connection),
-    discarded: (connection, event) => this.#discard(connection, event.reason),
+    discarded: (connection, event) => {
+      this.#pageTickets.forget(connection.askId);
+      this.#discard(connection, event.reason);
+    },
     document: (connection) => {
       const view = this.#view(connection.askId);
       if (view !== undefined) this.#send(connection, boardMessage(view));
     },
-    state: (connection) => this.#sendState(connection),
-    closed: (connection, event) => this.#send(connection, closedMessage(event.reason)),
+    state: (connection) => {
+      if (this.#acting !== connection) this.#sendState(connection);
+    },
+    closed: (connection, event) => {
+      if (this.#acting !== connection) this.#sendClosed(connection, event.reason);
+    },
     agent: (connection, event) => this.#sendAgent(connection, event.status),
     origin: (connection) => this.#sendOrigin(connection),
   };
@@ -449,7 +496,7 @@ export class Boards {
   #open(connection: Connection, view: OpenAskView): void {
     this.#send(connection, boardMessage(view));
     this.#send(connection, stateMessage(view));
-    if (view.closed !== undefined) this.#send(connection, closedMessage(view.closed));
+    if (view.closed !== undefined) this.#sendClosed(connection, view.closed);
     this.#sendOrigin(connection);
     const status = this.#core.agentStatus?.(connection.askId);
     if (status !== undefined) this.#sendAgent(connection, status);
@@ -465,26 +512,48 @@ export class Boards {
       else this.#setWorking(connection, presence.working);
       return;
     }
-    const command = commandOf(value);
-    if (command.type === "answer" || command.type === "act") this.#board(connection, command);
-    else this.#send(connection, command as HostMessage);
+    const request = requestOf(value);
+    if (!("id" in request) || request.type === "refused") this.#send(connection, request);
+    else if (request.type === "ticket") this.#ticket(connection, request);
+    else this.#shell(connection, request as Exclude<ShellRequest, TicketRequest>);
   }
 
-  // An answer or act, applied by ask-core: a refusal goes back with the state; an accepted one
-  // reaches every live board as the state, this one included.
-  #board(connection: Connection, command: AnswerCommand | ActCommand): void {
-    let outcome: BoardCommandOutcome;
+  // A page ticket for the page's current revision: the frame's address, or a refusal.
+  #ticket(connection: Connection, request: TicketRequest): void {
+    const { askId } = connection;
+    const page = this.#core.page(askId, request.file);
+    if (page === undefined) {
+      const detail = `the ask shows no page "${request.file}"`;
+      this.#send(connection, refusedMessage("unknown-page", detail, request.id));
+      return;
+    }
+    const ticket = this.#pageTickets.mint({ askId, file: page.file, rev: page.rev });
+    if (ticket === undefined) {
+      const detail = "too many page tickets wait to be used; load a page before asking for more";
+      this.#send(connection, refusedMessage("too-many-tickets", detail, request.id));
+      return;
+    }
+    this.#send(connection, issuedMessage(request.id, page.file, page.rev, pagePath(ticket)));
+  }
+
+  // A request applied by ask-core: `done` or `refused` answers it, then the state follows, and the
+  // close when it closed the ask. Every other live board hears the change from ask-core's events.
+  #shell(connection: Connection, request: Exclude<ShellRequest, TicketRequest>): void {
+    let outcome: ShellCommandOutcome;
     this.#acting = connection;
     try {
-      outcome = this.#core.boardCommand(connection.askId, boardCommandOf(command));
+      outcome = this.#core.shellCommand(connection.askId, shellCommandOf(request));
     } finally {
       this.#acting = undefined;
     }
     if (!outcome.ok) {
-      const reason = outcome.refusal === "unknown-ask" ? "not-open" : outcome.refusal;
-      this.#send(connection, refusedMessage(reason, outcome.detail));
+      this.#send(connection, refusedMessage(outcome.refusal, outcome.detail, request.id));
+      this.#sendState(connection);
+      return;
     }
+    this.#send(connection, doneMessage(request.id, outcome.sent));
     this.#sendState(connection);
+    if (request.type === "close") this.#sendClosed(connection, "user");
   }
 
   // What ask-core shows of the ask, unless it is gone.
@@ -504,6 +573,12 @@ export class Boards {
   #sendState(connection: Connection): void {
     const view = this.#view(connection.askId);
     if (view !== undefined) this.#send(connection, stateMessage(view));
+  }
+
+  // The ask closed: who closed it and the agent's reason, as the state holds them.
+  #sendClosed(connection: Connection, reason: ClosedReason): void {
+    const closing = this.#view(connection.askId)?.status.closed;
+    this.#send(connection, closedMessage(closing ?? { by: CLOSED_BY[reason] }));
   }
 
   // Who asked and where, as it is now.

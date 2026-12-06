@@ -5,10 +5,11 @@ export type {
   AskSummary,
   AskUpdateOutcome,
   AskView,
-  BoardCommand,
-  BoardOutcome,
-  BoardRefusal,
-  FullValue,
+  PageServed,
+  QuestionValue,
+  ShellCommand,
+  ShellOutcome,
+  ShellState,
 } from "./ask.ts";
 export { canonicalize } from "./canonical.ts";
 // The configuration's port and the settings in effect.
@@ -17,10 +18,11 @@ export type { SettingsInEffect } from "./config/settings.ts";
 export {
   AskCore,
   type AskOutcome,
-  type BoardCommandOutcome,
   type CoreEvent,
   type Listener,
   type ReadOutcome,
+  replayNotice,
+  type ShellCommandOutcome,
   UNKNOWN_USER,
   type UpdateOutcome,
 } from "./core.ts";
@@ -32,6 +34,9 @@ export {
   type Clock,
   type CorePorts,
   type Identity,
+  type PageFileRead,
+  type PageFileRefusal,
+  type PageFiles,
   type Randomness,
   type Report,
   type Showing,

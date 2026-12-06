@@ -11,19 +11,21 @@
 import { randomBytes } from "node:crypto";
 import type { Transport } from "@modelcontextprotocol/server";
 import type { ParentArgv } from "./board-host/index.ts";
-import { createBoardHost } from "./board-host/index.ts";
+import { type BoardShell, createBoardHost } from "./board-host/index.ts";
 import { systemClock } from "./clock.ts";
 import { configFiles } from "./config-files.ts";
 import { AskCore, type Clock } from "./core/index.ts";
 import { systemIdentity } from "./identity.ts";
 import {
   failure,
+  note,
   type Session,
   type SessionProcess,
   serveSession,
   systemTimers,
 } from "./mcp-tools/index.ts";
 import { createNotifier, type Environment } from "./notifier/index.ts";
+import { pageFilesOf } from "./page-files.ts";
 import { composePush } from "./push-composition.ts";
 import { composeSnapshots } from "./snapshot-composition.ts";
 
@@ -37,6 +39,8 @@ export type SessionProcessOptions = {
   readonly process: SessionProcess;
   /** Writes one diagnostics line to stderr. */
   readonly stderr: (line: string) => void;
+  /** The shell document the board link serves: the entry point gives the one `@askstage/view` built. */
+  readonly shell: BoardShell;
   /** The transport to serve on; the process's stdio by default. */
   readonly transport?: Transport;
   /**
@@ -58,6 +62,10 @@ export type SessionProcessOptions = {
   readonly parentArgv?: ParentArgv;
 };
 
+/** Issue #14: the line a replayed launch link writes, in words that say what to do. */
+export const REPLAYED_LINE =
+  "a board's launch link was used twice: something other than the user's browser may have opened the board first. The agent is told in its next Askstage result; close that ask and ask again.";
+
 export const startSessionProcess = (options: SessionProcessOptions): Session => {
   const diagnostics = { write: options.stderr };
   // A failure no caller can take: only its class and code reach stderr.
@@ -75,10 +83,17 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
     reportAs,
     rule: () => coreOf().askingRule(),
   });
+  const projectDir = options.env.CLAUDE_PROJECT_DIR || options.cwd;
   const snapshots = composeSnapshots(options, () => coreOf().snapshotFolder());
   const host = createBoardHost({
     core: coreOf,
     report: reportAs("the board host failed"),
+    shell: options.shell,
+    // Issue #14: a fixed line on standard error, and a notice in the agent's next tool result.
+    replayed: (askId) => {
+      diagnostics.write(note(REPLAYED_LINE));
+      coreOf().launchReplayed(askId);
+    },
     projectDir: push.projectDir,
   });
   core = new AskCore({
@@ -89,10 +104,9 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
       report: reportAs("opening the board failed"),
       launch: host.launch,
     }),
-    identity: systemIdentity({
-      projectDir: options.env.CLAUDE_PROJECT_DIR || options.cwd,
-      env: options.env,
-    }),
+    identity: systemIdentity({ projectDir, env: options.env }),
+    // Page files are read once, when `ask` or `update` declares them, under the project's pages folder.
+    pages: pageFilesOf(projectDir),
     randomness: { bytes: (count) => randomBytes(count) },
     report: reportAs("ask-core failed"),
     clock: options.clock ?? systemClock,

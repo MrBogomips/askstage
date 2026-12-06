@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { GRACE_PERIOD_MS } from "@askstage/contract";
-import { answerOf, askOf, created, fakeClock } from "./fakes.ts";
+import { answer, askOf, CLOSE, created, fakeClock } from "./fakes.ts";
 
 const withClock = async () => {
   const clock = fakeClock();
@@ -21,7 +21,7 @@ describe("discarding asks at session exit", () => {
 
   test("a closed ask is never discarded", async () => {
     const { core, askId } = await created();
-    core.update({ askId, actions: [{ action: "close" }] });
+    core.update({ askId, actions: [CLOSE] });
     expect(core.discardAll("session-exit")).toBe(0);
     expect(core.board(askId)?.state).toBe("closed");
   });
@@ -32,18 +32,18 @@ describe("discarding asks at session exit", () => {
     expect(await core.ask(askOf({ askId: "later-1" }))).toEqual({ kind: "ending" });
   });
 
-  test("the tombstone keeps unacknowledged events readable, keeps its ID in use and forgets its items", async () => {
+  test("the tombstone keeps unacknowledged events readable, keeps its ID in use and forgets its questions", async () => {
     const { core, askId } = await created();
-    core.boardCommand(askId, answerOf("database"));
+    answer(core, askId, "database");
     core.discardAll("session-exit");
     const outcome = core.read(askId, `${core.epoch}.0`);
     expect(outcome.kind === "events" && outcome.events.map(({ type }) => type)).toEqual([
       "answer",
       "discarded",
     ]);
-    expect(core.fullValue(askId, "database")).toEqual({ kind: "discarded", askId });
+    expect(core.question(askId, "database")).toEqual({ kind: "discarded", askId });
     expect(await core.ask(askOf())).toEqual({ kind: "in-use", askId });
-    expect(core.update({ askId, actions: [{ action: "close" }] })).toEqual({
+    expect(core.update({ askId, actions: [CLOSE] })).toEqual({
       kind: "discarded",
       askId,
     });
@@ -51,7 +51,7 @@ describe("discarding asks at session exit", () => {
 
   test("the tombstone drops the events a read named as received", async () => {
     const { core, askId } = await created();
-    core.boardCommand(askId, answerOf("database"));
+    answer(core, askId, "database");
     core.discardAll("session-exit");
     core.read(askId, `${core.epoch}.1`);
     const outcome = core.read(askId, `${core.epoch}.0`);
@@ -113,7 +113,7 @@ describe("the grace timer", () => {
     core.connected(askId);
     core.disconnected(askId);
     expect(clock.pending).toBe(1);
-    core.update({ askId, actions: [{ action: "close" }] });
+    core.update({ askId, actions: [CLOSE] });
     expect(clock.pending).toBe(0);
     core.connected(askId);
     core.disconnected(askId);
@@ -129,8 +129,9 @@ describe("a listener that throws", () => {
     core.subscribe(() => {
       throw new Error("boom");
     });
-    core.boardCommand(askId, answerOf("database"));
-    expect(heard).toHaveLength(1);
-    expect(reported).toHaveLength(1);
+    answer(core, askId, "database");
+    // The draft is heard as a state change, the send as the appended answer.
+    expect(heard.map(({ type }) => type)).toEqual(["state", "appended"]);
+    expect(reported).toHaveLength(2);
   });
 });

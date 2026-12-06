@@ -23,13 +23,17 @@ import {
   type AskSummary,
   type AskUpdateOutcome,
   type AskView,
-  type BoardCommand,
-  type BoardOutcome,
-  type FullValue,
+  type PageServed,
+  type QuestionValue,
+  type ShellCommand,
+  type ShellOutcome,
 } from "./ask.ts";
 import { canonicalize } from "./canonical.ts";
 import { Configuration } from "./config/configuration.ts";
 import type { SettingsInEffect } from "./config/settings.ts";
+import { type Body, newPage, newQuestion } from "./lifecycle/body.ts";
+import { pageReadDetail } from "./lifecycle/updates.ts";
+import { AgentNotices } from "./notices.ts";
 import type { CorePorts } from "./ports.ts";
 import { AgentStatuses } from "./push/agent-status.ts";
 import { expectedAnswerer } from "./push/answerer.ts";
@@ -112,11 +116,14 @@ export type ReadOutcome =
        * number, which `collect`'s pager keeps together and which never reaches the wire.
        */
       readonly groups: readonly number[];
+      /** Who closed the ask, when the user or the agent did. */
+      readonly closedBy?: "user" | "agent";
     }
-  /** The cursor is of another epoch: the ask it was issued for is gone. */
+  /**
+   * The cursor is of another epoch, or names an ask this epoch does not hold: the ask is gone, and
+   * an unknown ask fails closed (page contract, section 6).
+   */
   | { readonly kind: "discarded"; readonly askId: string; readonly cursor: string }
-  /** A cursor of this epoch for an ask this epoch does not hold. */
-  | { readonly kind: "unknown"; readonly askId: string }
   /** A cursor of this epoch past the ask's latest event, which no result issued. */
   | {
       readonly kind: "beyond";
@@ -138,10 +145,14 @@ export type UpdateOutcome =
   | { readonly kind: "discarded"; readonly askId: string }
   | AskUpdateOutcome;
 
-/** The board's command on an ask, or why the core has no ask to take it. */
-export type BoardCommandOutcome =
-  | BoardOutcome
-  | { readonly ok: false; readonly refusal: "unknown-ask"; readonly detail: string };
+/** The shell's command on an ask, or why the core has no ask to take it. */
+export type ShellCommandOutcome =
+  | ShellOutcome
+  | { readonly ok: false; readonly refusal: "closed"; readonly detail: string };
+
+/** What the agent is told when its board's launch link was used twice. Fixed text and the ask's ID. */
+export const replayNotice = (askId: string): string =>
+  `Askstage notice: the launch link of the board of ask "${askId}" was used twice. Something other than the user's browser may have opened that board first, and could read and answer it. Tell the user, close the ask with update (action close), and ask again under a new ID if you still need the answers.`;
 
 export class AskCore {
   /** The session process's random epoch: ask IDs and cursors are scoped to it. */
@@ -157,6 +168,7 @@ export class AskCore {
   readonly #push: PushDelivery;
   readonly #statuses: AgentStatuses;
   readonly #configuration: Configuration;
+  readonly #notices = new AgentNotices();
 
   constructor(ports: CorePorts) {
     this.#ports = ports;
@@ -179,7 +191,7 @@ export class AskCore {
    * `call`, the call is first bound to its agent record, whose agent owns the ask it creates.
    */
   async ask(request: unknown, call?: CallIdentity): Promise<AskOutcome> {
-    const caller = call === undefined ? undefined : await this.#push.bind(call);
+    const caller = call === undefined ? undefined : await this.bind(call);
     const checked = validateAskRequest(request);
     if (!checked.ok) return { kind: "invalid", problems: checked.problems };
     const { askId } = checked.value;
@@ -208,17 +220,27 @@ export class AskCore {
   }
 
   /**
-   * The board's command on one of the ask's items: appended as one event, stamped with the core's
-   * clock, when the user could give it, else refused with nothing appended.
+   * A command of the shell on the ask: applied, its events stamped with the core's clock and logged,
+   * when the user could give it, else refused with nothing changed. The subscribers hear each group
+   * of events, then `state` when only the shell's state changed, then `closed` when the user closed.
    */
-  boardCommand(askId: string, command: BoardCommand): BoardCommandOutcome {
+  shellCommand(askId: string, command: ShellCommand): ShellCommandOutcome {
     const ask = this.#asks.get(askId);
     if (ask === undefined) {
-      return { ok: false, refusal: "unknown-ask", detail: "the ask is not one of this session" };
+      return { ok: false, refusal: "closed", detail: "the ask is not one of this session" };
     }
-    const outcome = ask.board(command, timeOf(this.#ports.clock.now()));
-    if (outcome.ok) this.#appended(askId, [outcome.event]);
+    const outcome = ask.shell(command, timeOf(this.#ports.clock.now()));
+    if (!outcome.ok) return outcome;
+    for (const group of outcome.groups) this.#appended(askId, group);
+    if (outcome.groups.length === 0) this.#publish({ type: "state", askId });
+    if (command.kind === "close") this.#publish({ type: "closed", askId, reason: "user" });
     return outcome;
+  }
+
+  /** A page of the ask at its current revision, for a ticket and its delivery. */
+  page(askId: string, file: string): PageServed | undefined {
+    const ask = this.#asks.get(askId);
+    return ask?.state === "discarded" ? undefined : ask?.page(file);
   }
 
   /**
@@ -232,7 +254,7 @@ export class AskCore {
     if (cursor === undefined) return { kind: "malformed", askId, cursor: after };
     if (cursor.epoch !== this.epoch) return { kind: "discarded", askId, cursor: after };
     const ask = this.#asks.get(askId);
-    if (ask === undefined) return { kind: "unknown", askId };
+    if (ask === undefined) return { kind: "discarded", askId, cursor: after };
     const refusal = this.ownerRefusal(askId, caller);
     if (refusal !== undefined) return { kind: refusal, askId };
     if (cursor.seq > ask.latestSeq)
@@ -245,6 +267,7 @@ export class AskCore {
       cursor: ask.cursor,
       events: entries.map((entry) => entry.event),
       groups: entries.map((entry) => entry.group),
+      ...(ask.closedBy === undefined ? {} : { closedBy: ask.closedBy }),
     };
     // The agent has the events up to `after`: a tombstone drops them.
     ask.acknowledge(cursor.seq);
@@ -305,7 +328,8 @@ export class AskCore {
     const ask = this.#asks.get(askId);
     if (ask === undefined || ask.state === "discarded") return { kind: "discarded", askId };
     if (ask.state === "closed") return { kind: "closed", askId };
-    const { outcome, effects } = ask.update(actions);
+    const when = timeOf(this.#ports.clock.now());
+    const { outcome, effects } = ask.update(actions, this.#ports.pages, when);
     if (effects?.document) this.#publish({ type: "document", askId });
     if (effects?.state) this.#publish({ type: "state", askId });
     if (effects?.closed) this.#publish({ type: "closed", askId, reason: "agent" });
@@ -332,16 +356,22 @@ export class AskCore {
     );
   }
 
-  /** An item's full value for `fetch`; an ask this epoch does not hold is discarded. */
-  fullValue(askId: string, itemId: string): FullValue {
-    return this.#asks.get(askId)?.fullValue(itemId) ?? { kind: "discarded", askId };
+  /** A question for `fetch`; an ask this epoch does not hold is discarded. */
+  question(askId: string, questionId: string): QuestionValue {
+    return this.#asks.get(askId)?.question(questionId) ?? { kind: "discarded", askId };
   }
 
   // Push delivery.
 
-  /** Binds a call to its agent record, once per call; undefined when it carries none. */
-  bind(call: CallIdentity): Promise<Binding | undefined> {
-    return this.#push.bind(call);
+  /**
+   * Binds a call to its agent record, once per call; undefined when it carries none. The binding
+   * is remembered by the call's `tool_use_id`, so that its result carries only the notices of its
+   * agent (`takeNotices`).
+   */
+  async bind(call: CallIdentity): Promise<Binding | undefined> {
+    const binding = await this.#push.bind(call);
+    this.#notices.bound(call.toolUseId, binding);
+    return binding;
   }
 
   /** The ask's owner key and origin, or undefined for an unchecked ask. */
@@ -356,6 +386,25 @@ export class AskCore {
    */
   ownerRefusal(askId: string, caller?: Binding): OwnerRefusal | undefined {
     return this.#push.refusal(askId, caller);
+  }
+
+  /**
+   * A launch link of the ask's board was presented again after it was used (Issue #14; threat model,
+   * T-15): another program on this computer may have opened the board first. The ask's owner is
+   * told in its next tool result, whichever tool it calls; another agent is not (AgentNotices).
+   */
+  launchReplayed(askId: string): void {
+    if (!this.#asks.has(askId)) return;
+    this.#notices.add(replayNotice(askId), this.ownerOf(askId)?.ownerKey);
+  }
+
+  /**
+   * The notices not yet returned that the call with `toolUseId` may carry, oldest first; each is
+   * returned once. A call with no `tool_use_id`, or bound to no record, carries only the notices
+   * of asks with no owner, or whose owner has finished.
+   */
+  takeNotices(toolUseId?: string): readonly string[] {
+    return this.#notices.take(toolUseId);
   }
 
   /**
@@ -404,6 +453,7 @@ export class AskCore {
    * wakes the ask's waiters.
    */
   agentFinished(ownerKey: string): void {
+    this.#notices.finished(ownerKey);
     for (const askId of this.#push.asksOf(ownerKey)) {
       const event = this.#asks.get(askId)?.finish();
       if (event === undefined) continue;
@@ -497,6 +547,7 @@ export class AskCore {
     const data = gatherSnapshot({
       epoch: this.epoch,
       ask: view,
+      thread: ask.thread,
       log: ask.entriesAfter(0).map((entry) => entry.event),
       takenAt: timeOf(this.#ports.clock.now()),
       ...(asked === undefined ? {} : { asked }),
@@ -530,15 +581,17 @@ export class AskCore {
     if (unsupported !== undefined) return unsupported;
     const who = await this.#who(input);
     const forUser = await this.#forUser(input);
+    const body = this.#bodyOf(input);
+    if (!("questions" in body)) return body;
     const link = await this.#ports.address.link(askId);
     if (this.#ending) return { kind: "ending" };
-    const title = input.title ?? askId;
     const ask = new Ask({
       epoch: this.epoch,
       askId,
       request,
-      title,
-      items: input.items,
+      title: input.title ?? askId,
+      agentName: input.agentName ?? "Agent",
+      body,
       link,
       who,
     });
@@ -547,6 +600,41 @@ export class AskCore {
     this.#push.created(ask, input, caller, forUser);
     this.#statuses.created(askId, this.#push.ownerOf(askId)?.ownerKey);
     return { kind: "created", ask: ask.summary };
+  }
+
+  // The body of a new ask, its page files read now; an unreadable file refuses the ask.
+  #bodyOf(
+    input: AskInput,
+  ): Body | { readonly kind: "invalid"; readonly problems: readonly RequestProblem[] } {
+    const body: Body = {
+      questions: [],
+      pages: [],
+      wordings: new Map(),
+      revisions: new Map(),
+      deleted: new Set(),
+      drafts: new Map(),
+      draftCount: 0,
+      thread: [],
+      activity: "",
+    };
+    body.questions = input.questions.map((question) => newQuestion(body, question));
+    const problems: RequestProblem[] = [];
+    (input.pages ?? []).forEach(({ file, questions }, index) => {
+      const read = this.#ports.pages.read(file);
+      if (read.ok) {
+        body.pages.push(newPage(body, file, questions, read.bytes));
+        return;
+      }
+      const field = `pages[${index}].file`;
+      const expected = "a readable page file under the pages folder";
+      problems.push({
+        path: `/pages/${index}/file`,
+        field,
+        expected,
+        message: `${field}: ${pageReadDetail(file, read.reason)}`,
+      });
+    });
+    return problems.length === 0 ? body : { kind: "invalid", problems };
   }
 
   // Appends the ask's final `discarded` event and tells the subscribers; false when it was closed

@@ -5,6 +5,10 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./look": "./src/look/index.ts"
+    "./look": "./src/look/index.ts",
+    "./shell-bundle": "./build/shell-bundle.ts"
+  },
+  "dependencies": {
+    "@askstage/contract": "workspace:*"
   }
 }

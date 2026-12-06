@@ -1,58 +1,26 @@
 import { describe, expect, test } from "bun:test";
-import {
-  ANSWER_VALUE_MAX_CHARS,
-  BOARD_CLOSE_CODES,
-  BOARD_MESSAGE_MAX_BYTES,
-  REFUSAL_DETAIL_MAX_CHARS,
-  SUMMARY_MAX_CHARS,
-} from "@askstage/contract";
-import { validateBoardMessage } from "@askstage/contract/validate";
+import { BOARD_CLOSE_CODES, PAGE_LIMITS, type RefusalReason } from "@askstage/contract";
 import { MESSAGE_MAX_BYTES } from "../../src/board-host/boards.ts";
-import { createBoardHost } from "../../src/board-host/index.ts";
-import type { BoardCommandOutcome } from "../../src/core/index.ts";
-import { fakeHostCore, REFUSING } from "./fake-core.ts";
 import {
-  type BoardSocket,
   connectBoard,
-  firstItemState,
+  firstQuestionState,
   freeRange,
   manualClock,
   openSocket,
   PLAIN,
-  plainChoiceAsk,
+  PLAIN_QUESTION,
+  plainValue,
   startHost,
   version,
 } from "./helpers.ts";
+import { answered, draft, expectHostMessage, nextState, send, shell } from "./protocol-requests.ts";
 
-// The board protocol over a WebSocket: what the board page's commands do to the ask around the real
-// ask-core, what each refusal tells the page, and how a socket is held before and after its
-// `connect`.
+// The board protocol over a WebSocket: what the shell's requests do to the ask around the real
+// ask-core, how each is answered (`done` or `refused` naming its `id`, then the state), and how a
+// socket is held before and after its `connect`. The same requests around a fake core are in
+// protocol-fake-core.test.ts.
 
-const { askId, token, itemId } = PLAIN;
-const answer = { version, type: "answer", itemId, rev: 1, value: "PostgreSQL" };
-const act = (kind: string, fields: object = {}) => ({
-  version,
-  type: "act",
-  act: kind,
-  itemId,
-  rev: 1,
-  ...fields,
-});
-
-// Every message the host sends is one the board protocol accepts.
-const expectHostMessage = (message: unknown) => {
-  expect(validateBoardMessage("toPage", message).ok).toBe(true);
-  return message;
-};
-
-type StateOf = { version: string; type: string; state: string; items: Record<string, unknown>[] };
-
-const nextState = async (board: BoardSocket): Promise<StateOf> => {
-  const message = (await board.next()) as StateOf;
-  expect(message.type).toBe("state");
-  expectHostMessage(message);
-  return message;
-};
+const { askId, token, questionId } = PLAIN;
 
 // The log of the ask as the agent reads it.
 const logOf = (fixture: ReturnType<typeof startHost>, id = askId) => {
@@ -61,7 +29,7 @@ const logOf = (fixture: ReturnType<typeof startHost>, id = askId) => {
   return read.events;
 };
 
-describe("board commands, applied by the real ask-core", () => {
+describe("shell requests, applied by the real ask-core", () => {
   const live = async (clock = manualClock()) => {
     const fixture = startHost({ ports: await freeRange(1), tokens: [token], clock: clock.clock });
     const { port } = await fixture.ask(askId);
@@ -69,29 +37,46 @@ describe("board commands, applied by the real ask-core", () => {
     return { fixture, board, clock };
   };
 
-  test("an answer is logged once, with the core's time and who answered, and the state follows", async () => {
+  test("a draft is done and shown, logging nothing; its Send is done naming the question, logged once with the core's time and who answered", async () => {
     const { fixture, board, clock } = await live();
     try {
       clock.advance(90_000);
-      await board.send({ ...answer, value: { choice: ["PostgreSQL"] }, summary: "PostgreSQL" });
-      const state = await nextState(board);
+      const value = plainValue("postgres");
+      await board.send(draft(1));
+      const drafted = await answered(board);
+      expect(drafted.reply).toEqual({ version, type: "done", id: 1 });
+      expect(drafted.state).toMatchObject({
+        state: "waiting",
+        questions: [
+          { id: questionId, status: "open", draft: { number: 1, value, summary: "PostgreSQL" } },
+        ],
+      });
+      expect(logOf(fixture)).toEqual([]);
+      await board.send(send(2, 1));
+      const sent = await answered(board);
+      expect(sent.reply).toEqual({ version, type: "done", id: 2, sent: [questionId] });
       const [event] = logOf(fixture);
       expect(event).toEqual({
         cursor: `${fixture.core.epoch}.1`,
         type: "answer",
-        itemId,
-        rev: 1,
+        questionId,
         who: "Paola Greco",
         when: "2026-10-31T14:01:30Z",
-        value: { choice: ["PostgreSQL"] },
+        value,
         summary: "PostgreSQL",
+        source: "plain",
       });
-      expect(state).toEqual({
-        version,
-        type: "state",
+      expect(sent.state).toMatchObject({
         state: "answered",
-        items: [{ itemId, rev: 1, state: "answered", answer: event, delivered: false }],
+        questions: [
+          {
+            id: questionId,
+            status: "answered",
+            answer: { value, summary: "PostgreSQL", source: "plain", delivered: false },
+          },
+        ],
       });
+      expect(sent.state.questions[0]).not.toHaveProperty("draft");
       expect(board.pending).toEqual([]);
       expect(fixture.reported).toEqual([]);
     } finally {
@@ -99,67 +84,92 @@ describe("board commands, applied by the real ask-core", () => {
     }
   });
 
-  test("a decline carries its note when it has one, and none otherwise", async () => {
-    for (const note of ["Not now", undefined]) {
+  test("a decline is done and carries its reason when it has one, and none otherwise", async () => {
+    for (const reason of ["Not now", undefined]) {
       const { fixture, board } = await live();
       try {
-        await board.send(act("decline", note === undefined ? {} : { text: note }));
-        const state = await nextState(board);
+        await board.send(shell("decline", 3, { questionId, ...(reason ? { reason } : {}) }));
+        const { reply, state } = await answered(board);
+        expect(reply).toEqual({ version, type: "done", id: 3 });
         expect(logOf(fixture)).toMatchObject([
-          { type: "declined", itemId, rev: 1, ...(note === undefined ? {} : { note }) },
+          { type: "declined", questionId, ...(reason ? { reason } : {}) },
         ]);
-        expect(logOf(fixture)[0]).not.toHaveProperty(note === undefined ? "note" : "other");
-        expect(state).toMatchObject({ state: "answered", items: [{ itemId, state: "declined" }] });
+        expect(logOf(fixture)[0]).not.toHaveProperty(reason === undefined ? "reason" : "other");
+        expect(state).toMatchObject({
+          state: "answered",
+          questions: [{ id: questionId, status: "declined" }],
+        });
       } finally {
         await fixture.host.close();
       }
     }
   });
 
-  test("a postpone leaves the item postponed and the ask short of answered", async () => {
+  test("a postpone is done, leaving the question postponed and the ask short of answered", async () => {
     const { fixture, board } = await live();
     try {
-      await board.send(act("postpone"));
-      expect(await nextState(board)).toMatchObject({
+      await board.send(shell("postpone", 4, { questionId }));
+      const { reply, state } = await answered(board);
+      expect(reply).toEqual({ version, type: "done", id: 4 });
+      expect(state).toMatchObject({
         state: "partly-answered",
-        items: [{ itemId, rev: 1, state: "postponed" }],
+        questions: [{ id: questionId, status: "postponed" }],
       });
-      expect(logOf(fixture)).toMatchObject([{ type: "postponed", itemId, rev: 1 }]);
+      expect(logOf(fixture)).toMatchObject([{ type: "postponed", questionId }]);
     } finally {
       await fixture.host.close();
     }
   });
 
-  test("a follow-up is logged and changes nothing of the item; the agent's reply reaches the page", async () => {
+  test("a chat message is done, logged and shown in the thread; the agent's reply reaches the page", async () => {
     const { fixture, board } = await live();
     try {
-      await board.send(act("follow-up", { text: "Why PostgreSQL?" }));
-      expect(await nextState(board)).toMatchObject({
+      await board.send(shell("chat", 5, { text: "Why PostgreSQL?", questionId }));
+      const { reply, state } = await answered(board);
+      expect(reply).toEqual({ version, type: "done", id: 5 });
+      expect(state).toMatchObject({
         state: "waiting",
-        items: [{ itemId, state: "open" }],
+        questions: [{ id: questionId, status: "open" }],
+        thread: [{ from: "user", text: "Why PostgreSQL?", questionId }],
       });
-      const [followUp] = logOf(fixture);
-      expect(followUp).toMatchObject({ type: "follow-up", text: "Why PostgreSQL?" });
-      const cursor = (followUp as { cursor: string }).cursor;
-      const reply = fixture.core.update({
+      const [message] = logOf(fixture);
+      expect(message).toMatchObject({ type: "chat", text: "Why PostgreSQL?", questionId });
+      const cursor = (message as { cursor: string }).cursor;
+      const replied = fixture.core.update({
         askId,
-        actions: [{ action: "reply", itemId, followUp: cursor, text: "It is what the team runs." }],
+        actions: [{ action: "reply", text: "It is what the team runs.", to: cursor }],
       });
-      expect(reply).toMatchObject({ kind: "updated" });
+      expect(replied).toMatchObject({ kind: "updated" });
       expect(await nextState(board)).toMatchObject({
-        items: [{ itemId, replies: [{ followUp: cursor, text: "It is what the team runs." }] }],
+        thread: [
+          { from: "user", cursor },
+          { from: "agent", to: cursor, text: "It is what the team runs." },
+        ],
       });
     } finally {
       await fixture.host.close();
     }
   });
 
-  test("a follow-up act without text is refused, and appends no event", async () => {
+  test("a change request without its question is refused with its id, and appends no event", async () => {
     const { fixture, board } = await live();
     try {
-      await board.send(act("follow-up"));
+      await board.send(shell("chat", 6, { text: "Ask it differently", change: true }));
+      const { reply } = await answered(board);
+      expect(reply).toMatchObject({ type: "refused", id: 6, reason: "change-needs-question" });
+      expect(logOf(fixture)).toEqual([]);
+    } finally {
+      await fixture.host.close();
+    }
+  });
+
+  test("the page cannot stamp a time: a request carrying one is refused with its id and appends nothing", async () => {
+    const { fixture, board } = await live();
+    try {
+      await board.send({ ...draft(7), when: "2020-01-01T00:00:00Z" });
       expect(expectHostMessage(await board.next())).toMatchObject({
         type: "refused",
+        id: 7,
         reason: "schema",
       });
       expect(logOf(fixture)).toEqual([]);
@@ -168,122 +178,135 @@ describe("board commands, applied by the real ask-core", () => {
     }
   });
 
-  test("a follow-up is taken on an answered item too", async () => {
+  test("an answered question is locked: a draft, a decline and a postpone are refused, and the log keeps one answer", async () => {
     const { fixture, board } = await live();
     try {
-      await board.send(answer);
-      await nextState(board);
-      await board.send(act("follow-up", { text: "One more thing" }));
-      expect(await nextState(board)).toMatchObject({ items: [{ state: "answered" }] });
-      expect(logOf(fixture).map((event) => event.type)).toEqual(["answer", "follow-up"]);
-    } finally {
-      await fixture.host.close();
-    }
-  });
-
-  test("the page cannot stamp a time: a message carrying one is refused and appends nothing", async () => {
-    const { fixture, board } = await live();
-    try {
-      await board.send({ ...answer, when: "2020-01-01T00:00:00Z" });
-      expect(expectHostMessage(await board.next())).toMatchObject({
-        type: "refused",
-        reason: "schema",
-      });
-      expect(logOf(fixture)).toEqual([]);
-    } finally {
-      await fixture.host.close();
-    }
-  });
-
-  test("a second answer to an answered item is refused as not open, and the log keeps one", async () => {
-    const { fixture, board } = await live();
-    try {
-      await board.send(answer);
-      await nextState(board);
-      await board.send({ ...answer, value: "SQLite" });
-      expect(expectHostMessage(await board.next())).toMatchObject({
-        type: "refused",
-        reason: "not-open",
-      });
-      expect(await nextState(board)).toMatchObject({
-        items: [{ answer: { value: "PostgreSQL" } }],
-      });
-      await board.send(act("decline"));
-      expect(await board.next()).toMatchObject({ type: "refused", reason: "not-open" });
-      await board.next();
+      await board.send(draft(1));
+      await answered(board);
+      await board.send(send(2, 1));
+      await answered(board);
+      const locked = [
+        draft(3, { value: plainValue("sqlite"), summary: "SQLite" }),
+        shell("decline", 4, { questionId }),
+        shell("postpone", 5, { questionId }),
+      ];
+      for (const request of locked) {
+        await board.send(request);
+        const { reply, state } = await answered(board);
+        expect(reply).toMatchObject({ type: "refused", id: request.id, reason: "locked" });
+        expect(state).toMatchObject({ questions: [{ answer: { value: plainValue("postgres") } }] });
+      }
       expect(logOf(fixture)).toHaveLength(1);
     } finally {
       await fixture.host.close();
     }
   });
 
-  test("a command for an item the ask does not hold is refused as unknown, and the socket stays", async () => {
+  test("a request for a question the ask does not hold is refused as unknown, and the socket stays", async () => {
     const { fixture, board } = await live();
     try {
-      await board.send({ ...answer, itemId: "no-such-item" });
-      expect(expectHostMessage(await board.next())).toMatchObject({
-        type: "refused",
-        reason: "unknown-item",
-      });
-      await nextState(board);
-      await board.send(answer);
-      expect(await nextState(board)).toMatchObject({ state: "answered" });
+      await board.send(draft(1, { questionId: "no-such-question" }));
+      const { reply } = await answered(board);
+      expect(reply).toMatchObject({ type: "refused", id: 1, reason: "unknown-question" });
+      await board.send(draft(2));
+      expect((await answered(board)).reply).toEqual({ version, type: "done", id: 2 });
     } finally {
       await fixture.host.close();
     }
   });
 
-  test("a command for a revision the agent has replaced is refused as stale", async () => {
+  test("a draft of a wording the agent has replaced is refused as outdated", async () => {
     const { fixture, board } = await live();
     try {
       const changed = fixture.core.update({
         askId,
-        actions: [{ action: "change", item: { id: itemId, text: "Which engine?" } }],
+        actions: [{ action: "change", questionId, title: "Which engine?" }],
       });
       expect(changed).toMatchObject({ kind: "updated" });
       expect(await board.next()).toMatchObject({ type: "board" });
-      await board.send(answer);
-      expect(expectHostMessage(await board.next())).toMatchObject({
-        type: "refused",
-        reason: "stale-rev",
-      });
-      expect(await nextState(board)).toMatchObject({ items: [{ itemId, rev: 2, state: "open" }] });
-      await board.send({ ...answer, rev: 2 });
-      expect(await nextState(board)).toMatchObject({ state: "answered" });
-      expect(logOf(fixture)).toMatchObject([{ type: "answer", rev: 2 }]);
+      await nextState(board);
+      await board.send(draft(1));
+      const { reply } = await answered(board);
+      expect(reply).toMatchObject({ type: "refused", id: 1, reason: "outdated-question" });
+      await board.send(draft(2, { wording: 2 }));
+      expect((await answered(board)).reply).toEqual({ version, type: "done", id: 2 });
     } finally {
       await fixture.host.close();
     }
   });
 
-  test("an answer value over the limit is refused as too large, within the message limit", async () => {
+  test("a Send of no draft, of a draft since changed, or naming a question twice is refused and sends nothing", async () => {
     const { fixture, board } = await live();
     try {
-      const value = "x".repeat(ANSWER_VALUE_MAX_CHARS + 1);
-      expect(value.length).toBeLessThan(MESSAGE_MAX_BYTES);
-      await board.send({ ...answer, value });
-      expect(expectHostMessage(await board.next())).toMatchObject({
-        type: "refused",
-        reason: "too-large",
-      });
-      await nextState(board);
+      await board.send(send(1, 1));
+      expect((await answered(board)).reply).toMatchObject({ id: 1, reason: "no-draft" });
+      await board.send(draft(2));
+      await answered(board);
+      await board.send(draft(3, { value: plainValue("sqlite"), summary: "SQLite" }));
+      await answered(board);
+      await board.send(send(4, 1));
+      expect((await answered(board)).reply).toMatchObject({ id: 4, reason: "stale" });
+      const twice = [
+        { questionId, draft: 2 },
+        { questionId, draft: 2 },
+      ];
+      await board.send(shell("send", 5, { answers: twice }));
+      expect((await answered(board)).reply).toMatchObject({ id: 5, reason: "repeated" });
       expect(logOf(fixture)).toEqual([]);
     } finally {
       await fixture.host.close();
     }
   });
 
-  test("a closed ask refuses every command as not open and holds its log", async () => {
+  test("a value over the limit is refused as too large, a plain value of another shape as value, a draft without a summary as summary", async () => {
     const { fixture, board } = await live();
     try {
-      fixture.core.update({ askId, actions: [{ action: "close" }] });
-      expect(await board.next()).toEqual({ version, type: "closed", reason: "agent" });
-      for (const command of [answer, act("decline"), act("postpone")]) {
-        await board.send(command);
-        expect(await board.next()).toMatchObject({ type: "refused", reason: "not-open" });
-        expect(await nextState(board)).toMatchObject({ state: "closed" });
+      const huge = "x".repeat(PAGE_LIMITS.valueChars + 1);
+      expect(huge.length).toBeLessThan(MESSAGE_MAX_BYTES);
+      const cases: [object, RefusalReason][] = [
+        [{ value: huge }, "too-large"],
+        [{ value: plainValue("mysql") }, "value"],
+        [{ value: "PostgreSQL" }, "value"],
+        [{ summary: undefined }, "summary"],
+      ];
+      for (const [at, [fields, reason]] of cases.entries()) {
+        await board.send(draft(at + 1, fields));
+        expect((await answered(board)).reply).toMatchObject({ id: at + 1, reason });
       }
       expect(logOf(fixture)).toEqual([]);
+    } finally {
+      await fixture.host.close();
+    }
+  });
+
+  test("a user close is done, then the state, then closed by the user; every request after it is refused as closed", async () => {
+    const { fixture, board } = await live();
+    try {
+      await board.send(draft(1));
+      await answered(board);
+      await board.send(shell("close", 2));
+      expect(expectHostMessage(await board.next())).toEqual({ version, type: "done", id: 2 });
+      expect(await nextState(board)).toMatchObject({
+        state: "closed",
+        closed: { by: "user", discardedDrafts: 1 },
+      });
+      expect(expectHostMessage(await board.next())).toEqual({
+        version,
+        type: "closed",
+        by: "user",
+      });
+      expect(logOf(fixture)).toMatchObject([
+        { type: "closed", by: "user", unanswered: [questionId] },
+      ]);
+      for (const request of [draft(3), shell("postpone", 4, { questionId }), shell("close", 5)]) {
+        await board.send(request);
+        const { reply, state } = await answered(board);
+        expect(reply).toMatchObject({ type: "refused", id: request.id, reason: "closed" });
+        expect(state).toMatchObject({ state: "closed" });
+      }
+      expect(logOf(fixture)).toHaveLength(1);
+      await Bun.sleep(30);
+      expect(board.pending).toEqual([]);
     } finally {
       await fixture.host.close();
     }
@@ -296,13 +319,17 @@ describe("delivery receipts", () => {
     try {
       const { port } = await fixture.ask(askId);
       const tab = await connectBoard(port, askId, token);
-      await tab.send(answer);
-      expect(await nextState(tab)).toMatchObject({ items: [{ delivered: false }] });
+      await tab.send(draft(1));
+      await answered(tab);
+      await tab.send(send(2, 1));
+      expect((await answered(tab)).state).toMatchObject({
+        questions: [{ answer: { delivered: false } }],
+      });
       const read = fixture.core.read(askId, `${fixture.core.epoch}.0`);
       if (read.kind !== "events") throw new Error(read.kind);
       fixture.core.markRead(askId, read.cursor);
       expect(await nextState(tab)).toMatchObject({
-        items: [{ state: "answered", delivered: true }],
+        questions: [{ status: "answered", answer: { delivered: true } }],
       });
       fixture.core.discardAll("session-exit");
       expect(await tab.next()).toEqual({ version, type: "discarded", reason: "session-exit" });
@@ -314,247 +341,16 @@ describe("delivery receipts", () => {
   });
 });
 
-// A board host around a fake core, with one plain ask and the commands it was given.
-const fakeHost = async (outcome: BoardCommandOutcome = REFUSING) => {
-  const fake = fakeHostCore({ command: outcome });
-  const reported: unknown[] = [];
-  const host = createBoardHost({
-    core: () => fake.core,
-    report: (error) => reported.push(error),
-    ports: await freeRange(1),
-    token: () => token,
-  });
-  const link = new URL(await host.address.link(askId));
-  const port = Number(link.port);
-  const socket = await connectBoard(port, askId, token);
-  return { host, socket, fake, reported, port };
-};
-
-// What ask-core answers a command it applied.
-const APPLIED: BoardCommandOutcome = {
-  ok: true,
-  event: {
-    cursor: "k3x9.1",
-    type: "postponed",
-    itemId,
-    rev: 1,
-    who: "Paola Greco",
-    when: "2026-10-31T14:00:00Z",
-  },
-};
-
-describe("commands reach the core as the page sent them", () => {
-  test("an answer's value is opaque, with its summary when it has one", async () => {
-    const { host, socket, fake } = await fakeHost(APPLIED);
-    try {
-      const value = { nested: [1, { two: null }], text: "é", flag: false };
-      await socket.send({ ...answer, value, summary: "A summary" });
-      await socket.next();
-      await socket.send({ ...answer, value: 0 });
-      await socket.next();
-      expect(fake.commands()).toEqual([
-        { kind: "answer", itemId, rev: 1, value, summary: "A summary" },
-        { kind: "answer", itemId, rev: 1, value: 0 },
-      ]);
-    } finally {
-      await host.close();
-    }
-  });
-
-  test("a decline, a postpone and a follow-up become the core's commands", async () => {
-    const { host, socket, fake } = await fakeHost(APPLIED);
-    try {
-      for (const message of [
-        act("decline", { text: "Not now" }),
-        act("decline"),
-        act("postpone"),
-        act("follow-up", { text: "Why?" }),
-      ]) {
-        await socket.send(message);
-        await socket.next();
-      }
-      expect(fake.commands()).toEqual([
-        { kind: "decline", itemId, rev: 1, note: "Not now" },
-        { kind: "decline", itemId, rev: 1 },
-        { kind: "postpone", itemId, rev: 1 },
-        { kind: "follow-up", itemId, rev: 1, text: "Why?" },
-      ]);
-    } finally {
-      await host.close();
-    }
-  });
-
-  test("a refusal names its reason and detail, then the state follows", async () => {
-    for (const refusal of ["not-open", "unknown-item", "stale-rev", "too-large"] as const) {
-      const { host, socket } = await fakeHost({
-        ok: false,
-        refusal,
-        detail: `the core says ${refusal}`,
-      });
-      try {
-        await socket.send(answer);
-        expect(expectHostMessage(await socket.next())).toEqual({
-          version,
-          type: "refused",
-          reason: refusal,
-          detail: `the core says ${refusal}`,
-        });
-        expect(await socket.next()).toEqual({
-          version,
-          type: "state",
-          state: "waiting",
-          items: [{ itemId, rev: 1, state: "open" }],
-        });
-      } finally {
-        await host.close();
-      }
-    }
-  });
-
-  test("the core not holding the ask is told to the page as not open", async () => {
-    const { host, socket } = await fakeHost({
-      ok: false,
-      refusal: "unknown-ask",
-      detail: "the ask is not one of this session",
-    });
-    try {
-      await socket.send(answer);
-      expect(await socket.next()).toMatchObject({
-        type: "refused",
-        reason: "not-open",
-        detail: "the ask is not one of this session",
-      });
-    } finally {
-      await host.close();
-    }
-  });
-
-  test("an accepted command is answered with the state, which the live board hears once", async () => {
-    const event = {
-      cursor: "k3x9.1",
-      type: "postponed",
-      itemId,
-      rev: 1,
-      who: "Paola Greco",
-      when: "2026-10-31T14:00:00Z",
-    } as const;
-    const { host, socket, fake } = await fakeHost({ ok: true, event });
-    try {
-      fake.core.boardCommand = (id, command) => {
-        fake.calls.push(["boardCommand", id, command]);
-        // The core announces what it appended while the command is being applied.
-        fake.emit({ type: "appended", askId: id, events: [event] });
-        return { ok: true, event };
-      };
-      await socket.send(act("postpone"));
-      expect(await socket.next()).toMatchObject({ type: "state" });
-      await Bun.sleep(30);
-      expect(socket.pending).toEqual([]);
-    } finally {
-      await host.close();
-    }
-  });
-});
-
-describe("refusals on an accepted socket leave it open and the ask unchanged", () => {
-  const cases: [string, unknown, string][] = [
-    ["a second connect", { version, type: "connect", token }, "schema"],
-    ["a message of another major", { ...answer, version: "2.0" }, "version"],
-    ["a message without a version", { type: "answer" }, "version"],
-    ["a message that is not an object", [answer], "schema"],
-    ["an unknown field", { ...answer, recommended: true }, "schema"],
-    ["an answer without its value", { version, type: "answer", itemId, rev: 1 }, "schema"],
-    ["a revision of zero", { ...answer, rev: 0 }, "schema"],
-    [
-      "a summary over its limit",
-      { ...answer, summary: "s".repeat(SUMMARY_MAX_CHARS + 1) },
-      "schema",
-    ],
-    ["an act the board does not know", act("approve"), "schema"],
-    ["an act with an empty text", act("decline", { text: "" }), "schema"],
-    ["a type only the host sends", { version, type: "state" }, "schema"],
-    ["an inherited name as the type", { version, type: "constructor" }, "schema"],
-  ];
-  for (const [what, message, reason] of cases) {
-    test(`${what} is refused with reason ${reason}`, async () => {
-      const { host, socket, fake } = await fakeHost();
-      try {
-        await socket.send(message);
-        const refusal = expectHostMessage(await socket.next());
-        expect(refusal).toMatchObject({ version, type: "refused", reason });
-        await socket.send({ version, type: "connect", token });
-        expect(await socket.next()).toMatchObject({ type: "refused", reason: "schema" });
-        expect(fake.commands()).toEqual([]);
-      } finally {
-        await host.close();
-      }
-    });
-  }
-
-  test("text that is not JSON, and a binary frame, are refused with reason schema", async () => {
-    const { host, socket } = await fakeHost();
-    try {
-      socket.socket.send("{not json");
-      expect(await socket.next()).toMatchObject({ type: "refused", reason: "schema" });
-      socket.socket.send(Buffer.from(JSON.stringify(answer)), { binary: true });
-      expect(await socket.next()).toMatchObject({ type: "refused", reason: "schema" });
-    } finally {
-      await host.close();
-    }
-  });
-
-  test("a refusal's detail is cut to the contract's limit", async () => {
-    const { host, socket } = await fakeHost();
-    try {
-      await socket.send({ version, type: "x".repeat(5_000) });
-      const refusal = (await socket.next()) as { detail: string };
-      expect(Array.from(refusal.detail).length).toBeLessThanOrEqual(REFUSAL_DETAIL_MAX_CHARS);
-      expectHostMessage(refusal);
-    } finally {
-      await host.close();
-    }
-  });
-
-  test("a message over the payload limit closes the socket, appending nothing", async () => {
-    const { host, socket, fake } = await fakeHost();
-    try {
-      await socket.send({ ...answer, value: "x".repeat(MESSAGE_MAX_BYTES) });
-      expect(await socket.closed()).toBe(1009);
-      expect(fake.commands()).toEqual([]);
-    } finally {
-      await host.close();
-    }
-  });
-
-  test("the host's limit is the contract's", () => {
-    expect(MESSAGE_MAX_BYTES).toBe(BOARD_MESSAGE_MAX_BYTES);
-  });
-
-  test("a message of exactly the limit is read, answered by the core, with the socket open", async () => {
-    const { host, socket, fake } = await fakeHost();
-    try {
-      const bytes = (value: string) => Buffer.byteLength(JSON.stringify({ ...answer, value }));
-      const message = { ...answer, value: "x".repeat(BOARD_MESSAGE_MAX_BYTES - bytes("")) };
-      expect(Buffer.byteLength(JSON.stringify(message))).toBe(BOARD_MESSAGE_MAX_BYTES);
-      await socket.send(message);
-      // Read: it reached the core, which refused it; never closed as too big.
-      expect(await socket.next()).toMatchObject({ version, type: "refused" });
-      expect(await socket.next()).toMatchObject({ type: "state" });
-      expect(fake.commands()).toHaveLength(1);
-      await socket.send(answer);
-      expect(await socket.next()).toMatchObject({ type: "refused" });
-      expect(fake.commands()).toHaveLength(2);
-    } finally {
-      await host.close();
-    }
-  });
-});
-
-describe("before connect is accepted", () => {
+describe("before connect is accepted (D4: no request without the token)", () => {
   const firstMessages: [string, unknown, string][] = [
     ["text that is not JSON", "{", "token"],
-    ["an answer", answer, "token"],
-    ["an act", act("postpone"), "token"],
+    ["a draft", draft(1), "token"],
+    ["a send", send(1, 1), "token"],
+    ["a close", shell("close", 1), "token"],
+    ["a postpone", shell("postpone", 1, { questionId }), "token"],
+    ["a decline", shell("decline", 1, { questionId }), "token"],
+    ["a chat message", shell("chat", 1, { text: "Hello" }), "token"],
+    ["a ticket request (A4: a ticket needs connect)", shell("ticket", 1, { file: "x" }), "token"],
     ["a connect without a token", { version, type: "connect" }, "token"],
     ["a connect with a token that is not text", { version, type: "connect", token: 7 }, "token"],
     ["a connect of major 2", { version: "2.0", type: "connect", token }, "version"],
@@ -567,15 +363,13 @@ describe("before connect is accepted", () => {
         const socket = await openSocket(port, askId);
         if (typeof message === "string") socket.socket.send(message);
         else await socket.send(message);
-        expect(expectHostMessage(await socket.next())).toMatchObject({
-          version,
-          type: "refused",
-          reason,
-        });
+        const refusal = expectHostMessage(await socket.next());
+        expect(refusal).toMatchObject({ version, type: "refused", reason });
+        expect(refusal).not.toHaveProperty("id");
         expect(await socket.closed()).toBe(BOARD_CLOSE_CODES.refused);
         expect(BOARD_CLOSE_CODES.refused).toBe(4403);
         expect(socket.pending).toEqual([]);
-        expect(firstItemState(fixture.core, askId)).toBe("open");
+        expect(firstQuestionState(fixture.core, askId)).toBe("open");
       } finally {
         await fixture.host.close();
       }
@@ -633,10 +427,20 @@ describe("before connect is accepted", () => {
     try {
       const { port } = await fixture.ask(askId);
       const socket = await openSocket(port, askId);
-      fixture.core.boardCommand(askId, { kind: "answer", itemId, rev: 1, value: "SQLite" });
-      fixture.core.update({ askId, actions: [{ action: "add", item: { id: "second" } }] });
+      const value = plainValue("sqlite");
+      fixture.core.shellCommand(askId, {
+        kind: "draft",
+        questionId,
+        wording: 1,
+        value,
+        summary: "SQLite",
+      });
+      fixture.core.shellCommand(askId, { kind: "send", answers: [{ questionId, draft: 1 }] });
+      const second = { id: "second", title: "Second", plain: { text: "Second?" } };
+      fixture.core.update({ askId, actions: [{ action: "add", question: second }] });
       await Bun.sleep(50);
       expect(socket.pending).toEqual([]);
+      expect(firstQuestionState(fixture.core, askId)).toBe("answered");
     } finally {
       await fixture.host.close();
     }
@@ -666,20 +470,23 @@ describe("a board that is open", () => {
       const { port } = await fixture.ask(askId);
       const tab = await openSocket(port, askId);
       await tab.send({ version, type: "connect", token });
-      expect(expectHostMessage(await tab.next())).toEqual({
+      expect(expectHostMessage(await tab.next())).toMatchObject({
         version,
         type: "board",
         document: {
           askId,
           title: "Order database",
-          items: [{ rev: 1, content: plainChoiceAsk().items[0] }],
+          questions: [{ ...PLAIN_QUESTION, wording: 1 }],
+          pages: [],
         },
       });
       expect(expectHostMessage(await tab.next())).toEqual({
         version,
         type: "state",
         state: "waiting",
-        items: [{ itemId, rev: 1, state: "open" }],
+        questions: [{ id: questionId, status: "open" }],
+        thread: [],
+        activity: "",
       });
     } finally {
       await fixture.host.close();

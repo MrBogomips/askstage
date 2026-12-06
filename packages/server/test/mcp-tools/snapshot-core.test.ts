@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { RESULT_VERSIONS, SCHEMA_IDS } from "@askstage/contract";
 import { validateAgainst } from "@askstage/contract/validate";
 import { SNAPSHOT_DATA_VERSION, type SnapshotData } from "../../src/core/index.ts";
-import { ASK_ID, plainAsk, realCore, realSession } from "./helpers.ts";
+import { ASK_ID, answerOnBoard, plainAsk, plainValue, realCore, realSession } from "./helpers.ts";
 
 // Taking a Snapshot with the tool, the Snapshot of a discarded ask and of an unchecked ask, over
 // the real ask-core with a writer that keeps what it is handed.
@@ -29,13 +29,7 @@ describe("the snapshot tool over ask-core", () => {
   test("an answer not yet collected: the Snapshot holds it, and collect after the last cursor still returns it", async () => {
     const { core, call, close, written } = await session();
     const asked = await call("ask", plainAsk());
-    const answered = core.boardCommand(askId, {
-      kind: "answer",
-      itemId: "database",
-      rev: 1,
-      value: "PostgreSQL",
-    });
-    expect(answered.ok).toBe(true);
+    expect(answerOnBoard(core, askId, "database").ok).toBe(true);
     const taken = await call("snapshot", { askId });
     expect(taken).toEqual({
       versions: RESULT_VERSIONS,
@@ -51,36 +45,58 @@ describe("the snapshot tool over ask-core", () => {
       version: SNAPSHOT_DATA_VERSION,
       epoch: core.epoch,
       takenAt: expect.any(String),
-      ask: { askId, state: "answered", items: [{ itemId: "database", state: "answered" }] },
+      ask: {
+        askId,
+        state: "answered",
+        status: { questions: [{ id: "database", status: "answered" }] },
+      },
     });
     expect(data?.log).toEqual([
-      expect.objectContaining({ type: "answer", itemId: "database", value: "PostgreSQL" }),
+      expect.objectContaining({ type: "answer", questionId: "database", value: plainValue() }),
     ]);
     // The Snapshot raised no `received`: the answer is still undelivered on the board.
     const view = core.board(askId);
-    expect(view?.state !== "discarded" && view?.items[0]?.delivered).toBe(false);
+    expect(view?.state !== "discarded" && view?.status.questions[0]?.answer?.delivered).toBe(false);
     const collected = await call("collect", { asks: [{ askId, after: asked.cursor }] });
     expect(collected.asks).toEqual([
       expect.objectContaining({
         askId,
-        events: [expect.objectContaining({ type: "answer", value: "PostgreSQL" })],
+        events: [expect.objectContaining({ type: "answer", value: plainValue() })],
       }),
     ]);
     await close();
   });
 
-  test("the Snapshot holds the ask's items as the board shows them, and the whole log", async () => {
+  test("the Snapshot holds the ask's questions as the board shows them, and the whole log", async () => {
     const { core, call, close, written } = await session();
     await call("ask", plainAsk());
-    core.boardCommand(askId, { kind: "follow-up", itemId: "database", rev: 1, text: "Why?" });
-    core.boardCommand(askId, { kind: "decline", itemId: "database", rev: 1, note: "Skip" });
+    core.shellCommand(askId, { kind: "chat", questionId: "database", text: "Why?" });
+    core.shellCommand(askId, { kind: "decline", questionId: "database", reason: "Skip" });
     await call("snapshot", { askId });
     const [data] = written;
-    expect(data?.log.map((event) => event.type)).toEqual(["follow-up", "declined"]);
+    expect(data?.log.map((event) => event.type)).toEqual(["chat", "declined"]);
     expect(data?.ask).toMatchObject({
       state: "answered",
-      document: { askId, items: [{ rev: 1, content: { id: "database" } }] },
+      document: { askId, questions: [{ id: "database", wording: 1 }], pages: [] },
+      status: { questions: [{ id: "database", status: "declined", declined: { reason: "Skip" } }] },
     });
+    await close();
+  });
+
+  test("the Snapshot holds no draft", async () => {
+    const { core, call, close, written } = await session();
+    await call("ask", plainAsk());
+    core.shellCommand(askId, {
+      kind: "draft",
+      questionId: "database",
+      wording: 1,
+      value: plainValue(),
+      summary: "PostgreSQL",
+    });
+    const view = core.board(askId);
+    expect(view?.state !== "discarded" && view?.status.questions[0]?.draft).toBeDefined();
+    await call("snapshot", { askId });
+    expect(written[0]?.ask.status.questions[0]).toEqual({ id: "database", status: "open" });
     await close();
   });
 
@@ -113,7 +129,7 @@ describe("the snapshot tool over ask-core", () => {
   test("a closed ask's Snapshot is taken, with the state closed", async () => {
     const { call, close, written } = await session();
     await call("ask", plainAsk());
-    await call("update", { askId, actions: [{ action: "close" }] });
+    await call("update", { askId, actions: [{ action: "close", reason: "Done." }] });
     expect(await call("snapshot", { askId })).toMatchObject({ state: "closed", path: PATH });
     expect(written).toHaveLength(1);
     expect(written[0]?.ask).toMatchObject({ state: "closed", closed: "agent" });

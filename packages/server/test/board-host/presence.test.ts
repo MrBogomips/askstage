@@ -76,7 +76,7 @@ describe("presence on a live board", () => {
 
   const refused: [string, unknown, string][] = [
     ["a presence with content", { ...workingPresence, text: "the answer" }, "schema"],
-    ["a presence with an item", { ...workingPresence, itemId: "database" }, "schema"],
+    ["a presence with a question", { ...workingPresence, questionId: "database" }, "schema"],
     ["a presence without the flag", { version, type: "presence" }, "schema"],
     ["a presence whose flag is not a boolean", { ...workingPresence, working: "yes" }, "schema"],
     ["a presence of another major", { ...workingPresence, version: "2.0" }, "version"],

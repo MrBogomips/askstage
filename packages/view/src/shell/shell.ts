@@ -1,0 +1,552 @@
+// The shell: it holds the token, is the only thing that talks to the session process, loads each page
+// in its own sandboxed frame and hears a page through the bridge's two messages and nothing else.
+// Drafts live in the session process; the shell draws what it last heard and sends what it showed.
+
+import {
+  type BoardDocument,
+  type BoardPage,
+  type BridgeRefusal,
+  checkPageMessage,
+  type RefusedMessage,
+} from "@askstage/contract";
+import { AnswerMarks } from "./answers.ts";
+import { BoardConnection, type Reply, type Request } from "./connection.ts";
+import { el, part, say } from "./dom.ts";
+import { PageSlot, type SlotTrouble } from "./frame.ts";
+import {
+  type Board,
+  type BoardState,
+  barRowsOf,
+  isOpenToAnswer,
+  pageOf,
+  pageStateOf,
+  questionOf,
+  shownWith,
+  statusOf,
+} from "./model.ts";
+import { plainForm, plainKeyOf } from "./plain-form.ts";
+import { RefusalTally } from "./refusals.ts";
+import { themeOf } from "./tokens.ts";
+import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
+import { barView, listView } from "./views.ts";
+
+type Draft = Extract<Request, { type: "draft" }>;
+
+const TROUBLE_TEXT: Readonly<Record<SlotTrouble, string>> = {
+  "did-not-start": "The page did not start: it never said it was ready. It may be broken.",
+  navigated:
+    "The page reloaded or tried to go elsewhere. Its address works once, so it shows nothing now.",
+};
+
+const ENDED_TEXT = {
+  moved: "This board is open in another tab. Use that tab, or close this one.",
+  discarded:
+    "This session is over: the agent's session ended or it was left too long. Unsent answers are lost; the agent can ask again.",
+  token: "This link does not open a board of the running session. Ask the agent for a new link.",
+} as const;
+
+export class Shell {
+  readonly #connection: BoardConnection;
+  #document: BoardDocument | undefined;
+  #state: BoardState | undefined;
+  #active: string | undefined;
+  #slot: PageSlot | undefined;
+  /** Counts page loads: a ticket that comes back after another load began is dropped. */
+  #loading = 0;
+  readonly #marks = new AnswerMarks();
+  readonly #open = new Set<string>();
+  readonly #trickle = new Trickle<Draft>((draft) => this.#sendDraft(draft), {
+    set: (run, ms) => setTimeout(run, ms),
+    clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+  });
+  readonly #refusals = new RefusalTally();
+  /** The notice of refusals waits for the burst's end: drawing it is not paid per message. */
+  #refusalTimer: ReturnType<typeof setTimeout> | undefined;
+  #stateTimer: ReturnType<typeof setTimeout> | undefined;
+  #turnTimer: ReturnType<typeof setTimeout> | undefined;
+  #shownAnswers: readonly { questionId: string; draft: number }[] = [];
+  #ended = false;
+  /** The answers the plain form on screen produced itself: none of them draws it again. */
+  readonly #produced = new Set<string>();
+
+  constructor(location: Location) {
+    const askId = location.pathname.split("/")[2] ?? "";
+    const token = new URLSearchParams(location.search).get("t") ?? "";
+    const scheme = location.protocol === "https:" ? "wss" : "ws";
+    this.#connection = new BoardConnection({
+      url: `${scheme}://${location.host}/ws/${askId}`,
+      token,
+      events: {
+        board: (document) => {
+          this.#document = document;
+          this.#render();
+        },
+        state: (state) => {
+          this.#state = state;
+          this.#render();
+        },
+        closed: () => this.#render(),
+        discarded: () => this.#end("discarded"),
+        moved: () => this.#end("moved"),
+        refused: (message) => this.#refusedOutright(message),
+        live: (live) => {
+          // A seam for the look: the connection's state, beside the words that say it.
+          part("root").dataset.connection = live ? "live" : "lost";
+          say(part("connection"), live ? undefined : "Connection lost: trying again…");
+        },
+      },
+    });
+    addEventListener("message", (event) => this.#heard(event));
+    this.#wireControls();
+    this.#watchTheme();
+  }
+
+  get #board(): Board | undefined {
+    return this.#document === undefined || this.#state === undefined
+      ? undefined
+      : { document: this.#document, state: this.#state };
+  }
+
+  // ---- What the session process says ----
+
+  #render(): void {
+    const board = this.#board;
+    if (board === undefined || this.#ended) return;
+    const first = board.document.questions[0];
+    if (first === undefined) return;
+    if (this.#active === undefined || questionOf(board, this.#active) === undefined) {
+      this.#active = first.id;
+    }
+    const active = this.#active;
+    // Seams for the look: the ask's state, and who closed it.
+    const root = part("root");
+    root.dataset.state = board.state.state;
+    if (board.state.closed === undefined) {
+      delete root.dataset.closedBy;
+      document.documentElement.removeAttribute("data-closed");
+    } else {
+      root.dataset.closedBy = board.state.closed.by;
+      // The look reads the closing on the root element (DESIGN.md, section 6).
+      document.documentElement.setAttribute("data-closed", "");
+    }
+    part("title").replaceChildren(el("bdi", {}, board.document.title));
+    document.title = `${board.document.title} · Askstage`;
+    this.#renderProgress(board);
+    part("list").replaceChildren(...listView(board, active, (id) => this.#select(id)));
+    const page = pageOf(board, active);
+    if (page === undefined) this.#showPlain(board, active);
+    else this.#showPage(board, page);
+    this.#renderBar(board, shownWith(board, active));
+    this.#renderClosed(board);
+    this.#postState();
+  }
+
+  #renderProgress(board: Board): void {
+    const total = board.document.questions.length;
+    const sent = board.state.questions.filter((question) => question.status === "answered").length;
+    const ready = board.state.questions.filter((question) => question.draft !== undefined).length;
+    part("progress").textContent =
+      `${sent} of ${total} sent${ready > 0 ? ` · ${ready} ready` : ""}`;
+  }
+
+  #select(questionId: string): void {
+    this.#active = questionId;
+    this.#render();
+  }
+
+  // ---- The page frame and the plain form ----
+
+  #showPage(board: Board, page: BoardPage): void {
+    const slot = this.#slot;
+    if (slot?.shows(page)) {
+      slot.questions = page.questions;
+      // A ticket asked for another page meanwhile must not replace the page shown now.
+      this.#loading += 1;
+      this.#loadingPage = undefined;
+      return;
+    }
+    // A slot already loading this revision keeps loading.
+    if (this.#loadingPage === `${page.file}:${page.rev}`) return;
+    this.#loadPage(board, page);
+  }
+
+  #loadingPage: string | undefined;
+
+  #loadPage(board: Board, page: BoardPage): void {
+    this.#loading += 1;
+    const loading = this.#loading;
+    this.#loadingPage = `${page.file}:${page.rev}`;
+    delete part("page-body").dataset.plain;
+    say(part("page-trouble"), undefined);
+    void this.#connection.request({ type: "ticket", file: page.file }).then((reply) => {
+      if (loading !== this.#loading) return;
+      this.#loadingPage = undefined;
+      if (reply.type !== "issued") {
+        this.#trouble(`The page could not be loaded (${reasonOf(reply)}).`, page);
+        return;
+      }
+      this.#dropSlot();
+      const slot = new PageSlot({ ...page, rev: reply.rev }, reply.path, {
+        trouble: (from, trouble) => {
+          if (from !== this.#slot) return;
+          // A frame that navigated, or never started, is gone: what it handed over and the shell
+          // has not passed on yet goes with it (threat model, T-5).
+          this.#trickle.clear();
+          this.#trouble(TROUBLE_TEXT[trouble], page);
+        },
+      });
+      this.#slot = slot;
+      if (board.state.closed !== undefined) slot.frame.inert = true;
+      part("page-body").replaceChildren(slot.frame);
+      part("page-head").textContent =
+        `Page by the agent · ${page.file} · revision ${reply.rev} · questions ${this.#numbersOf(page.questions)} · Sandboxed`;
+    });
+  }
+
+  #numbersOf(ids: readonly string[]): string {
+    const questions = this.#document?.questions ?? [];
+    return ids.map((id) => questions.findIndex((question) => question.id === id) + 1).join(", ");
+  }
+
+  #trouble(text: string, page: BoardPage): void {
+    const box = part("page-trouble");
+    const again = el(
+      "button",
+      { type: "button", "data-shell": "reload", class: "as-btn" },
+      "Load the page again",
+    );
+    again.addEventListener("click", () => {
+      const board = this.#board;
+      const now = board === undefined ? undefined : pageOf(board, page.questions[0] ?? "");
+      if (board !== undefined && now !== undefined) {
+        this.#dropSlot();
+        this.#loadPage(board, now);
+      }
+    });
+    box.replaceChildren(text, " ", again);
+    box.hidden = false;
+  }
+
+  /** Removes the frame; what it handed over and the shell has not passed on yet goes with it. */
+  #dropSlot(): void {
+    this.#slot?.stop();
+    this.#slot = undefined;
+    this.#trickle.clear();
+  }
+
+  #showPlain(board: Board, questionId: string): void {
+    const question = questionOf(board, questionId);
+    if (question?.plain === undefined) return;
+    const body = part("page-body");
+    const held =
+      statusOf(board, questionId)?.draft?.value ?? statusOf(board, questionId)?.answer?.value;
+    const key = plainKeyOf(question, held ?? null);
+    const readOnly = !isOpenToAnswer(board, questionId);
+    // The form is drawn again only when its question's wording or the held answer changes: a click
+    // must answer what is on screen, and an answer the form produced itself does not rebuild it.
+    // Nor for an earlier answer it produced, which the session may confirm after a later one.
+    const drawn = `${key}:${readOnly}`;
+    if (this.#slot === undefined && (body.dataset.plain === drawn || this.#produced.has(drawn))) {
+      return;
+    }
+    this.#produced.clear();
+    this.#loading += 1;
+    this.#loadingPage = undefined;
+    this.#dropSlot();
+    // What a page handed over and the shell has not passed on yet is dropped with its frame [D11].
+    this.#trickle.clear();
+    say(part("page-trouble"), undefined);
+    const plainQuestion = { ...question, plain: question.plain };
+    body.replaceChildren(
+      plainForm({
+        question: plainQuestion,
+        held,
+        readOnly,
+        changed: (answer, shown) => {
+          body.dataset.plain = `${shown}:${readOnly}`;
+          this.#produced.add(`${shown}:${readOnly}`);
+          const draft = { type: "draft" as const, questionId, wording: question.wording };
+          const request: Draft =
+            answer === null
+              ? { ...draft, value: null }
+              : { ...draft, value: answer.value, summary: answer.summary };
+          void this.#connection.request(request).then((reply) => {
+            if (reply.type === "done") return;
+            // The session holds another answer than the form shows: say so, and show what is held.
+            say(
+              part("send-note"),
+              `Not saved: the session refused that answer (${reasonOf(reply)}). The form shows the answer that is held.`,
+            );
+            delete body.dataset.plain;
+            this.#produced.clear();
+            this.#render();
+          });
+        },
+      }),
+    );
+    body.dataset.plain = `${key}:${readOnly}`;
+    part("page-head").textContent = "Plain question · drawn by Askstage";
+  }
+
+  // ---- The answers bar ----
+
+  #renderBar(board: Board, shown: readonly string[]): void {
+    const rows = barRowsOf(board, shown);
+    const now = performance.now();
+    this.#marks.paint(rows, now);
+    this.#marks.forget(
+      board.document.questions.filter((q) => !isOpenToAnswer(board, q.id)).map((q) => q.id),
+    );
+    part("rows").replaceChildren(
+      ...barView({
+        board,
+        rows,
+        marks: this.#marks,
+        now,
+        open: this.#open,
+        toggled: (questionId, number, open) => {
+          if (open) this.#open.add(questionId);
+          else this.#open.delete(questionId);
+          this.#marks.read(questionId, number);
+          say(part("send-note"), undefined);
+          this.#renderBar(board, shown);
+        },
+      }),
+    );
+    // "Send" names the answers as they are drawn here; the session refuses any it no longer holds.
+    this.#shownAnswers = rows.map((row) => ({ questionId: row.questionId, draft: row.number }));
+    const send = part<HTMLButtonElement>("send");
+    const closed = board.state.closed !== undefined;
+    send.disabled = rows.length === 0 || closed;
+    // During the hold the button stays clickable, so that the click can be answered.
+    send.setAttribute("aria-disabled", String(this.#marks.held(now)));
+    send.textContent = rows.length > 1 ? `Send these ${rows.length} answers` : "Send these answers";
+    const open = this.#shownOpen().length > 0;
+    part<HTMLButtonElement>("postpone").disabled = !open;
+    part<HTMLButtonElement>("decline").disabled = !open;
+    part<HTMLInputElement>("decline-reason").disabled = !open;
+    clearTimeout(this.#turnTimer);
+    const turn = this.#marks.nextTurn(now);
+    if (turn !== undefined) {
+      this.#turnTimer = setTimeout(() => this.#renderBar(board, shown), turn - now + 20);
+    }
+  }
+
+  #renderClosed(board: Board): void {
+    const closed = board.state.closed;
+    const notice = part("notice");
+    part<HTMLButtonElement>("close").disabled = closed !== undefined;
+    if (closed === undefined) {
+      say(notice, undefined);
+      return;
+    }
+    const who = {
+      user: "You closed this session",
+      agent: "The agent closed this session",
+      askstage: "This session closed: the agent that asked has finished",
+    }[closed.by];
+    const dropped =
+      closed.discardedDrafts === 0
+        ? ""
+        : ` ${closed.discardedDrafts} unsent answer${closed.discardedDrafts === 1 ? " was" : "s were"} discarded.`;
+    notice.replaceChildren(
+      who,
+      ...(closed.reason === undefined ? ["."] : [": ", el("bdi", {}, closed.reason)]),
+      `${dropped} The page is read-only.`,
+    );
+    notice.hidden = false;
+    if (this.#slot !== undefined) this.#slot.frame.inert = true;
+  }
+
+  // ---- The bridge ----
+
+  #heard(event: MessageEvent): void {
+    const slot = this.#slot;
+    if (slot === undefined || slot.dead || event.source !== slot.window) {
+      this.#refuse("foreign-source");
+      return;
+    }
+    let checked: ReturnType<typeof checkPageMessage>;
+    try {
+      checked = checkPageMessage(event.data, (id) => slot.questions.includes(id));
+    } catch {
+      // Whatever a page posts, reading it must not stop the shell.
+      checked = { ok: false, reason: "not-a-message" };
+    }
+    if (!checked.ok) {
+      this.#refuse(checked.reason);
+      return;
+    }
+    const message = checked.message;
+    if (message.type === "ready") {
+      slot.ready = true;
+      say(part("page-trouble"), undefined);
+      this.#postState();
+      return;
+    }
+    const board = this.#board;
+    if (board === undefined) return;
+    const question = questionOf(board, message.question);
+    // Once the board shows another revision of this page, or the page gone, its frame is not heard.
+    const now = pageOf(board, message.question);
+    const refusal: BridgeRefusal | undefined =
+      board.state.closed !== undefined
+        ? "closed"
+        : now === undefined || !slot.shows(now)
+          ? "outdated-page"
+          : !isOpenToAnswer(board, message.question)
+            ? "locked"
+            : question === undefined
+              ? "not-covered"
+              : undefined;
+    if (refusal !== undefined || question === undefined) {
+      this.#refuse(refusal ?? "not-covered");
+      return;
+    }
+    const draft = {
+      type: "draft" as const,
+      questionId: question.id,
+      wording: question.wording,
+      page: { file: slot.file, rev: slot.rev },
+    };
+    this.#trickle.push(
+      question.id,
+      message.value === null
+        ? { ...draft, value: null }
+        : { ...draft, value: message.value as Draft["value"], summary: message.summary as string },
+    );
+  }
+
+  #sendDraft(draft: Draft): void {
+    void this.#connection.request(draft).then((reply) => {
+      if (reply.type !== "done") this.#refuse(reasonOf(reply) as BridgeRefusal);
+    });
+  }
+
+  /**
+   * The shell refused a message: the user is told; the page gets `state` again, once for a burst,
+   * and a message that did not come from the page's frame gets nothing.
+   */
+  #refuse(reason: BridgeRefusal): void {
+    this.#refusals.add(reason);
+    if (this.#refusalTimer === undefined) {
+      this.#refusalTimer = setTimeout(() => {
+        this.#refusalTimer = undefined;
+        say(part("refused"), this.#refusals.text());
+      }, DRAFT_GAP_MS);
+    }
+    if (reason === "foreign-source" || this.#stateTimer !== undefined) return;
+    this.#stateTimer = setTimeout(() => {
+      this.#stateTimer = undefined;
+      this.#postState();
+    }, DRAFT_GAP_MS);
+  }
+
+  /** `state` for the page in the frame, and `closed` once when the ask has closed. */
+  #postState(): void {
+    const slot = this.#slot;
+    const board = this.#board;
+    if (slot === undefined || board === undefined) return;
+    const page = { file: slot.file, rev: slot.rev, questions: slot.questions };
+    const state = pageStateOf(board, page, this.#active, themeOf(document.documentElement));
+    slot.post(state);
+    if (state.closed !== null && slot.ready && !slot.closedTold) {
+      slot.closedTold = true;
+      slot.post({ askstage: 1, type: "closed", ...state.closed });
+    }
+  }
+
+  /**
+   * The page gets `state` again when the theme changes (page contract, section 5.3): the system's
+   * colour scheme, or the look's attributes and custom properties on the root element.
+   */
+  #watchTheme(): void {
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => this.#postState());
+    new MutationObserver(() => this.#postState()).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-mode", "data-theme", "style"],
+    });
+  }
+
+  // ---- The shell's own controls ----
+
+  #wireControls(): void {
+    part("send").addEventListener("click", () => this.#send());
+    // Postpone and Decline apply to the shown page's questions still open to an answer, or to the
+    // plain question shown (EXPERIENCE.md, Answering, step 4).
+    part("postpone").addEventListener("click", () => {
+      for (const questionId of this.#shownOpen()) {
+        void this.#connection
+          .request({ type: "postpone", questionId })
+          .then(this.#tell("postponing"));
+      }
+    });
+    part("decline").addEventListener("click", () => {
+      const input = part<HTMLInputElement>("decline-reason");
+      const reason = input.value.trim();
+      for (const questionId of this.#shownOpen()) {
+        void this.#connection
+          .request({ type: "decline", questionId, ...(reason === "" ? {} : { reason }) })
+          .then((reply) => {
+            if (reply.type === "done") input.value = "";
+            this.#tell("declining")(reply);
+          });
+      }
+    });
+    part("close").addEventListener("click", () => {
+      void this.#connection.request({ type: "close" }).then(this.#tell("closing"));
+    });
+  }
+
+  /** The questions shown with the selected one that are still open to an answer. */
+  #shownOpen(): readonly string[] {
+    const board = this.#board;
+    if (board === undefined || this.#active === undefined) return [];
+    return shownWith(board, this.#active).filter((id) => isOpenToAnswer(board, id));
+  }
+
+  #send(): void {
+    const board = this.#board;
+    if (board === undefined || this.#shownAnswers.length === 0) return;
+    if (this.#marks.held(performance.now())) {
+      say(
+        part("send-note"),
+        "Not sent: an answer changed a moment ago. Read the answers above, then send again.",
+      );
+      return;
+    }
+    void this.#connection.request({ type: "send", answers: this.#shownAnswers }).then((reply) => {
+      if (reply.type === "done") return say(part("send-note"), undefined);
+      const why =
+        reply.type === "refused" && (reply.reason === "stale" || reply.reason === "no-draft")
+          ? "an answer changed as you clicked"
+          : `the session refused it (${reasonOf(reply)})`;
+      say(part("send-note"), `Not sent: ${why}. Read the answers above, then send again.`);
+    });
+  }
+
+  /** What the user asked for and the session refused is said, never dropped without a word. */
+  #tell(what: string): (reply: Reply) => void {
+    return (reply) => {
+      if (reply.type === "done") return;
+      say(part("send-note"), `Not done: ${what} was refused (${reasonOf(reply)}).`);
+    };
+  }
+
+  #refusedOutright(message: RefusedMessage): void {
+    if (message.reason === "token") this.#end("token");
+    else say(part("send-note"), `The session refused a message of the board (${message.reason}).`);
+  }
+
+  #end(why: keyof typeof ENDED_TEXT): void {
+    this.#ended = true;
+    this.#dropSlot();
+    part("work").hidden = true;
+    // A seam for the brand screens: why the board ended, beside the words that say it.
+    part("root").dataset.ended = why;
+    say(part("ended"), ENDED_TEXT[why]);
+  }
+}
+
+const reasonOf = (reply: Reply): string =>
+  reply.type === "refused" ? reply.reason : reply.type === "offline" ? "offline" : "unexpected";

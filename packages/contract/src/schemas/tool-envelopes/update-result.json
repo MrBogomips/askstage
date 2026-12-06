@@ -24,10 +24,19 @@
         "type": "object",
         "properties": {
           "action": {
-            "enum": ["add", "change", "delete", "reply", "close"]
+            "enum": ["add", "change", "delete", "page", "answer", "reply", "activity", "close"]
           },
-          "itemId": {
+          "questionId": {
             "$ref": "urn:askstage:input:id"
+          },
+          "wording": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
           },
           "rev": {
             "type": "integer",

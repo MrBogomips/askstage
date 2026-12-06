@@ -133,33 +133,30 @@ Beside them: `scripts/askstage` (the start script), `hooks/hooks.json`, `setup.s
 
 ## Seams
 
-Where the page contract (S1) and the shell (wave 2) plug in:
+Where the page contract (S1) and the shell (wave 2) plugged in. S4 replaced each of the carried
+placeholders below; the shell's own seams are in `docs/shell-seams.md`.
 
-- **The item.** `packages/contract/src/schemas/input/item.json` (`urn:askstage:input:item`) is the
-  opaque item, and `Item` in `schemas/input/index.ts` its type. The page contract replaces the
-  schema; ask-core stores the content as sent, in `ItemModel`
-  (`packages/server/src/core/lifecycle/items.ts`), and never reads past the ID.
-- **The answer.** `schemas/output/answer-event.json` holds `value` (any JSON) and `summary`.
-  `BoardCommand` (`packages/server/src/core/ask.ts`) is the core's input from the board, and
-  `boardCommandOf` (`packages/server/src/board-host/boards.ts`) maps the protocol's `answer` and
-  `act` messages onto it. `ANSWER_VALUE_MAX_CHARS` and `ITEM_MAX_CHARS` in
-  `packages/contract/src/constants.ts` bound both.
-- **The board protocol.** `packages/contract/src/schemas/board-protocol/` holds the messages
-  (`connect`, `answer`, `act`, `board`, `state`, `refused`, `closed`, `discarded`, `moved`) and
-  `BoardDocument` and `ItemStatus`, what the shell renders from.
-- **The board page.** `packages/server/src/board-host/board-page.ts` is a placeholder: inline style
-  and script, served under `BOARD_PAGE_POLICY`, which `boardPagePolicy` (`packages/contract/src/hash.ts`)
-  builds from the SHA-256 of each inline script and style. The shell replaces the page and keeps
-  the policy's construction.
-- **Single-use tickets.** `LaunchTickets` (`packages/server/src/board-host/tickets.ts`) holds one
-  random, single-use, expiring ticket per ask, compared in constant time, with its lifetime as an
-  option. The route is `BOARD_ROUTES.launch` and its answers `BOARD_RESPONSES.launched` and
-  `spentLaunch` in `packages/contract/src/routes.ts`. A page's single-use ticket can share the store
-  with its own lifetime and route.
-- **`fetch` and `snapshot`.** `FetchItem` (`schemas/tool-envelopes/index.ts`) and `SnapshotData`
-  (`packages/server/src/core/snapshot/gather.ts`, version `1.0`) are what the agent gets back; S1
-  decides what they mean for pages.
+- **The item, replaced by questions and pages.** The opaque item and `ItemModel` are gone: the ask
+  declares questions and pages (`urn:askstage:input:ask`, `question`, `page`), and the `Ask`
+  aggregate (`packages/server/src/core/ask.ts`) holds questions at wording numbers, pages at
+  revision numbers, drafts, the thread and the closing.
+- **The answer.** `schemas/output/answer-event.json` holds `value`, `summary` and `source`
+  (`page` or `plain`). The board's requests (`draft`, `send`, `postpone`, `decline`, `chat`,
+  `close`) reach the core as `ShellCommand`; drafts live in the session process.
+- **The board protocol.** `packages/contract/src/schemas/board-protocol/` holds the new messages:
+  requests carry an `id` and are answered by `done` or `refused`; the process sends `board`,
+  `state`, `issued`, `closed`, `discarded` and `moved`.
+- **The board page, replaced by the shell.** `board-page.ts` is gone. The shell is built by
+  `packages/view/build/shell-bundle.ts` and inlined into the Node bundle by a Bun macro at the
+  entry point (`docs/spine.md`, AD-17); the host serves it under `boardPagePolicy` with the
+  request's origin in `frame-src`.
+- **Single-use tickets.** `TicketStore` (`packages/server/src/board-host/ticket-store.ts`) holds
+  launch links and page tickets in one store, by digest, each of its kind (`threat-model.md`,
+  T-15). `LaunchTickets` keeps one live launch link per ask; `PageTickets` up to 100 live page
+  tickets per ask, 60 s each, spent on use, at `/p/<ticket>`.
+- **`fetch` and `snapshot`.** `fetch` returns one question as the session holds it; the snapshot
+  holds no draft, no count of discarded drafts and no page content.
 - **Agent-facing text.** `packages/contract/src/server-instructions.ts` and the tool descriptions
-  in `packages/contract/src/tools.ts` are short and neutral until the plugin's skill is written.
+  in `packages/contract/src/tools.ts` speak of questions, pages and `action`, as the skill does.
 - **The plugin tree.** `tools/release/assemble.ts` lists the files and folders the release ships;
-  `skills/` is copied when it exists.
+  `skills/` and `examples/` are copied.

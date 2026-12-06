@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:draft",
+  "title": "Draft",
+  "description": "The shell hands over what a page or the plain form produced for a question, not sent yet: at the question's wording, and for a page at the file and revision the frame shows. A null value withdraws the draft. Answered with done or refused.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "draft"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "questionId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "wording": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "page": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "rev": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["file", "rev"],
+      "additionalProperties": false
+    },
+    "value": {},
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": ["version", "type", "id", "questionId", "wording", "value"],
+  "additionalProperties": false
+}

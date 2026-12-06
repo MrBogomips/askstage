@@ -33,7 +33,7 @@ describe("the launch link", () => {
     }
   });
 
-  test("redirects once to the board's link, then answers the spent-link page and reports", async () => {
+  test("redirects once to the board's link; presented again, it answers the replayed-link page and tells the host", async () => {
     const t = await hosted();
     try {
       const path = pathOf(t.host.launch(t.link) ?? "");
@@ -49,16 +49,16 @@ describe("the launch link", () => {
       expect(again.status).toBe(BOARD_RESPONSES.spentLaunch.status);
       expect(again.headers.location).toBeUndefined();
       expect(again.body).not.toContain(t.token);
-      expect(again.body).toContain("terminal");
-      expect(t.reported.map(String)).toEqual([
-        `Error: board-host: a used launch link of ${t.askId} was presented again`,
-      ]);
+      expect(again.body).toContain("already used");
+      expect(again.body).toContain("Tell the agent");
+      expect(t.replayed).toEqual([t.askId]);
+      expect(t.reported).toEqual([]);
     } finally {
       await t.host.close();
     }
   });
 
-  test("a used launch link presented many times is reported once", async () => {
+  test("a used launch link presented many times is told once", async () => {
     const t = await hosted();
     try {
       const path = pathOf(t.host.launch(t.link) ?? "");
@@ -66,28 +66,26 @@ describe("the launch link", () => {
       for (let at = 0; at < 20; at += 1) {
         expect((await request(t.port, path)).status).toBe(BOARD_RESPONSES.spentLaunch.status);
       }
-      expect(t.reported).toHaveLength(1);
+      expect(t.replayed).toEqual([t.askId]);
     } finally {
       await t.host.close();
     }
   });
 
-  test("a used launch link presented after a fresh one replaced it is still reported", async () => {
+  test("a used launch link presented after a fresh one replaced it is still told", async () => {
     const t = await hosted();
     try {
       const stolen = pathOf(t.host.launch(t.link) ?? "");
       expect((await request(t.port, stolen)).status).toBe(BOARD_RESPONSES.launched.status);
       t.host.launch(t.link);
       expect((await request(t.port, stolen)).status).toBe(BOARD_RESPONSES.spentLaunch.status);
-      expect(t.reported.map(String)).toEqual([
-        `Error: board-host: a used launch link of ${t.askId} was presented again`,
-      ]);
+      expect(t.replayed).toEqual([t.askId]);
     } finally {
       await t.host.close();
     }
   });
 
-  test("past its lifetime it answers the spent-link page, and reports nothing", async () => {
+  test("past its lifetime it answers the spent-link page, and tells nothing", async () => {
     const t = await hosted();
     try {
       const path = pathOf(t.host.launch(t.link) ?? "");
@@ -95,6 +93,8 @@ describe("the launch link", () => {
       const late = await request(t.port, path);
       expect(late.status).toBe(BOARD_RESPONSES.spentLaunch.status);
       expect(late.headers.location).toBeUndefined();
+      expect(late.body).not.toContain("already used");
+      expect(t.replayed).toEqual([]);
       expect(t.reported).toEqual([]);
     } finally {
       await t.host.close();

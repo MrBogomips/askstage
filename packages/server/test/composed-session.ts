@@ -18,6 +18,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  BOARD_PROTOCOL_VERSION,
   CLAUDE_CODE_CLIENT_NAME,
   CLAUDE_CODE_MINIMUM,
   sessionFilePath,
@@ -29,6 +30,7 @@ import type { ParentArgv } from "../src/board-host/index.ts";
 import type { Clock } from "../src/core/index.ts";
 import type { ExitSignal, SessionProcess } from "../src/mcp-tools/index.ts";
 import { startSessionProcess } from "../src/session-process.ts";
+import { TEST_SHELL } from "./board-host/test-shell.ts";
 import { notifierRecorders } from "./notifier-recorders.ts";
 
 /** The Claude Code PID the in-process sessions say they run under: it names their session file. */
@@ -52,16 +54,82 @@ export const CLAUDE_CODE: ClientIdentity = {
   version: CLAUDE_CODE_MINIMUM,
 };
 
-/** The text of the composed asks' item, which stderr and files must never hold unless they should. */
+/** The text of the composed asks' question, which stderr and files must never hold unless they should. */
 export const QUESTION_TEXT = "Which database should the order service use?";
 
-/** An ask of one opaque item `database`, under the ID given. */
+/** A plain question by ID: a choice between two declared options. */
+export const composedQuestion = (id: string, text: string = QUESTION_TEXT) => ({
+  id,
+  title: text,
+  plain: {
+    text,
+    options: [
+      { id: "postgresql", label: "PostgreSQL" },
+      { id: "sqlite", label: "SQLite" },
+    ],
+  },
+});
+
+/** An ask of one plain question `database`, under the ID given. */
 export const composedAsk = (askId: string, fields: Readonly<Record<string, unknown>> = {}) => ({
   askId,
   title: "Order database",
-  items: [{ id: "database", text: QUESTION_TEXT, options: ["PostgreSQL", "SQLite"] }],
+  questions: [composedQuestion("database")],
   ...fields,
 });
+
+/** A plain answer's value: the declared options chosen and the free text. */
+export const plainValue = (options: readonly string[] = ["postgresql"], text = "") => ({
+  options: [...options],
+  text,
+});
+
+/** What the answer helpers need of a board socket. */
+type ShellSocket = {
+  send(message: unknown): Promise<void>;
+  next(): Promise<unknown>;
+};
+
+let requestIds = 0;
+
+/**
+ * The user answers a plain question on a connected board, as the shell does: a draft, then a send
+ * that names its number. Each request's `done` and the state after it are read; returns the state
+ * after the send. Throws on a refusal.
+ */
+export const answerOnSocket = async (
+  board: ShellSocket,
+  questionId: string,
+  value: unknown = plainValue(),
+  summary = "PostgreSQL",
+  wording = 1,
+): Promise<Record<string, unknown>> => {
+  const version = BOARD_PROTOCOL_VERSION;
+  const reply = async (id: number) => {
+    const done = (await board.next()) as Record<string, unknown>;
+    if (done.type !== "done" || done.id !== id) {
+      throw new Error(`request ${id} not done: ${JSON.stringify(done)}`);
+    }
+    return (await board.next()) as Record<string, unknown>;
+  };
+  requestIds += 1;
+  const draftId = requestIds;
+  await board.send({ version, type: "draft", id: draftId, questionId, wording, value, summary });
+  const drafted = await reply(draftId);
+  const shown = (drafted.questions as { id: string; draft?: { number: number } }[]).find(
+    (question) => question.id === questionId,
+  );
+  if (shown?.draft === undefined) throw new Error(`no draft shown for ${questionId}`);
+  requestIds += 1;
+  const sendId = requestIds;
+  await board.send({
+    version,
+    type: "send",
+    id: sendId,
+    answers: [{ questionId, draft: shown.draft.number }],
+  });
+  return reply(sendId);
+};
 
 const uid = process.getuid?.() ?? 0;
 
@@ -145,6 +213,7 @@ export const composedSessions = () => {
     const stderr: string[] = [];
     const [clientEnd, serverEnd] = InMemoryTransport.createLinkedPair();
     const session = startSessionProcess({
+      shell: TEST_SHELL,
       env: {
         PATH: `${notifier.folder}:${process.env.PATH ?? ""}`,
         CLAUDE_PROJECT_DIR: project,

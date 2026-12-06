@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:output:chat-event",
+  "title": "Chat event",
+  "description": "The user's message in the board's chat. With `questionId` and `change: true` it is a change request for that question: rewrite its page, or change its plain form, with update. Reply with update (`reply`, `to` set to this cursor).",
+  "type": "object",
+  "properties": {
+    "cursor": {
+      "$ref": "urn:askstage:output:cursor"
+    },
+    "type": {
+      "const": "chat"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "questionId": {
+      "$ref": "urn:askstage:input:id"
+    },
+    "change": {
+      "const": true
+    },
+    "who": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "when": {
+      "$ref": "urn:askstage:output:time"
+    }
+  },
+  "required": ["cursor", "type", "text", "who", "when"],
+  "additionalProperties": false
+}

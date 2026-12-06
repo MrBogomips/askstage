@@ -17,7 +17,7 @@ describe("a new ask's board and notice", () => {
         askId: ASK_ID,
         title: "Orders database",
         link: LINK(ASK_ID),
-        items: 2,
+        questions: 2,
         agentName: "Retry review",
       },
     ]);
@@ -36,7 +36,7 @@ describe("a new ask's board and notice", () => {
         askId: ASK_ID,
         title: openView(core.board(ASK_ID)).document.title,
         link: LINK(ASK_ID),
-        items: 2,
+        questions: 2,
         origin: REVIEWER_ORIGIN,
       },
     ]);

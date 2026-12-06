@@ -20,11 +20,14 @@ import {
 import { sessionProjectRoot } from "../src/push-composition.ts";
 import { manualClock, openSocket, request } from "./board-host/helpers.ts";
 import {
+  answerOnSocket,
   boardTarget,
   CLAUDE_CODE,
   composedAsk,
+  composedQuestion,
   composedSessions,
   launchedBoard,
+  plainValue,
   QUESTION_TEXT,
   waitForFile,
 } from "./composed-session.ts";
@@ -36,14 +39,6 @@ import {
 const version = BOARD_PROTOCOL_VERSION;
 const { project, recorder, start, remove } = composedSessions();
 afterAll(remove);
-
-const answerOf = (itemId: string, value: unknown) => ({
-  version,
-  type: "answer",
-  itemId,
-  rev: 1,
-  value,
-});
 
 describe("the composed session process", () => {
   test("serves an ask from the tool call to the board and back, then ends cleanly", async () => {
@@ -79,11 +74,10 @@ describe("the composed session process", () => {
       document: { askId: asked.askId, title: "Order database" },
     });
     expect(await board.next()).toMatchObject({ type: "state", state: "waiting" });
-    board.send({ ...answerOf("database", { picked: "PostgreSQL" }), summary: "PostgreSQL" });
-    expect(await board.next()).toMatchObject({
+    expect(await answerOnSocket(board, "database")).toMatchObject({
       type: "state",
       state: "answered",
-      items: [{ itemId: "database", state: "answered", delivered: false }],
+      questions: [{ id: "database", status: "answered", answer: { delivered: false } }],
     });
 
     const collected = await run.call("collect", {
@@ -91,8 +85,10 @@ describe("the composed session process", () => {
     });
     expect(collected.asks[0].events[0]).toMatchObject({
       type: "answer",
-      value: { picked: "PostgreSQL" },
+      questionId: "database",
+      value: plainValue(["postgresql"]),
       summary: "PostgreSQL",
+      source: "plain",
       who: "Paola Greco",
       when: expect.any(String),
     });
@@ -100,7 +96,7 @@ describe("the composed session process", () => {
     expect(await board.next()).toMatchObject({
       type: "state",
       state: "answered",
-      items: [{ itemId: "database", delivered: true }],
+      questions: [{ id: "database", answer: { delivered: true } }],
     });
 
     // stdin's end: the board hears the discard, the listener closes, the process exits 0.
@@ -160,9 +156,9 @@ describe("the composed session process", () => {
     const run = await start({ BROWSER: script });
     const refused = await run.callRaw("ask", {
       askId: "refused-ask",
-      items: [
-        { id: "q1", text: "First" },
-        { id: "q1", text: "Second" },
+      questions: [
+        { id: "q1", title: "First" },
+        { id: "q1", title: "Second" },
       ],
     });
     expect(refused.isError).toBe(true);
@@ -177,12 +173,12 @@ describe("the composed session process", () => {
 // The entry point's wiring of the Clock and the subscriptions, with the real units and a clock
 // the test moves, so the grace period passes without a real wait.
 
-const threeItems = (askId: string) => ({
+const threeQuestions = (askId: string) => ({
   askId,
-  items: [
-    { id: "database", text: QUESTION_TEXT },
-    { id: "cache", text: "Which cache?" },
-    { id: "queue", text: "Which queue?" },
+  questions: [
+    composedQuestion("database"),
+    composedQuestion("cache", "Which cache?"),
+    composedQuestion("queue", "Which queue?"),
   ],
 });
 
@@ -196,7 +192,7 @@ describe("the ask lifecycle in the composed session process", () => {
     const { script } = recorder("grace");
     const time = manualClock();
     const run = await start({ BROWSER: script }, CLAUDE_CODE, time.clock);
-    const asked = await run.call("ask", threeItems("grace-board-k4p2"));
+    const asked = await run.call("ask", threeQuestions("grace-board-k4p2"));
     const link = new URL(asked.board);
     const board = await openSocket(Number(link.port), asked.askId);
     board.send({ version, type: "connect", token: link.searchParams.get("t") });
@@ -204,8 +200,10 @@ describe("the ask lifecycle in the composed session process", () => {
     expect(await board.next()).toMatchObject({ type: "state", state: "waiting" });
 
     // A first answer makes the ask partly answered, and the agent collects it.
-    board.send(answerOf("database", "PostgreSQL"));
-    expect(await board.next()).toMatchObject({ type: "state", state: "partly-answered" });
+    expect(await answerOnSocket(board, "database")).toMatchObject({
+      type: "state",
+      state: "partly-answered",
+    });
     const before = await run.call("collect", {
       asks: [{ askId: asked.askId, after: asked.cursor }],
     });
@@ -213,7 +211,11 @@ describe("the ask lifecycle in the composed session process", () => {
     expect(cursor).toBe(`${asked.epoch}.1`);
     expect(await board.next()).toMatchObject({
       type: "state",
-      items: [{ itemId: "database", delivered: true }, expect.anything(), expect.anything()],
+      questions: [
+        { id: "database", answer: { delivered: true } },
+        expect.anything(),
+        expect.anything(),
+      ],
     });
 
     // The agent waits on queue; an answer to cache leaves the ask partly answered, so the wait
@@ -222,13 +224,16 @@ describe("the ask lifecycle in the composed session process", () => {
     const waiting = run
       .call("collect", {
         asks: [{ askId: asked.askId, after: cursor }],
-        wait: { askId: asked.askId, itemId: "queue" },
+        wait: { askId: asked.askId, questionId: "queue" },
       })
       .finally(() => {
         returned = true;
       });
-    board.send(answerOf("cache", "Redis"));
-    expect(await board.next()).toMatchObject({ type: "state", state: "partly-answered" });
+    const redis = plainValue([], "Redis");
+    expect(await answerOnSocket(board, "cache", redis, "Redis")).toMatchObject({
+      type: "state",
+      state: "partly-answered",
+    });
     await Bun.sleep(30);
     expect(returned).toBe(false);
 
@@ -246,7 +251,7 @@ describe("the ask lifecycle in the composed session process", () => {
         state: "discarded",
         cursor: `${asked.epoch}.3`,
         events: [
-          expect.objectContaining({ type: "answer", itemId: "cache", value: "Redis" }),
+          expect.objectContaining({ type: "answer", questionId: "cache", value: redis }),
           { cursor: `${asked.epoch}.3`, type: "discarded", reason: "board-closed" },
         ],
         unchecked: true,
@@ -259,11 +264,11 @@ describe("the ask lifecycle in the composed session process", () => {
     expect(await run.session.ended).toBe(0);
   });
 
-  test("fetch of an item the agent deleted from an ask later discarded answers discarded, not deleted", async () => {
+  test("fetch of a question the agent deleted from an ask later discarded answers discarded, not deleted", async () => {
     const { script } = recorder("deleted-then-discarded");
     const time = manualClock();
     const run = await start({ BROWSER: script }, CLAUDE_CODE, time.clock);
-    const asked = await run.call("ask", threeItems("gone-discard-k4p2"));
+    const asked = await run.call("ask", threeQuestions("gone-discard-k4p2"));
     const link = new URL(asked.board);
     const board = await openSocket(Number(link.port), asked.askId);
     board.send({ version, type: "connect", token: link.searchParams.get("t") });
@@ -272,19 +277,19 @@ describe("the ask lifecycle in the composed session process", () => {
 
     await run.call("update", {
       askId: asked.askId,
-      actions: [{ action: "delete", itemId: "queue" }],
+      actions: [{ action: "delete", questionId: "queue" }],
     });
-    const before = await run.call("fetch", { askId: asked.askId, itemId: "queue" });
-    expect(before).toMatchObject({ askId: asked.askId, itemId: "queue", outcome: "deleted" });
+    const before = await run.call("fetch", { askId: asked.askId, questionId: "queue" });
+    expect(before).toMatchObject({ askId: asked.askId, questionId: "queue", outcome: "deleted" });
 
     board.socket.close();
     await board.closed();
     await until(() => time.delays.includes(GRACE_PERIOD_MS));
     time.advance(GRACE_PERIOD_MS);
-    // The discard is the ask's, whatever it held: the typed result names no item.
+    // The discard is the ask's, whatever it held: the typed result names no question.
     await Bun.sleep(30);
-    for (const itemId of ["queue", "database"]) {
-      const after = await run.call("fetch", { askId: asked.askId, itemId });
+    for (const questionId of ["queue", "database"]) {
+      const after = await run.call("fetch", { askId: asked.askId, questionId });
       expect(after).toEqual({
         versions: expect.anything(),
         epoch: asked.epoch,
@@ -383,8 +388,10 @@ describe("Snapshots in the composed session process", () => {
     board.send({ version, type: "connect", token });
     expect(await board.next()).toMatchObject({ type: "board" });
     expect(await board.next()).toMatchObject({ type: "state", state: "waiting" });
-    board.send(answerOf("database", "PostgreSQL"));
-    expect(await board.next()).toMatchObject({ type: "state", state: "answered" });
+    expect(await answerOnSocket(board, "database")).toMatchObject({
+      type: "state",
+      state: "answered",
+    });
 
     const before = snapshotsOf(project);
     const taken = await run.call("snapshot", { askId: asked.askId });
@@ -403,11 +410,15 @@ describe("Snapshots in the composed session process", () => {
         askId: asked.askId,
         state: "answered",
         document: { askId: asked.askId, title: "Order database" },
-        items: [{ itemId: "database", rev: 1, state: "answered" }],
+        status: { questions: [{ id: "database", status: "answered" }] },
       },
     });
     expect(data.log).toEqual([
-      expect.objectContaining({ type: "answer", value: "PostgreSQL", who: "Paola Greco" }),
+      expect.objectContaining({
+        type: "answer",
+        value: plainValue(["postgresql"]),
+        who: "Paola Greco",
+      }),
     ]);
     const session = JSON.parse(await waitForFile(run.sessionFile)) as { sessionToken: string };
     expect(text).not.toContain(token);

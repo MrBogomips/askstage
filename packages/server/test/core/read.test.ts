@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { answerOf, created } from "./fakes.ts";
+import { act, answer, created } from "./fakes.ts";
 
 describe("reading an ask's events", () => {
   test("returns the events after a cursor, the ask's state and its latest cursor", async () => {
     const { core, askId } = await created();
-    core.boardCommand(askId, answerOf("database"));
-    core.boardCommand(askId, { kind: "postpone", itemId: "region", rev: 1 });
+    answer(core, askId, "database");
+    act(core, askId, { kind: "postpone", questionId: "region" });
     const outcome = core.read(askId, `${core.epoch}.0`);
     if (outcome.kind !== "events") throw new Error(outcome.kind);
-    // A postponed item counts as settled: one answer and one postpone make the ask answered.
+    // A postponed question counts as settled: one answer and one postpone make the ask answered.
     expect(outcome.state).toBe("answered");
     expect(outcome.cursor).toBe(`${core.epoch}.2`);
     expect(outcome.events.map(({ type }) => type)).toEqual(["answer", "postponed"]);
@@ -21,7 +21,7 @@ describe("reading an ask's events", () => {
 
   test("reading does not raise the received watermark; markRead does, once, and is heard", async () => {
     const { core, askId, heard } = await created();
-    core.boardCommand(askId, answerOf("database"));
+    answer(core, askId, "database");
     heard.length = 0;
     core.read(askId, `${core.epoch}.0`);
     expect(heard).toEqual([]);
@@ -32,7 +32,7 @@ describe("reading an ask's events", () => {
 
   test("markRead never raises past the latest event", async () => {
     const { core, askId, heard } = await created();
-    core.boardCommand(askId, answerOf("database"));
+    answer(core, askId, "database");
     heard.length = 0;
     core.markRead(askId, `${core.epoch}.9`);
     expect(heard).toEqual([{ type: "received", askId, cursor: `${core.epoch}.1` }]);
@@ -53,10 +53,14 @@ describe("reading an ask's events", () => {
     });
   });
 
-  test("a malformed cursor, an unknown ask and a cursor past the latest event are told apart", async () => {
+  test("a malformed cursor, an unknown ask (discarded: fail closed) and a cursor past the latest event are told apart", async () => {
     const { core, askId } = await created();
     expect(core.read(askId, "nonsense").kind).toBe("malformed");
-    expect(core.read("other", `${core.epoch}.0`)).toEqual({ kind: "unknown", askId: "other" });
+    expect(core.read("other", `${core.epoch}.0`)).toEqual({
+      kind: "discarded",
+      askId: "other",
+      cursor: `${core.epoch}.0`,
+    });
     expect(core.read(askId, `${core.epoch}.5`)).toEqual({
       kind: "beyond",
       askId,

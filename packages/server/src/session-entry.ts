@@ -1,6 +1,9 @@
 // The session process as the entry point starts it: Claude Code's stdio, this process's identity
-// and environment.
+// and environment, and the shell `@askstage/view` built. The shell comes in through a Bun macro: Bun
+// runs `shellAssets` while it bundles the server, so the Node bundle holds the shell as plain
+// strings (docs/spine.md).
 
+import { shellAssets } from "@askstage/view/shell-bundle" with { type: "macro" };
 import serverPackage from "../package.json" with { type: "json" };
 import { callerFolder } from "./caller-folder.ts";
 import { processOf } from "./mcp-tools/index.ts";
@@ -19,5 +22,6 @@ export const startEntryPoint = (): void => {
     // macOS and Linux, where every process has a user ID.
     uid: process.getuid?.() ?? 0,
     stderr: (line) => process.stderr.write(`${line}\n`),
+    shell: shellAssets(),
   });
 };

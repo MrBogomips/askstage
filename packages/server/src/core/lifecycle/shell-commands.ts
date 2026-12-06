@@ -1,0 +1,289 @@
+// What the shell does for the user, each command reached only with the board's token: keep a draft,
+// send drafts, postpone, decline, chat and close. Every check runs before anything changes, so a
+// refused command changes nothing. Only "Send" turns a draft into an answer the agent receives.
+
+import {
+  isOneLine,
+  isText,
+  type Json,
+  PAGE_LIMITS,
+  plainValueOf,
+  type RefusalReason,
+  readJsonValue,
+  type UserEvent,
+} from "@askstage/contract";
+import {
+  type Body,
+  copyBody,
+  type Draft,
+  isFinal,
+  pageOf,
+  pushThread,
+  questionOf,
+  replaceQuestion,
+} from "./body.ts";
+
+/** A command of the shell, as board-host hands it over after `connect`. */
+export type ShellCommand =
+  | {
+      readonly kind: "draft";
+      readonly questionId: string;
+      readonly wording: number;
+      readonly page?: { readonly file: string; readonly rev: number };
+      /** `null` withdraws the draft. */
+      readonly value: Json;
+      readonly summary?: string;
+    }
+  | {
+      readonly kind: "send";
+      readonly answers: readonly { readonly questionId: string; readonly draft: number }[];
+    }
+  | { readonly kind: "postpone"; readonly questionId: string }
+  | { readonly kind: "decline"; readonly questionId: string; readonly reason?: string }
+  | {
+      readonly kind: "chat";
+      readonly text: string;
+      readonly questionId?: string;
+      readonly change?: true;
+    }
+  | { readonly kind: "close" };
+
+/** An event to log, before it gets its cursor. */
+export type Unlogged = UserEvent extends infer E
+  ? E extends unknown
+    ? Omit<E, "cursor">
+    : never
+  : never;
+
+export type ShellRefusal = { readonly reason: RefusalReason; readonly detail: string };
+
+/**
+ * A command that applies: the new body, the events to log in groups (one group per answer of a
+ * send, so that `collect`'s pager never meets a group over its limit), and the questions sent.
+ */
+export type ShellApplied = {
+  readonly body: Body;
+  readonly groups: readonly (readonly Unlogged[])[];
+  readonly sent?: readonly string[];
+};
+
+export type ShellResult =
+  | ({ readonly ok: true } & ShellApplied)
+  | ({ readonly ok: false } & ShellRefusal);
+
+export type ShellContext = {
+  readonly who: string;
+  readonly when: string;
+  /** The `seq` the next logged event gets, for the thread's record of a chat message. */
+  readonly nextSeq: number;
+};
+
+const refuse = (reason: RefusalReason, detail: string): ShellResult => ({
+  ok: false,
+  reason,
+  detail,
+});
+const applied = (
+  body: Body,
+  groups: readonly (readonly Unlogged[])[] = [],
+  sent?: readonly string[],
+): ShellResult => ({ ok: true, body, groups, ...(sent === undefined ? {} : { sent }) });
+
+const UNKNOWN = "the ask has no such question";
+const LOCKED = "the question is answered or declined, which is final";
+
+const VALUE_REFUSAL: Record<string, RefusalReason> = {
+  "not-json": "not-json",
+  "too-deep": "too-deep",
+  "too-large": "too-large",
+};
+
+const draft = (body: Body, command: Extract<ShellCommand, { kind: "draft" }>): ShellResult => {
+  const question = questionOf(body, command.questionId);
+  if (question === undefined) return refuse("unknown-question", UNKNOWN);
+  if (isFinal(question)) return refuse("locked", LOCKED);
+  // A form or a page that still shows an earlier wording cannot answer the new one.
+  if (command.wording !== question.wording) {
+    return refuse("outdated-question", `the question is at wording ${question.wording}`);
+  }
+  // A frame that shows a replaced revision, or a page that no longer shows the question, cannot hand
+  // over an answer; nor can the plain form of a question a page now shows, or the reverse.
+  const page = pageOf(body, question.id);
+  const named = command.page;
+  if (
+    page === undefined ? named !== undefined : named?.file !== page.file || named.rev !== page.rev
+  ) {
+    const now = page === undefined ? "the plain form" : `"${page.file}" at revision ${page.rev}`;
+    return refuse("outdated-page", `the question is now answered in ${now}`);
+  }
+  const next = copyBody(body);
+  if (command.value === null) {
+    next.drafts.delete(question.id);
+    return applied(next);
+  }
+  if (!isOneLine(command.summary, PAGE_LIMITS.summaryChars)) {
+    return refuse(
+      "summary",
+      `a summary is one line of 1 to ${PAGE_LIMITS.summaryChars} characters that shows something`,
+    );
+  }
+  const read = readJsonValue(command.value);
+  if (!read.ok) return refuse(VALUE_REFUSAL[read.reason] ?? "value", `the value is ${read.reason}`);
+  const parsed = JSON.parse(read.text) as Json;
+  // The plain form's answer has one shape, and the session process holds it to it.
+  const value = question.plain === undefined ? parsed : plainValueOf(question.plain, parsed);
+  if (value === null) {
+    return refuse(
+      "value",
+      "a plain answer is {options, text}: options declared, one at most unless multiple, not both empty",
+    );
+  }
+  next.draftCount += 1;
+  const kept: Draft = {
+    number: next.draftCount,
+    value: value as Json,
+    summary: command.summary,
+    source: page === undefined ? "plain" : "page",
+    ...(page === undefined ? {} : { page: { file: page.file, rev: page.rev } }),
+  };
+  next.drafts.set(question.id, kept);
+  return applied(next);
+};
+
+const send = (
+  body: Body,
+  answers: Extract<ShellCommand, { kind: "send" }>["answers"],
+  context: ShellContext,
+): ShellResult => {
+  const named = new Set<string>();
+  for (const { questionId, draft: number } of answers) {
+    const held = body.drafts.get(questionId);
+    if (named.has(questionId)) return refuse("repeated", `"${questionId}" is named twice`);
+    named.add(questionId);
+    if (held === undefined) return refuse("no-draft", `"${questionId}" has no draft`);
+    // The bar showed another draft than the one held now: nothing is sent.
+    if (held.number !== number) {
+      return refuse(
+        "stale",
+        `the draft of "${questionId}" changed; look at it again before sending`,
+      );
+    }
+  }
+  const next = copyBody(body);
+  const groups: Unlogged[][] = [];
+  for (const { questionId } of answers) {
+    const held = next.drafts.get(questionId) as Draft;
+    const question = questionOf(next, questionId);
+    if (question === undefined) continue;
+    const page = held.page === undefined ? {} : { page: held.page };
+    const answer = { value: held.value, summary: held.summary, source: held.source, ...page };
+    replaceQuestion(next, {
+      ...question,
+      status: "answered",
+      answer: { ...answer, when: context.when, seq: context.nextSeq + groups.length },
+    });
+    next.drafts.delete(questionId);
+    groups.push([{ type: "answer", questionId, ...answer, who: context.who, when: context.when }]);
+  }
+  return applied(
+    next,
+    groups,
+    answers.map(({ questionId }) => questionId),
+  );
+};
+
+const settle = (
+  body: Body,
+  kind: "postponed" | "declined",
+  questionId: string,
+  context: ShellContext,
+  reason?: string,
+): ShellResult => {
+  const question = questionOf(body, questionId);
+  if (question === undefined) return refuse("unknown-question", UNKNOWN);
+  if (isFinal(question)) return refuse("locked", LOCKED);
+  if (reason !== undefined && !isText(reason, PAGE_LIMITS.reasonChars)) {
+    return refuse("reason", `a reason is 1 to ${PAGE_LIMITS.reasonChars} characters`);
+  }
+  const next = copyBody(body);
+  next.drafts.delete(questionId);
+  const head = { questionId, who: context.who, when: context.when };
+  if (kind === "postponed") {
+    replaceQuestion(next, { ...question, status: "postponed" });
+    return applied(next, [[{ type: "postponed", ...head }]]);
+  }
+  const declined = {
+    when: context.when,
+    seq: context.nextSeq,
+    ...(reason === undefined ? {} : { reason }),
+  };
+  replaceQuestion(next, { ...question, status: "declined", declined });
+  const why = reason === undefined ? {} : { reason };
+  return applied(next, [[{ type: "declined", ...head, ...why }]]);
+};
+
+const chat = (
+  body: Body,
+  command: Extract<ShellCommand, { kind: "chat" }>,
+  context: ShellContext,
+): ShellResult => {
+  if (!isText(command.text, PAGE_LIMITS.chatChars)) {
+    return refuse("text", `a message is 1 to ${PAGE_LIMITS.chatChars} characters`);
+  }
+  const { questionId, change } = command;
+  if (questionId !== undefined && questionOf(body, questionId) === undefined) {
+    return refuse("unknown-question", UNKNOWN);
+  }
+  if (change === true && questionId === undefined) {
+    return refuse("change-needs-question", "a change request names its question");
+  }
+  const about = {
+    ...(questionId === undefined ? {} : { questionId }),
+    ...(change === true ? { change } : {}),
+  };
+  const next = copyBody(body);
+  pushThread(next, {
+    from: "user",
+    text: command.text,
+    when: context.when,
+    seq: context.nextSeq,
+    ...about,
+  });
+  return applied(next, [
+    [{ type: "chat", text: command.text, ...about, who: context.who, when: context.when }],
+  ]);
+};
+
+const closeByUser = (body: Body, context: ShellContext): ShellResult => {
+  const unanswered = body.questions
+    .filter((question) => !isFinal(question))
+    .map((question) => question.id);
+  const next = copyBody(body);
+  next.closing = { by: "user", discardedDrafts: next.drafts.size };
+  next.drafts = new Map();
+  return applied(next, [
+    [{ type: "closed", by: "user", unanswered, who: context.who, when: context.when }],
+  ]);
+};
+
+/** Applies one command of the shell to a copy of an open ask's body, or refuses it. */
+export const applyShellCommand = (
+  body: Body,
+  command: ShellCommand,
+  context: ShellContext,
+): ShellResult => {
+  switch (command.kind) {
+    case "draft":
+      return draft(body, command);
+    case "send":
+      return send(body, command.answers, context);
+    case "postpone":
+      return settle(body, "postponed", command.questionId, context);
+    case "decline":
+      return settle(body, "declined", command.questionId, context, command.reason);
+    case "chat":
+      return chat(body, command, context);
+    case "close":
+      return closeByUser(body, context);
+  }
+};

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { GRACE_PERIOD_MS } from "@askstage/contract";
 import { validatePushMessage } from "@askstage/contract/validate";
 import type { CoreEvent } from "../../src/core/index.ts";
-import { ASK_ID, answerOf, askOf, openView } from "./fakes.ts";
+import { ASK_ID, answer, askOf, CLOSE, openView } from "./fakes.ts";
 import { callOf, fakeReceipts, pushCoreWith, REVIEWER_ORIGIN } from "./push-fakes.ts";
 
 // The received watermark is raised by a reported push and by a stop block, each through the
@@ -19,13 +19,13 @@ const askAs = async (fixture: Fixture, ownerKey: string, askId: string = ASK_ID)
 };
 
 const deliveredOf = (core: Fixture["core"], askId: string, index = 0) =>
-  openView(core.board(askId)).items[index]?.delivered;
+  openView(core.board(askId)).status.questions[index]?.answer?.delivered;
 
-// An ask owned by "reviewer-1" whose first item the user answered: partly answered, one event.
+// An ask owned by "reviewer-1" whose first question the user answered: partly answered, one event.
 const ownedAndAnswered = async () => {
   const fixture = pushCoreWith({ git: "Ada Lovelace" });
   await askAs(fixture, "reviewer-1");
-  fixture.core.boardCommand(ASK_ID, answerOf("database"));
+  answer(fixture.core, ASK_ID, "database");
   const receipts = fakeReceipts(fixture.core);
   return { ...fixture, receipts };
 };
@@ -66,7 +66,7 @@ describe("a reported push", () => {
   test("a report on an unchecked ask, whose events no poll lists, is refused", async () => {
     const { core, heard } = pushCoreWith();
     await core.ask(askOf());
-    core.boardCommand(ASK_ID, answerOf("database"));
+    answer(core, ASK_ID, "database");
     expect(core.delivered(ASK_ID, `${core.epoch}.1`)).toBe("refused");
     expect(heard.filter((event) => event.type === "received")).toEqual([]);
   });
@@ -126,9 +126,9 @@ describe("the stop guard", () => {
     await askAs(fixture, "reviewer-1");
     await askAs(fixture, "reviewer-1", OTHER_ID);
     const { core } = fixture;
-    core.boardCommand(ASK_ID, answerOf("database"));
+    answer(core, ASK_ID, "database");
     core.delivered(ASK_ID, `${core.epoch}.1`);
-    core.boardCommand(OTHER_ID, answerOf("database"));
+    answer(core, OTHER_ID, "database");
     expect(core.stop("reviewer-1", false)).toEqual({
       decision: "block",
       asks: [expect.objectContaining({ askId: OTHER_ID, cursor: `${core.epoch}.1` })],
@@ -150,8 +150,8 @@ describe("the stop guard", () => {
     const fixture = pushCoreWith();
     await askAs(fixture, "reviewer-2");
     await fixture.core.ask(askOf({ askId: OTHER_ID }));
-    fixture.core.boardCommand(ASK_ID, answerOf("database"));
-    fixture.core.boardCommand(OTHER_ID, answerOf("database"));
+    answer(fixture.core, ASK_ID, "database");
+    answer(fixture.core, OTHER_ID, "database");
     expect(fixture.core.stop("reviewer-1", false)).toEqual({ decision: "allow" });
   });
 
@@ -162,8 +162,8 @@ describe("the stop guard", () => {
     await askAs(fixture, "reviewer-1");
     await askAs(fixture, "reviewer-1", OTHER_ID);
     const { core, heard } = fixture;
-    core.boardCommand(ASK_ID, answerOf("database"));
-    core.boardCommand(OTHER_ID, answerOf("database"));
+    answer(core, ASK_ID, "database");
+    answer(core, OTHER_ID, "database");
     const seen: unknown[] = [];
     const decision = core.stop("reviewer-1", false, (candidates) => {
       seen.push(candidates);
@@ -261,8 +261,8 @@ describe("the stop guard", () => {
     await askAs(fixture, "reviewer-1");
     await askAs(fixture, "reviewer-1", OTHER_ID);
     const { core, clock } = fixture;
-    core.boardCommand(ASK_ID, answerOf("database"));
-    core.boardCommand(OTHER_ID, answerOf("database"));
+    answer(core, ASK_ID, "database");
+    answer(core, OTHER_ID, "database");
     // The first ask's board leaves and does not come back within the grace period.
     core.connected(ASK_ID);
     core.disconnected(ASK_ID);
@@ -288,7 +288,7 @@ describe("the stop guard", () => {
 
   test("never carries a closed ask's events", async () => {
     const { core, heard } = await ownedAndAnswered();
-    expect(core.update({ askId: ASK_ID, actions: [{ action: "close" }] })).toMatchObject({
+    expect(core.update({ askId: ASK_ID, actions: [CLOSE] })).toMatchObject({
       kind: "updated",
       state: "closed",
     });
@@ -304,8 +304,8 @@ describe("a board command's events", () => {
     const fixture = pushCoreWith();
     await askAs(fixture, "reviewer-1");
     const { core } = fixture;
-    core.boardCommand(ASK_ID, answerOf("database"));
-    core.boardCommand(ASK_ID, answerOf("region", "eu-west"));
+    answer(core, ASK_ID, "database");
+    answer(core, ASK_ID, "region");
     return fixture;
   };
 

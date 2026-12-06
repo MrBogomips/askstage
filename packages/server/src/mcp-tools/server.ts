@@ -123,6 +123,7 @@ export const createToolServer = (
     const { name, arguments: args } = request.params;
     noteClient(deps.core, server, ctx);
     const handler = Object.hasOwn(handlers, name) ? handlers[name] : undefined;
+    const context = contextOf(ctx);
     let result: ToolResult;
     if (handler === undefined) {
       result = errorResult(
@@ -130,14 +131,24 @@ export const createToolServer = (
       );
     } else {
       try {
-        result = await handler(deps, args, contextOf(ctx));
+        result = await handler(deps, args, context);
       } catch (error) {
         // `name` is one of the listed tools here, so it is Askstage's own text.
         deps.diagnostics.write(failure(`${name} failed`, error));
         result = errorResult(`Askstage's ${name} failed inside. Send the call again.`);
       }
     }
-    return server.projectCallToolResult({ ...result, content: [...result.content] }, undefined);
+    // A notice for the agent, such as a replayed launch link, rides on the next result of a call
+    // its agent makes, whatever the tool, as a text block of its own after the result's. The core
+    // knows the call's agent by the `tool_use_id` the handler bound.
+    const notices = (deps.core.takeNotices?.(context.toolUseId) ?? []).map((text) => ({
+      type: "text" as const,
+      text,
+    }));
+    return server.projectCallToolResult(
+      { ...result, content: [...result.content, ...notices] },
+      undefined,
+    );
   });
   return server;
 };

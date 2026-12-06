@@ -16,43 +16,6 @@ export const ERROR_TEXT_MAX_CHARS = 4_000;
 /** Where a derived title is cut. */
 export const TITLE_MAX_CHARS = 80;
 
-/** The longest title an ask may carry. */
-export const ASK_TITLE_MAX_CHARS = 256;
-
-/**
- * The longest JSON text of one item. An item is opaque to Askstage until the page contract defines
- * it. With `ANSWER_VALUE_MAX_CHARS` and the result's other fields, the bound keeps every `fetch`
- * result, which holds an item and its answer, under the result limit.
- */
-export const ITEM_MAX_CHARS = 12_000;
-
-/** The most items an ask holds. */
-export const ITEMS_MAX = 100;
-
-/**
- * The longest JSON text of an answer's value. With the event's other fields, an answer event stays
- * well under the result limit, so `collect` never meets an event it cannot return.
- */
-export const ANSWER_VALUE_MAX_CHARS = 12_000;
-
-/** The longest one-line summary a page may give with an answer. */
-export const SUMMARY_MAX_CHARS = 200;
-
-/** The longest note of a decline, follow-up text or agent reply. */
-export const NOTE_MAX_CHARS = 2_000;
-
-/**
- * The most replies a board shows on an item, its latest: with the other bounds, it keeps a board's
- * state message finite.
- */
-export const REPLIES_MAX = 10;
-
-/** The deepest nesting of an item or an answer's value. */
-export const JSON_MAX_DEPTH = 32;
-
-/** The most actions one `update` takes. */
-export const UPDATE_ACTIONS_MAX = 50;
-
 /** The board listener's default ports, tried in order. */
 export const BOARD_PORT_RANGE = { first: 47300, last: 47399 } as const;
 
@@ -101,7 +64,7 @@ export const REFUSAL_DETAIL_MAX_CHARS = 1_000;
 export const UTC_TIME_PATTERN =
   "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,9})?Z$";
 
-/** Ask and item IDs the agent chooses. */
+/** Ask, question and option IDs the agent chooses. */
 export const ID_PATTERN = "^[A-Za-z0-9_-]{1,64}$";
 
 /**

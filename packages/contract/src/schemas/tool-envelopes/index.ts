@@ -1,13 +1,14 @@
 // The tool envelopes: the five tools' requests and results.
 
+import type { PlainQuestion } from "../../page/plain.ts";
 import type { SchemaSet } from "../../versions.ts";
-import type { Item } from "../input/index.ts";
+import type { Json } from "../input/index.ts";
 import type {
-  AnswerEvent,
+  AnswerSource,
   AskState,
-  DeclinedEvent,
-  ItemState,
   OutputEvent,
+  PageRef,
+  QuestionState,
 } from "../output/index.ts";
 import { OUTPUT_FORMAT_VERSION, type UnavailableReason } from "../output/index.ts";
 import askResult from "./ask-result.json" with { type: "json" };
@@ -77,7 +78,7 @@ export type AskUnavailableResult = Head & {
 
 export type CollectRequest = {
   readonly asks: readonly { readonly askId: string; readonly after: string }[];
-  readonly wait?: { readonly askId: string; readonly itemId: string };
+  readonly wait?: { readonly askId: string; readonly questionId: string };
 };
 
 export type CollectAskEntry = Unchecked & {
@@ -85,6 +86,8 @@ export type CollectAskEntry = Unchecked & {
   readonly state: AskState;
   readonly cursor: string;
   readonly events: readonly OutputEvent[];
+  /** Who closed the ask, when the user or the agent did. */
+  readonly closed?: { readonly by: "user" | "agent" };
 };
 
 export type CollectResult = {
@@ -92,35 +95,48 @@ export type CollectResult = {
   readonly epoch: string;
   readonly asks: readonly CollectAskEntry[];
   readonly more?: true;
-  /** Why a waiting collect ended without an event for its item. */
+  /** Why a waiting collect ended without an event for its question. */
   readonly outcome?: "open" | "postponed" | "closed";
 };
 
-export type FetchRequest = { readonly askId: string; readonly itemId: string };
+export type FetchRequest = { readonly askId: string; readonly questionId: string };
 
-export type FetchItem = {
+/** One question as the session process holds it now (page contract, section 6.4). */
+export type FetchQuestion = {
   readonly id: string;
-  readonly rev: number;
-  readonly state: ItemState;
-  readonly content: Item;
-  readonly answer?: AnswerEvent | DeclinedEvent;
+  readonly wording: number;
+  readonly title: string;
+  readonly topic?: string;
+  readonly plain?: PlainQuestion;
+  readonly status: QuestionState;
+  readonly answer?: {
+    readonly value: Json;
+    readonly summary: string;
+    readonly source: AnswerSource;
+    readonly page?: PageRef;
+    readonly when?: string;
+  };
+  readonly declined?: { readonly reason?: string; readonly when?: string };
+  readonly page?: PageRef & { readonly questions: readonly string[] };
 };
 
 export type FetchResult = Head &
   Unchecked & {
     readonly state: AskState;
-    readonly item: FetchItem;
+    readonly question: FetchQuestion;
   };
 
 export type FetchOutcomeResult = Head &
   Unchecked & {
-    readonly outcome: "discarded" | "deleted" | "unknown-item";
-    readonly itemId?: string;
+    readonly outcome: "discarded" | "deleted" | "unknown-question";
+    readonly questionId?: string;
   };
 
 export type AppliedAction = {
-  readonly action: "add" | "change" | "delete" | "reply" | "close";
-  readonly itemId?: string;
+  readonly action: "add" | "change" | "delete" | "page" | "answer" | "reply" | "activity" | "close";
+  readonly questionId?: string;
+  readonly wording?: number;
+  readonly file?: string;
   readonly rev?: number;
 };
 

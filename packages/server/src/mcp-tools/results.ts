@@ -1,5 +1,5 @@
 // Tool results: one text block carrying JSON in its envelope, or `isError` text that names
-// the item ID and the expected shape, puts the first problems first and stays under 4,000
+// the question ID and the expected shape, puts the first problems first and stays under 4,000
 // characters.
 
 import { ERROR_TEXT_MAX_CHARS } from "@askstage/contract";

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:tool-envelopes:fetch-outcome",
   "title": "Fetch outcome",
-  "description": "Why fetch returns no item: the ask is discarded, or the item was deleted or never existed.",
+  "description": "Why fetch returns no question: the ask is discarded, or the question was deleted or never existed.",
   "type": "object",
   "properties": {
     "versions": {
@@ -15,9 +15,9 @@
       "$ref": "urn:askstage:input:id"
     },
     "outcome": {
-      "enum": ["discarded", "deleted", "unknown-item"]
+      "enum": ["discarded", "deleted", "unknown-question"]
     },
-    "itemId": {
+    "questionId": {
       "$ref": "urn:askstage:input:id"
     },
     "unchecked": {

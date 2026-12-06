@@ -1,148 +1,285 @@
-// The agent's `update`: every action applied in order to a copy of the items, all or none. It
-// appends no event. A change or delete is refused while the item holds an answer or a decline the
-// agent has not received, so the agent never overwrites what it has not read.
+// The agent's `update`: every action applied in order to a copy of the ask's body, kept only when
+// all apply and every question is still answered in exactly one way. It appends no event. A sent
+// answer and a decline are final: no action rewords, deletes, re-pages or answers them.
 
-import type { AppliedAction, UpdateAction } from "@askstage/contract";
-import type { ItemModel, ItemRefusal } from "./items.ts";
-import type { EventLog } from "./log.ts";
-import { itemStatus } from "./states.ts";
+import {
+  type AppliedAction,
+  type ChangeAction,
+  PAGE_LIMITS,
+  type PageAction,
+  readJsonValue,
+  type UpdateAction,
+} from "@askstage/contract";
+import type { PageFiles } from "../ports.ts";
+import {
+  type Body,
+  copyBody,
+  coverageProblem,
+  declarationOf,
+  isFinal,
+  newPage,
+  newQuestion,
+  pushThread,
+  questionOf,
+  replaceQuestion,
+  shownBy,
+  sizeProblem,
+  takeOff,
+} from "./body.ts";
 
 /** Which notifications an applied update owes the subscribers. */
 export type UpdateEffects = {
-  /** The board document changed: an item was added, changed or deleted. */
+  /** The declaration changed: a question or a page was added, changed or removed. */
   readonly document: boolean;
-  /** What the board's state shows changed: a delete or a reply. */
+  /** What the shell's state shows changed: an answer, a draft, the thread or the activity line. */
   readonly state: boolean;
   /** The update closes the ask. */
   readonly closed: boolean;
 };
 
 export type UpdateRefusal = {
-  /** The index of the action that refused the whole update. */
-  readonly index: number;
-  readonly itemId?: string;
+  /** The index of the action that refused the whole update, or none for the final check. */
+  readonly index?: number;
+  readonly questionId?: string;
   readonly detail: string;
-  /** The cursor of the unreceived answer that stops it, when there is one. */
-  readonly cursor?: string;
 };
 
 export type AppliedUpdate =
   | {
       readonly ok: true;
+      readonly body: Body;
       readonly applied: readonly AppliedAction[];
       readonly effects: UpdateEffects;
     }
   | ({ readonly ok: false } & UpdateRefusal);
 
 export type UpdateContext = {
-  readonly model: ItemModel;
-  readonly log: EventLog;
-  /** The ask's `received` watermark. */
-  readonly received: number;
+  readonly pages: PageFiles;
+  /** The core's time, which a recorded answer and a reply carry. */
+  readonly when: string;
+  /** Whether a cursor is that of a user's chat message of this ask. */
+  readonly isChatCursor: (cursor: string) => boolean;
 };
 
-// The cursor of an answer or decline at the item's current revision the agent has not received.
-const unreceivedAnswer = (
-  { model, log, received }: UpdateContext,
-  itemId: string,
-): string | undefined => {
-  const record = model.get(itemId);
-  if (record === undefined) return undefined;
-  const { entry } = itemStatus(record.rev, log.ofItem(itemId));
-  if (entry === undefined || entry.event.type === "postponed" || entry.seq <= received)
-    return undefined;
-  return entry.event.cursor;
-};
+type Step =
+  | { readonly ok: true; readonly applied: AppliedAction; readonly document: boolean }
+  | { readonly ok: false; readonly questionId?: string; readonly detail: string };
 
-const unreadRefusal = (index: number, itemId: string, cursor: string): UpdateRefusal => ({
-  index,
-  itemId,
-  cursor,
-  detail: `the user answered "${itemId}" at cursor ${cursor}, which you have not collected; collect it first`,
+const refused = (detail: string, questionId?: string): Step => ({
+  ok: false,
+  detail,
+  ...(questionId === undefined ? {} : { questionId }),
 });
+const done = (applied: AppliedAction, document: boolean): Step => ({ ok: true, applied, document });
 
-// The follow-up a reply names must be one the user asked on that item.
-const isFollowUpOf = (log: EventLog, itemId: string, cursor: string): boolean =>
-  log.ofItem(itemId).some(({ event }) => event.type === "follow-up" && event.cursor === cursor);
+const FINAL = "the user answered or declined it, which is final";
+const READ_FAILED: Record<string, string> = {
+  "invalid-path": "is not a path under the pages folder",
+  "not-found": "does not exist",
+  "not-a-file": "is not a regular file of the pages folder with one name, reached through no link",
+  "too-large": `is larger than ${PAGE_LIMITS.pageBytes} bytes`,
+  "not-text": "is not UTF-8 text",
+};
 
-type Step = { readonly applied: AppliedAction; readonly refusal?: ItemRefusal | UpdateRefusal };
+/** Why a page file cannot be read, for the agent. */
+export const pageReadDetail = (file: string, reason: string): string =>
+  `the page file "${file}" ${READ_FAILED[reason] ?? "cannot be read"}`;
 
-const stepOf = (context: UpdateContext, action: UpdateAction, index: number): Step => {
-  const { model, log } = context;
-  switch (action.action) {
-    case "add": {
-      const refusal = model.add(action.item, action.after);
-      return {
-        applied: { action: "add", itemId: action.item.id, rev: 1 },
-        ...(refusal && { refusal }),
-      };
-    }
-    case "change": {
-      const { id } = action.item;
-      const cursor = unreceivedAnswer(context, id);
-      if (cursor !== undefined)
-        return { applied: { action: "change" }, refusal: unreadRefusal(index, id, cursor) };
-      const refusal = model.change(action.item);
-      const rev = model.get(id)?.rev;
-      return {
-        applied: { action: "change", itemId: id, ...(rev === undefined ? {} : { rev }) },
-        ...(refusal && { refusal }),
-      };
-    }
-    case "delete": {
-      const { itemId } = action;
-      const cursor = unreceivedAnswer(context, itemId);
-      if (cursor !== undefined)
-        return { applied: { action: "delete" }, refusal: unreadRefusal(index, itemId, cursor) };
-      const refusal = model.delete(itemId);
-      return { applied: { action: "delete", itemId }, ...(refusal && { refusal }) };
-    }
-    case "reply": {
-      const { itemId, followUp, text } = action;
-      if (model.get(itemId) !== undefined && !isFollowUpOf(log, itemId, followUp)) {
-        return {
-          applied: { action: "reply" },
-          refusal: {
-            detail: `${followUp} is not the cursor of a follow-up the user asked on "${itemId}"`,
-          },
-        };
-      }
-      const refusal = model.reply(itemId, { followUp, text });
-      return { applied: { action: "reply", itemId }, ...(refusal && { refusal }) };
-    }
-    case "close":
-      return { applied: { action: "close" } };
+const missing = (body: Body, id: string): Step =>
+  refused(
+    body.deleted.has(id) ? `the question "${id}" was deleted` : `the ask has no question "${id}"`,
+    id,
+  );
+
+const add = (body: Body, action: Extract<UpdateAction, { action: "add" }>): Step => {
+  const { question, after } = action;
+  if (questionOf(body, question.id) !== undefined) {
+    return refused(`the ask already holds a question "${question.id}"`, question.id);
   }
+  const at =
+    after === undefined
+      ? body.questions.length
+      : body.questions.findIndex((each) => each.id === after) + 1;
+  if (at === 0) return refused(`the ask has no question "${after}" to add after`, question.id);
+  const record = newQuestion(body, question);
+  body.questions = [...body.questions.slice(0, at), record, ...body.questions.slice(at)];
+  return done({ action: "add", questionId: record.id, wording: record.wording }, true);
 };
 
-const itemOf = (action: UpdateAction): string | undefined => {
-  if (action.action === "add" || action.action === "change") return action.item.id;
-  if (action.action === "delete" || action.action === "reply") return action.itemId;
-  return undefined;
+const change = (body: Body, action: ChangeAction): Step => {
+  const question = questionOf(body, action.questionId);
+  if (question === undefined) return missing(body, action.questionId);
+  if (isFinal(question)) return refused(`it cannot be changed: ${FINAL}`, question.id);
+  const wording = (body.wordings.get(question.id) ?? question.wording) + 1;
+  body.wordings.set(question.id, wording);
+  const next = {
+    ...question,
+    wording,
+    title: action.title ?? question.title,
+    ...(action.topic === undefined ? {} : { topic: action.topic }),
+    ...(action.plain === undefined ? {} : { plain: action.plain }),
+  };
+  const size = JSON.stringify(declarationOf(next)).length;
+  if (size > PAGE_LIMITS.questionChars) {
+    return refused(
+      `the changed question takes ${size} characters as JSON text, more than the ${PAGE_LIMITS.questionChars} allowed`,
+      question.id,
+    );
+  }
+  // A plain form given to a question a page shows takes it off that page.
+  if (action.plain !== undefined) takeOff(body, [question.id]);
+  replaceQuestion(body, next);
+  // The draft was made for the earlier wording.
+  body.drafts.delete(question.id);
+  return done({ action: "change", questionId: question.id, wording }, true);
 };
 
-/** Applies the actions in order to `context.model`, a copy the caller keeps only on success. */
-export const applyActions = (
+const remove = (body: Body, questionId: string): Step => {
+  const question = questionOf(body, questionId);
+  if (question === undefined) return missing(body, questionId);
+  // Deleting and adding again under the ID would reword an answer or answer a decline.
+  if (isFinal(question)) return refused(`it cannot be deleted: ${FINAL}`, questionId);
+  body.questions = body.questions.filter((each) => each.id !== questionId);
+  body.deleted.add(questionId);
+  body.drafts.delete(questionId);
+  takeOff(body, [questionId]);
+  return done({ action: "delete", questionId }, true);
+};
+
+const page = (body: Body, action: PageAction, paged: Set<string>, context: UpdateContext): Step => {
+  for (const id of action.questions) {
+    const listed = questionOf(body, id);
+    if (listed === undefined) return missing(body, id);
+    if (paged.has(id)) {
+      return refused(`the question "${id}" is listed by two page actions of this update`, id);
+    }
+    // The form is the wording under a sent answer or a decline: it stays.
+    if (listed.plain !== undefined && isFinal(listed)) {
+      return refused(`it cannot leave its plain form: ${FINAL}`, id);
+    }
+    paged.add(id);
+    if (listed.plain !== undefined) {
+      const { plain: _, ...withoutForm } = listed;
+      replaceQuestion(body, withoutForm);
+    }
+  }
+  const read = context.pages.read(action.file);
+  if (!read.ok) return refused(pageReadDetail(action.file, read.reason));
+  // The page takes the questions it lists from wherever they were shown.
+  takeOff(body, action.questions, action.file);
+  const record = newPage(body, action.file, action.questions, read.bytes);
+  const known = body.pages.some((each) => each.file === action.file);
+  body.pages = known
+    ? body.pages.map((each) => (each.file === action.file ? record : each))
+    : [...body.pages, record];
+  return done({ action: "page", file: record.file, rev: record.rev }, true);
+};
+
+const answer = (
+  body: Body,
+  action: Extract<UpdateAction, { action: "answer" }>,
+  when: string,
+): Step => {
+  const question = questionOf(body, action.questionId);
+  if (question === undefined) return missing(body, action.questionId);
+  if (isFinal(question)) return refused(`it cannot be answered again: ${FINAL}`, question.id);
+  const read = readJsonValue(action.value);
+  if (!read.ok) return refused(`the value is refused: ${read.reason}`, question.id);
+  replaceQuestion(body, {
+    ...question,
+    status: "answered",
+    answer: { value: JSON.parse(read.text), summary: action.summary, source: "terminal", when },
+  });
+  body.drafts.delete(question.id);
+  return done({ action: "answer", questionId: question.id }, false);
+};
+
+const reply = (
+  body: Body,
+  action: Extract<UpdateAction, { action: "reply" }>,
   context: UpdateContext,
-  actions: readonly UpdateAction[],
-): AppliedUpdate => {
-  const applied: AppliedAction[] = [];
-  const effects = { document: false, state: false, closed: false };
-  for (const [index, action] of actions.entries()) {
-    if (effects.closed) {
-      return { ok: false, index, detail: "no action may follow close in the same update" };
-    }
-    const step = stepOf(context, action, index);
-    if (step.refusal !== undefined) {
-      const itemId = itemOf(action);
-      return { ok: false, index, ...(itemId === undefined ? {} : { itemId }), ...step.refusal };
-    }
-    applied.push(step.applied);
-    if (action.action === "add" || action.action === "change" || action.action === "delete") {
-      effects.document = true;
-    }
-    if (action.action === "delete" || action.action === "reply") effects.state = true;
-    if (action.action === "close") effects.closed = true;
+): Step => {
+  const { questionId, to, text } = action;
+  if (questionId !== undefined && questionOf(body, questionId) === undefined) {
+    return missing(body, questionId);
   }
-  return { ok: true, applied, effects };
+  if (to !== undefined && !context.isChatCursor(to)) {
+    return refused(`to: "${to}" is not the cursor of a chat message of this ask`);
+  }
+  pushThread(body, {
+    from: "agent",
+    text,
+    when: context.when,
+    ...(questionId === undefined ? {} : { questionId }),
+    ...(to === undefined ? {} : { to }),
+  });
+  return done({ action: "reply", ...(questionId === undefined ? {} : { questionId }) }, false);
+};
+
+const close = (body: Body, reason: string, when: string): Step => {
+  body.closing = { by: "agent", reason, discardedDrafts: body.drafts.size };
+  body.drafts = new Map();
+  pushThread(body, { from: "agent", text: reason, when, closing: true });
+  return done({ action: "close" }, false);
+};
+
+const step = (
+  body: Body,
+  action: UpdateAction,
+  paged: Set<string>,
+  context: UpdateContext,
+): Step => {
+  switch (action.action) {
+    case "add":
+      return add(body, action);
+    case "change":
+      return change(body, action);
+    case "delete":
+      return remove(body, action.questionId);
+    case "page":
+      return page(body, action, paged, context);
+    case "answer":
+      return answer(body, action, context.when);
+    case "reply":
+      return reply(body, action, context);
+    case "activity":
+      body.activity = action.text;
+      return done({ action: "activity" }, false);
+    case "close":
+      return close(body, action.reason, context.when);
+  }
+};
+
+/** Applies every action to a copy of `current`, in order; the copy is returned only when whole. */
+export const applyActions = (
+  current: Body,
+  actions: readonly UpdateAction[],
+  context: UpdateContext,
+): AppliedUpdate => {
+  const body = copyBody(current);
+  const paged = new Set<string>();
+  const applied: AppliedAction[] = [];
+  let document = false;
+  for (const [index, action] of actions.entries()) {
+    if (body.closing !== undefined) {
+      return { ok: false, index, detail: "nothing may follow close in the same update" };
+    }
+    const result = step(body, action, paged, context);
+    if (!result.ok) {
+      const { ok: _, ...refusal } = result;
+      return { ok: false, index, ...refusal };
+    }
+    const limit = sizeProblem(body);
+    if (limit !== undefined) return { ok: false, index, detail: limit };
+    applied.push(result.applied);
+    document ||= result.document;
+  }
+  const uncovered = coverageProblem(body);
+  if (uncovered !== undefined) return { ok: false, detail: uncovered };
+  // A draft does not follow its question to another page, or between a page and the plain form.
+  for (const questionId of [...body.drafts.keys()]) {
+    if (shownBy(current, questionId) !== shownBy(body, questionId)) body.drafts.delete(questionId);
+  }
+  const closed = body.closing !== undefined;
+  return { ok: true, body, applied, effects: { document, state: true, closed } };
 };

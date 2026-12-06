@@ -2,7 +2,9 @@
   // Tests and repository tooling run on Bun: they add @types/bun, which the source configurations leave out.
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "types": ["bun"]
+    "types": ["bun"],
+    // The browser tests hand functions to Playwright that run in the page, where the DOM is.
+    "lib": ["es2024", "dom", "dom.iterable"]
   },
-  "include": ["packages/*/src/**/*.test.ts", "packages/*/test", "tools"]
+  "include": ["packages/*/src/**/*.test.ts", "packages/*/test", "packages/view/build", "tools"]
 }

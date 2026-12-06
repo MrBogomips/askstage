@@ -1,149 +1,238 @@
 import { describe, expect, test } from "bun:test";
-import { ANSWER_VALUE_MAX_CHARS } from "@askstage/contract";
+import { PAGE_LIMITS } from "@askstage/contract";
 import { validateAgainst } from "@askstage/contract/validate";
-import { answerOf, created, openView, WHEN } from "./fakes.ts";
+import {
+  act,
+  answer,
+  created,
+  draft,
+  draftNumber,
+  eventsOf,
+  openView,
+  plainOf,
+  send,
+  tryAnswer,
+  WHEN,
+} from "./fakes.ts";
 
-describe("the board's commands", () => {
-  test("an answer is appended as one event, stamped with the core's clock and who answers", async () => {
+// The shell's commands: a draft is kept and shown, only Send turns drafts into answers the agent
+// receives; postpone, decline, chat and close append their own events. A refused command changes
+// nothing.
+
+describe("drafts and Send", () => {
+  test("a draft logs nothing, is heard as a state change and is shown with its number", async () => {
     const { core, askId, heard } = await created();
-    const outcome = core.boardCommand(askId, {
-      kind: "answer",
-      itemId: "database",
-      rev: 1,
-      value: { choice: "PostgreSQL" },
-      summary: "PostgreSQL",
+    const outcome = draft(core, askId, "region", plainOf([], "eu-west"), { summary: "EU West" });
+    expect(outcome).toEqual({ ok: true, groups: [] });
+    expect(heard).toEqual([{ type: "state", askId }]);
+    expect(core.read(askId, `${core.epoch}.0`)).toMatchObject({ events: [] });
+    expect(openView(core.board(askId)).status.questions[1]).toEqual({
+      id: "region",
+      status: "open",
+      draft: {
+        number: 1,
+        value: { options: [], text: "eu-west" },
+        summary: "EU West",
+        source: "plain",
+      },
     });
+  });
+
+  test("a draft of null withdraws the draft", async () => {
+    const { core, askId } = await created();
+    draft(core, askId, "region");
+    expect(draft(core, askId, "region", null)).toEqual({ ok: true, groups: [] });
+    expect(draftNumber(core, askId, "region")).toBeUndefined();
+  });
+
+  test("Send appends the answer, stamped with the core's clock and who answers, and drops the draft", async () => {
+    const { core, askId, heard } = await created();
+    draft(core, askId, "database", plainOf(["postgres"]), { summary: "PostgreSQL" });
+    heard.length = 0;
+    const outcome = send(core, askId, "database");
     const event = {
-      cursor: `${core.epoch}.1`,
-      itemId: "database",
-      rev: 1,
+      type: "answer",
+      questionId: "database",
+      value: { options: ["postgres"], text: "" },
+      summary: "PostgreSQL",
+      source: "plain",
       who: "Ada Lovelace",
       when: WHEN,
-      type: "answer",
-      value: { choice: "PostgreSQL" },
-      summary: "PostgreSQL",
+      cursor: `${core.epoch}.1`,
     };
-    expect(outcome).toEqual({ ok: true, event: event as never });
+    expect(outcome).toEqual({ ok: true, groups: [[event as never]], sent: ["database"] });
     expect(heard).toEqual([{ type: "appended", askId, events: [event as never] }]);
     expect(validateAgainst("urn:askstage:output:answer-event", event).ok).toBe(true);
+    expect(openView(core.board(askId)).status.questions[0]).toMatchObject({
+      status: "answered",
+      answer: { value: event.value, summary: "PostgreSQL", source: "plain", delivered: false },
+    });
+    expect(draftNumber(core, askId, "database")).toBeUndefined();
   });
 
-  test("answering one item of two makes the ask partly answered, both makes it answered", async () => {
-    const { core, askId } = await created();
-    core.boardCommand(askId, answerOf("database"));
-    expect(core.board(askId)?.state).toBe("partly-answered");
-    core.boardCommand(askId, answerOf("region", "eu-west"));
-    expect(core.board(askId)?.state).toBe("answered");
+  test("one Send of two answers logs one event group per answer, each heard on its own", async () => {
+    const { core, askId, heard } = await created();
+    draft(core, askId, "database");
+    draft(core, askId, "region");
+    heard.length = 0;
+    const outcome = send(core, askId, "database", "region");
+    if (!outcome.ok) throw new Error(outcome.detail);
+    expect(outcome.groups.map((group) => group.map(({ cursor }) => cursor))).toEqual([
+      [`${core.epoch}.1`],
+      [`${core.epoch}.2`],
+    ]);
+    expect(heard.map((event) => event.type)).toEqual(["appended", "appended"]);
+    const read = core.read(askId, `${core.epoch}.0`);
+    if (read.kind !== "events") throw new Error(read.kind);
+    expect(new Set(read.groups).size).toBe(2);
   });
+});
 
-  test("decline, postpone and follow-up append their own events", async () => {
+describe("postpone, decline, chat", () => {
+  test("each appends its own event, valid against the contract", async () => {
     const { core, askId } = await created();
-    const declined = core.boardCommand(askId, {
+    const declined = act(core, askId, {
       kind: "decline",
-      itemId: "database",
-      rev: 1,
-      note: "Not mine to decide",
+      questionId: "database",
+      reason: "Not mine to decide",
     });
-    const postponed = core.boardCommand(askId, { kind: "postpone", itemId: "region", rev: 1 });
-    const followUp = core.boardCommand(askId, {
-      kind: "follow-up",
-      itemId: "region",
-      rev: 1,
+    const postponed = act(core, askId, { kind: "postpone", questionId: "region" });
+    const chat = act(core, askId, {
+      kind: "chat",
+      questionId: "region",
+      change: true,
       text: "Which latency matters?",
     });
-    expect(declined.ok && declined.event).toMatchObject({
-      type: "declined",
-      note: "Not mine to decide",
-    });
-    expect(postponed.ok && postponed.event.type).toBe("postponed");
-    expect(followUp.ok && followUp.event).toMatchObject({
-      type: "follow-up",
-      text: "Which latency matters?",
-    });
-    for (const outcome of [declined, postponed, followUp]) {
-      if (!outcome.ok) throw new Error("refused");
-      expect(validateAgainst("urn:askstage:output:event", outcome.event).ok).toBe(true);
+    expect(declined).toMatchObject({ type: "declined", reason: "Not mine to decide" });
+    expect(postponed.type).toBe("postponed");
+    expect(chat).toMatchObject({ type: "chat", change: true, text: "Which latency matters?" });
+    for (const event of [declined, postponed, chat]) {
+      expect(validateAgainst("urn:askstage:output:event", event).ok).toBe(true);
     }
     const view = openView(core.board(askId));
-    expect(view.items.map(({ state }) => state)).toEqual(["declined", "postponed"]);
+    expect(view.status.questions.map(({ status }) => status)).toEqual(["declined", "postponed"]);
+    expect(view.status.questions[0]?.declined).toEqual({ reason: "Not mine to decide" });
   });
 
-  test("an answered item takes no other answer, decline or postpone at that revision", async () => {
+  test("a postpone or a decline drops the question's draft", async () => {
     const { core, askId } = await created();
-    core.boardCommand(askId, answerOf("database"));
+    draft(core, askId, "database");
+    draft(core, askId, "region");
+    act(core, askId, { kind: "postpone", questionId: "database" });
+    act(core, askId, { kind: "decline", questionId: "region" });
+    expect(draftNumber(core, askId, "database")).toBeUndefined();
+    expect(draftNumber(core, askId, "region")).toBeUndefined();
+  });
+
+  test("an answered question takes no draft, postpone or decline; a chat message about it is taken", async () => {
+    const { core, askId } = await created();
+    answer(core, askId, "database");
     for (const command of [
-      answerOf("database", "SQLite"),
-      { kind: "decline", itemId: "database", rev: 1 } as const,
-      { kind: "postpone", itemId: "database", rev: 1 } as const,
-    ]) {
-      expect(core.boardCommand(askId, command)).toMatchObject({ ok: false, refusal: "not-open" });
+      { kind: "postpone", questionId: "database" },
+      { kind: "decline", questionId: "database" },
+    ] as const) {
+      expect(core.shellCommand(askId, command)).toMatchObject({ ok: false, refusal: "locked" });
     }
+    expect(draft(core, askId, "database")).toMatchObject({ ok: false, refusal: "locked" });
+    expect(
+      eventsOf(core.shellCommand(askId, { kind: "chat", questionId: "database", text: "Why?" })),
+    ).toHaveLength(1);
   });
 
-  test("a follow-up is taken on an answered item", async () => {
-    const { core, askId } = await created();
-    core.boardCommand(askId, answerOf("database"));
-    const outcome = core.boardCommand(askId, {
-      kind: "follow-up",
-      itemId: "database",
-      rev: 1,
-      text: "Why?",
-    });
-    expect(outcome.ok).toBe(true);
-  });
-
-  test("postpones alone never make the ask answered", async () => {
-    const { core, askId } = await created();
-    core.boardCommand(askId, { kind: "postpone", itemId: "database", rev: 1 });
-    core.boardCommand(askId, { kind: "postpone", itemId: "region", rev: 1 });
-    expect(core.board(askId)?.state).toBe("partly-answered");
-  });
-
-  test("a postponed item can still be answered", async () => {
-    const { core, askId } = await created();
-    core.boardCommand(askId, { kind: "postpone", itemId: "database", rev: 1 });
-    expect(core.boardCommand(askId, answerOf("database")).ok).toBe(true);
-    expect(openView(core.board(askId)).items[0]?.state).toBe("answered");
-  });
-
-  test("an unknown item, a stale revision and an oversize value are refused, appending nothing", async () => {
+  test("an unknown question, a bad text or reason and a change request with no question are refused, appending nothing", async () => {
     const { core, askId, heard } = await created();
-    expect(core.boardCommand(askId, answerOf("nope"))).toMatchObject({
-      ok: false,
-      refusal: "unknown-item",
-    });
-    expect(core.boardCommand(askId, answerOf("database", "x", 2))).toMatchObject({
-      ok: false,
-      refusal: "stale-rev",
-    });
-    const big = "x".repeat(ANSWER_VALUE_MAX_CHARS + 1);
-    expect(core.boardCommand(askId, answerOf("database", big))).toMatchObject({
-      ok: false,
-      refusal: "too-large",
-    });
+    const refusals = [
+      draft(core, askId, "nope"),
+      core.shellCommand(askId, { kind: "postpone", questionId: "nope" }),
+      core.shellCommand(askId, { kind: "decline", questionId: "nope" }),
+      core.shellCommand(askId, { kind: "chat", questionId: "nope", text: "?" }),
+      core.shellCommand(askId, { kind: "chat", text: "" }),
+      core.shellCommand(askId, { kind: "chat", text: "x".repeat(PAGE_LIMITS.chatChars + 1) }),
+      core.shellCommand(askId, { kind: "chat", change: true, text: "Reword it" }),
+      core.shellCommand(askId, {
+        kind: "decline",
+        questionId: "region",
+        reason: "x".repeat(PAGE_LIMITS.reasonChars + 1),
+      }),
+    ].map((outcome) => !outcome.ok && outcome.refusal);
+    expect(refusals).toEqual([
+      "unknown-question",
+      "unknown-question",
+      "unknown-question",
+      "unknown-question",
+      "text",
+      "text",
+      "change-needs-question",
+      "reason",
+    ]);
     expect(heard).toEqual([]);
     expect(core.board(askId)?.state).toBe("waiting");
   });
+});
 
-  test("an ask this session does not hold is refused", async () => {
-    const { core } = await created();
-    expect(core.boardCommand("other", answerOf())).toMatchObject({
-      ok: false,
-      refusal: "unknown-ask",
-    });
+describe("a draft's value and summary", () => {
+  test("a summary that is not one line, and a value that breaks the limits, are refused", async () => {
+    const { core, askId, heard } = await created();
+    const big = "x".repeat(PAGE_LIMITS.valueChars + 1);
+    let deep: unknown = "x";
+    for (let level = 0; level <= PAGE_LIMITS.valueDepth; level += 1) deep = [deep];
+    const refusals = [
+      draft(core, askId, "region", undefined, { summary: "two\nlines" }),
+      draft(core, askId, "region", undefined, { summary: "" }),
+      draft(core, askId, "region", plainOf([], big)),
+      draft(core, askId, "region", deep as never),
+      draft(core, askId, "region", Number.NaN),
+    ].map((outcome) => !outcome.ok && outcome.refusal);
+    expect(refusals).toEqual(["summary", "summary", "too-large", "too-deep", "not-json"]);
+    expect(heard).toEqual([]);
   });
 
-  test("a closed ask takes no command", async () => {
-    const { core, askId } = await created();
-    core.update({ askId, actions: [{ action: "close" }] });
-    expect(core.boardCommand(askId, answerOf())).toMatchObject({ ok: false, refusal: "not-open" });
+  test("D2: a value of 10,000 nested arrays is refused, and the session goes on", async () => {
+    const { core, askId, heard } = await created();
+    let nested: unknown = [];
+    for (let level = 0; level < 10_000; level += 1) nested = [nested];
+    const outcome = draft(core, askId, "region", nested as never);
+    expect(outcome.ok).toBe(false);
+    expect(!outcome.ok && ["too-deep", "too-large"]).toContain(!outcome.ok && outcome.refusal);
+    expect(heard).toEqual([]);
+    expect(draft(core, askId, "region", plainOf([], "fine")).ok).toBe(true);
+  });
+});
+
+describe("the user's close", () => {
+  test("appends the closed event listing what returns unanswered, then is heard as a close", async () => {
+    const { core, askId, heard } = await created();
+    answer(core, askId, "database");
+    heard.length = 0;
+    const [event] = eventsOf(core.shellCommand(askId, { kind: "close" }));
+    expect(event).toEqual({
+      type: "closed",
+      by: "user",
+      unanswered: ["region"],
+      who: "Ada Lovelace",
+      when: WHEN,
+      cursor: `${core.epoch}.2`,
+    });
+    expect(validateAgainst("urn:askstage:output:event", event).ok).toBe(true);
+    expect(heard).toEqual([
+      { type: "appended", askId, events: [event as never] },
+      { type: "closed", askId, reason: "user" },
+    ]);
+    expect(core.board(askId)).toMatchObject({ state: "closed", closed: "user" });
+  });
+});
+
+describe("asks the shell cannot act on", () => {
+  test("an ask this session does not hold is refused closed", async () => {
+    const { core } = await created();
+    expect(tryAnswer(core, "other")).toMatchObject({ ok: false, refusal: "closed" });
   });
 
   test("the board view marks an answer delivered once the agent has received it", async () => {
     const { core, askId } = await created();
-    core.boardCommand(askId, answerOf("database"));
-    expect(openView(core.board(askId)).items[0]).toMatchObject({ delivered: false });
+    answer(core, askId, "database");
+    expect(openView(core.board(askId)).status.questions[0]?.answer?.delivered).toBe(false);
     core.markRead(askId, `${core.epoch}.1`);
-    expect(openView(core.board(askId)).items[0]).toMatchObject({ delivered: true });
+    expect(openView(core.board(askId)).status.questions[0]?.answer?.delivered).toBe(true);
   });
 });

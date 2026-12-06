@@ -9,25 +9,57 @@ import WebSocket from "ws";
 import type { SocketLimits } from "../../src/board-host/boards.ts";
 import { type BoardHost, createBoardHost } from "../../src/board-host/index.ts";
 import { AskCore, type Clock, type CorePorts } from "../../src/core/index.ts";
+import { type FakePages, fakePages } from "./page-files-fake.ts";
+import { TEST_SHELL } from "./test-shell.ts";
 
 /** The board protocol's version, as every message names it. */
 export const version = BOARD_PROTOCOL_VERSION;
 
-/** The ask the tests use unless they name another: one item, with a token a test may fix. */
+/** The ask the tests use unless they name another: one plain question, with a token a test may fix. */
 export const PLAIN = {
   askId: "order-db-choice-x7k2",
   token: "pV3xK9qLmT2wR7nB4cYh8A",
-  itemId: "database",
+  questionId: "database",
 } as const;
 
-/** The text of the plain ask's one item. */
+/** The title of the plain ask's one question. */
 export const QUESTION_TEXT = "Which database?";
 
-/** The plain ask under another ID when given: one item whose content the host treats as opaque. */
+/** The plain ask's one question: a single choice of two options, which the host treats as opaque. */
+export const PLAIN_QUESTION = {
+  id: PLAIN.questionId,
+  title: QUESTION_TEXT,
+  plain: {
+    text: QUESTION_TEXT,
+    options: [
+      { id: "postgres", label: "PostgreSQL" },
+      { id: "sqlite", label: "SQLite" },
+    ],
+  },
+} as const;
+
+/** The plain ask under another ID when given. */
 export const plainChoiceAsk = (askId: string = PLAIN.askId) => ({
   askId,
   title: "Order database",
-  items: [{ id: PLAIN.itemId, text: QUESTION_TEXT, options: ["PostgreSQL", "SQLite"] }],
+  questions: [PLAIN_QUESTION],
+});
+
+/** A plain answer's value: the options chosen and the free text. */
+export const plainValue = (...options: string[]) => ({ options, text: "" });
+
+/** The page file of the paged ask, under the project's pages folder, and its bytes. */
+export const PAGE_FILE = ".askstage/pages/delivery.html";
+export const PAGE_HTML = "<!DOCTYPE html><p>Delivery guarantee</p>";
+/** The page files `startHost` holds unless a test gives others. */
+export const PAGE_FILES: Readonly<Record<string, string>> = { [PAGE_FILE]: PAGE_HTML };
+
+/** An ask whose one question `guarantee` is answered on the page `PAGE_FILE`. */
+export const pagedAsk = (askId: string = PLAIN.askId) => ({
+  askId,
+  title: "Delivery",
+  questions: [{ id: "guarantee", title: "Delivery guarantee" }],
+  pages: [{ file: PAGE_FILE, questions: ["guarantee"] }],
 });
 
 // ask-core's Clock port over the runtime's timers, as the session entry point gives it, except that
@@ -129,6 +161,10 @@ export type TestHost = {
   readonly core: AskCore;
   readonly reported: unknown[];
   readonly opened: string[];
+  /** The asks whose used launch link was presented again, as the host told them. */
+  readonly replayed: string[];
+  /** The page files ask-core reads, in memory: a test may write or refuse one. */
+  readonly pages: FakePages;
   /**
    * Creates an ask, with the plain-choice question unless `request` gives another ask, and the
    * call identity `call` when given, and returns its link's port, ID and token.
@@ -148,8 +184,10 @@ export const startHost = (
   options: {
     ports?: { first: number; last: number };
     tokens?: readonly string[];
-    /** Launch tickets to issue in order, before random ones. */
+    /** Tickets to issue in order, before random ones: launch links and page tickets draw alike. */
     tickets?: readonly string[];
+    /** The page files ask-core reads; `PAGE_FILES` by default. */
+    pages?: Readonly<Record<string, string>>;
     /** The host's clock for launch tickets; the runtime's by default. */
     now?: () => number;
     limits?: Partial<SocketLimits>;
@@ -163,15 +201,19 @@ export const startHost = (
 ): TestHost => {
   const reported: unknown[] = [];
   const opened: string[] = [];
+  const replayed: string[] = [];
   const tokens = [...(options.tokens ?? [])];
   const tickets = [...(options.tickets ?? [])];
+  const pages = fakePages(options.pages ?? PAGE_FILES);
   let core: AskCore | undefined;
   const host = createBoardHost({
+    shell: TEST_SHELL,
     core: () => {
       if (core === undefined) throw new Error("no core yet");
       return core;
     },
     report: (error) => reported.push(error),
+    replayed: (askId) => replayed.push(askId),
     ...(options.ports ? { ports: options.ports } : {}),
     ...(options.limits ? { limits: options.limits } : {}),
     ...(options.tokens ? { token: () => tokens.shift() ?? `random-${crypto.randomUUID()}` } : {}),
@@ -181,6 +223,7 @@ export const startHost = (
   });
   const created = new AskCore({
     address: host.address,
+    pages: pages.port,
     showing: { check: async () => ({ showable: true }), open: (link) => opened.push(link) },
     identity: { gitUserName: async () => "Paola Greco", loginName: async () => "paola" },
     randomness: { bytes: (count) => crypto.getRandomValues(new Uint8Array(count)) },
@@ -194,6 +237,8 @@ export const startHost = (
     core: created,
     reported,
     opened,
+    replayed,
+    pages,
     ask: async (askId, request, call) => {
       const outcome = await created.ask(request ?? plainChoiceAsk(askId), call);
       if (outcome.kind !== "created") throw new Error(`ask not created: ${outcome.kind}`);
@@ -207,6 +252,10 @@ export const startHost = (
     },
   };
 };
+
+/** A random ticket of the contract's form: 22 characters of base64url. */
+export const newTicket = (): string =>
+  Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64url");
 
 export type Answer = {
   readonly status: number;
@@ -432,10 +481,12 @@ export const upgradeStatus = (
     });
   });
 
-/** The state of an ask's first item as ask-core shows it, or none for an ask it does not show. */
-export const firstItemState = (core: AskCore, askId: string): string | undefined => {
+/** The status of an ask's first question as ask-core shows it, or none for an ask it does not show. */
+export const firstQuestionState = (core: AskCore, askId: string): string | undefined => {
   const view = core.board(askId);
-  return view === undefined || view.state === "discarded" ? undefined : view.items[0]?.state;
+  return view === undefined || view.state === "discarded"
+    ? undefined
+    : view.status.questions[0]?.status;
 };
 
 /** A board socket that has sent `connect` with the token and taken the board and the state. */
@@ -477,3 +528,44 @@ export const silentSocket = (port: number, path: string): Promise<Socket> =>
     });
     socket.once("error", reject);
   });
+
+type StateShown = {
+  readonly type: string;
+  readonly questions?: readonly {
+    readonly id: string;
+    readonly draft?: { readonly number: number };
+  }[];
+};
+
+/**
+ * Answers the plain question on a live board as the shell does: a draft of `value` (SQLite unless
+ * given) with request `id`, then a Send of the draft the state shows with request `id + 1`. Returns
+ * what answered each request and the state after the Send.
+ */
+export const answerOnBoard = async (
+  board: BoardSocket,
+  value: unknown = plainValue("sqlite"),
+  id = 1,
+): Promise<{ drafted: unknown; sent: unknown; state: unknown }> => {
+  await board.send({
+    version,
+    type: "draft",
+    id,
+    questionId: PLAIN.questionId,
+    wording: 1,
+    value,
+    summary: "SQLite",
+  });
+  const drafted = await board.next();
+  const shown = (await board.next()) as StateShown;
+  const number = shown.questions?.find((question) => question.id === PLAIN.questionId)?.draft
+    ?.number;
+  await board.send({
+    version,
+    type: "send",
+    id: id + 1,
+    answers: [{ questionId: PLAIN.questionId, draft: number ?? 0 }],
+  });
+  const sent = await board.next();
+  return { drafted, sent, state: await board.next() };
+};

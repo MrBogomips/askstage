@@ -55,11 +55,12 @@ export const writeSessionFile = (fake: Fake, value: unknown): string => {
 export const answerAt = (seq: number, choice = "PostgreSQL", epoch = EPOCH): AnswerEvent => ({
   cursor: `${epoch}.${seq}`,
   type: "answer",
-  itemId: "database",
-  rev: 1,
+  questionId: "database",
+  value: { options: [choice], text: "" },
+  summary: choice,
+  source: "plain",
   who: "Paola Greco",
   when: "2026-10-31T09:41:27Z",
-  value: { choice: [choice] },
 });
 
 /** A poll's entry for `askId` with these events, its cursor the last one's. */

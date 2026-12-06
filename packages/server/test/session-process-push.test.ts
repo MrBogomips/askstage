@@ -14,7 +14,13 @@ import { validateSessionFile } from "@askstage/contract/validate";
 import { UNKNOWN_VERSION_DIAGNOSTIC } from "../src/core/index.ts";
 import { openSocket, request } from "./board-host/helpers.ts";
 import { post } from "./board-host/local-api/helpers.ts";
-import { CLAUDE_CODE, composedAsk, composedSessions, KEY } from "./composed-session.ts";
+import {
+  answerOnSocket,
+  CLAUDE_CODE,
+  composedAsk,
+  composedSessions,
+  KEY,
+} from "./composed-session.ts";
 
 // Push delivery in the composed session process: the local API started at the first request other
 // than `server/discover`, records bound to the calls that carry their tool use ID, and the file
@@ -166,7 +172,7 @@ describe("asks bound to their records", () => {
     await record(session, "fetch", "toolu_fetch_other", OTHER);
     const refused = await run.callRaw(
       "fetch",
-      { askId: ASK_ID, itemId: "database" },
+      { askId: ASK_ID, questionId: "database" },
       meta("toolu_fetch_other"),
     );
     expect(refused.isError).toBe(true);
@@ -174,10 +180,10 @@ describe("asks bound to their records", () => {
     await record(session, "fetch", "toolu_fetch_owner", SUBAGENT);
     const fetched = await run.call(
       "fetch",
-      { askId: ASK_ID, itemId: "database" },
+      { askId: ASK_ID, questionId: "database" },
       meta("toolu_fetch_owner"),
     );
-    expect(fetched).toMatchObject({ askId: ASK_ID, item: { id: "database", rev: 1 } });
+    expect(fetched).toMatchObject({ askId: ASK_ID, question: { id: "database", wording: 1 } });
     expect(fetched).not.toHaveProperty("unchecked");
     run.emit("SIGTERM");
     await run.session.ended;
@@ -217,7 +223,6 @@ describe("the client version", () => {
 
 describe("who asked, and the agent status", () => {
   const version = BOARD_PROTOCOL_VERSION;
-  const answer = { version, type: "answer", itemId: "database", rev: 1, value: "PostgreSQL" };
 
   // The ask's board, connected and past its board document and state.
   const connected = async (board: string) => {
@@ -231,7 +236,7 @@ describe("who asked, and the agent status", () => {
 
   const waitingCollect = (cursor: string) => ({
     asks: [{ askId: ASK_ID, after: cursor }],
-    wait: { askId: ASK_ID, itemId: "database" },
+    wait: { askId: ASK_ID, questionId: "database" },
   });
 
   test("a board gets who asked and where, then the status, which follows the owner's waiting collect", async () => {
@@ -256,7 +261,7 @@ describe("who asked, and the agent status", () => {
     await record(session, "collect", "toolu_wait", SUBAGENT);
     const waiting = run.call("collect", waitingCollect(asked.cursor), meta("toolu_wait"));
     expect(await board.nextHeader()).toEqual({ version, type: "agent", status: "waiting" });
-    board.send(answer);
+    await answerOnSocket(board, "database");
     expect(await board.nextHeader()).toEqual({ version, type: "agent", status: "working" });
     expect((await waiting).asks[0]).toMatchObject({ state: "answered" });
     run.emit("SIGTERM");
@@ -297,7 +302,7 @@ describe("who asked, and the agent status", () => {
     expect(await board.nextHeader()).toMatchObject({ status: "waiting" });
     expect(await board.nextHeader()).toMatchObject({ status: "working" });
     expect(Date.now() - started).toBeGreaterThanOrEqual(150);
-    board.send(answer);
+    await answerOnSocket(board, "database");
     await waiting;
     run.emit("SIGTERM");
     await run.session.ended;

@@ -1,12 +1,23 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { BOARD_RESPONSES, boardPagePolicy, cspHashSource } from "@askstage/contract";
-import { BOARD_PAGE, BOARD_PAGE_POLICY } from "../../src/board-host/board-page.ts";
 import { PLAIN_POLICY } from "../../src/board-host/pages.ts";
+import { shellPolicy } from "../../src/board-host/shell.ts";
 import { freeRange, request, startHost, type TestHost } from "./helpers.ts";
+import { TEST_SHELL } from "./test-shell.ts";
 
-// The board page and its policy: the one page the listener serves, with the status and type of the
-// contract's answer for it, and the policy that admits only its own inline script and style.
+const BOARD_PAGE = TEST_SHELL.html;
+// The policy as the host gives it for a request whose Host is this listener's loopback address.
+const policyAt = (port: number) =>
+  boardPagePolicy({
+    scripts: TEST_SHELL.scripts,
+    styles: TEST_SHELL.styles,
+    origin: `http://127.0.0.1:${port}`,
+  });
+
+// The board page and its policy: the shell document the host was given, with the status and type of
+// the contract's answer for it, and the policy that admits only its own inline script and style and
+// frames only this listener's page tickets.
 
 let fixture: TestHost;
 let port: number;
@@ -77,12 +88,12 @@ describe("the board page's policy", () => {
   test("is the contract's policy for the page's own script and style", async () => {
     const answer = await request(port, `/b/${askId}?t=${token}`);
     const policy = String(answer.headers["content-security-policy"]);
-    expect(policy).toBe(BOARD_PAGE_POLICY);
+    expect(policy).toBe(policyAt(port));
     const scripts = inlineContents(answer.body, "script").map(sha256);
     const styles = inlineContents(answer.body, "style").map(sha256);
     expect(scripts).toHaveLength(1);
     expect(styles).toHaveLength(1);
-    expect(policy).toBe(boardPagePolicy({ scripts, styles }));
+    expect(policy).toBe(boardPagePolicy({ scripts, styles, origin: `http://127.0.0.1:${port}` }));
   });
 
   test("names the hash of each inline script and style the served page holds, and no other source", async () => {
@@ -104,7 +115,16 @@ describe("the board page's policy", () => {
     expect(parts.get("base-uri")).toEqual(["'none'"]);
     expect(parts.get("form-action")).toEqual(["'none'"]);
     expect(parts.get("frame-ancestors")).toEqual(["'none'"]);
-    expect(parts.has("frame-src")).toBe(false);
+  });
+
+  test("B5: frames only this listener's page tickets, at the origin the request named", async () => {
+    const at = async (host: string) => {
+      const answer = await request(port, `/b/${askId}?t=${token}`, { host });
+      return directives(String(answer.headers["content-security-policy"])).get("frame-src");
+    };
+    expect(await at(`127.0.0.1:${port}`)).toEqual([`http://127.0.0.1:${port}/p/`]);
+    expect(await at(`localhost:${port}`)).toEqual([`http://localhost:${port}/p/`]);
+    expect(await at(`[::1]:${port}`)).toEqual([`http://[::1]:${port}/p/`]);
   });
 
   test("the page holds its script and style inline, with no external source", () => {
@@ -150,5 +170,16 @@ describe("any other path", () => {
     const answer = await request(port, `http://127.0.0.1:${port}/b/${askId}?t=${token}`);
     expect(answer.status).toBe(BOARD_RESPONSES.notFound.status);
     expect(answer.body).not.toContain("Askstage board");
+  });
+});
+
+describe("the shell's policy for a Host it cannot name", () => {
+  test("frames nothing: no frame-src, so the default refuses every frame", () => {
+    const policy = shellPolicy(TEST_SHELL, "evil host");
+    expect(policy).not.toContain("frame-src");
+    expect(policy).toBe(
+      boardPagePolicy({ scripts: TEST_SHELL.scripts, styles: TEST_SHELL.styles }),
+    );
+    expect(shellPolicy(TEST_SHELL, undefined)).not.toContain("frame-src");
   });
 });

@@ -2,18 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  ANSWER_VALUE_MAX_CHARS,
-  BOARD_CLOSE_CODES,
-  ITEM_MAX_CHARS,
-  ITEMS_MAX,
-  NOTE_MAX_CHARS,
-  REPLIES_MAX,
-  SUMMARY_MAX_CHARS,
-} from "@askstage/contract";
+import { BOARD_CLOSE_CODES, PAGE_LIMITS, THREAD_WINDOW } from "@askstage/contract";
 import { createBoardHost, type HostCore } from "../../src/board-host/index.ts";
 import { fakeHostCore } from "./fake-core.ts";
 import {
+  answerOnBoard,
   connectBoard,
   freeRange,
   openSocket,
@@ -23,12 +16,12 @@ import {
   startHost,
   version,
 } from "./helpers.ts";
+import { TEST_SHELL } from "./test-shell.ts";
 
 // How the host holds its sockets: closing the host, a failure inside it, a peer that sends without
 // reading, and the sockets that do not send their first message.
 
 const { askId, token } = PLAIN;
-const answer = { version, type: "answer", itemId: PLAIN.itemId, rev: 1, value: "PostgreSQL" };
 
 describe("closing the host", () => {
   test("closes every socket, accepted or not, and refuses new ones", async () => {
@@ -65,6 +58,7 @@ describe("a failure inside board-host", () => {
     const reported: unknown[] = [];
     const host = createBoardHost({
       core: () => core,
+      shell: TEST_SHELL,
       report: (error) => reported.push(error),
       ports: await freeRange(1),
       token: () => token,
@@ -139,36 +133,66 @@ describe("the largest board", () => {
     const projectDir = await mkdtemp(join(tmpdir(), "askstage-largest-"));
     const fixture = startHost({ ports: await freeRange(1), projectDir });
     try {
-      // The items, answer values, summaries and replies at their bounds, in the characters that take
-      // the most bytes: three-byte ones where a bound counts UTF-16 units, escaped control characters
-      // where it counts characters. It fails well below the budget, not at its exact edge: the
-      // kernel takes part of the opening before the next check.
+      // The questions, answer values, summaries and the thread's window at their bounds, in the
+      // characters that take the most bytes: three-byte ones where a bound counts UTF-16 units or
+      // must show, escaped control characters where it counts characters. It fails well below the
+      // budget, not at its exact edge: the kernel takes part of the opening before the next check.
       const wide = "\u0800";
       const escaped = "\u0001";
-      const items = Array.from({ length: ITEMS_MAX }, (_, at) => {
-        const id = `item-${String(at).padStart(3, "0")}`;
-        return { id, t: wide.repeat(ITEM_MAX_CHARS - JSON.stringify({ id, t: "" }).length) };
+      const questions = Array.from({ length: PAGE_LIMITS.questions }, (_, at) => {
+        const id = `question-${String(at).padStart(3, "0")}`;
+        const option = (n: number, description: string) => ({
+          id: `o${n}`,
+          label: wide.repeat(PAGE_LIMITS.optionChars),
+          description,
+        });
+        const bare = {
+          id,
+          title: wide.repeat(PAGE_LIMITS.titleChars),
+          plain: {
+            text: wide.repeat(PAGE_LIMITS.plainTextChars),
+            options: [option(1, ""), option(2, "")],
+          },
+        };
+        const room = PAGE_LIMITS.questionChars - JSON.stringify(bare).length;
+        const first = Math.min(room, PAGE_LIMITS.plainTextChars);
+        return {
+          ...bare,
+          plain: {
+            ...bare.plain,
+            options: [option(1, wide.repeat(first)), option(2, wide.repeat(room - first))],
+          },
+        };
       });
       const big = "largest-board-q4m2";
-      const { port, token: bigToken } = await fixture.ask(big, { askId: big, items });
-      for (const { id } of items) {
-        const value = wide.repeat(ANSWER_VALUE_MAX_CHARS - 2);
-        const summary = escaped.repeat(SUMMARY_MAX_CHARS);
-        const answer = { kind: "answer", itemId: id, rev: 1, value, summary } as const;
-        expect(fixture.core.boardCommand(big, answer).ok).toBe(true);
-        const actions = Array.from({ length: REPLIES_MAX }, () => {
-          const asked = fixture.core.boardCommand(big, {
-            kind: "follow-up",
-            itemId: id,
-            rev: 1,
-            text: "?",
-          });
-          if (!asked.ok) throw new Error("follow-up refused");
-          const text = escaped.repeat(NOTE_MAX_CHARS);
-          return { action: "reply", itemId: id, followUp: asked.event.cursor, text } as const;
+      const asked = { askId: big, title: wide.repeat(PAGE_LIMITS.titleChars), questions };
+      const { port, token: bigToken } = await fixture.ask(big, asked);
+      const text = wide.repeat(
+        PAGE_LIMITS.valueChars - JSON.stringify({ options: [], text: "" }).length,
+      );
+      for (const { id } of questions) {
+        const drafted = fixture.core.shellCommand(big, {
+          kind: "draft",
+          questionId: id,
+          wording: 1,
+          value: { options: [], text },
+          summary: wide.repeat(PAGE_LIMITS.summaryChars),
         });
-        expect(fixture.core.update({ askId: big, actions }).kind).toBe("updated");
+        expect(drafted.ok).toBe(true);
       }
+      const view = fixture.core.board(big);
+      const drafts = view?.state === "discarded" ? [] : (view?.status.questions ?? []);
+      const sent = fixture.core.shellCommand(big, {
+        kind: "send",
+        answers: drafts.map(({ id, draft }) => ({ questionId: id, draft: draft?.number ?? 0 })),
+      });
+      expect(sent.ok).toBe(true);
+      for (let at = 0; at < THREAD_WINDOW; at += 1) {
+        const chat = { kind: "chat", text: escaped.repeat(PAGE_LIMITS.chatChars) } as const;
+        expect(fixture.core.shellCommand(big, chat).ok).toBe(true);
+      }
+      const activity = { action: "activity", text: wide.repeat(PAGE_LIMITS.activityChars) };
+      expect(fixture.core.update({ askId: big, actions: [activity] }).kind).toBe("updated");
       const tab = await openSocket(port, big);
       await tab.send({ version, type: "connect", token: bigToken });
       expect(await tab.next()).toMatchObject({ type: "board" });
@@ -217,8 +241,8 @@ describe("sockets that do not send their first message", () => {
       const tab = await connectBoard(port, askId, token);
       await Bun.sleep(250);
       expect(tab.pending).toEqual([]);
-      await tab.send(answer);
-      expect(await tab.next()).toMatchObject({ type: "state", state: "answered" });
+      const { state } = await answerOnBoard(tab);
+      expect(state).toMatchObject({ type: "state", state: "answered" });
     } finally {
       await fixture.host.close();
     }

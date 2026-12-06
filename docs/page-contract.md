@@ -1,10 +1,12 @@
 # Askstage: page contract
 
-Version 1 · **frozen** on 2026-12-06 · evidence: `spike/RESULTS.md` (39 claims asserted in Chromium 159)
+Version 1 · **frozen** on 2026-12-06 · evidence: the claims, first asserted by the spike in Chromium 159, now held by the shell's and the session process's tests (section 10)
 
 This is the contract between a page an agent writes and the Askstage shell: how the agent declares questions and pages, what a page's document may do, the four messages between page and shell, and what the five tools carry for pages. It is the one public interface of Askstage: a page written against version 1 works in every shell that serves version 1.
 
-Claim IDs in brackets, such as [A3], point to the evidence in `spike/RESULTS.md`; `spike/CLAIMS.md` lists the claims. The threats and what is left open are in `threat-model.md`.
+Claim IDs in brackets, such as [A3], point to the evidence: the tests named after them, which `shell-seams.md` (section 6) lists. The spike that first asserted them, with `spike/CLAIMS.md` and `spike/RESULTS.md`, is in the repository's history at commit `347a58b`. The threats and what is left open are in `threat-model.md`.
+
+Change note, 2026-12-07 (Issue #23): when `spike/` was deleted, this document's informative pointers to it were retargeted to the tests that now hold the claims and to `shell-seams.md`, section 6. No message, field, limit, source value or rule changed, and the version stays 1.
 
 ## 1. What is frozen, and how it may change
 
@@ -32,7 +34,7 @@ Rules of change:
 - The `askstage` of the envelope is the contract's major version. An addition makes a minor version, as in the `major.minor` scheme the carried code uses for its schema sets (`packages/contract/src/versions.ts`: a receiver compares the major only); the bridge follows that scheme without being one of those sets.
 - Page and shell do not negotiate, which is why `state` advertises nothing. A page lives for one session and is written by an agent whose instructions ship with the shell that serves it, so a page that uses an addition is written for a shell that has it.
 - A change that breaks a page takes a new major (`askstage: 2`). A shell serves its own major only and refuses a message of another one.
-- Each change updates this document and the spike's claims in the same pull request.
+- Each change updates this document and the claims' tests, listed in `shell-seams.md` (section 6), in the same pull request.
 
 ## 2. Terms
 
@@ -237,7 +239,7 @@ The page posts to `window.parent` with the target origin `"*"`; the page's `fram
 { askstage: 1, type: "ready" }
 ```
 
-The page is loaded and listening. The shell answers with `state`. A page that never says `ready` receives nothing. The shell says that the page did not start (a duty of the shell; the spike does not show it).
+The page is loaded and listening. The shell answers with `state`. A page that never says `ready` receives nothing. The shell says that the page did not start (a duty of the shell, held by a browser test: `shell-seams.md`, section 6).
 
 ### 5.2 `answer` (page to shell)
 
@@ -257,7 +259,7 @@ An `answer` makes a **draft**. It replaces the earlier draft of the same questio
 
 What the shell does with a page's answers, which an author must allow for:
 
-- **It keeps the last.** The shell passes on one answer of a page at a time (one every 150 ms in the spike, whatever the number of the page's questions); of the answers that arrive meanwhile each question keeps only its last [D9]. Posting an answer does not mean the shell took it: `state` says what it holds.
+- **It keeps the last.** The shell passes on one answer of a page at a time (one every 150 ms in the shell, whatever the number of the page's questions); of the answers that arrive meanwhile each question keeps only its last [D9]. Posting an answer does not mean the shell took it: `state` says what it holds.
 - **It holds "Send" after a change.** When a page hands over or changes an answer, "Send" is off for about one second and the row is marked; once the user has read an answer's value, every later change to that answer is marked until the user looks again [D8]. The value view spells out characters that do not show [D2]. A page that keeps changing an answer keeps "Send" off for its own answers and for nothing else [D9].
 - **It sends what was shown.** "Send" names the answers as the bar shows them. If the session process holds another one by then, nothing is sent [D8].
 
@@ -313,7 +315,7 @@ The ask was closed, by the user or by the agent (`reason` is the agent's, and is
 
 - **Load.** The shell loads a page when one of its questions is selected. It may remove the frame when the user moves to another page and load it again later: the page gets its answers back through `state`.
 - **Rewrite.** When an `update` declares the file again, the revision goes up, the shell loads it in a new frame with a new ticket, and `state` brings back the drafts and the sent answers of its questions [D7]. The answers bar marks such a draft as made by an earlier version of the page until the new revision hands the answer over again. A draft whose question moved (to another page, to the plain form or away from it), or whose question the agent changed, is dropped (section 6.2) [D10].
-- **A frame that navigates or reloads** shows the browser's error page or the session process's refusal, since its ticket is used [B5]. The shell offers to load the page again (a duty of the shell; the spike does not show it).
+- **A frame that navigates or reloads** shows the browser's error page or the session process's refusal, since its ticket is used [B5]. The shell offers to load the page again (a duty of the shell, held by a browser test: `shell-seams.md`, section 6).
 - **Closing.** Section 5.4.
 
 ### 5.6 A complete page
@@ -348,11 +350,11 @@ The ask was closed, by the user or by the agent (`reason` is the agent's, and is
 </script>
 ```
 
-`spike/pages/delivery.html` is a fuller page: two questions, what-if controls, a CDN script and style, the theme tokens.
+`packages/view/test/browser/pages/delivery.html` is a fuller page: two questions, what-if controls, a CDN script and style, the theme tokens.
 
 ## 6. The tools
 
-The five tools carried over from AskBoard keep their transport, their epochs and cursors, their paging and the outcomes this section does not name. One of those is named here because it is the fail-closed rule (NFR-4): every tool answers `discarded` for an ask the session process does not know, and never `invalid`, which is for an input that is wrong [E7]. The spike models them as functions over the session state and does not run MCP: group E shows that the shapes are coherent, not that an MCP server implements them.
+The five tools carried over from AskBoard keep their transport, their epochs and cursors, their paging and the outcomes this section does not name. One of those is named here because it is the fail-closed rule (NFR-4): every tool answers `discarded` for an ask the session process does not know, and never `invalid`, which is for an input that is wrong [E7]. The session process's tests run them over MCP (`shell-seams.md`, section 6, group E).
 
 ### 6.1 `ask`
 
@@ -402,7 +404,7 @@ The input, the waiting and the paging are AskBoard's. Each event has a `cursor` 
 
 ### 6.5 `snapshot`
 
-`{ askId }` writes a static record of the session under `.askstage/snapshots/` and returns its path only [E5]. The record lists the questions with their status and the answers sent, the pages by file and revision, and the chat thread. It holds no script, no page content and no draft. Its format is the session process's choice and no part of this contract: the spike writes an HTML table whose own policy is `default-src 'none'`, the code carried from AskBoard writes JSON. It is not a picture of the board and not a copy of a page: the page files are already in the project.
+`{ askId }` writes a static record of the session under `.askstage/snapshots/` and returns its path only [E5]. The record lists the questions with their status and the answers sent, the pages by file and revision, and the chat thread. It holds no script, no page content and no draft. Its format is the session process's choice and no part of this contract: the session process writes JSON. It is not a picture of the board and not a copy of a page: the page files are already in the project.
 
 The record is written inside the project tree, with a name the session process chooses, never over an existing file and never through a link: when the snapshots folder is not a real folder of the project, `snapshot` is refused [E5]. It holds the answers sent and the chat, so a project that commits `.askstage/` publishes them.
 
@@ -450,7 +452,8 @@ Choices this document makes that no decision fixed. Each can be widened later wi
 ## 10. Running the evidence
 
 ```sh
-cd spike && bun install && bun run.ts
+bun run check          # unit and integration tests, on Bun, and the bundle end to end on Node
+bun run test:browser   # the browser claims, in Chromium as Playwright 1.65.2 installs it
 ```
 
-It needs Chromium as Playwright 1.65.2 installs it and `openssl` on the path; it makes no connection outside the machine. It ran on macOS only: the Linux branch of the page-file reader is written and was not run. Not measured: Firefox and WebKit. The spike is thrown away once the shell's own tests cover its claims.
+Each test names the claim it holds; `shell-seams.md`, section 6, lists which test holds which claim. CI runs both on Linux, so the Linux branch of the page-file reader runs there; the macOS branch runs on a developer's machine. Not measured: Firefox and WebKit. Claim C2, the LAN half of C3 and the chat half of D11 are held by the tests of the stream that adds LAN access and the chat.

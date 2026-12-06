@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:output:postponed-event",
   "title": "Postponed event",
-  "description": "The user postponed an item.",
+  "description": "The user postponed a question; it may still be answered later.",
   "type": "object",
   "properties": {
     "cursor": {
@@ -11,12 +11,8 @@
     "type": {
       "const": "postponed"
     },
-    "itemId": {
+    "questionId": {
       "$ref": "urn:askstage:input:id"
-    },
-    "rev": {
-      "type": "integer",
-      "minimum": 1
     },
     "who": {
       "type": "string",
@@ -27,6 +23,6 @@
       "$ref": "urn:askstage:output:time"
     }
   },
-  "required": ["cursor", "type", "itemId", "rev", "who", "when"],
+  "required": ["cursor", "type", "questionId", "who", "when"],
   "additionalProperties": false
 }

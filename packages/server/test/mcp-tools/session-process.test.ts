@@ -7,7 +7,7 @@ import { ASK_ID, plainAsk } from "./helpers.ts";
 
 const HARNESS = join(import.meta.dir, "session-harness.ts");
 const TOKEN = "pV3xK9qLmT2wR7nB4cYh8A";
-const QUESTION_TEXT = plainAsk().items[0]?.text as string;
+const QUESTION_TEXT = plainAsk().questions[0]?.title as string;
 
 type Message = { id?: number; result?: { content: { text: string }[] }; method?: string };
 
@@ -95,7 +95,7 @@ describe("the session process over real stdio", () => {
           name: "collect",
           arguments: {
             asks: [{ askId: ASK_ID, after: cursor }],
-            wait: { askId: ASK_ID, itemId: "database" },
+            wait: { askId: ASK_ID, questionId: "database" },
           },
         },
       });

@@ -3,23 +3,23 @@ import type { OutputEvent } from "@askstage/contract";
 import { EventLog, frozenCopy } from "../../src/core/lifecycle/log.ts";
 import { WHEN } from "./fakes.ts";
 
-// The append-only event log: entries with their `seq` and command group, a per-item index, and the
-// tombstone's drop of what the agent has acknowledged.
+// The append-only event log: entries with their `seq` and command group, the index of the user's
+// chat messages a reply may answer, and the tombstone's drop of what the agent has acknowledged.
 
-const answer = (seq: number, itemId = "a"): OutputEvent => ({
+const answer = (seq: number, questionId = "a"): OutputEvent => ({
   cursor: `e.${seq}`,
   type: "answer",
-  itemId,
-  rev: 1,
+  questionId,
+  value: { options: [], text: "x" },
+  summary: "x",
+  source: "plain",
   who: "Sara",
   when: WHEN,
-  value: "x",
 });
-const followUp = (seq: number, itemId = "a"): OutputEvent => ({
+const chat = (seq: number, questionId = "a"): OutputEvent => ({
   cursor: `e.${seq}`,
-  type: "follow-up",
-  itemId,
-  rev: 1,
+  type: "chat",
+  questionId,
   who: "Sara",
   when: WHEN,
   text: "why?",
@@ -35,7 +35,7 @@ describe("appending", () => {
     const log = new EventLog();
     expect(log.latestSeq).toBe(0);
     const first = log.append([answer(1)]);
-    const second = log.append([answer(2, "b"), followUp(3, "b")]);
+    const second = log.append([answer(2, "b"), chat(3, "b")]);
     expect(first.map(({ seq, group }) => [seq, group])).toEqual([[1, 1]]);
     expect(second.map(({ seq, group }) => [seq, group])).toEqual([
       [2, 2],
@@ -59,7 +59,7 @@ describe("reading", () => {
   const filled = () => {
     const log = new EventLog();
     log.append([answer(1)]);
-    log.append([followUp(2, "b")]);
+    log.append([chat(2, "b")]);
     log.append([answer(3, "b")]);
     return log;
   };
@@ -70,37 +70,37 @@ describe("reading", () => {
     expect(log.after(2).map(({ seq }) => seq)).toEqual([3]);
     expect(log.after(3)).toEqual([]);
     expect(log.after(99)).toEqual([]);
-    expect(log.at(2)?.event.type).toBe("follow-up");
+    expect(log.at(2)?.event.type).toBe("chat");
     expect(log.at(0)).toBeUndefined();
     expect(log.at(4)).toBeUndefined();
   });
 
-  test("`ofItem` gives an item's entries in order, and none for an item without any", () => {
+  test("`isChat` knows the cursors of the user's chat messages, and of nothing else", () => {
     const log = filled();
-    expect(log.ofItem("b").map(({ seq }) => seq)).toEqual([2, 3]);
-    expect(log.ofItem("zzz")).toEqual([]);
+    expect(log.isChat("e.2")).toBe(true);
+    expect(log.isChat("e.1")).toBe(false);
+    expect(log.isChat("e.3")).toBe(false);
+    expect(log.isChat("e.9")).toBe(false);
   });
 
-  test("an event with no item, as the closed event is, is in no item's entries", () => {
+  test("an event that is not a chat message, as the closed event is, is no reply target", () => {
     const log = filled();
     log.append([closed(4)]);
-    expect(log.ofItem("a")).toHaveLength(1);
+    expect(log.isChat("e.4")).toBe(false);
     expect(log.after(3).map(({ event }) => event.type)).toEqual(["closed"]);
   });
 });
 
 describe("having acted", () => {
-  test("an answer, a decline or a postpone counts; a follow-up and a closed event do not", () => {
+  test("an answer, a decline or a postpone counts; a chat message and a closed event do not", () => {
     const log = new EventLog();
-    log.append([followUp(1)]);
+    log.append([chat(1)]);
     log.append([closed(2)]);
     expect(log.hasActed()).toBe(false);
-    log.append([{ cursor: "e.3", type: "postponed", itemId: "a", rev: 1, who: "S", when: WHEN }]);
+    log.append([{ cursor: "e.3", type: "postponed", questionId: "a", who: "S", when: WHEN }]);
     expect(log.hasActed()).toBe(true);
     const declined = new EventLog();
-    declined.append([
-      { cursor: "e.1", type: "declined", itemId: "a", rev: 1, who: "S", when: WHEN },
-    ]);
+    declined.append([{ cursor: "e.1", type: "declined", questionId: "a", who: "S", when: WHEN }]);
     expect(declined.hasActed()).toBe(true);
   });
 });
@@ -133,11 +133,11 @@ describe("a tombstone's drop", () => {
     expect(log.latestSeq).toBe(2);
   });
 
-  test("forgetting the per-item index leaves the entries", () => {
+  test("forgetting the chat index leaves the entries", () => {
     const log = new EventLog();
-    log.append([answer(1)]);
-    log.forgetItems();
-    expect(log.ofItem("a")).toEqual([]);
+    log.append([chat(1)]);
+    log.forgetChats();
+    expect(log.isChat("e.1")).toBe(false);
     expect(log.after(0)).toHaveLength(1);
   });
 });

@@ -12,11 +12,12 @@ const link = "http://127.0.0.1:47213/b/order-db-choice-x7k2?t=pV3xK9qLmT2wR7nB4c
 const answer = {
   cursor: "k3x9.1",
   type: "answer",
-  itemId: "database",
-  rev: 1,
+  questionId: "database",
+  value: { options: ["postgresql"], text: "" },
+  summary: "PostgreSQL",
+  source: "plain",
   who: "Paola Greco",
   when,
-  value: { choice: ["PostgreSQL"] },
 };
 const pushMessage = {
   versions: { output: "1.0" },
@@ -232,7 +233,7 @@ describe("the mod's poll", () => {
   test("lists every kind of event collect returns, with its cursor: an answer, the lifecycle's, a discard and a close", () => {
     const events = [
       answer,
-      { cursor: "k3x9.2", type: "postponed", itemId: "database", rev: 1, who: "Paola Greco", when },
+      { cursor: "k3x9.2", type: "postponed", questionId: "database", who: "Paola Greco", when },
       { cursor: "k3x9.3", type: "discarded", reason: "session-exit" },
       { cursor: "k3x9.4", type: "closed", reason: "agent-finished" },
     ];

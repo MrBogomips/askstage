@@ -2,31 +2,34 @@ import { describe, expect, test } from "bun:test";
 import {
   type AnswerEvent,
   type AskState,
-  type ItemState,
+  COLLECT_MAX_WAIT_MS,
   type OutputEvent,
+  type QuestionState,
   RESULT_MAX_CHARS,
   RESULT_VERSIONS,
   SCHEMA_IDS,
 } from "@askstage/contract";
 import { validateAgainst } from "@askstage/contract/validate";
-import type { AskView, FullValue, ReadOutcome } from "../../src/core/index.ts";
+import type { AskView, QuestionValue, ReadOutcome } from "../../src/core/index.ts";
 import { connect, depsWith, EPOCH, fakeCore, jsonOf, manualTimers, textOf } from "./helpers.ts";
 
 // The lifecycle's states and events through `collect`, one command's events kept on one page, and
-// a wait on an item, which ends at once on a postponed item or a closed ask, and on any event of
-// its item in a command. Against a fake core whose log, states and subscription the test drives.
+// a wait on a question, which ends at once on a postponed question or a closed ask, and on any
+// event of its question in a command. Against a fake core whose log, states and subscription the test drives.
 
 const A = "checkout-plan-p8r3";
 const at = (seq: number) => `${EPOCH}.${seq}`;
 
-const answer = (seq: number, itemId: string, size = 0): AnswerEvent => ({
+const answer = (seq: number, questionId: string, size = 0): AnswerEvent => ({
   cursor: at(seq),
   type: "answer",
-  itemId,
-  rev: 1,
+  questionId,
   who: "Sara Conti",
   when: "2026-10-31T14:05:12Z",
-  value: size > 0 ? "n".repeat(size) : "EU",
+  value: size > 0 ? "n".repeat(size) : { region: "EU" },
+  summary: "EU",
+  source: "page",
+  page: { file: ".askstage/pages/plan.html", rev: 1 },
 });
 
 // One ask's log with its command groups, read as ask-core reads it.
@@ -60,30 +63,36 @@ const ofEachType: OutputEvent[] = [
   {
     cursor: at(2),
     type: "declined",
-    itemId: "payment",
-    rev: 1,
+    questionId: "payment",
     who: "Sara Conti",
     when: "2026-10-31T14:06:00Z",
-    note: "Not our call",
+    reason: "Not our call",
   },
   {
     cursor: at(3),
     type: "postponed",
-    itemId: "erp-export",
-    rev: 1,
+    questionId: "erp-export",
     who: "Sara Conti",
     when: "2026-10-31T14:06:30Z",
   },
   {
     cursor: at(4),
-    type: "follow-up",
-    itemId: "rollout",
-    rev: 1,
+    type: "chat",
+    questionId: "rollout",
+    change: true,
     who: "Sara Conti",
     when: "2026-10-31T14:07:00Z",
     text: "Why now?",
   },
-  { cursor: at(5), type: "closed", reason: "agent-finished" },
+  {
+    cursor: at(5),
+    type: "closed",
+    by: "user",
+    unanswered: ["erp-export", "rollout"],
+    who: "Sara Conti",
+    when: "2026-10-31T14:07:30Z",
+  },
+  { cursor: at(6), type: "closed", reason: "agent-finished" },
 ];
 
 describe("collecting the lifecycle's states and events", () => {
@@ -97,7 +106,7 @@ describe("collecting the lifecycle's states and events", () => {
               kind: "events",
               askId,
               state: "closed",
-              cursor: at(5),
+              cursor: at(6),
               events,
               groups: events.map((_, index) => index),
             }
@@ -122,11 +131,30 @@ describe("collecting the lifecycle's states and events", () => {
       versions: RESULT_VERSIONS,
       epoch: EPOCH,
       asks: [
-        { askId: A, state: "closed", cursor: at(5), events, unchecked: true },
+        { askId: A, state: "closed", cursor: at(6), events, unchecked: true },
         { askId: "gone-ask", state: "discarded", cursor: at(1), events: [gone], unchecked: true },
       ],
     });
     expect(validateAgainst(SCHEMA_IDS.collectResult, json).ok).toBe(true);
+  });
+
+  test("E3: an ask the user or the agent closed names who in its entry's closed: { by }", async () => {
+    for (const by of ["user", "agent"] as const) {
+      const core = fakeCore({
+        read: (askId) => ({
+          kind: "events",
+          askId,
+          state: "closed",
+          cursor: at(1),
+          events: [],
+          groups: [],
+          closedBy: by,
+        }),
+      });
+      const json = jsonOf(await collect(core, { asks: [{ askId: A, after: at(1) }] }));
+      expect(json).toMatchObject({ asks: [{ askId: A, state: "closed", closed: { by } }] });
+      expect(validateAgainst(SCHEMA_IDS.collectResult, json).ok).toBe(true);
+    }
   });
 });
 
@@ -207,11 +235,11 @@ describe("paging keeps one command's events together", () => {
   });
 });
 
-// A core with an ask of items q1 to q3, whose log, states and subscription the test drives, as
-// ask-core would.
-const lifecycleCore = (options: { itemStates?: Record<string, ItemState> } = {}) => {
+// A core with an ask of plain questions q1 to q3, whose log, states and subscription the test
+// drives, as ask-core would.
+const lifecycleCore = (options: { questionStates?: Record<string, QuestionState> } = {}) => {
   const { log, read } = logOf([], [], "waiting");
-  const itemStates: Record<string, ItemState> = { ...options.itemStates };
+  const questionStates: Record<string, QuestionState> = { ...options.questionStates };
   let askState: AskState = "waiting";
   let ids = ["q1", "q2", "q3"];
   const board = (askId: string): AskView | undefined => {
@@ -223,21 +251,33 @@ const lifecycleCore = (options: { itemStates?: Record<string, ItemState> } = {})
       document: {
         askId,
         title: "Plan",
-        items: ids.map((id) => ({ rev: 1, content: { id, text: id } })),
+        agentName: "Agent",
+        questions: ids.map((id) => ({ id, wording: 1, title: id, plain: { text: id } })),
+        pages: [],
       },
-      items: ids.map((itemId) => ({ itemId, rev: 1, state: itemStates[itemId] ?? "open" })),
+      status: {
+        state: askState,
+        questions: ids.map((id) => ({ id, status: questionStates[id] ?? "open" })),
+        thread: [],
+        activity: "",
+      },
     };
   };
-  const fullValue = (askId: string, itemId: string): FullValue => {
+  const question = (askId: string, questionId: string): QuestionValue => {
     if (askId !== A) return { kind: "discarded", askId };
-    if (ids.includes(itemId)) {
-      const content = { id: itemId, text: itemId };
-      const item = { id: itemId, rev: 1, state: itemStates[itemId] ?? "open", content };
-      return { kind: "item", askId, state: askState as never, item };
+    if (ids.includes(questionId)) {
+      const held = {
+        id: questionId,
+        wording: 1,
+        title: questionId,
+        plain: { text: questionId },
+        status: questionStates[questionId] ?? "open",
+      };
+      return { kind: "question", askId, state: askState, question: held };
     }
-    return itemId === "gone"
-      ? { kind: "deleted", askId, itemId }
-      : { kind: "missing", askId, itemId };
+    return questionId === "gone"
+      ? { kind: "deleted", askId, questionId }
+      : { kind: "missing", askId, questionId };
   };
   const core = fakeCore({
     read: (askId, after) => {
@@ -245,7 +285,7 @@ const lifecycleCore = (options: { itemStates?: Record<string, ItemState> } = {})
       return outcome.kind === "events" ? { ...outcome, state: askState } : outcome;
     },
     board,
-    fullValue,
+    question,
   });
   const append = (events: OutputEvent[], state: AskState = "partly-answered") => {
     const group = (log.groups.at(-1) ?? 0) + 1;
@@ -253,8 +293,8 @@ const lifecycleCore = (options: { itemStates?: Record<string, ItemState> } = {})
     log.groups.push(...events.map(() => group));
     askState = state;
     for (const event of events) {
-      if (event.type === "postponed") itemStates[event.itemId] = "postponed";
-      if (event.type === "answer") itemStates[event.itemId] = "answered";
+      if (event.type === "postponed") questionStates[event.questionId] = "postponed";
+      if (event.type === "answer") questionStates[event.questionId] = "answered";
     }
     core.emit({ type: "appended", askId: A, events });
   };
@@ -282,20 +322,30 @@ const lifecycleCore = (options: { itemStates?: Record<string, ItemState> } = {})
       core.emit({ type: "document", askId: A });
       core.emit({ type: "state", askId: A });
     },
-    // The agent changes an answered item: it is open again at its next revision.
-    reopenQ2: () => {
-      itemStates.q2 = "open";
+    // The agent records an answer to q2 given in the terminal: no event, only the state.
+    recordQ2: () => {
+      questionStates.q2 = "answered";
+      askState = "partly-answered";
+      core.emit({ type: "state", askId: A });
+    },
+    // The agent rewords q2: a new wording, the same status, with no event.
+    rewordQ2: () => {
       core.emit({ type: "document", askId: A });
+      core.emit({ type: "state", askId: A });
     },
   };
 };
 
-const waiting = async (live: ReturnType<typeof lifecycleCore>, itemId = "q2", after = at(0)) => {
+const waiting = async (
+  live: ReturnType<typeof lifecycleCore>,
+  questionId = "q2",
+  after = at(0),
+) => {
   const clock = manualTimers();
   const { client, close } = await connect(depsWith(live.core, clock.timers).deps);
   const result = client.callTool({
     name: "collect",
-    arguments: { asks: [{ askId: A, after }], wait: { askId: A, itemId } },
+    arguments: { asks: [{ askId: A, after }], wait: { askId: A, questionId } },
   });
   await Bun.sleep(5);
   return { result, close, clock };
@@ -303,8 +353,8 @@ const waiting = async (live: ReturnType<typeof lifecycleCore>, itemId = "q2", af
 
 type Waited = { outcome?: string; asks: { state: string; events: OutputEvent[] }[] };
 
-describe("waiting for an item", () => {
-  test("a deleted item is an error saying it was deleted", async () => {
+describe("waiting for a question", () => {
+  test("a deleted question is an error saying it was deleted", async () => {
     const live = lifecycleCore();
     const { result, close } = await waiting(live, "gone");
     const done = await result;
@@ -315,17 +365,17 @@ describe("waiting for an item", () => {
     await close();
   });
 
-  test("an item the ask never held is an error naming it", async () => {
+  test("a question the ask never held is an error naming it", async () => {
     const live = lifecycleCore();
     const { result, close } = await waiting(live, "q9");
     const done = await result;
     expect(done.isError).toBe(true);
-    expect(textOf(done)).toContain(`the ask "${A}" has no item "q9"`);
+    expect(textOf(done)).toContain(`the ask "${A}" has no question "q9"`);
     await close();
   });
 
-  test("returns at once with outcome postponed on a postponed item", async () => {
-    const live = lifecycleCore({ itemStates: { q2: "postponed" } });
+  test("returns at once with outcome postponed on a postponed question", async () => {
+    const live = lifecycleCore({ questionStates: { q2: "postponed" } });
     const { result, close } = await waiting(live);
     const json = jsonOf(await result) as Waited;
     expect(json.outcome).toBe("postponed");
@@ -345,28 +395,27 @@ describe("waiting for an item", () => {
     await close();
   });
 
-  test("a follow-up on the item ends the wait", async () => {
+  test("a chat message about the question ends the wait", async () => {
     const live = lifecycleCore();
     const { result, close, clock } = await waiting(live);
-    const followUp: OutputEvent = {
+    const chat: OutputEvent = {
       cursor: at(1),
-      type: "follow-up",
-      itemId: "q2",
-      rev: 1,
+      type: "chat",
+      questionId: "q2",
       who: "Sara Conti",
       when: "2026-10-31T14:07:00Z",
       text: "Why?",
     };
-    live.append([followUp], "waiting");
+    live.append([chat], "waiting");
     const json = jsonOf(await result) as Waited;
     expect(json.outcome).toBeUndefined();
-    expect(json.asks[0]?.events).toEqual([followUp]);
+    expect(json.asks[0]?.events).toEqual([chat]);
     expect(clock.pending()).toBe(0);
     expect(live.core.listeners.size).toBe(0);
     await close();
   });
 
-  test("any event of the item in a command ends it, not only the command's first", async () => {
+  test("any event of the question in a command ends it, not only the command's first", async () => {
     const live = lifecycleCore();
     const { result, close } = await waiting(live);
     live.append([answer(1, "q1"), answer(2, "q2")], "answered");
@@ -375,7 +424,7 @@ describe("waiting for an item", () => {
     await close();
   });
 
-  test("another item's answer that changes the ask's state ends it", async () => {
+  test("another question's answer that changes the ask's state ends it", async () => {
     const live = lifecycleCore();
     const { result, close } = await waiting(live);
     live.append([answer(1, "q1")], "partly-answered");
@@ -387,7 +436,7 @@ describe("waiting for an item", () => {
     await close();
   });
 
-  test("another item's answer that leaves the ask's state does not end it; the discard does", async () => {
+  test("another question's answer that leaves the ask's state does not end it; the discard does", async () => {
     const live = lifecycleCore();
     live.append([answer(1, "q1")], "partly-answered");
     const { result, close } = await waiting(live, "q2", at(1));
@@ -402,15 +451,14 @@ describe("waiting for an item", () => {
     await close();
   });
 
-  test("the user postponing the item ends it with outcome postponed", async () => {
+  test("the user postponing the question ends it with outcome postponed", async () => {
     const live = lifecycleCore();
     const { result, close } = await waiting(live);
     live.append([
       {
         cursor: at(1),
         type: "postponed",
-        itemId: "q2",
-        rev: 1,
+        questionId: "q2",
         who: "S",
         when: "2026-10-31T14:08:00Z",
       },
@@ -430,7 +478,7 @@ describe("waiting for an item", () => {
     await close();
   });
 
-  test("the waited item deleted by the agent ends it", async () => {
+  test("the waited question deleted by the agent ends it", async () => {
     const live = lifecycleCore();
     const { result, close } = await waiting(live, "q3");
     live.deleteQ3();
@@ -440,18 +488,29 @@ describe("waiting for an item", () => {
     await close();
   });
 
-  test("the waited item changed by the agent, which opens it again, ends it", async () => {
-    const live = lifecycleCore({ itemStates: { q2: "answered" } });
+  test("the agent recording an answer to the waited question, which is no event, ends it", async () => {
+    const live = lifecycleCore();
     const { result, close } = await waiting(live);
-    live.reopenQ2();
+    live.recordQ2();
     const json = jsonOf(await result) as Waited;
     expect(json.outcome).toBeUndefined();
-    expect(json.asks[0]?.events).toEqual([]);
+    expect(json.asks[0]).toMatchObject({ state: "partly-answered", events: [] });
+    await close();
+  });
+
+  test("the agent rewording the waited question, which leaves its status, does not end it", async () => {
+    const live = lifecycleCore();
+    const { result, close, clock } = await waiting(live);
+    live.rewordQ2();
+    await Bun.sleep(5);
+    expect(live.core.listeners.size).toBe(1);
+    await clock.advance(COLLECT_MAX_WAIT_MS);
+    expect(jsonOf(await result)).toMatchObject({ outcome: "open", asks: [{ events: [] }] });
     await close();
   });
 
   test("a result names its versions", async () => {
-    const live = lifecycleCore({ itemStates: { q2: "postponed" } });
+    const live = lifecycleCore({ questionStates: { q2: "postponed" } });
     const { result, close } = await waiting(live);
     expect(jsonOf(await result)).toMatchObject({ versions: RESULT_VERSIONS, epoch: EPOCH });
     await close();

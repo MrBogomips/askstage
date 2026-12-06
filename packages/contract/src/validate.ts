@@ -28,7 +28,6 @@ export { createAjv } from "./compiled.ts";
 export {
   type CheckedRequest,
   type CollectWait,
-  jsonSizeProblem,
   type RequestProblem,
   toolInputProblems,
   validateAskRequest,
@@ -64,11 +63,26 @@ const problemOf = ({ keyword, instancePath, params, message }: ErrorObject): Pro
   return { path: instancePath || "/", message: message ?? "is invalid" };
 };
 
+// An `if` only picks the branch whose own errors follow, and two branches may report the same field:
+// each problem is listed once.
+const problemsOf = (errors: readonly ErrorObject[]): readonly Problem[] => {
+  const seen = new Set<string>();
+  return errors
+    .filter((error) => error.keyword !== "if")
+    .map(problemOf)
+    .filter((problem) => {
+      const key = `${problem.path}\u0000${problem.message}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+};
+
 /** Validates a value against one contract schema, by its `$id`. */
 export const validateAgainst = <T = unknown>(id: string, value: unknown): Checked<T> => {
   const errors = schemaErrors(id, value);
   if (errors.length === 0) return { ok: true, value: value as T };
-  return { ok: false, reason: "schema", problems: errors.map(problemOf) };
+  return { ok: false, reason: "schema", problems: problemsOf(errors) };
 };
 
 /** Refuses an unsupported major before the schema runs, saying which version is supported. */

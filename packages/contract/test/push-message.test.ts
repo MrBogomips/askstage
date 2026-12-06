@@ -32,12 +32,12 @@ const plainChoiceAnswers = {
         {
           cursor: "k3x9.1",
           type: "answer",
-          itemId: "database",
-          rev: 1,
+          questionId: "database",
+          value: { options: ["postgresql"], text: "" },
+          summary: "PostgreSQL",
+          source: "plain",
           who: "Paola Greco",
           when: "2026-10-29T09:41:27Z",
-          value: { choice: ["PostgreSQL"] },
-          summary: "PostgreSQL",
         },
       ],
     },
@@ -147,7 +147,7 @@ describe("the closed event", () => {
     ["the agent's own close", { reason: "agent" }, "/reason"],
     ["another type", { type: "discarded" }, "/type"],
     ["a cursor without its epoch", { cursor: "2" }, "/cursor"],
-    ["an unknown field", { itemId: "database" }, "/itemId"],
+    ["an unknown field", { questionId: "database" }, "/questionId"],
   ])("with %s fails", (_case, change, path) => {
     expect(problemPaths(validateClosedEvent({ ...closed, ...change }))).toEqual([path]);
   });
@@ -162,7 +162,7 @@ describe("the board's presence message", () => {
   });
 
   test.each([
-    ["the focused item", { itemId: "database" }],
+    ["the focused question", { questionId: "database" }],
     ["the time of the last input", { lastInput: "2026-10-29T09:41:27Z" }],
     ["the board token", { token: "pV3xK9qLmT2wR7nB4cYh8A" }],
   ])("with %s fails, naming it", (_case, change) => {

@@ -18,17 +18,20 @@ import type { AskCore, BoardAddress } from "../core/index.ts";
 import { Boards, CLOSE_GRACE_MS, MESSAGE_MAX_BYTES, type SocketLimits } from "./boards.ts";
 import { handleRequest, handleUpgrade } from "./http.ts";
 import { listen, type PortRange, stop } from "./listener.ts";
+import { PageTickets } from "./page-tickets.ts";
+import type { BoardShell } from "./shell.ts";
+import { TicketStore } from "./ticket-store.ts";
 import { LaunchTickets } from "./tickets.ts";
 import { BoardTokens, newToken } from "./tokens.ts";
 
 /**
- * The part of ask-core `board-host` uses: what the board shows, the board's commands, the
- * subscription and the board's connections; push delivery's part is optional: `setWorking` hears
+ * The part of ask-core `board-host` uses: what the board shows, the shell's commands, the pages at
+ * their current revisions, the subscription and the board's connections; push delivery's part is optional: `setWorking` hears
  * each board's working signal, and `whoAsked` and `agentStatus` give the context header's data.
  */
 export type HostCore = Pick<
   AskCore,
-  "board" | "boardCommand" | "subscribe" | "connected" | "disconnected"
+  "board" | "shellCommand" | "page" | "subscribe" | "connected" | "disconnected"
 > &
   Partial<Pick<AskCore, "setWorking" | "whoAsked" | "agentStatus">>;
 
@@ -37,13 +40,17 @@ export type BoardHostOptions = {
   readonly core: () => HostCore;
   /** Where a failure no caller can take goes, such as a socket handler that threw. */
   readonly report: (error: unknown) => void;
+  /** The shell document the board link serves, made at build time by `@askstage/view`. */
+  readonly shell: BoardShell;
+  /** A used launch link was presented again, once per link: another program may have used it first. */
+  readonly replayed?: (askId: string) => void;
   /** The ports to try, in order; the contract's range by default. */
   readonly ports?: PortRange;
   /** Makes a board token; 16 random bytes in base64url by default. */
   readonly token?: () => string;
-  /** Makes a launch ticket; 16 random bytes in base64url by default. */
+  /** Makes a launch link's or a page's ticket; 16 random bytes in base64url by default. */
   readonly ticket?: () => string;
-  /** Milliseconds, for a launch ticket's lifetime; the runtime's clock by default. */
+  /** Milliseconds, for the tickets' lifetimes; the runtime's clock by default. */
   readonly now?: () => number;
   /** Bounds on sockets that have not sent their first message; `boards.ts`'s constants by default. */
   readonly limits?: Partial<SocketLimits>;
@@ -69,6 +76,7 @@ export {
   type Run,
   readParentArgv,
 } from "./local-api/index.ts";
+export type { BoardShell } from "./shell.ts";
 
 export type BoardHost = {
   /** The `BoardAddress` port ask-core holds: the first link opens the listener. */
@@ -98,10 +106,13 @@ type Running = {
 
 export const createBoardHost = (options: BoardHostOptions): BoardHost => {
   const tokens = new BoardTokens(options.token ?? newToken);
-  const tickets = new LaunchTickets({
+  // Launch links and page tickets share one store (threat model, T-15).
+  const store = new TicketStore({
     ...(options.ticket ? { make: options.ticket } : {}),
     now: options.now ?? Date.now,
   });
+  const tickets = new LaunchTickets({ store, now: store.now });
+  const pageTickets = new PageTickets({ store, now: store.now });
   const range = options.ports ?? BOARD_PORT_RANGE;
   let running: Promise<Running> | undefined;
   let listening: number | undefined;
@@ -112,6 +123,7 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
     const boards = new Boards({
       core,
       tokens,
+      pageTickets,
       report: options.report,
       ...(options.limits ? { limits: options.limits } : {}),
       ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
@@ -125,7 +137,16 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       closeTimeout: CLOSE_GRACE_MS,
     };
     const sockets = new WebSocketServer(socketOptions);
-    const deps = { core, tokens, tickets, report: options.report, closed: () => closed };
+    const deps = {
+      core,
+      tokens,
+      tickets,
+      pageTickets,
+      shell: options.shell,
+      report: options.report,
+      replayed: options.replayed ?? (() => undefined),
+      closed: () => closed,
+    };
     const server = createServer((request, response) => handleRequest(deps, request, response));
     server.on("upgrade", (request, socket, head) =>
       handleUpgrade(deps, request, socket, (askId) =>

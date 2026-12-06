@@ -19,7 +19,7 @@ import { ownerRefusalText } from "./owner-refusal.ts";
 import type { ToolCore, ToolDeps } from "./ports.ts";
 import { errorResult, jsonResult, problemsResult, type ToolResult } from "./results.ts";
 import type { ToolHandler } from "./server.ts";
-import { waitedOutcome, waitForItem, waitProblem } from "./wait.ts";
+import { waitedOutcome, waitForQuestion, waitProblem } from "./wait.ts";
 
 const REFUSED = "The collect request was refused. Fix these problems and send it again:";
 
@@ -35,6 +35,8 @@ export type Gathered = {
   readonly groups?: readonly number[];
   /** Whether the ask has no owner, so its entry says it is unchecked. */
   readonly unchecked: boolean;
+  /** Who closed the ask, when the user or the agent did. */
+  readonly closedBy?: "user" | "agent";
 };
 
 const problemAt = (index: number, field: "askId" | "after", message: string): RequestProblem => ({
@@ -65,7 +67,7 @@ export const gather = (
     const read = core.read(askId, after, caller);
     switch (read.kind) {
       case "events": {
-        const { state, cursor, events, groups } = read;
+        const { state, cursor, events, groups, closedBy } = read;
         const unchecked = core.ownerOf(askId) === undefined;
         asks.push({
           askId,
@@ -75,20 +77,12 @@ export const gather = (
           events,
           ...(groups === undefined ? {} : { groups }),
           unchecked,
+          ...(closedBy === undefined ? {} : { closedBy }),
         });
         return;
       }
       case "discarded":
         asks.push({ askId, after, state: "discarded", cursor: after, events: [], unchecked: true });
-        return;
-      case "unknown":
-        problems.push(
-          problemAt(
-            index,
-            "askId",
-            `the ask "${askId}" is not one of this session's asks; an ask from before a restart is reported discarded when you pass the cursor you received for it`,
-          ),
-        );
         return;
       case "beyond":
         problems.push(
@@ -138,6 +132,7 @@ const entryOf = (ask: Gathered, events: readonly OutputEvent[]): CollectAskEntry
   cursor: events.length === ask.events.length ? ask.cursor : (events.at(-1)?.cursor ?? ask.after),
   events,
   ...(ask.unchecked ? { unchecked: true as const } : {}),
+  ...(ask.closedBy === undefined ? {} : { closed: { by: ask.closedBy } }),
 });
 
 const resultOf = (
@@ -249,7 +244,7 @@ export const handleCollect: ToolHandler = async (deps, args, context) => {
   if (now !== undefined || hasNews(gathered.asks, wait.askId)) {
     return respond(core, gathered.asks, now);
   }
-  const end = await reportedWait(deps, wait, () => waitForItem(deps, wait, context));
+  const end = await reportedWait(deps, wait, () => waitForQuestion(deps, wait, context));
   if (end === "aborted") return errorResult("The collect was cancelled; nothing was marked read.");
   const again = gather(core, request, caller);
   if (!again.ok) return problemsResult(REFUSED, again.problems);

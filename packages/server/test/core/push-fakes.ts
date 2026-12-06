@@ -171,9 +171,10 @@ export const fakeReceipts = (core: AskCore) => {
   core.subscribe((event) => {
     if (event.type !== "received") return;
     const view = core.board(event.askId);
-    for (const item of view?.state === "discarded" ? [] : (view?.items ?? [])) {
-      const receipt = `${event.askId} ${item.itemId}`;
-      if (item.answer !== undefined && item.delivered && !receipts.includes(receipt)) {
+    const questions = view === undefined || view.state === "discarded" ? [] : view.status.questions;
+    for (const question of questions) {
+      const receipt = `${event.askId} ${question.id}`;
+      if (question.answer?.delivered === true && !receipts.includes(receipt)) {
         receipts.push(receipt);
       }
     }

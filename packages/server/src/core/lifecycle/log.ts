@@ -22,9 +22,6 @@ const deepFreeze = <T>(value: T): T => {
 /** A deep copy that shares nothing with the caller, frozen. */
 export const frozenCopy = <T>(value: T): T => deepFreeze(JSON.parse(JSON.stringify(value)) as T);
 
-const itemOf = (event: OutputEvent): string | undefined =>
-  "itemId" in event ? event.itemId : undefined;
-
 const ACTED: ReadonlySet<OutputEvent["type"]> = new Set(["answer", "declined", "postponed"]);
 
 export class EventLog {
@@ -32,8 +29,8 @@ export class EventLog {
   // The `seq` before the first entry held; entries are never renumbered.
   #dropped = 0;
   #groups = 0;
-  // Each item's entries, for its state and thread; empty once the ask is a tombstone.
-  #byItem = new Map<string, Entry[]>();
+  // The cursors of the user's chat messages, which a reply may answer; empty once a tombstone.
+  #chats = new Set<string>();
 
   /** The `seq` of the latest event, 0 before the first. */
   get latestSeq(): number {
@@ -52,11 +49,7 @@ export class EventLog {
     );
     for (const entry of entries) {
       this.#entries.push(entry);
-      const itemId = itemOf(entry.event);
-      if (itemId === undefined) continue;
-      const list = this.#byItem.get(itemId) ?? [];
-      list.push(entry);
-      this.#byItem.set(itemId, list);
+      if (entry.event.type === "chat") this.#chats.add(entry.event.cursor);
     }
     return entries;
   }
@@ -71,9 +64,9 @@ export class EventLog {
     return seq > this.#dropped ? this.#entries[seq - this.#dropped - 1] : undefined;
   }
 
-  /** An item's entries, in order. */
-  ofItem(itemId: string): readonly Entry[] {
-    return this.#byItem.get(itemId) ?? [];
+  /** Whether a cursor is that of a user's chat message in this log. */
+  isChat(cursor: string): boolean {
+    return this.#chats.has(cursor);
   }
 
   /** Whether any entry is an answer, a decline or a postpone: the ask is no longer waiting. */
@@ -89,8 +82,8 @@ export class EventLog {
     this.#dropped += count;
   }
 
-  /** Forgets the per-item index, which only a live ask reads. */
-  forgetItems(): void {
-    this.#byItem = new Map();
+  /** Forgets the chat index, which only a live ask reads. */
+  forgetChats(): void {
+    this.#chats = new Set();
   }
 }

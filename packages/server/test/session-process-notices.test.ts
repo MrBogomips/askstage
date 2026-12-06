@@ -7,6 +7,7 @@ import { openSocket } from "./board-host/helpers.ts";
 import {
   boardTarget,
   composedAsk,
+  composedQuestion,
   composedSessions,
   launchedBoard,
   waitForFile,
@@ -49,8 +50,8 @@ describe("a new ask", () => {
     const [notified] = run.notified();
     expect(notified?.[0]).toBe(NOTIFIER);
     expect(notified).toContain(TITLE);
-    // An ask with no agent record: the project and the item count.
-    expect(notified?.at(-1)).toBe("project · 1 item");
+    // An ask with no agent record: the project and the question count.
+    expect(notified?.at(-1)).toBe("project · 1 question");
     // An identical resend opens nothing and notifies nothing.
     await run.call("ask", composedAsk("notice-one"));
     await Bun.sleep(100);
@@ -60,19 +61,19 @@ describe("a new ask", () => {
     expect(run.stderr.filter((line) => !line.startsWith("askstage: session ending"))).toEqual([]);
   });
 
-  test("an ask of several items says how many", async () => {
+  test("an ask of several questions says how many", async () => {
     const { script } = recorder("notice-count");
     const run = await start({ BROWSER: script });
     await run.call("ask", {
       askId: "notice-three",
-      items: [
-        { id: "q1", text: "First" },
-        { id: "q2", text: "Second" },
-        { id: "q3", text: "Third" },
+      questions: [
+        composedQuestion("q1", "First"),
+        composedQuestion("q2", "Second"),
+        composedQuestion("q3", "Third"),
       ],
     });
     await waitFor(() => run.notified().length === 1, "the notification");
-    expect(run.notified()[0]?.at(-1)).toBe("project · 3 items");
+    expect(run.notified()[0]?.at(-1)).toBe("project · 3 questions");
     run.emit("SIGTERM");
     expect(await run.session.ended).toBe(0);
   });

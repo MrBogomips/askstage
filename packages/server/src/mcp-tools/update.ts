@@ -14,13 +14,13 @@ const INVALID = "The update was not applied. Fix these problems and send it agai
 type Refused = Extract<UpdateOutcome, { kind: "refused" }>;
 
 /**
- * A refusal as one line the agent acts on: the action's index, its item, why, and the cursor of
- * the unreceived answer that stops it, when there is one.
+ * A refusal as one line the agent acts on: the action's index and its question, or the check that
+ * runs after every action, and why.
  */
-export const refusalText = ({ index, itemId, cursor, detail }: Refused): string => {
-  const item = itemId === undefined ? "" : ` on "${itemId}"`;
-  const answer = cursor === undefined || detail.includes(cursor) ? "" : ` (cursor ${cursor})`;
-  return `The update was refused and nothing was changed: actions[${index}]${item}: ${detail}${answer}.`;
+export const refusalText = ({ index, questionId, detail }: Refused): string => {
+  const where = index === undefined ? "after the actions" : `actions[${index}]`;
+  const question = questionId === undefined ? "" : ` on "${questionId}"`;
+  return `The update was refused and nothing was changed: ${where}${question}: ${detail}.`;
 };
 
 const resultOf = (
