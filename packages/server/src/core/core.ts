@@ -33,6 +33,7 @@ import { Configuration } from "./config/configuration.ts";
 import type { SettingsInEffect } from "./config/settings.ts";
 import { type Body, newPage, newQuestion } from "./lifecycle/body.ts";
 import { pageReadDetail } from "./lifecycle/updates.ts";
+import { AgentNotices } from "./notices.ts";
 import type { CorePorts } from "./ports.ts";
 import { AgentStatuses } from "./push/agent-status.ts";
 import { expectedAnswerer } from "./push/answerer.ts";
@@ -167,7 +168,7 @@ export class AskCore {
   readonly #push: PushDelivery;
   readonly #statuses: AgentStatuses;
   readonly #configuration: Configuration;
-  readonly #notices: string[] = [];
+  readonly #notices = new AgentNotices();
 
   constructor(ports: CorePorts) {
     this.#ports = ports;
@@ -190,7 +191,7 @@ export class AskCore {
    * `call`, the call is first bound to its agent record, whose agent owns the ask it creates.
    */
   async ask(request: unknown, call?: CallIdentity): Promise<AskOutcome> {
-    const caller = call === undefined ? undefined : await this.#push.bind(call);
+    const caller = call === undefined ? undefined : await this.bind(call);
     const checked = validateAskRequest(request);
     if (!checked.ok) return { kind: "invalid", problems: checked.problems };
     const { askId } = checked.value;
@@ -362,9 +363,15 @@ export class AskCore {
 
   // Push delivery.
 
-  /** Binds a call to its agent record, once per call; undefined when it carries none. */
-  bind(call: CallIdentity): Promise<Binding | undefined> {
-    return this.#push.bind(call);
+  /**
+   * Binds a call to its agent record, once per call; undefined when it carries none. The binding
+   * is remembered by the call's `tool_use_id`, so that its result carries only the notices of its
+   * agent (`takeNotices`).
+   */
+  async bind(call: CallIdentity): Promise<Binding | undefined> {
+    const binding = await this.#push.bind(call);
+    this.#notices.bound(call.toolUseId, binding);
+    return binding;
   }
 
   /** The ask's owner key and origin, or undefined for an unchecked ask. */
@@ -383,18 +390,21 @@ export class AskCore {
 
   /**
    * A launch link of the ask's board was presented again after it was used (Issue #14; threat model,
-   * T-15): another program on this computer may have opened the board first. The agent is told in
-   * its next tool result, whichever tool it calls.
+   * T-15): another program on this computer may have opened the board first. The ask's owner is
+   * told in its next tool result, whichever tool it calls; another agent is not (AgentNotices).
    */
   launchReplayed(askId: string): void {
     if (!this.#asks.has(askId)) return;
-    const notice = replayNotice(askId);
-    if (!this.#notices.includes(notice)) this.#notices.push(notice);
+    this.#notices.add(replayNotice(askId), this.ownerOf(askId)?.ownerKey);
   }
 
-  /** The notices for the agent not yet returned, oldest first; each is returned once. */
-  takeNotices(): readonly string[] {
-    return this.#notices.splice(0);
+  /**
+   * The notices not yet returned that the call with `toolUseId` may carry, oldest first; each is
+   * returned once. A call with no `tool_use_id`, or bound to no record, carries only the notices
+   * of asks with no owner, or whose owner has finished.
+   */
+  takeNotices(toolUseId?: string): readonly string[] {
+    return this.#notices.take(toolUseId);
   }
 
   /**
@@ -443,6 +453,7 @@ export class AskCore {
    * wakes the ask's waiters.
    */
   agentFinished(ownerKey: string): void {
+    this.#notices.finished(ownerKey);
     for (const askId of this.#push.asksOf(ownerKey)) {
       const event = this.#asks.get(askId)?.finish();
       if (event === undefined) continue;

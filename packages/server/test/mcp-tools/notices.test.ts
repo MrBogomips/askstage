@@ -38,4 +38,26 @@ describe("a notice for the agent", () => {
     expect(texts(result).at(-1)).toBe(NOTICE);
     await close();
   });
+
+  test("asks the core for the notices of the call's own tool_use_id", async () => {
+    const asked: (string | undefined)[] = [];
+    const core = {
+      ...fakeCore(),
+      takeNotices: (toolUseId?: string) => {
+        asked.push(toolUseId);
+        return [];
+      },
+    };
+    const { deps } = depsWith(core);
+    const { client, close } = await connect(deps);
+    const args = { asks: [{ askId: "a", after: `${EPOCH}.0` }] };
+    await client.callTool({
+      name: "collect",
+      arguments: args,
+      _meta: { "claudecode/toolUseId": "t-1" },
+    });
+    await client.callTool({ name: "collect", arguments: args });
+    expect(asked).toEqual(["t-1", undefined]);
+    await close();
+  });
 });
