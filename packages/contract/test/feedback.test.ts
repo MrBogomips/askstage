@@ -1,0 +1,133 @@
+import { describe, expect, test } from "bun:test";
+import {
+  draftLeak,
+  FEEDBACK_LIMITS,
+  type FeedbackDraft,
+  ISSUE_NEW_URL,
+  issueAddress,
+  issueBody,
+  issueTitle,
+  picturesLine,
+  sessionLine,
+  withPictures,
+} from "../src/index.ts";
+
+// The drafted Issue (page contract, section 6.2, `feedback`; FR-22): its title, its body in the
+// fixed format, the address that opens it on GitHub, and what it must never hold.
+const BUG: FeedbackDraft = {
+  kind: "bug",
+  title: "The answers bar hides Send on a short window",
+  environment: "Askstage 1.0.0 · a harness 2.1 · Firefox 140 · macOS 26 · local",
+  happened: "Send moved below the window's edge.",
+  expected: "Send stays at the foot of the main area.",
+  steps: "1. Open a board with three questions.\n2. Make the window 400 px high.",
+};
+const FEEDBACK: FeedbackDraft = {
+  kind: "feedback",
+  title: "A shortcut to send",
+  environment: "Askstage 1.0.0 · a harness 2.1 · Chrome 150 · Linux · LAN access",
+  change: "A key to send the ready answers, because I keep my hands on the keyboard.",
+};
+const COUNTS = { questions: 3, pages: 1, rewrites: 2 };
+
+describe("the drafted Issue", () => {
+  test("its title carries the kind's prefix", () => {
+    expect(issueTitle(BUG)).toBe("[bug] The answers bar hides Send on a short window");
+    expect(issueTitle(FEEDBACK)).toBe("[feedback] A shortcut to send");
+  });
+
+  test("a bug's body has the six sections of the fixed format, in order", () => {
+    expect(issueBody(BUG, COUNTS, 0)).toBe(
+      [
+        "## What happened",
+        "Send moved below the window's edge.",
+        "",
+        "## What I expected",
+        "Send stays at the foot of the main area.",
+        "",
+        "## Steps",
+        "1. Open a board with three questions.\n2. Make the window 400 px high.",
+        "",
+        "## Environment",
+        "Askstage 1.0.0 · a harness 2.1 · Firefox 140 · macOS 26 · local",
+        "",
+        "## Session",
+        "3 questions, 1 page, 2 rewrites. No question, answer or page content.",
+        "",
+        "## Pictures",
+        "None.",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("a feedback merges the first three sections into one", () => {
+    const body = issueBody(FEEDBACK, { questions: 1, pages: 0, rewrites: 0 }, 1);
+    expect(body.split("\n").filter((line) => line.startsWith("## "))).toEqual([
+      "## What I would change, and why",
+      "## Environment",
+      "## Session",
+      "## Pictures",
+    ]);
+    expect(body).toContain("1 question, 0 pages, 0 rewrites.");
+    expect(body).toContain("1 picture, attached by the reporter.");
+  });
+
+  test("the session and pictures lines are counts in words", () => {
+    expect(sessionLine({ questions: 1, pages: 2, rewrites: 1 })).toBe(
+      "1 question, 2 pages, 1 rewrite. No question, answer or page content.",
+    );
+    expect(picturesLine(0)).toBe("None.");
+    expect(picturesLine(2)).toBe("2 pictures, attached by the reporter.");
+  });
+
+  test("the pictures section is set again in an edited body, and left alone without one", () => {
+    const edited = issueBody(BUG, COUNTS, 0).replace("Send moved", "The Send button moved");
+    const once = withPictures(edited, 1);
+    expect(once).toContain("The Send button moved");
+    expect(once).toEndWith("## Pictures\n1 picture, attached by the reporter.\n");
+    expect(withPictures(once, 0)).toEndWith("## Pictures\nNone.\n");
+    expect(withPictures("No sections here.", 1)).toBe("No sections here.");
+  });
+});
+
+describe("the address that opens it on GitHub", () => {
+  test("is the repository's new-Issue page, with the kind's template and both texts encoded", () => {
+    const address = new URL(issueAddress({ kind: "bug", title: "[bug] a & b", body: "x=1#y\n" }));
+    expect(`${address.origin}${address.pathname}`).toBe(ISSUE_NEW_URL);
+    expect(address.searchParams.get("template")).toBe("bug.md");
+    expect(address.searchParams.get("title")).toBe("[bug] a & b");
+    expect(address.searchParams.get("body")).toBe("x=1#y\n");
+    expect(address.hash).toBe("");
+    expect(issueAddress({ kind: "feedback", title: "t", body: "b" })).toContain(
+      "template=feedback.md",
+    );
+  });
+
+  test("its limit is 8,000 characters", () => {
+    expect(FEEDBACK_LIMITS.addressChars).toBe(8_000);
+  });
+});
+
+describe("what a draft must never hold", () => {
+  test.each([
+    ["http://127.0.0.1:4317/b/checkout-plan-p8r3?t=abc", "a board, launch or page address"],
+    ["see localhost:4317/o/AAAAAAAAAAAAAAAAAAAAAA", "a board, launch or page address"],
+    ["https://example.test/p/AAAAAAAAAAAAAAAAAAAAAA", "a board, launch or page address"],
+    ["the link ended in ?t=AbCdEfGhIjKlMnOpQrStUv", "a t= parameter"],
+    ["&t=AbCdEfGhIjKlMnOpQrStUv_-x", "a t= parameter"],
+    ["/var/folders/xy/T/askstage-501/4242.json", "a path into the session folder"],
+    ["/run/user/1000/askstage/4242.sock", "a path into the session folder"],
+  ])("%j holds %s", (text, kind) => {
+    expect(draftLeak(text)).toBe(kind);
+  });
+
+  test.each([
+    "The board lost its connection after a minute.",
+    "My app on port 3000 was fine; src/b/c.ts is unrelated.",
+    "t=3 seconds",
+    "Askstage 1.0.0 · Firefox 140",
+  ])("%j holds nothing", (text) => {
+    expect(draftLeak(text)).toBeUndefined();
+  });
+});

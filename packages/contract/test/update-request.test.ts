@@ -30,6 +30,15 @@ const ACTIONS = {
   },
   reply: { action: "reply", questionId: "q2", to: "k3x9.4", text: "Because of the GDPR rule." },
   activity: { action: "activity", text: "Reading the delivery spec" },
+  feedback: {
+    action: "feedback",
+    kind: "bug",
+    title: "Send hides on a short window",
+    environment: "Askstage 1.0.0 · a harness 2.1 · Firefox 140 · macOS 26 · local",
+    happened: "Send moved below the edge.",
+    expected: "Send stays in view.",
+    steps: "Make the window 400 px high.",
+  },
   close: { action: "close", reason: "I have what I need." },
 } as const;
 
@@ -79,6 +88,7 @@ describe("the update request", () => {
     ["reply", { ...ACTIONS.reply, followUp: "k3x9.4" }, "followUp"],
     ["activity", { ...ACTIONS.activity, questionId: "q1" }, "questionId"],
     ["close", { ...ACTIONS.close, questionId: "q1" }, "questionId"],
+    ["feedback", { ...ACTIONS.feedback, questionId: "q1" }, "questionId"],
   ])(
     "a %s action with a field it does not use is refused, naming the action's index",
     (_, action, field) => {
@@ -250,5 +260,65 @@ describe("the fetch request", () => {
   ])("%s is refused, naming the field", (_, request, path) => {
     const checked = validateFetchRequest(request);
     expect(checked.ok ? [] : checked.problems.map((problem) => problem.path)).toEqual([path]);
+  });
+});
+
+describe("the feedback action", () => {
+  const FEEDBACK = {
+    action: "feedback",
+    kind: "feedback",
+    title: "A key to send",
+    environment: "Askstage 1.0.0 · a harness 2.1 · Chrome 150 · Linux · local",
+    change: "A key to send, because I keep my hands on the keyboard.",
+  };
+
+  test("a feedback with its one section passes", () => {
+    expect(validateUpdateRequest(update(FEEDBACK)).ok).toBe(true);
+    expect(validateAgainst(SCHEMA_IDS.update, update(FEEDBACK)).ok).toBe(true);
+  });
+
+  test.each([
+    ["a bug without its steps", { ...ACTIONS.feedback, steps: undefined }, "steps", "is required"],
+    [
+      "a bug with a feedback's section",
+      { ...ACTIONS.feedback, change: "x" },
+      "change",
+      "is not accepted",
+    ],
+    [
+      "a feedback with a bug's section",
+      { ...FEEDBACK, happened: "x" },
+      "happened",
+      "is not accepted",
+    ],
+    ["a feedback without its section", { ...FEEDBACK, change: undefined }, "change", "is required"],
+    ["another kind", { ...FEEDBACK, kind: "question" }, "kind", ""],
+    ["a title on two lines", { ...FEEDBACK, title: "A key\nto send" }, "title", ""],
+    ["a title of 201 characters", { ...FEEDBACK, title: "t".repeat(201) }, "title", ""],
+    [
+      "an environment of 501 characters",
+      { ...FEEDBACK, environment: "e".repeat(501) },
+      "environment",
+      "",
+    ],
+    ["an empty section", { ...FEEDBACK, change: "" }, "change", ""],
+    ["a section of 2,001 characters", { ...FEEDBACK, change: "c".repeat(2_001) }, "change", ""],
+    [
+      "a section holding the board's link",
+      { ...FEEDBACK, change: "It broke at http://127.0.0.1:4317/b/checkout-plan-p8r3?t=x" },
+      "change",
+      "a board, launch or page address",
+    ],
+    [
+      "a title holding a token parameter",
+      { ...FEEDBACK, title: "Lost at ?t=AbCdEfGhIjKlMnOpQrStUv" },
+      "title",
+      "a t= parameter",
+    ],
+  ])("%s is refused at its field", (_, action, field, words) => {
+    const problems = problemsOf(update(action));
+    const problem = problems.find((candidate) => candidate.field === `actions[0].${field}`);
+    expect(problem).toBeDefined();
+    expect(problem?.message).toContain(words);
   });
 });

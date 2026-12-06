@@ -598,6 +598,26 @@ describe("state", () => {
     ).toBe(true);
   });
 
+  test("a state may carry the agent's drafted Issue, with its revision", () => {
+    const feedback = {
+      rev: 2,
+      kind: "bug",
+      title: "[bug] Send hides",
+      body: "## What happened\nx\n",
+    };
+    expect(validateBoardMessage("toPage", { ...state, feedback }).ok).toBe(true);
+    expect(pagePaths({ ...state, feedback: { ...feedback, rev: 0 } })).toEqual(["/feedback/rev"]);
+    expect(pagePaths({ ...state, feedback: { ...feedback, kind: "idea" } })).toEqual([
+      "/feedback/kind",
+    ]);
+    expect(pagePaths({ ...state, feedback: { ...feedback, link: "x" } })).toEqual([
+      "/feedback/link",
+    ]);
+    expect(pagePaths({ ...state, feedback: { ...feedback, body: "b".repeat(8_001) } })).toEqual([
+      "/feedback/body",
+    ]);
+  });
+
   test("a declined question carries an optional reason", () => {
     for (const declined of [{}, { reason: "Not now." }]) {
       expect(
