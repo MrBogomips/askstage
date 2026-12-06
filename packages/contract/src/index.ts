@@ -48,6 +48,7 @@ export {
   ASKSTAGE_FOLDER,
   ASKSTAGE_GITIGNORE,
   ASKSTAGE_SUBFOLDERS,
+  MEDIA_FOLDER,
   SNAPSHOT_FOLDER,
 } from "./folders.ts";
 export {
@@ -67,8 +68,10 @@ export {
   LAUNCH_TICKET_LIFETIME_MS,
   LAUNCH_TICKET_PATTERN,
   launchLink,
+  PICTURE_TOKEN_HEADER,
   pagePath,
   parseBoardRoute,
+  picturePath,
   socketPath,
 } from "./routes.ts";
 export {
@@ -76,6 +79,7 @@ export {
   BOARD_PROTOCOL_VERSION,
   type BoardClosing,
   type BoardDocument,
+  type BoardFeedback,
   type BoardMessage,
   type BoardMessageDirection,
   type BoardPage,

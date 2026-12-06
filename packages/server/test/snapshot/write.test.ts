@@ -96,6 +96,15 @@ describe("the file's name", () => {
     expect(readFileSync(path, "utf8")).toBe(TEXT);
   });
 
+  test("a session picture's name takes its extension, and its bytes are written as they are", async () => {
+    const folder = freshFolder();
+    const bytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]);
+    const path = await write(writing(folder, { text: bytes, extension: "png" }));
+    expect(path).toBe(join(folder, `${STEM}-a1b2c3.png`));
+    expect(listing(folder)).toEqual([`${STEM}-a1b2c3.png`]);
+    expect(new Uint8Array(readFileSync(path))).toEqual(bytes);
+  });
+
   test("drops a fraction of a second", async () => {
     const folder = freshFolder();
     const path = await write(writing(folder, { takenAt: "2026-10-31T16:12:05.987Z" }));

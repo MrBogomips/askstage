@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { type Randomness, SnapshotWriteError } from "../core/index.ts";
 import { codeOf, failureLine, leftoverLine, type ReportLine } from "./diagnostics.ts";
 import { fileSystemOf, type SnapshotFileHandle, type SnapshotFileSystem } from "./file-system.ts";
-import { type SnapshotNames, snapshotNames } from "./name.ts";
+import { type FileExtension, type SnapshotNames, snapshotNames } from "./name.ts";
 
 /** One Snapshot's file: the folder's real path, what names it, and its JSON text. */
 export type SnapshotFile = {
@@ -16,7 +16,10 @@ export type SnapshotFile = {
   readonly askId: string;
   /** RFC 3339 UTC, as the Snapshot data records it. */
   readonly takenAt: string;
-  readonly text: string;
+  /** The JSON text, or a session picture's bytes, written as they are. */
+  readonly text: string | Uint8Array;
+  /** The name's extension: `json` by default, `png` for a session picture. */
+  readonly extension?: FileExtension;
 };
 
 export type SnapshotFileOptions = {
@@ -36,7 +39,7 @@ const nextName = (names: SnapshotNames, error: unknown): string => {
 };
 
 /** Writes and syncs the whole text, closing the file whatever happens. */
-const writeAll = async (handle: SnapshotFileHandle, text: string): Promise<void> => {
+const writeAll = async (handle: SnapshotFileHandle, text: string | Uint8Array): Promise<void> => {
   try {
     await handle.writeFile(text, "utf8");
     await handle.sync();
@@ -54,7 +57,7 @@ const createExclusive = async (
   first: string,
   names: SnapshotNames,
   pathOf: (name: string) => string,
-  text: string,
+  text: string | Uint8Array,
   fs: SnapshotFileSystem,
 ): Promise<{ readonly name: string; readonly path: string }> => {
   let name = first;
@@ -114,7 +117,7 @@ export const writeSnapshotFile = async (
   file: SnapshotFile,
   options: SnapshotFileOptions,
 ): Promise<string> => {
-  const names = snapshotNames(file.askId, file.takenAt, options.randomness);
+  const names = snapshotNames(file.askId, file.takenAt, options.randomness, file.extension);
   const fs = fileSystemOf(options.fs);
   const partialOf = (name: string) => join(file.folder, `.${name}.partial`);
   let partial: { readonly name: string; readonly path: string } | undefined;

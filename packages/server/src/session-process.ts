@@ -27,7 +27,7 @@ import {
 import { createNotifier, type Environment } from "./notifier/index.ts";
 import { pageFilesOf } from "./page-files.ts";
 import { composePush } from "./push-composition.ts";
-import { composeSnapshots } from "./snapshot-composition.ts";
+import { composePictures, composeSnapshots } from "./snapshot-composition.ts";
 
 export type SessionProcessOptions = {
   readonly env: Environment;
@@ -95,6 +95,7 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
       coreOf().launchReplayed(askId);
     },
     projectDir: push.projectDir,
+    pictures: composePictures(options),
   });
   core = new AskCore({
     address: host.address,

@@ -1,5 +1,6 @@
 // The board listener's HTTP side: the gate of every request, then the board page at its link and
-// the launch link's single redirect to it, a page's revision once at its ticket, each answer with the status and type of the contract's
+// the launch link's single redirect to it, a page's revision once at its ticket, a session picture
+// at `/m/<askId>` (`pictures.ts`), each answer with the status and type of the contract's
 // `BOARD_RESPONSES`, and the WebSocket upgrade at `/ws/<askId>`, whose token comes in the first
 // message.
 
@@ -22,6 +23,7 @@ import {
   REPLAYED_LAUNCH_PAGE,
   SPENT_LAUNCH_PAGE,
 } from "./pages.ts";
+import { type HostPictures, type PictureReply, replyToPicture } from "./pictures.ts";
 import { type BoardShell, shellPolicy } from "./shell.ts";
 import type { LaunchTickets } from "./tickets.ts";
 import type { BoardTokens } from "./tokens.ts";
@@ -38,6 +40,8 @@ export type HttpDeps = {
   readonly replayed: (askId: string) => void;
   /** Whether the host is closing: no socket is accepted then. */
   readonly closed: () => boolean;
+  /** Where the picture route saves; without it, `/m/` names no route. */
+  readonly pictures?: HostPictures;
 };
 
 type Answer = { readonly status: number; readonly contentType: string };
@@ -58,6 +62,8 @@ type Reply = {
   readonly policy?: string;
   /** The redirect's target, a path on this listener. */
   readonly location?: string;
+  /** Ends the connection after the answer: a request body was left unread. */
+  readonly close?: true;
 };
 
 const text = (answer: Answer): Reply => ({
@@ -79,6 +85,7 @@ const send = (request: IncomingMessage, response: ServerResponse, reply: Reply):
     ...headers,
     "Content-Length": bytes.length,
     ...(reply.location === undefined ? {} : { Location: reply.location }),
+    ...(reply.close === true ? { Connection: "close" } : {}),
   });
   response.end(request.method === "HEAD" ? undefined : bytes);
 };
@@ -167,7 +174,7 @@ const replyTo = (deps: HttpDeps, request: IncomingMessage): Reply => {
   if (gateOf(request, false) !== undefined) return text(BOARD_RESPONSES.refused);
   const { route: target, query } = targetOf(request.url);
   const readable = request.method === "GET" || request.method === "HEAD";
-  if (target === undefined || !readable || target.kind === "socket") {
+  if (target === undefined || !readable || target.kind === "socket" || target.kind === "picture") {
     return text(BOARD_RESPONSES.notFound);
   }
   if (target.kind === "launch") {
@@ -181,6 +188,23 @@ const replyTo = (deps: HttpDeps, request: IncomingMessage): Reply => {
   return boardPage(deps, target.askId, query, request.headers.host);
 };
 
+/** The picture route's ask and store, for a `POST /m/<askId>` that passed the gate on a host with a store. */
+const pictureTarget = (
+  deps: HttpDeps,
+  request: IncomingMessage,
+): { readonly askId: string; readonly pictures: HostPictures } | undefined => {
+  if (deps.pictures === undefined || request.method !== "POST") return undefined;
+  if (gateOf(request, false) !== undefined) return undefined;
+  const { route } = targetOf(request.url);
+  return route?.kind === "picture" ? { askId: route.askId, pictures: deps.pictures } : undefined;
+};
+
+const fromPicture = (reply: PictureReply): Reply => ({
+  ...text(reply.answer),
+  ...(reply.body === undefined ? {} : { body: reply.body }),
+  ...(reply.close === true ? { close: true } : {}),
+});
+
 /** Answers one HTTP request; a handler failure is reported and answered with 500. */
 export const handleRequest = (
   deps: HttpDeps,
@@ -191,6 +215,15 @@ export const handleRequest = (
     deps.report(error);
     return text({ status: 500, contentType: BOARD_RESPONSES.notFound.contentType });
   };
+  const picture = pictureTarget(deps, request);
+  if (picture !== undefined) {
+    const { tokens, core } = deps;
+    replyToPicture({ core, tokens, pictures: picture.pictures }, request, picture.askId)
+      .then(fromPicture, (error: unknown) => ({ ...failed(error), close: true as const }))
+      .then((reply) => send(request, response, reply))
+      .catch(deps.report);
+    return;
+  }
   let reply: Reply;
   try {
     reply = replyTo(deps, request);

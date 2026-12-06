@@ -19,6 +19,7 @@ import { Boards, CLOSE_GRACE_MS, MESSAGE_MAX_BYTES, type SocketLimits } from "./
 import { handleRequest, handleUpgrade } from "./http.ts";
 import { listen, type PortRange, stop } from "./listener.ts";
 import { PageTickets } from "./page-tickets.ts";
+import type { HostPictures } from "./pictures.ts";
 import type { BoardShell } from "./shell.ts";
 import { TicketStore } from "./ticket-store.ts";
 import { LaunchTickets } from "./tickets.ts";
@@ -60,6 +61,11 @@ export type BoardHostOptions = {
    * change. Without it, neither is sent.
    */
   readonly projectDir?: string;
+  /**
+   * Where the feedback dialog's session pictures are saved: the `snapshot` unit's picture store.
+   * Without it, `POST /m/<askId>` names no route.
+   */
+  readonly pictures?: HostPictures;
 };
 
 export {
@@ -76,6 +82,7 @@ export {
   type Run,
   readParentArgv,
 } from "./local-api/index.ts";
+export type { HostPictures } from "./pictures.ts";
 export type { BoardShell } from "./shell.ts";
 
 export type BoardHost = {
@@ -146,6 +153,7 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       report: options.report,
       replayed: options.replayed ?? (() => undefined),
       closed: () => closed,
+      ...(options.pictures === undefined ? {} : { pictures: options.pictures }),
     };
     const server = createServer((request, response) => handleRequest(deps, request, response));
     server.on("upgrade", (request, socket, head) =>

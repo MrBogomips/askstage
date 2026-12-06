@@ -1,5 +1,6 @@
 // A Snapshot's file name: `<ask-id>-<YYYYMMDDTHHMMSSZ>-<random>.json`, the basic ISO 8601 form of the time it was taken,
-// with no colon, and a random part drawn anew for each name tried.
+// with no colon, and a random part drawn anew for each name tried. A session picture's name is the
+// same with `.png`.
 
 import {
   ID_PATTERN,
@@ -35,6 +36,9 @@ const basicTime = (takenAt: string): string => {
   return `${date.replaceAll("-", "")}T${time.slice(0, 8).replaceAll(":", "")}Z`;
 };
 
+/** The extensions a file of the unit takes: a Snapshot's, and a session picture's. */
+export type FileExtension = "json" | "png";
+
 /** The names one Snapshot may take: the first, then up to `SNAPSHOT_NAME_TRIES` in all. */
 export type SnapshotNames = {
   readonly first: string;
@@ -50,10 +54,11 @@ export const snapshotNames = (
   askId: string,
   takenAt: string,
   randomness: Randomness,
+  extension: FileExtension = "json",
 ): SnapshotNames => {
   if (!ASK_ID.test(askId)) throw new RangeError("a Snapshot is named by a well-formed ask ID");
   const stem = `${askId}-${basicTime(takenAt)}`;
-  const draw = () => `${stem}-${randomPart(randomness)}.json`;
+  const draw = () => `${stem}-${randomPart(randomness)}.${extension}`;
   let drawn = 1;
   return {
     first: draw(),
