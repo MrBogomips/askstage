@@ -1,0 +1,79 @@
+---
+name: askstage-delivery
+description: Use when an Askstage Issue is to be implemented, continued, reviewed, fixed after review, or taken to a pull request and merged, in attended or unattended runs - says which project agent does each step at which effort, what each call carries, the review and its one fix round, the checks, the pull request body and the merge rule. Not for answering questions, and not for triage alone (askstage-issues).
+---
+
+# Delivering an Askstage Issue
+
+The session that runs this skill is the coordinator: it holds the Issue, the branch, the SHAs and the findings, delegates the code to the implementer and the judgment to the reviewers, and keeps their conclusions, not their reading. One Issue, one branch, one pull request.
+
+## 1. Who does what
+
+| Step | Who | Model · effort | Raise to |
+|---|---|---|---|
+| Pick, triage, choose the lane, write the brief | coordinator (this session) | as the session runs | |
+| Binding-document change (design lane) | coordinator | | |
+| Code, tests first; the fix round | `askstage-implementer` | sonnet · medium | high for the session process, the bridge, security paths, a second attempt |
+| Review of every pull request | `askstage-reviewer` | opus · medium | |
+| Security review, when the diff touches a path `docs/threat-model.md` names | `askstage-security-reviewer` | opus · high | |
+| Pull request, CI, merge, Issue closed | coordinator | | |
+
+Spawn each agent with its own name as the subagent type; pass `effort` on the call only when it differs from the agent's default. A documents-only or harness-only change needs no implementer: the coordinator writes it.
+
+## 2. Flow
+
+1. **Pick.** Start from the Issue you were given, or pick one as `askstage-issues` section 4 says. Read it; it is ready when it has a `type:`, a `source:` and an `area:` label (a defect also a `sev:`), is not `type:feedback` or `type:question` (those wait for the PO), and is not `needs-po` on the part you will build; triage it first if not. Choose the lane. An Issue blocked on the PO waits, except as the one rule for unattended runs in `askstage-issues` section 3 allows.
+2. **Worktree.** From the main checkout (`cd "$(git rev-parse --path-format=absolute --git-common-dir)/.."`): `git fetch origin && git worktree add ../askstage-worktrees/<slug> -b feature/<slug> origin/main` (or `fix/<slug>`), then `./setup.sh` in it. Label the Issue `in-progress` and comment `Branch <branch>`.
+3. **Design lane only.** Write the change to the binding documents first, as the branch's first commit: amend the FR, NFR or AD in place or add the next ID, update the page contract, `DESIGN.md` or `EXPERIENCE.md`. If the change reverses a decision the PO took, stop and ask on the Issue (`needs-po`).
+4. **Implement.** One `askstage-implementer` call with the brief of section 3. It commits; you check its report. A defect found on the way and not fixed here becomes its own Issue (`source:review`).
+5. **Check.** `bun run check` in the worktree, green, once. Then `git fetch origin && git rebase origin/main`, and `bun run check` again if the rebase brought changes.
+6. **Review.** Pin `base=$(git merge-base origin/main HEAD)` and `head=$(git rev-parse HEAD)`. Run `askstage-reviewer` with the brief of section 3; in parallel, `askstage-security-reviewer` when `git diff --stat $base..$head` touches a path the threat model names. While `docs/threat-model.md` does not exist, use the list in the security reviewer's description (`.claude/agents/askstage-security-reviewer.md`).
+7. **One fix round.** H and M findings go back to the implementer as fixes, tests first, with their IDs; the same reviewer re-reviews only those. Each L finding is fixed in the same round or filed as an Issue (`source:review`, its severity). An H or M finding still open after the re-review goes to the PO on the Issue (`needs-po`); the pull request stays unmerged.
+8. **Pull request.** Push the branch and open the pull request with the body of section 4.
+9. **Merge.** The coordinator merges. While the repository is private (`gh repo view MrBogomips/askstage --json visibility`): merge once CI is green (`gh pr checks <n> --watch`) and no finding of medium or higher is open, with `gh pr merge <n> --squash`, confirm with `gh pr view <n> --json state` (`MERGED`), then `git push origin --delete <branch>`; `--delete-branch` can fail locally when `main` is checked out in another worktree. Once it is public, the PO merges: say the pull request is ready and stop. After the merge, remove the worktree.
+
+## 3. The implementer's brief
+
+- the Issue number and its text in one paragraph; the absolute worktree path; the lane;
+- the binding sections that apply, by ID or heading (`FR-10`, `AD-8`, `EXPERIENCE.md` Change requests);
+- what is out of scope;
+- whether it may update binding documents (design lane: only to match what was already decided in step 3);
+- for the fix round: the findings with their IDs, rules and scenarios.
+
+The reviewers' brief: the absolute worktree path, base and head SHAs, the Issue number, the lane, the planned `Closes #n` line, and the IDs of findings already open.
+
+## 4. The pull request body
+
+```markdown
+<what changed and why, two to five lines>
+
+Lane: small | design | docs
+Closes #<n>
+
+## Checks
+- bun run check: <result and counts>
+- Review: <reviewer(s)>, <counts by severity>; fixed: <IDs>; filed: <#Issues>
+
+## Defaults taken
+<each default an unattended run took, or "None">
+
+## Left for the PO
+<decisions, hand checks, or "Nothing">
+```
+
+No attribution of any kind, in the body or in the commits.
+
+## 5. When things go wrong
+
+- An agent call returns nothing usable: retry once with a sharper brief, then do the step yourself and say so in the pull request.
+- The implementer reports a contradiction with a binding document: stop, decide by the document (or ask the PO on the Issue), then resume.
+- `bun run check` cannot run, or CI is red, only because a command or file the repository does not have yet is missing: say so in the pull request and leave it unmerged until the dependency lands.
+- Reviewers disagree: keep both findings with their source, decide by the rule each cites, or ask the PO. Never drop a finding silently.
+
+## 6. Dependabot pull requests
+
+They bump the commit pins of the actions. Any session doing maintenance may take one as a docs-lane change: read the action's release notes between the two versions, check CI is green, review, merge as in step 9.
+
+## 7. Changing the harness
+
+A finding class that recurs, an agent that keeps failing or is bypassed, a step done by hand every time: change the agent, the skill or `AGENTS.md` in its own pull request, and add a row to `docs/harness-history.md` saying why.

@@ -1,0 +1,126 @@
+# Askstage: experience
+
+How Askstage works for the user: the layout, the states of a question, and the flows from activation to closing. How it looks is in `DESIGN.md`; the messages between page and shell are in `page-contract.md`. The reference rendering is `drafts/prototype-shell.html`; where it and this document differ, this document wins. Requirements: FR-1 to FR-24 in `prd.md`.
+
+## 1. Layout
+
+```text
+┌ header: wordmark · session title · status · progress · theme · light/dark · rail/strip · Send n · Close · Help ┐
+├ strip of steps (strip form only) ─────────────────────────────────────────────────────────────────────────────┤
+│ rail by topic │┃│ main area: title · Ask for a change                                     │┃│ chat         │
+│               │┃│ [notice, when the agent closes]                                         │┃│ messages     │
+│               │┃│ page frame: head (Page by the agent · file · rev · questions · Isolated)│┃│              │
+│               │┃│             page body                                                   │┃│ composer     │
+│               │┃│ answers bar: summaries · Postpone · Decline · Send these answers        │┃│              │
+└───────────────┴─┴─────────────────────────────────────────────────────────────────────────┴─┴──────────────┘
+```
+
+- **Header.** The wordmark; the session's title; the status chip (a dot and the agent's state with one line of activity, e.g. "Agent working: rewriting the page of question 4"); progress ("1 of 5 sent · 2 ready"); the theme selector; the Light/Dark switch; the Rail/Strip switch; the primary "Send n answers"; Close; Help.
+- **Question list** (FR-7). Two forms of the same list:
+  - the **rail**, a column grouped by topic, each topic with its count ("0 / 2 sent"), each question with its number, title and state;
+  - the **strip**, a row of steps under the header, one per page or question, for few questions on one topic.
+
+  The shell picks the strip for one topic and up to six questions, the rail otherwise; the switch in the header overrides it, and the choice is kept (Q11). Questions answered by the same page are selected together.
+- **Main area.** The current page's title and "Ask for a change"; the closing notice when there is one; the page frame; the answers bar.
+- **Page frame.** A head in mono labels ("Page by the agent", the file name, the revision, the question numbers it answers, "Isolated"), then the agent's page. A question with no page shows the built-in plain renderer here: the text, its options, a free answer (FR-4).
+- **Answers bar.** One line per question of the current page with the summary the page returned; Postpone, Decline and "Send these answers" (FR-5).
+- **Chat** (FR-11). Always present at the side: the thread with the agent, newest last, and the composer ("Ask or tell the agent", Send).
+- **Resizing** (FR-8). The splitters between list, main area and chat move with the pointer or with the arrow keys (16 px a press). The rail ranges from 190 to 480 px, the chat from 230 to 560 px; the main area keeps at least 280 px. Widths are kept per user in the browser.
+
+## 2. The states of a question
+
+| State | Shown in the list as | How it is reached |
+|---|---|---|
+| Open | the title only | the ask arrives |
+| Ready to send | "Ready to send" | the page returned an answer that is not sent yet |
+| Sent | "Sent · <summary>" | the user sent it; the agent can collect it |
+| Change asked | "Change asked · being rewritten", in `ink-1` | the user asked for a change; the agent has not rewritten the page yet |
+| Postponed | "Postponed", in `warn` | the user postponed it |
+| Declined | "Declined" | the user declined it |
+| Not answered | "Not answered" | the session closed while it was open |
+
+A page may return a new answer for a question any number of times before it is sent; the last one is what "Send" sends. A sent answer is final in that session.
+
+## 3. Flows
+
+### Activation
+
+The activation screen shows the mark, the wordmark, the band and the prompt "~/askstage $ <n> questions from your agent", then lifts and the board enters (`DESIGN.md`, Motion). Any key or click lifts it at once; with animation off, the board shows directly.
+
+### Answering
+
+1. The user picks a question in the list, or the first open one is selected.
+2. The page loads in the frame; the shell sends it the current state, so a page reopened shows the answers it had.
+3. The user works on the page; each answer the page returns shows in the answers bar and turns its question "Ready to send".
+4. "Send these answers" sends the current page's ready answers; "Send n answers" in the header sends every ready answer of the board. Postpone and Decline apply to the current page's questions.
+
+### Change requests (FR-10)
+
+1. "Ask for a change" opens the composer bound to the current question; the message shows in the chat as "You · on question 4".
+2. The question turns "Change asked · being rewritten"; the status chip says the agent is rewriting it.
+3. The agent rewrites the page file, and may reply in the chat ("Doing it now…").
+4. The shell reloads the page and sends it the state, so the answers it had come back; the revision in the page head goes up by one.
+
+The agent may also change which questions share a page; the list and the strip follow.
+
+### Chat (FR-11)
+
+A message typed in the composer goes to the agent as a follow-up for the whole board; the agent's replies show in the thread with an "Agent" label. The chat shows no terminal and no transcript of the agent's work: only what the user and the agent say to each other here.
+
+### Closing by the user (FR-12)
+
+Close ends the session. The closing screen's line says: "You closed the session. <n> questions stay open: your agent knows they are not answered." The open questions reach the agent as not answered.
+
+### Closing by the agent (FR-13)
+
+1. A notice appears above the page, bordered in `warn`: "**The agent closed this session.** “<reason>”", then the counts: "<n> answers were received. <m> answers were not sent and are discarded: the agent will not see them. The page is read-only."
+2. The chat gets the reason as "Agent · closed the session"; the status chip says "Agent closed the session".
+3. The page and the answers bar turn read-only; the composer and the answer buttons go.
+4. A countdown runs in the notice, "Closing in 15 s", with "Keep it on screen" (stops the countdown; the board stays, read-only) and "Close now".
+5. At zero or on "Close now", the closing screen: "Your agent has what it needs and is back at work."
+
+A closed session is never reopened; a new ask starts a new session.
+
+### Closing screen (FR-14)
+
+"That's a wrap.", the line on why it ended, three figures counting up (answers sent, pages built for you, minutes start to finish), the tagline, and the links: Star it on GitHub, Read the docs, Give feedback, Report a bug.
+
+### Feedback and bug reports (FR-20 to FR-23)
+
+1. Help opens a menu: Give feedback, Report a bug, Documentation ↗, Source on GitHub ↗, and the version ("Askstage 1.0.0").
+2. Give feedback or Report a bug starts a chat with the agent: the agent asks what it needs (usually one or two questions).
+3. The agent drafts the Issue in the fixed format and a dialog opens: "Issue drafted by your agent", with the draft editable in place and the note "Edit it here or ask the agent to change it."
+4. **Picture.** Capture asks the browser for permission and takes a picture of the session; the dialog previews it with the warning "It shows your questions and answers. Look at it before you attach it: the repository is public." Remove drops it. Over LAN there is no Capture button.
+5. "Continue on GitHub ↗" opens GitHub's new-Issue page in the browser with the title and the text filled in; the picture is saved in the session's folder for the user to drop into the Issue. The dialog says: "Nothing is sent from here."
+
+The format (FR-22):
+
+```markdown
+[bug] <one line>            or   [feedback] <one line>
+
+## What happened             (feedback: ## What I would change, and why)
+## What I expected
+## Steps
+## Environment               Askstage version · harness and version · browser · system · local or LAN access
+## Session                   counts only: questions, pages, rewrites; never content
+## Pictures                  how many the reporter attached
+```
+
+## 4. Settings
+
+| Setting | Default | Where |
+|---|---|---|
+| Theme and Light/Dark | Neutral, as the system prefers | the header; kept in the browser |
+| Rail or strip | chosen by the shell | the header; kept in the browser |
+| Area widths | rail 280 px, chat 330 px | the splitters; kept in the browser |
+| Animation | on | the `animation` token in a token file (`DESIGN.md`, Tokens) |
+| Tokens and an own theme | none | the per-user and project token files |
+| LAN access | off (`127.0.0.1` only) | an explicit setting, named in the user notes of the stream that builds it; the docs warn that the board then travels in plain HTTP |
+
+## 5. Keyboard
+
+Every control is reachable with Tab in reading order: header, strip or rail, main area, answers bar, chat. Enter or Space activates; Escape closes the Help menu and the feedback dialog; the splitters take Left and Right. Focus inside the page frame belongs to the page; Tab leaves it to the answers bar.
+
+## 6. Open points
+
+- **Closing with answers ready but not sent.** Q13 says the open questions return as not answered; it does not say whether Close first offers to send the ready ones. Until decided: Close with ready answers asks "Send <n> ready answers before closing?" with Send and close, Close without sending, and Cancel.

@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # Keeps the commit pins of the actions current; minor and patch bumps in one pull request a week,
+  # a major in its own.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/setup
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch

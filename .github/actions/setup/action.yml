@@ -1,0 +1,32 @@
+name: Set up the repository
+description: Node and Bun at the versions package.json names, then ./setup.sh --ci (the pinned dependencies).
+runs:
+  using: composite
+  steps:
+    - name: Require the build tooling
+      shell: bash
+      run: |
+        for f in package.json setup.sh; do
+          if [ ! -f "$f" ]; then
+            echo "::error::$f is missing: the build tooling has not landed on this branch yet."
+            exit 1
+          fi
+        done
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: package.json
+    # Bun from npm at the packageManager version; its postinstall links the binary, so that one
+    # script is allowed, and no other.
+    - name: Install Bun
+      shell: bash
+      run: |
+        version=$(node -p 'require("./package.json").packageManager.replace(/^bun@/, "")')
+        if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::package.json's packageManager does not name bun@<major.minor.patch>."
+          exit 1
+        fi
+        npm install --global --strict-allow-scripts --allow-scripts="bun@${version}" "bun@${version}"
+        bun --version
+    - name: Set up as a checkout does
+      shell: bash
+      run: sh ./setup.sh --ci
