@@ -1,7 +1,7 @@
-// The checks every request to the board listener passes first (AD-11): `Host` is a loopback name
+// The checks every request to the board listener passes first: `Host` is a loopback name
 // on any port, which defeats DNS rebinding; `Origin`, when present, is `http://` plus that `Host`,
 // and WebSocket upgrades and requests other than GET or HEAD must carry it, which defeats CSRF and
-// cross-site sockets. Browsers send no `Origin` on navigations and same-origin GETs [F31], so the
+// cross-site sockets. Browsers send no `Origin` on navigations and same-origin GETs, so the
 // user's own click on the link passes.
 
 const LOOPBACK_NAMES = new Set(["127.0.0.1", "localhost", "[::1]"]);

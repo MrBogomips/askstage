@@ -1,7 +1,6 @@
-// The project folders, created at a session's first accepted ask (AD-14, Project folders;
-// settings-languages design decision 13, open question A4): `.askstage/` under the session project
-// root with its three folders, and its `.gitignore` only when that file is created, so a user's
-// own is never touched. `bench/` is the benchmark's, which creates it.
+// The project folders, created at a session's first accepted ask: `.askstage/` under the session
+// project root with its three folders, and its `.gitignore` only when that file is created, so a
+// user's own is never touched. `bench/` is the benchmark's, which creates it.
 
 import { lstat, mkdir, open } from "node:fs/promises";
 import { join } from "node:path";
@@ -11,7 +10,7 @@ import { errorCode } from "./file-errors.ts";
 export type FolderResult =
   /** What this call created, relative to the project root. */
   | { readonly kind: "ready"; readonly created: readonly string[] }
-  /** No session project root: nothing is created (AD-12). */
+  /** No session project root: nothing is created. */
   | { readonly kind: "no-project" }
   | { readonly kind: "failed"; readonly path: string; readonly code: string };
 

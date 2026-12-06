@@ -1,9 +1,8 @@
-// A subagent's turn (AD-4, AD-10; mod spec, "An event is pushed once", "Delivery reports"; design
-// decision 7, Turn tracking, review fix of 2026-11-01): its model requests are counted by
-// `agentId`, as the main conversation's are, and the rule of carried.ts says which of its appended
-// rows a request carried. An append to a subagent is reported only once a request carries it, and
-// never when its turn completes first: its events then stay above `received`, and the stop guard
-// carries them. The `turn.step` hook never waits for the report: it goes with the next poll.
+// A subagent's turn: its model requests are counted by `agentId`, as the main conversation's are,
+// and the rule of carried.ts says which of its appended rows a request carried. An append to a
+// subagent is reported only once a request carries it, and never when its turn completes first: its
+// events then stay above `received`, and the stop guard carries them. The `turn.step` hook never
+// waits for the report: it goes with the next poll.
 //
 // A turn starts at the subagent's `turn.start` or, where the engine raises none for a subagent's
 // run, at its first event after the previous turn completed.
@@ -45,7 +44,7 @@ export const subagentAppended = (
 
 /**
  * The subagent's run started: a new turn, with no request yet. Rows appended while it was idle, to
- * a turn record that made no request (an idle teammate's fallback append, decision 7), were in the
+ * a turn record that made no request (an idle teammate's fallback append), were in the
  * conversation before this turn started, so its first request carries them.
  */
 export const subagentTurnStarted = (memory: Memory, agentId: string): void => {

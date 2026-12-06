@@ -1,7 +1,5 @@
-// What counts as a reference for the asking rule `with-references` (AD-16, FR-30; settings-languages
-// design decision 12, open question A5). The hook's predicate and the skills' wording both read it
-// from here, so the skills describe the rule the hook applies. E4's `asking-rules.ts` joins this
-// folder on its merge.
+// What counts as a reference for the asking rule `with-references`. The hook's predicate and the
+// skills' wording both read it from here, so the skills describe the rule the hook applies.
 
 // A path character, which a pointer may not start right after: a pointer is a whole relative path.
 const NOT_INSIDE_A_PATH = String.raw`(?<![\w./~:@-])`;

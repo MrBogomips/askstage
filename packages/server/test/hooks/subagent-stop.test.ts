@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { LOCAL_API_ROUTES, PUSH_MESSAGE_PREFACE, pushMessageText } from "@askstage/contract";
+import { subagentStopBlock } from "@askstage/contract/fixtures";
 import { validateLocalApi, validatePushMessage } from "@askstage/contract/validate";
 import {
   type HookHandler,
@@ -7,7 +8,6 @@ import {
   runHook,
   subagentStop,
 } from "../../src/hooks/index.ts";
-import { subagentStopBlock } from "../push-delivery-fixtures.ts";
 import { chunks, type FakeApi, fakeLocalApi, removeRuntimeFolders, UID } from "./fake-local-api.ts";
 
 // The SubagentStop hook: it posts the stop,

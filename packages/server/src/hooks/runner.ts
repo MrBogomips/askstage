@@ -1,8 +1,8 @@
-// The hook runner (design decision 6; AD-5, AD-19): `askstage hook <event>` reads the hook input
-// to its end, runs the event's hook, which makes at most one local API request with a 2 s timeout
-// to the session process of its parent Claude Code process, and gives what to write: the hook's
-// JSON output on stdout, and one stderr line when it did less than it would. It never throws, so
-// the process always exits 0 and the agent's call is never blocked by a failure.
+// The hook runner: `askstage hook <event>` reads the hook input to its end, runs the event's hook,
+// which makes at most one local API request with a 2 s timeout to the session process of its parent
+// Claude Code process, and gives what to write: the hook's JSON output on stdout, and one stderr
+// line when it did less than it would. It never throws, so the process always exits 0 and the
+// agent's call is never blocked by a failure.
 
 import { HOOK_REQUEST_TIMEOUT_MS, type LocalApiMessages } from "@askstage/contract";
 import { describeFailure, HookFailure } from "./failure.ts";

@@ -1,5 +1,4 @@
-// Telling an agent-team teammate (board-host spec, Telling a teammate and A teammate's stop is
-// idle; design decision 4, Origin, PO decisions of 2026-11-03):
+// Telling an agent-team teammate:
 //
 // - a pane teammate is a Claude Code process of its own, whose identity reaches it only as its
 //   launch flags `--agent-id`, `--agent-name` and `--team-name`; nothing in the environment, the
@@ -9,9 +8,9 @@
 //   is `<name>@<team>`; the rest, which can hold settings and paths, is never kept, logged or sent.
 //   Any doubt names nobody, so the label stays "Main agent";
 // - an in-process teammate runs inside the lead's process under an opaque `agent_id`
-//   (`aresearcher-096d99adc3d94b0a` in the PO's probe): the mod's turn report names it, and the
-//   record table keeps that name (plan B). Only what its stop ends falls back, without that name, on
-//   the form of that ID.
+//   (`aresearcher-096d99adc3d94b0a` in a probe): the mod's turn report names it, and the record
+//   table keeps that name. Only what its stop ends falls back, without that name, on the form of
+//   that ID.
 
 import { readFile } from "node:fs/promises";
 import type { StopEnd } from "../../core/index.ts";
@@ -103,7 +102,7 @@ export const argvOfPs = (text: string): string[] => {
 const LOWERCASE_HEX = /^[0-9a-f]+$/;
 
 // Whether the agent ID reads `a<agent_type>-<hex>`, as Claude Code 2.1.317 names a named agent
-// (the PO's probe). Undocumented, so it serves the stop alone, never the label.
+// (observed in a probe). Undocumented, so it serves the stop alone, never the label.
 const isNamedAgentId = (agentId: string, agentType: string | undefined): boolean => {
   if (agentType === undefined) return false;
   const prefix = `a${agentType}-`;
@@ -111,12 +110,12 @@ const isNamedAgentId = (agentId: string, agentType: string | undefined): boolean
 };
 
 /**
- * What an agent's allowed stop ends (board-host spec, A teammate's stop is idle; AD-10): only the
+ * What an agent's allowed stop ends: only the
  * turn of an in-process teammate, which then waits for a message, and the work of any other agent.
  * A teammate is one the mod's report named (`teammate`, its name) or, without that, one whose ID
  * has a named agent's form. The open ask is the safe side: taking a teammate for a subagent loses
  * its ask, while taking a subagent for a teammate only leaves its asks open until the session
- * discards them (design decision 4, "Without the mod's report").
+ * discards them.
  */
 export const stopEndOf = (
   teammate: string | undefined,

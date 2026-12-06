@@ -1,9 +1,9 @@
-// Push delivery as the session process composes it (E4, design decisions 3, 4, 9 and 12): the
-// record table with its origin resolver, which the parent's teammate flags, read once here, feed,
-// the notifier's notices, the local API with its session
-// file, and the context header's data, beside E1's and the ask lifecycle's wiring, which it leaves
-// as it is. ask-core takes `ports`, board-host the session project, mcp-tools `deps` and
-// `firstRequest`, at which the local API starts (AD-2); `close` ends what it started.
+// Push delivery as the session process composes it: the record table with its origin resolver,
+// which the parent's teammate flags, read once here, feed, the notifier's notices, the local API
+// with its session file, and the context header's data, beside the wiring of ask-core and the ask
+// lifecycle, which it leaves as it is. ask-core takes `ports`, board-host the session project,
+// mcp-tools `deps` and `firstRequest`, at which the local API starts; `close` ends what it
+// started.
 
 import { realpathSync, statSync } from "node:fs";
 import { basename, isAbsolute } from "node:path";
@@ -27,15 +27,15 @@ export type PushOptions = {
   readonly platform: string;
   /** The working folder, which names the project when `CLAUDE_PROJECT_DIR` is not set. */
   readonly cwd: string;
-  /** This process's PID, which the session file names (design decision 3). */
+  /** This process's PID, which the session file names. */
   readonly pid: number;
-  /** The parent's PID: the Claude Code process, which keys the session file (AD-5). */
+  /** The parent's PID: the Claude Code process, which keys the session file. */
   readonly parentPid: number;
   /** The user's ID, which names the session folder outside `XDG_RUNTIME_DIR`. */
   readonly uid: number;
   /**
-   * Reads the parent's argument vector, for the teammate label (design decision 4, Origin): the
-   * system's by default. Only tests give another.
+   * Reads the parent's argument vector, for the teammate label: the system's by default. Only
+   * tests give another.
    */
   readonly parentArgv?: ParentArgv;
 };
@@ -54,7 +54,7 @@ export type PushComposition = {
 };
 
 /**
- * The session project root (AD-12): the real path of `CLAUDE_PROJECT_DIR`, and none when the
+ * The session project root: the real path of `CLAUDE_PROJECT_DIR`, and none when the
  * variable is not set, is not absolute, or its real path cannot be read or is not a folder. The
  * working folder never stands in for it, nor resolves a relative path.
  */
@@ -82,7 +82,7 @@ export const composePush = (
     readonly reportAs: (what: string) => (error: unknown) => void;
     /**
      * The asking rule in effect, which the local API answers at `/v1/rule`: ask-core's, from the
-     * configuration (settings-languages, design decision 12); `none` without it.
+     * configuration; `none` without it.
      */
     readonly rule?: () => AskingRule;
   },
@@ -94,7 +94,8 @@ export const composePush = (
   // in for display only, and an ask's root comes from the session project root alone.
   const projectDir = env.CLAUDE_PROJECT_DIR || options.cwd;
   const projectRoot = sessionProjectRoot(env);
-  // The board opener the notification's action uses, and AD-18's check for the local API.
+  // The board opener the notification's action uses, and the board-detection check for the local
+  // API.
   const showing = createNotifier({ platform, env, report: reportAs("opening the board failed") });
   const notices = createNotices({
     platform,
@@ -105,7 +106,7 @@ export const composePush = (
     diagnose,
   });
   // Whether this session is a pane teammate's, read once from its parent's launch flags; the rest of
-  // that argument vector is never kept (design decision 4, Origin).
+  // that argument vector is never kept.
   const teammate = parentTeammate({
     argv: (options.parentArgv ?? readParentArgv)({
       platform,

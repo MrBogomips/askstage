@@ -1,9 +1,8 @@
-// Delivery reports (AD-3, FR-22; mod spec, "Delivery reports"; design decision 7, Pushed once): a
-// push call that succeeded is reported, which raises the ask's `received` watermark and the board's
-// receipt. A report is a step of its own: one that gets no answer is kept, one per ask, and retried
-// alone at the next poll, and never causes another push (finding O7); a report made in a hook waits
-// for the next poll the same way. A refusal (4xx, such as 409: no poll could have given that
-// cursor) is final; a server error (5xx) is retried like no answer (review fix, 2026-11-01).
+// Delivery reports: a push call that succeeded is reported, which raises the ask's `received`
+// watermark and the board's receipt. A report is a step of its own: one that gets no answer is
+// kept, one per ask, and retried alone at the next poll, and never causes another push; a report
+// made in a hook waits for the next poll the same way. A refusal (4xx, such as 409: no poll could
+// have given that cursor) is final; a server error (5xx) is retried like no answer.
 
 import { LOCAL_API_ROUTES, LOCAL_API_VERSION } from "@askstage/contract";
 import { debugOnce } from "./diagnostics.ts";

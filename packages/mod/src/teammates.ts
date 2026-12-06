@@ -1,8 +1,8 @@
-// Which subagents are in-process teammates (design decision 4, Origin, plan B; mod spec, Turn
-// reports). An in-process teammate's hook `agent_id` is opaque, but `$.agent.list()` lists it under
-// that same ID with a `teammateId` and a `name`, so the mod looks a subagent up when its turn
-// changes and names it a teammate in its turn reports. An agent the list told of is not looked up
-// again; one the list does not hold, or a list that fails, is looked up at the agent's next change.
+// Which subagents are in-process teammates. An in-process teammate's hook `agent_id` is opaque, but
+// `$.agent.list()` lists it under that same ID with a `teammateId` and a `name`, so the mod looks a
+// subagent up when its turn changes and names it a teammate in its turn reports. An agent the list
+// told of is not looked up again; one the list does not hold, or a list that fails, is looked up at
+// the agent's next change.
 
 import { TEAMMATE_NAME_MAX_CHARS } from "@askstage/contract";
 import { debugOnce } from "./diagnostics.ts";

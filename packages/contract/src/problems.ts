@@ -3,6 +3,7 @@
 // request come in document order, so the first problems come first.
 
 import type { ErrorObject } from "ajv/dist/2020";
+import { JSON_MAX_DEPTH } from "./constants.ts";
 import type { Problem } from "./validate.ts";
 
 /** A problem in a tool request. */
@@ -143,19 +144,28 @@ export const schemaProblem = (
   return problemAt(wording, value, segments, `{where} must be ${expected}`, expected);
 };
 
-// Each JSON Pointer of the value, in document order.
+// Each JSON Pointer of the value down to `ORDER_DEPTH` levels, in document order. The walk keeps
+// its own stack and stops at that depth, so a value nested deeper than the call stack allows is
+// still ordered in linear time, never thrown on: a problem below it sorts at its ancestor there.
+const ORDER_DEPTH = JSON_MAX_DEPTH + 1;
+
 const documentOrder = (value: unknown): Map<string, number> => {
   const order = new Map<string, number>();
-  const visit = (node: unknown, segments: string[]): void => {
+  const stack: [unknown, string[]][] = [[value, []]];
+  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+    const [node, segments] = next;
     order.set(pointer(segments), order.size);
-    const children = Array.isArray(node)
-      ? node.entries()
+    if (segments.length >= ORDER_DEPTH) continue;
+    const children: [string | number, unknown][] = Array.isArray(node)
+      ? [...node.entries()]
       : isRecord(node)
         ? Object.entries(node)
         : [];
-    for (const [key, child] of children) visit(child, [...segments, String(key)]);
-  };
-  visit(value, []);
+    for (let i = children.length - 1; i >= 0; i -= 1) {
+      const [key, child] = children[i] as [string | number, unknown];
+      stack.push([child, [...segments, String(key)]]);
+    }
+  }
   return order;
 };
 

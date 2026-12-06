@@ -1,13 +1,12 @@
-// The subset of Claude Code's mod API that Askstage's mod uses (design decision 7), declared here
-// from the engine's own declarations (`claude-code`, 2.1.311 to 2.1.314) and the mod delivery
-// spike's probe, so that `mod` compiles with ECMAScript libraries alone. Only what the mod calls is
-// declared: a submit `asUser` and any variable but the session folder's two are left out, so the
-// compiler refuses them (AD-4, AD-5). The pending-asks band (PO decision of 2026-11-03) adds the
-// `ui.render` hook on `AbovePrompt`, the elements it draws with, which the mod calls as
-// constructors rather than through JSX, and `$.ui.resolve`, `$.ui.invalidate` and
-// `$.session.surfaces`. The idle-teammate wake (PO decision of 2026-11-03, G2) adds, from the
-// 2.1.317 declarations, `$.session.send`, declared for that wake alone and only with an agent ID as
-// its recipient, and the agents' `teammateId` and `name`.
+// The subset of Claude Code's mod API that Askstage's mod uses, declared here from the engine's own
+// declarations (`claude-code`, 2.1.311 to 2.1.314) and the mod delivery spike's probe, so that
+// `mod` compiles with ECMAScript libraries alone. Only what the mod calls is declared: a submit
+// `asUser` and any variable but the session folder's two are left out, so the compiler refuses
+// them. The pending-asks band adds the `ui.render` hook on `AbovePrompt`, the elements it draws
+// with, which the mod calls as constructors rather than through JSX, and `$.ui.resolve`,
+// `$.ui.invalidate` and `$.session.surfaces`. The idle-teammate wake adds, from the 2.1.317
+// declarations, `$.session.send`, declared for that wake alone and only with an agent ID as its
+// recipient, and the agents' `teammateId` and `name`.
 
 /** The engine interface a hook receives as `$`, reduced to what the mod calls. */
 export type ModApi = {
@@ -41,7 +40,7 @@ export type ModApi = {
     /**
      * Sends a plain-text message to an agent of the session, framed at the receiver as a peer's,
      * attributed to the plugin; resolves once queued in its inbox, which wakes an idle teammate.
-     * For an idle in-process teammate alone (G2): auto mode refuses a mod's send (finding D13).
+     * For an idle in-process teammate alone: auto mode refuses a mod's send.
      */
     send(args: SessionSendArgs): Promise<SessionSendResult>;
   };
@@ -49,7 +48,7 @@ export type ModApi = {
     /**
      * Waits until the session is idle, starts a turn with `text`, attributed to the plugin, and
      * resolves when that turn starts; `{ drop }` when it did not enter (after a user interruption,
-     * until the user's next input; finding D6).
+     * until the user's next input).
      */
     submit(args: PromptSubmitArgs): Promise<PromptSubmitResult>;
   };
@@ -81,7 +80,7 @@ export type ModApi = {
     /**
      * A variable of the engine's environment. The name must be a string literal, and the mod reads
      * only the two the session folder depends on: never `CLAUDE_CODE_SESSION_ID`, which holds the
-     * launching session's ID when Claude Code runs inside another session (finding O5).
+     * launching session's ID when Claude Code runs inside another session.
      */
     get(name: "XDG_RUNTIME_DIR" | "TMPDIR"): Promise<string | undefined>;
   };
@@ -126,7 +125,7 @@ export type SessionSendResult =
   | { readonly isDelivered: true; readonly reason?: undefined }
   | { readonly isDelivered: false; readonly reason: string };
 
-/** The prompt's text alone: the mod never submits as the user (AD-4). */
+/** The prompt's text alone: the mod never submits as the user. */
 export type PromptSubmitArgs = { readonly text: string };
 
 export type PromptSubmitResult =

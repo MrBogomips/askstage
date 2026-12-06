@@ -6,9 +6,9 @@ import {
   RECORD_TIMEOUT_MS,
   RECORDS_HELD_MAX,
 } from "@askstage/contract";
+import { mainAgentRecord, subagentRecord } from "@askstage/contract/fixtures";
 import { RecordTable } from "../../../src/board-host/local-api/records.ts";
 import type { Origin } from "../../../src/core/index.ts";
-import { mainAgentRecord, subagentRecord } from "../../push-delivery-fixtures.ts";
 
 // The record table and the `AgentRecords` adapter: binding a record to its call, and the owner of
 // an ask.

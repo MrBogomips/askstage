@@ -21,9 +21,10 @@ export const ASK_TITLE_MAX_CHARS = 256;
 
 /**
  * The longest JSON text of one item. An item is opaque to Askstage until the page contract defines
- * it; the bound keeps every `fetch` result under the result limit.
+ * it. With `ANSWER_VALUE_MAX_CHARS` and the result's other fields, the bound keeps every `fetch`
+ * result, which holds an item and its answer, under the result limit.
  */
-export const ITEM_MAX_CHARS = 20_000;
+export const ITEM_MAX_CHARS = 12_000;
 
 /** The most items an ask holds. */
 export const ITEMS_MAX = 100;
@@ -32,7 +33,7 @@ export const ITEMS_MAX = 100;
  * The longest JSON text of an answer's value. With the event's other fields, an answer event stays
  * well under the result limit, so `collect` never meets an event it cannot return.
  */
-export const ANSWER_VALUE_MAX_CHARS = 20_000;
+export const ANSWER_VALUE_MAX_CHARS = 12_000;
 
 /** The longest one-line summary a page may give with an answer. */
 export const SUMMARY_MAX_CHARS = 200;

@@ -1,8 +1,8 @@
-// The local API's HTTP side (design decision 2; AD-5, AD-11): every request passes the same checks,
-// in order, before a route sees it. A request carrying `Origin` is refused (403), since only a
-// browser sends one; the session token header must match, compared in constant time (403); the
-// method and path must name a route (404); a POST body must be JSON under 64 KiB, valid against its
-// schema at a supported major (400, naming the problems). Every handler answers at once.
+// The local API's HTTP side: every request passes the same checks, in order, before a route sees
+// it. A request carrying `Origin` is refused (403), since only a browser sends one; the session
+// token header must match, compared in constant time (403); the method and path must name a route
+// (404); a POST body must be JSON under 64 KiB, valid against its schema at a supported major (400,
+// naming the problems). Every handler answers at once.
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { STATUS_CODES } from "node:http";
@@ -201,7 +201,7 @@ export const handleLocalRequest = async (
   response: ServerResponse,
 ): Promise<void> => {
   const routed = routeOf(request.method, request.url);
-  // Only a route's own name reaches stderr, never the target a client sent (AD-11).
+  // Only a route's own name reaches stderr, never the target a client sent.
   const label =
     routed === undefined
       ? "a request to an unknown route"

@@ -1,9 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { LOCAL_API_VERSION } from "@askstage/contract";
-import {
-  fixturePollResponse,
-  fixtureSessionFile,
-} from "../../server/test/push-delivery-fixtures.ts";
+import { fixturePollResponse, fixtureSessionFile } from "@askstage/contract/fixtures";
 import { checks } from "../src/validators.ts";
 
 // What the mod checks before it acts the session file, the poll and the local

@@ -1,7 +1,7 @@
-// notifier: whether a board can be shown, bringing a new board to the user's browser (AD-2,
-// AD-18), and a new ask's system notification (`notices.ts`, FR-23). It imports only ask-core and
-// the contract (AD-1). The opener starts with an argument vector, never through a shell (AD-8):
-// the link reaches it as one argument, whatever it holds.
+// notifier: whether a board can be shown, bringing a new board to the user's browser, and a new
+// ask's system notification (`notices.ts`). It imports only ask-core and the contract. The opener
+// starts with an argument vector, never through a shell: the link reaches it as one argument,
+// whatever it holds.
 
 import { spawn as spawnProcess } from "node:child_process";
 import { statSync } from "node:fs";

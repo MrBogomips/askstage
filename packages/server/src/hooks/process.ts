@@ -1,6 +1,6 @@
-// The hook mode as a process (design decision 6; AD-19): the runner fed the process's stdin,
-// environment and parent PID, its outcome written and flushed, then exit 0 whatever happened, even
-// with stdin still open after an input over the limit.
+// The hook mode as a process: the runner fed the process's stdin, environment and parent PID, its
+// outcome written and flushed, then exit 0 whatever happened, even with stdin still open after an
+// input over the limit.
 
 import type { SessionEnvironment } from "@askstage/contract";
 import { HOOK_HANDLERS } from "./hooks.ts";
@@ -30,7 +30,7 @@ export const flushed = (output: ProcessOutput, text: string): Promise<void> =>
         output.write(text, () => resolve());
       });
 
-/** The user's ID: NFR-7's platforms all have one. */
+/** The user's ID: every supported platform has one. */
 export const uidOf = (io: Pick<ModeProcess, "getuid">): number => io.getuid?.() ?? 0;
 
 /** Runs the hook of `event` for this process, by default with the hooks' own, and exits 0. */

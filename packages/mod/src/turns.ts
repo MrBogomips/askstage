@@ -1,12 +1,10 @@
-// The main conversation's turn (AD-4; mod spec, "Push to the main conversation", "Catch-up when a
-// main turn ends", "After the user interrupts a turn", "An event is pushed once"; design decision 7,
-// Turn tracking): only events without `agentId`. While a main turn runs, a push is appended and read
-// at the turn's next model request; when idle, it is submitted as a new turn. A row that no request
-// of the turn carried, by the rule of carried.ts, is submitted again when the turn completes, all
-// such rows in one submit, which wakes one turn. After an interruption Claude Code drops every
-// submit until the user's next input (finding D6): a dropped push is appended when the next main
-// turn starts, before its first request, so that turn's second request is the first to carry it,
-// and it is submitted at that turn's end otherwise.
+// The main conversation's turn: only events without `agentId`. While a main turn runs, a push is
+// appended and read at the turn's next model request; when idle, it is submitted as a new turn. A
+// row that no request of the turn carried, by the rule of carried.ts, is submitted again when the
+// turn completes, all such rows in one submit, which wakes one turn. After an interruption Claude
+// Code drops every submit until the user's next input: a dropped push is appended when the next
+// main turn starts, before its first request, so that turn's second request is the first to carry
+// it, and it is submitted at that turn's end otherwise.
 //
 // The hooks never wait for a delivery report: one made at a turn's start goes with the next poll.
 

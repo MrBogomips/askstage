@@ -1,8 +1,7 @@
-// The mod's memory, one per loaded module (design decision 7): where the session file is, the
-// session process it found, how it reaches it, what it pushed in the current epoch, the delivery
-// reports to send, the main conversation's turn and each subagent's, each agent's turn as reported
-// (design decision 12), which subagents are teammates (plan B) and the pending asks it showed. A module reload starts it over, as it does
-// the poll.
+// The mod's memory, one per loaded module: where the session file is, the session process it found,
+// how it reaches it, what it pushed in the current epoch, the delivery reports to send, the main
+// conversation's turn and each subagent's, each agent's turn as reported, which subagents are
+// teammates and the pending asks it showed. A module reload starts it over, as it does the poll.
 
 import type { PendingAsk, PollContinuation, SessionFile } from "@askstage/contract";
 import type { PushedAsk } from "./push-message.ts";
@@ -60,7 +59,7 @@ export type Memory = {
   session: SessionFile | undefined;
   /** The poll at which the session folder and file last passed the check; none after a failure. */
   checkedAtPoll: number | undefined;
-  /** `client` once `$.http.fetch` is taken as refused: for the rest of the session (AD-5). */
+  /** `client` once `$.http.fetch` is taken as refused: for the rest of the session. */
   transport: "fetch" | "client";
   /** Requests in a row to one session process whose fetch failed while the client reached it. */
   refusedFetches:
@@ -99,7 +98,7 @@ export type Memory = {
   turnReports: Promise<void>;
   /**
    * Each subagent the agent list told of: its teammate name, or null when it lists no `teammateId`
-   * (plan B, teammates.ts). An agent's ID keeps its meaning across session processes.
+   * (teammates.ts). An agent's ID keeps its meaning across session processes.
    */
   teammates: Map<string, string | null>;
 };
@@ -133,8 +132,8 @@ export const createMemory = (): Memory => ({
 
 /**
  * Takes the session file read at a poll. Another session process, by its PID or its epoch, makes
- * the mod forget what it knew of the old one: what it pushed, its reports, its pages, its toasts and
- * every agent's pushes in flight; the hello goes again (AD-5).
+ * the mod forget what it knew of the old one: what it pushed, its reports, its pages, its toasts
+ * and every agent's pushes in flight; the hello goes again.
  */
 export const adopt = (memory: Memory, session: SessionFile): void => {
   const known = memory.session;

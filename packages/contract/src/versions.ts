@@ -1,5 +1,5 @@
-// Schema sets and their versions (AD-7). Every set has one owning unit and a semantic version,
-// written `major.minor` on the wire; a receiver compares the major only (design decision 2).
+// Schema sets and their versions. Every set has one owning unit and a semantic version,
+// written `major.minor` on the wire; a receiver compares the major only.
 // A minor keeps its major's meaning: it may add fields and enum values, make a required field
 // optional, and lift or add a limit. Every schema refuses what it does not define or allow, so a
 // receiver still on an older minor refuses a newer minor's additions as schema errors, and one on a

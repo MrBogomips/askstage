@@ -1,4 +1,4 @@
-// The PreToolUse hooks (design decision 6; AD-5, AD-16):
+// The PreToolUse hooks:
 // - on every Askstage tool, the agent record of the call, sent before the call reaches the session
 //   process; never a decision, so the call proceeds whatever happens;
 // - on AskUserQuestion, a deny pointing to Askstage's ask tool when the effective rule sends the
@@ -11,7 +11,7 @@ import type { HookInput } from "./input.ts";
 import type { HookContext, HookHandler, HookResult } from "./runner.ts";
 import { ASK_USER_QUESTION, askstageTool } from "./tool-names.ts";
 
-/** Why AskUserQuestion is refused: the agent asks through Askstage instead (AD-16). */
+/** Why AskUserQuestion is refused: the agent asks through Askstage instead. */
 export const ASK_USER_QUESTION_DENIED =
   "The asking rule in effect sends this question to Askstage: ask it with Askstage's ask tool instead of AskUserQuestion, then collect the answer.";
 
@@ -36,7 +36,7 @@ export const askIdsOf = (toolInput: unknown): string[] => {
   return [...own, ...listed];
 };
 
-/** The agent record of an Askstage call, from Claude Code's hook input (AD-5). */
+/** The agent record of an Askstage call, from Claude Code's hook input. */
 export const recordOf = (input: HookInput, toolName: string, now: Date): AgentRecord => {
   const cwd = text(input.cwd);
   if (cwd === undefined) throw new HookFailure("the hook input has no cwd");

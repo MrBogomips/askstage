@@ -1,7 +1,6 @@
-// The session folder and the paths in it (contract spec, Session folder and paths; open question
-// 4). Pure functions of the environment, so the session process, the hooks and the mod compute one
-// path from one environment, and no unit computes it itself. Plain ECMAScript: the mod has no Node
-// API to join paths with.
+// The session folder and the paths in it. Pure functions of the environment, so the session
+// process, the hooks and the mod compute one path from one environment, and no unit computes it
+// itself. Plain ECMAScript: the mod has no Node API to join paths with.
 
 import { SOCKET_PATH_MAX_BYTES } from "./constants.ts";
 
@@ -60,7 +59,7 @@ const PLATFORM_NAMES: Readonly<Record<keyof typeof SOCKET_PATH_MAX_BYTES, string
 
 /**
  * Why a socket path cannot be used on `platform` (a `process.platform` value), naming the limit;
- * undefined when it fits. A platform outside NFR-7 gets the smaller limit, macOS's.
+ * undefined when it fits. A platform other than macOS or Linux gets the smaller limit, macOS's.
  */
 export const socketPathProblem = (path: string, platform: string): string | undefined => {
   const known = Object.hasOwn(SOCKET_PATH_MAX_BYTES, platform)

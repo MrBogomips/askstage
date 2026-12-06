@@ -1,13 +1,10 @@
-// Pushing a poll's events (AD-3, AD-4; mod spec, "Push only to the ask's owner", "Push to a
-// subagent", "Waking an idle teammate", "Push to the main conversation", "An event is pushed once";
-// design decision 7, Per poll and the idle in-process teammate). The poll lists only owned asks,
-// each with its owner's agent ID or none for the main conversation, and only events above
-// `received`. Each event goes once per epoch, and each agent gets at most one push message per
-// poll, carrying every new event of its asks. A push to the main conversation is reported once its
-// call succeeds; one appended to a subagent or a teammate only once a request of that agent carries
-// it (subagent-turns.ts). An idle in-process teammate, which an append does not wake, gets the push
-// as one message instead, reported once delivered; a message not delivered, as auto mode answers a
-// mod's (finding D13), falls back to the append (G2).
+// Pushing a poll's events. The poll lists only owned asks, each with its owner's agent ID or none
+// for the main conversation, and only events above `received`. Each event goes once per epoch, and
+// each agent gets at most one push message per poll, carrying every new event of its asks. A push
+// to the main conversation is reported once its call succeeds; one appended to a subagent or a
+// teammate only once a request of that agent carries it (subagent-turns.ts). An idle in-process
+// teammate, which an append does not wake, gets the push as one message instead, reported once
+// delivered; a message not delivered, as auto mode answers a mod's, falls back to the append.
 
 import type { PollResponse } from "@askstage/contract";
 import { appendPush, markPushed, sendPush, submitPush, unmarkPushed } from "./deliver.ts";
@@ -19,7 +16,7 @@ import { reportDelivered } from "./reports.ts";
 import { subagentAppended, subagentTurnAt } from "./subagent-turns.ts";
 import { appendToMain, keepDropped } from "./turns.ts";
 
-/** An agent in one of these states is not pushed to: a message would resume it (finding D1). */
+/** An agent in one of these states is not pushed to: a message would resume it. */
 const FINISHED: ReadonlySet<AgentStatus> = new Set(["completed", "failed", "killed"]);
 
 /** A live agent and the asks it owns that have new events. */
@@ -55,7 +52,7 @@ const liveAgents = async ($: ModApi): Promise<readonly AgentInfo[] | undefined> 
 
 /**
  * The live agent an ask's `agent_id` names: the one listed with that ID, an in-process teammate's
- * included, since its hooks give the same ID the agent list does (the PO's probe, task 17.6).
+ * included, since its hooks give the same ID the agent list does.
  */
 const ownerOf = (agents: readonly AgentInfo[], owner: string): AgentInfo | undefined =>
   agents.find((agent) => agent.id === owner);

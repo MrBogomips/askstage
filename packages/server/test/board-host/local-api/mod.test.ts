@@ -215,7 +215,7 @@ describe("the poll", () => {
 describe("paging", () => {
   // Many owned asks, each with a long answer label, whose events pass 1 MiB together.
   const fill = async (count: number) => {
-    const label = "L".repeat(18_000);
+    const label = "L".repeat(11_000);
     for (let index = 0; index < count; index += 1) {
       const askId = `big-ask-${index}`;
       const asked = await askAs(askId, undefined, {
@@ -232,7 +232,7 @@ describe("paging", () => {
   };
 
   test("a poll over 1 MiB stops at a whole event and says where the next one starts", async () => {
-    await fill(70);
+    await fill(110);
     const first = await localRequest(run.socket, pollPath());
     expect(Buffer.byteLength(first.text)).toBeLessThanOrEqual(LOCAL_API_MAX_BYTES);
     const page = first.json() as PollResponse;
@@ -244,7 +244,7 @@ describe("paging", () => {
     const rest = await poll(pollPath(continuation));
     expect(rest.more).toBeUndefined();
     for (const { askId } of rest.asks) expect(seen.has(askId)).toBe(false);
-    expect(seen.size + rest.asks.length).toBe(70);
+    expect(seen.size + rest.asks.length).toBe(110);
     expect(rest.asks[0]?.askId).toBe(continuation?.askId);
   });
 

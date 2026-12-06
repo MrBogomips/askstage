@@ -1,8 +1,8 @@
-// Push delivery's messages outside the local API (design decisions 1, 8 and 12): the push message
-// of the output format (owner `contract`), whose `closed` event joined the output format's own set
-// with the ask lifecycle (task 14.5), and the board protocol's presence, origin and agent messages
-// (owner `board-host`). Their schemas are standalone: each group below names the set it will join
-// and that set's version, and is in no set until then.
+// Push delivery's messages outside the local API: the push message of the output format (owner
+// `contract`), whose `closed` event joined the output format's own set with the ask lifecycle, and
+// the board protocol's presence, origin and agent messages (owner `board-host`). Their schemas are
+// standalone: each group below names the set it will join and that set's version, and is in no set
+// until then.
 
 import { BOARD_PROTOCOL_VERSION } from "../schemas/board-protocol/index.ts";
 import { type AskState, OUTPUT_FORMAT_VERSION } from "../schemas/output/index.ts";
@@ -31,7 +31,7 @@ export const pushBoardProtocolSchemas: SchemaSet = {
   schemas: [presence, origin, agent],
 };
 
-/** The line before every push message's JSON, whatever the path (design decision 8). */
+/** The line before every push message's JSON, whatever the path. */
 export const PUSH_MESSAGE_PREFACE =
   "Askstage: the user acted on your ask. Skip any event whose seq you have seen.";
 
@@ -50,17 +50,17 @@ export type PushMessage = {
 export const pushMessageText = (message: PushMessage): string =>
   `${PUSH_MESSAGE_PREFACE}\n${JSON.stringify(message)}`;
 
-/** The closed event, the output format's since the ask lifecycle (task 14.5). */
+/** The closed event, the output format's since the ask lifecycle. */
 export type { ClosedEvent } from "../schemas/output/index.ts";
 
-/** Board page to `board-host`: the board's working signal (AD-2). */
+/** Board page to `board-host`: the board's working signal. */
 export type PresenceMessage = {
   readonly version: string;
   readonly type: "presence";
   readonly working: boolean;
 };
 
-/** `board-host` to board page: who asked and where (FR-24). */
+/** `board-host` to board page: who asked and where. */
 export type OriginMessage = {
   readonly version: string;
   readonly type: "origin";
@@ -74,7 +74,7 @@ export type OriginMessage = {
 
 export type AgentStatus = "working" | "waiting";
 
-/** `board-host` to board page: the agent pill's status (AD-4, FR-24). */
+/** `board-host` to board page: the agent pill's status. */
 export type AgentStatusMessage = {
   readonly version: string;
   readonly type: "agent";

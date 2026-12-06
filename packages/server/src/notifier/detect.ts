@@ -1,9 +1,9 @@
-// AD-18's detection rule as a pure function (design decision 6): whether a board can be shown on
-// this machine and with which opener, in the rule's order. A remote host, then a container, then CI
-// without `BROWSER` are unshowable; otherwise the first opener found: `BROWSER`, `open` on macOS,
-// `wslview` or `explorer.exe` under WSL, `xdg-open` on Linux with a display. E1 has no container
-// opt-in, so a container never shows a board. A detail names only variables, files and opener
-// commands, never a value: it reaches the agent.
+// The board-detection rule as a pure function: whether a board can be shown on this machine and
+// with which opener, in the rule's order. A remote host, then a container, then CI without
+// `BROWSER` are unshowable; otherwise the first opener found: `BROWSER`, `open` on macOS, `wslview`
+// or `explorer.exe` under WSL, `xdg-open` on Linux with a display. There is no container opt-in, so
+// a container never shows a board. A detail names only variables, files and opener commands, never
+// a value: it reaches the agent.
 
 import type { UnavailableReason } from "@askstage/contract";
 

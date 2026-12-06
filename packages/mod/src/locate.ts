@@ -1,11 +1,10 @@
-// Finding the session process (AD-5; mod spec, "Finding the session process", "Trusting the session
-// file"; design decision 7, Start): the Claude Code PID, learned once from the parent of a process
+// Finding the session process: the Claude Code PID, learned once from the parent of a process
 // the mod runs, names the session file in the contract's session folder. Like the hooks
 // (packages/hooks/src/session.ts), the mod trusts a session file only when it and its folder are
 // the user's and private: `$.fs` shows that neither is a link, that each is what it should be and
 // that the file is valid and matches its name; owner and mode, which `$.fs` does not show, are
 // checked by `find`, which BSD and GNU run alike, so that a folder another user created first
-// never feeds the mod a socket or answers (AD-10).
+// never feeds the mod a socket or answers.
 
 import {
   type SessionFile,

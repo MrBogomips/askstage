@@ -1,6 +1,6 @@
-// Askstage's mod (AD-4, AD-5; design decision 7): the push transport inside Claude Code, and the
-// pending asks above the prompt. The mod build bundles this module into `hooks/askstage-mod.js`, the
-// hooks module `hooks/hooks.json` names, which exports `register(on)` alone.
+// Askstage's mod: the push transport inside Claude Code, and the pending asks above the prompt. The
+// mod build bundles this module into `hooks/askstage-mod.js`, the hooks module `hooks/hooks.json`
+// names, which exports `register(on)` alone.
 
 import { drawBand } from "./band.ts";
 import { createMemory } from "./memory.ts";
@@ -21,7 +21,7 @@ export function register(on: On): void {
     await start(memory, $);
     return next(e);
   });
-  // Every agent's turn start and completion is reported, for the agent status (design decision 12).
+  // Every agent's turn start and completion is reported, for the agent status.
   on("turn.start", async ($, e, next) => {
     turnChanged(memory, $, e.agentId, true);
     if (e.agentId === undefined) await mainTurnStarted(memory, $);
@@ -41,6 +41,6 @@ export function register(on: On): void {
     else subagentTurnCompleted(memory, e.agentId);
     return next(e);
   });
-  // The pending asks above the prompt (PO decision of 2026-11-03), from the last poll's list.
+  // The pending asks above the prompt, from the last poll's list.
   on("ui.render", { component: "AbovePrompt" }, ($, e, next) => drawBand(memory, $, e, next));
 }

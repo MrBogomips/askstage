@@ -1,12 +1,12 @@
-// The `Notices` port: a new ask's system notification (design decision 9; FR-23, AD-8). The notifier
-// starts with an argument vector, never through a shell, and any script it runs is Askstage's
-// constant text; agent text reaches it only as plain arguments, after one that is not an option.
+// The `Notices` port: a new ask's system notification. The notifier starts with an argument vector,
+// never through a shell, and any script it runs is Askstage's constant text; agent text reaches it
+// only as plain arguments, after one that is not an option.
 //
 // - macOS: `osascript` with the script below, then `Askstage`, the title and the body. Clicking the
-//   notification opens no board (FR-23): the terminal link does.
+//   notification opens no board: the terminal link does.
 // - Linux, with `notify-send` on `PATH`: its help is read once; when it lists `--action`, the
 //   notification offers the default action and waits, and a `default` line on its stdout opens the
-//   board with E1's opener.
+//   board with the board opener.
 // - WSL, and any other platform: no notification yet.
 //
 // A missing notifier writes one diagnostic, and one that fails is reported once, after which the
@@ -61,7 +61,7 @@ export type NoticesOptions = {
   readonly env: Environment;
   /** The session project root's folder name, which each notification names. */
   readonly project: string;
-  /** E1's opener: the notification's default action opens the board with it. */
+  /** The board opener: the notification's default action opens the board with it. */
   readonly open: (link: string) => void;
   /** A notifier that could not start, or failed. */
   readonly report: (error: unknown) => void;

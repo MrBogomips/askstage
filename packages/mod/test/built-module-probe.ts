@@ -7,10 +7,7 @@
 // Usage: bun packages/mod/test/built-module-probe.ts <built module> <generated validators>
 
 import { LOCAL_API_VERSION } from "@askstage/contract";
-import {
-  fixturePollResponse,
-  fixtureSessionFile,
-} from "../../server/test/push-delivery-fixtures.ts";
+import { fixturePollResponse, fixtureSessionFile } from "@askstage/contract/fixtures";
 import { checks } from "../src/validators.ts";
 import {
   answerAt,

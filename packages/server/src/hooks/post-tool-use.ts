@@ -1,9 +1,9 @@
-// The PostToolUse link (design decision 6; FR-23; Consistency Conventions, Board link and notice):
-// after the main conversation's `ask` returns a board link, the user sees "Askstage · <title> ·
-// <link>" as a system message, with the title the session process holds, since the result carries
-// none; or "Askstage · <link>" when the session process cannot be reached. A subagent's message
-// would land in its own transcript, out of the user's sight, so a subagent's ask gets nothing and
-// costs no request; so do `unavailable`, an error and anything that is not an ask result.
+// The PostToolUse link: after the main conversation's `ask` returns a board link, the user sees
+// "Askstage · <title> · <link>" as a system message, with the title the session process holds,
+// since the result carries none; or "Askstage · <link>" when the session process cannot be reached.
+// A subagent's message would land in its own transcript, out of the user's sight, so a subagent's
+// ask gets nothing and costs no request; so do `unavailable`, an error and anything that is not an
+// ask result.
 
 import { type AskResult, agentTextPiece, noticePath, SCHEMA_IDS } from "@askstage/contract";
 import { validateAgainst } from "@askstage/contract/validate";

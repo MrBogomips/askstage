@@ -1,6 +1,6 @@
-// Validates a configuration file (settings-languages design decision 2): an unsupported major first,
-// then the schema. `src/validate.ts` re-exports this module, which imports from it: the cycle is
-// safe because neither module makes a call at its top level.
+// Validates a configuration file: an unsupported major first, then the schema. `src/validate.ts`
+// re-exports this module, which imports from it: the cycle is safe because neither module makes a
+// call at its top level.
 
 import { schemaErrors } from "../../compiled.ts";
 import { SCHEMA_IDS } from "../../sets.ts";
@@ -16,8 +16,7 @@ export const validateConfiguration = (value: unknown): Checked<Configuration> =>
  * a major other than 1, else the first schema failure's JSON pointer and Ajv's keyword. Undefined
  * when the file applies. Neither names a value, so an `editor` never reaches a diagnostic. The
  * pointer may hold a name from the file (the property that failed, under `keys` or any other
- * object), so every sink shows it through `quoteFileText` or `escapeFileText`, never raw
- * (keyboard-shortcuts-help, review 8.6, X-1).
+ * object), so every sink shows it through `quoteFileText` or `escapeFileText`, never raw.
  */
 export const configurationProblem = (value: unknown): FileProblem | undefined => {
   const checked = validateConfiguration(value);

@@ -1,7 +1,6 @@
-// Turn reports (AD-4; mod spec, "Turn reports"; design decisions 7 and 12): at `turn.start` and
-// `turn.complete` of the main conversation and of any subagent, the local API hears whether the
-// agent has a turn running, on a change only, through the path the polls take. A subagent's report
-// names it a teammate when the agent list says it is one (design decision 4, Origin, plan B): the
+// Turn reports: at `turn.start` and `turn.complete` of the main conversation and of any subagent,
+// the local API hears whether the agent has a turn running, on a change only, through the path the
+// polls take. A subagent's report names it a teammate when the agent list says it is one: the
 // lookup starts at the change and the report goes once it resolves. Reports go in the order of the
 // turns and never hold a turn up. One that gets no answer, or that came before the session file was
 // read, is tried once more at the next poll, then dropped: the agent's next change replaces it. A

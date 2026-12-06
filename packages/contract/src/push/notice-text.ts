@@ -1,9 +1,9 @@
-// Agent text in a notice (AD-8; EXPERIENCE, Agent-written labels; design decisions 6, 7 and 9):
-// the system notification, the terminal link, and the mod's toast and status lines show agent text
-// as data. Control characters (C0, DEL, C1), which a terminal or a notifier could act on, NUL among
-// them, which no process argument may hold, and bidirectional controls, which could reorder what
-// the user reads, show as visible `\uXXXX` escapes; then the text is cut to the notice limit in
-// code points, ending in an ellipsis, never inside an escape. Plain ECMAScript, for the mod too.
+// Agent text in a notice: the system notification, the terminal link, and the mod's toast and
+// status lines show agent text as data. Control characters (C0, DEL, C1), which a terminal or a
+// notifier could act on, NUL among them, which no process argument may hold, and bidirectional
+// controls, which could reorder what the user reads, show as visible `\uXXXX` escapes; then the
+// text is cut to the notice limit in code points, ending in an ellipsis, never inside an escape.
+// Plain ECMAScript, for the mod too.
 
 import { NOTICE_TEXT_MAX_CHARS } from "./constants.ts";
 
@@ -18,7 +18,7 @@ const BIDI: ReadonlySet<number> = new Set([
  * Whether agent text shows this code point as a `\uXXXX` escape: the C0 controls (a line feed and
  * a tab among them), DEL, the C1 controls and the bidirectional controls. The contract's one list
  * of escaped characters: `agentTextRuns` reads it, and so does a Document review's check of the
- * characters its document refuses (document-review, design decision 1).
+ * characters its document refuses.
  */
 export const isEscapedCodePoint = (code: number): boolean =>
   code < 0x20 || (code >= 0x7f && code <= 0x9f) || BIDI.has(code);
@@ -39,7 +39,7 @@ export type AgentTextRun = { readonly text: string; readonly escape: boolean };
 
 /**
  * Agent text as runs, uncut, by the same rule: each control an escape run of its own, for a view
- * that shows escapes apart from the text around them (the board header's paths, design decision 12).
+ * that shows escapes apart from the text around them (the board header's paths).
  */
 export const agentTextRuns = (text: string): AgentTextRun[] => {
   const runs: AgentTextRun[] = [];

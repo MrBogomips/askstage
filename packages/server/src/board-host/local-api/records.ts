@@ -1,13 +1,12 @@
-// The record table (design decision 4, AD-5): each `PreToolUse` hook's agent record, held until the
-// call it describes binds it, and the owner keys ask-core holds, mapped to Claude Code's agent IDs.
-// Only this table holds Claude Code identifiers; ask-core sees an opaque key, and agents see none.
-// It also numbers the subagents of each type in the order of their first record, for the origin's
-// ordinal (design decision 12), and keeps the in-process teammates the mod's turn reports named,
-// with their names (design decision 4, Origin, plan B). A reported teammate is labelled "Teammate
-// <name>", with no ordinal, and is not counted among its type.
+// The record table: each `PreToolUse` hook's agent record, held until the call it describes binds
+// it, and the owner keys ask-core holds, mapped to Claude Code's agent IDs. Only this table holds
+// Claude Code identifiers; ask-core sees an opaque key, and agents see none. It also numbers the
+// subagents of each type in the order of their first record, for the origin's ordinal, and keeps
+// the in-process teammates the mod's turn reports named, with their names. A reported teammate is
+// labelled "Teammate <name>", with no ordinal, and is not counted among its type.
 //
 // A call carrying a `tool_use_id` binds its record whatever its age, since `PreToolUse` runs before
-// Claude Code's permission prompt (review fix, 2026-11-01); the record timeout limits only the
+// Claude Code's permission prompt; the record timeout limits only the
 // next-call fallback. Unbound records are held for the hold time, at most the contract's bound of
 // them, the oldest dropped first.
 
@@ -109,11 +108,11 @@ export class RecordTable implements AgentRecords {
   }
 
   /**
-   * The mod's turn report on a subagent and the teammate name it gives, if any (design decision 4,
-   * Origin, plan B). A report without a name, or with a blank one, records nothing: the agent list
-   * may not have held the agent. Returns the label its asks take, "Teammate <name>", when the report
-   * names it a teammate anew, else undefined; a teammate numbered among its type gives its number
-   * back while no later subagent of that type took one.
+   * The mod's turn report on a subagent and the teammate name it gives, if any. A report without a
+   * name, or with a blank one, records nothing: the agent list may not have held the agent. Returns
+   * the label its asks take, "Teammate <name>", when the report names it a teammate anew, else
+   * undefined; a teammate numbered among its type gives its number back while no later subagent of
+   * that type took one.
    */
   reported(agentId: string, teammate: string | undefined): string | undefined {
     const name = teammate?.trim() ?? "";
@@ -134,7 +133,7 @@ export class RecordTable implements AgentRecords {
     return agentId === MAIN_CONVERSATION ? undefined : agentId;
   }
 
-  /** Whether the owner key is the main conversation's (design decision 12). */
+  /** Whether the owner key is the main conversation's. */
   isMainConversation(ownerKey: string): boolean {
     return this.#agents.get(ownerKey) === MAIN_CONVERSATION;
   }
@@ -176,7 +175,7 @@ export class RecordTable implements AgentRecords {
 
   /**
    * The owner key of an agent that has bound a record, the main conversation's when the agent ID
-   * is absent, without making one: a turn report names its agent this way (design decision 12).
+   * is absent, without making one: a turn report names its agent this way.
    */
   keyOfAgent(agentId: string | undefined): string | undefined {
     return this.#keys.get(agentId ?? MAIN_CONVERSATION);

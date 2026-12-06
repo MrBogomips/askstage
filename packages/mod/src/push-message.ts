@@ -1,5 +1,5 @@
-// What a push carries (design decision 8): the contract's push message, one per agent and poll, its
-// ask entries shaped as `collect` returns them, so the agent reads one shape whatever the path.
+// What a push carries: the contract's push message, one per agent and poll, its ask entries shaped
+// as `collect` returns them, so the agent reads one shape whatever the path.
 
 import {
   type AskState,
@@ -32,8 +32,8 @@ export const lastCursor = (ask: PushedAsk): string =>
 
 /**
  * The text of one push: the preface, then the push message. A `closed` event, which the poll may
- * list, joins `collect`'s event union with E3's output-format minor (task 3.6); until then nothing
- * appends one, so every entry is a `collect` entry.
+ * list, will join `collect`'s event union with a later minor of its output format; until then
+ * nothing appends one, so every entry is a `collect` entry.
  */
 export const pushText = (epoch: string, asks: readonly PushedAsk[]): string =>
   pushMessageText({

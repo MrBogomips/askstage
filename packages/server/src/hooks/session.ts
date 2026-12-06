@@ -1,9 +1,8 @@
-// Finding the session process (design decision 3; AD-5): the session file named by the PID of the
-// Claude Code process, parent of the session process and of every hook, in the contract's session
-// folder. A file is trusted only in the user's private folder (0700), private itself (0600) and
-// owned by the user, since its token and socket decide where a hook's records and decisions go.
-// A missing, untrusted, invalid or other-major file is no session: the session process is
-// unreachable.
+// Finding the session process: the session file named by the PID of the Claude Code process, parent
+// of the session process and of every hook, in the contract's session folder. A file is trusted
+// only in the user's private folder (0700), private itself (0600) and owned by the user, since its
+// token and socket decide where a hook's records and decisions go. A missing, untrusted, invalid or
+// other-major file is no session: the session process is unreachable.
 
 import { lstatSync, readFileSync, type Stats } from "node:fs";
 import {

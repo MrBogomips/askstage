@@ -1,5 +1,5 @@
-// Every standalone schema of push delivery, grouped as the sets they will join (design decision
-// 1). No group is in `SCHEMA_SETS`; the follow-up that joins them moves each group there.
+// Every standalone schema of push delivery, grouped as the sets they will join. No group is in
+// `SCHEMA_SETS`; the follow-up that joins them moves each group there.
 
 import type { SchemaSet } from "../versions.ts";
 import { localApiSchemas } from "./local-api/index.ts";
@@ -15,7 +15,7 @@ export const PUSH_SCHEMA_GROUPS: readonly SchemaSet[] = [
 
 /**
  * The JSON schema objects, for a build that generates standalone validators: add them to an Ajv
- * made by `createAjv`, which holds E1's schemas they reference.
+ * made by `createAjv`, which holds the output format's and board protocol's schemas they reference.
  */
 export const PUSH_SCHEMAS: readonly object[] = PUSH_SCHEMA_GROUPS.flatMap((group) => group.schemas);
 
@@ -30,9 +30,8 @@ export const PUSH_SCHEMA_IDS = {
 } as const;
 
 /**
- * The board protocol's host messages push delivery adds, by type, with their `$id`s, as E1's
- * `BOARD_PROTOCOL_MESSAGES.toPage` names its own: for the board page's validators (design decision
- * 12).
+ * The board protocol's host messages push delivery adds, by type, with their `$id`s, as
+ * `BOARD_PROTOCOL_MESSAGES.toPage` names its own: for the board page's validators.
  */
 export const PUSH_HOST_MESSAGES = {
   origin: PUSH_SCHEMA_IDS.origin,

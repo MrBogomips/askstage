@@ -1,6 +1,5 @@
-// The tool server with its five tools, in AD-6's order: `ask`, `update`, `collect` and `fetch`
-// (ask-lifecycle, open question 1), then E7's `snapshot` in its own block (snapshot design
-// decision 7).
+// The tool server with its five tools, in the contract's order: `ask`, `update`, `collect` and
+// `fetch`, then `snapshot` in its own block.
 
 import type { Server } from "@modelcontextprotocol/server";
 import { handleAsk } from "./ask.ts";
@@ -16,7 +15,6 @@ const HANDLERS: Readonly<Record<string, ToolHandler>> = {
   update: handleUpdate,
   collect: handleCollect,
   fetch: handleFetch,
-  // E7 (snapshot design decision 7).
   snapshot: handleSnapshot,
 };
 

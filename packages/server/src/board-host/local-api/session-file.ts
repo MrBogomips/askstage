@@ -1,8 +1,7 @@
-// The session folder and the session file in it (design decision 3; AD-5, AD-22): the folder made
-// 0700, owned by the user and not a symlink; the file named by the Claude Code PID, claimed 0600 by
-// a temporary file linked to its name, so a reader never sees half of it and two starters cannot
-// both hold it; a live owner's file left alone; other sessions' files and sockets pruned once
-// their process is gone.
+// The session folder and the session file in it: the folder made 0700, owned by the user and not a
+// symlink; the file named by the Claude Code PID, claimed 0600 by a temporary file linked to its
+// name, so a reader never sees half of it and two starters cannot both hold it; a live owner's
+// file left alone; other sessions' files and sockets pruned once their process is gone.
 
 import {
   chmodSync,
@@ -129,7 +128,7 @@ const takeStale = (file: string, pid: number, alive: (pid: number) => boolean): 
 };
 
 /**
- * Claims the session file (design decision 3, review fix): `session` written 0600 under a temporary
+ * Claims the session file: `session` written 0600 under a temporary
  * name of this process, then linked to the file's name, which fails when the name exists. A name
  * that a live process holds is left alone; one held by a process that is gone, or by nothing
  * readable, is taken out of the way and the claim tried once more. True when this process holds

@@ -1,4 +1,4 @@
-// Askstage's tool names as Claude Code gives them to hooks (Consistency Conventions, MCP names):
+// Askstage's tool names as Claude Code gives them to hooks:
 // `mcp__plugin_askstage_askstage__<tool>` from the plugin, and `mcp__askstage__<tool>` from an MCP
 // configuration that names the server `askstage`.
 

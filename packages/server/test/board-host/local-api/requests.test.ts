@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { request as httpRequest } from "node:http";
 import { LOCAL_API_ROUTES, LOCAL_API_VERSION, SESSION_TOKEN_HEADER } from "@askstage/contract";
+import { mainAgentRecord } from "@askstage/contract/fixtures";
 import { sameToken } from "../../../src/board-host/tokens.ts";
-import { mainAgentRecord } from "../../push-delivery-fixtures.ts";
 import {
   localRequest,
   post,

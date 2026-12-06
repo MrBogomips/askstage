@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:board-protocol:act",
   "title": "Act",
-  "description": "The user declines or postpones an item, or asks the agent a follow-up about it.",
+  "description": "The user declines or postpones an item, or asks the agent a follow-up about it. A follow-up carries its text.",
   "type": "object",
   "properties": {
     "version": {
@@ -28,5 +28,21 @@
     }
   },
   "required": ["version", "type", "act", "itemId", "rev"],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "act": {
+        "const": "follow-up"
+      }
+    },
+    "required": ["act"]
+  },
+  "then": {
+    "properties": {
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": ["text"]
+  }
 }

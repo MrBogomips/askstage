@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { RESULT_VERSIONS, SCHEMA_IDS } from "@askstage/contract";
+import { PLAIN_CHOICE } from "@askstage/contract/fixtures";
 import { validateAgainst } from "@askstage/contract/validate";
 import {
   type HookHandler,
@@ -7,7 +8,6 @@ import {
   postToolUse,
   runHook,
 } from "../../src/hooks/index.ts";
-import { PLAIN_CHOICE } from "../push-delivery-fixtures.ts";
 import { chunks, type FakeApi, fakeLocalApi, removeRuntimeFolders, UID } from "./fake-local-api.ts";
 
 // The PostToolUse link: the main conversation's `ask` result with a board

@@ -1,8 +1,7 @@
-// Whether a model request carried an appended row (AD-4; mod spec, "An event is pushed once";
-// design decision 7, Turn tracking, review fix of 2026-11-01; findings O7, D6): counted in requests,
-// never by clock times. A row is in every request of its agent that starts after its append
-// resolved, except a turn's first request, which the engine fixes when the turn starts
-// (`d-esc2-312`): a row appended before that request is carried only from the turn's second.
+// Whether a model request carried an appended row: counted in requests, never by clock times. A row
+// is in every request of its agent that starts after its append resolved, except a turn's first
+// request, which the engine fixes when the turn starts (`d-esc2-312`): a row appended before that
+// request is carried only from the turn's second.
 
 import type { Appended } from "./memory.ts";
 

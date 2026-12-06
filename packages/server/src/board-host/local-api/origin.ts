@@ -1,12 +1,12 @@
-// The origin of an owned ask (design decision 4; AD-5, AD-12): the label from the agent record, or,
-// for a pane teammate's main conversation, from its parent's flags (`teammate.ts`; the record table
-// labels an in-process teammate the mod reported), and, from one git run in the record's `cwd`, the
-// worktree's top level, its branch and whether it
-// belongs to the project's repository. Root is that top level when it does, else the project root,
-// and the directory the header shows is the `cwd` relative to it, worked out here once.
-// git runs with an argument vector, never through a shell (AD-8), and without the variables that
-// would point it at another repository; a failed run gives the project root and no branch, never an
-// error to the agent. A session without a project root gives no root, and git never runs.
+// The origin of an owned ask: the label from the agent record, or, for a pane teammate's main
+// conversation, from its parent's flags (`teammate.ts`; the record table labels an in-process
+// teammate the mod reported), and, from one git run in the record's `cwd`, the worktree's top
+// level, its branch and whether it belongs to the project's repository. Root is that top level
+// when it does, else the project root, and the directory the header shows is the `cwd` relative to
+// it, worked out here once. git runs with an argument vector, never through a shell, and without
+// the variables that would point it at another repository; a failed run gives the project root and
+// no branch, never an error to the agent. A session without a project root gives no root, and git
+// never runs.
 
 import { realpathSync } from "node:fs";
 import { basename, isAbsolute, relative, resolve, sep } from "node:path";
@@ -26,7 +26,7 @@ export type Run = (
 
 export type OriginOptions = {
   /**
-   * The session project root, the real path of `CLAUDE_PROJECT_DIR` (AD-12); absent when the
+   * The session project root, the real path of `CLAUDE_PROJECT_DIR`; absent when the
    * variable is not set or its real path cannot be read.
    */
   readonly projectRoot?: string;
@@ -53,8 +53,8 @@ export const teammateLabel = (name: string | undefined): string | undefined => {
 
 /**
  * "Main agent" for the main conversation, or "Teammate <name>" when this session process is the
- * pane teammate `teammate`; "Subagent <type>" for a subagent, whatever its agent ID's form (design
- * decision 4). The record table relabels an in-process teammate the mod reported.
+ * pane teammate `teammate`; "Subagent <type>" for a subagent, whatever its agent ID's form. The
+ * record table relabels an in-process teammate the mod reported.
  */
 export const labelOf = ({ agent_id, agent_type }: AgentRecord, teammate?: string): string => {
   if (agent_id === undefined) return teammateLabel(teammate) ?? "Main agent";

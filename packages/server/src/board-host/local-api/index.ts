@@ -1,13 +1,12 @@
-// The local API (design decisions 2 and 3; AD-2, AD-5, AD-11): HTTP on `node:http` over a Unix
-// socket in the contract's session folder, never on a network interface, behind the session token,
-// and the session file through which the hooks and the mod find it. It starts at the session
-// process's first request other than `server/discover`; when it cannot, the session runs on pull
-// alone and says why once. Each starter listens on a socket of its own, claims the session file
-// once that socket is ready, and only the one that holds the file moves its socket to the
-// socket's name; so two session processes starting together never both believe they hold the
-// file, neither touches the other's socket, and no reader finds the file before its socket. It
-// closes after the discard at exit, removing the file and the socket while the file is still this
-// process's.
+// The local API: HTTP on `node:http` over a Unix socket in the contract's session folder, never on
+// a network interface, behind the session token, and the session file through which the hooks and
+// the mod find it. It starts at the session process's first request other than
+// `server/discover`; when it cannot, the session runs on pull alone and says why once. Each starter
+// listens on a socket of its own, claims the session file once that socket is ready, and only the
+// one that holds the file moves its socket to the socket's name; so two session processes starting
+// together never both believe they hold the file, neither touches the other's socket, and no
+// reader finds the file before its socket. It closes after the discard at exit, removing the file
+// and the socket while the file is still this process's.
 
 import { randomBytes } from "node:crypto";
 import { chmodSync, renameSync } from "node:fs";
@@ -48,7 +47,7 @@ export {
   readParentArgv,
 } from "./teammate.ts";
 
-/** A new session token: 128 random bits as 22 base64url characters (AD-11). */
+/** A new session token: 128 random bits as 22 base64url characters. */
 export const newSessionToken = (): string => randomBytes(SESSION_TOKEN_BYTES).toString("base64url");
 
 export type LocalApiOptions = {
@@ -66,12 +65,12 @@ export type LocalApiOptions = {
   readonly platform: string;
   /**
    * The session project root, the real path of `CLAUDE_PROJECT_DIR`, which the session file names;
-   * absent when the session has none (AD-12).
+   * absent when the session has none.
    */
   readonly projectRoot?: string;
-  /** Whether a board can be shown, by AD-18's rule: the notifier's check. */
+  /** Whether a board can be shown, by the board-detection rule: the notifier's check. */
   readonly showable: () => Promise<boolean>;
-  /** The asking rule in effect (E8's seam); `none` without it (AD-16). */
+  /** The asking rule in effect; `none` without it. */
   readonly rule?: () => AskingRule;
   /** Where a failure no caller can take goes, such as a start that failed. */
   readonly report: (error: unknown) => void;

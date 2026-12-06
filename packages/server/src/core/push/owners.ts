@@ -1,7 +1,6 @@
-// The owners of asks (design decision 4, AD-5): the binding of each ask's creating call, set once
-// when the ask is created; only its origin's label may change, when the owner's agent becomes
-// better known (a teammate the mod reported late, design decision 4, Origin, plan B). An ask
-// created without a binding is unchecked.
+// The owners of asks: the binding of each ask's creating call, set once when the ask is created;
+// only its origin's label may change, when the owner's agent becomes better known (a teammate the
+// mod reported late). An ask created without a binding is unchecked.
 
 import { frozenCopy } from "../ask.ts";
 import type { Binding, OwnerRefusal } from "./ports.ts";

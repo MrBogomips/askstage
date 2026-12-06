@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { LOCAL_API_HOST, pollPath, SESSION_TOKEN_HEADER } from "@askstage/contract";
+import { fixturePollResponse } from "@askstage/contract/fixtures";
 import {
   CLIENT_EXIT,
   clientProcess,
@@ -7,7 +8,6 @@ import {
   type ProcessOutput,
   runClient,
 } from "../../src/hooks/index.ts";
-import { fixturePollResponse } from "../push-delivery-fixtures.ts";
 import { chunks, type FakeApi, fakeLocalApi, removeRuntimeFolders, UID } from "./fake-local-api.ts";
 
 // The client mode: `askstage client <path>

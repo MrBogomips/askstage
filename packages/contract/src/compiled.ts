@@ -1,5 +1,5 @@
-// The one Ajv instance that holds every schema of every set (AD-7, Stack). The schemas compile once,
-// at the first validation (design decision 2).
+// The one Ajv instance that holds every schema of every set. The schemas compile once, at the first
+// validation.
 
 import Ajv2020, { type ErrorObject, type Options } from "ajv/dist/2020";
 import { SCHEMA_SETS } from "./sets.ts";

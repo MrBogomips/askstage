@@ -1,12 +1,12 @@
 #!/bin/sh
-# The plugin's start script (plugin-release, design decision 1; AD-19, Node form). The server entry
-# and every hook run it as `sh scripts/askstage [hook <event> | client <path> [<body>]]`. When
-# `node` on PATH is 24.22.1 or later it replaces itself with that Node's own binary on the bundle, so
-# Claude Code stays the parent of the session process (AD-5). It makes no network request.
+# The plugin's start script (Node form). The server entry and every hook run it as
+# `sh scripts/askstage [hook <event> | client <path> [<body>]]`. When `node` on PATH is 24.22.1 or
+# later it replaces itself with that Node's own binary on the bundle, so Claude Code stays the
+# parent of the session process. It makes no network request.
 #
-# When Node is missing or older, each mode refuses in its own way (decision 2, AD-19, NFR-8): the
-# session process answers the MCP handshake with no tools and the reason in its instructions, until
-# stdin closes; a hook exits 0 with one stderr line; the client and anything else exit 1 with one.
+# When Node is missing or older, each mode refuses in its own way: the session process answers the
+# MCP handshake with no tools and the reason in its instructions, until stdin closes; a hook exits 0
+# with one stderr line; the client and anything else exit 1 with one.
 
 set -u
 
@@ -42,10 +42,10 @@ at_least() {
   [ "$3" -ge "$6" ]
 }
 
-# Run outside the project (review 1.5, X-1): files in the user's project (a Volta hooks.json naming a
+# Run outside the project: files in the user's project (a Volta hooks.json naming a
 # script, a version file a shim reads, a bunfig.toml preload) must not choose or run code when the
 # runtime starts. CLAUDE_PROJECT_DIR stays as the host gave it, set or not: no folder stands in for
-# the session project root (AD-12). The caller's directory travels apart, for display only, in
+# the session project root. The caller's directory travels apart, for display only, in
 # ASKSTAGE_CALLER_CWD, which the session process shows where it has no project root.
 ASKSTAGE_CALLER_CWD=$PWD
 export ASKSTAGE_CALLER_CWD
@@ -54,7 +54,7 @@ cd "$ROOT" || exit 1
 # One run of node reads both the version and the executable's own path (process.execPath), and the
 # bundle runs from that path: a version manager's `node` is a shim that forks the real binary (Volta
 # does), and a shim left standing between Claude Code and the session process would become its
-# parent, which keys the session file (AD-5). The probe reads nothing: the caller's stdin (a hook's
+# parent, which keys the session file. The probe reads nothing: the caller's stdin (a hook's
 # input, the MCP stream) is for the exec below.
 probe=$(node -p 'process.versions.node + " " + process.execPath' 2>/dev/null </dev/null) || probe=
 case $probe in

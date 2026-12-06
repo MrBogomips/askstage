@@ -1,11 +1,10 @@
-// The client version gate (AD-18; mcp-adapter spec, Supported Claude Code versions): ask-core
-// holds the Claude Code version that the protocol's client information or the mod names, and
-// refuses a new ask from a version below the contract's minimum.
+// The client version gate: ask-core holds the Claude Code version that the protocol's client
+// information or the mod names, and refuses a new ask from a version below the contract's minimum.
 
 import { CLAUDE_CODE_MINIMUM } from "@askstage/contract";
 import type { ClientVersionSource, Diagnose, PushAskOutcome } from "./ports.ts";
 
-/** The diagnostic written once when an ask proceeds with no Claude Code version known (AD-18). */
+/** The diagnostic written once when an ask proceeds with no Claude Code version known. */
 export const UNKNOWN_VERSION_DIAGNOSTIC = `the Claude Code version is unknown, so asks are not checked against the minimum ${CLAUDE_CODE_MINIMUM}`;
 
 // Longer than any version Claude Code writes; a longer text is not read, so no error carries it.

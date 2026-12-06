@@ -154,9 +154,9 @@ const shapeProblems = (set: SchemaSet, schema: Record<string, unknown>): string[
 };
 
 /**
- * The schema checks of the Consistency Conventions: every set has the owner the owners' table gives it
- * and a `major.minor` version; every schema is JSON Schema 2020-12 with an `$id` in its set's
- * namespace, has no root combinator, and compiles in strict mode with the sets it references.
+ * The schema sets' consistency checks: every set has the owner the owners' table gives it and a
+ * `major.minor` version; every schema is JSON Schema 2020-12 with an `$id` in its set's namespace,
+ * and compiles in strict mode with the sets it references.
  */
 export const schemaSetProblems = (sets: readonly SchemaSet[]): string[] => {
   const problems = sets.flatMap(setProblems);

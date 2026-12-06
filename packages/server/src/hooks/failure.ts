@@ -1,6 +1,5 @@
-// Why a hook or the client did less than asked (AD-19): Askstage's own fixed text, never the
-// session token or agent text, so it can go to stderr as it is (Consistency Conventions, Process
-// output).
+// Why a hook or the client did less than asked: Askstage's own fixed text, never the session
+// token or agent text, so it can go to stderr as it is.
 
 export class HookFailure extends Error {
   /** The local API's status, when it answered and refused. */

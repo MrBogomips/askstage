@@ -1,10 +1,9 @@
-// The refusal of a call on an owned ask that is not its owner's (AD-5; core spec, "Only the owner
-// acts on an owned ask", "Re-sending comes from the owner"): one text per refusal and tool, naming
-// the ask and what the agent can do. `ask`, `update`, `fetch` and E7's `snapshot` refuse a whole
-// request; `collect`, and the tools that later check owners, list it among the request's problems.
-// `ownerCheck` binds a call on one ask and gives its refusal, for `update` and `fetch` (task 3.7);
-// `snapshot` binds its call itself, as ask-core checks the discard first (snapshot design
-// decision 7).
+// The refusal of a call on an owned ask that is not its owner's: only the owner acts on an owned
+// ask, and re-sending comes from the owner. One text per refusal and tool, naming the ask and what
+// the agent can do. `ask`, `update`, `fetch` and `snapshot` refuse a whole request; `collect`, and
+// the tools that later check owners, list it among the request's problems. `ownerCheck` binds a
+// call on one ask and gives its refusal, for `update` and `fetch`; `snapshot` binds its call
+// itself, as ask-core checks the discard first.
 
 import type { CallIdentity, OwnerRefusal } from "../core/index.ts";
 import type { CallContext, ToolCore } from "./ports.ts";
@@ -37,7 +36,7 @@ const askIdOf = (args: unknown): string | undefined => {
 
 /**
  * Binds a call on one ask to its agent record, and gives the refusal's result when the call may not
- * act on the ask (AD-5); undefined when it may, an unchecked ask taking any caller. A request that
+ * act on the ask; undefined when it may, an unchecked ask taking any caller. A request that
  * names no ask is left to the tool's own validation.
  */
 export const ownerCheck = async (
@@ -57,6 +56,6 @@ export const ownerCheck = async (
   return refusal === undefined ? undefined : errorResult(ownerRefusalText(refusal, askId, tool));
 };
 
-/** The unchecked mark of a result on the ask, present only while the ask has no owner (AD-5). */
+/** The unchecked mark of a result on the ask, present only while the ask has no owner. */
 export const uncheckedMark = (core: Pick<ToolCore, "ownerOf">, askId: string) =>
   core.ownerOf(askId) === undefined ? { unchecked: true as const } : {};

@@ -1,4 +1,4 @@
-// The local API (owner `board-host`, AD-5, AD-7; design decision 2): what the hooks and the mod
+// The local API (owner `board-host`): what the hooks and the mod
 // send the session process over its Unix socket, and what it answers. Every message names the
 // local API's version. Claude Code's fields keep Claude Code's names (`agent_id`, `agent_type`,
 // `tool_use_id`, `tool_name`, `stop_hook_active`); every other field is camelCase. A GET route's
@@ -25,7 +25,7 @@ import version from "./version.json" with { type: "json" };
 
 export const LOCAL_API_VERSION = "1.0";
 
-/** The local API's schemas, at its version; in no set until the follow-up of design decision 1. */
+/** The local API's schemas, at its version; in no set until a later change adds it. */
 export const localApiSchemas: SchemaSet = {
   name: "local-api",
   title: "local API",
@@ -69,7 +69,7 @@ export const LOCAL_API_MESSAGES = {
 
 export type LocalApiMessageName = keyof typeof LOCAL_API_MESSAGES;
 
-/** A PreToolUse hook's record of one Askstage call (AD-5). */
+/** A PreToolUse hook's record of one Askstage call. */
 export type AgentRecord = {
   readonly version: string;
   /** Absent for the main conversation. */
@@ -100,7 +100,7 @@ export type StopDecision =
 export type EffectiveRule = {
   readonly version: string;
   readonly rule: AskingRule;
-  /** Whether a board can be shown, by AD-18's rule. */
+  /** Whether a board can be shown, by the board-detection rule. */
   readonly showable: boolean;
 };
 
@@ -119,7 +119,7 @@ export type TurnReport = {
   readonly teammate?: string;
 };
 
-/** What a poll lists of an ask's events: E1's events and the `closed` event. */
+/** What a poll lists of an ask's events: the output format's events and the `closed` event. */
 export type PolledEvent = OutputEvent | ClosedEvent;
 
 export type PolledAsk = {
@@ -131,7 +131,7 @@ export type PolledAsk = {
   readonly events: readonly PolledEvent[];
 };
 
-/** One line of the pending-asks list (EXPERIENCE, Counting). */
+/** One line of the pending-asks list. */
 export type PendingAsk = {
   readonly askId: string;
   readonly title: string;

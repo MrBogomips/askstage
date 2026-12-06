@@ -1,7 +1,7 @@
-// The MCP server of the session process (design decision 4): `ask`, `update`, `collect` and `fetch`,
-// in AD-6's order, as the contract's copy of the approved definitions, with the approved server
-// instructions whole (ask-lifecycle, design decision 2). Building it has no side effect:
-// `server/discover`, `initialize` and `tools/list` touch nothing (AD-2).
+// The MCP server of the session process: `ask`, `update`, `collect` and `fetch`, in the contract's
+// order, as the contract's copy of the approved definitions, with the approved server instructions
+// whole. Building it has no side effect: `server/discover`, `initialize` and `tools/list` touch
+// nothing.
 
 import {
   CLAUDE_CODE_CLIENT_NAME,
@@ -14,7 +14,7 @@ import { failure } from "./diagnostics.ts";
 import type { CallContext, ToolCore, ToolDeps } from "./ports.ts";
 import { errorResult, type ToolResult } from "./results.ts";
 
-/** The server's name and the plugin's, which make the full tool names (Consistency Conventions). */
+/** The server's name and the plugin's, which make the full tool names. */
 export const SERVER_NAME = "askstage";
 const FULL_NAME_PREFIX = `mcp__plugin_${SERVER_NAME}_${SERVER_NAME}__`;
 const DEFINITION_MAX_CHARS = 4_096;
@@ -27,7 +27,7 @@ export type ToolHandler = (
 ) => Promise<ToolResult>;
 
 /**
- * The Consistency Conventions' limits on what the tool list loads into every session: each
+ * The limits on what the tool list loads into every session: each
  * description and the instructions within 4,096 characters, each full tool name within 128.
  */
 export const listingProblems = (
@@ -95,7 +95,7 @@ const contextOf = (ctx: RequestContext): CallContext => {
 };
 
 /**
- * Hands ask-core the Claude Code version the client information names (AD-18): the per-request
+ * Hands ask-core the Claude Code version the client information names: the per-request
  * envelope's, else the one `initialize` gave. A client of another name sets none.
  */
 const noteClient = (core: ToolCore, server: Server, ctx: RequestContext): void => {
@@ -116,7 +116,7 @@ export const createToolServer = (
     { capabilities: { tools: {} }, instructions: SERVER_INSTRUCTIONS },
   );
   // The approved JSON, whose input schemas are objects with JSON values; the contract's tests check
-  // them against AD-6, so the SDK's narrower type holds.
+  // them against the tool definitions, so the SDK's narrower type holds.
   const tools = TOOL_DEFINITIONS.map((definition) => ({ ...definition })) as unknown as Tool[];
   server.setRequestHandler("tools/list", async () => ({ tools }));
   server.setRequestHandler("tools/call", async (request, ctx) => {

@@ -239,8 +239,8 @@ describe("an in-process teammate's stop", () => {
 // Stop decisions: a block holds what the response limit
 // does, in order, and raises received only to its last event, so the hook never drops it.
 describe("a stop whose events exceed the response limit", () => {
-  const COUNT = 70;
-  const label = "L".repeat(18_000);
+  const COUNT = 110;
+  const label = "L".repeat(11_000);
 
   // The subagent's asks, each answered with a long option label: together over 1 MiB.
   const fill = async (run: TestApi) => {

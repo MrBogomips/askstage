@@ -1,7 +1,7 @@
-// Who asked and where (FR-24; design decision 12): the context header's first row as the board
+// Who asked and where: the context header's first row as the board
 // protocol's origin message, from the ask's origin, its agent's name, the expected answerer and the
 // session project. Pure, with no Node or browser API, so that board-host sends it and ask-core can
-// build the same row (AD-1). A field the contract cannot take is left out, and the board shows it
+// build the same row. A field the contract cannot take is left out, and the board shows it
 // as unknown.
 
 import { BOARD_PROTOCOL_VERSION } from "../schemas/board-protocol/index.ts";
@@ -23,7 +23,7 @@ export type WhoAskedFields = {
   readonly forUser?: string;
 };
 
-/** Who asked an ask with no agent record (view spec, "Who asked, and where"). */
+/** Who asked an ask with no agent record (the board header's "Who asked, and where"). */
 const UNCHECKED_LABEL = "Agent";
 
 // The origin message's limits, in characters, on the fields it bounds (`origin.json`).

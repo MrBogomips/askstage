@@ -1,11 +1,10 @@
-// The stop guard's block as the local API sends it (design decision 2, review fix of 2026-11-01;
-// AD-10): the push message with the subagent's open asks, holding the events above `received` in
-// order up to the response limit. The open asks take at most half of the response; a block that
-// cannot hold every event stops before the first board command that does not fit whole (AD-20),
-// and ask-core raises `received` to the last event it carries only, so the hook never drops a
-// block whose answers count as delivered. When even the first command does not fit, its ask is
-// carried without events, at the cursor before them. What a block leaves stays above `received`,
-// and the open-asks list tells the subagent to collect it.
+// The stop guard's block as the local API sends it: the push message with the subagent's open
+// asks, holding the events above `received` in order up to the response limit. The open asks take
+// at most half of the response; a block that cannot hold every event stops before the first board
+// command that does not fit whole, and ask-core raises `received` to the last event it carries
+// only, so the hook never drops a block whose answers count as delivered. When even the first
+// command does not fit, its ask is carried without events, at the cursor before them. What a block
+// leaves stays above `received`, and the open-asks list tells the subagent to collect it.
 
 import {
   type CollectAskEntry,

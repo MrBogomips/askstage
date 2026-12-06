@@ -1,9 +1,7 @@
-// The mod's start and its poll (AD-5; mod spec, "Finding the session process", "Trusting the
-// session file", "Polling the local API"; design decision 7, Start and Per poll). One poll a period,
-// skipped while the previous one runs: read the session file, check that it and its folder are
-// private when it names a session process not yet checked and once a minute after, retry the
-// delivery and turn reports that got no answer, say hello once per epoch, then one request serves
-// push and the pending asks.
+// The mod's start and its poll. One poll a period, skipped while the previous one runs: read the
+// session file, check that it and its folder are private when it names a session process not yet
+// checked and once a minute after, retry the delivery and turn reports that got no answer, say
+// hello once per epoch, then one request serves push and the pending asks.
 
 import {
   CLAUDE_CODE_CLIENT_NAME,
@@ -37,13 +35,13 @@ export const start = async (memory: Memory, $: ModApi): Promise<void> => {
     return;
   }
   memory.location = location;
-  // The poll survives /clear, which fires session.end and no new session.start (AD-5).
+  // The poll survives /clear, which fires session.end and no new session.start.
   $.clock.every(POLL_INTERVAL_MS, () => tick(memory, $));
 };
 
-// The version report, once per epoch (AD-18). A refusal is an answer too: only a request that got
-// none is tried again at the next poll, as is a hello whose version could not be read, while the
-// poll goes on (review fix, 2026-11-01).
+// The version report, once per epoch. A refusal is an answer too: only a request that got none is
+// tried again at the next poll, as is a hello whose version could not be read, while the poll
+// goes on.
 const sayHello = async (memory: Memory, $: ModApi, session: SessionFile): Promise<void> => {
   if (memory.helloSaid) return;
   let version: string;
@@ -95,8 +93,7 @@ const RECHECK_POLLS = 60_000 / POLL_INTERVAL_MS;
 
 // Whether the mod may act on `session`. The folder and file are checked when the file names a
 // `pid` or `epoch` the mod has not taken, and again every minute, counted in polls, never by the
-// clock; a check that fails is tried again at the next poll, and nothing is pushed meanwhile (AD-5,
-// AD-10).
+// clock; a check that fails is tried again at the next poll, and nothing is pushed meanwhile.
 const trusted = async (
   memory: Memory,
   $: ModApi,

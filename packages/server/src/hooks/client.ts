@@ -1,7 +1,7 @@
-// The client mode (design decision 7; AD-5): `askstage client <path> [<JSON body>]` sends one local
-// API request to the session process of its parent Claude Code process, found through the session
-// file, so the token never appears on a command line, and prints the answer. The mod runs it once
-// per request when `$.http.fetch` is refused (its fallback).
+// The client mode: `askstage client <path> [<JSON body>]` sends one local API request to the
+// session process of its parent Claude Code process, found through the session file, so the token
+// never appears on a command line, and prints the answer. The mod runs it once per request when
+// `$.http.fetch` is refused (its fallback).
 //
 // Output, by exit code:
 // - 0: the local API answered 200; stdout holds its JSON body exactly as the socket gave it.

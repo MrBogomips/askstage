@@ -1,4 +1,4 @@
-// Tool results (AD-6): one text block carrying JSON in its envelope, or `isError` text that names
+// Tool results: one text block carrying JSON in its envelope, or `isError` text that names
 // the item ID and the expected shape, puts the first problems first and stays under 4,000
 // characters.
 

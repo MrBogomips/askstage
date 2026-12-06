@@ -1,5 +1,5 @@
-// The asking rules' predicates (AD-16, FR-30): one per rule of the contract's closed set, over an
-// AskUserQuestion input, implemented here once; the skills' texts come from `contract` (AD-6).
+// The asking rules' predicates: one per rule of the contract's closed set, over an
+// AskUserQuestion input, implemented here once; the skills' texts come from `contract`.
 // true sends the question to Askstage.
 
 import { ASKING_RULES, type AskingRule, hasReference } from "@askstage/contract";
@@ -23,10 +23,9 @@ const refers = (object: Fields, fields: readonly string[]): boolean =>
   });
 
 /**
- * with-references (settings-languages design decision 12): any question's `question` or `header`,
- * or any option's `label`, `description` or `preview`, holds a reference, as the contract defines
- * it. The input is read structurally: what is not a list of objects, or not text, holds none, so a
- * malformed input proceeds.
+ * with-references: any question's `question` or `header`, or any option's `label`, `description` or
+ * `preview`, holds a reference, as the contract defines it. The input is read structurally: what is
+ * not a list of objects, or not text, holds none, so a malformed input proceeds.
  */
 const withReferences = (input: unknown): boolean => {
   if (typeof input !== "object" || input === null) return false;

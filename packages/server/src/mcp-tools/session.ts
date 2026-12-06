@@ -1,7 +1,7 @@
-// The session process's stdio life (AD-2, design decision 4): serve the tools over stdio, and on
-// stdin's end, SIGINT, SIGTERM or SIGHUP run one shutdown: discard every open ask, let the boards'
-// sockets and the waiting collects' answers flush within a short bound, close, and exit. The first
-// request other than `server/discover` is the entry point's cue to start the local API (E4).
+// The session process's stdio life: serve the tools over stdio, and on stdin's end, SIGINT, SIGTERM
+// or SIGHUP run one shutdown: discard every open ask, let the boards' sockets and the waiting
+// collects' answers flush within a short bound, close, and exit. The first request other than
+// `server/discover` is the entry point's cue to start the local API.
 
 import type { Transport } from "@modelcontextprotocol/server";
 import { StdioServerTransport, serveStdio } from "@modelcontextprotocol/server/stdio";
@@ -29,8 +29,8 @@ export type SessionOptions = {
   /** Closes what the session opened after the discard, such as the board listener. */
   readonly beforeExit?: () => Promise<void>;
   /**
-   * Called once, at the first request other than `server/discover`, before the request is handled
-   * (AD-2): Claude Code sends `subscriptions/listen` right after the handshake.
+   * Called once, at the first request other than `server/discover`, before the request is handled:
+   * Claude Code sends `subscriptions/listen` right after the handshake.
    */
   readonly firstRequest?: () => void;
   /** The transport to serve on; the process's stdio by default. */
@@ -43,7 +43,7 @@ export type Session = {
   readonly ended: Promise<number>;
 };
 
-/** The probe of the protocol's revision, which starts nothing (AD-2). */
+/** The probe of the protocol's revision, which starts nothing. */
 const DISCOVER = "server/discover";
 
 // A transport that also tells `closed` when it closes, since stdin's end closes the stdio transport

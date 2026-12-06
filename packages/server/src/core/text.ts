@@ -36,7 +36,7 @@ const cut = (text: string, max: number, ending: string): string => {
     .trimEnd()}${ending}`;
 };
 
-/** An ask's title from its first question's text, cut at the contract's length (FR-1). */
+/** An ask's title from its first question's text, cut at the contract's length. */
 export const deriveTitle = (text: string): string => cut(text, TITLE_MAX_CHARS, "…");
 
 /** A name as an answer's `who` carries it: trimmed, and cut to the contract's limit. */
@@ -52,7 +52,7 @@ export const timeOf = (ms: number): string => new Date(ms).toISOString().replace
 
 const CURSOR = new RegExp(CURSOR_PATTERN);
 
-/** A cursor's epoch and `seq`, or undefined when it is not `<epoch>.<seq>` (AD-3). */
+/** A cursor's epoch and `seq`, or undefined when it is not `<epoch>.<seq>`. */
 export const parseCursor = (cursor: string): { epoch: string; seq: number } | undefined => {
   if (!CURSOR.test(cursor)) return undefined;
   const dot = cursor.indexOf(".");

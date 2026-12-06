@@ -1,4 +1,4 @@
-// Each event's hook, as `hooks/hooks.json` runs them (design decision 6).
+// Each event's hook, as `hooks/hooks.json` runs them.
 
 import { postToolUse } from "./post-tool-use.ts";
 import { preToolUse } from "./pre-tool-use.ts";

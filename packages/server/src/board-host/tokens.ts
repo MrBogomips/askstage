@@ -1,5 +1,5 @@
-// Board tokens (AD-11, NFR-4): one per board, 16 random bytes in base64url, compared in constant
-// time. A token stays known after its ask is discarded, so the board's link can say so (AD-21).
+// Board tokens: one per board, 16 random bytes in base64url, compared in constant time. A token
+// stays known after its ask is discarded, so the board's link can say so.
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { BOARD_TOKEN_BYTES } from "@askstage/contract";

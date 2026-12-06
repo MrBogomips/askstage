@@ -1,10 +1,9 @@
-// The `collect` tool (AD-3, AD-6): per ask, its state, latest cursor and the events after the cursor
-// passed, grouped by ask in the request's order; paged under the result limit with `more: true`,
-// never splitting one board command's events (AD-20). What a result returns raises the ask's
-// `received` watermark, never more (AD-3). A wait names a question, and ends at once on a postponed
-// question or a closed or discarded ask (ask-lifecycle, design decision 4). The call binds to its
-// agent record once, and an owned ask is read only by its owner's call (AD-5). While it waits, the
-// agent status says the agent waits (design decision 12).
+// The `collect` tool: per ask, its state, latest cursor and the events after the cursor passed,
+// grouped by ask in the request's order; paged under the result limit with `more: true`, never
+// splitting one board command's events. What a result returns raises the ask's `received`
+// watermark, never more. A wait names a question, and ends at once on a postponed question or a
+// closed or discarded ask. The call binds to its agent record once, and an owned ask is read only
+// by its owner's call. While it waits, the agent status says the agent waits.
 
 import {
   type CollectAskEntry,
@@ -34,7 +33,7 @@ export type Gathered = {
   readonly events: readonly OutputEvent[];
   /** Each event's board command, as ask-core reads it; one command's events stay on one page. */
   readonly groups?: readonly number[];
-  /** Whether the ask has no owner, so its entry says it is unchecked (AD-5). */
+  /** Whether the ask has no owner, so its entry says it is unchecked. */
   readonly unchecked: boolean;
 };
 
@@ -116,7 +115,7 @@ type Page = { readonly result: CollectResult; readonly read: readonly [string, s
 type Outcome = CollectResult["outcome"];
 
 /**
- * An ask's events as the pager takes them: one board command's events together, in order (AD-20).
+ * An ask's events as the pager takes them: one board command's events together, in order.
  * Events without a command group, as from a reader that sets none, are each their own unit.
  */
 export const unitsOf = (ask: Gathered): OutputEvent[][] => {
@@ -157,7 +156,7 @@ const resultOf = (
 
 /**
  * The events that fit under the result limit, in order: every ask's events in the request's
- * order, cut before the first command that does not fit whole (AD-6, AD-20). The first command
+ * order, cut before the first command that does not fit whole. The first command
  * always goes, alone on its page when it is larger than one, so a collect always makes progress.
  */
 export const page = (epoch: string, asks: readonly Gathered[], outcome?: Outcome): Page => {
@@ -190,7 +189,7 @@ export const page = (epoch: string, asks: readonly Gathered[], outcome?: Outcome
   return { result, read };
 };
 
-/** The result, after raising `received` to what it returns (AD-3). */
+/** The result, after raising `received` to what it returns. */
 export const respond = (
   core: ToolCore,
   asks: readonly Gathered[],
@@ -207,7 +206,7 @@ const hasNews = (asks: readonly Gathered[], askId: string): boolean =>
 
 /**
  * Tells ask-core that the agent waits on the ask while `waiting` runs, and whether its owner is the
- * main conversation (design decision 12). An unchecked ask's owner is unknown, so it is not.
+ * main conversation. An unchecked ask's owner is unknown, so it is not.
  */
 const reportedWait = async <T>(
   { core, mainConversation }: ToolDeps,
@@ -226,7 +225,7 @@ const reportedWait = async <T>(
 
 /**
  * `collect`: validates the request, reads every ask it names and returns their events. With
- * `wait`, when nothing is new yet, it waits for the question first (AD-4) and returns `open` after
+ * `wait`, when nothing is new yet, it waits for the question first and returns `open` after
  * the longest wait; an aborted wait marks nothing read. A postponed question or a closed ask ends
  * the wait at once, saying so in `outcome`.
  */

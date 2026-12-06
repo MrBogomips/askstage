@@ -1,8 +1,7 @@
-// How the mod reaches the local API (AD-5, AD-11; design decisions 2 and 7; mod spec, "When
-// `$.http.fetch` is refused"): HTTP over the session's Unix socket with `$.http.fetch`, the session
-// token on every request. A request whose fetch fails goes through the Askstage bundle run as a local
-// API client by `$.process.run` (finding criterion 11). The client finds the session file by its own
-// parent's PID, Claude Code's, so the token never appears on its command line.
+// How the mod reaches the local API: HTTP over the session's Unix socket with `$.http.fetch`, the
+// session token on every request. A request whose fetch fails goes through the Askstage bundle run
+// as a local API client by `$.process.run`. The client finds the session file by its own parent's
+// PID, Claude Code's, so the token never appears on its command line.
 //
 // The mod API gives a refusal no error of its own, so a refusal is told by its effect: a fetch
 // rejects while the client, run for the same request, reaches the session process. After three
@@ -11,7 +10,7 @@
 // hooks fetch): polls, delivery reports and the hello. A fetch that succeeds starts the count over,
 // and so does a new session process, so one transient socket error, such as a session process
 // restarting, never pins the client. While neither reaches the session process, the client is tried
-// again at the next poll, never twice in one (review fix, 2026-11-01).
+// again at the next poll, never twice in one.
 
 import { LOCAL_API_HOST, SESSION_TOKEN_HEADER, type SessionFile } from "@askstage/contract";
 import { debug } from "./diagnostics.ts";
@@ -20,7 +19,7 @@ import type { HttpResponse, ModApi } from "./mod-api.ts";
 
 /**
  * The start script in client mode, under the plugin root: `client <path> [<JSON body>]` follows. It
- * is the script the server entry and the hooks run (plugin-release, design decision 1), which runs
+ * is the script the server entry and the hooks run, which runs
  * the bundle on Node and refuses an unusable Node with exit 1, which `viaClient` reads as failed.
  */
 export const clientCommand = (pluginRoot: string): readonly string[] => [

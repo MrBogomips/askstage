@@ -1,5 +1,5 @@
-// The hook input (design decision 6): Claude Code writes one JSON object on the hook's stdin and
-// closes it. The hooks read it to its end, bounded at 1 MiB, and stop reading as soon as it passes.
+// The hook input: Claude Code writes one JSON object on the hook's stdin and closes it. The hooks
+// read it to its end, bounded at 1 MiB, and stop reading as soon as it passes.
 
 import { HookFailure } from "./failure.ts";
 

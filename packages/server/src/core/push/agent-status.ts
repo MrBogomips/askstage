@@ -1,9 +1,8 @@
-// The agent status of each ask (core spec, "Agent status of an ask"; AD-4; design decision 12):
-// presence, never an ask state or an event. An ask is `working` from its creation; `waiting` while
-// a waiting `collect` on it counts, or while the mod's last turn report for its owner says no turn
-// is running. A main-conversation wait counts only until Claude Code's background threshold, after
-// which Claude Code has moved the call to the background and the agent may be working (F18); a
-// subagent's call is never moved. Each change is published once.
+// The agent status of each ask: presence, never an ask state or an event. An ask is `working` from
+// its creation; `waiting` while a waiting `collect` on it counts, or while the mod's last turn
+// report for its owner says no turn is running. A main-conversation wait counts only until Claude
+// Code's background threshold, after which Claude Code has moved the call to the background and
+// the agent may be working; a subagent's call is never moved. Each change is published once.
 
 import { type AgentStatus, BACKGROUND_THRESHOLD_DEFAULT_MS } from "@askstage/contract";
 import type { Clock } from "../ports.ts";

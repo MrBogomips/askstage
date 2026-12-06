@@ -1,8 +1,7 @@
-// What push delivery adds to ask-core (design decision 5), kept beside `AskCore`, which delegates to
-// it: binding calls to agent records and the owners they give asks (decision 4), `received`
-// raised by the mod's reports and the stop guard's blocks (AD-3, AD-10), a new ask's board opened
-// only while no board is working, with a notice for each (AD-2, FR-23), the version gate (AD-18),
-// and who asked and for whom, for the context header (decision 12).
+// What push delivery adds to ask-core, kept beside `AskCore`, which delegates to it: binding calls
+// to agent records and the owners they give asks, `received` raised by the mod's reports and the
+// stop guard's blocks, a new ask's board opened only while no board is working, with a notice for
+// each, the version gate, and who asked and for whom, for the context header.
 
 import type { AskInput } from "@askstage/contract";
 import { type Ask, frozenCopy } from "../ask.ts";
@@ -25,10 +24,10 @@ import type {
 } from "./ports.ts";
 import { VersionGate } from "./version.ts";
 
-// The states in which an ask is no longer open: E3's `closed` joins E1's `discarded`.
+// The states in which an ask is no longer open.
 const ENDED: ReadonlySet<string> = new Set(["closed", "discarded"]);
 
-// Whether `seq` ends a board command: no poll page or stop block stops inside one (AD-20). An entry
+// Whether `seq` ends a board command: no poll page or stop block stops inside one. An entry
 // the ask no longer holds, or `seq` 0, ends one.
 const endsCommand = (ask: Ask, seq: number): boolean => {
   const [at, next] = ask.entriesAfter(seq - 1);
@@ -55,9 +54,9 @@ export class PushDelivery {
   readonly #owners = new Owners();
   // Each ask's `agentName`, which the board document does not hold, for the pending-asks list.
   readonly #agentNames = new Map<string, string>();
-  // Each ask's expected answerer, when the context header shows it (design decision 12).
+  // Each ask's expected answerer, when the context header shows it.
   readonly #forUsers = new Map<string, string>();
-  // The asks whose board reports the working signal (AD-2).
+  // The asks whose board reports the working signal.
   readonly #working = new Set<string>();
   // Each owner's label since it was relabelled, which its later asks take too.
   readonly #labels = new Map<string, string>();
@@ -69,7 +68,7 @@ export class PushDelivery {
     this.#gate = new VersionGate(ports.diagnose);
   }
 
-  /** The Claude Code version a source names (AD-18). */
+  /** The Claude Code version a source names. */
   setClientVersion(source: ClientVersionSource, version: string): void {
     this.#gate.set(source, version);
   }
@@ -103,9 +102,9 @@ export class PushDelivery {
   }
 
   /**
-   * The mod's report that it pushed an owned ask's events up to `cursor` (AD-3). A report no poll
+   * The mod's report that it pushed an owned ask's events up to `cursor`. A report no poll
    * could have given (an unchecked or unknown ask, a cursor of another epoch, past the ask's latest
-   * event or inside a board command, AD-20) is refused, and `received` does not move.
+   * event or inside a board command) is refused, and `received` does not move.
    */
   delivered(askId: string, cursor: string): DeliveredOutcome {
     const ask = this.#host.ask(askId);
@@ -119,11 +118,11 @@ export class PushDelivery {
   }
 
   /**
-   * The stop guard (AD-10): unless the stop hook is already active, a block carrying the events
-   * above `received` of the owner's asks, open or discarded but never closed (AD-21; PO decision of
-   * 2026-11-03), as much of them as `fit` keeps, with the open asks listed, and `received` raised
-   * to the last event it carries before it returns; otherwise an allow. A fit that cuts an ask
-   * inside a board command (AD-20) is a bug: the stop throws, and nothing is raised.
+   * The stop guard: unless the stop hook is already active, a block carrying the events above
+   * `received` of the owner's asks, open or discarded but never closed, as much of them as `fit`
+   * keeps, with the open asks listed, and `received` raised to the last event it carries before it
+   * returns; otherwise an allow. A fit that cuts an ask inside a board command is a bug: the stop
+   * throws, and nothing is raised.
    */
   stop(ownerKey: string, stopHookActive: boolean, fit: StopFit = keepAll): StopOutcome {
     if (stopHookActive) return { decision: "allow" };
@@ -166,9 +165,9 @@ export class PushDelivery {
   }
 
   /**
-   * The owner's agent is now known by `label`, which names it alone (design decision 4, Origin,
-   * plan B): its asks show that label with no ordinal, and so will those it creates later. Returns
-   * the IDs of the asks whose origin changed.
+   * The owner's agent is now known by `label`, which names it alone: its asks show that label with
+   * no ordinal, and so will those it creates later. Returns the IDs of the asks whose origin
+   * changed.
    */
   relabel(ownerKey: string, label: string): string[] {
     this.#labels.set(ownerKey, label);
@@ -188,7 +187,7 @@ export class PushDelivery {
 
   /**
    * A new ask was stored: it takes its creating call's owner; its board opens only when no board
-   * of the epoch is working; and its notice goes in any case (AD-2, FR-23). The opener and the
+   * of the epoch is working; and its notice goes in any case. The opener and the
    * notifier start and return at once; a throw is reported, never the ask's failure.
    */
   created(ask: Ask, input: AskInput, caller: Binding | undefined, forUser?: string): void {
@@ -203,9 +202,9 @@ export class PushDelivery {
   }
 
   /**
-   * The ask as the local API reads it (design decision 2). A question is open to the agent until
-   * the agent has received its answer or its decline, an answer the agent recorded being its own
-   * (EXPERIENCE, Counting); a discarded ask has none open.
+   * The ask as the local API reads it. A question is open to the agent until the agent has
+   * received its answer or its decline, an answer the agent recorded being its own; a discarded
+   * ask has none open.
    */
   overview(ask: Ask): AskOverview {
     const { askId, state, link, cursor } = ask;
@@ -226,7 +225,7 @@ export class PushDelivery {
     });
   }
 
-  /** Who asked and for whom (design decision 12), or undefined for an ask this epoch lacks. */
+  /** Who asked and for whom, or undefined for an ask this epoch lacks. */
   whoAsked(askId: string): WhoAsked | undefined {
     if (this.#host.ask(askId) === undefined) return undefined;
     const origin = this.#owners.of(askId)?.origin;

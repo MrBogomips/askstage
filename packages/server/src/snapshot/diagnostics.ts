@@ -1,6 +1,6 @@
-// The `snapshot` unit's stderr lines (Consistency Conventions, Process output; snapshot design
-// decision 6): fixed text, the Snapshot folder or the missing variable, and a code. Never the file's
-// name, which holds the ask ID, nor anything of the agent's content or a token.
+// The `snapshot` unit's stderr lines: fixed text, the Snapshot folder or the missing variable, and
+// a code. Never the file's name, which holds the ask ID, nor anything of the agent's content or a
+// token.
 
 import type { SnapshotWriteError } from "../core/index.ts";
 

@@ -1,6 +1,5 @@
 // The mod's debug lines: fixed text naming routes, statuses and counts only, never a token, a path
-// or agent text (design decision 7, Never). A line that a poll could repeat every second is written
-// once per epoch.
+// or agent text. A line that a poll could repeat every second is written once per epoch.
 
 import type { Memory } from "./memory.ts";
 import type { ModApi } from "./mod-api.ts";

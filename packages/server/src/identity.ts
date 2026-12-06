@@ -1,5 +1,5 @@
-// The `Identity` port ask-core declares, over this machine (FR-19): the session project's git user
-// name, read by running `git` with an argument vector, never through a shell (AD-8), and the
+// The `Identity` port ask-core declares, over this machine: the session project's git user
+// name, read by running `git` with an argument vector, never through a shell, and the
 // operating system's login name.
 
 import { execFile } from "node:child_process";

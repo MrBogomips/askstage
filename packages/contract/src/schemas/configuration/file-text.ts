@@ -1,12 +1,11 @@
-// Text a file chose, shown on one line (keyboard-shortcuts-help, design decision 19; core spec: File
-// text on stderr is escaped; review 8.6, X-2): a JSON pointer, a key, a value, an action or a
-// combination that a configuration file holds reaches stderr and the settings panel. `JSON.stringify`
-// quotes it and escapes the C0 controls, but leaves raw DEL, the C1 controls (U+0085 and U+009B are
-// terminals' line-break and escape-sequence introducers), the line and paragraph separators U+2028
-// and U+2029, and the bidirectional controls, any of which could split, colour or reorder a line
-// no file should be able to. These two write them as `\uXXXX` as well. The set is the contract's
-// `isEscapedCodePoint` (`push/notice-text.ts`, whose list stays as it is) and the two separators.
-// Plain ECMAScript.
+// Text a file chose, shown on one line (file text on stderr is escaped): a JSON pointer, a key, a
+// value, an action or a combination that a configuration file holds reaches stderr.
+// `JSON.stringify` quotes it and escapes the C0 controls, but leaves raw DEL, the C1 controls
+// (U+0085 and U+009B are terminals' line-break and escape-sequence introducers), the line and
+// paragraph separators U+2028 and U+2029, and the bidirectional controls, any of which could split,
+// colour or reorder a line no file should be able to. These two write them as `\uXXXX` as well. The
+// set is the contract's `isEscapedCodePoint` (`push/notice-text.ts`, whose list stays as it is) and
+// the two separators. Plain ECMAScript.
 
 import { isEscapedCodePoint } from "../../push/notice-text.ts";
 
@@ -17,8 +16,8 @@ const escaped = (code: number): boolean =>
   isEscapedCodePoint(code) || code === LINE_SEPARATOR || code === PARAGRAPH_SEPARATOR;
 
 // The body of `JSON.stringify(text)` without its quotes, with each code point it left raw that
-// `escaped` names written as `\uXXXX`, in the lower-case form JSON itself uses. The body holds no C0
-// control, and a lone surrogate is already an escape, so each code point is a whole character.
+// `escaped` names written as `\uXXXX`, in the lower-case form JSON itself uses. The body holds no
+// C0 control, and a lone surrogate is already an escape, so each code point is a whole character.
 const body = (text: string): string =>
   Array.from(JSON.stringify(text).slice(1, -1), (point) => {
     const code = point.codePointAt(0) as number;
@@ -34,7 +33,7 @@ const body = (text: string): string =>
 export const quoteFileText = (text: string): string => `"${body(text)}"`;
 
 /**
- * The same escaping without the quotes, for a view that isolates the text itself (the settings
- * panel's `bdi`, design decision 19).
+ * The same escaping without the quotes, for a view that isolates the text itself (a `bdi`
+ * element, say).
  */
 export const escapeFileText = (text: string): string => body(text);

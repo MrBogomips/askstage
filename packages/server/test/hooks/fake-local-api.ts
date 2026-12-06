@@ -11,7 +11,7 @@ import {
   sessionFolder,
   socketPathFor,
 } from "@askstage/contract";
-import { fixtureSessionFile } from "../push-delivery-fixtures.ts";
+import { fixtureSessionFile } from "@askstage/contract/fixtures";
 
 export const UID = process.getuid?.() ?? 0;
 

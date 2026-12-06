@@ -1,5 +1,5 @@
-// RFC 8785 (JSON Canonicalization Scheme) for the resend rule (AD-6): object keys sorted by their
-// UTF-16 code units, recursively; arrays in order; strings, numbers and literals as ECMAScript's
+// RFC 8785 (JSON Canonicalization Scheme) for the resend rule: object keys sorted by their UTF-16
+// code units, recursively; arrays in order; strings, numbers and literals as ECMAScript's
 // JSON writes them; no whitespace. Only JSON values: anything JSON cannot hold throws.
 
 const fail = (what: string): never => {

@@ -1,9 +1,8 @@
-// The stop guard (design decisions 2, 6 and 8; AD-3, AD-10): a subagent's stop is posted to the
-// session process, which decides and acts in the same call, raising `received` for what a block
-// carries or telling ask-core the subagent finished. A block becomes Claude Code's block output,
-// whose reason, the push message after its preface with the subagent's open asks, is the
-// subagent's next input. An allow gives no output; so does anything the hook cannot read, since
-// a stop the guard cannot decide goes through.
+// The stop guard: a subagent's stop is posted to the session process, which decides and acts in the
+// same call, raising `received` for what a block carries or telling ask-core the subagent finished.
+// A block becomes Claude Code's block output, whose reason, the push message after its preface with
+// the subagent's open asks, is the subagent's next input. An allow gives no output; so does
+// anything the hook cannot read, since a stop the guard cannot decide goes through.
 
 import {
   LOCAL_API_ROUTES,

@@ -1,9 +1,9 @@
-// Validation of push delivery's standalone schemas (design decision 1). They are in no schema set,
-// so E1's shared Ajv does not hold them. Nothing happens at import, as the package's
+// Validation of push delivery's standalone schemas. They are in no schema set, so the shared
+// Ajv does not hold them. Nothing happens at import, as the package's
 // `"sideEffects": false` requires: the first validation makes one Ajv with `createAjv`, which
-// holds E1's schemas that these reference (ID, cursor, epoch, time, ask state, events, the collect
-// entry), adds these, and compiles each on its first use. Like E1's validators, each refuses an
-// unsupported major before its schema runs, and reports problems in E1's shape.
+// holds the schemas that these reference (ID, cursor, epoch, time, ask state, events, the collect
+// entry), adds these, and compiles each on its first use. Like the other validators, each refuses
+// an unsupported major before its schema runs, and reports problems in the same shape.
 
 import type Ajv2020 from "ajv/dist/2020";
 import type { ErrorObject } from "ajv/dist/2020";
@@ -44,7 +44,7 @@ const schemaErrors = (id: string, value: unknown): readonly ErrorObject[] => {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-// E1's mapping (`validate.ts`), with `dependentRequired` read as `required`: an unknown or missing
+// The mapping of `validate.ts`, with `dependentRequired` read as `required`: an unknown or missing
 // field joins the path.
 const problemOf = ({ keyword, instancePath, params, message }: ErrorObject): Problem => {
   if (keyword === "additionalProperties") {

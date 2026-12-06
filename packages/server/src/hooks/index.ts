@@ -1,7 +1,7 @@
-// The hooks (AD-5, AD-10, AD-16, AD-19): Claude Code's settings hooks, run as `askstage hook
-// <event>` from the session process's executable, and the local API client the mod's fallback runs
-// as `askstage client <route> <body>`. They reach the session process only through its local API,
-// and import `contract` only (AD-1).
+// The hooks: Claude Code's settings hooks, run as `askstage hook <event>` from the session
+// process's executable, and the local API client the mod's fallback runs as `askstage client
+// <route> <body>`. They reach the session process only through its local API, and import `contract`
+// only.
 
 export { sendsToAskstage } from "./asking-rules.ts";
 export {

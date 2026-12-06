@@ -1,5 +1,5 @@
-// Diagnostics lines for stderr (Consistency Conventions, Process output): fixed text, an error's
-// class and code, never its message, which could carry agent content or a token (AD-11).
+// Diagnostics lines for stderr: fixed text, an error's class and code, never its message, which
+// could carry agent content or a token.
 
 const PREFIX = "askstage:";
 

@@ -1,9 +1,9 @@
-// The mod's poll (design decision 2; AD-3, AD-5): for each owned ask with events above `received`,
-// in the order the asks were created, its ID, its owner's agent ID (none for the main conversation),
-// its state, its latest cursor and those events; then the pending asks (EXPERIENCE, Counting). An
-// unchecked ask's events are never listed. A response that would pass the contract's limit stops
-// before the first board command that does not fit whole (AD-20), with `more` and the continuation,
-// at that command's first event, which the mod passes back.
+// The mod's poll: for each owned ask with events above `received`, in the order the asks were
+// created, its ID, its owner's agent ID (none for the main conversation), its state, its latest
+// cursor and those events; then the pending asks. An unchecked ask's events are never listed. A
+// response that would pass the contract's limit stops before the first board command that does not
+// fit whole, with `more` and the continuation, at that command's first event, which the mod passes
+// back.
 
 import {
   LOCAL_API_MAX_BYTES,
@@ -21,10 +21,10 @@ export type PollCore = Pick<AskCore, "epoch" | "overview">;
 /** Claude Code's agent ID behind an owner key, from the record table. */
 export type AgentIdOf = (ownerKey: string) => string | undefined;
 
-/** Who asked, for an unchecked ask (design decision 12). */
+/** Who asked, for an unchecked ask. */
 export const UNCHECKED_LABEL = "Agent";
 
-// The states in which an ask is no longer open: E3's `closed` joins E1's `discarded`.
+// The states in which an ask is no longer open: `closed` and `discarded`.
 const ENDED: ReadonlySet<string> = new Set(["closed", "discarded"]);
 
 /**
@@ -66,8 +66,8 @@ const pendingOf = (asks: readonly AskOverview[], agentIdOf: AgentIdOf): PendingA
 const seqOf = (event: PolledEvent): number => parseCursor(event.cursor)?.seq ?? 0;
 
 /**
- * Events as the pages take them: one board command's events together, in order (AD-20). An event
- * without a group is its own command.
+ * Events as the pages take them: one board command's events together, in order. An event without a
+ * group is its own command.
  */
 export const commandsOf = <E>(events: readonly E[], groups: readonly number[]): E[][] => {
   const commands: E[][] = [];

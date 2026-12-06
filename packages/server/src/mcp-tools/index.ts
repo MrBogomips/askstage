@@ -1,5 +1,5 @@
-// mcp-tools: the session process's MCP tools over stdio (AD-4, AD-6). It imports only ask-core and
-// the contract (AD-1).
+// mcp-tools: the session process's MCP tools over stdio. It imports only ask-core and the
+// contract.
 
 export { NO_HOOKS_WARNING } from "./ask.ts";
 export { failure, note } from "./diagnostics.ts";

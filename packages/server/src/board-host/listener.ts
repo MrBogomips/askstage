@@ -1,6 +1,5 @@
-// The board listener's port (design decision 5): `127.0.0.1` only, the first free port of the range
-// (AD-2, AD-11). Session processes share the range, so a taken port is the next session's cue to
-// try the following one.
+// The board listener's port: `127.0.0.1` only, the first free port of the range. Session processes
+// share the range, so a taken port is the next session's cue to try the following one.
 
 import type { Server } from "node:http";
 import { BOARD_HOST } from "@askstage/contract";

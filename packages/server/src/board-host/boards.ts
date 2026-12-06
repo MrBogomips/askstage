@@ -173,6 +173,7 @@ const boardCommandOf = (command: AnswerCommand | ActCommand): BoardCommand => {
     case "postpone":
       return { kind: "postpone", itemId, rev };
     case "follow-up":
+      // The act schema requires a follow-up's text.
       return { kind: "follow-up", itemId, rev, text: command.text ?? "" };
   }
 };

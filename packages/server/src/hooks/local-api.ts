@@ -1,7 +1,6 @@
-// The local API client (design decision 2; AD-5, AD-11): one HTTP request over the session
-// process's Unix socket, with the fixed host, the session token header and no `Origin`, bounded in
-// time and in the size of its answer. The hooks check each answer against the contract; the client
-// mode passes it on as it came.
+// The local API client: one HTTP request over the session process's Unix socket, with the fixed
+// host, the session token header and no `Origin`, bounded in time and in the size of its answer.
+// The hooks check each answer against the contract; the client mode passes it on as it came.
 
 import { request as httpRequest } from "node:http";
 import {
