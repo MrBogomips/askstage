@@ -44,7 +44,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: "update",
     description:
-      "Change an open ask by item ID: add an item, change an item (sent whole), delete an item, reply to a follow-up naming its item in `itemId` and its cursor in `followUp`, or close the ask.",
+      "Change an open ask by item ID: add an item, change an item (sent whole), delete an item, reply to a follow-up naming its item in `itemId` and its cursor in `followUp` (an item keeps its latest 10 replies), or close the ask.",
     inputSchema: {
       type: "object",
       properties: {

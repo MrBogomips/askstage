@@ -531,12 +531,13 @@ export class Boards {
   ): void {
     const { socket } = connection;
     if (socket.readyState !== WebSocket.OPEN) return;
-    if (socket.bufferedAmount > this.#limits.sendBufferMaxBytes) {
+    const unsent = socket.bufferedAmount;
+    if (unsent > this.#limits.sendBufferMaxBytes) {
       connection.phase = "closed";
       socket.terminate();
       this.#report(
         new Error(
-          `board-host: ended the board socket of ${connection.askId}: ${socket.bufferedAmount} bytes unsent`,
+          `board-host: ended the board socket of ${connection.askId}: ${unsent} bytes unsent`,
         ),
       );
       return;

@@ -139,8 +139,10 @@ describe("the largest board", () => {
     const projectDir = await mkdtemp(join(tmpdir(), "askstage-largest-"));
     const fixture = startHost({ ports: await freeRange(1), projectDir });
     try {
-      // Every field at its bound, in the characters that take the most bytes: three-byte ones
-      // where a bound counts UTF-16 units, escaped control characters where it counts characters.
+      // The items, answer values, summaries and replies at their bounds, in the characters that take
+      // the most bytes: three-byte ones where a bound counts UTF-16 units, escaped control characters
+      // where it counts characters. It fails well below the budget, not at its exact edge: the
+      // kernel takes part of the opening before the next check.
       const wide = "\u0800";
       const escaped = "\u0001";
       const items = Array.from({ length: ITEMS_MAX }, (_, at) => {
