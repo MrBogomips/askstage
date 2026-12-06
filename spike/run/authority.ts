@@ -75,6 +75,15 @@ export async function authorityClaims(world: World): Promise<void> {
     const huge = await direct({ questionId: "rollout", questionRev: 1, value: 1, summary: "x", source: "page", page: `${PAGES_FOLDER}/probe.html`, pageRev: 1, padding: "x".repeat(1024 * 1024) });
     check(nested.status === 409 && ((await nested.json()) as { reason: string }).reason === "too-large" && huge.status === 413, `nested ${nested.status}, a 1 MiB request ${huge.status}`);
     note("The size limit counts every character of the JSON text, brackets included: a page that posts 30,000 empty arrays is refused by the shell, and 10,000 of them sent straight to the session process are refused by it too (too-large). A request body of 1 MiB is refused before it is read (413).");
+    const statesSeen = (): Promise<number> => frame.evaluate(() => (window as any).received.filter((message: any) => message.fromParent && message.data?.type === "state").length);
+    const statesBefore = await statesSeen();
+    await frame.evaluate(() => {
+      for (let count = 0; count < 30; count++) parent.postMessage({ askstage: 1, type: "answer", question: "rollout", value: 1 }, "*");
+    });
+    await settle(700);
+    const statesAfter = (await statesSeen()) - statesBefore;
+    check(statesAfter >= 1 && statesAfter <= 5, `30 refused answers were answered with ${statesAfter} state message(s)`);
+    note(`A page whose answer is refused is not told why, but it gets \`state\` again, which says what the shell holds: 30 refused answers in a burst brought ${statesAfter} \`state\` message(s), not 30.`);
     await probe(frame, "postOdd", "edge");
     await board.waitForFunction(() => document.querySelector('#drafts li[data-question="rollout"]')?.textContent?.includes("odd edge"));
     await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: null });
@@ -100,7 +109,7 @@ export async function authorityClaims(world: World): Promise<void> {
     await board.waitForSelector('#drafts li[data-question="rollout"]');
     await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: null });
     await board.waitForSelector('#drafts li[data-question="rollout"]', { state: "detached" });
-    check((await shellState(board)).refused.length === before + expected.length, "a valid answer or its withdrawal was refused");
+    check((await shellState(board)).refused.length === before + expected.length + 30, "a valid answer or its withdrawal was refused");
     note("A valid answer with a field the shell does not know is accepted (the field is ignored); the same question with `value: null` withdraws the draft.");
 
     const honest = ["\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645", "\u26a0\ufe0f Destructive", "Family \u{1F468}\u200d\u{1F469}\u200d\u{1F467}"];
@@ -108,7 +117,7 @@ export async function authorityClaims(world: World): Promise<void> {
       await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: 1, summary });
       await board.waitForFunction((text) => document.querySelector("#drafts .summary")?.textContent === text, summary);
     }
-    check((await shellState(board)).refused.length === before + expected.length, "an honest summary was refused");
+    check((await shellState(board)).refused.length === before + expected.length + 30, "an honest summary was refused");
     note("One-line text may not hold a character that does not show or that changes how the rest reads: a zero-width space, a soft hyphen, a word joiner, a byte-order mark, tag characters, a private-use character, or nothing but spaces are refused. Three characters that honest text needs are let through: the zero-width non-joiner and joiner (Persian, emoji sequences) and the emoji variation selector.");
 
     const hiddenValue = "ok\u{E0049}\u{E0047}\u{E004E}\u200b";
@@ -260,7 +269,7 @@ export async function authorityClaims(world: World): Promise<void> {
     const file = `${PAGES_FOLDER}/edit.html`;
     const old = (await (await tokenFetch(world, editAsk, "ticket", { file })).json()) as { url: string; rev: number };
     writeFileSync(join(pages, "edit.html"), "<p>REV-THREE</p>");
-    const again = tools.update(world.session, { askId: "files-edit", actions: [{ action: "remove-page", file }, { action: "page", file, questions: ["q"] }] }) as { outcome: string };
+    const again = tools.update(world.session, { askId: "files-edit", actions: [{ action: "change", questionId: "q", plain: { text: "?" } }, { action: "page", file, questions: ["q"] }] }) as { outcome: string };
     const after = (tools.fetch(world.session, { askId: "files-edit", questionId: "q" }) as { question: { page: { rev: number } } }).question.page.rev;
     const oldTicket = await fetch(world.origin + old.url);
     check(again.outcome === "ok" && old.rev === 2 && after === 3 && oldTicket.status === 404, `removed and declared again: ${again.outcome}, revision ${after}, old ticket ${oldTicket.status}`);
@@ -426,7 +435,7 @@ export async function authorityClaims(world: World): Promise<void> {
     await page.close();
 
     tools.ask(world.session, { askId: "twice", questions: [{ id: "q", title: "T", plain: { text: "?" } }] });
-    world.session.draft("twice", { questionId: "q", questionRev: 1, value: "once", summary: "once", source: "plain" });
+    world.session.draft("twice", { questionId: "q", questionRev: 1, value: { options: [], text: "once" }, summary: "once", source: "plain" });
     const twice = world.session.send("twice", [{ question: "q", draft: 1 }, { question: "q", draft: 1 }]);
     const once = world.session.send("twice", [{ question: "q", draft: 1 }]);
     const logged = ((await tools.collect(world.session, { askId: "twice", after: world.session.cursorOf(0) })) as { events: { type: string }[] }).events.filter((event) => event.type === "answer").length;
@@ -531,11 +540,13 @@ export async function authorityClaims(world: World): Promise<void> {
     writeFileSync(join(world.root, other), readFileSync(join(world.root, hostilePage)));
     const fresh = newAsk(world, "takeover");
     const takeover = (extra: object): Promise<Response> => tokenFetch(world, fresh, "draft", { questionId: "rollout", questionRev: 1, value: "from the removed page", summary: "stale", source: "page", ...extra });
-    tools.update(world.session, { askId: fresh.askId, actions: [{ action: "remove-page", file: hostilePage }, { action: "page", file: other, questions: ["rollout"] }] });
+    tools.update(world.session, { askId: fresh.askId, actions: [{ action: "page", file: other, questions: ["rollout"] }] });
+    const pagesNow = (world.session.boardOf(fresh.askId) as { pages: { file: string }[] }).pages.map((page) => page.file);
+    check(!pagesNow.includes(hostilePage) && pagesNow.includes(other), `pages after the move: ${pagesNow}`);
     const otherFile = await reasonOf(await takeover({ page: hostilePage, pageRev: 1 }));
     const rightFile = await reasonOf(await takeover({ page: other, pageRev: 1 }));
     check(otherFile === "409 outdated-page" && rightFile === "200 ok", `removed page ${otherFile}; new page ${rightFile}`);
-    note("The agent removed a page and gave its question to another file, which is revision 1 too. An answer that names the removed file is refused: a page is told apart by its file and its revision together.");
+    note("The agent gave a page's only question to another file, which is revision 1 too; the first page, left with no question, is gone. An answer that names the removed file is refused: a page is told apart by its file and its revision together.");
 
     // Through a real frame: the shell has learned of revision 2 and is still waiting for its ticket.
     await board.click('#rail [data-question="rollout"]');
@@ -553,15 +564,22 @@ export async function authorityClaims(world: World): Promise<void> {
     check(refusedNow.join() === "outdated-page" && !(await held()).rollout, `the replaced frame's answer: refusals ${refusedNow}, held ${JSON.stringify((await held()).rollout)}`);
     note("In the shell: once the board shows that a page has a new revision, the frame of the earlier one is no longer heard, also while the new one is still loading (outdated-page).");
 
-    tools.ask(world.session, { askId: "to-page", questions: [{ id: "q", title: "T", plain: { text: "?" } }] });
-    world.session.draft("to-page", { questionId: "q", questionRev: 1, value: "typed", summary: "typed", source: "plain" });
-    const formOnly = tools.update(world.session, { askId: "to-page", actions: [{ action: "change", questionId: "q", plain: null }] }) as { outcome: string };
-    const pageOnly = tools.update(world.session, { askId: "to-page", actions: [{ action: "page", file: delivery, questions: ["q"] }] }) as { outcome: string };
-    const toPage = tools.update(world.session, { askId: "to-page", actions: [{ action: "change", questionId: "q", plain: null }, { action: "page", file: delivery, questions: ["q"] }] }) as { outcome: string };
-    const nowOnPage = tools.fetch(world.session, { askId: "to-page", questionId: "q" }) as { question: { plain?: unknown; page?: { file: string } } };
+    tools.ask(world.session, { askId: "to-page", questions: [{ id: "q", title: "T", plain: { text: "?" } }, { id: "r", title: "R", plain: { text: "?" } }] });
+    world.session.draft("to-page", { questionId: "q", questionRev: 1, value: { options: [], text: "typed" }, summary: "typed", source: "plain" });
+    const act = (...actions: object[]): string => (tools.update(world.session, { askId: "to-page", actions }) as { outcome: string }).outcome;
+    const shown = (): { plain: boolean; page: string | undefined; pages: number } => {
+      const fetched = (tools.fetch(world.session, { askId: "to-page", questionId: "q" }) as { question: { plain?: unknown; page?: { file: string } } }).question;
+      return { plain: fetched.plain !== undefined, page: fetched.page?.file, pages: (world.session.boardOf("to-page") as { pages: unknown[] }).pages.length };
+    };
+    const retired = [act({ action: "change", questionId: "q", plain: null }), act({ action: "remove-page", file: delivery })];
+    const twoPages = act({ action: "page", file: delivery, questions: ["q"] }, { action: "page", file: hostilePage, questions: ["q"] });
+    const toPage = act({ action: "page", file: delivery, questions: ["q"] });
+    const onPage = shown();
     const typedSend = world.session.send("to-page", [{ question: "q", draft: 1 }]);
-    check(formOnly.outcome === "refused" && pageOnly.outcome === "refused" && toPage.outcome === "ok" && nowOnPage.question.plain === undefined && nowOnPage.question.page?.file === delivery && !typedSend.ok, JSON.stringify([formOnly, pageOnly, toPage, nowOnPage, typedSend]).slice(0, 500));
-    note("A plain question moves to a page in one update: `change` with `plain: null` takes the form away and `page` covers the question. Either alone is refused, and the answer typed in the form is dropped with it.");
+    const toForm = act({ action: "change", questionId: "q", plain: { text: "?" } });
+    const inForm = shown();
+    check(retired.every((outcome) => outcome === "refused") && twoPages === "refused" && toPage === "ok" && !onPage.plain && onPage.page === delivery && onPage.pages === 1 && !typedSend.ok && toForm === "ok" && inForm.plain && inForm.page === undefined && inForm.pages === 0, JSON.stringify([retired, twoPages, toPage, onPage, typedSend, toForm, inForm]));
+    note("A `page` action takes the questions it lists from wherever they were shown: a plain question moves to a page in one action, and the answer typed in the form is dropped with it. `change` with a `plain` form takes a question off its page, and a page left with no question is gone. One question named by two `page` actions of an update is refused.");
     await board.close();
   });
 

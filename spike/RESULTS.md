@@ -35,11 +35,11 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 ### A6 · holds · The page cannot learn the token
 
-- document.referrer = ""; location.href and document.baseURI are the used ticket URL; parent.location.href threw SecurityError; ancestorOrigins[0] = http://127.0.0.1:51048 (no token).
+- document.referrer = ""; location.href and document.baseURI are the used ticket URL; parent.location.href threw SecurityError; ancestorOrigins[0] = http://127.0.0.1:58622 (no token).
 
 ### A7 · holds · The page cannot call the shell's API
 
-- fetch("/api/…/board") from the page: rejected TypeError, violation "connect-src http://127.0.0.1:51048/api/delivery-1/board". The same call without the token from outside the browser: 401.
+- fetch("/api/…/board") from the page: rejected TypeError, violation "connect-src http://127.0.0.1:58622/api/delivery-1/board". The same call without the token from outside the browser: 401.
 
 ### A8 · holds · Another site cannot put the board or a page in a frame
 
@@ -145,7 +145,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 - Still there: crypto.getRandomValues, localStorage, fetch with the token header, WebSocket.
 - The sandboxed page there: opaque origin as before, isSecureContext false, crypto.subtle undefined, crypto.randomUUID undefined.
 - The ticketed frame loaded, the page's `ready` and `answer` crossed the bridge, and the shell's WebSocket delivered the change: the contract does not depend on a secure context.
-- The shell's policy follows the address it was asked on: frame-src http://askstage.lan:51048/p/.
+- The shell's policy follows the address it was asked on: frame-src http://askstage.lan:58622/p/.
 - Sec-Fetch-Site reached the server on 100 of 131 loopback requests and on 0 of 10 LAN requests: no defence may rest on the Sec-Fetch headers.
 
 ### C3 · holds · The Host check refuses a name that is not configured; state changes need a matching Origin
@@ -166,6 +166,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 ### D2 · holds · A malformed, oversized or non-JSON answer is dropped; markup in a summary is shown as text
 
 - The size limit counts every character of the JSON text, brackets included: a page that posts 30,000 empty arrays is refused by the shell, and 10,000 of them sent straight to the session process are refused by it too (too-large). A request body of 1 MiB is refused before it is read (413).
+- A page whose answer is refused is not told why, but it gets `state` again, which says what the shell holds: 30 refused answers in a burst brought 1 `state` message(s), not 30.
 - A value of exactly 12000 characters of JSON text is accepted; one character more is refused (too-large).
 - A request whose body is JSON and not an object (null, an array, a number, a string) is refused (400), and so is an `update` action named after something every object has (`constructor`, `__proto__`).
 - The same rule holds for what the agent supplies: an ask whose question title carries a right-to-left override, a next-line character, a terminal control or a direction mark is refused.
@@ -190,10 +191,10 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 ### D5 · holds · A page file outside the allowed folder is refused; the file is read once, when declared
 
 - `ask` refused, with the reason in brackets: a parent path [invalid-path]; an absolute path [invalid-path]; a path that climbs out and back [invalid-path]; a file in the project but outside the folder [invalid-path]; not an .html file [invalid-path]; a symbolic link to a file outside [not-a-file]; a file with one name, through a linked folder [not-a-file]; a hard link to a file outside the folder [not-a-file]; a folder [not-a-file]; a file over the size limit [too-large]; bytes that are not UTF-8 [not-text]; a missing file [not-found].
-- A second process swapping the file for a hard link to an outside file as fast as it can, for 1.5 s: of 40516 reads, 5618 returned the inside file, 34898 were refused, none returned outside content.
-- A second process swapping nothing for a hard link to an outside file and back, with no other step as fast as it can, for 1.5 s: of 79795 reads, 0 returned the inside file, 79795 were refused, none returned outside content.
-- A second process swapping a folder on the path for a link to an outside folder as fast as it can, for 1.5 s: of 39845 reads, 4701 returned the inside file, 35144 were refused, none returned outside content.
-- A second process swapping the file for a hard link, removing it, then the folder for a link to the outside folder as fast as it can, for 1.5 s: of 53670 reads, 5955 returned the inside file, 47715 were refused, none returned outside content.
+- A second process swapping the file for a hard link to an outside file as fast as it can, for 1.5 s: of 41890 reads, 6029 returned the inside file, 35861 were refused, none returned outside content.
+- A second process swapping nothing for a hard link to an outside file and back, with no other step as fast as it can, for 1.5 s: of 91336 reads, 0 returned the inside file, 91336 were refused, none returned outside content.
+- A second process swapping a folder on the path for a link to an outside folder as fast as it can, for 1.5 s: of 38758 reads, 4604 returned the inside file, 34154 were refused, none returned outside content.
+- A second process swapping the file for a hard link, removing it, then the folder for a link to the outside folder as fast as it can, for 1.5 s: of 52413 reads, 5869 returned the inside file, 46544 were refused, none returned outside content.
 - The file was changed on disk after the ask: the page served is still the one read at the ask. After `update` with a `page` action it is the new one, at revision 2. An `update` that names the symbolic link is refused and changes nothing.
 - The page was removed and declared again in one `update`: it is revision 3, not 1 again, and a ticket minted for revision 2 is refused. A revision number is never used twice in an ask.
 
@@ -201,7 +202,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 - The agent closed with a reason: the page received {"askstage":1,"type":"closed","by":"agent","reason":"I have what I need to write the requirements."}, and `state` now carries the same under `closed`. The frame is inert, the shell's controls are off, the notice reads: "The agent closed this session: I have what I need to write the requirements. 1 unsent answer(s) were discarded. The page is read-only."
 - An `answer` posted after closing is refused (closed). `collect` reports the ask closed with no answer event, and says nothing of the discarded draft (a page could otherwise signal the agent by how many it leaves); a further `update` returns the outcome `closed`.
-- The user closed another ask from the shell: the agent's `collect` returns {"cursor":"HgPIji1M.1","when":"2026-12-06T17:38:00.446Z","type":"closed","by":"user","unanswered":["guarantee","retries","rollout","retention"]}.
+- The user closed another ask from the shell: the agent's `collect` returns {"cursor":"yKqap4ft.1","when":"2026-12-06T18:09:27.462Z","type":"closed","by":"user","unanswered":["guarantee","retries","rollout","retention"]}.
 
 ### D7 · holds · A rewritten page reloads and gets its answers back through state
 
@@ -214,7 +215,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 - The user opened the value ("keep") and the page then replaced it with "delete" under the same summary. A click on Send right after the swap sent nothing; the value view stayed open on the new value and the row reads "changed since you read the value".
 - A Send that names the answer the user was shown first, sent straight to the server after the swap, is refused (409, stale): what is sent is the answer the bar showed at the click, or nothing.
 - Once the user has read a value, any later change to that answer keeps the mark until the user opens or closes the value again: it was still there 1.5 s after a swap made with the value view closed, after the page withdrew the answer and handed over another, and after the user went to another page and came back. None of this sent anything.
-- Send came back 1047 ms after a swap. The user opened the value again ("wipe"), the mark went, and the click sent the value the bar showed: "wipe". A user who sends a row that is marked, without reading it, sends what the page wrote: that part is the user's.
+- Send came back 1044 ms after a swap. The user opened the value again ("wipe"), the mark went, and the click sent the value the bar showed: "wipe". A user who sends a row that is marked, without reading it, sends what the page wrote: that part is the user's.
 - A Send that names one question twice is refused whole (repeated): the agent never reads one answer as two.
 
 ### D9 · holds · A page that floods the shell with answers reaches the server as a trickle and stalls only its own Send
@@ -229,9 +230,9 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 - The plain form on screen was redrawn with the new label. An answer that names the earlier wording of the question is refused by the session process (outdated-question): a form the shell has not redrawn yet cannot answer the new wording with an old click.
 - The agent moved a question to another page and declared the first page again: the moved question's unsent answer was dropped; the other question keeps its own, marked as made by an earlier revision of the page.
 - An answer that names revision 1 of the page, after revision 2 was declared, is refused (outdated-page): a frame still showing the earlier page cannot hand over an answer. The same answer from revision 2 is accepted and the mark is gone.
-- The agent removed a page and gave its question to another file, which is revision 1 too. An answer that names the removed file is refused: a page is told apart by its file and its revision together.
+- The agent gave a page's only question to another file, which is revision 1 too; the first page, left with no question, is gone. An answer that names the removed file is refused: a page is told apart by its file and its revision together.
 - In the shell: once the board shows that a page has a new revision, the frame of the earlier one is no longer heard, also while the new one is still loading (outdated-page).
-- A plain question moves to a page in one update: `change` with `plain: null` takes the form away and `page` covers the question. Either alone is refused, and the answer typed in the form is dropped with it.
+- A `page` action takes the questions it lists from wherever they were shown: a plain question moves to a page in one action, and the answer typed in the form is dropped with it. `change` with a `plain` form takes a question off its page, and a page left with no question is gone. One question named by two `page` actions of an update is refused.
 
 ### D11 · holds · The plain form and the chat keep what the user did; a page that is no longer shown hands over nothing
 
@@ -245,19 +246,19 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 ### E1 · holds · Without the mod, chat reaches the agent through collect, and the shell shows whether it was read
 
-- The user sent a message while the agent was busy. Thread: "You · not read by the agent yet:". Status: "Agent working · no turn reports: state from tool calls only · last call 2026-12-06T17:38:19.993Z". Nothing wakes the agent: the message waits for its next `collect`.
-- `collect` returned {"cursor":"HgPIji1M.1","when":"2026-12-06T17:38:20.078Z","type":"chat","text":"Put guarantee and retries on one page."}; the thread now says "read by the agent".
-- While a `collect` waited the status read "Agent waiting"; a change request on a question ended the wait with {"cursor":"HgPIji1M.2","when":"2026-12-06T17:38:20.243Z","type":"chat","text":"Group the rollout by region.","questionId":"rollout","change":true}.
+- The user sent a message while the agent was busy. Thread: "You · not read by the agent yet:". Status: "Agent working · no turn reports: state from tool calls only · last call 2026-12-06T18:09:47.030Z". Nothing wakes the agent: the message waits for its next `collect`.
+- `collect` returned {"cursor":"yKqap4ft.1","when":"2026-12-06T18:09:47.127Z","type":"chat","text":"Put guarantee and retries on one page."}; the thread now says "read by the agent".
+- While a `collect` waited the status read "Agent waiting"; a change request on a question ended the wait with {"cursor":"yKqap4ft.2","when":"2026-12-06T18:09:47.294Z","type":"chat","text":"Group the rollout by region.","questionId":"rollout","change":true}.
 - The agent answered with `update` (`reply`, with the message's cursor in `to`): the text is in the board's thread. A `reply` to a cursor that is not a message of this ask is refused.
 
 ### E2 · holds · The activity line is text the agent passes; its state comes from tool calls, and from turn reports when the mod runs
 
-- `update` with an `activity` action sets one line; two lines are refused; markup is shown as text. Status without the mod: "Agent working: <b>bold</b> · no turn reports: state from tool calls only · last call 2026-12-06T17:38:20.276Z".
-- Only a turn report from the mod can say the agent stopped: after one, the status reads "Agent idle: <b>bold</b> · last call 2026-12-06T17:38:20.276Z". Without the mod the shell can show "working", "waiting" and the time of the last tool call, never "idle".
+- `update` with an `activity` action sets one line; two lines are refused; markup is shown as text. Status without the mod: "Agent working: <b>bold</b> · no turn reports: state from tool calls only · last call 2026-12-06T18:09:47.326Z".
+- Only a turn report from the mod can say the agent stopped: after one, the status reads "Agent idle: <b>bold</b> · last call 2026-12-06T18:09:47.326Z". Without the mod the shell can show "working", "waiting" and the time of the last tool call, never "idle".
 
 ### E4 · holds · fetch returns one question as the session holds it: never the page's HTML, never an unsent answer
 
-- A question with an unsent draft: `fetch` returns {"id":"rollout","title":"Rollout order","topic":"Planning","status":"open","page":{"file":".askstage/pages/probe.html","rev":1,"sha256":"809fa5921bb64298d25071f719b3ab986ce9a78404d55c745b59f5079101b510","questions":["rollout"]}}. No draft, no HTML.
+- A question with an unsent draft: `fetch` returns {"id":"rollout","title":"Rollout order","topic":"Planning","status":"open","page":{"file":".askstage/pages/probe.html","rev":1,"questions":["rollout"]}}. No draft, no HTML.
 - A plain question the user answered in the shell and sent: `fetch` returns its answer {"value":{"options":["d30"],"text":""},"summary":"30 days","source":"plain"}.
 
 ### E5 · holds · snapshot writes a static record and returns its path only
@@ -272,15 +273,20 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 ### E6 · holds · What the tools return for one question fits in one result
 
-- A question's declaration is refused one character over 12000 characters of JSON text, and a value one character over 12000; the count is of characters as `JSON.stringify(value).length` gives it, so 11998 accented letters pass. With the largest declaration and the largest answer, `fetch` returns 24352 characters and `collect` 12435: one result of 30000 characters holds either.
+- A question's declaration is refused one character over 12000 characters of JSON text, and a value one character over 12000; the count is of characters as `JSON.stringify(value).length` gives it, so a value of 11976 accented letters passes. With the largest declaration and the largest answer, `fetch` returns 24352 characters and `collect` 12435: one result of 30000 characters holds either.
 - A chat message and an agent's reply hold at most 2000 characters.
 
 ### E7 · holds · The tools hold what is final and fail closed on an ask they do not know
 
-- A question the user answered or declined is final for the agent too: `change` cannot reword it under the answer, `answer` cannot put an answer where the user declined, and `delete` cannot take it away to add it again under the same ID.
+- A question the user answered or declined is final for the agent too: `change` cannot reword it under the answer, `answer` cannot put an answer where the user declined, `delete` cannot take it away to add it again under the same ID, and a `page` action cannot take it out of the form the user answered in.
 - An ask the session process does not know is `discarded` for `update`, `fetch`, `snapshot` and `collect` alike; an unknown question of a known ask is `invalid`.
 - A closing reason is one line: the shell prints it inside its own notice, so a line break or a direction override in it is refused.
 - Deleting the last question of a page removes the page: no page stays declared without a question, and no ticket is minted for it.
 - A question deleted and added again under the same ID gets the next wording number, never the first again: a form that still shows "7 days" cannot answer the question that now says "7 years" (outdated-question).
 - One-line text needs a character that shows: a title of braille blanks, of combining marks alone, of an object-replacement character or of a Hangul filler is refused; an accented letter, an emoji, a digit or a question mark is enough.
 - A ticket that was never opened is forgotten once its 60 seconds have passed.
+
+### E8 · holds · A plain answer has one shape, and an answer says where it came from
+
+- The value of an answer given in the plain form is `{ options, text }`: the IDs of the options chosen, in the order of the declaration, and the free answer as typed (empty when there is none). The session process refuses any other shape, an option the question does not have, two options where one may be chosen, and a text where no free answer is offered.
+- `source` has three values: `page`, `plain`, and `terminal` for an answer the agent recorded with `update`. The last is seen in `fetch` only: `collect` returns what the user did on the board.

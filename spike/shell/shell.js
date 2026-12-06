@@ -13,7 +13,7 @@ const DRAFT_GAP_MS = 150;
 const askId = location.pathname.split("/")[2];
 const token = new URLSearchParams(location.search).get("t");
 // Characters that do not show, or that change how the text around them reads. The session process holds the same pattern.
-const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Cn}\p{Default_Ignorable_Code_Point}]/u;
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}]/u;
 const HIDDEN_EACH = new RegExp(HIDDEN.source, "gu");
 // Let through in one-line text, because honest text needs them: the zero-width non-joiner and joiner, the emoji variation selector.
 const NEEDED = /[\u200c\u200d\ufe0f]/g;
@@ -126,8 +126,20 @@ function readPageMessage(data) {
   return { ok: true, type: "answer", question: data.question, value: JSON.parse(value.text), summary: data.summary };
 }
 
+// A page whose message was refused is not told why; it gets `state` again, which says what the shell holds.
+// One `state` for a burst of refusals, and none for a message that did not come from the page's frame.
+let stateTimer = 0;
+function stateAfterRefusal() {
+  if (stateTimer) return;
+  stateTimer = setTimeout(() => {
+    stateTimer = 0;
+    postState();
+  }, DRAFT_GAP_MS);
+}
+
 function refuse(reason) {
   shell.refused.push(reason);
+  if (reason !== "foreign-source") stateAfterRefusal();
   const box = $("refused");
   box.hidden = false;
   box.textContent = `The shell refused ${shell.refused.length} message(s) from the page or from another window: ${[...new Set(shell.refused)].join(", ")}`;
@@ -227,7 +239,7 @@ async function showPage(page) {
   shell.slot = { file: page.file, rev: ticket.rev, questions: page.questions, frame, ready: false };
   shell.closedTold = false;
   $("page-slot").replaceChildren(frame);
-  $("page-head").textContent = `Page by the agent · ${page.file} · rev ${ticket.rev} · questions ${page.questions.join(", ")} · isolated`;
+  $("page-head").textContent = `Page by the agent · ${page.file} · rev ${ticket.rev} · questions ${page.questions.join(", ")} · sandboxed`;
 }
 
 /** The key of what the plain form shows: its question, the wording, and the answer chosen in it. */
@@ -250,7 +262,8 @@ function showPlain(question) {
     const letters = Array.from(joined);
     while (letters.join("").length > LIMITS.summaryChars) letters.pop();
     const summary = letters.join("");
-    const value = summary ? { options: [...chosen], text: free.value } : null;
+    // The options in the order of the declaration: the shape the session process holds a plain answer to.
+    const value = summary ? { options: (question.plain.options || []).filter((option) => chosen.has(option.id)).map((option) => option.id), text: free.value.trim() ? free.value : "" } : null;
     // The form shows this answer already: it is not built again when the board comes back with it.
     $("page-slot").dataset.plain = plainKeyOf(question, value);
     for (const button of box.querySelectorAll("[data-option]")) button.setAttribute("aria-pressed", String(chosen.has(button.dataset.option)));

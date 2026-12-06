@@ -78,7 +78,6 @@ export interface Page {
   questions: string[];
   rev: number;
   bytes: Uint8Array;
-  sha256: string;
 }
 
 export interface ThreadEntry {
@@ -152,10 +151,10 @@ export function isText(value: unknown, maxChars: number): value is string {
  * Characters that do not show, or that change how the text around them reads: the control
  * characters (C0, DEL, C1), every format character (the direction controls, the zero-width
  * characters, the tag characters), the line and paragraph separators, lone surrogates, private-use
- * and unassigned code points, and whatever else Unicode marks as ignorable when shown.
+ * code points, and whatever else Unicode marks as ignorable when shown.
  * The shell holds the same pattern: keep the two alike.
  */
-export const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Cn}\p{Default_Ignorable_Code_Point}]/u;
+export const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}]/u;
 
 /** Let through in one-line text, because honest text needs them: the zero-width non-joiner and joiner, the emoji variation selector. */
 const NEEDED = /[\u200c\u200d\ufe0f]/g;
@@ -171,6 +170,22 @@ export function isOneLine(value: unknown, maxChars: number): value is string {
   if (!isText(value, maxChars)) return false;
   const rest = value.replace(NEEDED, "");
   return !HIDDEN.test(rest) && SHOWS.test(rest.replace(BLANK, ""));
+}
+
+/**
+ * The value of an answer given in the plain form: `{ options, text }`, the IDs of the options chosen in the
+ * order of the declaration and the free answer as typed. Returns it in that order, or null for any other shape.
+ */
+export function plainValueOf(plain: PlainQuestion, value: unknown): { options: string[]; text: string } | null {
+  if (!isRecord(value) || Object.keys(value).sort().join() !== "options,text") return null;
+  const { options, text } = value;
+  if (!Array.isArray(options) || typeof text !== "string") return null;
+  const declared = (plain.options ?? []).map((option) => option.id);
+  if (options.some((id) => typeof id !== "string" || !declared.includes(id)) || new Set(options).size !== options.length) return null;
+  if (options.length > 1 && plain.multiple !== true) return null;
+  if (text !== "" && plain.free === false) return null;
+  if (options.length === 0 && text.trim() === "") return null;
+  return { options: declared.filter((id) => options.includes(id)), text };
 }
 
 function checkPlain(value: unknown, at: string, problems: Problems): void {

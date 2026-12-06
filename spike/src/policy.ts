@@ -34,6 +34,10 @@ export const LIMITS = {
   chatChars: 2000,
   activityChars: 120,
   reasonChars: 500,
+  /** Actions of one `update`, as the carried code holds it. */
+  actions: 50,
+  /** Characters of a page's `file`. */
+  fileChars: 255,
   ticketTtlMs: 60_000,
   collectWaitMs: 20 * 60_000,
   /** A request body of the shell: one value at its limit (three bytes a character at most), with room for the rest. */

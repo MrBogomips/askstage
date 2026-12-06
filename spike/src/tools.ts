@@ -81,14 +81,19 @@ const ACTION_FIELDS: Record<string, readonly string[]> = {
   delete: ["questionId"],
   answer: ["questionId", "value", "summary"],
   page: ["file", "questions"],
-  "remove-page": ["file"],
   reply: ["text", "questionId", "to"],
   activity: ["text"],
   close: ["reason"],
 };
 
-/** Applies one action to a working copy. Returns a problem, or null. */
-function applyAction(session: Session, ask: Ask, action: Record<string, unknown>): string | null {
+/** Takes questions off the pages that show them; a page left with none is gone. */
+const takeOff = (ask: Ask, ids: readonly string[], but?: string): void => {
+  for (const page of ask.pages) if (page.file !== but) page.questions = page.questions.filter((id) => !ids.includes(id));
+  ask.pages = ask.pages.filter((page) => page.questions.length > 0);
+};
+
+/** Applies one action to a working copy. `paged` holds the questions the update's `page` actions named so far. Returns a problem, or null. */
+function applyAction(session: Session, ask: Ask, action: Record<string, unknown>, paged: Set<string>): string | null {
   const kind = String(action.action);
   // An own key only: "constructor" and the like name something every object has, and no action.
   const fields = Object.hasOwn(ACTION_FIELDS, kind) ? ACTION_FIELDS[kind] : undefined;
@@ -109,10 +114,12 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
     case "change": {
       if (!question) return "unknown question";
       if (isFinal(question)) return "answered or declined: the question is final";
-      const merged = { id: question.id, title: action.title ?? question.title, topic: action.topic ?? (question.topic || undefined), plain: action.plain === null ? undefined : (action.plain ?? question.plain) };
+      const merged = { id: question.id, title: action.title ?? question.title, topic: action.topic ?? (question.topic || undefined), plain: action.plain === undefined ? question.plain : action.plain };
       if (merged.topic === undefined) delete merged.topic;
       if (merged.plain === undefined) delete merged.plain;
       if (!checkQuestion(merged, "question", problems)) return problems.join("; ");
+      // A plain form given to a question that a page shows takes the question off that page.
+      if (action.plain !== undefined) takeOff(ask, [question.id]);
       Object.assign(question, { title: merged.title, topic: merged.topic ?? "", plain: merged.plain, rev: question.rev + 1 });
       ask.wordings.set(question.id, question.rev);
       // The unsent answer was given to the earlier wording.
@@ -125,9 +132,8 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
       if (isFinal(question)) return "answered or declined: the question is final";
       ask.questions = ask.questions.filter((candidate) => candidate !== question);
       ask.drafts.delete(question.id);
-      for (const page of ask.pages) page.questions = page.questions.filter((id) => id !== question.id);
       // A page is declared with at least one question: one left with none goes with its last question.
-      ask.pages = ask.pages.filter((page) => page.questions.length > 0);
+      takeOff(ask, [question.id]);
       return ask.questions.length === 0 ? "an ask keeps at least one question" : null;
     }
     case "answer": {
@@ -144,16 +150,22 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
     case "page": {
       const input = { file: action.file, questions: action.questions };
       if (!checkPageInput(input, "page", problems)) return problems.join("; ");
+      // The page takes the questions it lists from wherever they were shown: another page, or the plain form.
+      for (const id of input.questions) {
+        const listed = ask.questions.find((candidate) => candidate.id === id);
+        if (!listed) return `question "${id}" is not declared`;
+        if (paged.has(id)) return `question "${id}": named by two page actions`;
+        // The form is the wording under a sent answer or a decline: it stays.
+        if (listed.plain && isFinal(listed)) return `question "${id}": answered or declined in its plain form, which is final`;
+        paged.add(id);
+        delete listed.plain;
+      }
+      takeOff(ask, input.questions, input.file);
       const previous = ask.pages.find((page) => page.file === input.file);
       const read = session.readPage(input, ask.revisions, problems);
       if (!read) return problems.join("; ");
       ask.pages = previous ? ask.pages.map((page) => (page === previous ? read : page)) : [...ask.pages, read];
       return ask.pages.length > LIMITS.pages ? "too many pages" : null;
-    }
-    case "remove-page": {
-      if (!ask.pages.some((page) => page.file === action.file)) return "unknown page";
-      ask.pages = ask.pages.filter((page) => page.file !== action.file);
-      return null;
     }
     case "reply": {
       if (!isText(action.text, LIMITS.chatChars)) return "text: required";
@@ -184,13 +196,14 @@ export function update(session: Session, input: unknown): object {
   const current = typeof record?.askId === "string" ? session.asks.get(record.askId) : undefined;
   if (typeof record?.askId !== "string") return invalid("askId: required");
   if (!current) return discarded(record.askId);
-  if (!Array.isArray(record.actions) || record.actions.length === 0) return invalid("actions: at least one");
+  if (!Array.isArray(record.actions) || record.actions.length === 0 || record.actions.length > LIMITS.actions) return invalid(`actions: 1 to ${LIMITS.actions}`);
   session.toolCalled(current.askId);
   if (current.closed) return { outcome: "closed", askId: current.askId, by: current.closed.by };
   const working: Ask = structuredClone(current);
+  const paged = new Set<string>();
   for (const [index, action] of record.actions.entries()) {
     if (working.closed) return { outcome: "refused", detail: `actions[${index}]: nothing follows close` };
-    const problem = typeof action === "object" && action !== null ? applyAction(session, working, action) : "must be an object";
+    const problem = typeof action === "object" && action !== null ? applyAction(session, working, action, paged) : "must be an object";
     if (problem) return { outcome: "refused", detail: `actions[${index}]: ${problem}` };
   }
   const problems = coverageProblems(working);
@@ -260,7 +273,7 @@ export function fetch(session: Session, input: { askId: string; questionId: stri
       topic: question.topic,
       status: question.status,
       ...(question.plain ? { plain: question.plain } : {}),
-      ...(page ? { page: { file: page.file, rev: page.rev, sha256: page.sha256, questions: page.questions } } : {}),
+      ...(page ? { page: { file: page.file, rev: page.rev, questions: page.questions } } : {}),
       ...(question.answer ? { answer: question.answer } : {}),
     },
   };
@@ -275,7 +288,7 @@ export function snapshot(session: Session, input: { askId: string }): object {
   session.toolCalled(askRecord.askId);
   const rows = askRecord.questions.map((question) => {
     const page = pageOf(askRecord, question.id);
-    const where = page ? `${page.file} · rev ${page.rev} · sha256 ${page.sha256}` : "plain question";
+    const where = page ? `${page.file} · rev ${page.rev}` : "plain question";
     const answer = question.answer ? `${escapeHtml(question.answer.summary)}<pre>${escapeHtml(JSON.stringify(question.answer.value, null, 2))}</pre>` : "";
     return `<tr><td>${escapeHtml(question.topic)}</td><td>${escapeHtml(question.title)}</td><td>${question.status}</td><td>${answer}</td><td>${escapeHtml(where)}</td></tr>`;
   });

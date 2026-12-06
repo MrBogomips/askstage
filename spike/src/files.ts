@@ -6,14 +6,13 @@
 // and the open. Only the darwin branch ran in the spike; the Linux branch is written, not measured.
 
 import { type BigIntStats, constants, closeSync, fstatSync, lstatSync, mkdirSync, openSync, readSync, readlinkSync, realpathSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { sep } from "node:path";
 import { LIMITS, PAGES_FOLDER } from "./policy.ts";
 
 export type PageFileRefusal = "invalid-path" | "not-found" | "not-a-file" | "too-large" | "not-text";
 
 export type PageFileResult =
-  | { readonly ok: true; readonly bytes: Uint8Array; readonly sha256: string }
+  | { readonly ok: true; readonly bytes: Uint8Array }
   | { readonly ok: false; readonly reason: PageFileRefusal };
 
 export type ConfinedOpen =
@@ -29,7 +28,7 @@ const errorCode = (error: unknown): string => (typeof error === "object" && erro
 
 /** A relative path under the pages folder, with no `.`, `..`, empty or odd segment, ending in `.html`. */
 export function isPagePath(file: unknown): file is string {
-  if (typeof file !== "string" || file.length > 255) return false;
+  if (typeof file !== "string" || file.length > LIMITS.fileChars) return false;
   if (!file.startsWith(`${PAGES_FOLDER}/`) || !file.endsWith(".html")) return false;
   return file.split("/").every((segment) => /^[A-Za-z0-9._-]+$/.test(segment) && segment !== "." && segment !== "..");
 }
@@ -169,5 +168,5 @@ function readOpened(fd: number, namedNowOf: () => BigIntStats | null): PageFileR
   } catch {
     return refused("not-text");
   }
-  return { ok: true, bytes, sha256: createHash("sha256").update(bytes).digest("hex") };
+  return { ok: true, bytes };
 }

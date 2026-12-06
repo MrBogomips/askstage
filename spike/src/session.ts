@@ -13,6 +13,7 @@ import {
   isOneLine,
   isText,
   pageOf,
+  plainValueOf,
   readJsonValue,
 } from "./model.ts";
 import { LIMITS } from "./policy.ts";
@@ -64,7 +65,7 @@ export class Session {
     }
     const rev = (revisions.get(input.file) ?? 0) + 1;
     revisions.set(input.file, rev);
-    return { file: input.file, questions: [...input.questions], rev, bytes: read.bytes, sha256: read.sha256 };
+    return { file: input.file, questions: [...input.questions], rev, bytes: read.bytes };
   }
 
   log(ask: Ask, event: AskEvent): string {
@@ -154,8 +155,11 @@ export class Session {
     if (!isOneLine(input.summary, LIMITS.summaryChars)) return refuse("summary");
     const value = readJsonValue(input.value);
     if (!value.ok) return refuse(value.reason);
+    // The plain form's answer has one shape, and the session process is what holds it to it.
+    const held = question.plain ? plainValueOf(question.plain, JSON.parse(value.text)) : JSON.parse(value.text);
+    if (held === null) return refuse("value");
     ask.draftCount += 1;
-    ask.drafts.set(question.id, { value: JSON.parse(value.text), summary: input.summary, source, rev: ask.draftCount, ...(page ? { page: { file: page.file, rev: page.rev } } : {}) });
+    ask.drafts.set(question.id, { value: held, summary: input.summary, source, rev: ask.draftCount, ...(page ? { page: { file: page.file, rev: page.rev } } : {}) });
     this.changed(askId);
     return { ok: true };
   }
