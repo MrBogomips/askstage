@@ -3,7 +3,7 @@
 // that talks to the server. A page reaches it through four messages and nothing else.
 
 const CONTRACT = 1;
-const LIMITS = { idChars: 64, summaryChars: 200, valueBytes: 64 * 1024, valueDepth: 32 };
+const LIMITS = { idChars: 64, summaryChars: 200, valueChars: 12000, valueDepth: 32 };
 // After a page hands over or changes an answer, "Send" stays off this long: a click aimed at the
 // answer the user read cannot land on one a page put there a moment before.
 const SEND_HOLD_MS = 1000;
@@ -73,11 +73,10 @@ async function api(operation, body) {
 
 /** Canonical JSON text of a plain JSON value within the limits, or a refusal. The walk stops at the first excess. */
 function readJsonValue(value) {
-  let budget = LIMITS.valueBytes;
-  const encoder = new TextEncoder();
+  // Characters as JSON.stringify(value).length counts them, which is what a page's author can check.
+  let budget = LIMITS.valueChars;
   const spend = (text) => {
-    if (text.length > budget) throw new Error("too-large");
-    budget -= encoder.encode(text).length;
+    budget -= text.length;
     if (budget < 0) throw new Error("too-large");
     return text;
   };

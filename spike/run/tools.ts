@@ -4,7 +4,7 @@
 import { existsSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PAGES_FOLDER, SNAPSHOTS_FOLDER } from "../src/policy.ts";
+import { LIMITS, PAGES_FOLDER, SNAPSHOTS_FOLDER } from "../src/policy.ts";
 import * as tools from "../src/tools.ts";
 import { type World, check, claim, clickSend, newAsk, openBoard, settle, tokenFetch } from "./harness.ts";
 
@@ -119,6 +119,31 @@ export async function toolClaims(world: World): Promise<void> {
     check(fetched.state === "closed" && collected.state === "closed" && collected.closed.by === "agent" && !JSON.stringify(collected).includes("iscarded") && sendAfter.status === 409, JSON.stringify(collected));
     note(`\`update\` with a \`close\` action and a reason: the shell shows "${shown.notice}" and the reason is the last entry of the thread.`);
     note("`fetch` and `collect` report the state `closed` (with who closed; the count of discarded unsent answers is shown to the user only); a further `update` returns the outcome `closed`; the server refuses the shell's `send` (409).");
+  });
+
+  await claim(world, "E6", "What the tools return for one question fits in one result", "holds", async (note) => {
+    const RESULT_CHARS = 30_000;
+    const question = (fill: number): object => ({ id: "big", title: "t".repeat(LIMITS.titleChars), topic: "o".repeat(LIMITS.topicChars), plain: { text: "x".repeat(fill), options: Array.from({ length: 5 }, (_, index) => ({ id: `o${index}`, label: "l".repeat(LIMITS.optionChars), description: "d".repeat(1500) })) } });
+    const room = LIMITS.questionChars - JSON.stringify(question(0)).length;
+    const over = tools.ask(world.session, { askId: "sizes-over", questions: [question(room + 1)] }) as { outcome: string; problems?: string[] };
+    const full = tools.ask(world.session, { askId: "sizes", questions: [question(room)] }) as { outcome: string; cursor: string };
+    check(over.outcome === "invalid" && full.outcome === "ok", JSON.stringify([over, full]).slice(0, 400));
+
+    const value = "é".repeat(LIMITS.valueChars - 2);
+    const tooLong = world.session.draft("sizes", { questionId: "big", questionRev: 1, value: `${value}é`, summary: "s", source: "plain" });
+    const drafted = world.session.draft("sizes", { questionId: "big", questionRev: 1, value, summary: "s".repeat(LIMITS.summaryChars), source: "plain" });
+    const sent = world.session.send("sizes", [{ question: "big", draft: 1 }]);
+    check(!("ok" in tooLong && tooLong.ok) && "ok" in drafted && drafted.ok && "ok" in sent && sent.ok, JSON.stringify([tooLong, drafted, sent]).slice(0, 400));
+    const fetched = JSON.stringify(tools.fetch(world.session, { askId: "sizes", questionId: "big" }));
+    const collected = JSON.stringify(await tools.collect(world.session, { askId: "sizes", after: full.cursor }));
+    check(fetched.length <= RESULT_CHARS && collected.length <= RESULT_CHARS && fetched.includes(value), `fetch ${fetched.length}, collect ${collected.length}`);
+    note(`A question's declaration is refused one character over ${LIMITS.questionChars} characters of JSON text, and a value one character over ${LIMITS.valueChars}; the count is of characters as \`JSON.stringify(value).length\` gives it, so ${LIMITS.valueChars - 2} accented letters pass. With the largest declaration and the largest answer, \`fetch\` returns ${fetched.length} characters and \`collect\` ${collected.length}: one result of ${RESULT_CHARS} characters holds either.`);
+
+    const chatOver = world.session.chat("sizes", { text: "x".repeat(LIMITS.chatChars + 1) });
+    const chatFull = world.session.chat("sizes", { text: "x".repeat(LIMITS.chatChars) });
+    const replyOver = tools.update(world.session, { askId: "sizes", actions: [{ action: "reply", text: "x".repeat(LIMITS.chatChars + 1) }] }) as { outcome: string };
+    check(LIMITS.chatChars === 2000 && !("ok" in chatOver && chatOver.ok) && "ok" in chatFull && chatFull.ok && replyOver.outcome === "refused", JSON.stringify([chatOver, chatFull, replyOver]).slice(0, 300));
+    note(`A chat message and an agent's reply hold at most ${LIMITS.chatChars} characters.`);
   });
 
   await board.close();

@@ -26,15 +26,18 @@ export const LIMITS = {
   optionChars: 200,
   options: 20,
   summaryChars: 200,
-  valueBytes: 64 * 1024,
+  /** Characters of JSON text, as `JSON.stringify(value).length` counts them: a value travels whole in one tool result. */
+  valueChars: 12_000,
+  /** Characters of a question's declaration as JSON text, for the same reason. */
+  questionChars: 12_000,
   valueDepth: 32,
-  chatChars: 4000,
+  chatChars: 2000,
   activityChars: 120,
   reasonChars: 500,
   ticketTtlMs: 60_000,
   collectWaitMs: 20 * 60_000,
-  /** A request body of the shell: one value at its limit, with room for the rest. */
-  requestBytes: 256 * 1024,
+  /** A request body of the shell: one value at its limit (three bytes a character at most), with room for the rest. */
+  requestBytes: 64 * 1024,
 } as const;
 
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;

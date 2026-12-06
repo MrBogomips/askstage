@@ -200,6 +200,8 @@ export function checkQuestion(value: unknown, at: string, problems: Problems): v
   if (!isOneLine(value.title, LIMITS.titleChars)) problems.push(`${at}.title: one line of at most ${LIMITS.titleChars} characters`);
   if (value.topic !== undefined && !isOneLine(value.topic, LIMITS.topicChars)) problems.push(`${at}.topic: one line of at most ${LIMITS.topicChars} characters`);
   if (value.plain !== undefined) checkPlain(value.plain, `${at}.plain`, problems);
+  // A question travels whole in one tool result, beside its answer.
+  if (problems.length === before && JSON.stringify(value).length > LIMITS.questionChars) problems.push(`${at}: at most ${LIMITS.questionChars} characters as JSON text`);
   return problems.length === before;
 }
 
@@ -244,9 +246,9 @@ export function checkAskInput(value: unknown, problems: Problems): value is AskI
  * The walk stops at the first excess, so a hostile value costs at most the limit.
  */
 export function readJsonValue(value: unknown): { ok: true; text: string } | { ok: false; reason: string } {
-  let budget = LIMITS.valueBytes;
+  let budget = LIMITS.valueChars;
   const spend = (text: string): string => {
-    budget -= Buffer.byteLength(text);
+    budget -= text.length;
     if (budget < 0) throw new Error("too-large");
     return text;
   };

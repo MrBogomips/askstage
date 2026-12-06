@@ -1,6 +1,6 @@
 # Askstage: page contract
 
-Version 1 · **frozen** on 2026-12-06 · evidence: `spike/RESULTS.md` (35 claims asserted in Chromium 159)
+Version 1 · **frozen** on 2026-12-06 · evidence: `spike/RESULTS.md` (36 claims asserted in Chromium 159)
 
 This is the contract between a page an agent writes and the Askstage shell: how the agent declares questions and pages, what a page's document may do, the four messages between page and shell, and what the five tools carry for pages. It is the one public interface of Askstage: pages written against it must keep working.
 
@@ -70,6 +70,7 @@ The agent declares everything in the input of `ask`. Unknown fields are refused,
 | `title`, `agentName` | Optional. One line each (200 and 80 characters at most). |
 | `questions` | Required. 1 to 100 questions. |
 | `questions[].id` | Required. Same alphabet and length as `askId`. Unique in the ask. |
+| `questions[]` | Each question is at most 12,000 characters as JSON text: it travels whole in one tool result [E6]. |
 | `questions[].title` | Required. One line, 200 characters at most. |
 | `questions[].topic` | Optional. One line, 80 characters at most. The rail groups by it. |
 | `questions[].plain` | The built-in form: `text` (required, 4,000 characters at most), `options` (at most 20, each with `id`, a one-line `label`, optional `description` and `recommended`), `multiple` (several options may be chosen; default false), `free` (a free answer is offered; default true). |
@@ -211,7 +212,7 @@ The page posts to `window.parent` with the target origin `"*"`; the page's `fram
 { askstage: 1, type: "ready" }
 ```
 
-The page is loaded and listening. The shell answers with `state`. A page that never says `ready` receives nothing, and the shell says that the page did not start.
+The page is loaded and listening. The shell answers with `state`. A page that never says `ready` receives nothing. The shell says that the page did not start (a duty of the shell; the spike does not show it).
 
 ### 5.2 `answer` (page to shell)
 
@@ -224,7 +225,7 @@ The page is loaded and listening. The shell answers with `state`. A page that ne
 | Field | Rule |
 |---|---|
 | `question` | The ID of a question this page was declared to answer. |
-| `value` | Any JSON value: at most 64 KiB as JSON text, at most 32 levels deep, built only of `null`, booleans, finite numbers, strings, arrays and plain objects. `null` withdraws the page's draft for the question. |
+| `value` | Any JSON value: at most 12,000 characters as JSON text (what `JSON.stringify(value).length` gives), at most 32 levels deep, built only of `null`, booleans, finite numbers, strings, arrays and plain objects. `null` withdraws the page's draft for the question. |
 | `summary` | Required unless `value` is `null`. One line, 1 to 200 characters. The shell shows it as text in the answers bar and the list. |
 
 An `answer` makes a **draft**. It replaces the earlier draft of the same question. Nothing reaches the agent until the user sends it from the shell [D4].
@@ -287,7 +288,7 @@ The ask was closed, by the user or by the agent (`reason` is the agent's, and is
 
 - **Load.** The shell loads a page when one of its questions is selected. It may remove the frame when the user moves to another page and load it again later: the page gets its answers back through `state`.
 - **Rewrite.** When an `update` declares the file again, the revision goes up, the shell loads it in a new frame with a new ticket, and `state` brings back the drafts and the sent answers of its questions [D7]. The answers bar marks such a draft as made by an earlier version of the page until the new revision hands the answer over again. A draft whose question moved to another page, or whose question the agent changed, is dropped (section 6.2) [D10].
-- **A frame that navigates or reloads** shows the browser's error page or the session process's refusal, since its ticket is used [B5]. The shell offers to load the page again.
+- **A frame that navigates or reloads** shows the browser's error page or the session process's refusal, since its ticket is used [B5]. The shell offers to load the page again (a duty of the shell; the spike does not show it).
 - **Closing.** Section 5.4.
 
 ### 5.6 A complete page
@@ -344,7 +345,7 @@ Input: section 3. It returns at once with the board's link and the first cursor,
 | `page` | `file`, `questions` | Declares a page, or declares it again: the file is read now and its revision goes up by one. This is how a rewritten page, or a new split of questions over pages, takes effect. A question that moves to another page loses its draft; the others keep theirs, marked as made by an earlier revision [D10]. |
 | `remove-page` | `file` | Removes a page; its questions need another page or `plain` in the same update. |
 | `answer` | `questionId`, `value`, `summary` | Records an answer the user gave in the terminal. It is not returned by `collect`. |
-| `reply` | `text`, `questionId?`, `to?` | **The agent's side of the chat.** Adds the agent's message to the board's thread. `to` is the cursor of the user's message it answers; it must be a chat message of this ask. Without `to` the agent speaks first. |
+| `reply` | `text`, `questionId?`, `to?` | **The agent's side of the chat.** Adds the agent's message, of at most 2,000 characters, to the board's thread. `to` is the cursor of the user's message it answers; it must be a chat message of this ask. Without `to` the agent speaks first. |
 | `activity` | `text` | **The activity line.** One line of at most 120 characters, shown beside the agent's state; an empty text clears it. |
 | `close` | `reason` | **Closing by the agent.** Required reason of at most 500 characters. The shell shows it in the notice, in the chat and in the state indicator; pages receive `closed`; drafts are discarded; nothing may follow it in the same update. A closed ask is never reopened. |
 
@@ -361,7 +362,7 @@ The input, the waiting and the paging are AskBoard's. Each event has a `cursor` 
 | `answer` | `questionId`, `value`, `summary`, `source`, `page?` | The user sent an answer. `page` is `{ file, rev }` when a page produced the value: the revision that produced it, which is an earlier one when the page was rewritten after the user answered [D7]. `source` is `page` when a page's script produced the value and the user saw its summary, `plain` when the user entered it in the shell's own form. |
 | `declined` | `questionId`, `reason?` | The user declined the question. |
 | `postponed` | `questionId` | The user postponed it; it may still be answered later. |
-| `chat` | `text`, `questionId?`, `change?` | **The user's side of the chat.** A message for the whole board; with `questionId` and `change: true` it is a change request for that question's page. |
+| `chat` | `text`, `questionId?`, `change?` | **The user's side of the chat.** A message of at most 2,000 characters for the whole board; with `questionId` and `change: true` it is a change request for that question's page. |
 | `closed` | `by: "user"`, `unanswered` | The user closed the session; `unanswered` lists the questions that return as not answered. |
 
 - When the agent closed, the result has the state `closed` and `closed: { by: "agent" }` and no event.
@@ -370,11 +371,11 @@ The input, the waiting and the paging are AskBoard's. Each event has a `cursor` 
 
 ### 6.4 `fetch`
 
-`{ askId, questionId }` returns one question as the session process holds it now: its declaration, its status, the answer sent with its `source`, and its page as `{ file, rev, sha256, questions }`. It never returns a page's HTML and never a draft [E4]. The digest is of the bytes read at the declaration; it says which file content the user is looking at, not what a library loaded from a CDN does (`threat-model.md`, T-12).
+`{ askId, questionId }` returns one question as the session process holds it now: its declaration, its status, the answer sent with its `source`, and its page as `{ file, rev, sha256, questions }`. It never returns a page's HTML and never a draft [E4]. The largest question with the largest answer fits in one result [E6]. The digest is of the bytes read at the declaration; it says which file content the user is looking at, not what a library loaded from a CDN does (`threat-model.md`, T-12).
 
 ### 6.5 `snapshot`
 
-`{ askId }` writes a static record of the session under `.askstage/snapshots/` and returns its path only [E5]. The record lists the questions with their status and the answers sent, the pages by file, revision and digest, and the chat thread. It holds no script, no page content and no draft, and its own policy is `default-src 'none'`. It is not a picture of the board and not a copy of a page: the page files are already in the project.
+`{ askId }` writes a static record of the session under `.askstage/snapshots/` and returns its path only [E5]. The record lists the questions with their status and the answers sent, the pages by file, revision and digest, and the chat thread. It holds no script, no page content and no draft. Its format is the session process's choice and no part of this contract: the spike writes an HTML table whose own policy is `default-src 'none'`, the code carried from AskBoard writes JSON. It is not a picture of the board and not a copy of a page: the page files are already in the project.
 
 The record is written inside the project tree, with a name the session process chooses, never over an existing file and never through a link: when the snapshots folder is not a real folder of the project, `snapshot` is refused [E5]. It holds the answers sent and the chat, so a project that commits `.askstage/` publishes them.
 
@@ -412,7 +413,8 @@ Choices this document makes that no decision fixed. Each can be widened later wi
 - `'unsafe-eval'` is allowed: with inline script allowed it adds nothing a page could not already do, and libraries need it.
 - Fonts may come from the three CDN hosts, because their style sheets point to fonts there; media may be `data:` or `blob:` like images. Workers and WebAssembly are not allowed.
 - `webrtc 'block'` stays in the policy although no browser enforces it yet.
-- The limits: 2 MiB a page, 100 questions, 50 pages, 64 KiB and 32 levels a value, 200 characters a summary, 120 an activity line, 500 a reason, 4,000 a chat message, 60 seconds a ticket, 256 KiB a request of the shell. A value's size counts every character of its JSON text.
+- The limits: 2 MiB a page, 100 questions, 50 pages, 12,000 characters a question's declaration, 12,000 characters and 32 levels a value, 200 characters a summary, 120 an activity line, 500 a reason, 2,000 a chat message or a reply, 60 seconds a ticket, 64 KiB a request of the shell. A size in characters counts every character of the JSON text, as `JSON.stringify(...).length` gives it.
+- A value and a question's declaration are small on purpose. Each travels whole in one tool result (`collect` returns an answer in one piece, `fetch` a question with its answer), and the code carried from AskBoard holds a result to 30,000 characters and these two to 12,000 each [E6]. A limit can be raised later without breaking a page and can never be lowered, so version 1 starts from what the tools carry today. A page that needs to hand over more hands over a reference to what the agent already has (an ID, a choice, an order), not the content.
 - The pages folder is `.askstage/pages/` and the snapshots folder `.askstage/snapshots/`.
 - A decline is its own event (`declined`), not an answer with a flag as in AskBoard.
 - The shell may keep drafts in the session process, in a record no tool reads.

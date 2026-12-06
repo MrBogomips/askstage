@@ -63,7 +63,7 @@ export async function authorityClaims(world: World): Promise<void> {
       ["a question that is not an ID", { askstage: 1, type: "answer", question: { id: "rollout" }, value: 1, summary: "x" }, "question"],
     ];
     for (const [, message] of bad) await probe(frame, "post", message);
-    const odd: [string, string][] = [["map", "not-json"], ["date", "not-json"], ["cyclic", "too-deep"], ["deep", "too-deep"], ["big", "too-large"], ["nan", "not-json"], ["sparse", "not-json"], ["nested", "too-large"]];
+    const odd: [string, string][] = [["map", "not-json"], ["date", "not-json"], ["cyclic", "too-deep"], ["deep", "too-deep"], ["big", "too-large"], ["nan", "not-json"], ["sparse", "not-json"], ["nested", "too-large"], ["over", "too-large"]];
     for (const [kind] of odd) await probe(frame, "postOdd", kind);
     await settle();
     const refused = (await shellState(board)).refused.slice(before);
@@ -71,10 +71,15 @@ export async function authorityClaims(world: World): Promise<void> {
     check(JSON.stringify(refused) === JSON.stringify(expected), `refusals ${JSON.stringify(refused)}, expected ${JSON.stringify(expected)}`);
     check(!(await boardOf(world, ask)).questions.some((question: any) => question.draft), "a refused answer became a draft");
     const direct = (body: unknown): Promise<Response> => tokenFetch(world, ask, "draft", body);
-    const nested = await direct({ questionId: "rollout", questionRev: 1, value: Array.from({ length: 30000 }, () => []), summary: "30,000 empty arrays", source: "page", page: `${PAGES_FOLDER}/probe.html`, pageRev: 1 });
+    const nested = await direct({ questionId: "rollout", questionRev: 1, value: Array.from({ length: 10000 }, () => []), summary: "10,000 empty arrays", source: "page", page: `${PAGES_FOLDER}/probe.html`, pageRev: 1 });
     const huge = await direct({ questionId: "rollout", questionRev: 1, value: 1, summary: "x", source: "page", page: `${PAGES_FOLDER}/probe.html`, pageRev: 1, padding: "x".repeat(1024 * 1024) });
     check(nested.status === 409 && ((await nested.json()) as { reason: string }).reason === "too-large" && huge.status === 413, `nested ${nested.status}, a 1 MiB request ${huge.status}`);
-    note("The size limit counts every character of the JSON text, brackets included: 30,000 empty arrays are refused by the shell and, sent straight to the session process, by it too (too-large). A request body of 1 MiB is refused before it is read (413).");
+    note("The size limit counts every character of the JSON text, brackets included: a page that posts 30,000 empty arrays is refused by the shell, and 10,000 of them sent straight to the session process are refused by it too (too-large). A request body of 1 MiB is refused before it is read (413).");
+    await probe(frame, "postOdd", "edge");
+    await board.waitForFunction(() => document.querySelector('#drafts li[data-question="rollout"]')?.textContent?.includes("odd edge"));
+    await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: null });
+    await board.waitForFunction(() => !document.querySelector('#drafts li[data-question="rollout"]'));
+    note(`A value of exactly ${LIMITS.valueChars} characters of JSON text is accepted; one character more is refused (too-large).`);
     const titles = ["Delete \u202eeteled", "one\u0085two", "one\u009btwo", "\u200fmark"].map((title, index) => tools.ask(world.session, { askId: `one-line-${index}`, questions: [{ id: "q", title, plain: { text: "?" } }] }) as { outcome: string });
     check(titles.every((result) => result.outcome === "invalid"), `titles: ${JSON.stringify(titles)}`);
     note("The same rule holds for what the agent supplies: an ask whose question title carries a right-to-left override, a next-line character, a terminal control or a direction mark is refused.");
