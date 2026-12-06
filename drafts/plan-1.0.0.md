@@ -6,6 +6,7 @@ The decisions are in `drafts/decisions-1.0.0.md`; the layout and motion are show
 
 - The repository is private until the first release. Going public, the release and every action on the AskBoard repository come last.
 - While the repository is private, a stream merges its own pull request once CI is green and its review has no open finding of medium or higher severity.
+- The PO asked for a fully unattended run (2026-12-06): a decision that belongs to the PO is taken by the coordinating session as its recommended default, recorded on the Issue, which keeps `needs-po` so the PO can overturn it. A stream does not wait for the PO on such a decision once the coordinator has given the default.
 - No spec-driven framework: the backlog is the Issues, the binding documents are `docs/` (PRD, spine, DESIGN.md, EXPERIENCE.md, the page contract), and a change is one Issue and one pull request.
 - Code comes from AskBoard (`MrBogomips/askboard`, MIT, same owner) by copy, with no history.
 
