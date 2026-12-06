@@ -37,10 +37,12 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   // No unit lists `server`, so nothing imports it.
   server: ["core", "contract", "mcp-tools", "board-host", "snapshot", "notifier", "hooks"],
   mod: ["contract"],
+  // The board in the browser: it shares only the contract with the session process.
+  view: ["contract"],
   hooks: ["contract"],
 };
 
-const PACKAGES = new Set(["contract", "server", "mod"]);
+const PACKAGES = new Set(["contract", "server", "mod", "view"]);
 // The mod runs in Claude Code's mod environment, with no Node and no DOM: everything outside it is
 // reached through the mod API. The core stays free of the runtime too.
 const RUNTIME_NEUTRAL = new Set(["core", "mod"]);
@@ -52,7 +54,7 @@ const SCOPE = "@askstage/";
 
 const RULE_BUILT_IN = "core and mod use no Node-only or Bun-only API outside their tests";
 const RULE_OUTSIDE = "resolves outside packages/: not an Askstage unit";
-const RULE_UNKNOWN = "not one of the Askstage packages: contract, server, mod";
+const RULE_UNKNOWN = "not one of the Askstage packages: contract, server, mod, view";
 const RULE_UNRESOLVED =
   "the check cannot resolve absolute paths, file URLs or subpath imports: use @askstage/<unit>, or a relative path inside the package";
 const RULE_NODE_MODULES =

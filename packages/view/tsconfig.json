@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The view runs in the browser: the DOM library, and no Node or Bun types.
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": []
+  },
+  "include": ["src", "demo"],
+  "exclude": ["src/**/*.test.ts"]
+}
