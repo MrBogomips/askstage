@@ -33,7 +33,7 @@ Rules of change:
 | Question | One thing to decide, with an ID, a title and a topic. |
 | Page | One HTML file the agent wrote, which answers one or more questions of the ask. |
 | Plain question | A question with no page, shown by the shell's built-in renderer. |
-| Revision | A page's content as the session process read it. It starts at 1 and goes up by one each time the agent declares the file again, also after the page was removed: a number is never used twice in an ask [D5]. |
+| Revision | A page's content as the session process read it. It starts at 1 and goes up by one each time the agent declares the file again, also after the page was removed: a file's number is never used twice in an ask. Two files can be at the same number, so a page is told apart by its file and its revision together [D5, D10]. |
 | Draft | An answer a page (or the plain renderer) handed to the shell, not sent yet. The list shows it as "Ready to send". |
 | Sent answer | A draft the user sent. Only sent answers reach the agent. |
 | Shell | The board in the browser. It holds the token. |
@@ -80,7 +80,7 @@ The agent declares everything in the input of `ask`. Unknown fields are refused,
 Rules:
 
 - Every question is answered in exactly one way: it is listed by exactly one page, or it has `plain`. A question with both, with neither, or listed by two pages makes the ask invalid.
-- "One line" means none of these: a control character (Unicode category Cc: C0, DEL and C1, which include the next-line character), a line or paragraph separator (U+2028, U+2029), a character that changes the direction of text (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069). The shell shows a one-line text beside its own words, so it must read as what it holds [D2].
+- "One line" means text with something to see in it and none of these: a control character (C0, DEL, C1); a format character (Unicode category Cf: the direction controls, the zero-width space, the word joiner, the byte-order mark, the tag characters); a line or paragraph separator; a lone surrogate, a private-use or an unassigned code point; any other character Unicode marks as ignorable when shown (`Default_Ignorable_Code_Point`: the soft hyphen, the variation selectors). Three characters are let through because honest text needs them: U+200C, U+200D and U+FE0F. Text of white space only is refused. The shell shows a one-line text beside its own words, so it must read as what it holds [D2].
 - Everything the agent supplies here is shown by the shell as text, never as markup.
 - AskBoard's `items`, `delivery` and `presentation` are gone: there are no widgets, an answer always waits for the user's "Send", and the shell chooses the form of the list. An ask that carries one of them is invalid [D4].
 - A recommended option is only labelled; nothing starts chosen.
@@ -93,7 +93,7 @@ Rules:
 - Its `file` is a relative path that starts with `.askstage/pages/`, ends in `.html`, and whose segments use only `A-Z a-z 0-9 . _ -`, with no `.` or `..` segment.
 - The project root is the one the session process already uses for the agent's files, carried over from AskBoard.
 - No symbolic link is followed anywhere on the path below the project root. The file is opened in one step that makes the operating system refuse a link at any position, so swapping a name between a check and the open leads nowhere [D5].
-- The opened file must be a regular file with one name. A hard link, a folder, a missing file, an oversized file or bytes that are not UTF-8 are refused, and the `ask` or `update` that named the file changes nothing [D5]. A refusal never depends on what a link points to. The refusal of a hard link is a look at the opened file: it holds for a file nobody links and unlinks during the read (`threat-model.md`, T-6 and R-6).
+- The opened file must be a regular file with one name. A hard link, a folder, a missing file, an oversized file or bytes that are not UTF-8 are refused, and the `ask` or `update` that named the file changes nothing [D5]. A refusal never depends on what a link points to. A hard link is refused by looking at the opened file, at the name again after the read, and at the file's change time, so that one added and removed during the read is refused too [D5]; what that rests on is in `threat-model.md` (T-6, R-6).
 - **The file is read once, when `ask` or `update` declares it.** The session process keeps those bytes as the page's revision and serves only them. Editing the file on disk changes nothing until an `update` declares it again [D5]. HTTP never names a path.
 
 ### 4.2 How a page reaches its frame
@@ -231,8 +231,8 @@ An `answer` makes a **draft**. It replaces the earlier draft of the same questio
 
 What the shell does with a page's answers, which an author must allow for:
 
-- **It keeps the last.** When several answers for one question arrive close together (within 150 ms in the spike), the shell passes on the last and may drop the others [D9]. Posting an answer does not mean the shell took it: `state` says what it holds.
-- **It holds "Send" after a change.** When a page hands over or changes an answer, "Send" is off for about one second and the row is marked; an answer that changes while the user has its value open is marked until the user looks again [D8]. A page that keeps changing an answer keeps "Send" off for its own answers and for nothing else [D9].
+- **It keeps the last.** The shell passes on one answer of a page at a time (one every 150 ms in the spike, whatever the number of the page's questions); of the answers that arrive meanwhile each question keeps only its last [D9]. Posting an answer does not mean the shell took it: `state` says what it holds.
+- **It holds "Send" after a change.** When a page hands over or changes an answer, "Send" is off for about one second and the row is marked; once the user has read an answer's value, every later change to that answer is marked until the user looks again [D8]. The value view spells out characters that do not show [D2]. A page that keeps changing an answer keeps "Send" off for its own answers and for nothing else [D9].
 - **It sends what was shown.** "Send" names the answers as the bar shows them. If the session process holds another one by then, nothing is sent [D8].
 
 The shell refuses a message, tells the user that it did, and tells neither the page nor the agent, when:
@@ -246,7 +246,8 @@ The shell refuses a message, tells the user that it did, and tells neither the p
 | `not-covered` | the question is not one of this page's, a plain question or an unknown ID included [D1] |
 | `locked` | the question is already sent or declined: a sent answer is final [D4] |
 | `closed` | the ask is closed [D6] |
-| `outdated-page` | the frame shows a revision that an `update` has replaced [D10] |
+| `outdated-page` | the frame shows a revision that an `update` has replaced, or a page that no longer has the question [D10] |
+| `outdated-question` | the agent changed the question after the shell last drew it [D10] |
 
 ### 5.3 `state` (shell to page)
 
@@ -357,7 +358,7 @@ The input, the waiting and the paging are AskBoard's. Each event has a `cursor` 
 
 | Event | Fields | When |
 |---|---|---|
-| `answer` | `questionId`, `value`, `summary`, `source` | The user sent an answer. `source` is `page` when a page's script produced the value and the user saw its summary, `plain` when the user entered it in the shell's own form. |
+| `answer` | `questionId`, `value`, `summary`, `source`, `page?` | The user sent an answer. `page` is `{ file, rev }` when a page produced the value: the revision that produced it, which is an earlier one when the page was rewritten after the user answered [D7]. `source` is `page` when a page's script produced the value and the user saw its summary, `plain` when the user entered it in the shell's own form. |
 | `declined` | `questionId`, `reason?` | The user declined the question. |
 | `postponed` | `questionId` | The user postponed it; it may still be answered later. |
 | `chat` | `text`, `questionId?`, `change?` | **The user's side of the chat.** A message for the whole board; with `questionId` and `change: true` it is a change request for that question's page. |
@@ -411,7 +412,7 @@ Choices this document makes that no decision fixed. Each can be widened later wi
 - `'unsafe-eval'` is allowed: with inline script allowed it adds nothing a page could not already do, and libraries need it.
 - Fonts may come from the three CDN hosts, because their style sheets point to fonts there; media may be `data:` or `blob:` like images. Workers and WebAssembly are not allowed.
 - `webrtc 'block'` stays in the policy although no browser enforces it yet.
-- The limits: 2 MiB a page, 100 questions, 50 pages, 64 KiB and 32 levels a value, 200 characters a summary, 120 an activity line, 500 a reason, 4,000 a chat message, 60 seconds a ticket.
+- The limits: 2 MiB a page, 100 questions, 50 pages, 64 KiB and 32 levels a value, 200 characters a summary, 120 an activity line, 500 a reason, 4,000 a chat message, 60 seconds a ticket, 256 KiB a request of the shell. A value's size counts every character of its JSON text.
 - The pages folder is `.askstage/pages/` and the snapshots folder `.askstage/snapshots/`.
 - A decline is its own event (`declined`), not an answer with a flag as in AskBoard.
 - The shell may keep drafts in the session process, in a record no tool reads.
