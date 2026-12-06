@@ -12,13 +12,13 @@ Reviewed: the PO's brief of 2026-12-06 (redesign of the UI/UX and of the approac
 - **Q4b AXFX is out of scope**: AskBoard is independent and takes no account of AXFX; every reference to AXFX is removed from the project's context (PRD, spine, AGENTS.md, skills). Overrides PRD line 14 (the FR-36 to FR-41 mapping), FR-31's wording and the "widgets AXFX needs come first" build order.
 - **Q6a Reachable beyond the machine**: the board may be reached over the LAN. Overrides NFR-3, NFR-4 and AD-11 ("listen on `127.0.0.1`"). How (opt-in, token, transport) is Q6.
 - **Q6b Publication on the web through a port mapper**: wanted, deferred; an Issue is opened for it at the end of this session.
-- **Q1 Page format and network**: the artifact page format, one HTML document with inline script and the same CDN allowlist; the view stays an opaque-origin frame with no token and no `fetch`. Overrides NFR-9's wording (the browser reaches the CDNs) and AD-8's hash-only CSP.
+- **Q1 Page format and network** *(amended by S1 on 2026-12-06, see "Corrections from the contract spike")*: the artifact page format, one HTML document with inline script and the same CDN allowlist; the view stays an opaque-origin frame with no token, where script cannot use `fetch`, navigate, open windows, submit forms or download. A page is confined in what it can do, not in what its code can send: see S1-1. Overrides NFR-9's wording (the browser reaches the CDNs) and AD-8's hash-only CSP.
 - **Q2 Chat**: through the session's agent, as a board-level thread on the follow-up mechanism; AskBoard calls no model. The non-goal narrows to "shows no terminal and no transcript".
 - **Q3 Readings**: "edit the questions" is the user asking for a change and the agent rewriting the page, the shell never edits HTML; "progress" is the answering progress plus the agent's state and one line of activity.
 - **Q5 Questions with no page**: one built-in plain renderer (text, options, free answer); everything else is the agent's page.
-- **Q6 LAN, how**: `127.0.0.1` by default; an explicit setting listens on a LAN interface with the same token and the `Host` and `Origin` checks extended; no TLS, the risk on an untrusted network documented.
+- **Q6 LAN, how** *(amended by S1 on 2026-12-06)*: `127.0.0.1` by default; an explicit setting listens on a LAN interface with the same token and the `Host` and `Origin` checks extended; no TLS. The risk is named, not only documented: see S1-2.
 - **D1 Page delivery**: a file on disk the ask points to. *Default.*
-- **D2 Answer**: a JSON value the page hands to the shell through a message bridge. *Default.*
+- **D2 Answer**: a JSON value the page hands to the shell through a message bridge. *Default.* The user sends it: there is no immediate delivery (S1-4).
 - **D3 Kept**: the session process, the five MCP tools, the event log, the hooks, the mod, fail closed. *Default.*
 - **Q8a New plugin**: the shell is built anew as a plugin with a new name, reusing AskBoard's work; AskBoard is retired afterwards. Name, repository and what is carried over are Q8 to Q10.
 - **P1 Prototypes are local files**: no hosted artifact service; the prototype is `drafts/prototype-shell.html`.
@@ -47,6 +47,18 @@ Reviewed: the PO's brief of 2026-12-06 (redesign of the UI/UX and of the approac
 - **Q20 Pictures of the session**: a Capture button, the browser asks permission, the picture is saved in the session's local folder and previewed with a warning that it shows questions and answers; the user drops it into the Issue. No button over LAN.
 - **Q22 Where the brand lives**: the MrBogomips brand on the activation and closing screens and in the header's wordmark; the board is neutral and follows the chosen theme; the docsite follows the web platform in full.
 - **D8 Theme and mode are remembered per user; the first theme is Neutral, dark or light as the system says; a local token file may add a theme of its own to the five presets.** *Default.*
+
+## Corrections from the contract spike (S1, 2026-12-06)
+
+What the spike showed false or unsafe in the decisions above, with the smallest correction. The evidence is in `spike/RESULTS.md`; the binding text is in `docs/page-contract.md` and `docs/threat-model.md`.
+
+- **S1-1 "The page cannot send anything" is false (Q1).** `fetch`, `XMLHttpRequest`, `WebSocket`, navigation, forms, windows and downloads are stopped. Two roads stay open: the path and query of an address on the three CDN hosts, and WebRTC, which reaches any host and carries data. Chromium does not implement the one policy directive that would stop WebRTC, and no other browser setting does. **Correction:** Q1 keeps the page format and the CDNs; its promise becomes "a page cannot act for the user and sees only its own questions", not "a page cannot send". What can leak is what one page sees: the questions on it and what the user enters there. The product and its documents never say that a page is cut off from the network. This is a residual the PO accepts (R-1), not a choice between fixes: dropping the CDNs would close only the first road.
+- **S1-2 LAN access lets a stranger instruct the agent (Q6).** Over plain HTTP the token travels in the clear. Whoever reads it can answer and chat as the user, and the agent reads the chat as the user's instruction. **Correction:** Q6 stands; the shell shows that it is reached over the network and unencrypted while it is, and the user notes say the setting is for a network the user trusts (R-4). Stronger options are left to the PO: no chat over LAN, or events marked with how they arrived.
+- **S1-3 The page is a document of its own, not `srcdoc` (Q1, D1).** A frame filled by the shell inherits the shell's hash-only policy, so inline script would not run. The page is served at a single-use ticket address with its own policy; the ticket is what authorises a frame that holds no token.
+- **S1-4 No immediate delivery (D2, Q12).** AskBoard's `delivery: "immediate"` would let a page's answer reach the agent with no act of the user. It is removed: an answer waits for "Send".
+- **S1-5 The page file is read once (D1).** The session process reads the file when `ask` or `update` declares it, from `.askstage/pages/` only, and serves those bytes; a rewritten page takes effect when the agent declares it again, which is also what raises its revision (D5).
+- **S1-6 Which tool carries what (Q2, Q13, B4).** `update` carries the agent's closing with its reason, the activity line and the agent's chat replies; `collect` carries the user's chat and change requests. Without the mod the chat works through `collect`; the shell cannot then know that the agent stopped, and shows a message as not read until a `collect` returns it.
+- **S1-7 A sent answer is final, and the agent is not told about unsent ones (Q13).** There is no reopening in a session. On closing, drafts are discarded and the agent learns neither their content nor their number: a count would let a page signal the agent without the user.
 
 ## Discarded
 

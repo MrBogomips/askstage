@@ -75,7 +75,7 @@
     if (event.source !== parent || !event.data || event.data.askstage !== 1) return;
     const message = event.data;
     if (message.type === "state") {
-      for (const [name, value] of Object.entries(message.theme.tokens)) document.documentElement.style.setProperty(name, value);
+      for (const [name, value] of Object.entries(message.theme.tokens)) document.documentElement.style.setProperty(`--${name}`, value);
       for (const question of message.questions) {
         const section = $(`q-${question.id}`);
         section.toggleAttribute("data-active", message.active === question.id);

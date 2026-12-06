@@ -35,11 +35,11 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 ### A6 · holds · The page cannot learn the token
 
-- document.referrer = ""; location.href and document.baseURI are the used ticket URL; parent.location.href threw SecurityError; ancestorOrigins[0] = http://127.0.0.1:51575 (no token).
+- document.referrer = ""; location.href and document.baseURI are the used ticket URL; parent.location.href threw SecurityError; ancestorOrigins[0] = http://127.0.0.1:58101 (no token).
 
 ### A7 · holds · The page cannot call the shell's API
 
-- fetch("/api/…/board") from the page: rejected TypeError, violation "connect-src http://127.0.0.1:51575/api/delivery-1/board". The same call without the token from outside the browser: 401.
+- fetch("/api/…/board") from the page: rejected TypeError, violation "connect-src http://127.0.0.1:58101/api/delivery-1/board". The same call without the token from outside the browser: 401.
 
 
 ## B. Sending data out (question 2)
@@ -104,7 +104,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 - CSS font, query: the sink saw GET https://cdn.jsdelivr.net/npm/any-font@1.0.0/font.woff2?d=ANSWER-the-user-typed-5&font
 - What leaves is a GET to one of the three hosts: the page cannot read a reply from a host it does not load code from, and cannot choose any other host.
 
-### B7 · recorded · Side channels: resource hints, ping and WebRTC
+### B7 · recorded · Side channels: resource hints and ping
 
 - link rel=preconnect: not shown closed (neither the page nor the control reached the sink)
 - link rel=dns-prefetch: not shown closed (neither the page nor the control reached the sink)
@@ -141,7 +141,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 - Still there: crypto.getRandomValues, localStorage, fetch with the token header, WebSocket.
 - The sandboxed page there: opaque origin as before, isSecureContext false, crypto.subtle undefined, crypto.randomUUID undefined.
 - The ticketed frame loaded, the page's `ready` and `answer` crossed the bridge, and the shell's WebSocket delivered the change: the contract does not depend on a secure context.
-- The shell's policy follows the address it was asked on: frame-src http://askstage.lan:51575/p/.
+- The shell's policy follows the address it was asked on: frame-src http://askstage.lan:58101/p/.
 - Sec-Fetch-Site reached the server on 98 of 128 loopback requests and on 0 of 10 LAN requests: no defence may rest on the Sec-Fetch headers.
 
 ### C3 · holds · The Host check refuses a name that is not configured; state changes need a matching Origin
@@ -161,6 +161,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 ### D2 · holds · A malformed, oversized or non-JSON answer is dropped; markup in a summary is shown as text
 
 - Refused, with the shell's reason: a string, not a message (not-a-message); another contract version (wrong-version); an unknown type (unknown-type); a close request (unknown-type); a summary with a line break (summary); a summary that is too long (summary); no summary (summary); a question that is not an ID (question); a value holding map (not-json); a value holding date (not-json); a value holding cyclic (too-deep); a value holding deep (too-deep); a value holding big (too-large); a value holding nan (not-json).
+- A valid answer with a field the shell does not know is accepted (the field is ignored); the same question with `value: null` withdraws the draft.
 - A valid answer whose summary is <img src=x onerror="document.title=1"><b>bold</b> is shown as that text, with no element made from it; the value the agent would receive is shown beside it, marked "produced by the page".
 
 ### D3 · holds · A message from any window other than the page's frame is ignored
@@ -172,7 +173,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 - After every message above, one of them a valid draft, `collect` returns no event: a draft is not an answer.
 - The server refuses `send` without the token (401). An ask that carries AskBoard's `delivery: "immediate"` is refused: "input.delivery: unknown field".
 - After the user's click on "Send these answers": one event, {"type":"answer","questionId":"rollout","source":"page"}. The source tells the agent the value was produced by a page.
-- An `answer` for a question already sent is refused (locked): only a reopening by the agent or the user unlocks it.
+- An `answer` for a question already sent is refused (locked): a sent answer is final.
 
 ### D5 · holds · A page file outside the allowed folder is refused; the file is read once, when declared
 
@@ -183,7 +184,7 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 - The agent closed with a reason: the page received {"askstage":1,"type":"closed","by":"agent","reason":"I have what I need to write the requirements."}, and `state` now carries the same under `closed`. The frame is inert, the shell's controls are off, the notice reads: "The agent closed this session: I have what I need to write the requirements. 1 unsent answer(s) were discarded. The page is read-only."
 - An `answer` posted after closing is refused (closed). `collect` reports the ask closed with no answer event, and says nothing of the discarded draft (a page could otherwise signal the agent by how many it leaves); a further `update` returns the outcome `closed`.
-- The user closed another ask from the shell: the agent's `collect` returns {"cursor":"YgwSjYMU.1","when":"2026-12-06T14:36:05.247Z","type":"closed","by":"user","unanswered":["guarantee","retries","rollout","retention"]}.
+- The user closed another ask from the shell: the agent's `collect` returns {"cursor":"AdViolP-.1","when":"2026-12-06T14:44:27.913Z","type":"closed","by":"user","unanswered":["guarantee","retries","rollout","retention"]}.
 
 ### D7 · holds · A rewritten page reloads and gets its answers back through state
 
@@ -195,15 +196,15 @@ Written by `bun run.ts`. Browser: Chromium 159.0.8154.6 (headless), driven by Pl
 
 ### E1 · holds · Without the mod, chat reaches the agent through collect, and the shell shows whether it was read
 
-- The user sent a message while the agent was busy. Thread: "You · not read by the agent yet:". Status: "Agent working · no turn reports: state from tool calls only · last call 2026-12-06T14:36:05.567Z". Nothing wakes the agent: the message waits for its next `collect`.
-- `collect` returned {"cursor":"YgwSjYMU.1","when":"2026-12-06T14:36:05.663Z","type":"chat","text":"Put guarantee and retries on one page."}; the thread now says "read by the agent".
-- While a `collect` waited the status read "Agent waiting"; a change request on a question ended the wait with {"cursor":"YgwSjYMU.2","when":"2026-12-06T14:36:05.895Z","type":"chat","text":"Group the rollout by region.","questionId":"rollout","change":true}.
+- The user sent a message while the agent was busy. Thread: "You · not read by the agent yet:". Status: "Agent working · no turn reports: state from tool calls only · last call 2026-12-06T14:44:28.200Z". Nothing wakes the agent: the message waits for its next `collect`.
+- `collect` returned {"cursor":"AdViolP-.1","when":"2026-12-06T14:44:28.279Z","type":"chat","text":"Put guarantee and retries on one page."}; the thread now says "read by the agent".
+- While a `collect` waited the status read "Agent waiting"; a change request on a question ended the wait with {"cursor":"AdViolP-.2","when":"2026-12-06T14:44:28.510Z","type":"chat","text":"Group the rollout by region.","questionId":"rollout","change":true}.
 - The agent answered with `update` (`reply`, with the message's cursor in `to`): the text is in the board's thread. A `reply` to a cursor that is not a message of this ask is refused.
 
 ### E2 · holds · The activity line is text the agent passes; its state comes from tool calls, and from turn reports when the mod runs
 
-- `update` with an `activity` action sets one line; two lines are refused; markup is shown as text. Status without the mod: "Agent working: <b>bold</b> · no turn reports: state from tool calls only · last call 2026-12-06T14:36:05.927Z".
-- Only a turn report from the mod can say the agent stopped: after one, the status reads "Agent idle: <b>bold</b> · last call 2026-12-06T14:36:05.927Z". Without the mod the shell can show "working", "waiting" and the time of the last tool call, never "idle".
+- `update` with an `activity` action sets one line; two lines are refused; markup is shown as text. Status without the mod: "Agent working: <b>bold</b> · no turn reports: state from tool calls only · last call 2026-12-06T14:44:28.543Z".
+- Only a turn report from the mod can say the agent stopped: after one, the status reads "Agent idle: <b>bold</b> · last call 2026-12-06T14:44:28.543Z". Without the mod the shell can show "working", "waiting" and the time of the last tool call, never "idle".
 
 ### E4 · holds · fetch returns one question as the session holds it: never the page's HTML, never an unsent answer
 

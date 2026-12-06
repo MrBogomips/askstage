@@ -70,7 +70,6 @@ const ACTION_FIELDS: Record<string, readonly string[]> = {
   add: ["question", "after"],
   change: ["questionId", "title", "topic", "plain"],
   delete: ["questionId"],
-  reopen: ["questionId"],
   answer: ["questionId", "value", "summary"],
   page: ["file", "questions"],
   "remove-page": ["file"],
@@ -113,15 +112,9 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
       for (const page of ask.pages) page.questions = page.questions.filter((id) => id !== question.id);
       return ask.questions.length === 0 ? "an ask keeps at least one question" : null;
     }
-    case "reopen": {
-      if (!question) return "unknown question";
-      question.status = "open";
-      delete question.answer;
-      return null;
-    }
     case "answer": {
       if (!question) return "unknown question";
-      if (question.status === "answered") return "already answered: reopen it first";
+      if (question.status === "answered") return "already answered: a sent answer is final";
       const value = readJsonValue(action.value);
       if (!value.ok) return `value: ${value.reason}`;
       if (!isOneLine(action.summary, LIMITS.summaryChars)) return "summary: one line";

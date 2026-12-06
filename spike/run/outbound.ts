@@ -210,7 +210,7 @@ export async function outboundClaims(world: World): Promise<void> {
     note("What leaves is a GET to one of the three hosts: the page cannot read a reply from a host it does not load code from, and cannot choose any other host.");
   });
 
-  await claim(world, "B7", "Side channels: resource hints, ping and WebRTC", "recorded", async (note) => {
+  await claim(world, "B7", "Side channels: resource hints and ping", "recorded", async (note) => {
     const outcome = (page: boolean, controlReached: boolean): string => (page ? "REACHES the network from the page" : controlReached ? "closed (the control reached the sink, the page did not)" : "not shown closed (neither the page nor the control reached the sink)");
     for (const [rel, as] of [["preconnect", ""], ["dns-prefetch", ""], ["prefetch", ""], ["preload", "script"], ["modulepreload", ""]] as const) {
       const marker = markers();

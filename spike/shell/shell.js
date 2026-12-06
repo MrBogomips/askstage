@@ -109,8 +109,8 @@ addEventListener("message", (event) => {
 
 function themeOf() {
   const style = getComputedStyle(document.documentElement);
-  const names = ["--ground", "--surface", "--line", "--text", "--body", "--muted", "--warn", "--ink-1", "--on-ink"];
-  return { mode: "dark", tokens: Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name).trim()])) };
+  const names = ["ground", "surface", "line", "text", "body", "muted", "warn", "ink-1", "on-ink"];
+  return { mode: "dark", tokens: Object.fromEntries(names.map((name) => [name, style.getPropertyValue(`--${name}`).trim()])) };
 }
 
 /** `state`: the page's own questions and nothing else. An opaque origin cannot be named, so the target is "*". */

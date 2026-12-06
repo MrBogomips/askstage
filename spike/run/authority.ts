@@ -60,6 +60,13 @@ export async function authorityClaims(world: World): Promise<void> {
     check(!(await boardOf(world, ask)).questions.some((question: any) => question.draft), "a refused answer became a draft");
     note(`Refused, with the shell's reason: ${[...bad.map(([label, , reason]) => `${label} (${reason})`), ...odd.map(([kind, reason]) => `a value holding ${kind} (${reason})`)].join("; ")}.`);
 
+    await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: 1, summary: "a draft", futureField: true });
+    await board.waitForSelector('#drafts li[data-question="rollout"]');
+    await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: null });
+    await board.waitForSelector('#drafts li[data-question="rollout"]', { state: "detached" });
+    check((await shellState(board)).refused.length === before + expected.length, "a valid answer or its withdrawal was refused");
+    note("A valid answer with a field the shell does not know is accepted (the field is ignored); the same question with `value: null` withdraws the draft.");
+
     const markup = '<img src=x onerror="document.title=1"><b>bold</b>';
     await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: { order: ["eu", "us"] }, summary: markup });
     await board.waitForSelector('#drafts li[data-question="rollout"]');
@@ -110,7 +117,7 @@ export async function authorityClaims(world: World): Promise<void> {
     await probe(frame, "post", { askstage: 1, type: "answer", question: "rollout", value: "changed after sending", summary: "changed" });
     await settle();
     check((await shellState(board)).refused.at(-1) === "locked", "an answer for a sent question was accepted");
-    note("An `answer` for a question already sent is refused (locked): only a reopening by the agent or the user unlocks it.");
+    note("An `answer` for a question already sent is refused (locked): a sent answer is final.");
   });
   await board.close();
 
