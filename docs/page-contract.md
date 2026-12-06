@@ -1,10 +1,10 @@
 # Askstage: page contract
 
-Version 1 · **frozen** on 2026-12-06 · evidence: `spike/RESULTS.md` (39 claims asserted in Chromium 159)
+Version 1 · **frozen** on 2026-12-06 · evidence: the claims, first asserted by the spike in Chromium 159, now held by the shell's and the session process's tests (section 10)
 
 This is the contract between a page an agent writes and the Askstage shell: how the agent declares questions and pages, what a page's document may do, the four messages between page and shell, and what the five tools carry for pages. It is the one public interface of Askstage: a page written against version 1 works in every shell that serves version 1.
 
-Claim IDs in brackets, such as [A3], point to the evidence in `spike/RESULTS.md`; `spike/CLAIMS.md` lists the claims. The threats and what is left open are in `threat-model.md`.
+Claim IDs in brackets, such as [A3], point to the evidence: the tests named after them, which `shell-seams.md` (section 6) lists. The spike that first asserted them, with `spike/CLAIMS.md` and `spike/RESULTS.md`, is in the repository's history at commit `347a58b`. The threats and what is left open are in `threat-model.md`.
 
 ## 1. What is frozen, and how it may change
 
@@ -450,7 +450,8 @@ Choices this document makes that no decision fixed. Each can be widened later wi
 ## 10. Running the evidence
 
 ```sh
-cd spike && bun install && bun run.ts
+bun run check          # unit and integration tests, on Bun, and the bundle end to end on Node
+bun run test:browser   # the browser claims, in Chromium as Playwright 1.65.2 installs it
 ```
 
-It needs Chromium as Playwright 1.65.2 installs it and `openssl` on the path; it makes no connection outside the machine. It ran on macOS only: the Linux branch of the page-file reader is written and was not run. Not measured: Firefox and WebKit. The spike is thrown away once the shell's own tests cover its claims.
+Each test names the claim it holds; `shell-seams.md`, section 6, lists which test holds which claim. CI runs both on Linux, so the Linux branch of the page-file reader runs there; the macOS branch runs on a developer's machine. Not measured: Firefox and WebKit. Claim C2, the LAN half of C3 and the chat half of D11 are held by the tests of the stream that adds LAN access and the chat.
