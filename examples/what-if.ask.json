@@ -1,0 +1,10 @@
+{
+  "askId": "checkout-rollout-v4n8",
+  "title": "New checkout · rollout",
+  "questions": [
+    { "id": "wave", "title": "Share of users per wave", "topic": "Rollout" },
+    { "id": "pause", "title": "Pause between waves", "topic": "Rollout" },
+    { "id": "threshold", "title": "Error rate that rolls back", "topic": "Rollout" }
+  ],
+  "pages": [{ "file": ".askstage/pages/what-if.html", "questions": ["wave", "pause", "threshold"] }]
+}

@@ -48,6 +48,8 @@ const COPIED: Record<string, string> = {
   "skills/asking/SKILL.md": "# skill\n",
   "skills/asking/references/forms.md": "# forms\n",
   "skills/help/SKILL.md": "# help\n",
+  "examples/choice.html": "<!doctype html>\n",
+  "examples/choice.ask.json": "{}\n",
   LICENSE: "MIT License\n\nCopyright (c) 2026 Ada Lovelace\n\nPermission is hereby granted\n",
   "README.md": "# Askstage\n",
   "CHANGELOG.md": "# Changelog\n\n## 0.1.0 - 2026-11-07\n",
@@ -165,19 +167,25 @@ describe("assemble", () => {
 });
 
 describe("optional parts", () => {
-  test("a checkout with no README and no skills assembles without them", async () => {
+  test("a checkout with no README, no skills and no examples assembles without them", async () => {
     const out = target();
-    const { files } = await assemble(checkout({ without: ["README.md", "skills"] }), out, ports);
+    const { files } = await assemble(
+      checkout({ without: ["README.md", "skills", "examples"] }),
+      out,
+      ports,
+    );
     expect(files).toEqual(
       [
         ...Object.keys(COPIED).filter(
-          (path) => path !== "README.md" && !path.startsWith("skills/"),
+          (path) =>
+            path !== "README.md" && !path.startsWith("skills/") && !path.startsWith("examples/"),
         ),
         ".claude-plugin/marketplace.json",
         "THIRD-PARTY-NOTICES.md",
       ].sort(),
     );
     expect(existsSync(join(out, "skills"))).toBe(false);
+    expect(existsSync(join(out, "examples"))).toBe(false);
   });
 });
 
@@ -320,7 +328,7 @@ describe("main", () => {
     const out = target();
     const { code, lines } = await run(checkout(), ["--out", out]);
     expect(code).toBe(0);
-    expect(lines.join("\n")).toContain("13 files");
+    expect(lines.join("\n")).toContain("15 files");
     expect(existsSync(join(out, ".claude-plugin/marketplace.json"))).toBe(true);
   });
 

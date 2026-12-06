@@ -12,6 +12,7 @@
     "build": "bun run build:server && bun run build:mod",
     "build:server": "bun build packages/server/src/main.ts --target=node --format=esm --outfile=dist/askstage.mjs",
     "build:mod": "bun tools/build/mod.ts",
+    "build:skill": "bun tools/build/skill.ts",
     "check": "bun run typecheck && bun run lint && bun run check:imports && bun run check:licences && bun run test",
     "typecheck": "for p in packages/*/; do tsc -p \"$p\" || exit 1; done && tsc -p packages/server/tsconfig.core.json && tsc -p tsconfig.test.json",
     "lint": "biome check .",
@@ -28,6 +29,7 @@
     "@modelcontextprotocol/client": "2.4.0",
     "@types/bun": "1.4.4",
     "ajv": "8.20.0",
+    "happy-dom": "21.0.4",
     "typescript": "7.0.2"
   },
   "volta": {

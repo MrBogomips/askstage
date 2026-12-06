@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cache for the product catalogue</title>
+<style>
+  /* The shell's tokens arrive in `state`; these are the dark defaults until then. */
+  :root { --ground: #09090B; --surface: #18181B; --line: #27272A; --text: #FAFAFA; --body: #D4D4D8; --muted: #A1A1AA; --ink-1: #FAFAFA; --on-ink: #18181B; }
+  body { margin: 0; padding: 16px; background: var(--ground); color: var(--body); font: 15px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 18px; color: var(--text); }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .options { display: grid; gap: 8px; margin: 12px 0; }
+  button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--ink-1); color: var(--on-ink); border-color: var(--ink-1); }
+  button:disabled { cursor: default; opacity: .6; }
+  button small { display: block; opacity: .8; }
+  svg { width: 100%; max-width: 560px; height: auto; }
+  svg text { fill: var(--body); font: 12px system-ui, sans-serif; }
+  .bar { fill: var(--line); }
+  .bar.chosen { fill: var(--ink-1); }
+</style>
+</head>
+<body>
+<h1>Cache for the product catalogue</h1>
+<p class="muted">Measured on last week's traffic replayed against each option. Lower is better on both charts.</p>
+
+<svg id="chart" role="img" aria-labelledby="chart-title" viewBox="0 0 560 200"><title id="chart-title">p95 latency and monthly cost of each option</title></svg>
+<div class="options" id="options"></div>
+<p id="status" class="muted" aria-live="polite"></p>
+
+<script>
+  // ---- What this page asks: the agent writes these, the rest stays. ----
+  const QUESTION = "cache"; // the question ID the ask lists for this page
+  const OPTIONS = [
+    { id: "redis", label: "Shared Redis", latencyMs: 4.1, costEur: 310, note: "One cluster for every instance; survives restarts." },
+    { id: "memcached", label: "Memcached", latencyMs: 3.2, costEur: 240, note: "Faster reads; a restart empties it." },
+    { id: "in-process", label: "In-process cache", latencyMs: 0.9, costEur: 0, note: "No network hop; each instance warms up on its own." },
+  ];
+
+  // ---- The bridge to the shell: the same in every page. ----
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let state = null; // the last `state`: what the shell holds, and the only source of truth
+  const questionOf = (id) => state?.questions.find((question) => question.id === id);
+  const isLocked = (id) => {
+    const question = questionOf(id);
+    return !question || state.closed !== null || question.status === "answered" || question.status === "declined";
+  };
+  const answer = (id, value, summary) => {
+    if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
+  };
+  const applyTheme = (theme) => {
+    for (const [name, value] of Object.entries(theme?.tokens ?? {})) document.documentElement.style.setProperty(`--${name}`, value);
+  };
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1) return;
+    if (event.data.type === "state") {
+      state = event.data;
+      applyTheme(state.theme);
+      render();
+    } else if (event.data.type === "closed") {
+      state = { ...(state ?? { questions: [] }), closed: { by: event.data.by, reason: event.data.reason } };
+      render();
+    }
+  });
+
+  // ---- The page: built once, then drawn from `state` every time. ----
+  const buttons = OPTIONS.map((option) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.id = option.id;
+    button.append(option.label);
+    const detail = document.createElement("small");
+    detail.textContent = `${option.latencyMs} ms p95 · €${option.costEur} a month · ${option.note}`;
+    button.append(detail);
+    button.addEventListener("click", () => answer(QUESTION, option.id, option.label));
+    document.getElementById("options").append(button);
+    return button;
+  });
+
+  function drawChart(chosen) {
+    const svg = document.getElementById("chart");
+    for (const node of [...svg.children]) if (node.tagName !== "title") node.remove();
+    const add = (tag, attributes, text) => {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+      if (text !== undefined) node.textContent = text;
+      svg.append(node);
+    };
+    const charts = [
+      { x: 0, title: "p95 latency (ms)", of: (option) => option.latencyMs, max: 5 },
+      { x: 290, title: "Cost (€ a month)", of: (option) => option.costEur, max: 400 },
+    ];
+    for (const chart of charts) {
+      add("text", { x: chart.x, y: 14 }, chart.title);
+      OPTIONS.forEach((option, index) => {
+        const y = 30 + index * 56;
+        const width = Math.max(2, (chart.of(option) / chart.max) * 170);
+        add("rect", { x: chart.x + 90, y, width, height: 24, rx: 3, class: option.id === chosen ? "bar chosen" : "bar" });
+        add("text", { x: chart.x, y: y + 16 }, option.label.split(" ")[0]);
+        add("text", { x: chart.x + 96 + width, y: y + 16 }, String(chart.of(option)));
+      });
+    }
+  }
+
+  function render() {
+    const question = questionOf(QUESTION);
+    const held = question?.answer?.value ?? null;
+    const locked = isLocked(QUESTION);
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button.dataset.id === held));
+      button.disabled = locked;
+    }
+    drawChart(held);
+    const status = document.getElementById("status");
+    if (state?.closed) status.textContent = "This session is closed.";
+    else if (question?.status === "answered") status.textContent = "Sent. The answer is final.";
+    else if (question?.status === "declined") status.textContent = "Declined.";
+    else status.textContent = held ? "Ready to send from the answers bar." : "Choose one option.";
+  }
+
+  render();
+  say({ type: "ready" });
+</script>
+</body>
+</html>

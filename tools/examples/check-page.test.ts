@@ -1,0 +1,531 @@
+import { describe, expect, test } from "bun:test";
+import {
+  askProblems,
+  exampleProblems,
+  isOneLine,
+  pageProblems,
+  staticProblems,
+  valueProblem,
+} from "./check-page.ts";
+
+// The complete page of the page contract, section 5.6, as written there.
+const CONTRACT_PAGE = `<!doctype html>
+<meta charset="utf-8">
+<title>Delivery guarantee</title>
+<button data-v="At most once">At most once</button>
+<button data-v="At least once">At least once</button>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let readOnly = false;
+  for (const button of document.querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      if (!readOnly) say({ type: "answer", question: "guarantee", value: button.dataset.v, summary: button.dataset.v });
+    });
+  }
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1) return;
+    if (event.data.type === "state") {
+      const mine = event.data.questions.find((question) => question.id === "guarantee");
+      readOnly = event.data.closed !== null || mine.status === "answered" || mine.status === "declined";
+      for (const button of document.querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", String(mine.answer?.value === button.dataset.v));
+        button.disabled = readOnly;
+      }
+    }
+    if (event.data.type === "closed") readOnly = true;
+  });
+  say({ type: "ready" });
+</script>`;
+
+const GUARANTEE = [{ id: "guarantee", title: "Delivery guarantee", topic: "Delivery" }];
+
+/** The contract's page with one piece of its script replaced, which must exist. */
+const broken = (from: string, to: string): string => {
+  expect(CONTRACT_PAGE).toContain(from);
+  return CONTRACT_PAGE.replace(from, to);
+};
+
+describe("a page's side of the messages", () => {
+  test("the contract's own page passes", async () => {
+    expect(await pageProblems(CONTRACT_PAGE, GUARANTEE)).toEqual([]);
+  });
+
+  const cases: readonly (readonly [string, string, string, string])[] = [
+    ["never says ready", `say({ type: "ready" });`, "", "never says ready"],
+    [
+      "says ready twice",
+      `say({ type: "ready" });`,
+      `say({ type: "ready" }); say({ type: "ready" });`,
+      "says ready 2 times",
+    ],
+    [
+      "answers a question it does not cover",
+      `question: "guarantee", value`,
+      `question: "other", value`,
+      `answers "other"`,
+    ],
+    [
+      "answers on a timer",
+      `say({ type: "ready" });`,
+      `say({ type: "ready" }); setTimeout(() => say({ type: "answer", question: "guarantee", value: 1, summary: "One" }), 5);`,
+      "posts an answer before the user did anything",
+    ],
+    [
+      "echoes state back as an answer",
+      `readOnly = event.data.closed !== null`,
+      `if (mine.answer) say({ type: "answer", question: "guarantee", value: mine.answer.value, summary: "Again" });
+      readOnly = event.data.closed !== null`,
+      "posts an answer when state restores one",
+    ],
+    [
+      "does not restore from state",
+      `button.setAttribute("aria-pressed", String(mine.answer?.value === button.dataset.v));`,
+      "",
+      "shows nothing of the answers state holds",
+    ],
+    [
+      "keeps an answer state no longer holds",
+      `button.setAttribute("aria-pressed", String(mine.answer?.value === button.dataset.v));`,
+      `if (mine.answer) button.setAttribute("aria-pressed", String(mine.answer.value === button.dataset.v));`,
+      "still shows an answer state no longer holds",
+    ],
+    [
+      "answers a final question",
+      `|| mine.status === "answered" || mine.status === "declined"`,
+      "",
+      "answers a question that is answered or declined",
+    ],
+    [
+      "answers a declined question",
+      `|| mine.status === "declined"`,
+      "",
+      "answers a question that is answered or declined",
+    ],
+    [
+      "takes state from any window",
+      `if (event.source !== parent || event.data?.askstage !== 1) return;`,
+      `if (event.data?.askstage !== 1 || (event.data.type === "closed" && event.source !== parent)) return;`,
+      "obeys a message from another window",
+    ],
+    [
+      "ignores closed",
+      `if (event.data.type === "closed") readOnly = true;`,
+      "",
+      "still answers after closed",
+    ],
+    [
+      "ignores state.closed",
+      `event.data.closed !== null ||`,
+      "",
+      "still answers when state says the ask is closed",
+    ],
+    [
+      "obeys a foreign window",
+      `event.source !== parent || `,
+      "",
+      "obeys a message from another window",
+    ],
+    [
+      "obeys another version",
+      `event.data?.askstage !== 1`,
+      `!event.data`,
+      "obeys a message of another version",
+    ],
+    [
+      "posts to a named origin",
+      `parent.postMessage({ askstage: 1, ...message }, "*")`,
+      `parent.postMessage({ askstage: 1, ...message }, "null")`,
+      `posted to "null"`,
+    ],
+    ["throws", `const mine =`, `null.x; const mine =`, "throws:"],
+  ];
+  for (const [name, from, to, expected] of cases) {
+    test(`a page that ${name} fails`, async () => {
+      const problems = await pageProblems(broken(from, to), GUARANTEE);
+      expect(problems.some((problem) => problem.includes(expected))).toBe(true);
+    });
+  }
+
+  test("an answer on a long timer fails, however late it comes", async () => {
+    for (const delay of [300, 800, 1500]) {
+      const page = broken(
+        `say({ type: "ready" });`,
+        `say({ type: "ready" }); setTimeout(() => say({ type: "answer", question: "guarantee", value: 1, summary: "One" }), ${delay});`,
+      );
+      const problems = await pageProblems(page, GUARANTEE);
+      expect({
+        delay,
+        timer: problems.some((problem) =>
+          problem.includes("outside the handler of the user's input"),
+        ),
+      }).toEqual({ delay, timer: true });
+    }
+  });
+
+  test("an answer posted after the user's input, not in its handler, fails", async () => {
+    const page = broken(
+      `if (!readOnly) say({ type: "answer"`,
+      `if (!readOnly) Promise.resolve().then(() => say({ type: "answer"`,
+    ).replace(`summary: button.dataset.v });`, `summary: button.dataset.v }));`);
+    const problems = await pageProblems(page, GUARANTEE);
+    expect(
+      problems.some((problem) => problem.includes("outside the handler of the user's input")),
+    ).toBe(true);
+  });
+
+  test("a page that says ready again on every state fails", async () => {
+    const page = broken(
+      `if (event.data.type === "closed") readOnly = true;`,
+      `if (event.data.type === "closed") readOnly = true;
+    if (event.data.type === "state") say({ type: "ready" });`,
+    );
+    const problems = await pageProblems(page, GUARANTEE);
+    expect(problems.some((problem) => /says ready \d+ times/.test(problem))).toBe(true);
+  });
+
+  test("a shell-labelled control drawn only after state fails", async () => {
+    const page = broken(
+      `if (event.data.type === "closed") readOnly = true;`,
+      `if (event.data.type === "closed") readOnly = true;
+    if (event.data.type === "state" && !document.getElementById("fake")) {
+      const fake = document.createElement("div");
+      fake.id = "fake";
+      fake.setAttribute("role", "button");
+      fake.textContent = "Send";
+      document.body.append(fake);
+    }`,
+    );
+    expect(await pageProblems(page, GUARANTEE)).toContain(
+      `has a control labelled "Send", which belongs to the shell`,
+    );
+  });
+
+  test("a control labelled like the shell's by its value or its accessible name fails", async () => {
+    const page = broken(
+      `<title>Delivery guarantee</title>`,
+      `<title>Delivery guarantee</title><input type="button" value="Send"><button aria-label="Postpone"></button>`,
+    );
+    const problems = await pageProblems(page, GUARANTEE);
+    expect(problems).toContain(`has a control labelled "Send", which belongs to the shell`);
+    expect(problems).toContain(`has a control labelled "Postpone", which belongs to the shell`);
+  });
+
+  test("a password field without a cap fails", async () => {
+    const page = broken(
+      `<title>Delivery guarantee</title>`,
+      `<title>Delivery guarantee</title><input type="password">`,
+    );
+    expect(await pageProblems(page, GUARANTEE)).toContain(
+      "a password field has no maxlength: what the user types can break the value's limit",
+    );
+  });
+
+  test("a page that takes no answer for a postponed question fails", async () => {
+    const page = broken(
+      `mine.status === "declined";`,
+      `mine.status === "declined" || mine.status === "postponed";`,
+    );
+    expect(await pageProblems(page, GUARANTEE)).toContain(
+      "takes no answer for a postponed question",
+    );
+  });
+
+  test("a page that leaves its controls enabled when the ask is closed fails", async () => {
+    const page = broken(`button.disabled = readOnly;`, "");
+    expect(await pageProblems(page, GUARANTEE)).toContain(
+      "leaves a control enabled when the ask is closed",
+    );
+  });
+
+  test("the longest input is reached as the shell echoes each draft", async () => {
+    // Two fields that each fit, and together break the value's limit. The page redraws from
+    // `state` on change: without the shell's echo, the first field would be wiped before the second.
+    const page = `<!doctype html><meta charset="utf-8">
+<textarea data-id="a" maxlength="7000"></textarea><textarea data-id="b" maxlength="7000"></textarea>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let held = null;
+  const fields = [...document.querySelectorAll("textarea")];
+  const render = () => { for (const f of fields) if (document.activeElement !== f) f.value = held?.[f.dataset.id] ?? ""; };
+  for (const f of fields) {
+    f.addEventListener("input", () => say({ type: "answer", question: "guarantee",
+      value: { a: fields[0].value, b: fields[1].value }, summary: "Two notes" }));
+    f.addEventListener("change", render);
+  }
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1 || event.data.type !== "state") return;
+    held = event.data.questions[0].answer?.value ?? null;
+    const locked = event.data.closed !== null || event.data.questions[0].status === "answered" || event.data.questions[0].status === "declined";
+    for (const f of fields) f.disabled = locked;
+    render();
+  });
+  say({ type: "ready" });
+</script>`;
+    const problems = await pageProblems(page, GUARANTEE);
+    expect(problems.some((problem) => problem.includes("over 12,000"))).toBe(true);
+  });
+
+  test("a summary taken from typed text fails, and so does a field without a cap", async () => {
+    const typed = `<!doctype html><meta charset="utf-8"><textarea maxlength="300"></textarea><input type="text">
+<script>
+  const field = document.querySelector("textarea");
+  field.addEventListener("input", () => parent.postMessage({ askstage: 1, type: "answer", question: "guarantee", value: field.value, summary: field.value }, "*"));
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1 || event.data.type !== "state") return;
+    field.value = event.data.questions[0].answer?.value ?? "";
+  });
+  parent.postMessage({ askstage: 1, type: "ready" }, "*");
+</script>`;
+    const problems = await pageProblems(typed, GUARANTEE);
+    expect(
+      problems.some((problem) => problem.startsWith(`the summary for "guarantee" is not one line`)),
+    ).toBe(true);
+    expect(problems.some((problem) => problem.includes("text field has no maxlength"))).toBe(true);
+  });
+
+  test("a page's own script reaches no network, however it names the call", async () => {
+    let hits = 0;
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch: () => {
+        hits++;
+        return new Response("x");
+      },
+    });
+    try {
+      const url = `http://127.0.0.1:${server.port}/`;
+      const page = broken(
+        `say({ type: "ready" });`,
+        `say({ type: "ready" });
+  try { window["fe" + "tch"]("${url}").catch(() => {}); } catch {}
+  try { const x = new window["XML" + "HttpRequest"](); x.open("GET", "${url}"); x.send(); } catch {}
+  try { new window["Web" + "Socket"]("${url.replace("http", "ws")}"); } catch {}`,
+      );
+      await pageProblems(page, GUARANTEE);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(hits).toBe(0);
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  test("a control labelled like the shell's fails", async () => {
+    const page = broken(
+      `<button data-v="At least once">At least once</button>`,
+      `<button data-v="At least once">Send</button>`,
+    );
+    expect(await pageProblems(page, GUARANTEE)).toContain(
+      `has a control labelled "Send", which belongs to the shell`,
+    );
+  });
+
+  test("a question the page cannot answer fails", async () => {
+    const two = [...GUARANTEE, { id: "retries", title: "Retry policy" }];
+    expect(await pageProblems(CONTRACT_PAGE, two)).toContain(`the user cannot answer "retries"`);
+  });
+});
+
+describe("what a page loads", () => {
+  const head = `<!doctype html><meta charset="utf-8">`;
+  const digest = `integrity="sha384-${"A".repeat(64)}" crossorigin="anonymous"`;
+
+  test("a pinned library from a CDN host with a digest passes", () => {
+    const page = `${head}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" ${digest}></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/modern-normalize/3.0.1/modern-normalize.min.css" ${digest}>
+<script src="https://unpkg.com/@scope/lib@1.2.3/x.js" ${digest}></script>`;
+    expect(staticProblems(page)).toEqual([]);
+  });
+
+  test.each([
+    [`<script src="https://evil.test/x.js" ${digest}></script>`, "not one of the three CDN hosts"],
+    [
+      `<script src="http://cdn.jsdelivr.net/npm/x@1.0.0/x.js" ${digest}></script>`,
+      "not one of the three CDN hosts",
+    ],
+    [`<script src="https://cdn.jsdelivr.net/npm/x/x.js" ${digest}></script>`, "no exact version"],
+    [`<script src="https://unpkg.com/x@latest/x.js" ${digest}></script>`, "no exact version"],
+    [
+      `<script src="https://cdn.jsdelivr.net/npm/x@1.0.0/x.js" crossorigin="anonymous"></script>`,
+      "no integrity digest",
+    ],
+    [
+      `<script src="https://cdn.jsdelivr.net/npm/x@1.0.0/x.js" integrity="sha384-AAAA"></script>`,
+      "no crossorigin",
+    ],
+    [`<link rel="preconnect" href="https://cdn.jsdelivr.net">`, "only style sheets may be linked"],
+    [
+      `<style>@import "https://cdn.jsdelivr.net/npm/x@1.0.0/x.css";</style>`,
+      "load styles with a <link>",
+    ],
+    [`<script>fetch("/api")</script>`, "uses fetch"],
+    [`<img src="https://evil.test/p.png" alt="">`, 'loads "https://evil.test/p.png"'],
+    [`<video poster="https://evil.test/p.png"></video>`, 'loads "https://evil.test/p.png"'],
+    [`<img srcset="https://evil.test/p.png 2x" alt="">`, 'loads "https://evil.test/p.png'],
+    [`<svg><image href="https://evil.test/p.png"/></svg>`, 'loads "https://evil.test/p.png"'],
+    [`<script src=https://evil.test/x.js></script>`, "not one of the three CDN hosts"],
+    [`<script type="module">import("https://evil.test/x.js")</script>`, "imports a module"],
+    [
+      `<script type="module">import x from "https://cdn.jsdelivr.net/npm/x@1.0.0/x.js"</script>`,
+      "imports a module",
+    ],
+    [`<a href="https://example.test/">out</a>`, "links out"],
+    [`<script>new webkitRTCPeerConnection({})</script>`, "uses WebRTC"],
+    [`<script>top.location.href = "https://example.test/"</script>`, "navigates"],
+    [`<script>location.assign("https://example.test/")</script>`, "navigates"],
+    [`<script src="data:text/javascript,1" ${digest}></script>`, "not one of the three CDN hosts"],
+    [
+      `<link rel="stylesheet" href="data:text/css,a{}" ${digest}>`,
+      "not one of the three CDN hosts",
+    ],
+    [`<style>a{background:url(//evil.test/a.png)}</style>`, 'style loads "//evil.test/a.png"'],
+    [`<style>a{background:url(/a.png)}</style>`, 'style loads "/a.png"'],
+    [`<script>new Image().src = "https://evil.test/p.png"</script>`, "code that sets an address"],
+    [
+      `<script>const s = document.createElement("script"); s.src = "https://unpkg.com/chart.js"</script>`,
+      "code that creates a script",
+    ],
+    [`<img alt=">" src="https://evil.test/p.png">`, 'loads "https://evil.test/p.png"'],
+    [`<script/src="https://evil.test/x.js" ${digest}></script>`, "not one of the three CDN hosts"],
+    [
+      `<script data-n=" src=https://cdn.jsdelivr.net/npm/x@1.0.0/x.js" src="https://evil.test/x.js" ${digest}></script>`,
+      "not one of the three CDN hosts",
+    ],
+    [
+      `<script src="https://cdn.jsdelivr.net:8443/npm/x@1.0.0/x.js" ${digest}></script>`,
+      "not one of the three CDN hosts",
+    ],
+    [`<meta http-equiv="refresh" content="0;url=https://example.test/">`, "navigates"],
+    [`<script>location.reload()</script>`, "navigates"],
+    [`<script>localStorage.x = 1</script>`, "uses storage"],
+    [`<script>alert("hi")</script>`, "uses alert, confirm or prompt"],
+    [`<form><input></form>`, "uses a form"],
+    [`<iframe src="x"></iframe>`, "uses a nested frame"],
+  ])("%s fails", (body, expected) => {
+    expect(staticProblems(`${head}${body}`).some((problem) => problem.includes(expected))).toBe(
+      true,
+    );
+  });
+
+  test("a page without a doctype, a charset or under 2 MiB fails", () => {
+    const problems = staticProblems(`<p>${"x".repeat(2 * 1024 * 1024)}</p>`);
+    expect(problems).toContain("no <!doctype html>");
+    expect(problems).toContain(`no <meta charset="utf-8">`);
+    expect(problems.some((problem) => problem.includes("over 2 MiB"))).toBe(true);
+  });
+});
+
+describe("the ask's declaration", () => {
+  const ask = {
+    askId: "checker-a1b2",
+    title: "Checker",
+    questions: [
+      { id: "guarantee", title: "Delivery guarantee", topic: "Delivery" },
+      {
+        id: "retention",
+        title: "Retention",
+        plain: {
+          text: "How long?",
+          options: [{ id: "d7", label: "7 days", recommended: true }],
+          free: false,
+        },
+      },
+    ],
+    pages: [{ file: ".askstage/pages/guarantee.html", questions: ["guarantee"] }],
+  };
+
+  test("a valid ask passes", () => {
+    expect(askProblems(ask)).toEqual([]);
+  });
+
+  test.each([
+    [{ ...ask, items: [] }, `unknown field "items"`],
+    [{ ...ask, askId: "has space" }, "askId: not an ID"],
+    [{ ...ask, pages: [] }, `question "guarantee" is answered in 0 ways`],
+    [
+      {
+        ...ask,
+        pages: [{ file: ".askstage/pages/x.html", questions: ["guarantee", "retention"] }],
+      },
+      `question "retention" is answered in 2 ways`,
+    ],
+    [
+      { ...ask, pages: [{ file: "pages/x.html", questions: ["guarantee"] }] },
+      "not a path under .askstage/pages/",
+    ],
+    [
+      { ...ask, pages: [{ file: ".askstage/pages/../x.html", questions: ["guarantee"] }] },
+      "not a path under .askstage/pages/",
+    ],
+    [
+      { ...ask, pages: [{ file: ".askstage/pages/x.html", questions: ["nope"] }] },
+      `"nope" is no question of the ask`,
+    ],
+    [{ ...ask, questions: [{ id: "guarantee", title: "Two\nlines" }] }, "title: not one line"],
+    [{ ...ask, questions: [...ask.questions, ask.questions[0]] }, `"guarantee" used twice`],
+    [
+      {
+        ...ask,
+        questions: [
+          {
+            id: "guarantee",
+            title: "T",
+            plain: {
+              text: "x",
+              options: [
+                { id: "a", label: "A" },
+                { id: "a", label: "B" },
+              ],
+            },
+          },
+        ],
+        pages: [],
+      },
+      "id: used twice",
+    ],
+    [
+      { ...ask, questions: [{ id: "guarantee", title: "T", topic: "x".repeat(81) }] },
+      "topic: not one line of 80 characters",
+    ],
+  ])("%j fails", (input, expected) => {
+    expect(askProblems(input).some((problem) => problem.includes(expected))).toBe(true);
+  });
+
+  test("an example whose ask declares no page at all fails", async () => {
+    const plainOnly = { askId: ask.askId, title: ask.title, questions: [ask.questions[1]] };
+    expect(await exampleProblems("x.html", "<p>nothing</p>", plainOnly)).toContain(
+      "the ask declares no page .askstage/pages/x.html",
+    );
+  });
+
+  test("an example whose ask does not declare its file fails", async () => {
+    expect(await exampleProblems("other.html", CONTRACT_PAGE, ask)).toContain(
+      "the ask declares no page .askstage/pages/other.html",
+    );
+  });
+});
+
+describe("one line and values", () => {
+  test.each([
+    ["At least once", true],
+    ["", false],
+    ["two\nlines", false],
+    ["‮turned", false],
+    ["⠀", false],
+    ["family \u{1F468}‍\u{1F469}", true],
+  ])("%j is one line: %p", (text, expected) => {
+    expect(isOneLine(text, 200)).toBe(expected);
+  });
+
+  test("values outside plain JSON or the limits are named", () => {
+    expect(valueProblem({ a: [1, "x", null, true] })).toBeNull();
+    expect(valueProblem(Number.NaN)).toBe("not plain JSON");
+    expect(valueProblem(new Map())).toBe("not plain JSON");
+    // biome-ignore lint/suspicious/noSparseArray: a hole is what is under test
+    expect(valueProblem([1, , 3])).toBe("not plain JSON");
+    let deep: unknown = 1;
+    for (let level = 0; level < 33; level++) deep = [deep];
+    expect(valueProblem(deep)).toBe("too deep");
+    expect(valueProblem("x".repeat(12_000))).toContain("over 12,000");
+  });
+});
