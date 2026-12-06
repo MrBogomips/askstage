@@ -27,6 +27,7 @@ describe("the board page's policy", () => {
         "form-action",
         "frame-ancestors",
         "img-src",
+        "font-src",
         "script-src",
         "style-src",
       ].sort(),
@@ -36,6 +37,8 @@ describe("the board page's policy", () => {
     expect(parts.get("style-src")).toEqual([cspHashSource(ABC_SHA256)]);
     expect(parts.get("connect-src")).toEqual(["'self'"]);
     expect(parts.get("img-src")).toEqual(["data:"]);
+    // The shell's two fonts are inline in its style: no font is fetched, from here or anywhere.
+    expect(parts.get("font-src")).toEqual(["data:"]);
   });
 
   test("allows no base URL, no form post and no page framing the board", () => {

@@ -1,14 +1,15 @@
 // The shell's bundle, made at build time. The server's entry imports `shellAssets` as a Bun macro
 // (`with { type: "macro" }`): Bun runs it while it bundles the server, and the Node bundle holds the
 // returned strings, with no Bun API left in it (docs/spine.md). Under `bun test` the runtime runs the
-// macro the same way. The look's styles join the same build here once they exist
-// (docs/shell-seams.md).
+// macro the same way. The look's style sheets join the same build: a second inline style, after the
+// shell's layout (docs/shell-seams.md).
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { shellDocument } from "../src/shell/document.ts";
+import { lookCss } from "./look-css.ts";
 
 /** The shell's document and the SHA-256 digests, in lowercase hex, its policy admits it by. */
 export type ShellAssets = {
@@ -32,8 +33,13 @@ export function shellAssets(): ShellAssets {
   );
   const style = readFileSync(at("../src/shell/shell.css"), "utf8");
   // Inline code that closed its own element early would leave the policy's hash behind.
-  if (/<\/script/i.test(script) || /<\/style/i.test(style)) {
+  const look = lookCss();
+  if (/<\/script/i.test(script) || /<\/style/i.test(style) || /<\/style/i.test(look)) {
     throw new Error("the shell's inline script or style closes its own element");
   }
-  return { html: shellDocument(style, script), scripts: [sha256(script)], styles: [sha256(style)] };
+  return {
+    html: shellDocument([style, look], script),
+    scripts: [sha256(script)],
+    styles: [sha256(style), sha256(look)],
+  };
 }

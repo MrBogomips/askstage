@@ -56,7 +56,8 @@ export type BoardPageDigests = {
  * The board page's Content-Security-Policy: scripts and styles only by the hashes of the page's
  * own inline code; `connect-src 'self'` for its socket; with `origin`, `frame-src` naming that
  * origin's page route, which is what stops a page's frame from navigating anywhere else [B5];
- * nothing else, no form post and no page framing the board.
+ * fonts only from `data:`, which is how the shell's own two fonts come, inline in its style, so
+ * no font is fetched; nothing else, no form post and no page framing the board.
  */
 export const boardPagePolicy = ({ scripts, styles, origin }: BoardPageDigests): string =>
   [
@@ -66,6 +67,7 @@ export const boardPagePolicy = ({ scripts, styles, origin }: BoardPageDigests): 
     "connect-src 'self'",
     ...(origin === undefined ? [] : [`frame-src ${pagesSource(origin)}`]),
     "img-src data:",
+    "font-src data:",
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'none'",

@@ -197,3 +197,28 @@ describe("the motion's sheet", () => {
     expect(css).toContain("animation: as-pulse 1600ms ease-in-out infinite;");
   });
 });
+
+describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
+  const ruleOf = (css: string, selector: string): string => {
+    const start = css.indexOf(`\n${selector} {`);
+    expect(start).toBeGreaterThan(-1);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  test("the main area does not scroll and the page has no minimum height of the look's", async () => {
+    const board = await read("board.css");
+    expect(ruleOf(board, ".as-main")).toContain("overflow: hidden");
+    expect(ruleOf(board, ".as-frame")).not.toContain("min-height");
+    expect(board).not.toMatch(/\.as-main[^{]*\{[^}]*overflow(?:-y)?:\s*(?:auto|scroll)/);
+  });
+
+  test("neither the header nor the controls' row wraps, and the bar is not fixed in height", async () => {
+    const board = await read("board.css");
+    expect(ruleOf(board, ".as-header")).not.toContain("flex-wrap");
+    expect(ruleOf(board, ".as-actions")).not.toContain("flex-wrap");
+    expect(ruleOf(board, ".as-actions")).not.toContain("margin-left");
+    expect(ruleOf(board, ".as-answers")).toContain("flex: 0 1 auto");
+    expect(ruleOf(board, ".as-notice")).toContain("flex: 0 1 auto");
+    expect(board).not.toMatch(/@media[^{]*\{\s*\.as-header\s*\{[^}]*flex-wrap/);
+  });
+});

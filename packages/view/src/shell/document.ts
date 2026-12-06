@@ -40,8 +40,8 @@ export const SHELL_BODY = `<div data-shell="root">
 <div data-shell="ended" class="as-notice" role="alert" hidden></div>
 </div>`;
 
-/** The whole document, given the inline style and script the policy admits by hash. */
-export const shellDocument = (style: string, script: string): string =>
+/** The whole document, given the inline styles and script the policy admits by hash. */
+export const shellDocument = (styles: readonly string[], script: string): string =>
   [
     "<!doctype html>",
     '<html lang="en">',
@@ -49,7 +49,7 @@ export const shellDocument = (style: string, script: string): string =>
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${SHELL_TITLE}</title>`,
-    `<style>${style}</style>`,
+    ...styles.map((style) => `<style>${style}</style>`),
     "</head>",
     '<body class="as-shell">',
     SHELL_BODY,
