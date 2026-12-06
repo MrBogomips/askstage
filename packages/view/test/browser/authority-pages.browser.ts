@@ -341,4 +341,36 @@ describe("the shell's duties around a page's frame", () => {
     expect(board.draftOf("rollout")?.value).toBe("after the reload");
     await board.close();
   });
+
+  test("T-5: what a frame queued and the shell had not passed on is dropped when the frame navigates", async () => {
+    const ids = Array.from({ length: 20 }, (_, index) => `q${index}`);
+    const file = world.session.copyPage(
+      "queued.html",
+      join(import.meta.dir, "pages", "probe.html"),
+    );
+    const ask = await world.session.ask({
+      askId: "queued-1",
+      questions: ids.map((id) => ({ id, title: `Question ${id}` })),
+      pages: [{ file, questions: ids }],
+    });
+    const board = await Board.open(world, ask);
+    const frame = await board.pageFrame("q0");
+    // Twenty answers queue behind the trickle (one every 150 ms), then the frame reloads itself.
+    await frame
+      .evaluate((questions) => {
+        for (const question of questions)
+          parent.postMessage(
+            { askstage: 1, type: "answer", question, value: 1, summary: "queued" },
+            "*",
+          );
+        location.reload();
+      }, ids)
+      .catch(() => "navigated away");
+    await until(() => board.shown("page-trouble"), "the shell to report the navigation");
+    const atNavigation = board.sent("draft");
+    await sleep(1500);
+    expect(board.sent("draft")).toBe(atNavigation);
+    expect(atNavigation).toBeLessThan(ids.length);
+    await board.close();
+  });
 });

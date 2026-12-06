@@ -162,7 +162,7 @@ export function makeFolders(projectRoot: string, segments: readonly string[]): b
  * must be the same at all three looks. A hard link added and removed between two looks would pass
  * the first two tests, since the name can go between a look-up and the look, but every link and
  * every removal sets the change time. This rests on a file system whose change time moves at each
- * such step (APFS: nanoseconds; not measured on Linux); where it is coarser, two steps inside one tick are not
+ * such step (APFS: nanoseconds; on Linux only the CI race test speaks to it); where it is coarser, two steps inside one tick are not
  * seen (threat model, R-6).
  */
 export function readPageFile(projectRoot: string, file: unknown): PageFileRead {

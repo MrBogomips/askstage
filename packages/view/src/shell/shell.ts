@@ -160,6 +160,9 @@ export class Shell {
     const slot = this.#slot;
     if (slot?.shows(page)) {
       slot.questions = page.questions;
+      // A ticket asked for another page meanwhile must not replace the page shown now.
+      this.#loading += 1;
+      this.#loadingPage = undefined;
       return;
     }
     // A slot already loading this revision keeps loading.
@@ -183,11 +186,13 @@ export class Shell {
         return;
       }
       this.#dropSlot();
-      // What the earlier frame handed over and the shell has not passed on yet is dropped with it.
-      this.#trickle.clear();
       const slot = new PageSlot({ ...page, rev: reply.rev }, reply.path, {
         trouble: (from, trouble) => {
-          if (from === this.#slot) this.#trouble(TROUBLE_TEXT[trouble], page);
+          if (from !== this.#slot) return;
+          // A frame that navigated, or never started, is gone: what it handed over and the shell
+          // has not passed on yet goes with it (threat model, T-5).
+          this.#trickle.clear();
+          this.#trouble(TROUBLE_TEXT[trouble], page);
         },
       });
       this.#slot = slot;
@@ -222,9 +227,11 @@ export class Shell {
     box.hidden = false;
   }
 
+  /** Removes the frame; what it handed over and the shell has not passed on yet goes with it. */
   #dropSlot(): void {
     this.#slot?.stop();
     this.#slot = undefined;
+    this.#trickle.clear();
   }
 
   #showPlain(board: Board, questionId: string): void {
