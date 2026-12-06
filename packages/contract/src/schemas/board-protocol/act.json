@@ -12,11 +12,7 @@
       "const": "act"
     },
     "act": {
-      "enum": [
-        "decline",
-        "postpone",
-        "follow-up"
-      ]
+      "enum": ["decline", "postpone", "follow-up"]
     },
     "itemId": {
       "$ref": "urn:askstage:input:id"
@@ -31,12 +27,6 @@
       "maxLength": 2000
     }
   },
-  "required": [
-    "version",
-    "type",
-    "act",
-    "itemId",
-    "rev"
-  ],
+  "required": ["version", "type", "act", "itemId", "rev"],
   "additionalProperties": false
 }

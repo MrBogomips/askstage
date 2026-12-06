@@ -32,9 +32,6 @@
       }
     }
   },
-  "required": [
-    "askId",
-    "items"
-  ],
+  "required": ["askId", "items"],
   "additionalProperties": false
 }

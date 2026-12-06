@@ -49,28 +49,16 @@
                   "maxLength": 2000
                 }
               },
-              "required": [
-                "followUp",
-                "text"
-              ],
+              "required": ["followUp", "text"],
               "additionalProperties": false
             }
           }
         },
-        "required": [
-          "itemId",
-          "rev",
-          "state"
-        ],
+        "required": ["itemId", "rev", "state"],
         "additionalProperties": false
       }
     }
   },
-  "required": [
-    "version",
-    "type",
-    "state",
-    "items"
-  ],
+  "required": ["version", "type", "state", "items"],
   "additionalProperties": false
 }

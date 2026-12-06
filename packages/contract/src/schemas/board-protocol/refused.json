@@ -12,26 +12,13 @@
       "const": "refused"
     },
     "reason": {
-      "enum": [
-        "token",
-        "version",
-        "schema",
-        "unknown-item",
-        "stale-rev",
-        "not-open",
-        "too-large"
-      ]
+      "enum": ["token", "version", "schema", "unknown-item", "stale-rev", "not-open", "too-large"]
     },
     "detail": {
       "type": "string",
       "maxLength": 1000
     }
   },
-  "required": [
-    "version",
-    "type",
-    "reason",
-    "detail"
-  ],
+  "required": ["version", "type", "reason", "detail"],
   "additionalProperties": false
 }

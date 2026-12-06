@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:tool-envelopes:ask-result",
   "title": "Ask result",
-  "description": "What ask returns for a created or resent ask: its state, its first cursor and the board link.",
+  "description": "What ask returns for a created or resent ask: its state, its first cursor and the board link. A warning no-hooks says the session runs without Askstage's hooks.",
   "type": "object",
   "properties": {
     "versions": {
@@ -24,15 +24,26 @@
       "description": "http://127.0.0.1:<port>/b/<askId>?t=<token>",
       "type": "string",
       "pattern": "^http://127\\.0\\.0\\.1:[1-9][0-9]{0,4}/b/[A-Za-z0-9_-]{1,64}\\?t=[A-Za-z0-9_-]{22,256}$"
+    },
+    "warnings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "const": "no-hooks"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["code", "message"],
+        "additionalProperties": false
+      }
     }
   },
-  "required": [
-    "versions",
-    "epoch",
-    "askId",
-    "state",
-    "cursor",
-    "board"
-  ],
+  "required": ["versions", "epoch", "askId", "state", "cursor", "board"],
   "additionalProperties": false
 }

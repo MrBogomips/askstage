@@ -24,13 +24,7 @@
         "type": "object",
         "properties": {
           "action": {
-            "enum": [
-              "add",
-              "change",
-              "delete",
-              "reply",
-              "close"
-            ]
+            "enum": ["add", "change", "delete", "reply", "close"]
           },
           "itemId": {
             "$ref": "urn:askstage:input:id"
@@ -40,9 +34,7 @@
             "minimum": 1
           }
         },
-        "required": [
-          "action"
-        ],
+        "required": ["action"],
         "additionalProperties": false
       }
     },
@@ -50,12 +42,6 @@
       "const": true
     }
   },
-  "required": [
-    "versions",
-    "epoch",
-    "askId",
-    "state",
-    "applied"
-  ],
+  "required": ["versions", "epoch", "askId", "state", "applied"],
   "additionalProperties": false
 }

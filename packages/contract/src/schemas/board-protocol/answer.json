@@ -25,12 +25,6 @@
       "maxLength": 200
     }
   },
-  "required": [
-    "version",
-    "type",
-    "itemId",
-    "rev",
-    "value"
-  ],
+  "required": ["version", "type", "itemId", "rev", "value"],
   "additionalProperties": false
 }

@@ -12,16 +12,9 @@
       "const": "discarded"
     },
     "reason": {
-      "enum": [
-        "session-exit",
-        "board-closed"
-      ]
+      "enum": ["session-exit", "board-closed"]
     }
   },
-  "required": [
-    "version",
-    "type",
-    "reason"
-  ],
+  "required": ["version", "type", "reason"],
   "additionalProperties": false
 }

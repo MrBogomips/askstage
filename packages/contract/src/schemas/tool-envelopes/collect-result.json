@@ -22,18 +22,10 @@
       "const": true
     },
     "outcome": {
-      "enum": [
-        "open",
-        "postponed",
-        "closed"
-      ]
+      "enum": ["open", "postponed", "closed"]
     }
   },
-  "required": [
-    "versions",
-    "epoch",
-    "asks"
-  ],
+  "required": ["versions", "epoch", "asks"],
   "additionalProperties": false,
   "$defs": {
     "ask": {
@@ -58,12 +50,7 @@
           "const": true
         }
       },
-      "required": [
-        "askId",
-        "state",
-        "cursor",
-        "events"
-      ],
+      "required": ["askId", "state", "cursor", "events"],
       "additionalProperties": false
     },
     "event": {

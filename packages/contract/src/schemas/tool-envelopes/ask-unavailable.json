@@ -25,13 +25,6 @@
       "minLength": 1
     }
   },
-  "required": [
-    "versions",
-    "epoch",
-    "askId",
-    "outcome",
-    "reason",
-    "message"
-  ],
+  "required": ["versions", "epoch", "askId", "outcome", "reason", "message"],
   "additionalProperties": false
 }

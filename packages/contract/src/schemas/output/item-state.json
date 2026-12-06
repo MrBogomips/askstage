@@ -3,10 +3,5 @@
   "$id": "urn:askstage:output:item-state",
   "title": "Item state",
   "description": "An item's state at its current revision.",
-  "enum": [
-    "open",
-    "answered",
-    "declined",
-    "postponed"
-  ]
+  "enum": ["open", "answered", "declined", "postponed"]
 }

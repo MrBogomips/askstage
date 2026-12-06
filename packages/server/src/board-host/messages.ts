@@ -1,0 +1,74 @@
+// The messages `board-host` sends over the board protocol: built from what ask-core shows of an ask,
+// and refusals whose detail fits the contract's limit.
+
+import {
+  BOARD_PROTOCOL_VERSION,
+  type ClosedReason,
+  type DiscardReason,
+  type HostMessage,
+  REFUSAL_DETAIL_MAX_CHARS,
+  type RefusalReason,
+} from "@askstage/contract";
+import type { Problem } from "@askstage/contract/validate";
+import type { AskView } from "../core/index.ts";
+
+const version = BOARD_PROTOCOL_VERSION;
+
+/** What ask-core shows of an ask that is not discarded: its board is told with `discarded`. */
+export type OpenAskView = Exclude<AskView, { readonly state: "discarded" }>;
+
+export const boardMessage = (view: OpenAskView): HostMessage => ({
+  version,
+  type: "board",
+  document: view.document,
+});
+
+/** The ask's state and every item's, each answer with whether the agent has received it. */
+export const stateMessage = (view: OpenAskView): HostMessage => ({
+  version,
+  type: "state",
+  state: view.state,
+  items: view.items,
+});
+
+export const MOVED: HostMessage = { version, type: "moved" };
+
+/** The ask was discarded: at the session's exit, or past the grace period. */
+export const discardedMessage = (reason: DiscardReason): HostMessage => ({
+  version,
+  type: "discarded",
+  reason,
+});
+
+/** The ask is closed: its board locks. */
+export const closedMessage = (reason: ClosedReason): HostMessage => ({
+  version,
+  type: "closed",
+  reason,
+});
+
+/** Text cut to the contract's limit on a refusal's detail, in code points as the schema counts. */
+export const cutDetail = (text: string): string => {
+  const points = Array.from(text);
+  if (points.length === 0) return "refused";
+  if (points.length <= REFUSAL_DETAIL_MAX_CHARS) return text;
+  return `${points.slice(0, REFUSAL_DETAIL_MAX_CHARS - 1).join("")}…`;
+};
+
+const PROBLEMS_SHOWN = 5;
+
+/** The detail of a schema refusal: the first problems, each at its path unless it names its type. */
+export const problemsDetail = (problems: readonly Problem[]): string =>
+  problems
+    .slice(0, PROBLEMS_SHOWN)
+    .map(({ path, message }) =>
+      path === "/" || path === "/type" ? message : `${path}: ${message}`,
+    )
+    .join("; ");
+
+export const refusedMessage = (reason: RefusalReason, detail: string): HostMessage => ({
+  version,
+  type: "refused",
+  reason,
+  detail: cutDetail(detail),
+});

@@ -27,13 +27,6 @@
       "$ref": "urn:askstage:output:time"
     }
   },
-  "required": [
-    "cursor",
-    "type",
-    "itemId",
-    "rev",
-    "who",
-    "when"
-  ],
+  "required": ["cursor", "type", "itemId", "rev", "who", "when"],
   "additionalProperties": false
 }

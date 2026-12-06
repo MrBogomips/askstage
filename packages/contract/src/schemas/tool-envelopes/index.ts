@@ -2,7 +2,13 @@
 
 import type { SchemaSet } from "../../versions.ts";
 import type { Item } from "../input/index.ts";
-import type { AnswerEvent, AskState, DeclinedEvent, ItemState, OutputEvent } from "../output/index.ts";
+import type {
+  AnswerEvent,
+  AskState,
+  DeclinedEvent,
+  ItemState,
+  OutputEvent,
+} from "../output/index.ts";
 import { OUTPUT_FORMAT_VERSION, type UnavailableReason } from "../output/index.ts";
 import askResult from "./ask-result.json" with { type: "json" };
 import askUnavailable from "./ask-unavailable.json" with { type: "json" };
@@ -53,10 +59,14 @@ export const RESULT_VERSIONS: ResultVersions = {
 type Head = { readonly versions: ResultVersions; readonly epoch: string; readonly askId: string };
 type Unchecked = { readonly unchecked?: true };
 
+/** A warning the `ask` result carries: the session runs without Askstage's hooks. */
+export type Warning = { readonly code: "no-hooks"; readonly message: string };
+
 export type AskResult = Head & {
   readonly state: AskState;
   readonly cursor: string;
   readonly board: string;
+  readonly warnings?: readonly [Warning, ...Warning[]];
 };
 
 export type AskUnavailableResult = Head & {

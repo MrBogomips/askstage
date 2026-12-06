@@ -18,7 +18,13 @@ export const inputFormat: SchemaSet = {
 };
 
 /** A JSON value, as an item's members and an answer's value hold. */
-export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
+export type Json =
+  | null
+  | boolean
+  | number
+  | string
+  | readonly Json[]
+  | { readonly [key: string]: Json };
 
 /** An item: its ID, and members Askstage does not read. */
 export type Item = { readonly id: string; readonly [member: string]: Json };

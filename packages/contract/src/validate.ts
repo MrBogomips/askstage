@@ -185,8 +185,6 @@ export const schemaSetProblems = (sets: readonly SchemaSet[]): string[] => {
   return problems;
 };
 
-export { problemOf };
-
 export {
   validateAgentStatus,
   validateClosedEvent,
@@ -200,3 +198,4 @@ export {
   configurationProblem,
   validateConfiguration,
 } from "./schemas/configuration/validate.ts";
+export { problemOf };

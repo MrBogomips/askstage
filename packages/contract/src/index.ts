@@ -40,7 +40,12 @@ export {
   ASKSTAGE_SUBFOLDERS,
   SNAPSHOT_FOLDER,
 } from "./folders.ts";
-export { type BoardPageDigests, boardPagePolicy, cspHashSource, SHA256_HEX_PATTERN } from "./hash.ts";
+export {
+  type BoardPageDigests,
+  boardPagePolicy,
+  cspHashSource,
+  SHA256_HEX_PATTERN,
+} from "./hash.ts";
 export {
   BOARD_RESPONSES,
   BOARD_ROUTES,
@@ -73,6 +78,7 @@ export {
   type StateMessage,
   type ThreadReply,
 } from "./schemas/board-protocol/index.ts";
+export { escapeFileText, quoteFileText } from "./schemas/configuration/file-text.ts";
 export {
   CONFIGURATION_DEFAULTS,
   CONFIGURATION_KEYS,
@@ -84,7 +90,6 @@ export {
   type FileProblem,
   type FileProblemCode,
 } from "./schemas/configuration/index.ts";
-export { escapeFileText, quoteFileText } from "./schemas/configuration/file-text.ts";
 export {
   type AddAction,
   type AskInput,
@@ -136,6 +141,7 @@ export {
   toolEnvelopes,
   type UpdateOutcomeResult,
   type UpdateResult,
+  type Warning,
 } from "./schemas/tool-envelopes/index.ts";
 export { SERVER_INSTRUCTIONS } from "./server-instructions.ts";
 export { SCHEMA_IDS, SCHEMA_SETS } from "./sets.ts";

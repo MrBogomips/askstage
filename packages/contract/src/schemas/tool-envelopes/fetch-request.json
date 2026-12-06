@@ -12,9 +12,6 @@
       "$ref": "urn:askstage:input:id"
     }
   },
-  "required": [
-    "askId",
-    "itemId"
-  ],
+  "required": ["askId", "itemId"],
   "additionalProperties": false
 }

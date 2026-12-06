@@ -9,8 +9,6 @@
       "$ref": "urn:askstage:input:id"
     }
   },
-  "required": [
-    "askId"
-  ],
+  "required": ["askId"],
   "additionalProperties": false
 }

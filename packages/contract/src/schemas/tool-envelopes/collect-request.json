@@ -20,10 +20,7 @@
             "maxLength": 64
           }
         },
-        "required": [
-          "askId",
-          "after"
-        ],
+        "required": ["askId", "after"],
         "additionalProperties": false
       }
     },
@@ -37,15 +34,10 @@
           "$ref": "urn:askstage:input:id"
         }
       },
-      "required": [
-        "askId",
-        "itemId"
-      ],
+      "required": ["askId", "itemId"],
       "additionalProperties": false
     }
   },
-  "required": [
-    "asks"
-  ],
+  "required": ["asks"],
   "additionalProperties": false
 }

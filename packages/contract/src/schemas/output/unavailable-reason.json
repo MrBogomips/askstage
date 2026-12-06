@@ -3,10 +3,5 @@
   "$id": "urn:askstage:output:unavailable-reason",
   "title": "Unavailable reason",
   "description": "Why no board can be shown: a remote host, a container, a CI runner without BROWSER, or no browser opener.",
-  "enum": [
-    "remote-host",
-    "container",
-    "ci",
-    "no-browser"
-  ]
+  "enum": ["remote-host", "container", "ci", "no-browser"]
 }

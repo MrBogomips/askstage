@@ -33,14 +33,6 @@
       "maxLength": 200
     }
   },
-  "required": [
-    "cursor",
-    "type",
-    "itemId",
-    "rev",
-    "who",
-    "when",
-    "value"
-  ],
+  "required": ["cursor", "type", "itemId", "rev", "who", "when", "value"],
   "additionalProperties": false
 }

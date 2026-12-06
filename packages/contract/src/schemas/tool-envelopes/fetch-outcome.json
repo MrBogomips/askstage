@@ -15,11 +15,7 @@
       "$ref": "urn:askstage:input:id"
     },
     "outcome": {
-      "enum": [
-        "discarded",
-        "deleted",
-        "unknown-item"
-      ]
+      "enum": ["discarded", "deleted", "unknown-item"]
     },
     "itemId": {
       "$ref": "urn:askstage:input:id"
@@ -28,11 +24,6 @@
       "const": true
     }
   },
-  "required": [
-    "versions",
-    "epoch",
-    "askId",
-    "outcome"
-  ],
+  "required": ["versions", "epoch", "askId", "outcome"],
   "additionalProperties": false
 }

@@ -12,9 +12,6 @@
       "const": "moved"
     }
   },
-  "required": [
-    "version",
-    "type"
-  ],
+  "required": ["version", "type"],
   "additionalProperties": false
 }

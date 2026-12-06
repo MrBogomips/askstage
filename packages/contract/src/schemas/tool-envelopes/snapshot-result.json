@@ -26,12 +26,6 @@
       "const": true
     }
   },
-  "required": [
-    "versions",
-    "epoch",
-    "askId",
-    "state",
-    "path"
-  ],
+  "required": ["versions", "epoch", "askId", "state", "path"],
   "additionalProperties": false
 }

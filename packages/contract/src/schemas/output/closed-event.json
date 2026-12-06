@@ -12,15 +12,9 @@
       "const": "closed"
     },
     "reason": {
-      "enum": [
-        "agent-finished"
-      ]
+      "enum": ["agent-finished"]
     }
   },
-  "required": [
-    "cursor",
-    "type",
-    "reason"
-  ],
+  "required": ["cursor", "type", "reason"],
   "additionalProperties": false
 }

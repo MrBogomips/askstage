@@ -37,24 +37,13 @@
           "$ref": "urn:askstage:output:event"
         }
       },
-      "required": [
-        "id",
-        "rev",
-        "state",
-        "content"
-      ],
+      "required": ["id", "rev", "state", "content"],
       "additionalProperties": false
     },
     "unchecked": {
       "const": true
     }
   },
-  "required": [
-    "versions",
-    "epoch",
-    "askId",
-    "state",
-    "item"
-  ],
+  "required": ["versions", "epoch", "askId", "state", "item"],
   "additionalProperties": false
 }

@@ -15,17 +15,9 @@
       "$ref": "urn:askstage:input:id"
     },
     "outcome": {
-      "enum": [
-        "closed",
-        "discarded"
-      ]
+      "enum": ["closed", "discarded"]
     }
   },
-  "required": [
-    "versions",
-    "epoch",
-    "askId",
-    "outcome"
-  ],
+  "required": ["versions", "epoch", "askId", "outcome"],
   "additionalProperties": false
 }

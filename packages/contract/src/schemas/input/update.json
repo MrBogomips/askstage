@@ -31,10 +31,7 @@
                 "$ref": "urn:askstage:input:id"
               }
             },
-            "required": [
-              "action",
-              "item"
-            ],
+            "required": ["action", "item"],
             "additionalProperties": false
           },
           {
@@ -47,10 +44,7 @@
                 "$ref": "urn:askstage:input:item"
               }
             },
-            "required": [
-              "action",
-              "item"
-            ],
+            "required": ["action", "item"],
             "additionalProperties": false
           },
           {
@@ -63,10 +57,7 @@
                 "$ref": "urn:askstage:input:id"
               }
             },
-            "required": [
-              "action",
-              "itemId"
-            ],
+            "required": ["action", "itemId"],
             "additionalProperties": false
           },
           {
@@ -87,12 +78,7 @@
                 "maxLength": 2000
               }
             },
-            "required": [
-              "action",
-              "itemId",
-              "followUp",
-              "text"
-            ],
+            "required": ["action", "itemId", "followUp", "text"],
             "additionalProperties": false
           },
           {
@@ -102,18 +88,13 @@
                 "const": "close"
               }
             },
-            "required": [
-              "action"
-            ],
+            "required": ["action"],
             "additionalProperties": false
           }
         ]
       }
     }
   },
-  "required": [
-    "askId",
-    "actions"
-  ],
+  "required": ["askId", "actions"],
   "additionalProperties": false
 }

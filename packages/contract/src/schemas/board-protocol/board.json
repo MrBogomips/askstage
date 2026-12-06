@@ -35,26 +35,15 @@
                 "$ref": "urn:askstage:input:item"
               }
             },
-            "required": [
-              "rev",
-              "content"
-            ],
+            "required": ["rev", "content"],
             "additionalProperties": false
           }
         }
       },
-      "required": [
-        "askId",
-        "title",
-        "items"
-      ],
+      "required": ["askId", "title", "items"],
       "additionalProperties": false
     }
   },
-  "required": [
-    "version",
-    "type",
-    "document"
-  ],
+  "required": ["version", "type", "document"],
   "additionalProperties": false
 }
