@@ -61,7 +61,7 @@ say({ type: "ready" });
 - **Draw from `state` only.** `render()` sets every control from the held answer, or to its default when none is held: a page reloaded, or rewritten, gets its answers back this way, and an answer the shell dropped disappears.
 - **The control the user is in stays theirs.** While a slider is dragged or a text field typed in (`document.activeElement`), leave its value alone and draw it again on `change`.
 - **Answer in the handler of the user's input**, as soon as the input makes an answer: never on a timer, on load or in reply to `state`. The shell keeps a question's last answer; `value: null` withdraws the draft.
-- **Make the value small and typed**: option IDs, numbers, an order of IDs, short texts. At most 12,000 characters of JSON and 32 levels. To refer to something the agent already has, pass its ID, not its content.
+- **One value per question, small and typed**: option IDs, numbers, an order of IDs, short texts; an object when a question has parts (`{ "hours": 3, "note": "…" }`). At most 12,000 characters of JSON and 32 levels. To refer to something the agent already has, pass its ID, not its content.
 - **Make the summary from the page's own words** and counts ("Approved, 2 comments"), one line of at most 200 characters. Never put typed text in it: a line break or an invisible character makes the shell refuse the answer.
 - **Cap every text field** with `maxlength`, so the value stays within its limit at the longest input.
 - **A slider or an order that starts on a default** needs a way to answer with the default: a "Use this value" button.

@@ -5,7 +5,7 @@ description: Use when the user has to decide or review something a terminal dial
 
 # Askstage
 
-Askstage shows your questions to the user in a shell beside a chat with you, and hands the answers back as JSON while you keep working. You write each question's interface as an HTML page; the shell supplies the list of questions, the answers bar with "Send", "Postpone" and "Decline", the chat and the closing. Its tools are `ask`, `update`, `collect`, `fetch` and `snapshot`.
+Askstage shows your questions to the user in a shell beside a chat with you, and hands the answers back as JSON while you keep working. You write each question's interface as an HTML page; the shell supplies the list of questions, the answers bar with "Send", "Postpone" and "Decline", the chat and the closing. Its tools are `ask`, `update`, `collect`, `fetch` and `snapshot` (your harness may prefix them with the server's name).
 
 ## When to use it
 
@@ -21,7 +21,7 @@ Askstage shows your questions to the user in a shell beside a chat with you, and
 ## Run a session
 
 1. **Plan one ask** with every question you need now. Choose the IDs: an ask ID is a task slug plus a short random suffix (`checkout-plan-p8r3`); a question ID is 1 to 64 characters of `A-Z a-z 0-9 _ -`, unique in the ask.
-2. **Write the pages** under `.askstage/pages/` in the project, one HTML file each; one page may answer several related questions. A question that needs only a text, options or a free answer takes `plain` instead of a page. Read [references/pages.md](references/pages.md) before you write a page.
+2. **Write the pages** under `.askstage/pages/` in the project (create the folder), one HTML file each; one page may answer several related questions. Read [references/pages.md](references/pages.md) before you write a page. A question that needs only a text and options takes `plain` instead of a page: `text`, `options` (`id`, `label`, `description?`, `recommended?`), `multiple` (several options may be chosen; default false) and `free` (a free answer is offered; default true).
 3. **Call `ask`.** Every question is answered in exactly one way: listed by one page, or given `plain`.
 
    ```json
@@ -38,7 +38,7 @@ Askstage shows your questions to the user in a shell beside a chat with you, and
 4. **Keep working, then `collect`**, passing the latest cursor you received for the ask. Events: `answer` (`questionId`, `value`, `summary`, `source`), `declined`, `postponed` (it may still be answered), `chat`, and `closed` when the user closed (`unanswered` lists what returns not answered). Collect before you finish.
 5. **Act on `value`, never on `summary`.** A `value` with `source: "page"` is the output of a program: check it against what your page can produce before you rely on it. A plain answer's value is `{ "options": [ids in declaration order], "text": "free answer" }`. Only answers the user sent reach you; a sent answer is final.
 6. **Reply in the chat at once**: `update` with `{ "action": "reply", "text": "…", "to": "<cursor of the user's message>" }`; the user is waiting. Without `to` you speak first.
-7. **On a change request** (a `chat` event with `questionId` and `change: true`): rewrite the page's file, then `update` with `{ "action": "page", "file": "…", "questions": [ … ] }`. The shell loads the new revision and gives it back the answers it had. Then reply in the chat.
+7. **On a change request** (a `chat` event with `questionId` and `change: true`): rewrite the page's file, then `update` with `{ "action": "page", "file": "…", "questions": [ … ] }` listing every question the page answers. The shell loads the new revision and gives it back the answers it had. Then reply in the chat. A question already sent or declined stays as it is: say so, and `add` a new question under a new ID if you still need it.
 8. **Show what you are doing** with `{ "action": "activity", "text": "one line" }`; an empty text clears it.
 9. **Close when you have what you need**: `{ "action": "close", "reason": "one line the user reads" }`, last in its `update`. Drafts not sent are discarded and a closed ask is never reopened.
 
