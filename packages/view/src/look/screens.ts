@@ -187,6 +187,8 @@ export const showActivation = (env: Env, host: Elem, options: ActivationOptions)
 export type ClosingOptions = {
   /** Why the session ended, in one line (EXPERIENCE.md, Closing). */
   readonly reason: string;
+  /** The board's elements under the screen: inert while it shows, so no key reaches them unseen. */
+  readonly behind?: readonly Elem[];
   /** From the session's event log (D7). */
   readonly figures: { readonly answers: number; readonly pages: number; readonly minutes: number };
   /** Where "Star it on GitHub" and "Read the docs" lead: `https://` addresses. */
@@ -227,7 +229,7 @@ const action = (doc: Doc, label: string, run: () => void): Elem => {
   return button;
 };
 
-// A figure is a count: anything else shows as 0 rather than as nonsense.
+// A figure is a count: a fraction is cut to its whole part, anything else shows as 0.
 const whole = (value: number): number =>
   Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 
@@ -293,11 +295,14 @@ export const showClosing = (env: Env, host: Elem, options: ClosingOptions): Scre
   const done = new Promise<void>((resolve) => {
     finish = resolve;
   });
+  const behind = options.behind ?? [];
   const remove = (): void => {
     stop();
     screen.remove();
+    for (const element of behind) element.removeAttribute("inert");
     finish();
   };
+  for (const element of behind) element.setAttribute("inert", "");
   host.append(screen);
   screen.focus?.();
   if (!options.animate) {

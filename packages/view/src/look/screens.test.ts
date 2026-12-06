@@ -276,6 +276,14 @@ describe("the closing screen", () => {
     await closing.done;
   });
 
+  test("the board behind it is inert while it shows, and usable again after remove()", () => {
+    const { env, host, board } = setup();
+    const closing = showClosing(env, host, { ...options(), behind: [board] });
+    expect(board.attributes.get("inert")).toBe("");
+    closing.remove();
+    expect(board.attributes.has("inert")).toBe(false);
+  });
+
   test("remove() takes it away, stops the count and settles done", async () => {
     const { env, host, clock } = setup();
     const closing = showClosing(env, host, options());
@@ -301,13 +309,16 @@ describe("the closing screen", () => {
     expect(screenIn(host)).toBeUndefined();
   });
 
-  test.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])("a figure of %p shows as 0", (bad) => {
-    const { env, host } = setup();
-    showClosing(
-      env,
-      host,
-      options({ animate: false, figures: { answers: bad, pages: 2, minutes: 1 } }),
-    );
-    expect(figuresOf(screenIn(host) as FakeElem)[0]).toBe(bad === 1.5 ? "1" : "0");
-  });
+  test.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "a figure of %p shows as a whole number, never under 0",
+    (bad) => {
+      const { env, host } = setup();
+      showClosing(
+        env,
+        host,
+        options({ animate: false, figures: { answers: bad, pages: 2, minutes: 1 } }),
+      );
+      expect(figuresOf(screenIn(host) as FakeElem)[0]).toBe(bad === 1.5 ? "1" : "0");
+    },
+  );
 });

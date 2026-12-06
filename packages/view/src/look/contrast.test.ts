@@ -92,7 +92,9 @@ describe("the brand screens", () => {
 
   test("every text colour and every ink is checked on the brand ground", () => {
     const onGround = BRAND_PAIRS.filter((pair) => pair.back === "ground").map((pair) => pair.fore);
-    expect(onGround).toEqual(["text", "body", "muted", "violet", "blue", "amber"]);
+    expect(onGround).toEqual(["text", "body", "muted", "violet", "blue", "amber", "highlight"]);
     expect(BRAND_PAIRS).toContainEqual({ fore: "ground", back: "violet", limit: 4.5 });
+    // The headline crosses the highlighter stroke under "wrap".
+    expect(BRAND_PAIRS).toContainEqual({ fore: "text", back: "highlight", limit: 4.5 });
   });
 });

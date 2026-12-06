@@ -183,6 +183,8 @@ export const BRAND = {
   violet: "#9B7BFF",
   blue: "#5B9BFF",
   amber: "#F5B942",
+  /** The highlighter stroke under "wrap": the violet at 70% on the ground, so the headline reads across it. */
+  highlight: "#705AB9",
 } as const;
 export type BrandColour = keyof typeof BRAND;
 
@@ -196,4 +198,7 @@ export const BRAND_PAIRS: readonly { fore: BrandColour; back: BrandColour; limit
   { fore: "amber", back: "ground", limit: 3 },
   // The primary link: the brand ground as text on the first ink.
   { fore: "ground", back: "violet", limit: 4.5 },
+  // The headline crosses its highlighter stroke; the stroke itself is a shape on the ground.
+  { fore: "text", back: "highlight", limit: 4.5 },
+  { fore: "highlight", back: "ground", limit: 3 },
 ];

@@ -77,17 +77,17 @@ The shell has more custom properties than these (the type sizes, the easing curv
   }
   ```
 
-  `themes` adds a theme to the five presets, shown last in the selector (D8). `dark` and `light` override the colours of every preset in that mode; a theme the files add keeps its own colours over them. A theme of the project file replaces a theme of the same name in the per-user file.
+  `themes` adds a theme to the five presets, shown last in the selector (D8). `dark` and `light` override the colours of every preset in that mode; a theme the files add keeps its own colours over them. A theme of the project file replaces a theme of the same name in the per-user file; names are compared without case, and with spaces, `-` and `_` taken as the same. A file's `dark` and `light` are checked before its own themes are read.
 - **What a value may be** (threat model, T-14). Each value is checked on its own, and nothing else is accepted:
 
   | Token | Accepted |
   |---|---|
   | A colour | `#RGB` or `#RRGGBB`, nothing else: no names, no functions, no transparency |
-  | A font | Up to 8 family names separated by commas; a name is letters, digits, spaces, `-` and `_`, up to 64 characters, with or without quotes |
+  | A font | Up to 8 family names separated by commas; a name is letters, digits, spaces, `-` and `_`, starting with a letter, up to 64 characters, with or without quotes |
   | `radius-control`, `radius-panel` | A number of pixels from `0px` to `24px` |
   | `space-1` to `space-6` | A number of pixels from `0px` to `64px` |
   | `animation` | `on` or `off` |
-  | A theme's name | 1 to 24 letters, digits, spaces, `-` and `_`, starting with a letter, not the name of a preset; at most 8 themes in all |
+  | A theme's name | 1 to 24 letters, digits, spaces, `-` and `_`, starting with a letter and not ending with a space, not the name of a preset; at most 8 themes in all |
 
   A file is a JSON object of at most 64 KiB.
 - **Colours are also checked together** (threat model, T-4 and T-8). The shell's own marks and notices are drawn in these colours, and a project file comes with a repository, not from the user. So the colours a file sets for a mode stand only if every theme then keeps every pair of section 2 at its limit; otherwise the colours of that mode are ignored whole, and the diagnostics name the first pair that would fail, with its ratio. The same holds for the colours of a theme a file adds: a mode that fails shows in the shared greys and ink. Whatever the files hold, every theme of the result meets NFR-10.
@@ -114,7 +114,7 @@ The screens carry these values themselves and read none of the board's tokens: a
 - **Mark.** Three shapes in a square field of 96 units: a violet square bottom-left, a blue circle top-right, an amber quarter circle bottom-right, each 56 units; the circle and the quarter circle blend over the square with `mix-blend-mode: screen`. It is one drawing that scales: 96 px on the screens.
 - **Ink band.** Three equal 3 px segments in the three inks.
 - **Activation screen.** The mark, the wordmark at display size (44 to 88 px, fluid), the ink band, and a typed prompt: `~/askstage $ <n> questions from your agent` ("1 question" for one).
-- **Closing screen.** The mark; "That's a **wrap**." with the highlighter stroke in violet under "wrap"; the ink band; one line on why the session ended (agent closed, user closed); three figures counting up (answers sent, pages built, minutes from start to finish; D7); the tagline ("Askstage is the stage where your coding agent asks, and you decide. Local, open source, yours."); four actions: Star it on GitHub (primary), Read the docs, Give feedback, Report a bug; the signed line `~/mrbogomips $ Made with LOVE for the next generation of builders!`.
+- **Closing screen.** The mark; "That's a **wrap**." with the highlighter stroke under "wrap" (the violet at 70% on the ground, #705AB9, so that the headline keeps 4.5:1 where it crosses the stroke); the ink band; one line on why the session ended (agent closed, user closed); three figures counting up (answers sent, pages built, minutes from start to finish; D7); the tagline ("Askstage is the stage where your coding agent asks, and you decide. Local, open source, yours."); four actions: Star it on GitHub (primary), Read the docs, Give feedback, Report a bug; the signed line `~/mrbogomips $ Made with LOVE for the next generation of builders!`.
 
 ## 5. Motion
 
@@ -156,7 +156,7 @@ The look styles class names and reads state from attributes; it never asks for a
 
 Text that comes from the agent or from a page (titles, summaries, chat messages, the activity line) is isolated in direction by the shell, with `bdi` or `dir="auto"` (threat model, T-10): the look adds no rule for it.
 
-The brand screens are built by the module itself (`showActivation`, `showClosing`); the shell gives them a host element and nothing else. These names stand until `docs/shell-seams.md` says otherwise.
+The brand screens are built by the module itself (`showActivation`, `showClosing`); the shell gives them a host element, and to the closing screen also the board's elements under it (`behind`), which are inert while it shows so that no key reaches a control the screen covers. These names stand until `docs/shell-seams.md` says otherwise.
 
 ## 7. Open points
 

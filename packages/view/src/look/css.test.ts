@@ -37,6 +37,9 @@ describe("the generated style sheets", () => {
     const files = (await readdir(folder)).filter((name) => name !== "look.css").sort();
     expect([...imported].sort()).toEqual(files);
     expect(imported[0]).toBe("tokens.css");
+    // Focus and selection of the brand screens weigh the same as the board's: the later sheet wins.
+    expect(imported.indexOf("brand.css")).toBeGreaterThan(imported.indexOf("board.css"));
+    expect(imported.indexOf("board.css")).toBeGreaterThan(imported.indexOf("base.css"));
   });
 });
 

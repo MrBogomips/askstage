@@ -275,6 +275,7 @@ const closing = (reason: string): void => {
     onFeedback: () => {},
     onBug: () => {},
     animate: animate(),
+    behind: [...shell.children] as HTMLElement[],
   });
 };
 const reopen = (): void => {

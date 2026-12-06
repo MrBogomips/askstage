@@ -86,7 +86,7 @@
 
 /* The highlighter stroke under "wrap". */
 .as-hl {
-  background: linear-gradient(var(--b-violet), var(--b-violet)) no-repeat 0 88% / 100% 0.22em;
+  background: linear-gradient(var(--b-highlight), var(--b-highlight)) no-repeat 0 88% / 100% 0.22em;
 }
 
 /* The ink band: three equal segments in the three inks. */
