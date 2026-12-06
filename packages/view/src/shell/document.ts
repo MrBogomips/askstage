@@ -3,6 +3,8 @@
 // (DESIGN.md, section 6), which the look styles it by. Both are the seams later streams build on
 // (docs/shell-seams.md). Nothing in it comes from the agent.
 
+import { FEEDBACK_MARKUP, HELP_MARKUP, versionLine } from "./feedback/markup.ts";
+
 export const SHELL_TITLE = "Askstage";
 
 export const SHELL_BODY = `<div data-shell="root">
@@ -12,6 +14,7 @@ export const SHELL_BODY = `<div data-shell="root">
   <span data-shell="progress" class="as-progress" role="status"></span>
   <span data-shell="connection" class="as-net" role="status"></span>
   <span data-shell="header-slot" class="as-grow"></span>
+  ${HELP_MARKUP}
   <button data-shell="close" class="as-btn" type="button">Close</button>
 </header>
 <div data-shell="work" class="as-work">
@@ -38,10 +41,16 @@ export const SHELL_BODY = `<div data-shell="root">
   <aside data-shell="chat" class="as-chat" aria-label="Chat with the agent"></aside>
 </div>
 <div data-shell="ended" class="as-notice" role="alert" hidden></div>
+${FEEDBACK_MARKUP}
 </div>`;
 
-/** The whole document, given the inline style and script the policy admits by hash. */
-export const shellDocument = (style: string, script: string): string =>
+const VERSION_SLOT = '<p data-shell="help-version" class="as-menu-note"></p>';
+
+/**
+ * The whole document, given the inline style and script the policy admits by hash, and the
+ * version the Help menu names.
+ */
+export const shellDocument = (style: string, script: string, version: string): string =>
   [
     "<!doctype html>",
     '<html lang="en">',
@@ -52,7 +61,7 @@ export const shellDocument = (style: string, script: string): string =>
     `<style>${style}</style>`,
     "</head>",
     '<body class="as-shell">',
-    SHELL_BODY,
+    SHELL_BODY.replace(VERSION_SLOT, VERSION_SLOT.replace("></p>", `>${versionLine(version)}</p>`)),
     `<script>${script}</script>`,
     "</body>",
     "</html>",
