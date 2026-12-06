@@ -134,6 +134,15 @@ describe("readPageFile", () => {
     expect(refusalOf(root, page("x.html"))).toBe("not-a-file");
   });
 
+  test("refuses a linked folder on the path the same way whatever the link points to", () => {
+    const root = temporaryFolder("askstage-page-file-");
+    symlinkSync(join(root, "nowhere"), join(root, ".askstage"));
+    expect(refusalOf(root, page("x.html"))).toBe("not-a-file");
+    const other = project();
+    symlinkSync(join(other.root, "nowhere"), join(other.pages, "dangling-dir"));
+    expect(refusalOf(other.root, page("dangling-dir/x.html"))).toBe("not-a-file");
+  });
+
   test("follows a symbolic link above the project root, which is the user's", () => {
     const { root, pages } = project();
     writeFileSync(join(pages, "x.html"), "<p>inside</p>");

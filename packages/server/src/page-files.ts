@@ -14,7 +14,6 @@ import {
   lstatSync,
   mkdirSync,
   openSync,
-  readlinkSync,
   readSync,
   realpathSync,
 } from "node:fs";
@@ -62,7 +61,7 @@ export function openConfined(
         path,
       };
     }
-    if (process.platform === "linux") return openBelow(path, flags);
+    if (process.platform === "linux") return openBelow(root, segments, flags);
   } catch (error) {
     const code = errorCode(error);
     return {
@@ -75,29 +74,35 @@ export function openConfined(
 }
 
 /**
- * Linux has no flag that refuses a link at any position of a path. The folder is opened first, and
- * the kernel's own name for the opened folder (read back through /proc/self/fd) is compared with
- * the path asked for: a link anywhere on the way would make the two differ. The last component is
- * then opened through that descriptor, without following a link, so that nothing is created or
- * read in a folder other than the one that was checked, even if the path is swapped meanwhile.
+ * Linux has no flag that refuses a link at any position of a path, so the path is walked one
+ * component at a time from the resolved root. Each folder is opened through the descriptor of the
+ * one before it (by the kernel's /proc/self/fd name for that descriptor), without following a link,
+ * and the last component the same way: a link at any position fails with ELOOP whatever it points
+ * to, and nothing is created or read in a folder other than the one that was opened, even if the
+ * path is swapped meanwhile.
  */
-function openBelow(path: string, flags: number): ConfinedOpen {
-  const cut = path.lastIndexOf(sep);
-  const folder = path.slice(0, cut);
-  const folderFd = openSync(
-    folder,
-    constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
-  );
+function openBelow(root: string, segments: readonly string[], flags: number): ConfinedOpen {
+  const folders = segments.slice(0, -1);
+  const last = segments.at(-1);
+  let folderFd = openSync(root, constants.O_RDONLY | constants.O_DIRECTORY);
   try {
-    if (readlinkSync(`/proc/self/fd/${folderFd}`) !== folder) {
-      return { ok: false, reason: "not-a-file" };
+    for (const segment of folders) {
+      const next = openSync(
+        `/proc/self/fd/${folderFd}/${segment}`,
+        constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
+      );
+      closeSync(folderFd);
+      folderFd = next;
     }
-    const fd = openSync(
-      `/proc/self/fd/${folderFd}/${path.slice(cut + 1)}`,
-      flags | constants.O_NONBLOCK | constants.O_NOFOLLOW,
-      0o600,
-    );
-    return { ok: true, fd, path };
+    const fd =
+      last === undefined
+        ? openSync(`/proc/self/fd/${folderFd}`, flags | constants.O_NONBLOCK)
+        : openSync(
+            `/proc/self/fd/${folderFd}/${last}`,
+            flags | constants.O_NONBLOCK | constants.O_NOFOLLOW,
+            0o600,
+          );
+    return { ok: true, fd, path: [root, ...segments].join(sep) };
   } finally {
     closeSync(folderFd);
   }
