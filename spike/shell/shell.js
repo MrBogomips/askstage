@@ -102,7 +102,7 @@ addEventListener("message", (event) => {
   if (!slot.questions.includes(message.question)) return refuse("not-covered");
   const question = shell.board.questions.find((candidate) => candidate.id === message.question);
   if (!question || question.status === "answered" || question.status === "declined") return refuse("locked");
-  api("draft", { questionId: message.question, value: message.value, summary: message.summary, source: "page" }).then((done) => {
+  api("draft", { questionId: message.question, value: message.value, summary: message.summary, source: "page", pageRev: slot.rev }).then((done) => {
     if (!done.ok) refuse(`server:${done.reason}`);
   });
 });
@@ -215,7 +215,8 @@ function render() {
     const item = el("li", undefined, { "data-question": question.id });
     const details = el("details");
     details.append(el("summary", "Value the agent will receive"), el("pre", JSON.stringify(question.draft.value, null, 2)));
-    item.append(el("strong", `${question.title}: `), el("span", question.draft.summary, { class: "summary" }), el("span", question.draft.source === "page" ? " · produced by the page" : " · typed in the shell", { class: "muted" }), details);
+    const origin = question.draft.source !== "page" ? " · typed in the shell" : question.draft.outdated ? " · produced by an earlier version of the page" : " · produced by the page";
+    item.append(el("strong", `${question.title}: `), el("span", question.draft.summary, { class: "summary" }), el("span", origin, { class: "muted origin" }), details);
     return item;
   }));
   $("send").dataset.questions = JSON.stringify(ready.map((question) => question.id));

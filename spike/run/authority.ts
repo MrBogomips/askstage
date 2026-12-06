@@ -194,6 +194,15 @@ export async function authorityClaims(world: World): Promise<void> {
     const record = tools.fetch(world.session, { askId: "files-edit", questionId: "q" }) as { question: { page: { rev: number } } };
     check(stale.includes("REV-ONE") && fresh.includes("REV-TWO") && record.question.page.rev === 2 && refusedUpdate.outcome === "refused", `stale ${stale}; fresh ${fresh}; rev ${record.question.page.rev}`);
     note("The file was changed on disk after the ask: the page served is still the one read at the ask. After `update` with a `page` action it is the new one, at revision 2. An `update` that names the symbolic link is refused and changes nothing.");
+
+    const file = `${PAGES_FOLDER}/edit.html`;
+    const old = (await (await tokenFetch(world, editAsk, "ticket", { file })).json()) as { url: string; rev: number };
+    writeFileSync(join(pages, "edit.html"), "<p>REV-THREE</p>");
+    const again = tools.update(world.session, { askId: "files-edit", actions: [{ action: "remove-page", file }, { action: "page", file, questions: ["q"] }] }) as { outcome: string };
+    const after = (tools.fetch(world.session, { askId: "files-edit", questionId: "q" }) as { question: { page: { rev: number } } }).question.page.rev;
+    const oldTicket = await fetch(world.origin + old.url);
+    check(again.outcome === "ok" && old.rev === 2 && after === 3 && oldTicket.status === 404, `removed and declared again: ${again.outcome}, revision ${after}, old ticket ${oldTicket.status}`);
+    note("The page was removed and declared again in one `update`: it is revision 3, not 1 again, and a ticket minted for revision 2 is refused. A revision number is never used twice in an ask.");
   });
 
   await claim(world, "D6", "After closing, the page is told, later answers are ignored and unsent answers are discarded", "holds", async (note) => {
@@ -251,12 +260,41 @@ export async function authorityClaims(world: World): Promise<void> {
     await second.waitForFunction(() => document.querySelector('[data-guarantee="At least once"]')?.getAttribute("aria-pressed") === "true");
     const restored = await second.evaluate(() => ({ revision: document.getElementById("revision")?.textContent, attempts: (document.getElementById("attempts") as HTMLInputElement).value, head: "" }));
     check(restored.revision === "Revision B" && restored.attempts === "7", JSON.stringify(restored));
-    note(`The user chose "At least once" and 7 attempts on revision 1. The agent rewrote the file and declared it again: the shell loaded revision 2 in a new frame ("${restored.revision}"), and the page rebuilt both choices from \`state\` (answers marked sent: false).`);
+    const origins = await page.evaluate(() => [...document.querySelectorAll("#drafts .origin")].map((node) => node.textContent));
+    check(origins.length === 2 && origins.every((text) => text?.includes("earlier version of the page")), `origins: ${origins}`);
+    note(`The user chose "At least once" and 7 attempts on revision 1. The agent rewrote the file and declared it again: the shell loaded revision 2 in a new frame ("${restored.revision}"), and the page rebuilt both choices from \`state\` (answers marked sent: false). The answers bar marks both as "produced by an earlier version of the page".`);
     await page.click("#send");
     await second.waitForFunction(() => document.getElementById("q-guarantee")?.hasAttribute("data-readonly"));
     const sent = (await events(world, rewrite)) as { events: { questionId: string; value: unknown; summary: string }[] };
     check(sent.events.length === 2 && sent.events[1]?.summary === "Exponential from 1 s, 7 attempts", JSON.stringify(sent.events));
     note(`After "Send these answers" the page got \`state\` with both questions answered and locked them; the agent collected ${JSON.stringify(sent.events.map((event) => ({ questionId: event.questionId, value: event.value, summary: event.summary })))}.`);
     await page.close();
+  });
+
+  await claim(world, "D10", "An unsent answer does not outlive a change to its question", "holds", async (note) => {
+    const ask = newAsk(world, "drafts");
+    const draft = (questionId: string, value: unknown, extra: object): Promise<Response> => tokenFetch(world, ask, "draft", { questionId, value, summary: `draft of ${questionId}`, ...extra });
+    const held = async (): Promise<Record<string, { rev: number; outdated?: boolean }>> =>
+      Object.fromEntries((await boardOf(world, ask)).questions.filter((question: any) => question.draft).map((question: any) => [question.id, question.draft]));
+    await draft("rollout", 1, { source: "page", pageRev: 1 });
+    await draft("guarantee", "At least once", { source: "page", pageRev: 1 });
+    await draft("retries", { attempts: 3 }, { source: "page", pageRev: 1 });
+    await draft("retention", { options: ["d7"], text: "" }, { source: "plain" });
+    check(Object.keys(await held()).sort().join() === "guarantee,retention,retries,rollout", `drafts: ${Object.keys(await held())}`);
+
+    tools.update(world.session, { askId: ask.askId, actions: [{ action: "change", questionId: "rollout", title: "Rollout order, by region" }, { action: "change", questionId: "retention", plain: { text: "How long?", options: [{ id: "d7", label: "7 years" }] } }] });
+    check(Object.keys(await held()).sort().join() === "guarantee,retries", `after change: ${Object.keys(await held())}`);
+    note("Four unsent answers were held. The agent changed the title of one question and the options of a plain one (the same option ID now reads \"7 years\"): both unsent answers were dropped, so the user cannot send an answer given to the earlier wording.");
+
+    tools.update(world.session, { askId: ask.askId, actions: [{ action: "page", file: `${PAGES_FOLDER}/delivery.html`, questions: ["retries"] }, { action: "page", file: `${PAGES_FOLDER}/probe.html`, questions: ["rollout", "guarantee"] }] });
+    const moved = await held();
+    check(Object.keys(moved).join() === "retries" && moved.retries?.outdated === true, `after the move: ${JSON.stringify(moved)}`);
+    note("The agent moved a question to another page and declared the first page again: the moved question's unsent answer was dropped; the other question keeps its own, marked as made by an earlier revision of the page.");
+
+    const outdated = await draft("retries", { attempts: 4 }, { source: "page", pageRev: 1 });
+    const current = await draft("retries", { attempts: 4 }, { source: "page", pageRev: 2 });
+    const now = await held();
+    check(outdated.status === 409 && ((await outdated.json()) as { reason: string }).reason === "outdated-page" && current.status === 200 && now.retries?.outdated !== true, `outdated ${outdated.status}, current ${current.status}`);
+    note("An answer that names revision 1 of the page, after revision 2 was declared, is refused (outdated-page): a frame still showing the earlier page cannot hand over an answer. The same answer from revision 2 is accepted and the mark is gone.");
   });
 }

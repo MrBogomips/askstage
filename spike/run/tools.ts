@@ -64,7 +64,7 @@ export async function toolClaims(world: World): Promise<void> {
   });
 
   await claim(world, "E4", "fetch returns one question as the session holds it: never the page's HTML, never an unsent answer", "holds", async (note) => {
-    await tokenFetch(world, ask, "draft", { questionId: "rollout", value: { order: ["eu"] }, summary: "UNSENT-DRAFT-SUMMARY", source: "page" });
+    await tokenFetch(world, ask, "draft", { questionId: "rollout", value: { order: ["eu"] }, summary: "UNSENT-DRAFT-SUMMARY", source: "page", pageRev: 1 });
     await board.click('#rail [data-question="retention"]');
     await board.click('[data-option="d30"]');
     await board.waitForSelector('#drafts li[data-question="retention"]');

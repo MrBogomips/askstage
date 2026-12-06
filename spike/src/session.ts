@@ -55,14 +55,16 @@ export class Session {
     return `${this.epoch}.${seq}`;
   }
 
-  /** Reads a page file and returns the page at its next revision, or the problem. */
-  readPage(input: PageInput, previous: Page | undefined, problems: Problems): Page | null {
+  /** Reads a page file and returns the page at its next revision, or the problem. `revisions` is the ask's record of the numbers given. */
+  readPage(input: PageInput, revisions: Map<string, number>, problems: Problems): Page | null {
     const read = readPageFile(this.projectRoot, input.file);
     if (!read.ok) {
       problems.push(`page ${JSON.stringify(input.file)}: ${read.reason}`);
       return null;
     }
-    return { file: input.file, questions: [...input.questions], rev: (previous?.rev ?? 0) + 1, bytes: read.bytes, sha256: read.sha256 };
+    const rev = (revisions.get(input.file) ?? 0) + 1;
+    revisions.set(input.file, rev);
+    return { file: input.file, questions: [...input.questions], rev, bytes: read.bytes, sha256: read.sha256 };
   }
 
   log(ask: Ask, event: AskEvent): string {
@@ -128,7 +130,7 @@ export class Session {
     return ask.closed ? refuse("closed") : ask;
   }
 
-  draft(askId: string, input: { questionId?: unknown; value?: unknown; summary?: unknown; source?: unknown }): Done {
+  draft(askId: string, input: { questionId?: unknown; value?: unknown; summary?: unknown; source?: unknown; pageRev?: unknown }): Done {
     const ask = this.openAsk(askId);
     if ("ok" in ask) return ask;
     const question = ask.questions.find((candidate) => candidate.id === input.questionId);
@@ -139,12 +141,16 @@ export class Session {
       this.changed(askId);
       return { ok: true };
     }
-    const source = pageOf(ask, question.id) ? "page" : "plain";
+    const page = pageOf(ask, question.id);
+    const source = page ? "page" : "plain";
     if (input.source !== source) return refuse("wrong-source");
+    // A frame that still shows a replaced revision cannot hand over an answer.
+    if (page && input.pageRev !== page.rev) return refuse("outdated-page");
     if (!isOneLine(input.summary, LIMITS.summaryChars)) return refuse("summary");
     const value = readJsonValue(input.value);
     if (!value.ok) return refuse(value.reason);
-    ask.drafts.set(question.id, { value: JSON.parse(value.text), summary: input.summary, source });
+    ask.draftCount += 1;
+    ask.drafts.set(question.id, { value: JSON.parse(value.text), summary: input.summary, source, rev: ask.draftCount, ...(page ? { pageRev: page.rev } : {}) });
     this.changed(askId);
     return { ok: true };
   }
@@ -213,6 +219,13 @@ export class Session {
     return { ok: true };
   }
 
+  private draftFor(ask: Ask, questionId: string): object {
+    const draft = ask.drafts.get(questionId);
+    if (!draft) return {};
+    const outdated = draft.source === "page" && pageOf(ask, questionId)?.rev !== draft.pageRev;
+    return { draft: { value: draft.value, summary: draft.summary, source: draft.source, rev: draft.rev, ...(outdated ? { outdated } : {}) } };
+  }
+
   /** Everything the shell shows. It is the only reader of the draft record. */
   boardOf(askId: string): object | null {
     const ask = this.asks.get(askId);
@@ -230,7 +243,7 @@ export class Session {
         ...(question.plain ? { plain: question.plain } : {}),
         ...(pageOf(ask, question.id) ? { page: pageOf(ask, question.id)?.file } : {}),
         ...(question.answer ? { answer: question.answer } : {}),
-        ...(ask.drafts.has(question.id) ? { draft: ask.drafts.get(question.id) } : {}),
+        ...this.draftFor(ask, question.id),
       })),
       pages: ask.pages.map((page) => ({ file: page.file, rev: page.rev, questions: page.questions })),
       thread: ask.thread.map((entry) => ({

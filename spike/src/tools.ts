@@ -39,9 +39,10 @@ export function ask(session: Session, input: unknown): object {
   if (!checkAskInput(input, problems)) return invalid(...problems);
   if (session.asks.has(input.askId)) return { outcome: "in-use", askId: input.askId };
   const pages: Page[] = [];
+  const revisions = new Map<string, number>();
   for (const page of input.pages ?? []) {
     if (pages.some((known) => known.file === page.file)) problems.push(`page ${JSON.stringify(page.file)}: declared twice`);
-    const read = session.readPage(page, undefined, problems);
+    const read = session.readPage(page, revisions, problems);
     if (read) pages.push(read);
   }
   const created: Ask = {
@@ -55,6 +56,8 @@ export function ask(session: Session, input: unknown): object {
     received: 0,
     thread: [],
     drafts: new Map(),
+    draftCount: 0,
+    revisions,
     activity: "",
     closed: null,
   };
@@ -103,6 +106,8 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
       if (merged.plain === undefined) delete merged.plain;
       if (!checkQuestion(merged, "question", problems)) return problems.join("; ");
       Object.assign(question, { title: merged.title, topic: merged.topic ?? "", plain: merged.plain });
+      // The unsent answer was given to the earlier wording.
+      ask.drafts.delete(question.id);
       return null;
     }
     case "delete": {
@@ -127,7 +132,7 @@ function applyAction(session: Session, ask: Ask, action: Record<string, unknown>
       const input = { file: action.file, questions: action.questions };
       if (!checkPageInput(input, "page", problems)) return problems.join("; ");
       const previous = ask.pages.find((page) => page.file === input.file);
-      const read = session.readPage(input, previous, problems);
+      const read = session.readPage(input, ask.revisions, problems);
       if (!read) return problems.join("; ");
       ask.pages = previous ? ask.pages.map((page) => (page === previous ? read : page)) : [...ask.pages, read];
       return ask.pages.length > LIMITS.pages ? "too many pages" : null;
@@ -175,6 +180,11 @@ export function update(session: Session, input: unknown): object {
   }
   const problems = coverageProblems(working);
   if (problems.length > 0) return { outcome: "refused", detail: problems.join("; ") };
+  // An unsent answer does not follow its question to another page, or between a page and the plain form.
+  const shownBy = (ask: Ask, questionId: string): string => pageOf(ask, questionId)?.file ?? "plain";
+  for (const questionId of [...working.drafts.keys()]) {
+    if (shownBy(current, questionId) !== shownBy(working, questionId)) working.drafts.delete(questionId);
+  }
   session.asks.set(working.askId, working);
   session.changed(working.askId);
   return { outcome: "ok", askId: working.askId, epoch: session.epoch, state: askStateOf(working), applied: record.actions.length };

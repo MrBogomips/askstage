@@ -47,6 +47,14 @@ export interface Answer {
   readonly source: AnswerSource;
 }
 
+/** An unsent answer, as the session holds it for the shell. */
+export interface Draft extends Answer {
+  /** Counts the unsent answers of the ask: "Send" names the one the user was shown. */
+  readonly rev: number;
+  /** The revision of the page that handed it over; absent for a plain question. */
+  readonly pageRev?: number;
+}
+
 export interface Question {
   id: string;
   title: string;
@@ -108,7 +116,10 @@ export interface Ask {
   received: number;
   thread: ThreadEntry[];
   /** Unsent answers. No tool reads this record. */
-  drafts: Map<string, Answer>;
+  drafts: Map<string, Draft>;
+  draftCount: number;
+  /** The last revision number given to each page file, kept when the page is removed: a number is never used twice. */
+  revisions: Map<string, number>;
   activity: string;
   closed: Closing | null;
 }
