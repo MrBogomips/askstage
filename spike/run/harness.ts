@@ -1,6 +1,6 @@
 // What every group of claims shares: the world (servers, browser, project folder) and the claim recorder.
 
-import { cpSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Browser, type BrowserContext, type Frame, type Page, chromium } from "playwright";
@@ -58,6 +58,7 @@ export async function stopWorld(world: World): Promise<void> {
   await world.browser.close();
   world.server.stop();
   await world.sink.close();
+  rmSync(world.root, { recursive: true, force: true });
 }
 
 export function check(condition: unknown, message: string): asserts condition {

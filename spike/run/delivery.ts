@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { COMMON_HEADERS, PAGES_FOLDER, pagePolicy } from "../src/policy.ts";
 import * as tools from "../src/tools.ts";
-import { type World, check, claim, newAsk, openBoard, pageFrame, probe, settle, shellState, tokenFetch } from "./harness.ts";
+import { CONTROL, type World, check, claim, newAsk, openBoard, pageFrame, probe, settle, shellState, tokenFetch } from "./harness.ts";
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("base64");
 const LISTEN = `window.got=[];addEventListener("message",function(e){got.push(e.data)});`;
@@ -56,9 +56,9 @@ export async function deliveryClaims(world: World): Promise<void> {
     check(env.origin === "null", `origin is ${env.origin}`);
     check(env.cookie === "threw SecurityError" && env.storage === "threw SecurityError", `cookie: ${env.cookie}; storage: ${env.storage}`);
     check(env.parentDocument === "threw SecurityError", `parent.document: ${env.parentDocument}`);
-    check(!env.camera && !env.geolocation && !env.fullscreen, "a powerful feature is delegated to the frame");
+    check(env.camera === false && env.microphone === false && env.geolocation === false && env.fullscreen === false, `a powerful feature is delegated to the frame: ${JSON.stringify([env.camera, env.microphone, env.geolocation, env.fullscreen])}`);
     note(`The page's inline script ran and said ready. self.origin = "${env.origin}"; document.cookie, localStorage and parent.document each ${env.cookie}.`);
-    note(`indexedDB.open: ${env.indexedDB}. Camera, geolocation and fullscreen are not delegated to the frame.`);
+    note(`indexedDB.open: ${env.indexedDB}. Camera, microphone, geolocation and fullscreen are not delegated to the frame.`);
   });
 
   await claim(world, "A4", "The ticket authorises the request: minted with the token, opens one revision once", "holds", async (note) => {
@@ -121,6 +121,20 @@ export async function deliveryClaims(world: World): Promise<void> {
     check(bare.status === 401, `tokenless API call: ${bare.status}`);
     check((await shellState(board)).refused.length === 0, "the shell refused a message it should not have seen");
     note(`fetch("/api/…/board") from the page: ${result}, violation "${violations.find((line) => line.startsWith("connect-src"))}". The same call without the token from outside the browser: 401.`);
+  });
+
+  await claim(world, "A8", "Another site cannot put the board or a page in a frame", "holds", async (note) => {
+    const ticket = (await (await tokenFetch(world, ask, "ticket", { file: `${PAGES_FOLDER}/probe.html` })).json()) as { url: string };
+    world.sink.serve("framer", `<!doctype html><title>framer</title><iframe src="${world.origin}${ask.link}"></iframe><iframe src="${world.origin}${ticket.url}"></iframe>`);
+    const site = await world.context.newPage();
+    await site.goto(`${CONTROL}/doc/framer`);
+    await settle(700);
+    const shown = site.frames().filter((frame) => frame !== site.mainFrame()).map((frame) => frame.url());
+    await site.close();
+    const asked = world.server.requests.filter((request) => request.path === ticket.url || request.path === `/b/${ask.askId}`).length;
+    check(shown.length === 2 && shown.every((url) => url.startsWith("chrome-error")), `frames show ${shown}`);
+    check(asked >= 3, `the server was asked ${asked} time(s)`);
+    note("A document on another site framed the board's link (token included) and a fresh ticket address. The server answered both, and the browser showed neither: the board's policy says `frame-ancestors 'none'`, the page's says `frame-ancestors 'self'`. The control is the board itself, which frames the same page in every other claim. The board cannot be overlaid by another site to steal a click.");
   });
 
   await board.close();

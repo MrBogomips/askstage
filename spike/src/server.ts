@@ -81,7 +81,7 @@ export function startServer(session: Session, shellFolder: string, options: Spik
     const done =
       operation === "ticket" ? session.mintTicket(askId, body.file)
       : operation === "draft" ? session.draft(askId, body)
-      : operation === "send" ? session.send(askId, body.questions)
+      : operation === "send" ? session.send(askId, body.answers)
       : operation === "postpone" ? session.settle(askId, "postponed", body.questionId)
       : operation === "decline" ? session.settle(askId, "declined", body.questionId, body.reason)
       : operation === "chat" ? session.chat(askId, body)

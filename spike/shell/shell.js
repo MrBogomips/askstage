@@ -4,6 +4,12 @@
 
 const CONTRACT = 1;
 const LIMITS = { idChars: 64, summaryChars: 200, valueBytes: 64 * 1024, valueDepth: 32 };
+// After a page hands over or changes an answer, "Send" stays off this long: a click aimed at the
+// answer the user read cannot land on one a page put there a moment before.
+const SEND_HOLD_MS = 1000;
+// At most one request per question in this time, the last answer winning: a page that floods the
+// shell with answers reaches the server as a trickle.
+const DRAFT_GAP_MS = 150;
 const askId = location.pathname.split("/")[2];
 const token = new URLSearchParams(location.search).get("t");
 // One line: no control characters (C0, DEL, C1), no line separators, no characters that change the direction of text.
@@ -17,6 +23,13 @@ const el = (tag, text, attributes = {}) => {
 };
 
 const shell = { board: null, active: null, slot: null, loading: 0, refused: [], closedTold: false };
+// What the answers bar shows now: question → { rev, changedAt }. A row new to the bar counts as changed.
+let painted = new Map();
+let holdUntil = 0;
+let holdTimer = 0;
+const openValues = new Set();
+const changedWhileOpen = new Set();
+const outbox = new Map();
 window.askstageShell = shell;
 shell.violations = [];
 addEventListener("securitypolicyviolation", (event) => shell.violations.push(`${event.violatedDirective} ${event.blockedURI}`));
@@ -111,10 +124,34 @@ addEventListener("message", (event) => {
   if (!slot.questions.includes(message.question)) return refuse("not-covered");
   const question = shell.board.questions.find((candidate) => candidate.id === message.question);
   if (!question || question.status === "answered" || question.status === "declined") return refuse("locked");
-  api("draft", { questionId: message.question, value: message.value, summary: message.summary, source: "page", pageRev: slot.rev }).then((done) => {
+  queueDraft({ questionId: message.question, value: message.value, summary: message.summary, source: "page", pageRev: slot.rev });
+});
+
+function sendDraft(body) {
+  api("draft", body).then((done) => {
     if (!done.ok) refuse(`server:${done.reason}`);
   });
-});
+}
+
+/** The first answer for a question goes at once; those that follow within the gap wait, and only the last is sent. */
+function queueDraft(body) {
+  const waiting = outbox.get(body.questionId);
+  if (waiting) {
+    waiting.next = body;
+    return;
+  }
+  const entry = { next: null };
+  outbox.set(body.questionId, entry);
+  sendDraft(body);
+  const tick = () => {
+    if (!entry.next) return void outbox.delete(body.questionId);
+    const next = entry.next;
+    entry.next = null;
+    sendDraft(next);
+    setTimeout(tick, DRAFT_GAP_MS);
+  };
+  setTimeout(tick, DRAFT_GAP_MS);
+}
 
 function themeOf() {
   const style = getComputedStyle(document.documentElement);
@@ -220,16 +257,49 @@ function render() {
   else if ($("page-slot").dataset.plain !== `${active.id}:${JSON.stringify(active.draft || null)}`) showPlain(active);
   $("page-slot").dataset.plain = page ? "" : `${active.id}:${JSON.stringify(active.draft || null)}`;
   const ready = board.questions.filter((question) => shown.includes(question.id) && question.draft);
+  const now = performance.now();
+  const before = painted;
+  painted = new Map(ready.map((question) => {
+    const was = before.get(question.id);
+    if (was && was.rev === question.draft.rev) return [question.id, was];
+    // Only a page's answer is held: an answer typed in the shell changed under the user's own hand.
+    const byPage = question.draft.source === "page";
+    if (was && byPage && openValues.has(question.id)) changedWhileOpen.add(question.id);
+    return [question.id, { rev: question.draft.rev, changedAt: byPage ? now : -SEND_HOLD_MS }];
+  }));
+  for (const id of [...openValues, ...changedWhileOpen]) {
+    if (!painted.has(id)) {
+      openValues.delete(id);
+      changedWhileOpen.delete(id);
+    }
+  }
+  holdUntil = Math.max(0, ...[...painted.values()].map((row) => row.changedAt + SEND_HOLD_MS));
+  const held = holdUntil > now;
+  clearTimeout(holdTimer);
+  if (held) holdTimer = setTimeout(render, holdUntil - now + 20);
   $("drafts").replaceChildren(...ready.map((question) => {
     const item = el("li", undefined, { "data-question": question.id });
     const details = el("details");
-    details.append(el("summary", "Value the agent will receive"), el("pre", JSON.stringify(question.draft.value, null, 2)));
+    const opener = el("summary", "Value the agent will receive");
+    details.open = openValues.has(question.id);
+    // The user's own click on the value view: it stays as the user left it across updates, and looking again clears the mark.
+    opener.addEventListener("click", () => {
+      if (details.open) openValues.delete(question.id);
+      else openValues.add(question.id);
+      changedWhileOpen.delete(question.id);
+      item.querySelector(".changed")?.remove();
+    });
+    details.append(opener, el("pre", JSON.stringify(question.draft.value, null, 2)));
     const origin = question.draft.source !== "page" ? " · typed in the shell" : question.draft.outdated ? " · produced by an earlier version of the page" : " · produced by the page";
-    item.append(el("strong", `${question.title}: `), el("span", question.draft.summary, { class: "summary" }), el("span", origin, { class: "muted origin" }), details);
+    item.append(el("strong", `${question.title}: `), el("span", question.draft.summary, { class: "summary" }), el("span", origin, { class: "muted origin" }));
+    if (changedWhileOpen.has(question.id)) item.append(el("span", " · changed after you opened the value: read it again", { class: "changed" }));
+    else if (painted.get(question.id).changedAt + SEND_HOLD_MS > now) item.append(el("span", " · just changed", { class: "muted fresh" }));
+    item.append(details);
     return item;
   }));
-  $("send").dataset.questions = JSON.stringify(ready.map((question) => question.id));
-  $("send").disabled = ready.length === 0 || Boolean(board.closed);
+  // "Send" names the answers as they are painted here; the server refuses any it no longer holds.
+  $("send").dataset.answers = JSON.stringify(ready.map((question) => ({ question: question.id, draft: question.draft.rev })));
+  $("send").disabled = ready.length === 0 || Boolean(board.closed) || held;
   $("thread").replaceChildren(...board.thread.map((entry) => {
     const about = entry.questionId ? ` · on ${entry.questionId}${entry.change ? " · change asked" : ""}` : "";
     const read = entry.from !== "user" ? "" : entry.read ? " · read by the agent" : " · not read by the agent yet";
@@ -253,7 +323,10 @@ async function refresh() {
   render();
 }
 
-$("send").addEventListener("click", () => api("send", { questions: JSON.parse($("send").dataset.questions) }));
+$("send").addEventListener("click", () => {
+  if (holdUntil > performance.now()) return;
+  api("send", { answers: JSON.parse($("send").dataset.answers) });
+});
 $("postpone").addEventListener("click", () => api("postpone", { questionId: shell.active }));
 $("decline").addEventListener("click", () => api("decline", { questionId: shell.active }));
 $("close").addEventListener("click", () => api("close", {}));

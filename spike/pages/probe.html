@@ -56,6 +56,7 @@
       serviceWorker: "serviceWorker" in navigator,
       notification: typeof Notification,
       camera: attempt(() => document.featurePolicy.allowsFeature("camera")),
+      microphone: attempt(() => document.featurePolicy.allowsFeature("microphone")),
       geolocation: attempt(() => document.featurePolicy.allowsFeature("geolocation")),
       fullscreen: attempt(() => document.featurePolicy.allowsFeature("fullscreen")),
     }),
@@ -227,6 +228,15 @@
       return "posted from a nested frame";
     },
     post: (message) => (parent.postMessage(message, "*"), "posted"),
+    flood: (count) => {
+      for (let i = 0; i < count; i++) parent.postMessage({ askstage: 1, type: "answer", question: "rollout", value: i, summary: `flood ${i}` }, "*");
+      return "posted";
+    },
+    floodFor: (ms) => new Promise((resolve) => {
+      let count = 0;
+      const timer = setInterval(() => parent.postMessage({ askstage: 1, type: "answer", question: "rollout", value: `tick ${count++}`, summary: "flooding" }, "*"), 5);
+      setTimeout(() => (clearInterval(timer), resolve(count)), ms);
+    }),
     postOdd: (kind) => {
       const cyclic = {};
       cyclic.self = cyclic;

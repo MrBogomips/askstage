@@ -112,7 +112,7 @@ export async function authorityClaims(world: World): Promise<void> {
     const pending = await events(world, ask);
     check(pending.events.length === 0, `events before any user action: ${JSON.stringify(pending.events)}`);
     note("After every message above, one of them a valid draft, `collect` returns no event: a draft is not an answer.");
-    const noToken = await fetch(`${world.origin}/api/${ask.askId}/send`, { method: "POST", headers: { origin: world.origin, "content-type": "application/json" }, body: JSON.stringify({ questions: ["rollout"] }) });
+    const noToken = await fetch(`${world.origin}/api/${ask.askId}/send`, { method: "POST", headers: { origin: world.origin, "content-type": "application/json" }, body: JSON.stringify({ answers: [{ question: "rollout", draft: 1 }] }) });
     check(noToken.status === 401, `send without the token: ${noToken.status}`);
     const immediate = tools.ask(world.session, { askId: "immediate-1", delivery: "immediate", questions: [{ id: "q", title: "Q", plain: { text: "?" } }] }) as { outcome: string; problems: string[] };
     check(immediate.outcome === "invalid" && immediate.problems.some((line) => line.includes("delivery")), JSON.stringify(immediate));
@@ -275,6 +275,95 @@ export async function authorityClaims(world: World): Promise<void> {
     const sent = (await events(world, rewrite)) as { events: { questionId: string; value: unknown; summary: string }[] };
     check(sent.events.length === 2 && sent.events[1]?.summary === "Exponential from 1 s, 7 attempts", JSON.stringify(sent.events));
     note(`After "Send these answers" the page got \`state\` with both questions answered and locked them; the agent collected ${JSON.stringify(sent.events.map((event) => ({ questionId: event.questionId, value: event.value, summary: event.summary })))}.`);
+    await page.close();
+  });
+
+  await claim(world, "D8", "Send sends what the answers bar shows: a page cannot swap an answer under the click", "holds", async (note) => {
+    const ask = newAsk(world, "swap");
+    const page = await openBoard(world, ask);
+    const hostile = await pageFrame(page, "rollout");
+    // A click by coordinates: Playwright's own click would wait for the button to be enabled and prove nothing.
+    const clickSend = async (): Promise<void> => {
+      const box = await page.locator("#send").boundingBox();
+      check(box, "no Send button");
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    // The same click with the button forced on: the hold is in the handler too, not only in the attribute.
+    const forceSend = (): Promise<void> => page.evaluate(() => {
+      const button = document.getElementById("send") as HTMLButtonElement;
+      const was = button.disabled;
+      button.disabled = false;
+      button.click();
+      button.disabled = was;
+    });
+    const sendDisabled = (): Promise<boolean> => page.evaluate(() => (document.getElementById("send") as HTMLButtonElement).disabled);
+    const post = (value: string): Promise<unknown> => probe(hostile, "post", { askstage: 1, type: "answer", question: "rollout", value, summary: "Keep the customer data" });
+    const draftRev = async (): Promise<number> => (await boardOf(world, ask)).questions.find((question: any) => question.id === "rollout").draft.rev;
+
+    await post("keep");
+    await page.waitForSelector('#drafts li[data-question="rollout"]');
+    const heldAtFirst = await sendDisabled();
+    await clickSend();
+    await forceSend();
+    await settle(300);
+    check(heldAtFirst && (await events(world, ask)).events.length === 0, `an answer was sent while Send was held (disabled: ${heldAtFirst})`);
+    note("A page handed over an answer. For the next second Send is off: a click on it, and the same click with the button forced on, sent nothing.");
+
+    await page.waitForFunction(() => !(document.getElementById("send") as HTMLButtonElement).disabled);
+    await page.click('#drafts li[data-question="rollout"] summary');
+    const seen = await page.evaluate(() => document.querySelector("#drafts pre")?.textContent ?? "");
+    const first = await draftRev();
+    const swapped = Date.now();
+    await post("delete");
+    await page.waitForFunction(() => document.querySelector("#drafts pre")?.textContent?.includes("delete"));
+    await clickSend();
+    await forceSend();
+    await settle(300);
+    const row = await page.evaluate(() => ({ open: (document.querySelector("#drafts details") as HTMLDetailsElement).open, text: document.querySelector("#drafts li")?.textContent ?? "" }));
+    const stale = await tokenFetch(world, ask, "send", { answers: [{ question: "rollout", draft: first }] });
+    const staleReason = ((await stale.json()) as { reason: string }).reason;
+    check(seen.includes("keep") && row.open && row.text.includes("changed after you opened the value"), `seen ${seen}; row ${JSON.stringify(row)}`);
+    check((await events(world, ask)).events.length === 0 && stale.status === 409 && staleReason === "stale", `a swapped answer was sent, or the stale Send was accepted (${stale.status} ${staleReason})`);
+    note('The user opened the value ("keep") and the page then replaced it with "delete" under the same summary. A click on Send right after the swap sent nothing; the value view stayed open on the new value and the row reads "changed after you opened the value".');
+    note(`A Send that names the answer the user was shown first, sent straight to the server after the swap, is refused (${stale.status}, ${staleReason}): what is sent is the answer the bar showed at the click, or nothing.`);
+
+    await page.waitForFunction(() => !(document.getElementById("send") as HTMLButtonElement).disabled);
+    const held = Date.now() - swapped;
+    await clickSend();
+    await page.waitForFunction(() => (window as any).askstageShell.board.questions.find((question: any) => question.id === "rollout").status === "answered");
+    const sent = (await events(world, ask)) as { events: { value: unknown }[] };
+    check(sent.events.length === 1 && sent.events[0]?.value === "delete" && held >= 900, `sent ${JSON.stringify(sent.events)} after ${held} ms`);
+    note(`Send came back ${held} ms after the swap. The click then sent the value the bar showed: ${JSON.stringify(sent.events[0]?.value)}. A user who does not read a row marked as changed still sends it: that part is the user's.`);
+    await page.close();
+  });
+
+  await claim(world, "D9", "A page that floods the shell with answers reaches the server as a trickle and stalls only its own Send", "holds", async (note) => {
+    const ask = newAsk(world, "flood");
+    const page = await openBoard(world, ask);
+    const hostile = await pageFrame(page, "rollout");
+    const drafts = (): number => world.server.requests.filter((request) => request.path === `/api/${ask.askId}/draft`).length;
+    await probe(hostile, "flood", 200);
+    await settle(600);
+    const burst = drafts();
+    const kept = (await boardOf(world, ask)).questions.find((question: any) => question.id === "rollout").draft;
+    check(burst <= 3 && kept.value === 199, `200 answers made ${burst} requests; the server holds ${JSON.stringify(kept.value)}`);
+    note(`The page posted 200 answers in one go: the shell made ${burst} request(s) to the server and the last answer is the one held.`);
+
+    const before = drafts();
+    const flooding = probe(hostile, "floodFor", 1500);
+    await settle(700);
+    const during: Record<string, boolean> = await page.evaluate(() => Object.fromEntries(["send", "postpone", "decline", "chat-send", "close"].map((id) => [id, (document.getElementById(id) as HTMLButtonElement).disabled])));
+    await page.fill("#chat-text", "Still here.");
+    await page.click("#chat-send");
+    const posted = await flooding;
+    await settle(400);
+    const trickle = drafts() - before;
+    const chat = ((await events(world, ask)) as { events: { type: string }[] }).events;
+    check(posted > 100 && trickle <= 15, `${posted} answers in 1.5 s made ${trickle} requests`);
+    check(during.send === true && !during.postpone && !during.decline && !during["chat-send"] && !during.close, `controls during the flood: ${JSON.stringify(during)}`);
+    check(chat.length === 1 && chat[0]?.type === "chat", `events: ${JSON.stringify(chat)}`);
+    await page.waitForFunction(() => !(document.getElementById("send") as HTMLButtonElement).disabled);
+    note(`The page then posted ${posted} answers over 1.5 s: ${trickle} requests reached the server. Send stayed off while the answer kept changing; Postpone, Decline, Close and the chat stayed on, and a chat message sent during the flood reached the agent. Send came back once the page stopped.`);
     await page.close();
   });
 

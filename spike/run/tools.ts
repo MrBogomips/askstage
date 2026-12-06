@@ -113,7 +113,7 @@ export async function toolClaims(world: World): Promise<void> {
     const shown = { notice: await text(board, "#notice"), last: await text(board, "#thread li:last-child") };
     const fetched = tools.fetch(world.session, { askId: ask.askId, questionId: "rollout" }) as { state: string };
     const collected = (await tools.collect(world.session, { askId: ask.askId, after: ask.cursor })) as { state: string; closed: { by: string } };
-    const sendAfter = await tokenFetch(world, ask, "send", { questions: ["rollout"] });
+    const sendAfter = await tokenFetch(world, ask, "send", { answers: [{ question: "rollout", draft: 1 }] });
     check(closed.outcome === "ok" && closed.state === "closed" && afterClose.outcome === "closed", JSON.stringify([closed, afterClose]));
     check(shown.notice.includes("The agent closed this session: I have what I need.") && shown.last.includes("I have what I need."), JSON.stringify(shown));
     check(fetched.state === "closed" && collected.state === "closed" && collected.closed.by === "agent" && !JSON.stringify(collected).includes("iscarded") && sendAfter.status === 409, JSON.stringify(collected));

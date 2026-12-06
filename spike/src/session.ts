@@ -155,16 +155,21 @@ export class Session {
     return { ok: true };
   }
 
-  /** The user's "Send": the only way an answer reaches the agent. */
-  send(askId: string, questionIds: unknown): Done<{ sent: string[] }> {
+  /**
+   * The user's "Send": the only way an answer reaches the agent. It names, for each question, the
+   * unsent answer the shell was showing: if the session holds another one by now, nothing is sent.
+   */
+  send(askId: string, answers: unknown): Done<{ sent: string[] }> {
     const ask = this.openAsk(askId);
     if ("ok" in ask) return ask;
-    if (!Array.isArray(questionIds) || questionIds.length === 0) return refuse("no-questions");
+    if (!Array.isArray(answers) || answers.length === 0) return refuse("no-answers");
     const drafts: [string, Answer][] = [];
-    for (const id of questionIds) {
-      const draft = typeof id === "string" ? ask.drafts.get(id) : undefined;
+    for (const named of answers as { question?: unknown; draft?: unknown }[]) {
+      const id = typeof named?.question === "string" ? named.question : "";
+      const draft = ask.drafts.get(id);
       if (!draft) return refuse("no-draft");
-      drafts.push([id as string, draft]);
+      if (draft.rev !== named.draft) return refuse("stale");
+      drafts.push([id, { value: draft.value, summary: draft.summary, source: draft.source }]);
     }
     for (const [id, draft] of drafts) {
       const question = ask.questions.find((candidate) => candidate.id === id);

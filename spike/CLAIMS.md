@@ -13,6 +13,7 @@ The spike's topology: a shell server on `http://127.0.0.1:<port>`; a sink that s
 - **A5** A ticket URL opened as a top-level document is still sandboxed by its own policy header: opaque origin, no access to the shell origin's storage.
 - **A6** The page cannot learn the token: `document.referrer` is empty, `document.baseURI` and `location` hold only the ticket, and the shell's URL is unreadable.
 - **A7** The page cannot call the shell's API: `fetch` is blocked by the page's policy, and the API refuses a request without the token.
+- **A8** *Added after the security review.* Another site cannot show the board, or a page's ticket address, in a frame of its own.
 
 ## B. Sending data out (question 2)
 
@@ -38,9 +39,15 @@ The spike's topology: a shell server on `http://127.0.0.1:<port>`; a sink that s
 - **D2** An `answer` that is malformed, too large or not plain JSON is dropped; a summary that contains markup is shown as text.
 - **D3** A message from any window other than the frame the shell loaded for that page is ignored.
 - **D4** Nothing a page can send makes the shell send, postpone, decline, close or chat: those come only from the shell's own controls, and the server refuses them without the token.
-- **D5** An ask or update that names a page file outside the allowed folder (`..`, an absolute path elsewhere, a symbolic link out, a hard link, not a regular file, too large) is refused. The file is read once, when it is declared: a later change on disk is not served until an `update` declares it.
+- **D5** An ask or update that names a page file outside the allowed folder (`..`, an absolute path elsewhere, a symbolic link out, a hard link, not a regular file, too large) is refused. The file is read once, when it is declared: a later change on disk is not served until an `update` declares it. *Extended after the security review:* a second process that swaps the file or a folder on its path while the reader runs never gets a symbolic link followed (asserted); how often a hard link added and removed during the read gets through is measured. A page removed and declared again gets a new revision number, never an earlier one.
 - **D6** After closing, the page receives `closed`, later `answer` messages are ignored, and unsent answers are discarded.
 - **D7** A rewritten page (a new revision) reloads and gets its questions' answers back through `state`.
+
+Added after the security review:
+
+- **D8** "Send" sends what the answers bar shows. After a page hands over or changes an answer, Send is held for a second; a Send that names an answer the session no longer holds is refused; an answer changed while its value view is open is marked.
+- **D9** A page that posts answers without pause reaches the server as a trickle (the shell keeps the last answer per question), and stalls only Send for its own answers: Postpone, Decline, Close and the chat stay usable.
+- **D10** An unsent answer does not outlive a change to its question: it is dropped when the agent changes the question or moves it to another page, marked when its page is declared again, and refused when it comes from a frame showing a replaced revision.
 
 ## E. Tools (questions 5 and 6)
 
