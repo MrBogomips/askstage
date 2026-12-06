@@ -1,6 +1,6 @@
 // Swaps a page file, or a folder on its path, for a link to something outside, as fast as it can.
 // The file reader runs in the parent meanwhile: claim D5 asserts that it never returns outside content.
-//   bun racer.ts hardlink|folder|both <pages folder> <outside file> <outside folder> <milliseconds>
+//   bun racer.ts hardlink|linkonly|folder|both <pages folder> <outside file> <outside folder> <milliseconds>
 
 import { linkSync, renameSync, symlinkSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -24,6 +24,11 @@ while (Date.now() < until) {
     quietly(() => renameSync(file, `${file}.gone`));
     quietly(() => renameSync(`${file}.real`, file));
     quietly(() => unlinkSync(`${file}.gone`));
+  } else if (mode === "linkonly") {
+    // Nothing but the link and its removal, as tight as it goes: the name is the outside file or nothing.
+    const file = join(pages, "linkonly.html");
+    quietly(() => linkSync(outsideFile, file));
+    quietly(() => unlinkSync(file));
   } else if (mode === "both") {
     // A hard link to the outside file, removed again once it may have been opened, then the folder
     // swapped for a link to the outside folder: the name then leads to the same file, which has one name.
