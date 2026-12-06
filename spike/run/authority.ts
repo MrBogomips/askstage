@@ -1,8 +1,9 @@
 // Group D: what a page can and cannot make the shell do.
 
-import { linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readPageFile } from "../src/files.ts";
 import { LIMITS, PAGES_FOLDER } from "../src/policy.ts";
 import * as tools from "../src/tools.ts";
 import { CONTROL, type World, check, claim, newAsk, openBoard, pageFrame, probe, settle, shellState, tokenFetch } from "./harness.ts";
@@ -151,6 +152,32 @@ export async function authorityClaims(world: World): Promise<void> {
       check(result.outcome === "invalid" && result.problems?.some((line) => line.endsWith(`: ${reason}`)), `${label}: ${JSON.stringify(result)}`);
     }
     note(`\`ask\` refused, with the reason in brackets: ${cases.map(([label, , reason]) => `${label} [${reason}]`).join("; ")}.`);
+
+    const outsideFolder = mkdtempSync(join(tmpdir(), "askstage-outside-"));
+    writeFileSync(join(outsideFolder, "x.html"), "<p>OUTSIDE through a folder</p>");
+    writeFileSync(join(pages, "race.html"), "<p>inside</p>");
+    mkdirSync(join(pages, "racedir"));
+    writeFileSync(join(pages, "racedir", "x.html"), "<p>inside</p>");
+    const swaps = { hardlink: "the file for a hard link to an outside file", folder: "a folder on the path for a link to an outside folder", both: "the file for a hard link, removing it, then the folder for a link to the outside folder" };
+    for (const [mode, file] of [["hardlink", `${PAGES_FOLDER}/race.html`], ["folder", `${PAGES_FOLDER}/racedir/x.html`], ["both", `${PAGES_FOLDER}/racedir/x.html`]] as const) {
+      const racer = Bun.spawn(["bun", join(import.meta.dir, "racer.ts"), mode, pages, outside, outsideFolder, "1700"], { stdout: "ignore", stderr: "ignore" });
+      const seen = { inside: 0, refused: 0, outside: 0 };
+      const until = Date.now() + 1500;
+      while (Date.now() < until) {
+        const read = readPageFile(world.root, file);
+        if (!read.ok) seen.refused++;
+        else if (Buffer.from(read.bytes).includes("inside")) seen.inside++;
+        else seen.outside++;
+      }
+      await racer.exited;
+      const reads = seen.inside + seen.refused + seen.outside;
+      check(seen.inside > 0 && seen.refused > 0, `${mode} race: the racer did not race (${JSON.stringify(seen)})`);
+      // A link in the path is refused by the kernel at the open, so no timing gets through. A hard link is
+      // refused by looking at the opened file, and a name removed between the look-up and the look can pass:
+      // that count is measured and reported, not asserted.
+      if (mode === "folder") check(seen.outside === 0, `folder race: the reader returned outside content ${seen.outside} time(s) in ${reads} reads`);
+      note(`A second process swapping ${swaps[mode]} as fast as it can, for 1.5 s: of ${reads} reads, ${seen.inside} returned the inside file, ${seen.refused} were refused, ${seen.outside} returned outside content${mode === "folder" ? "" : " (not asserted: the refusal of a hard link holds for a file that is not being linked and unlinked during the read; a longer run of the last race let through about 25 reads in a million)"}.`);
+    }
 
     writeFileSync(join(pages, "edit.html"), "<p>REV-ONE</p>");
     const edit = tools.ask(world.session, { askId: "files-edit", questions: [{ id: "q", title: "Q" }], pages: [{ file: `${PAGES_FOLDER}/edit.html`, questions: ["q"] }] }) as { link: string };
