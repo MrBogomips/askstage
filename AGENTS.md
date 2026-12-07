@@ -53,7 +53,9 @@ One line each; the binding text is in the cited IDs.
 | `drafts/` | Decisions log, plans, prototypes, research a later session needs | Draft; never overrides `docs/` | committed |
 | GitHub Issues (`MrBogomips/askstage`) | The backlog | Authoritative | remote |
 | `.claude/agents/`, `.claude/skills/` | The agent harness, edited by hand | Tooling | committed |
-| `.github/` | Issue templates, CI and release workflows | Tooling | committed |
+| `.claude/settings.json` | The site-kit declaration: the `web-platform` marketplace, the `site-kit` plugin and the session-start hook that checks it; written by `mrbogomips-seo site-kit setup`, which keeps the file's other entries | Tooling | committed |
+| `.github/` | Issue templates, CI, release and Pages workflows | Tooling | committed |
+| `site/` | The user documentation site, in English and Italian, written from `docs/user-notes/` and checked against the code; its own pnpm toolchain and lockfile, outside the Bun workspace; how to build it and write a page in `site/README.md` | Published by hand; never overrides `docs/` | committed |
 | `release` branch | The built plugin tree, one commit per release, written only by `release.yml`, never merged | Generated | remote only |
 
 There is no spec-driven framework: one Issue, one pull request.
@@ -80,6 +82,8 @@ bun run build     # the plugin's bundle, which the end-to-end tests and the rele
 ```
 
 `bun run check` compares the built bundle in `dist/` with a fresh build: after a change to the sources, run `bun run build` first, or that one test fails on the old bundle.
+
+The documentation site builds apart, from `site/` (`pnpm install`, `pnpm build` and the checks in `site/README.md`). Each session starts with the site kit's check, the session-start hook in `.claude/settings.json`: when the `site-kit` plugin is missing it prints the command that installs it (`pnpm exec mrbogomips-seo site-kit install` in `site/`, once per clone), and it never blocks a session.
 
 The scripts and their steps are in `package.json`; what came from AskBoard is in `docs/carry-over.md`.
 
