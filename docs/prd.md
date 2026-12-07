@@ -67,7 +67,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 - **NFR-6 No model call.** Askstage holds no keys and calls no model; the chat goes through the session's agent. (Q2)
 - **NFR-7 Minimal runtime.** No library set served by the shell, no pre-built widgets beyond the plain question, no infrastructure the four jobs of B4 do not need. (B2, B3)
 - **NFR-8 Licence.** MIT, as AskBoard, whose code is carried over. Dependencies are pinned exactly. (plan, "Defaults taken"; Q10) *Default.*
-- **NFR-9 Platforms.** macOS and Linux, including devcontainers; Windows through WSL. The browser is the user's own. (carried from AskBoard with the session process, Q10) *Default.*
+- **NFR-9 Platforms.** macOS and Linux; Windows through WSL. In a container, a devcontainer included, the plugin runs but shows no board: an ask returns `unavailable` and the agent asks in the terminal. The browser is the user's own. (carried from AskBoard with the session process, Q10) *Default.*
 - **NFR-10 Keyboard and contrast.** No animation delays keyboard use (D6). Every control of the shell works from the keyboard, and text meets WCAG 2.2 AA contrast in every theme. (*Default*, stricter than AskBoard's best-effort accessibility; the PO may relax it.)
 - **NFR-11 Privacy of feedback.** A feedback Issue carries counts of the session, never its content. A picture is taken only by the user's explicit act and never leaves the machine except by the user's hand. (Q19, Q20)
 
