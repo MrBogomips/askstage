@@ -1,11 +1,17 @@
 /*
  * The board: neutral and minimal, in the chosen theme (DESIGN.md, section 1).
  * Surfaces are `ground`, `surface` and `line`; one ink; 6 px on controls, 8 px on panels; no
- * shadow but on menus and dialogs; every control at least 44 px high.
+ * shadow but on menus and dialogs; every control at least 44 px high, 36 px in a small window.
  * State is read from attributes the shell sets, never from a class: `aria-current`,
  * `aria-pressed`, `aria-checked`, `data-state`, `data-mark`, `data-agent`, `data-from`, and on the
  * root `data-list` and `data-closed`.
  */
+
+/* What a notice keeps when it gives way: its border, its padding above and one whole line. The
+   padding below goes first, so the line is never cut, whatever the spacing. */
+.as-shell {
+  --note-floor: calc(1lh + var(--space-2) + 2px);
+}
 
 /* Controls */
 
@@ -89,11 +95,18 @@ textarea.as-field,
 
 /* Header */
 
+/* The header wraps at every width, on this machine and over the network alike, and by the window
+   and the controls alone (threat model, T-4): every part with a width of its own has one no text
+   changes, and every part that says something starts from none (below), so no text decides where
+   a row breaks. The controls keep to the right, Close last. */
 .as-header {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
-  gap: var(--space-2) 14px;
+  justify-content: flex-end;
+  gap: min(var(--space-2), 1.5vh) 14px;
   min-height: 56px;
   padding: var(--space-1) var(--space-4);
   border-bottom: 1px solid var(--line);
@@ -104,102 +117,56 @@ textarea.as-field,
   flex: none;
 }
 
-/* The slot takes what is left and never asks for more: a status in it is cut, at any width. */
-.as-header > .as-grow {
+/* The title, the progress and the slot that holds the status start from no width and share what
+   the controls leave, cut with an ellipsis: a longer text takes no room another part had. */
+.as-header > :is(.as-session-title, .as-progress, .as-grow) {
   flex: 1 1 0;
   min-width: 0;
-}
-
-/* The title, the status and the progress give way and are cut with an ellipsis. The header does
-   not wrap by what it says: a count that a page's message changes must not move Close (threat
-   model, T-4). */
-.as-header > :is(.as-session-title, .as-status, .as-progress) {
-  flex: 0 1 auto;
-  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The theme selector is as wide as its longest option, and a token file names themes: it stops at
-   a fixed width, so a long name pushes no control out of view. The connection's words give way
-   the same way; under 760 px they have a row of their own. The notice that the board is reached
-   over the network is never cut (threat model, T-8): see the rules for `data-network` below. */
+   a fixed width, so a long name pushes no control out of view. */
 .as-header > .as-select {
   max-width: 120px;
   text-overflow: ellipsis;
 }
 
-/* `:where` keeps this rule no stronger than the rules for a narrow window below. */
-.as-header > .as-net:where(:not([data-shell="network"])) {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* A narrow window: what only informs goes first, so Close and "Send n answers" stay in view. Under
-   760 px the header wraps, by the window's width alone: the parts left whose text changes (the
-   connection's words, and the slot that holds the status) each have a whole row after the
-   controls, or none while empty, so their words move no control (T-4). */
+/* A narrow window: what only informs goes first, so Close and "Send n answers" stay in view. The
+   status has a row of its own, or none while empty. */
 @media (max-width: 900px) {
   .as-header > :is(.as-wordmark, .as-session-title, .as-progress) {
     display: none;
   }
-}
 
-/* Under 760 px the controls keep to the right, Close last: a label before them moves none. */
-@media (max-width: 760px) {
-  .as-header {
-    flex-wrap: wrap;
-    align-content: flex-start;
-    justify-content: flex-end;
-  }
-
-  .as-header > :is(.as-net, .as-grow, .as-status) {
+  .as-header > .as-grow {
     flex: 0 0 100%;
     order: 9;
-    max-width: none;
   }
 
-  .as-header > .as-net {
-    white-space: normal;
-  }
-
-  .as-header > :is(.as-net, .as-grow):empty {
+  .as-header > .as-grow:empty {
     display: none;
   }
-
-  .as-header > .as-grow > .as-status {
-    max-width: 100%;
-  }
 }
 
-/* Reached over the network: the notice is whole at every width (threat model, T-8). The header
-   wraps at any width, and nothing that says something can make it wrap: the notice, the
-   connection's words and the status each have a row of their own after the controls, and the title
-   and the progress share what the controls leave, from no width of their own. So where a row
-   breaks depends on the window and the controls alone (T-4). */
-[data-network="lan"] .as-header {
-  flex-wrap: wrap;
-  align-content: flex-start;
-  justify-content: flex-end;
-}
-
-[data-network="lan"] .as-header > :is(.as-net, .as-grow) {
-  flex: 0 0 100%;
-  order: 9;
-  max-width: none;
-  white-space: normal;
-}
-
-[data-network="lan"] .as-header > :is(.as-net, .as-grow):empty {
+/* The Chat button: only where the chat has left the side. The dot takes no width. */
+.as-header > .as-chat-toggle {
+  position: relative;
   display: none;
 }
 
-[data-network="lan"] .as-header > :is(.as-session-title, .as-progress) {
-  flex: 1 1 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.as-chat-toggle[data-unread]::after {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ground);
+  border-radius: 50%;
+  background: var(--warn);
+  content: "";
 }
 
 .as-session-title {
@@ -230,6 +197,11 @@ textarea.as-field,
   white-space: nowrap;
 }
 
+/* The status is as wide as its words, and no wider than the slot: its words are cut inside it. */
+.as-header > .as-grow > .as-status {
+  max-width: 100%;
+}
+
 .as-status-dot {
   flex: none;
   width: 8px;
@@ -257,10 +229,21 @@ textarea.as-field,
   white-space: nowrap;
 }
 
-/* "Send n answers": its width does not follow its count, so nothing beside it moves. */
+/* "Send n answers": its width does not follow its count, so nothing beside it moves. It is as wide
+   as its widest words, laid under them with no height, in whatever face shows: a width in `ch`
+   alone is too narrow in a face whose digits are narrower than its letters. */
 .as-header > .as-btn[data-variant="primary"] {
+  flex-direction: column;
+  gap: 0;
   min-width: 17ch;
   font-variant-numeric: tabular-nums;
+}
+
+.as-header > .as-btn[data-variant="primary"]::after {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  content: "Send 888 answers";
 }
 
 /* Reached over the network, unencrypted (threat model, T-8): words in `warn`, boxed. */
@@ -272,9 +255,25 @@ textarea.as-field,
   font-size: var(--text-small);
 }
 
-/* What the token files got wrong: one line under the header, the list on request. */
+/* The connection's words and the notice that the board is reached over the network have a row of
+   their own after the controls while they show. The notice is never cut (threat model, T-8). */
+.as-header > .as-net {
+  flex: 0 0 100%;
+  order: 9;
+  max-width: none;
+  white-space: normal;
+}
+
+.as-header > .as-net:empty {
+  display: none;
+}
+
+/* What the token files got wrong: one line under the header, the list on request. It gives way
+   before anything else under the header: to its one line, and the list scrolls in its own box, so
+   it never pushes the answers' controls out of the window (threat model, T-4). */
 .as-look-note {
-  flex: none;
+  flex: 0 1000000 auto;
+  min-height: calc(1lh + var(--space-1) + 1px);
   max-height: 30vh;
   padding: var(--space-1) var(--space-4);
   overflow: auto;
@@ -343,9 +342,12 @@ textarea.as-field,
 
 /* The question list: the rail by topic, or the strip of steps */
 
+/* The work area asks for what its main area wants, so that the parts above it give way when the
+   window is short; they give way before it does (the strip's rule below). The list and the chat
+   ask for no height: their boxes are stretched, and they scroll within them. */
 .as-work {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-x: auto;
 }
@@ -362,6 +364,7 @@ textarea.as-field,
   padding: var(--space-3);
   overflow: auto;
   background: var(--ground);
+  contain: size;
 }
 
 .as-topic {
@@ -435,9 +438,10 @@ textarea.as-field,
    scrolls, so no title an agent writes pushes the answers' controls out of view (T-4). */
 .as-strip {
   display: none;
-  flex: none;
+  flex: 0 1000 auto;
   flex-wrap: wrap;
   gap: var(--space-2);
+  min-height: 40px;
   max-height: 136px;
   padding: var(--space-2) var(--space-4);
   overflow-y: auto;
@@ -495,6 +499,9 @@ textarea.as-field,
 .as-splitter {
   position: relative;
   flex: 0 0 1px;
+  /* The line takes no room of its own: the rail, the main area and the chat keep their minimums,
+     190, 280 and 230 px, side by side in 700 px. */
+  margin-right: -1px;
   padding: 0;
   border: 0;
   background: var(--line);
@@ -519,10 +526,13 @@ textarea.as-field,
   display: flex;
   flex: 1 1 440px;
   flex-direction: column;
-  gap: var(--space-3);
+  /* Below the room its parts need, what overflows goes out at the top: the controls at the foot stay
+     where they are, whatever a page or the agent puts above them (T-4). */
+  justify-content: flex-end;
+  gap: min(var(--space-3), 2vh);
   min-width: 280px;
   min-height: 0;
-  padding: var(--space-4);
+  padding: min(var(--space-4), 3vh) var(--space-4);
   /* The main area never scrolls: its controls stay at its foot (threat model, T-4;
      shell-seams.md, Layout rule). What grows above them scrolls in its own box. */
   overflow: hidden;
@@ -544,16 +554,25 @@ textarea.as-field,
   letter-spacing: -0.01em;
 }
 
-/* A notice gives way before the answers' rows do: what Send sends keeps its room (T-4). */
+/* A notice gives way before the answers' rows do: what Send sends keeps its room (T-4). The note
+   of a refused click, in the answers bar, gives way the same way. */
 .as-main > .as-warn {
-  flex: 0 100 auto;
-  min-height: 0;
+  flex: 0 1000000 auto;
+  min-height: var(--note-floor);
+  overflow: auto;
+}
+
+.as-answers > .as-warn {
+  flex: 0 1000000 auto;
+  min-height: var(--note-floor);
+  overflow: auto;
 }
 
 /* The notice when the agent closes: bordered in `warn`, said in words. */
 .as-notice {
-  flex: 0 100 auto;
-  min-height: 0;
+  flex: 0 1000000 auto;
+  min-height: calc(1lh + var(--space-3) + 2px);
+  overflow: auto;
   padding: var(--space-3) 14px;
   border: 1px solid var(--warn);
   border-left-width: 3px;
@@ -592,9 +611,11 @@ textarea.as-field,
 
 .as-frame {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 min(120px, 20vh);
   flex-direction: column;
-  /* No minimum height of its own: the shell's is the floor (shell-seams.md, Layout rule). */
+  /* No minimum height: the page prefers `min(120px, 20vh)`, takes what is left, and gives way last,
+     to nothing (shell-seams.md, Layout rule). */
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
@@ -724,18 +745,47 @@ textarea.as-field,
 
 /* Answers bar */
 
-/* A column: the rows, the note, the controls. The rows shrink and scroll in their own box; the
-   controls keep their place at the foot (threat model, T-4). */
+/* A column: the rows, the note, the controls. In the main area it gives way after the notices, to
+   what its controls, its padding and, while they show, one row and a note need, and no less: the
+   rows shrink to 24 px and scroll in their own box, and the controls keep their place at the foot
+   (threat model, T-4). The floor is written from the tokens it is made of. */
 .as-answers {
+  --answers-pad: 10px;
+  --answers-gap: min(var(--space-2), 1.6vh);
+  --actions-gap: min(var(--space-2), 1.6vh);
+  --has-rows: 0px;
+  --has-note: 0px;
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--answers-gap);
   min-height: 0;
-  padding: 10px var(--space-3);
+  padding: var(--answers-pad) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   background: var(--ground);
+}
+
+.as-main > .as-answers {
+  flex: 0 10000 auto;
+  min-height: calc(
+    2px +
+    2 *
+    var(--answers-pad) +
+    2 *
+    var(--target) +
+    var(--actions-gap) +
+    var(--has-rows) +
+    var(--has-note)
+  );
+}
+
+.as-main > .as-answers:has(> .as-answer-list > *) {
+  --has-rows: calc(24px + var(--answers-gap));
+}
+
+.as-main > .as-answers:has(> .as-warn:not([hidden])) {
+  --has-note: calc(var(--note-floor) + var(--answers-gap));
 }
 
 .as-answer-list {
@@ -829,70 +879,113 @@ pre.as-value {
   white-space: pre-wrap;
 }
 
-/* The controls' row. Every control in it has a width that no label changes: Send is as wide as
-   its longest label. So the row wraps by the window's width alone, and a page's message moves no
-   control in it (threat model, T-4). */
+/* The controls: a grid of two rows, Decline with its reason, then Postpone with Send, the second
+   column taking what is left. The first column is as wide as its two labels, which no page
+   changes; the second has no width a label gives it, so it does not wrap, and no count in "Send
+   these 12 answers" moves a control (threat model, T-4). */
 .as-actions {
-  display: flex;
+  display: grid;
   flex: none;
-  flex-wrap: wrap;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--actions-gap);
   align-items: center;
-  gap: var(--space-2);
+  width: min(100%, 56ch);
 }
 
 .as-actions > .as-field {
-  flex: 0 0 24ch;
-  max-width: 100%;
+  min-width: 0;
 }
 
 .as-actions > .as-btn[data-variant="primary"] {
-  flex: 0 0 23ch;
-  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   font-variant-numeric: tabular-nums;
 }
 
-/* A short window: the spacing here is fixed, whatever the tokens say, and the strip is one compact
-   row, so the answers' controls keep their place and stay in view (T-4). */
-@media (max-height: 520px) {
+/* A narrow or short window, under 480 px wide or under 520 px high: the controls are 36 px high
+   and the strip is one compact row, so the answers' controls keep their place and stay in view
+   (T-4). The queries are the script's too (`narrow-model.ts`). */
+@media (max-width: 479.98px), (max-height: 519.98px) {
+  .as-shell {
+    --target: 36px;
+  }
+
   .as-strip {
-    max-height: 40px;
-    padding-block: 3px;
+    min-height: 34px;
+    max-height: 34px;
+    padding-block: 2px;
   }
 
   .as-step {
     flex-direction: row;
     align-items: center;
     gap: 8px;
-    min-height: 32px;
-    padding-block: 2px;
+    min-height: 28px;
+    padding-block: 1px;
   }
 
   .as-step > .as-state {
     flex: none;
   }
+}
 
-  .as-main {
+/* A narrow window, under 700 px wide, or a short one: the spacing here is fixed, whatever the tokens
+   say, the page's title row is one line and a notice keeps one line, so the answers' controls keep
+   their place and stay in view (T-4). */
+@media (max-width: 699.98px), (max-height: 519.98px) {
+  .as-shell {
+    --note-floor: calc(1lh + 6px);
+  }
+
+  .as-header {
+    gap: 2px 8px;
+    min-height: 0;
+    padding: 3px 12px;
+  }
+
+  .as-status,
+  .as-net {
+    padding-block: 1px;
+  }
+
+  .as-chat {
     gap: 6px;
     padding: 6px 8px;
   }
 
-  .as-answers {
-    gap: 4px;
-    padding: 6px 8px;
+  .as-composer .as-field {
+    min-height: 56px;
   }
 
-  .as-actions {
-    gap: 8px;
+  .as-main {
+    gap: 4px;
+    padding: 4px 8px;
+  }
+
+  .as-answers {
+    --answers-pad: 4px;
+    --answers-gap: 2px;
+    --actions-gap: 4px;
+    padding-inline: 8px;
   }
 
   .as-frame-head {
     padding: 4px 8px;
   }
 
+  /* The page's title row is one line, with the button beside the title. */
+  .as-page-bar > .as-frame-head {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* A notice keeps one line, and scrolls for the rest. */
   .as-notice,
-  .as-main > .as-warn {
-    min-height: 26px;
+  .as-main > .as-warn,
+  .as-answers > .as-warn {
+    min-height: var(--note-floor);
     padding: 2px 8px;
   }
 }
@@ -908,6 +1001,7 @@ pre.as-value {
   max-width: 560px;
   padding: var(--space-3);
   background: var(--ground);
+  contain: size;
 }
 
 .as-chat-head {
@@ -951,6 +1045,89 @@ pre.as-value {
 
 .as-composer .as-field {
   flex: 1 1 0;
+}
+
+/* Under 700 px wide the chat is not a column: it shows in place of the main area while the root
+   has `data-chat="open"` (the Chat button and "Ask for a change" set it; the button or Escape
+   clear it). Under 480 px the list is the strip, whatever is kept, and the switch is not shown.
+   The width is the script's too (`narrow-model.ts`). */
+@media (max-width: 699.98px) {
+  .as-header > .as-chat-toggle:not([hidden]) {
+    display: inline-flex;
+  }
+
+  .as-chat,
+  .as-splitter[data-for="chat"] {
+    display: none;
+  }
+
+  [data-chat="open"] .as-work > :is(.as-rail, .as-main, .as-splitter) {
+    display: none;
+  }
+
+  /* The strip is the list too: out of the way of the chat. It is named by as many selectors as the
+     rule that shows it, and comes after it. */
+  :root[data-list] [data-chat="open"] .as-strip:not([hidden]) {
+    display: none;
+  }
+
+  /* As wide as the work area, whatever width is kept for the column. */
+  [data-chat="open"] .as-chat {
+    display: flex;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+
+  /* When the agent closes, its notice and the countdown with its two buttons stay in view above
+     the open chat: the user sees that the board is about to give way to the closing screen, and
+     can keep it. Nothing else of the main area comes back with them. */
+  [data-chat="open"] .as-work:has(> .as-main > .as-closing-bar:not([hidden])) {
+    flex-direction: column;
+  }
+
+  [data-chat="open"] .as-work > .as-main:has(> .as-closing-bar:not([hidden])) {
+    display: flex;
+    flex: none;
+    min-width: 0;
+  }
+
+  [data-chat="open"]
+    .as-work
+    > .as-main:has(> .as-closing-bar:not([hidden]))
+    > :not(.as-notice, .as-closing-bar) {
+    display: none;
+  }
+
+  [data-chat="open"] .as-work > .as-main:has(> .as-closing-bar:not([hidden])) > .as-notice {
+    max-height: 30vh;
+  }
+}
+
+/* Short as well as narrow, the theme and the mode are not shown (the kept choices still apply), and
+   the buttons left are closer, so that they fit one row where the width allows. */
+@media (max-width: 699.98px) and (max-height: 519.98px) {
+  .as-header > :is(.as-select, .as-mode) {
+    display: none;
+  }
+
+  .as-header {
+    column-gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .as-header > .as-btn {
+    padding-inline: 6px;
+  }
+}
+
+/* Under 480 px wide, at any height, the list is the strip and the theme and the mode are not shown
+   either: the kept choices still apply. */
+@media (max-width: 479.98px) {
+  .as-header > :is(.as-list-form, .as-select, .as-mode) {
+    display: none;
+  }
 }
 
 /* Dialogs: the list before sending, the question before closing, the drafted Issue */

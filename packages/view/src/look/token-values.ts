@@ -115,7 +115,9 @@ export const SCALAR_RULES: ReadonlyMap<string, Rule> = new Map([
 
 // A name starts with a letter: a JSON object lists keys that are whole numbers first, so a name
 // such as "7" would move ahead of the themes written before it.
-const THEME_NAME = /^[A-Za-z](?:[A-Za-z0-9 _-]{0,22}[A-Za-z0-9_-])?$/;
+// It holds what the kept preference holds (preference-theme.json): the header's selector sends the
+// name as a preference, and a name the preference refuses could be listed and not chosen (Issue #44).
+const THEME_NAME = /^[A-Za-z](?:[A-Za-z0-9 -]{0,22}[A-Za-z0-9-])?$/;
 const BARE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const PRESET_NAMES = new Set(PRESETS.map((preset) => preset.name.toLowerCase()));
 

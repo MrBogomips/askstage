@@ -63,6 +63,17 @@ export type World = {
 
 export const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
+/** Marks the board as reached over the network, as `network.ts` does for a host that is not loopback. */
+export const reachedOverNetwork = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    document.querySelector('[data-shell="root"]')?.setAttribute("data-network", "lan");
+    const notice = document.querySelector<HTMLElement>('[data-shell="network"]');
+    if (notice) {
+      notice.hidden = false;
+      notice.textContent = "On the network · unencrypted";
+    }
+  });
+
 /** Polls until `read` gives something other than false or undefined, or the time is up. */
 export async function until<T>(
   read: () => T | Promise<T>,
@@ -246,9 +257,22 @@ export class Board {
     readonly ask: TestAsk,
   ) {}
 
-  static async open(world: World, ask: TestAsk): Promise<Board> {
+  /**
+   * `held` names the types of reply held back from the first message on (`release` gives them);
+   * `before` runs on the new page before it goes to the board, such as installing a clock.
+   */
+  static async open(
+    world: World,
+    ask: TestAsk,
+    options: {
+      readonly held?: readonly string[];
+      readonly before?: (page: Page) => Promise<void>;
+    } = {},
+  ): Promise<Board> {
     const page = await world.context.newPage();
     const board = new Board(world, page, ask);
+    for (const type of options.held ?? []) board.#held.add(type);
+    await options.before?.(page);
     await page.routeWebSocket(/\/ws\//, (client) => {
       const server = client.connectToServer();
       board.#server = server;

@@ -117,7 +117,11 @@ export class Shell {
     // Over the network, in plain HTTP: the header says so (threat model, T-8).
     showNetwork(part("root"), part("network"), location.hostname);
     bindPreferences(this.#connection);
-    this.#chat = new ChatColumn(this.#connection, () => this.#render());
+    this.#chat = new ChatColumn(
+      this.#connection,
+      () => this.#render(),
+      () => this.#extras.showChat(),
+    );
     addEventListener("message", (event) => this.#heard(event));
     this.#feedback = new Feedback({
       askId,

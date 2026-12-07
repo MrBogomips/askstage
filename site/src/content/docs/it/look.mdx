@@ -28,9 +28,17 @@ Trascina la linea tra l'elenco e l'area principale, o tra l'area principale e la
 
 ### <a id="narrow" />Finestre strette e basse
 
-In una finestra stretta si restringono prima l'elenco e la chat, poi l'area principale. Sotto i 900 px di larghezza l'intestazione rinuncia al logotipo, al titolo e all'avanzamento; sotto i 760 px occupa una seconda riga. **Close** e **Send n answers** restano visibili.
+I comandi che inviano, rimandano, rifiutano e chiudono restano dentro la finestra da 360 per 420 px in su. Ciò che serve solo a informare cede spazio per primo.
 
-Sotto i 520 px di altezza la striscia diventa un'unica riga compatta che scorre e le spaziature si stringono, così che le risposte e i loro comandi restino visibili.
+In una finestra stretta si restringono prima l'elenco e la chat, poi l'area principale. Sotto i 900 px di larghezza l'intestazione rinuncia al logotipo, al titolo e all'avanzamento, e i suoi comandi vanno a capo su un'altra riga quando non ci stanno. **Close** e **Send n answers** restano visibili.
+
+Sotto i 700 px di larghezza la chat lascia il lato. Un pulsante **Chat** nell'intestazione la mostra al posto della pagina e dell'elenco; di nuovo **Chat**, o Esc, riporta la pagina. Un punto sul pulsante segnala che l'agente ha scritto mentre la chat non era visibile. Se l'agente chiude la sessione mentre la chat è aperta, il suo avviso e il conto alla rovescia compaiono sopra la chat.
+
+Sotto i 480 px di larghezza l'elenco è la striscia, qualunque forma tu abbia scelto, e il selettore Rail/Strip, il selettore del tema e quello Light/Dark non sono mostrati. Le scelte salvate non cambiano e tornano a valere in una finestra più larga.
+
+Sotto i 480 px di larghezza o i 520 px di altezza i comandi sono alti 36 px invece di 44, la striscia diventa un'unica riga compatta che scorre e le spaziature si stringono. In una finestra bassa cedono spazio per primi gli avvisi e le righe delle risposte, ciascuno fino a una riga che scorre, e la pagina per ultima, così che i comandi delle risposte restino visibili.
+
+È noto un caso in cui un avviso viene tagliato: con un file di token che imposta le spaziature massime e un carattere molto più alto di un carattere da testo, in una finestra larga almeno 700 px e alta tra 520 e 540 px, l'avviso più in alto sopra la pagina perde fino a 16 px. I comandi restano visibili; basta rendere la finestra un po' più alta o più bassa.
 
 ## <a id="themes" />Temi e modalità
 
@@ -76,7 +84,7 @@ AskStage li legge ogni volta che una bacheca si apre o si ricarica, e non li scr
 | | da `space-1` a `space-6` | da `0px` fino a una volta e mezza il valore predefinito: `6px`, `12px`, `18px`, `24px`, `30px`, `36px` |
 | | `animation` | `on` o `off` |
 | `dark`, `light` | `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, per ogni tema in quella modalità | `#RGB` o `#RRGGBB` |
-| `themes` | Temi tuoi, elencati dopo i cinque predefiniti; fino a 8 in tutto | Un nome da 1 a 24 tra lettere, cifre, spazi, `-` e `_`, che inizia con una lettera e contiene colori `dark` e `light` come sopra. Un tema del progetto sostituisce uno dei tuoi con lo stesso nome, confrontato senza distinguere maiuscole e minuscole e considerando uguali spazi, `-` e `_`. |
+| `themes` | Temi tuoi, elencati dopo i cinque predefiniti; fino a 8 in tutto | Un nome da 1 a 24 tra lettere, cifre, spazi e `-`, che inizia con una lettera e contiene colori `dark` e `light` come sopra. Un tema del progetto sostituisce uno dei tuoi con lo stesso nome, confrontato senza distinguere maiuscole e minuscole e considerando uguali spazi e `-`. |
 
 ### <a id="token-errors" />Quando un file di token ha un problema
 

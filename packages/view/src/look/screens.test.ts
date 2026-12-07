@@ -138,6 +138,52 @@ describe("the activation screen", () => {
     expect(second.doc.listeners.get("keydown")?.size).toBe(0);
   });
 
+  test("skip() while it runs lifts it at the lift's own time, leaving focus to onLift once", () => {
+    const { env, host, clock, board } = setup();
+    let lifted = 0;
+    const screen = showActivation(env, host, {
+      questions: 2,
+      animate: true,
+      board,
+      onLift: () => lifted++,
+    });
+    clock.advance(300);
+    screen.skip();
+    screen.skip();
+    expect(screenIn(host)?.attributes.get("data-phase")).toBe("lift");
+    expect(board.attributes.has("inert")).toBe(true);
+    expect(lifted).toBe(0);
+    clock.advance(ACTIVATION.lift - 1);
+    expect(lifted).toBe(0);
+    clock.advance(1);
+    expect(screenIn(host)).toBeUndefined();
+    expect(board.attributes.has("inert")).toBe(false);
+    expect(lifted).toBe(1);
+    // The time it was due to lift at passes: nothing more happens.
+    clock.advance(ACTIVATION.liftAt);
+    expect(lifted).toBe(1);
+    expect(clock.pending()).toBe(0);
+  });
+
+  test("skip() after it lifted by itself changes nothing", () => {
+    const { env, host, clock, board } = setup();
+    let lifted = 0;
+    const screen = showActivation(env, host, {
+      questions: 2,
+      animate: true,
+      board,
+      onLift: () => lifted++,
+    });
+    clock.advance(ACTIVATION.liftAt);
+    clock.advance(ACTIVATION.lift);
+    expect(lifted).toBe(1);
+    screen.skip();
+    clock.advance(ACTIVATION.lift);
+    expect(lifted).toBe(1);
+    expect(screenIn(host)).toBeUndefined();
+    expect(clock.pending()).toBe(0);
+  });
+
   test("after remove() nothing lifts: no call, no entrance of the board, no timer", async () => {
     const { env, host, clock, board, doc } = setup();
     let lifted = 0;

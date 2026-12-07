@@ -61,6 +61,15 @@ export class BrandScreens {
     });
   }
 
+  /**
+   * The activation screen is lifted as a key or a click would lift it: the board's holds start and
+   * focus lands when it is gone. Nothing happens when it is gone, lifting, never shown, or when the
+   * closing screen has taken its place.
+   */
+  liftActivation(): void {
+    this.#screen?.skip();
+  }
+
   /** The board is drawn again and the ask has closed. */
   closed(board: Board): void {
     this.#activated = true;

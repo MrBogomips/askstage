@@ -28,9 +28,17 @@ Drag the line between the list and the main area, or between the main area and t
 
 ### <a id="narrow" />Narrow and short windows
 
-In a narrow window the list and the chat narrow first, then the main area. Under 900 px wide the header drops the wordmark, the title and the progress; under 760 px it takes a second row. **Close** and **Send n answers** stay in view.
+The controls that send, postpone, decline and close stay inside the window from 360 by 420 px up. What only informs gives way first.
 
-Under 520 px high the strip becomes one compact row that scrolls and the spacing tightens, so that the answers and their controls stay in view.
+In a narrow window the list and the chat narrow first, then the main area. Under 900 px wide the header drops the wordmark, the title and the progress, and its controls wrap onto another row when they do not fit. **Close** and **Send n answers** stay in view.
+
+Under 700 px wide the chat leaves the side. A **Chat** button in the header shows it in place of the page and the list; **Chat** again, or Escape, brings the page back. A dot on the button says that the agent wrote while the chat was out of view. If the agent closes the session while the chat is showing, its notice and the countdown show above the chat.
+
+Under 480 px wide the list is the strip, whatever form you keep, and the Rail/Strip switch, the theme selector and the Light/Dark switch are not shown. Your kept choices are not changed and apply again in a wider window.
+
+Under 480 px wide or under 520 px high the controls are 36 px high instead of 44, the strip becomes one compact row that scrolls and the spacing tightens. In a short window the notices and the answers' rows give way first, each down to one line that scrolls, and the page last, so that the answers' controls stay in view.
+
+One case is known where a notice is cut: with a token file that sets the largest spacing and a font far taller than a text font, in a window 700 px wide or more and between 520 and 540 px high, the topmost notice above the page loses up to 16 px. The controls stay in view; make the window a little taller or shorter.
 
 ## <a id="themes" />Themes and modes
 
@@ -76,7 +84,7 @@ AskStage reads them each time a board opens or reloads, and never writes them. E
 | | `space-1` to `space-6` | `0px` up to one and a half times the default: `6px`, `12px`, `18px`, `24px`, `30px`, `36px` |
 | | `animation` | `on` or `off` |
 | `dark`, `light` | `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, for every theme in that mode | `#RGB` or `#RRGGBB` |
-| `themes` | Themes of your own, listed after the five presets; up to 8 in all | A name of 1 to 24 letters, digits, spaces, `-` and `_`, starting with a letter, holding `dark` and `light` colours as above. A project theme replaces one of yours with the same name, compared without case and with spaces, `-` and `_` taken as the same. |
+| `themes` | Themes of your own, listed after the five presets; up to 8 in all | A name of 1 to 24 letters, digits, spaces and `-`, starting with a letter, holding `dark` and `light` colours as above. A project theme replaces one of yours with the same name, compared without case and with spaces and `-` taken as the same. |
 
 ### <a id="token-errors" />When a token file has a problem
 

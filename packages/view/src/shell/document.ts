@@ -16,8 +16,9 @@ export const SHELL_BODY = `<div data-shell="root">
   <span data-shell="network" class="as-net" role="status" hidden></span>
   <span data-shell="header-slot" class="as-grow"></span>
   <select data-shell="theme" class="as-select" aria-label="Theme"></select>
-  <button data-shell="mode" class="as-btn" type="button"></button>
-  <button data-shell="list-form" class="as-btn" type="button"></button>
+  <button data-shell="mode" class="as-btn as-mode" type="button"></button>
+  <button data-shell="list-form" class="as-btn as-list-form" type="button"></button>
+  <button data-shell="chat-toggle" class="as-btn as-chat-toggle" type="button" aria-pressed="false">Chat</button>
   <button data-shell="send-all" class="as-btn" data-variant="primary" type="button" disabled>Send 0 answers</button>
   ${HELP_MARKUP}
   <button data-shell="close" class="as-btn" type="button">Close</button>
@@ -38,7 +39,7 @@ export const SHELL_BODY = `<div data-shell="root">
       <button data-shell="closing-now" class="as-btn" type="button">Close now</button>
     </div>
     <section data-shell="page" class="as-frame" aria-label="Question">
-      <div data-shell="page-bar">
+      <div data-shell="page-bar" class="as-page-bar">
         <p data-shell="page-head" class="as-frame-head"></p>
         <button data-shell="ask-change" class="as-btn" type="button">Ask for a change</button>
       </div>
@@ -50,9 +51,9 @@ export const SHELL_BODY = `<div data-shell="root">
       <ul data-shell="rows" class="as-answer-list"></ul>
       <p data-shell="send-note" class="as-warn" role="status" hidden></p>
       <div data-shell="actions" class="as-actions">
-        <button data-shell="postpone" class="as-btn" type="button">Postpone</button>
-        <input data-shell="decline-reason" class="as-field" type="text" maxlength="500" aria-label="Why you decline (optional)" placeholder="Reason (optional)">
         <button data-shell="decline" class="as-btn" type="button">Decline</button>
+        <input data-shell="decline-reason" class="as-field" type="text" maxlength="500" aria-label="Why you decline (optional)" placeholder="Reason (optional)">
+        <button data-shell="postpone" class="as-btn" type="button">Postpone</button>
         <button data-shell="send" class="as-btn" data-variant="primary" type="button">Send these answers</button>
       </div>
     </section>

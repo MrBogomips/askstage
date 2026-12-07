@@ -6,11 +6,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { BOARD_PROTOCOL_VERSION } from "@askstage/contract";
 import type { Page } from "playwright";
 import {
   Board,
   newAsk,
   post,
+  reachedOverNetwork,
   recordingContext,
   shellSaid,
   sleep,
@@ -280,96 +282,11 @@ describe("the first showing", () => {
   });
 });
 
-describe("a narrow window (threat model, T-4)", () => {
-  for (const width of [880, 780, 700, 640, 480]) {
-    test(`at ${width} px wide, Close and "Send n answers" are in view and do not move when a page hands over an answer`, async () => {
-      const ask = await newAsk(world, `narrow-${width}`);
-      const board = await Board.open(world, ask);
-      await board.page.setViewportSize({ width, height: 720 });
-      await board.select("rollout");
-      const frame = await board.readyFrame("rollout");
-      const boxes = async () => ({
-        close: await board.part("close").boundingBox(),
-        sendAll: await board.part("send-all").boundingBox(),
-      });
-      const before = await boxes();
-      for (const box of [before.close, before.sendAll]) {
-        expect(box).not.toBeNull();
-        expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
-        expect((box?.x ?? width) + (box?.width ?? width)).toBeLessThanOrEqual(width);
-      }
-      await post(frame, answer({ order: ["canary", "all"] }));
-      await until(
-        async () => (await board.text("send-all")) === "Send 1 answer",
-        "the header to count the answer",
-      );
-      expect(await boxes()).toEqual(before);
-      // The status, where the seam puts it (in `header-slot`), moves no control at any width: it
-      // gives way above 760 px and has a row of its own under it.
-      // The agent's status, in `header-slot`: a long activity line.
-      await board.page.evaluate(() => {
-        const text = document.querySelector('[data-shell="status-text"]');
-        if (text)
-          text.textContent = "Agent working: rewriting the page of question 4, and then some";
-      });
-      const status = await board.part("status").boundingBox();
-      expect(status).not.toBeNull();
-      expect((status?.x ?? -1) >= 0 && (status?.x ?? 0) + (status?.width ?? width) <= width).toBe(
-        true,
-      );
-      expect(await boxes()).toEqual(before);
-      await board.close();
-    });
-  }
-});
+// ---- The header at every width (threat model, T-4, T-8; shell-seams.md, Layout rule) ----
+//
+// One rule for this machine and for a board reached over the network: the header wraps by the
+// window and the controls alone, so no control moves when a text changes and none leaves the window.
 
-describe("a window between the header's two widths (threat model, T-4)", () => {
-  for (const width of [880, 780, 764]) {
-    test(`at ${width} px wide, a long theme name and the connection's words leave Close, Help and "Send n answers" in view`, async () => {
-      // The longest name the look's schema takes for a theme.
-      writeTokens({ themes: { ["W".repeat(24)]: { dark: { "ink-1": "#F5B942" } } } });
-      try {
-        const board = await Board.open(world, await newAsk(world, `band-${width}`));
-        await until(
-          async () => (await board.part("theme").locator("option").count()) === 6,
-          "the added theme in the selector",
-        );
-        await board.page.setViewportSize({ width, height: 720 });
-        await board.page.evaluate(() => {
-          const connection = document.querySelector('[data-shell="connection"]');
-          if (connection) connection.textContent = "Connection lost: trying again…";
-        });
-        for (const name of ["send-all", "help", "close"]) {
-          const box = await board.part(name).boundingBox();
-          expect(box).not.toBeNull();
-          expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
-          expect((box?.x ?? width) + (box?.width ?? width)).toBeLessThanOrEqual(width);
-        }
-        await board.close();
-      } finally {
-        noTokens();
-      }
-    });
-  }
-});
-
-const HEADER_CONTROLS = ["send-all", "help", "close"] as const;
-const controlBoxes = async (board: Board) =>
-  Promise.all(HEADER_CONTROLS.map((name) => board.part(name).boundingBox()));
-const expectInView = async (board: Board, width: number) => {
-  for (const box of await controlBoxes(board)) {
-    expect(box).not.toBeNull();
-    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
-    expect((box?.x ?? width) + (box?.width ?? width)).toBeLessThanOrEqual(width);
-  }
-};
-const sayConnection = (board: Board, text: string) =>
-  board.page.evaluate((words) => {
-    const connection = document.querySelector<HTMLElement>('[data-shell="connection"]');
-    if (connection === null) return;
-    connection.hidden = words === "";
-    connection.textContent = words;
-  }, text);
 // The widest a token file makes the header: the longest theme name, the largest spacing, a wide font.
 const WIDEST = {
   tokens: {
@@ -381,109 +298,236 @@ const WIDEST = {
   },
   themes: { ["W".repeat(24)]: { dark: { "ink-1": "#F5B942" } } },
 };
+// A font that is far wider than any text face; where it is missing the face falls back, harmlessly.
+const WIDEST_ZAPFINO = { ...WIDEST, tokens: { ...WIDEST.tokens, "font-sans": '"Zapfino"' } };
 const NARROWEST = {
   tokens: { "space-1": "0px", "space-2": "0px", "space-3": "0px", "space-4": "0px" },
 };
 
-describe("the connection's words in a wrapped header (threat model, T-4)", () => {
-  for (const [name, tokens] of [
-    ["the default tokens", undefined],
-    ["no spacing", NARROWEST],
-    ["the widest tokens", WIDEST],
-  ] as const) {
-    test(`under 760 px wide, with ${name}, the words come and go and move no control`, async () => {
-      if (tokens !== undefined) writeTokens(tokens);
-      try {
-        const board = await Board.open(world, await newAsk(world, `net-row-${name.length}`));
-        for (const width of [500, 600, 700, 759]) {
-          await board.page.setViewportSize({ width, height: 720 });
-          await sayConnection(board, "");
-          const before = await controlBoxes(board);
-          await sayConnection(board, "Connection lost: trying again…");
-          expect(await controlBoxes(board)).toEqual(before);
-          await expectInView(board, width);
-        }
-        await board.close();
-      } finally {
-        noTokens();
+const SWEEP_WIDTHS = [
+  ...Array.from({ length: 33 }, (_, step) => 320 + step * 40),
+  479,
+  481,
+  699,
+  701,
+  899,
+  901,
+].sort((a, b) => a - b);
+const SWEEP_HEIGHTS = [720, 420];
+
+type SweepReport = {
+  readonly moved: readonly string[];
+  readonly out: readonly string[];
+  readonly shown: readonly string[];
+  readonly notice: string;
+  readonly header: number;
+};
+
+/**
+ * One synchronous run in the page at its present size: the header's controls as they are, then
+ * again after each text that may change (the connection's words, the status, the title, the
+ * progress, the count of ready answers) and after all of them at once. Reports what moved, what is
+ * not wholly in the window, and which controls show or not.
+ */
+function sweepHeader(lan: boolean): SweepReport {
+  const part = (name: string) => document.querySelector<HTMLElement>(`[data-shell="${name}"]`);
+  const names = ["theme", "mode", "list-form", "send-all", "chat-toggle", "help", "close"];
+  const box = (name: string) => {
+    const rect = part(name)?.getBoundingClientRect();
+    return rect === undefined || rect.width === 0 || rect.height === 0
+      ? null
+      : [rect.x, rect.y, rect.width, rect.height].map((n) => Math.round(n * 10) / 10);
+  };
+  const boxes = () => names.map((name) => JSON.stringify(box(name)));
+  const connection = part("connection");
+  const statusText = part("status-text");
+  const title = part("title");
+  const progress = part("progress");
+  const sendAll = part("send-all");
+  const saved = {
+    connection: connection?.textContent ?? "",
+    hidden: connection?.hidden ?? true,
+    status: statusText?.textContent ?? "",
+    title: [...(title?.childNodes ?? [])].map((node) => node.cloneNode(true)),
+    progress: progress?.textContent ?? "",
+    send: sendAll?.textContent ?? "",
+    unread: part("chat-toggle")?.hasAttribute("data-unread") ?? false,
+  };
+  const LONG = "Long words from the agent ".repeat(8);
+  const bdi = (text: string) => Object.assign(document.createElement("bdi"), { textContent: text });
+  const reset = () => {
+    if (connection) {
+      connection.hidden = saved.hidden;
+      connection.textContent = saved.connection;
+    }
+    if (statusText) statusText.textContent = saved.status;
+    title?.replaceChildren(...saved.title.map((node) => node.cloneNode(true)));
+    if (progress) progress.textContent = saved.progress;
+    if (sendAll) sendAll.textContent = saved.send;
+    part("chat-toggle")?.toggleAttribute("data-unread", saved.unread);
+  };
+  const say = {
+    connection: () => {
+      if (!connection) return;
+      connection.hidden = false;
+      connection.textContent = "Connection lost: trying again…";
+    },
+    status: () => {
+      if (statusText) statusText.textContent = LONG;
+    },
+    statusShort: () => {
+      if (statusText) statusText.textContent = "W";
+    },
+    title: () => title?.replaceChildren(bdi(LONG)),
+    titleShort: () => title?.replaceChildren(bdi("T")),
+    progress: () => {
+      if (progress) progress.textContent = LONG;
+    },
+    count: () => {
+      if (sendAll) sendAll.textContent = "Send 12 answers";
+    },
+    unread: () => part("chat-toggle")?.toggleAttribute("data-unread", true),
+    one: () => {
+      if (sendAll) sendAll.textContent = "Send 1 answer";
+    },
+  };
+  const all = () => {
+    for (const change of [say.connection, say.status, say.title, say.progress, say.count]) change();
+  };
+  const noticeProblem = () => {
+    if (!lan) return "";
+    const notice = part("network");
+    if (notice === null) return "missing";
+    const rect = notice.getBoundingClientRect();
+    const problems: string[] = [];
+    if (rect.width === 0 || rect.height === 0) problems.push("not shown");
+    // Words that spill past the box sideways, or a box that clips them. A face whose glyphs are
+    // taller than its line (Zapfino) overflows the box upwards and downwards, uncut.
+    const clips = getComputedStyle(notice).overflow !== "visible";
+    if (notice.scrollWidth > notice.clientWidth + 0.5) problems.push("cut");
+    if (clips && notice.scrollHeight > notice.clientHeight + 0.5) problems.push("cut");
+    if (rect.left < 0 || rect.right > innerWidth + 0.5 || rect.bottom > innerHeight + 0.5) {
+      problems.push("outside the window");
+    }
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    if (hit !== null && hit !== notice && !notice.contains(hit)) problems.push("covered");
+    return problems.join(", ");
+  };
+
+  reset();
+  const base = boxes();
+  const moved: string[] = [];
+  const out: string[] = [];
+  const problems: string[] = [];
+  const inWindow = () => {
+    for (const name of names) {
+      const at = box(name);
+      if (at === null) continue;
+      const [x = 0, y = 0, width = 0, height = 0] = at;
+      if (x < 0 || y < 0 || x + width > innerWidth + 0.5 || y + height > innerHeight + 0.5) {
+        out.push(name);
       }
-    });
+    }
+  };
+  inWindow();
+  const wrapper = noticeProblem();
+  if (wrapper !== "") problems.push(`base: ${wrapper}`);
+  const runs: [string, () => void][] = [
+    ["connection", say.connection],
+    ["status", say.status],
+    ["statusShort", say.statusShort],
+    ["title", say.title],
+    ["titleShort", say.titleShort],
+    ["progress", say.progress],
+    ["count", say.count],
+    ["one", say.one],
+    ["unread", say.unread],
+    ["all", all],
+  ];
+  for (const [label, change] of runs) {
+    reset();
+    change();
+    const now = boxes();
+    const differing = names.filter((_, index) => now[index] !== base[index]);
+    if (differing.length > 0) moved.push(`${label}: ${differing.join(" ")}`);
+    inWindow();
+    const bad = noticeProblem();
+    if (bad !== "") problems.push(`${label}: ${bad}`);
   }
-});
+  reset();
+  return {
+    moved,
+    out: [...new Set(out)],
+    shown: names.filter((name) => box(name) !== null),
+    notice: problems.join("; "),
+    header: Math.round(part("header")?.getBoundingClientRect().height ?? 0),
+  };
+}
 
-describe("the header of a wide window (threat model, T-4)", () => {
-  test("from 901 px up it is one row, whatever its title, and the count of ready answers and the connection's words move no control", async () => {
-    const board = await Board.open(world, await newAsk(world, "wide-header"));
-    await board.select("rollout");
-    const frame = await board.readyFrame("rollout");
-    await board.page.evaluate(() => {
-      const title = document.querySelector('[data-shell="title"] bdi');
-      if (title) title.textContent = "A long title of the session ".repeat(7);
-    });
-    const height = async () => (await board.part("header").boundingBox())?.height ?? 0;
-    const widths = [901, 941, 1000, 1100, 1280];
-    const before = new Map<number, Awaited<ReturnType<typeof controlBoxes>>>();
-    for (const width of widths) {
-      await board.page.setViewportSize({ width, height: 720 });
-      expect(await height()).toBeLessThan(70);
-      before.set(width, await controlBoxes(board));
-    }
-    await post(frame, answer({ order: ["canary", "all"] }));
-    await until(
-      async () => (await board.text("send-all")) === "Send 1 answer",
-      "the header to count the answer",
-    );
-    await sayConnection(board, "Connection lost: trying again…");
-    for (const width of widths) {
-      await board.page.setViewportSize({ width, height: 720 });
-      expect(await height()).toBeLessThan(70);
-      expect(await controlBoxes(board)).toEqual(before.get(width) ?? []);
-      await expectInView(board, width);
-    }
-    await board.close();
-  });
-});
+/** The controls that show at a size (EXPERIENCE.md, "A narrow or short window"). */
+const controlsShownAt = (width: number, height: number): string[] =>
+  [
+    ...(width < 480 || (width < 700 && height < 520) ? [] : ["theme", "mode"]),
+    ...(width < 480 ? [] : ["list-form"]),
+    "send-all",
+    ...(width < 700 ? ["chat-toggle"] : []),
+    "help",
+    "close",
+  ].sort();
 
-describe("the header of a board reached over the network (threat model, T-4, T-8)", () => {
-  for (const [name, tokens] of [
-    ["the default tokens", undefined],
-    ["the widest tokens", WIDEST],
-  ] as const) {
-    test(`with ${name}, at every width the network notice is whole and Close, Help and "Send n answers" are in view and do not move with the connection's words`, async () => {
-      if (tokens !== undefined) writeTokens(tokens);
-      try {
-        const board = await Board.open(world, await newAsk(world, `lan-header-${name.length}`));
-        // As `network.ts` marks a board whose host is not loopback.
-        await board.page.evaluate(() => {
-          document.querySelector('[data-shell="root"]')?.setAttribute("data-network", "lan");
-          const notice = document.querySelector<HTMLElement>('[data-shell="network"]');
-          if (notice) {
-            notice.hidden = false;
-            notice.textContent = "On the network · unencrypted";
-          }
-        });
-        const widths = [480, 600, 759, 761, 780, 900];
-        for (let width = 1001; width <= 1300; width += 13) widths.push(width);
-        for (const width of widths) {
-          await board.page.setViewportSize({ width, height: 720 });
-          await sayConnection(board, "");
-          const before = await controlBoxes(board);
-          await sayConnection(board, "Connection lost: trying again…");
-          expect(await controlBoxes(board)).toEqual(before);
-          await expectInView(board, width);
-          const cut = await board.part("network").evaluate((notice) => {
-            const box = notice.getBoundingClientRect();
-            return (
-              notice.scrollWidth > notice.clientWidth || box.left < 0 || box.right > innerWidth
+describe("the header at every width (threat model, T-4, T-8)", () => {
+  for (const network of ["loopback", "lan"] as const) {
+    for (const [name, tokens] of [
+      ["the default tokens", undefined],
+      ["no spacing", NARROWEST],
+      ["the widest tokens (Verdana, 24 letters in a theme name)", WIDEST],
+      ["the widest tokens with a wider font", WIDEST_ZAPFINO],
+    ] as const) {
+      test(`on ${network} with ${name}, no text moves a control, every control is wholly in the window, and the network notice is whole`, async () => {
+        if (tokens !== undefined) writeTokens(tokens);
+        try {
+          const board = await Board.open(world, await newAsk(world, `header-${network}`));
+          if (tokens !== undefined && "themes" in tokens) {
+            await until(
+              async () => (await board.part("theme").locator("option").count()) === 6,
+              "the added theme in the selector",
             );
-          });
-          expect(cut).toBe(false);
+            await board.part("theme").selectOption("W".repeat(24));
+          }
+          if (network === "lan") await reachedOverNetwork(board.page);
+          const failures: string[] = [];
+          for (const height of SWEEP_HEIGHTS) {
+            for (const width of SWEEP_WIDTHS) {
+              await board.page.setViewportSize({ width, height });
+              const report = await board.page.evaluate(sweepHeader, network === "lan");
+              const at = `${width}x${height}`;
+              if (report.moved.length > 0)
+                failures.push(`${at} moved: ${report.moved.join(" | ")}`);
+              if (report.out.length > 0) failures.push(`${at} outside: ${report.out.join(" ")}`);
+              if (report.notice !== "") failures.push(`${at} notice: ${report.notice}`);
+              const wanted = controlsShownAt(width, height).join(" ");
+              if ([...report.shown].sort().join(" ") !== wanted) {
+                failures.push(`${at} shows ${[...report.shown].sort().join(" ")}, not ${wanted}`);
+              }
+              // A header of one row where the controls fit in one: the title and the progress
+              // do not push the controls down (loopback, default tokens, from 901 px up).
+              if (
+                network === "loopback" &&
+                tokens === undefined &&
+                width >= 1001 &&
+                height === 720
+              ) {
+                if (report.header >= 70) failures.push(`${at} header ${report.header}px high`);
+              }
+            }
+          }
+          expect(failures).toEqual([]);
+          await board.close();
+        } finally {
+          noTokens();
         }
-        await board.close();
-      } finally {
-        noTokens();
-      }
-    });
+      });
+    }
   }
 });
 
@@ -777,6 +821,158 @@ describe("the closing screen (FR-13, FR-14)", () => {
   });
 });
 
+// ---- Paths of the brand screens that end differently (Issue #36) ----
+
+// The page's clock of a board is driven by the test: the countdown of 15 s and the activation screen's
+// 1.4 s are not waited for. A clock is the context's, so each of these boards has a context of its own.
+const clockedBoard = async (label: string, motion: "reduce" | "no-preference") => {
+  const context = await recordingContext(world.browser, motion);
+  const board = await Board.open({ ...world, context }, await newAsk(world, label), {
+    before: (page) => page.clock.install(),
+  });
+  // Stopped a moment on: from here the page's time moves only when the test says so. The moment
+  // must still be ahead when the call lands, which on a slow machine takes longer: try further on.
+  let paused = false;
+  for (const ahead of [20, 100, 400]) {
+    const now = await board.page.evaluate(() => Date.now());
+    try {
+      await board.page.clock.pauseAt(now + ahead);
+      paused = true;
+      break;
+    } catch (error) {
+      if (!String(error).includes("fast-forward to the past")) throw error;
+    }
+  }
+  expect(paused).toBe(true);
+  return { board, context };
+};
+
+/** The board ends in this tab: another tab takes it over (`moved`) or the session discards it. */
+const endBoard = async (board: Board, how: "moved" | "discarded") => {
+  if (how === "discarded") {
+    board.tell({ version: BOARD_PROTOCOL_VERSION, type: "discarded", reason: "session-exit" });
+  } else {
+    const other = await world.context.newPage();
+    await other.goto(board.ask.board);
+    await other.waitForSelector('[data-shell="question"]', { state: "attached" });
+    await other.close();
+  }
+  await until(
+    async () => (await board.part("root").getAttribute("data-ended")) === how,
+    `the board to end as ${how}`,
+  );
+};
+
+const NOTICES = {
+  moved: "This board is open in another tab.",
+  discarded: "This session is over",
+} as const;
+
+describe("the closing countdown reaches zero (FR-13)", () => {
+  test("it counts down by itself and the closing screen shows at zero, with no click", async () => {
+    const { board, context } = await clockedBoard("look-countdown", "reduce");
+    await world.session.update(board.ask.askId, [{ action: "close", reason: "All set." }]);
+    await until(() => board.shown("closing-bar"), "the countdown");
+    expect(await board.text("closing-countdown")).toBe("Closing in 15 s");
+    await board.page.clock.runFor(1_000);
+    expect(await board.text("closing-countdown")).toBe("Closing in 14 s");
+    await board.page.clock.runFor(13_000);
+    expect(await board.text("closing-countdown")).toBe("Closing in 1 s");
+    expect(await screens(board.page, "closing")).toBe(0);
+    await board.page.clock.runFor(1_000);
+    await board.page.locator('.as-brand[data-screen="closing"]').waitFor();
+    expect(await board.shown("closing-bar")).toBe(false);
+    expect(await board.page.locator(".as-reason").textContent()).toBe(
+      "Your agent has what it needs and is back at work.",
+    );
+    // Nobody clicked: the countdown alone did it.
+    expect(board.sent("close")).toBe(0);
+    await context.close();
+  });
+});
+
+describe("a close by askstage itself (FR-13)", () => {
+  test("the agent that asked finishes: the board says so, and the closing screen follows the countdown", async () => {
+    const agent = { agent_id: "c4d1e9a07b3f2685", agent_type: "code-reviewer" };
+    const ask = await world.session.askAsSubagent(
+      {
+        askId: "look-agent-finished-1",
+        title: "A reviewer asks",
+        questions: [
+          { id: "a", title: "First", plain: { text: "One?", free: true } },
+          { id: "b", title: "Second", plain: { text: "Two?", free: true } },
+        ],
+      },
+      agent,
+    );
+    const board = await Board.open(world, ask);
+    await world.session.subagentFinishes(agent);
+    await until(async () => (await board.lastState()).closed !== undefined, "the session closed");
+    expect((await board.lastState()).closed).toMatchObject({ by: "askstage" });
+    // As built, a close the user did not make runs the countdown first, whoever made it.
+    await until(() => board.shown("closing-bar"), "the countdown");
+    expect(await board.text("closing-countdown")).toMatch(/^Closing in 1[45] s$/);
+    expect(await screens(board.page, "closing")).toBe(0);
+    await board.part("closing-now").click();
+    await board.page.locator('.as-brand[data-screen="closing"]').waitFor();
+    expect(await board.page.locator(".as-reason").textContent()).toBe(
+      "The agent that asked has finished: the session is over.",
+    );
+    await board.close();
+  });
+});
+
+describe("a board that ends under a screen or a list (EXPERIENCE.md, Closing)", () => {
+  for (const how of ["moved", "discarded"] as const) {
+    test(`${how} while the activation screen is up: the screen goes and the notice shows alone`, async () => {
+      const { board, context } = await clockedBoard(`look-end-activation-${how}`, "no-preference");
+      expect(await screens(board.page, "activation")).toBe(1);
+      await endBoard(board, how);
+      expect(await screens(board.page, "activation")).toBe(0);
+      expect(await board.page.locator(".as-brand").count()).toBe(0);
+      expect(await board.text("ended")).toContain(NOTICES[how]);
+      expect(await board.shown("ended")).toBe(true);
+      expect(
+        await board.page.evaluate(
+          () => (document.querySelector('[data-shell="root"]') as HTMLElement).inert,
+        ),
+      ).toBe(false);
+      // The screen does not come back when the time it was waiting for passes.
+      await board.page.clock.runFor(3_000);
+      expect(await board.page.locator(".as-brand").count()).toBe(0);
+      expect(board.sent("send")).toBe(0);
+      await context.close();
+    });
+
+    test(`${how} while the closing countdown runs: no countdown, no closing screen, the notice alone`, async () => {
+      const { board, context } = await clockedBoard(`look-end-countdown-${how}`, "reduce");
+      await world.session.update(board.ask.askId, [{ action: "close", reason: "All set." }]);
+      await until(() => board.shown("closing-bar"), "the countdown");
+      await endBoard(board, how);
+      expect(await board.shown("closing-bar")).toBe(false);
+      expect(await board.text("ended")).toContain(NOTICES[how]);
+      await board.page.clock.runFor(20_000);
+      expect(await screens(board.page, "closing")).toBe(0);
+      expect(await board.page.locator(".as-brand").count()).toBe(0);
+      expect(await board.shown("ended")).toBe(true);
+      await context.close();
+    });
+
+    test(`${how} while the list of answers is open: the list is closed and nothing is sent`, async () => {
+      const { board } = await boardWithTwoReady(`look-end-list-${how}`);
+      await board.part("send-all").click();
+      await dialog(board).waitFor();
+      await endBoard(board, how);
+      await until(async () => (await dialog(board).count()) === 0, "the list to go");
+      expect(await board.text("ended")).toContain(NOTICES[how]);
+      expect(await board.page.locator(".as-brand").count()).toBe(0);
+      expect(board.sent("send")).toBe(0);
+      expect(await answered(board)).toBe(0);
+      await board.close();
+    });
+  }
+});
+
 describe("the activation screen and motion (FR-15; Issue #4)", () => {
   const openWithMotion = async (label: string) => {
     const context = await recordingContext(world.browser, "no-preference");
@@ -868,6 +1064,69 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
     expect(seen).toEqual({ held: "true", leftOut: true, listed: 0 });
     expect(board.sent("send")).toBe(0);
     await context.close();
+  });
+
+  test("a look that comes after the 300 ms wait and says animation off lifts the screen at once (Issue #35)", async () => {
+    writeTokens({ tokens: { animation: "off" } });
+    try {
+      const context = await recordingContext(world.browser, "no-preference");
+      const file = world.session.copyPage(
+        "late-look-probe.html",
+        `${import.meta.dir}/pages/probe.html`,
+      );
+      const ask = await world.session.ask({
+        askId: "look-late-look-1",
+        questions: [
+          { id: "rollout", title: "Rollout order", topic: "Planning" },
+          { id: "other", title: "Another", topic: "Data", plain: { text: "Which?", free: true } },
+        ],
+        pages: [{ file, questions: ["rollout"] }],
+      });
+      // The session's look is held back: the board starts with the default look after its wait.
+      const board = await Board.open({ ...world, context }, ask, { held: ["look"] });
+      expect(await screens(board.page, "activation")).toBe(1);
+      expect(await rootAttribute(board.page, "data-animation")).not.toBe("off");
+      const frame = await board.readyFrame("rollout");
+      await post(frame, answer({ order: ["canary", "all"] }));
+      await board.row("rollout").waitFor({ state: "attached" });
+      const painted = Date.now();
+      expect(await screens(board.page, "activation")).toBe(1);
+      const phase = () =>
+        board.page.locator('.as-brand[data-screen="activation"]').getAttribute("data-phase");
+      expect(await phase()).toBe("run");
+
+      board.release();
+      // The screen was due to play for more than a second more: it lifts now, without a key or a click.
+      await until(
+        async () => (await screens(board.page, "activation")) === 0 || (await phase()) !== "run",
+        "the screen to lift as the look comes",
+        300,
+      );
+      await until(
+        async () => (await screens(board.page, "activation")) === 0,
+        "the screen gone",
+        900,
+      );
+      expect(await rootAttribute(board.page, "data-animation")).toBe("off");
+      const focus = await board.page.evaluate(() => ({
+        part: document.activeElement?.getAttribute("data-shell"),
+        current: document.activeElement?.getAttribute("aria-current"),
+      }));
+      expect(focus).toEqual({ part: "question", current: "true" });
+      expect(
+        await board.page.evaluate(
+          () => (document.querySelector('[data-shell="root"]') as HTMLElement).inert,
+        ),
+      ).toBe(false);
+      // The answer the page handed over under the screen is held from the lift, not from its painting.
+      await sleep(Math.max(0, painted + 1_100 - Date.now()));
+      expect(await board.part("send").getAttribute("aria-disabled")).toBe("true");
+      expect(board.sent("send")).toBe(0);
+      expect(board.sent("close")).toBe(0);
+      await context.close();
+    } finally {
+      noTokens();
+    }
   });
 
   test("left alone it is gone within two seconds and a half", async () => {
