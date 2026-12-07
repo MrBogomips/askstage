@@ -17,7 +17,7 @@ These notes say what a page author can rely on in `state.theme.tokens`. The docs
 
 ## Fonts the page cannot use
 
-AskStage's own fonts (Hanken Grotesk and Spline Sans Mono) are part of the board's own document and are not available inside the page's frame. A page that names `font-brand`, or `font-sans` or `font-mono` on a machine that has not installed their first names, gets the next family of the list. End every font stack with a generic family. Which fonts show also depends on the fonts installed on the user's machine.
+AskStage's own fonts (Hanken Grotesk and Spline Sans Mono) are part of the board's own document and are not available inside the page's frame. A page that names `font-brand`, or `font-sans` or `font-mono` on a machine that has not installed their first names, gets the next family of the list. End every font stack with a generic family outside the `var()` (`var(--font-sans, system-ui), sans-serif`), as the example pages do. Which fonts show also depends on the fonts installed on the user's machine.
 
 ## Checks and fallbacks
 

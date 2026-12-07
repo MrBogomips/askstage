@@ -7,7 +7,7 @@
 <style>
   /* The shell's tokens arrive in `state`; these are the dark defaults until then. */
   :root { --ground: #09090B; --surface: #18181B; --line: #27272A; --text: #FAFAFA; --body: #D4D4D8; --muted: #A1A1AA; --ink-1: #FAFAFA; --on-ink: #18181B; }
-  body { margin: 0; padding: var(--space-4, 16px); background: var(--ground); color: var(--body); font: 15px/1.5 var(--font-sans, system-ui, sans-serif); }
+  body { margin: 0; padding: var(--space-4, 16px); background: var(--ground); color: var(--body); font: 15px/1.5 var(--font-sans, system-ui), sans-serif; }
   h1 { margin: 0 0 4px; font-size: 18px; color: var(--text); }
   p { margin: 0 0 12px; }
   .muted { color: var(--muted); }
@@ -17,7 +17,7 @@
   button:disabled { cursor: default; opacity: .6; }
   button small { display: block; opacity: .8; }
   svg { width: 100%; max-width: 560px; height: auto; }
-  svg text { fill: var(--body); font: 12px var(--font-sans, system-ui, sans-serif); }
+  svg text { fill: var(--body); font: 12px var(--font-sans, system-ui), sans-serif; }
   .bar { fill: var(--line); }
   .bar.chosen { fill: var(--ink-1); }
 </style>

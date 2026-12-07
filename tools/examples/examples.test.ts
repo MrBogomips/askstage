@@ -31,6 +31,18 @@ describe("examples", () => {
     });
   }
 
+  // A font token may hold one family the frame does not have (the shell's own fonts are not in it):
+  // the generic family stands outside `var()`, where a token's value cannot replace it.
+  test("every use of a font token ends its stack with a generic family", () => {
+    const use = /var\(--font-(?:sans|mono|brand)[^)]*\)([^;}]*)/g;
+    for (const page of pages) {
+      const html = readFileSync(join(EXAMPLES, page), "utf8");
+      const tails = [...html.matchAll(use)].map((match) => `${page}: ${(match[1] ?? "").trim()}`);
+      expect(tails.length).toBeGreaterThan(0);
+      for (const tail of tails) expect(tail).toMatch(/: ,\s*(?:sans-serif|monospace|serif)$/);
+    }
+  });
+
   test("document-review.html keeps the comments typed before the decision", async () => {
     const html = readFileSync(join(EXAMPLES, "document-review.html"), "utf8");
     const questions = [{ id: "adr-0007", title: "Approve ADR 0007", topic: "Review" }];

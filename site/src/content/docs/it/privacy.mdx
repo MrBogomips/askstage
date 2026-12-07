@@ -38,7 +38,7 @@ Una pagina di domande è codice scritto dal tuo agente, e può caricare una libr
 
 ### <a id="page-limits" />Che cosa una pagina può ancora fare
 
-Una pagina è limitata in ciò che può fare, non in ciò che il suo codice può inviare. Il suo script può inviare ciò che la pagina mostra, e ciò che vi scrivi dentro, ai tre siti di librerie da cui le pagine possono caricare (cdnjs, jsDelivr e unpkg) e, attraverso la funzione WebRTC del browser, a qualsiasi server. Questo comprende le risposte che hai scritto e poi hai deciso di non inviare. I browser provati finora non offrono un modo per chiudere questa seconda strada.
+Una pagina è limitata in ciò che può fare, non in ciò che il suo codice può inviare. Il suo script può inviare ciò che la pagina mostra, e ciò che vi scrivi dentro, ai tre siti di librerie da cui le pagine possono caricare (cdnjs, jsDelivr e unpkg) e, attraverso la funzione WebRTC del browser, a qualsiasi server. Questo comprende le risposte che hai scritto e poi hai deciso di non inviare, e l'aspetto che la bacheca passa alla pagina: la modalità, i colori, i nomi dei font, i raggi e le spaziature, anche quelli del tuo file di token, che sono gli stessi in ogni progetto. I browser provati finora non offrono un modo per chiudere questa seconda strada.
 
 Il codice in questione è quello del tuo agente, più le librerie che ha scelto di caricare. Tratta una pagina come qualsiasi altro file HTML che il tuo agente scrive e tu apri, e non scrivere in una pagina nulla che non daresti all'agente.
 
