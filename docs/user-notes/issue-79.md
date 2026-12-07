@@ -8,6 +8,7 @@ These notes say what the head above a page, the plain question and the main area
 - **Case is kept where it matters.** The labels are upper case; the page's file is written as it is, and so is "AskStage".
 - **A short row gives way in order.** The revision goes first, then the file (a long path is cut at its start, so the file's name stays), then the long words ("Page by the agent" reads "Agent page", "Questions 4, 5" reads "Q 4, 5", "Ask for a change" reads "Change"), and last the button is its pencil alone, still named "Ask for a change" for a screen reader. Who made the page, "Sandboxed" and the question are always there. Under 700 px wide "Ask for a change" reads "Change".
 - **A question with no page.** The head reads "Plain question · drawn by the shell". The option the agent recommends is tagged "Recommended" (no brackets), and the free answer has a visible label, "Or write your own answer".
+- **A closed session says so in the head.** Once the session is closed, "Read-only" stands in the head after "Sandboxed" (after "Plain question" for a plain question) and is never one of the words that give way.
 - **No title above the page.** The list and the page itself say which question it is.
 
 ## What can go wrong

@@ -5,11 +5,11 @@ Stream S6b (Issue #31) puts the look of S6 on the real board. These notes say wh
 ## What works
 
 - **The board has its look.** The shell shows in the AskStage look, with its two fonts, which come with the board: nothing is fetched from a font service.
-- **Themes.** The header's selector lists Neutral, Violet, Blue, Green and Rose, then any theme a token file adds. The button beside it switches between light and dark; until you choose, the board follows the system.
-- **Rail or strip.** The questions show as a rail grouped by topic, or as a strip of steps under the header. AskStage picks the strip for one topic and up to six questions, the rail otherwise; the button in the header (it says "Strip" or "Rail", the form a click gives) switches.
+- **Themes.** The View menu lists Neutral, Violet, Blue, Green and Rose, then any theme a token file adds. Its Mode switches between Light, Dark and System; until you choose, the board follows the system.
+- **Rail or strip.** The questions show as a rail grouped by topic, or as a strip of steps under the header. AskStage picks the strip for one topic and up to six questions, the rail otherwise; "Question list" in the View menu switches it: Side (the rail), Top (the strip) or Auto.
 - **Resizing.** Drag the line between the list and the main area, or between the main area and the chat. With the keyboard: Tab to the line, then Left and Right, 16 px a press. The list goes from 190 to 480 px, the chat from 230 to 560 px, and the main area keeps at least 280 px.
 - **Send n answers.** The header's button sends every ready answer of the board, from every page. It first lists them, each with where it came from ("Produced by the page", "Typed in the shell") and the exact value on request. An answer a page changed in the last second is left out and named: send it from the list again. The list does not change while it is open.
-- **Close asks first.** With answers ready and not sent, Close asks "Send n ready answers before closing?", lists them, and offers Cancel, Close without sending, and Send and close. An answer you do not send is discarded: the agent never sees it. With nothing ready, Close closes at once.
+- **Close asks first.** With answers ready and not sent, "Close session" asks "Send n ready answers before closing?", lists them, and offers Cancel, Close without sending, and Send and close. An answer you do not send is discarded: the agent never sees it. With nothing ready, it closes at once.
 - **The activation screen.** When the board opens, the brand screen shows for under two seconds; any key or click lifts it at once.
 - **The closing screen.** When you close, the closing screen says how many questions stay open, and shows the answers sent, the pages built and the minutes. When the agent closes, the board first stays, read-only, with the agent's reason and a countdown of 15 seconds: "Keep it on screen" stops the countdown, "Close now" goes to the closing screen.
 
@@ -17,13 +17,13 @@ Stream S6b (Issue #31) puts the look of S6 on the real board. These notes say wh
 
 | Setting | Default | Where |
 |---|---|---|
-| Theme, light or dark | Neutral, as the system prefers | the header |
-| Rail or strip | chosen by AskStage | the header |
+| Theme, light or dark | Neutral, as the system prefers | the View menu |
+| Rail or strip | chosen by AskStage | the View menu |
 | Widths of the list and the chat | 280 px and 330 px | the splitters |
-| Animation | on | `"animation": "off"` under `tokens` in a token file |
+| Animation | on | the View menu, or `"animation": "off"` under `tokens` in a token file |
 | Tokens and themes of your own | none | the token files, below |
 
-The header's choices (theme, mode, the list's form) and the widths are kept for you, per user: they are back after a reload and in the next session, whatever port it listens on (Issue #2). While the connection is lost a change is not kept and the control goes back.
+The View menu's choices (theme, mode, the list's form, animation) and the widths are kept for you, per user: they are back after a reload and in the next session, whatever port it listens on (Issue #2). While the connection is lost a change is not kept and the control goes back.
 
 On a board reached over the network, the header shows "On the network · unencrypted" whole at every width, on a row of its own under the controls.
 
@@ -53,12 +53,12 @@ A file is ignored whole when it is larger than 64 KiB, cannot be read, is not a 
 
 ## What can go wrong
 
-- **A theme of yours is gone from the selector.** Its token file was ignored, or the theme's name changed. The board shows Neutral.
+- **A theme of yours is gone from the View menu.** Its token file was ignored, or the theme's name changed. The board shows Neutral.
 - **The colours of a file do not apply.** Colours that would make any text of the board too faint are ignored for that mode, whichever file they are in; the list under "Token files" says which pair.
 - **The activation screen does not show.** Animation is off in a token file, or the system asks for reduced motion. The closing screen then shows whole at once.
 - **"Give feedback" and "Report a bug" on the closing screen** do what the Help menu's entries do. The session is closed by then, so they open the Issue form on GitHub directly, with no draft from the agent.
 - **The minutes on the closing screen** count from when the agent asked.
-- **A narrow window.** The list and the chat narrow first, then the main area. Under 900 px the header drops the wordmark, the title and the progress; at any width its controls wrap onto another row when they do not fit (`issue-47.md` has the narrow and short window as it is now). Close and "Send n answers" stay in view. On a board reached over the network the header has more rows: the notice and the connection's words each have their own, at every width, and under 900 px wide the agent's status has one too.
+- **A narrow window.** The list and the chat narrow first, then the main area. Under 700 px the header drops the wordmark; under 600 px it drops the title too; at any width its controls wrap onto another row when they do not fit (`issue-47.md` has the narrow and short window as it is now). "Close session" and "Send n answers" stay in view. On a board reached over the network the header has more rows: the notice and the connection's words each have their own, at every width.
 - **A short window.** Under 520 px high the strip is one compact row that scrolls, the spacing is tighter and fixed, and a notice keeps one line: the answers and their controls stay in view.
 - **A spacing value is ignored.** Each of `space-1` to `space-6` goes from `0px` to one and a half times its default (`6px`, `12px`, `18px`, `24px`, `30px`, `36px`).
 - **A token file that is a link.** The file it points to is read as a token file: the list under "Token files" then names the keys it does not know, never a value.
