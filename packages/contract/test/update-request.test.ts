@@ -272,8 +272,10 @@ describe("the feedback action", () => {
     change: "A key to send, because I keep my hands on the keyboard.",
   };
 
-  test("a feedback with its one section passes", () => {
+  test("a feedback with its one section passes, line breaks and tabs included", () => {
     expect(validateUpdateRequest(update(FEEDBACK)).ok).toBe(true);
+    const lines = { ...FEEDBACK, change: "1. Open it.\n\t2. Send. 👩‍💻" };
+    expect(validateUpdateRequest(update(lines)).ok).toBe(true);
     expect(validateAgainst(SCHEMA_IDS.update, update(FEEDBACK)).ok).toBe(true);
   });
 
@@ -309,6 +311,23 @@ describe("the feedback action", () => {
       "change",
       "a board, launch or page address",
     ],
+    ...(
+      [
+        ["a lone surrogate", "x\ud800y"],
+        ["tag characters", "visible\u{e0069}\u{e0067} text"],
+        ["a direction override", "a\u202eb"],
+        ["a zero-width space", "a\u200bb"],
+        ["a carriage return", "a\r\nb"],
+      ] as const
+    ).map(
+      ([what, text]) =>
+        [
+          `a section holding ${what}`,
+          { ...FEEDBACK, change: text },
+          "change",
+          "a character that does not show",
+        ] as const,
+    ),
     [
       "a title holding a token parameter",
       { ...FEEDBACK, title: "Lost at ?t=AbCdEfGhIjKlMnOpQrStUv" },

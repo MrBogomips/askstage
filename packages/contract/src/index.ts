@@ -32,6 +32,7 @@ export {
   draftLeak,
   FEEDBACK_LIMITS,
   type FeedbackDraft,
+  hidesCharacters,
   ISSUE_NEW_URL,
   ISSUE_SECTIONS,
   type IssueCounts,

@@ -1,12 +1,21 @@
-// The session picture (EXPERIENCE.md, Feedback, step 4; threat model, T-14): one frame of what the
-// user lets the browser share, drawn on a canvas, then the sharing stops at once. Offered only on
-// loopback in a secure context, never over LAN, and only where the browser can capture. The canvas
-// is the preview: the shell's policy admits no image from a blob.
+// The session picture (EXPERIENCE.md, Feedback, step 4; threat model, T-14): one frame of the tab
+// the user lets the browser share, drawn on a canvas, then the sharing stops at once. Only a tab is
+// kept: a window or the screen would show the address bar, and with it the board's token. Offered
+// only on loopback in a secure context, never over LAN, and only where the browser can capture. The
+// canvas is the preview: the shell's policy admits no image from a blob.
 
 const LOOPBACK_NAMES = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
 /** The widest picture kept: a wider screen is scaled down, which keeps the PNG under its limit. */
 const MAX_WIDTH = 2560;
+
+/** How long the shared tab has to give its first frame. */
+const FIRST_FRAME_MS = 5_000;
+
+/** The user shared a window or the screen, not a tab: nothing is kept. */
+export class NotATab extends Error {
+  override readonly name = "NotATab";
+}
 
 /** Whether the dialog offers Capture on this board. */
 export const canCapture = (root: HTMLElement): boolean =>
@@ -21,24 +30,34 @@ const firstFrame = (video: HTMLVideoElement): Promise<void> =>
     ? Promise.resolve()
     : new Promise((resolve) => video.addEventListener("resize", () => resolve(), { once: true }));
 
-/**
- * Asks the browser to share, draws one frame on `canvas` and stops every track, whatever happens.
- * Rejects when the user refuses or the browser cannot share; the canvas is then unchanged.
- */
+/** Plays the stream until its first frame; rejects when none comes in time. */
+const playToFirstFrame = (video: HTMLVideoElement): Promise<void> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("no frame")), FIRST_FRAME_MS);
+  });
+  const frame = video.play().then(() => firstFrame(video));
+  return Promise.race([frame, late]).finally(() => clearTimeout(timer));
+};
+
 export const takePicture = async (canvas: HTMLCanvasElement): Promise<void> => {
-  // `preferCurrentTab` is Chromium's hint that the board's own tab is the one to offer first.
+  // Chromium's hints: offer the board's own tab first, and no screen; the surface is checked below.
   const options = {
-    video: true,
+    video: { displaySurface: "browser" },
     audio: false,
     preferCurrentTab: true,
+    selfBrowserSurface: "include",
+    surfaceSwitching: "exclude",
+    monitorTypeSurfaces: "exclude",
   } as DisplayMediaStreamOptions;
   const stream = await navigator.mediaDevices.getDisplayMedia(options);
   try {
+    const surface = stream.getVideoTracks()[0]?.getSettings().displaySurface;
+    if (surface !== "browser") throw new NotATab(`shared a ${surface ?? "surface"}, not a tab`);
     const video = document.createElement("video");
     video.muted = true;
     video.srcObject = stream;
-    await video.play();
-    await firstFrame(video);
+    await playToFirstFrame(video);
     const scale = Math.min(1, MAX_WIDTH / video.videoWidth);
     const width = Math.round(video.videoWidth * scale);
     const height = Math.round(video.videoHeight * scale);

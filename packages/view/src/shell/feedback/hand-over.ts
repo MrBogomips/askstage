@@ -7,6 +7,7 @@ import {
   type BoardFeedback,
   draftLeak,
   FEEDBACK_LIMITS,
+  hidesCharacters,
   type IssueKind,
   issueAddress,
   withPictures,
@@ -38,6 +39,12 @@ export const handOver = (issue: EditedIssue, secrets: BoardSecrets): HandOver =>
   if (title === "") return { ok: false, note: "Not opened: the title is empty." };
   const body = withPictures(issue.body, issue.pictures);
   const text = `${title}\n${body}`;
+  if (hidesCharacters(text)) {
+    return {
+      ok: false,
+      note: "Not opened: the text holds a character that does not show, which GitHub would keep hidden. Retype the part you pasted.",
+    };
+  }
   const leak = draftLeak(text);
   if (leak !== undefined) return refused(leak);
   if (secrets.token !== "" && text.includes(secrets.token)) return refused("this board's token");

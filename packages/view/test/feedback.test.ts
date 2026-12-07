@@ -52,6 +52,16 @@ describe("the address Continue opens", () => {
       { body: `${BODY}/run/user/1000/askstage/42.json` },
       "Not opened: the text holds a path into the session folder. Remove it, then continue.",
     ],
+    [
+      "a hidden character the user pasted",
+      { body: `${BODY}a\u202eb` },
+      "Not opened: the text holds a character that does not show, which GitHub would keep hidden. Retype the part you pasted.",
+    ],
+    [
+      "a lone surrogate",
+      { title: "[bug] x\ud800" },
+      "Not opened: the text holds a character that does not show, which GitHub would keep hidden. Retype the part you pasted.",
+    ],
   ])("is refused for %s, saying why", (_, edits, note) => {
     const issue = { kind: "bug" as const, title: "[bug] t", body: BODY, pictures: 0, ...edits };
     expect(handOver(issue, SECRETS)).toEqual({ ok: false, note });
@@ -82,11 +92,12 @@ describe("which draft the dialog shows", () => {
     expect(state.shown?.title).toBe("[bug] Second");
   });
 
-  test("a new draft after edits keeps them, and offers the new one until it is used", () => {
+  test("a new draft after edits keeps them, opens the dialog, and offers the new one until it is used", () => {
     const state = new DraftState(0);
     state.hear(draft(1));
     state.edited();
     expect(state.hear(draft(2, "[bug] Second"))).toBe("newer");
+    expect(state.hear(draft(2, "[bug] Second"))).toBe("none");
     expect(state.shown?.rev).toBe(1);
     expect(state.newer?.rev).toBe(2);
     expect(state.useNewer()?.title).toBe("[bug] Second");

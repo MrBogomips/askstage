@@ -3,6 +3,8 @@
 // session process writes the body when the agent drafts it; the shell builds the address from what
 // the user edited, and checks it again. Plain ECMAScript: the shell imports it too.
 
+import { HIDDEN } from "./page/text.ts";
+
 /** The repository the Help menu, the source link and every drafted Issue point to. */
 export const SOURCE_URL = "https://github.com/MrBogomips/askstage";
 
@@ -122,6 +124,18 @@ const BOARD_ADDRESS =
 const TOKEN_PARAMETER = /[?&]t=[\w-]{22,}/;
 // The session folder: `$TMPDIR/askstage-<uid>/` or `$XDG_RUNTIME_DIR/askstage/<key>.json|.sock`.
 const SESSION_FOLDER = /\/askstage-\d+(?:\/|\b)|\/askstage\/\d+\.(?:json|sock)\b/;
+
+// What a section may hold besides what shows: line breaks, tabs, and the joiners and the emoji
+// variation selector that emoji need.
+const SECTION_ALLOWED = /\n|\t|\u200c|\u200d|\ufe0f/g;
+
+/**
+ * Whether a draft's text holds a character that does not show, other than a line break or a tab:
+ * a control, a format, direction or tag character, a lone surrogate. GitHub would keep it, hidden,
+ * and a lone surrogate cannot go into an address.
+ */
+export const hidesCharacters = (text: string): boolean =>
+  HIDDEN.test(text.replace(SECTION_ALLOWED, ""));
 
 /** What a draft's text holds that must never reach a public Issue, if anything. */
 export const draftLeak = (text: string): string | undefined => {

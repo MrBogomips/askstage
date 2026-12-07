@@ -6,7 +6,7 @@
 
 import { schemaErrors } from "./compiled.ts";
 import { COLLECT_ASKS_MAX, CURSOR_PATTERN } from "./constants.ts";
-import { draftLeak, FEEDBACK_LIMITS as F, ISSUE_SECTIONS } from "./feedback.ts";
+import { draftLeak, FEEDBACK_LIMITS as F, hidesCharacters, ISSUE_SECTIONS } from "./feedback.ts";
 import { isPagePath } from "./page/files.ts";
 import { readJsonValue } from "./page/json-value.ts";
 import { PAGE_LIMITS, PAGES_FOLDER } from "./page/limits.ts";
@@ -459,6 +459,16 @@ const feedbackProblems = (
         problemAt(UPDATE, request, segments, `{where} is not accepted for a ${kind}`, expected),
       );
     }
+  }
+  for (const field of own) {
+    const text = action[field];
+    if (typeof text !== "string" || !hidesCharacters(text)) continue;
+    const segments = [...at, field];
+    const message =
+      "{where} is refused: it holds a character that does not show (a control, format, direction or tag character, or a lone surrogate); only line breaks and tabs may join what shows";
+    problems.push(
+      problemAt(UPDATE, request, segments, message, expectedAt(UPDATE, segments, request)),
+    );
   }
   for (const field of ["title", "environment", "happened", "expected", "steps", "change"]) {
     const text = action[field];

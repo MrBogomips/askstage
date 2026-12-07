@@ -4,11 +4,11 @@
 // the session picture from a stubbed screen capture, and where it is saved.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ISSUE_NEW_URL, MEDIA_FOLDER } from "@askstage/contract";
 import type { Page } from "playwright";
-import { Board, newAsk, startWorld, stopWorld, until, type World } from "./harness.ts";
+import { Board, newAsk, sleep, startWorld, stopWorld, until, type World } from "./harness.ts";
 import type { TestAsk } from "./session.ts";
 
 let world: World;
@@ -17,30 +17,32 @@ beforeAll(async () => {
   // A screen capture the test controls: a canvas stream, its tracks recorded so a test can see
   // that the sharing stopped.
   await world.context.addInitScript(() => {
-    const stopped: string[] = [];
-    (globalThis as unknown as { __capture: { stopped: string[]; refuse: boolean } }).__capture = {
-      stopped,
-      refuse: false,
-    };
+    type Capture = { stopped: string[]; refuse: boolean; surface: string; frozen: boolean };
+    const state: Capture = { stopped: [], refuse: false, surface: "browser", frozen: false };
+    (globalThis as unknown as { __capture: Capture }).__capture = state;
     if (navigator.mediaDevices === undefined) return;
     navigator.mediaDevices.getDisplayMedia = async () => {
-      const state = (globalThis as unknown as { __capture: { refuse: boolean } }).__capture;
       if (state.refuse) throw new DOMException("refused", "NotAllowedError");
       const canvas = document.createElement("canvas");
       canvas.width = 64;
       canvas.height = 32;
       const context = canvas.getContext("2d");
-      if (context !== null) {
-        context.fillStyle = "#3a7";
-        context.fillRect(0, 0, 64, 32);
-      }
-      const stream = canvas.captureStream(10);
-      const timer = setInterval(() => context?.fillRect(0, 0, 1, 1), 50);
+      // A frozen capture never draws, so it never gives a frame.
+      const stream = canvas.captureStream(state.frozen ? 0 : 10);
+      const timer = state.frozen
+        ? undefined
+        : setInterval(() => {
+            if (context === null) return;
+            context.fillStyle = "#3a7";
+            context.fillRect(0, 0, 64, 32);
+          }, 30);
       for (const track of stream.getTracks()) {
         const stop = track.stop.bind(track);
+        const settings = track.getSettings.bind(track);
+        track.getSettings = () => ({ ...settings(), displaySurface: state.surface });
         track.stop = () => {
           clearInterval(timer);
-          stopped.push(track.kind);
+          state.stopped.push(track.kind);
           stop();
         };
       }
@@ -205,6 +207,21 @@ describe("the agent's drafted Issue", () => {
     await board.page.close();
   });
 
+  test("a new draft after edits opens a closed dialog again, with the note", async () => {
+    const { board, ask } = await boardFor("draft-reopen");
+    await drafted(board, ask);
+    await board.part("feedback-title").fill("[bug] My own title");
+    await board.part("feedback-close").click();
+    await world.session.update(ask.askId, [{ ...BUG, title: "Second title" }]);
+    await until(
+      () => board.part("feedback").evaluate((d) => (d as HTMLDialogElement).open),
+      "the dialog",
+    );
+    expect(await board.shown("feedback-newer")).toBe(true);
+    expect(await board.part("feedback-title").inputValue()).toBe("[bug] My own title");
+    await board.page.close();
+  });
+
   test("Continue opens GitHub's new-Issue page with the edited title and body", async () => {
     const { board, ask } = await boardFor("draft-continue");
     await drafted(board, ask);
@@ -293,6 +310,65 @@ describe("the session picture", () => {
       "No picture: the browser's sharing was refused or stopped.",
     );
     expect(await board.shown("shot-preview")).toBe(false);
+    await board.page.close();
+  });
+
+  test.each([["window"], ["monitor"]])(
+    "a %s shared in place of the tab is not kept: it would show the address bar and the token",
+    async (surface) => {
+      const { board, ask } = await boardFor(`shot-${surface}`);
+      await drafted(board, ask);
+      await board.page.evaluate((chosen) => {
+        (globalThis as unknown as { __capture: { surface: string } }).__capture.surface = chosen;
+      }, surface);
+      await board.part("capture").click();
+      await until(() => board.shown("feedback-note"), "the note");
+      expect(await board.text("feedback-note")).toBe(
+        "No picture: share this tab, not a window or the screen, which would show the board's address and its token.",
+      );
+      expect(await board.shown("shot-preview")).toBe(false);
+      const stopped = await board.page.evaluate(
+        () => (globalThis as unknown as { __capture: { stopped: string[] } }).__capture.stopped,
+      );
+      expect(stopped).toEqual(["video"]);
+      await board.page.close();
+    },
+  );
+
+  test("a capture that never gives a frame ends with a note, the sharing stopped", async () => {
+    const { board, ask } = await boardFor("shot-frozen");
+    await drafted(board, ask);
+    await board.page.evaluate(() => {
+      (globalThis as unknown as { __capture: { frozen: boolean } }).__capture.frozen = true;
+    });
+    await board.part("capture").click();
+    await until(() => board.shown("feedback-note"), "the note", 15_000);
+    expect(await board.text("feedback-note")).toBe(
+      "No picture: the browser's sharing was refused or stopped.",
+    );
+    const stopped = await board.page.evaluate(
+      () => (globalThis as unknown as { __capture: { stopped: string[] } }).__capture.stopped,
+    );
+    expect(stopped).toEqual(["video"]);
+    await board.page.close();
+  });
+
+  test("Continue clicked twice saves the picture once", async () => {
+    const { board, ask } = await boardFor("shot-twice");
+    await drafted(board, ask);
+    await board.part("capture").click();
+    await until(() => board.shown("shot-preview"), "the preview");
+    const popups: Page[] = [];
+    board.page.context().on("page", (popup) => popups.push(popup));
+    await board.part("feedback-continue").evaluate((button) => {
+      (button as HTMLButtonElement).click();
+      (button as HTMLButtonElement).click();
+    });
+    await until(async () => (await board.text("feedback-saved")).startsWith("Drop"), "the save");
+    await sleep(300);
+    const media = join(world.session.project, MEDIA_FOLDER);
+    expect(readdirSync(media).filter((name) => name.startsWith(ask.askId))).toHaveLength(1);
+    for (const popup of popups) await popup.close();
     await board.page.close();
   });
 

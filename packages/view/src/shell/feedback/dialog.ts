@@ -10,7 +10,7 @@ import {
   withPictures,
 } from "@askstage/contract";
 import { part, say } from "../dom.ts";
-import { canCapture, pngOf, takePicture } from "./capture.ts";
+import { canCapture, NotATab, pngOf, takePicture } from "./capture.ts";
 import { DraftState, handOver } from "./hand-over.ts";
 
 export type DialogDeps = {
@@ -43,6 +43,8 @@ export class FeedbackDialog {
   #picture = false;
   /** The kept picture's file once saved: Continue again does not save it twice. */
   #savedPath: string | undefined;
+  /** A save in progress: a second Continue meanwhile starts none. */
+  #saving = false;
 
   constructor(deps: DialogDeps) {
     this.#deps = deps;
@@ -72,6 +74,7 @@ export class FeedbackDialog {
     if (heard === "newer") {
       part("feedback-newer").hidden = false;
       this.#remember();
+      this.open();
       return;
     }
     this.#fill(feedback);
@@ -114,8 +117,13 @@ export class FeedbackDialog {
     say(part("feedback-note"), undefined);
     try {
       await takePicture(part<HTMLCanvasElement>("shot-preview"));
-    } catch {
-      say(part("feedback-note"), "No picture: the browser's sharing was refused or stopped.");
+    } catch (error) {
+      say(
+        part("feedback-note"),
+        error instanceof NotATab
+          ? "No picture: share this tab, not a window or the screen, which would show the board's address and its token."
+          : "No picture: the browser's sharing was refused or stopped.",
+      );
       return;
     }
     this.#savedPath = undefined;
@@ -151,12 +159,13 @@ export class FeedbackDialog {
     }
     say(part("feedback-note"), undefined);
     window.open(outcome.address, "_blank", "noopener,noreferrer");
-    if (this.#picture && this.#savedPath === undefined) void this.#save();
+    if (this.#picture && this.#savedPath === undefined && !this.#saving) void this.#save();
   }
 
   async #save(): Promise<void> {
     const saved = part("feedback-saved");
     say(saved, "Saving the picture in the project…");
+    this.#saving = true;
     try {
       const response = await fetch(picturePath(this.#deps.askId), {
         method: "POST",
@@ -176,6 +185,8 @@ export class FeedbackDialog {
       say(saved, `Drop the picture saved at ${path} into the Issue.`);
     } catch {
       say(saved, "The picture was not saved: the session could not be reached.");
+    } finally {
+      this.#saving = false;
     }
   }
 }
