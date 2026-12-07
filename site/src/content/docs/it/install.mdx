@@ -90,7 +90,7 @@ Sono gli hook del plugin ad applicare la regola. Senza di essi l'agente la segue
 
 ## <a id="update" />Aggiornare
 
-Le modifiche di ogni versione sono elencate nel file `CHANGELOG.md` del repository e nelle note della sua release su GitHub. Dopo un aggiornamento, avvia una nuova sessione di Claude Code perché vengano caricati gli strumenti della nuova versione.
+Le modifiche di ogni versione sono elencate nel file `CHANGELOG.md` del repository e nelle note della sua release su GitHub. Dopo un aggiornamento, riavvia Claude Code perché vengano caricati gli strumenti della nuova versione.
 
 Le tue impostazioni, i file di token di design e le preferenze della bacheca si conservano tra un aggiornamento e l'altro: stanno nella tua cartella di configurazione e nei tuoi progetti, non nel plugin.
 
@@ -111,8 +111,8 @@ La rimozione del plugin lascia i file con cui ha lavorato, che puoi cancellare a
 | L'agente dice che non si può mostrare nessuna bacheca | Claude Code gira via SSH, in un codespace, in un container, o su CI senza `BROWSER` | Esegui Claude Code sul computer dove si trova il tuo browser. |
 | Non si apre nessuna scheda del browser, ma l'agente ha ricevuto il link della bacheca | Non è stato possibile avviare il browser | Apri il link della bacheca dalla conversazione. |
 | Una scheda dice "This link has been used" | Il link di avvio che ha aperto il browser apre la bacheca una volta sola, entro un minuto: il suo minuto era passato, un link di avvio più recente l'ha sostituito, oppure non è un link emesso da Askstage | Apri la bacheca dal link nella conversazione o nel terminale. |
-| L'agente dice che Askstage richiede una versione più recente di Claude Code | Claude Code è più vecchio della 2.1.311, quindi Askstage non ha creato nessuna bacheca | Aggiorna Claude Code, poi avvia una nuova sessione. |
+| L'agente dice che Askstage richiede una versione più recente di Claude Code | Claude Code è più vecchio della 2.1.311, quindi Askstage non ha creato nessuna bacheca | Aggiorna Claude Code, poi riavvialo. |
 
 ### <a id="diagnostics" />Diagnostica
 
-Askstage scrive la sua diagnostica sull'output di errore del suo server MCP, `askstage`. Claude Code conserva quell'output nel suo log di debug: avvia Claude Code con `claude --debug` per leggerlo.
+Askstage scrive la sua diagnostica sull'output di errore del suo server MCP, `askstage`.

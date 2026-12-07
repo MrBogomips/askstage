@@ -90,7 +90,7 @@ The plugin's hooks apply the rule. Without them the agent follows it on its own.
 
 ## <a id="update" />Update
 
-Each version's changes are listed in the repository's `CHANGELOG.md` and in the notes of its GitHub release. After an update, start a new Claude Code session so that the new version's tools load.
+Each version's changes are listed in the repository's `CHANGELOG.md` and in the notes of its GitHub release. After an update, restart Claude Code so that the new version's tools load.
 
 Your settings, token files and board preferences are kept across updates: they live in your configuration folder and in your projects, not in the plugin.
 
@@ -111,8 +111,8 @@ Removing the plugin leaves the files it worked with, which you can delete by han
 | The agent says no board can be shown | Claude Code runs over SSH, in a codespace, in a container, or on CI without `BROWSER` | Run Claude Code on the machine where your browser is. |
 | No browser tab opens, but the agent got the board's link | The browser could not be started | Open the board's link from the conversation. |
 | A tab says "This link has been used" | The launch link that opened the browser opens the board once, within a minute: its minute had passed, a newer launch link replaced it, or it is not a link Askstage issued | Open the board from the link in the conversation or the terminal. |
-| The agent says Askstage needs a newer Claude Code | Claude Code is older than 2.1.311, so Askstage created no board | Update Claude Code, then start a new session. |
+| The agent says Askstage needs a newer Claude Code | Claude Code is older than 2.1.311, so Askstage created no board | Update Claude Code, then restart it. |
 
 ### <a id="diagnostics" />Diagnostics
 
-Askstage writes its diagnostics to the error output of its MCP server, `askstage`. Claude Code keeps that output in its debug log: start Claude Code with `claude --debug` to read it.
+Askstage writes its diagnostics to the error output of its MCP server, `askstage`.
