@@ -81,39 +81,29 @@ const MARKS = { page: "Produced by the page", shell: "Typed in the shell" };
 let answers: Answer[] = [];
 
 const answerRow = (answer: Answer): HTMLLIElement => {
-  const value = document.createElement("pre");
+  // The row as the shell builds it: its marks, the question, the summary, then the value.
+  const text = document.createElement("pre");
+  text.textContent = JSON.stringify(answer.value, null, 2);
+  const opener = document.createElement("summary");
+  opener.textContent = "Value the agent will receive";
+  const value = document.createElement("details");
   value.className = "as-value";
-  value.hidden = true;
-  value.textContent = JSON.stringify(answer.value, null, 2);
-  const show = document.createElement("button");
-  show.type = "button";
-  show.className = "as-btn";
-  show.textContent = "Show value";
-  show.setAttribute("aria-expanded", "false");
-  show.addEventListener("click", () => {
-    value.hidden = !value.hidden;
-    show.textContent = value.hidden ? "Show value" : "Hide value";
-    show.setAttribute("aria-expanded", String(!value.hidden));
-  });
-  const part = (className: string, text: string): HTMLSpanElement => {
+  value.append(opener, text);
+  const part = (className: string, content: string): HTMLSpanElement => {
     const span = document.createElement("span");
     span.className = className;
-    span.textContent = text;
+    span.textContent = content;
     return span;
   };
   const mark = part("as-mark", MARKS[answer.mark]);
   mark.dataset.mark = answer.mark;
   const marks = part("as-answer-marks", "");
   marks.append(mark);
+  const title = document.createElement("strong");
+  title.textContent = `Question ${answer.id}`;
   const row = document.createElement("li");
   row.className = "as-answer";
-  row.append(
-    part("as-answer-no", `${answer.id} ·`),
-    marks,
-    part("as-answer-summary", answer.summary),
-    show,
-    value,
-  );
+  row.append(marks, title, part("as-answer-summary", answer.summary), value);
   return row;
 };
 const showAnswers = (): void => {
@@ -175,7 +165,7 @@ const select = (page: string): void => {
   });
   $("frame-sandbox").hidden = entry.plain;
   $("plain").hidden = !entry.plain;
-  frame.hidden = entry.plain;
+  $("page-body").hidden = entry.plain;
   if (entry.plain) plainAnswer();
   else frame.srcdoc = SAMPLE_PAGE;
 };
