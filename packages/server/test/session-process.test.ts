@@ -352,6 +352,50 @@ describe("the ask lifecycle in the composed session process", () => {
   });
 });
 
+// Page contract 6.6: the user's chat and change requests reach a waiting `collect` at once, whatever
+// question it waits on (#50). The Help menu's bug report and feedback are chat messages in fixed
+// words, as the shell sends them (packages/view/src/shell/feedback/help.ts).
+describe("a waiting collect and the chat", () => {
+  test.each([
+    ["a chat message bound to no question", { text: "What does the second option cost?" }],
+    [
+      "a change request on another question",
+      { text: "Add a third option.", questionId: "cache", change: true },
+    ],
+    ["the Help menu's bug report", { text: "I want to report a bug in Askstage." }],
+    ["the Help menu's feedback", { text: "I want to give feedback on Askstage." }],
+  ])("returns at once on %s", async (_, chat) => {
+    const { script } = recorder("chat-wake");
+    const run = await start({ BROWSER: script });
+    const asked = await run.call("ask", threeQuestions("chat-wake-q7v3"));
+    const link = new URL(asked.board);
+    const board = await openSocket(Number(link.port), asked.askId);
+    board.send({ version, type: "connect", token: link.searchParams.get("t") });
+    expect(await board.next()).toMatchObject({ type: "board" });
+    expect(await board.next()).toMatchObject({ type: "state", state: "waiting" });
+
+    const waiting = run.call("collect", {
+      asks: [{ askId: asked.askId, after: asked.cursor }],
+      wait: { askId: asked.askId, questionId: "database" },
+    });
+    expect(await board.next()).toMatchObject({ type: "state", agent: "waiting" });
+    await board.send({ version, id: 1, type: "chat", ...chat });
+    expect(await board.next()).toEqual({ version, type: "done", id: 1 });
+
+    const collected = await waiting;
+    expect(collected.outcome).toBeUndefined();
+    expect(collected.asks).toEqual([
+      expect.objectContaining({
+        askId: asked.askId,
+        state: "waiting",
+        events: [expect.objectContaining({ type: "chat", ...chat })],
+      }),
+    ]);
+    run.emit("SIGTERM");
+    expect(await run.session.ended).toBe(0);
+  });
+});
+
 describe("the session project root", () => {
   test("is the real path of CLAUDE_PROJECT_DIR", () => {
     const linked = join(dirname(project), "linked-project");

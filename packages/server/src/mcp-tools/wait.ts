@@ -1,8 +1,9 @@
 // A waiting `collect`: a waiter on ask-core's subscription, raced against the longest wait and the
 // request's abort signal, with progress at the contract's interval when the request carries a
-// progress token. A wait names a question: it ends on any event of that question in a command, chat
-// about it included, and on a command whose events change the ask's state from the state the waiter
-// last heard; also on the ask closing or being discarded, and on the agent's own change to the
+// progress token. A wait names a question: it ends on any event of that question in a command, on
+// any chat message of the ask (bound to no question, to another one, or a change request: page
+// contract 6.6), and on a command whose events change the ask's state from the state the waiter last
+// heard; also on the ask closing or being discarded, and on the agent's own change to the
 // question; at once when the question is postponed or the ask closed.
 
 import {
@@ -69,8 +70,8 @@ const heardNow = (core: ToolCore, wait: Wait): Heard => ({
   question: questionState(core, wait),
 });
 
-// Whether a core event of the ask ends the wait: an event of the question or a discard in the command,
-// or a command that changed the ask's state from the one last heard; the ask closed or discarded;
+// Whether a core event of the ask ends the wait: an event of the question, a chat message or a
+// discard in the command, or a command that changed the ask's state from the one last heard; the ask closed or discarded;
 // or an agent change that deleted the question or changed its state.
 const ends = (core: ToolCore, wait: Wait, heard: Heard, event: CoreEvent): boolean => {
   switch (event.type) {
@@ -79,6 +80,7 @@ const ends = (core: ToolCore, wait: Wait, heard: Heard, event: CoreEvent): boole
         event.events.some(
           (logged) =>
             logged.type === "discarded" ||
+            logged.type === "chat" ||
             ("questionId" in logged && logged.questionId === wait.questionId),
         ) || core.board(wait.askId)?.state !== heard.ask
       );
