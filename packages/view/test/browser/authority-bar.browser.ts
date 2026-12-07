@@ -171,7 +171,11 @@ describe("D8: Send sends what the answers bar shows", () => {
       summary: "7 days",
     });
     expect(drafted.type).toBe("done");
-    const number = board.draftOf("retention")?.number;
+    // The state that carries the draft follows the reply.
+    const number = await until(
+      () => board.draftOf("retention")?.number,
+      "the draft in the board's state",
+    );
     const twice = await board.request({
       type: "send",
       answers: [
