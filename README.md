@@ -14,7 +14,7 @@ makes no outbound connection.
 
 ## Requirements
 
-- Claude Code.
+- Claude Code 2.1.311 or later.
 - Node.js 24.22.1 or later on your `PATH`.
 - macOS or Linux; Windows through WSL.
 - A browser on the same machine. Over SSH, in a container (a devcontainer included) or on CI the

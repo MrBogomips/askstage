@@ -21,22 +21,26 @@ each question's interface as a web page, and gets your answers back as JSON whil
 
 - The questions are listed as a rail grouped by topic or as a strip of steps. The answers bar shows
   what is ready, with Send, Postpone and Decline.
-- A chat with the agent sits beside the page, with the agent's state and one line of what it is
-  doing.
+- A chat with the agent sits beside the page. The header shows the agent's state and one line of
+  what it is doing.
 - Ask for a change to a page: the agent rewrites it, and the new revision gets back the answers you
   had given.
-- Closing, from either side: the agent closes with a reason, shown in a notice and the chat, after a
-  countdown you can stop. You can close at any time, and the questions still open go back as not
-  answered. A closing screen shows what the session came to.
+- Closing, from either side. The agent closes with a reason, shown in a notice and the chat: the
+  page turns read-only and answers not sent are discarded, and a countdown you can stop leads to the
+  closing screen. You can close at any time, and the questions still open go back as not answered.
+  The closing screen shows what the session came to.
 - Five themes (Neutral, Violet, Blue, Green, Rose), each dark and light. Design tokens can be
-  overridden by a per-user file and a project file. Pages may read the tokens to match the board.
+  overridden by a per-user file and a project file. Pages may read the colour tokens to match the
+  board.
 - The theme, the mode, the list form, the column widths and the animation setting are remembered
   across sessions, whatever port a board uses.
 - A Help menu: report a bug or give feedback with the agent's help. The agent drafts the Issue, you
   read and edit it in a dialog, and your browser opens GitHub with it filled in. The draft carries
   counts of the session, never its content. A Capture button takes a picture of the session for you
   to attach.
-- LAN access, off by default, opens the board to another device on your network.
+- LAN access, off by default and set only in the per-user configuration file, opens the board to
+  another device on your network. The board then travels without encryption: read the documentation
+  before you turn it on.
 
 ### The agent's side
 
@@ -45,24 +49,25 @@ each question's interface as a web page, and gets your answers back as JSON whil
   reason.
 - Four example pages to copy from: a choice with a chart, related settings with what-if sliders, a
   ranking, and a document to approve section by section.
-- When no board can be shown (over SSH, in a container, on CI, with no browser opener), `ask` says
-  so and creates nothing, and the agent asks in the terminal.
+- When no board can be shown (over SSH, in a container, on CI without `BROWSER`, with no browser
+  opener), `ask` says so and creates nothing, and the agent asks in the terminal.
 
 ### Security and privacy
 
 - The board listens on `127.0.0.1` only, unless you turn on LAN access. Every request needs the
   board's token or a single-use credential made from it, and the `Host` and `Origin` checks apply.
 - A page runs in a sandboxed, opaque-origin frame that holds no token. It can load scripts only from
-  three CDN hosts. The sandbox limits what a page can do, not what its code can send: the threat
-  model says what remains open.
+  three CDN hosts. The sandbox limits what a page can do, not what its code can send: the
+  [threat model](https://github.com/MrBogomips/askstage/blob/main/docs/threat-model.md) says what
+  remains open.
 - Askstage's own code calls no model, makes no outbound connection and keeps no telemetry.
 
 ### Requirements
 
-Claude Code, Node.js 24.22.1 or later, macOS or Linux (Windows through WSL), and a browser on the
+Claude Code 2.1.311 or later, Node.js 24.22.1 or later, macOS or Linux (Windows through WSL), and a browser on the
 same machine.
 
 ## 0.0.0
 
-Unreleased: carried over from the predecessor project (MIT, same owner). The session process, the
-board host, the push delivery and the mod are in place; the first release is still to come.
+The carry-over from the predecessor project (MIT, same owner), before the first release: the
+session process, the board host, the push delivery and the mod. Never released.
