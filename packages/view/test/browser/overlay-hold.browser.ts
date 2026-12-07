@@ -257,9 +257,8 @@ describe("a press that closes a menu is still a click", () => {
     );
     // The bar was drawn again once the press was over, and the hold shows.
     await until(
-      async () =>
-        (await row.locator('[data-mark="fresh"]').count()) === 1 || (await board.sendHeld()),
-      "the bar drawn again",
+      async () => (await row.locator('[data-mark="fresh"]').count()) === 1,
+      "the bar drawn again, with the fresh mark",
     );
     await board.close();
   });

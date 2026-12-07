@@ -230,6 +230,14 @@ describe("a choice", () => {
 
   test("the markup carries no style attribute: a dot's colour is set through the CSSOM, whatever the page then holds", () => {
     expect(HEADER_MARKUP).not.toMatch(/\sstyle=/);
+    menu.draw(state({}));
+    const dots = all('[data-shell="theme-item"]').map((item) =>
+      item.querySelector<HTMLElement>(".as-swatch"),
+    );
+    expect(dots).toHaveLength(5);
+    for (const dot of dots) {
+      expect(dot?.style.getPropertyValue("--swatch")).toMatch(/^#[0-9A-F]{6}$/i);
+    }
   });
 });
 

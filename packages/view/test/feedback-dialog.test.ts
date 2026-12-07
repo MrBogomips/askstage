@@ -145,11 +145,18 @@ describe("the rest of the dialog the tell sits in", () => {
   const field = (name: string) => part(name) as HTMLInputElement;
 
   test("a draft heard again, or none, changes nothing; the first draft fills the fields and opens it", () => {
-    feedback.heard(undefined);
-    feedback.heard(DRAFT);
     expect(feedback.hasDraft).toBe(true);
     expect(field("feedback-title").value).toBe("[bug] Send hides");
     expect(dialog().open).toBe(true);
+    field("feedback-title").value = "[bug] Mine";
+    part("feedback-title").dispatchEvent(new window.Event("input") as unknown as Event);
+    part("feedback-close").click();
+    feedback.heard(undefined);
+    feedback.heard(DRAFT);
+    expect(feedback.hasDraft).toBe(true);
+    expect(field("feedback-title").value).toBe("[bug] Mine");
+    expect(part("feedback-newer").hidden).toBe(true);
+    expect(dialog().open).toBe(false);
   });
 
   test("a new draft after edits is offered, not forced, and 'Use the new draft' fills it", () => {
