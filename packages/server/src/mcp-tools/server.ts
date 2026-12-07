@@ -127,15 +127,15 @@ export const createToolServer = (
     let result: ToolResult;
     if (handler === undefined) {
       result = errorResult(
-        `Askstage has no tool ${JSON.stringify(name.slice(0, 64))}: it lists ${TOOL_NAMES}.`,
+        `AskStage has no tool ${JSON.stringify(name.slice(0, 64))}: it lists ${TOOL_NAMES}.`,
       );
     } else {
       try {
         result = await handler(deps, args, context);
       } catch (error) {
-        // `name` is one of the listed tools here, so it is Askstage's own text.
+        // `name` is one of the listed tools here, so it is AskStage's own text.
         deps.diagnostics.write(failure(`${name} failed`, error));
-        result = errorResult(`Askstage's ${name} failed inside. Send the call again.`);
+        result = errorResult(`AskStage's ${name} failed inside. Send the call again.`);
       }
     }
     // A notice for the agent, such as a replayed launch link, rides on the next result of a call

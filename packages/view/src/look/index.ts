@@ -1,4 +1,4 @@
-// The look of Askstage: tokens, themes, the token files, and the brand screens.
+// The look of AskStage: tokens, themes, the token files, and the brand screens.
 // The style sheets are under css/ (entry: css/look.css); the fonts under fonts/.
 
 export { applyLook, type Choice } from "./apply.ts";

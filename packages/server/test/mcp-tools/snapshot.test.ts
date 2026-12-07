@@ -144,7 +144,7 @@ describe("Snapshot refusals", () => {
     ],
     [
       "no-record",
-      `The ask "${A}" belongs to an agent, and this call carried no agent record, so Askstage cannot tell that it is yours. Send the snapshot again.`,
+      `The ask "${A}" belongs to an agent, and this call carried no agent record, so AskStage cannot tell that it is yours. Send the snapshot again.`,
     ],
   ] as const)(
     "ask-core's %s refusal is the one-ask refusal text, naming the ask",
@@ -164,7 +164,7 @@ describe("Snapshot refusals", () => {
     const result = await call({ askId: A });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toBe(
-      `No Snapshot was taken of the ask "${A}": CLAUDE_PROJECT_DIR is not set in this session, and Askstage saves Snapshots only under the project folder it names. Nothing was written; tell the user, if they asked for the Snapshot.`,
+      `No Snapshot was taken of the ask "${A}": CLAUDE_PROJECT_DIR is not set in this session, and AskStage saves Snapshots only under the project folder it names. Nothing was written; tell the user, if they asked for the Snapshot.`,
     );
     await close();
   });
@@ -193,7 +193,7 @@ describe("Snapshot refusals", () => {
       const result = await call({ askId: A });
       expect(result.isError).toBe(true);
       expect(textOf(result)).toBe(
-        "Askstage cannot take Snapshots: its installation is damaged, so nothing was written. Do not call snapshot again: tell the user to rebuild or reinstall Askstage.",
+        "AskStage cannot take Snapshots: its installation is damaged, so nothing was written. Do not call snapshot again: tell the user to rebuild or reinstall AskStage.",
       );
       expect(written).toEqual([`askstage: snapshot failed: ${named}`]);
       await close();
@@ -204,7 +204,7 @@ describe("Snapshot refusals", () => {
     const { call, close, written } = await snapshotter(giving(new Error(`snapshot of ${A}`)));
     const result = await call({ askId: A });
     expect(result.isError).toBe(true);
-    expect(textOf(result)).toBe("Askstage's snapshot failed inside. Send the call again.");
+    expect(textOf(result)).toBe("AskStage's snapshot failed inside. Send the call again.");
     expect(written).toEqual(["askstage: snapshot failed: Error"]);
     await close();
   });

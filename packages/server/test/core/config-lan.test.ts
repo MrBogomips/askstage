@@ -55,7 +55,7 @@ describe("lan in the project file", () => {
     const { settings, diagnosed } = await read(undefined, { version: v, lan: LAN });
     expect(settings.values.lan).toBeUndefined();
     expect(diagnosed).toEqual([
-      `Askstage: ${PROJECT_PATH} sets lan, which only the user file may set (a project file can be written by an agent or shipped by a repository): it is ignored.`,
+      `AskStage: ${PROJECT_PATH} sets lan, which only the user file may set (a project file can be written by an agent or shipped by a repository): it is ignored.`,
     ]);
   });
 
@@ -83,7 +83,7 @@ describe("lan in the project file", () => {
     const { settings, diagnosed } = await read(undefined, { version: v, lan: "yes" });
     expect(settings.values.lan).toBeUndefined();
     expect(diagnosed).toEqual([
-      `Askstage: ${PROJECT_PATH} is not applied: schema at "/lan" (type); none of its keys count.`,
+      `AskStage: ${PROJECT_PATH} is not applied: schema at "/lan" (type); none of its keys count.`,
     ]);
   });
 });
@@ -123,7 +123,7 @@ describe("a lan value that cannot be one listening address", () => {
     expect(settings.values.askingRule).toBe("always");
     const [line, ...more] = diagnosed;
     expect(more).toEqual([]);
-    const lead = `Askstage: ${USER_PATH} sets lan to ${quoteFileText(JSON.stringify(lan))}, but ${why}`;
+    const lead = `AskStage: ${USER_PATH} sets lan to ${quoteFileText(JSON.stringify(lan))}, but ${why}`;
     expect(line?.startsWith(lead)).toBe(true);
     expect(line?.endsWith(": LAN access stays off.")).toBe(true);
   });

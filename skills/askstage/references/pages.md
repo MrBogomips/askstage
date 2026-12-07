@@ -91,7 +91,7 @@ Prefer none. If a page needs one (a chart with many series, a diagram layout):
 - load it from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` or `unpkg.com`, never another host;
 - name an exact version in the address (`chart.js@4.5.1`, never `@latest` or no version);
 - add `integrity="sha384-…"` with the file's digest and `crossorigin="anonymous"`;
-- keep the page working without it: Askstage may drop the hosts for security, and the page must still say `ready`, show its questions and hand over answers.
+- keep the page working without it: AskStage may drop the hosts for security, and the page must still say `ready`, show its questions and hand over answers.
 
 A library sees everything the page sees and what the user types into it, and can send it out: load only what you would run in the user's project.
 

@@ -51,7 +51,7 @@ const COPIED: Record<string, string> = {
   "examples/choice.html": "<!doctype html>\n",
   "examples/choice.ask.json": "{}\n",
   LICENSE: "MIT License\n\nCopyright (c) 2026 Ada Lovelace\n\nPermission is hereby granted\n",
-  "README.md": "# Askstage\n",
+  "README.md": "# AskStage\n",
   "CHANGELOG.md": "# Changelog\n\n## 0.1.0 - 2026-11-07\n",
 };
 

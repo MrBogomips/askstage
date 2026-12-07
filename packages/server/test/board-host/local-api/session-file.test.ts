@@ -96,7 +96,7 @@ describe("the session file", () => {
     expect(readFileSync(run.file, "utf8")).toBe(held);
     expect(entriesOf(folder)).toEqual([`${KEY}.json`]);
     expect(run.diagnosed).toEqual([
-      expect.stringMatching(/pull alone: another Askstage session process/),
+      expect.stringMatching(/pull alone: another AskStage session process/),
     ]);
     await run.api.close();
     expect(readFileSync(run.file, "utf8")).toBe(held);
@@ -149,7 +149,7 @@ describe("two session processes starting at once under one key", () => {
     expect(held.sessionToken).toBe(held.pid === FIRST.pid ? FIRST.token : SECOND.token);
     expect(winner.diagnosed).toEqual([]);
     expect(loser.diagnosed).toEqual([
-      expect.stringMatching(/pull alone: another Askstage session process/),
+      expect.stringMatching(/pull alone: another AskStage session process/),
     ]);
     expect([...first.reported, ...second.reported]).toEqual([]);
     expect(entriesOf(first.folder)).toEqual([`${KEY}.json`, `${KEY}.sock`]);

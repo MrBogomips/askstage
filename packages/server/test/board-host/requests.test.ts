@@ -90,7 +90,7 @@ describe("a token per board", () => {
 
   test("the token is read from the query only: neither a header nor a path segment carries it", async () => {
     const carriers: Record<string, string>[] = [
-      { "X-Askstage-Token": one.token },
+      { "X-AskStage-Token": one.token },
       { Authorization: one.token },
     ];
     for (const headers of carriers) {
@@ -102,7 +102,7 @@ describe("a token per board", () => {
 
   test("a path that names no board answers 404 whatever token is sent", async () => {
     for (const path of ["/m", "/c/abc", "/view/index.html", "/b"]) {
-      const answer = await request(port, path, { headers: { "X-Askstage-Token": one.token } });
+      const answer = await request(port, path, { headers: { "X-AskStage-Token": one.token } });
       isAnswer(answer, BOARD_RESPONSES.notFound);
     }
   });

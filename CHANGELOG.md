@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Askstage are listed here, newest first. Each release has a section headed
+All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
 ## 0.0.0

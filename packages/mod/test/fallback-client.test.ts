@@ -231,7 +231,7 @@ describe("the fallback through the bundle's client mode", () => {
       expect(received).toEqual([]);
       expect(fake.calls.fetch).toEqual([]);
       expect(fake.calls.log).toEqual([
-        "Askstage: the session folder or file is not private to this user; push waits for one that is",
+        "AskStage: the session folder or file is not private to this user; push waits for one that is",
       ]);
     } finally {
       chmodSync(folderOf(), 0o700);

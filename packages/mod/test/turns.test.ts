@@ -300,7 +300,7 @@ describe("after the user interrupts a turn", () => {
   // user's next prompt makes one request; then the turn it wakes.
   test("replays a run where the user interrupts a sleep: both answers reach the main conversation, in one catch-up", async () => {
     const { fake, hooks, api } = await setUp();
-    await hooks.turnStart({ turnId: "ask", text: "Use Askstage to ask me …" });
+    await hooks.turnStart({ turnId: "ask", text: "Use AskStage to ask me …" });
     await hooks.turnStep({ turnId: "ask", index: 0 });
     await hooks.turnStep({ turnId: "ask", index: 1 });
     // Esc during `sleep 24`: turn.complete fires on the interrupt.

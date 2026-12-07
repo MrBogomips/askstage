@@ -1,6 +1,6 @@
 # Documentation site
 
-The source of <https://mrbogomips.github.io/askstage/>, the Askstage user documentation, in English (at the root) and Italian (under `it/`).
+The source of <https://mrbogomips.github.io/askstage/>, the AskStage user documentation, in English (at the root) and Italian (under `it/`).
 
 It is an Astro site on Starlight, themed and checked by the MrBogomips site harness: `@mrbogomips/theme` gives the look, the header and footer, the language switch and the theme toggles; `@mrbogomips/seo` gives the metadata, the sitemap, `llms.txt`, the Markdown copies and the gates. The site's URL, base path, languages, mark and inks come from its entry, `askstage`, in the harness's registry. It is not part of the Bun workspace: it has its own `package.json` and lockfile, and uses Node and pnpm.
 
@@ -31,7 +31,7 @@ pnpm exec mrbogomips-seo check:previews dist --site askstage
 
 ## Writing a page
 
-A page is an MDX file under `src/content/docs/` with a `title` and a `description` of 70 to 160 characters. The title, with the " · Askstage" suffix the site adds, is 30 to 60 characters: at most 49 for the title itself. The home page's title is built from the site's value proposition instead, so the limit does not apply to `index.mdx`. Every page has an Italian twin with the same file name under `it/`, except `404.md`: the Italian 404 falls back to the English page. Do not add `it/404.md`: it gives the page a language link to an English `/404/` page that does not exist, and the checks fail.
+A page is an MDX file under `src/content/docs/` with a `title` and a `description` of 70 to 160 characters. The title, with the " · AskStage" suffix the site adds, is 30 to 60 characters: at most 49 for the title itself. The home page's title is built from the site's value proposition instead, so the limit does not apply to `index.mdx`. Every page has an Italian twin with the same file name under `it/`, except `404.md`: the Italian 404 falls back to the English page. Do not add `it/404.md`: it gives the page a language link to an English `/404/` page that does not exist, and the checks fail.
 
 - **Sources.** The pages are written for users from `docs/user-notes/` and checked against the code; where the two disagree, the code wins. No requirement, decision or stream IDs in the text.
 - **Headings** carry a fixed anchor before their text: `## <a id="send" />Sending your answers`. The Italian page keeps the same anchors, so links to a heading work in both languages.

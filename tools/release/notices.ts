@@ -3,7 +3,7 @@
 // This module builds the bundle again in memory with the options of `build:server` plus a metafile,
 // checks that the result equals `dist/askstage.mjs` byte for byte (so the notices describe the
 // bundle that ships), and takes the notices of the metafile's inputs as the mod build does
-// (`tools/build/notices.ts`), Askstage's own packages excluded (the repository's LICENSE covers them).
+// (`tools/build/notices.ts`), AskStage's own packages excluded (the repository's LICENSE covers them).
 // The shell's fonts are embedded in the bundle as data: addresses; each ships under the SIL Open
 // Font License, which travels with the font, so each font in `FONTS_FOLDER` gets its licence file.
 //
@@ -85,7 +85,7 @@ export const bundleNotices = async (
       `${BUNDLE_PATH} is not what the build of ${SERVER_ENTRY} produces, so its notices would describe another bundle: ${REBUILD}`,
     );
   }
-  // Askstage's own packages are not third-party code, whether they sit in `packages/` or are linked
+  // AskStage's own packages are not third-party code, whether they sit in `packages/` or are linked
   // into `node_modules`: only what a package manager installed gets a notice.
   const installed = inputs.filter((file) => file.split(sep).includes("node_modules"));
   return collectNotices(installed, root);
@@ -141,7 +141,7 @@ export const renderNotices = (
   const head = [
     "# Third-party notices",
     "",
-    `Askstage's session process (\`${BUNDLE_PATH}\`) bundles code of ${what}. Askstage's own code is MIT-licensed (see LICENSE).`,
+    `AskStage's session process (\`${BUNDLE_PATH}\`) bundles code of ${what}. AskStage's own code is MIT-licensed (see LICENSE).`,
   ];
   if (notices.length === 0 && fonts.length === 0) {
     return `${[...head, "", "The bundle holds no third-party package."].join("\n")}\n`;

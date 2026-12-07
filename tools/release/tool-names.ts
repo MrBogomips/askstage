@@ -1,4 +1,4 @@
-// The names of Askstage's tools, from the contract's tool definitions, written for the release's
+// The names of AskStage's tools, from the contract's tool definitions, written for the release's
 // smoke: the smoke compares the tree's `tools/list` with this
 // list, so that a tool added later is checked with no literal in the smoke.
 //

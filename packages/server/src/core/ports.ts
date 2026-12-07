@@ -16,7 +16,7 @@ export type BoardAddress = {
 };
 
 /**
- * No board can be served until Askstage itself is rebuilt or reinstalled: sending the ask again
+ * No board can be served until AskStage itself is rebuilt or reinstalled: sending the ask again
  * changes nothing. The adapter that finds it subclasses it; its `code` is for diagnostics, and its
  * message, which may name files, is not.
  */

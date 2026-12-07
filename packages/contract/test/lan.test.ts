@@ -65,7 +65,7 @@ describe("a LAN address", () => {
   });
 
   test("a name is lower-cased and goes first in the link, after the address in the hosts", () => {
-    expect(ok({ address: "10.0.0.5", name: "Askstage.LAN" })).toEqual({
+    expect(ok({ address: "10.0.0.5", name: "AskStage.LAN" })).toEqual({
       address: "10.0.0.5",
       hosts: ["10.0.0.5", "askstage.lan"],
       link: "askstage.lan",

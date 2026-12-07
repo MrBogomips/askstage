@@ -7,8 +7,8 @@ import { ISSUE_NEW_URL, type IssueKind } from "@askstage/contract";
 import { part, say } from "../dom.ts";
 
 export const HELP_CHAT_TEXT: Readonly<Record<IssueKind, string>> = {
-  bug: "I want to report a bug in Askstage.",
-  feedback: "I want to give feedback on Askstage.",
+  bug: "I want to report a bug in AskStage.",
+  feedback: "I want to give feedback on AskStage.",
 };
 
 export const HELP_SENT_NOTE = "Your agent will ask you a few questions in the chat.";

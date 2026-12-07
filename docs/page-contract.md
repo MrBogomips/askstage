@@ -1,8 +1,8 @@
-# Askstage: page contract
+# AskStage: page contract
 
 Version 1.1 (version 1 **frozen** on 2026-12-06; 1.1 adds without changing it) · evidence: the claims, first asserted by the spike in Chromium 159, now held by the shell's and the session process's tests (section 10)
 
-This is the contract between a page an agent writes and the Askstage shell: how the agent declares questions and pages, what a page's document may do, the four messages between page and shell, and what the five tools carry for pages. It is the one public interface of Askstage: a page written against version 1 works in every shell that serves version 1.
+This is the contract between a page an agent writes and the AskStage shell: how the agent declares questions and pages, what a page's document may do, the four messages between page and shell, and what the five tools carry for pages. It is the one public interface of AskStage: a page written against version 1 works in every shell that serves version 1.
 
 Claim IDs in brackets, such as [A3], point to the evidence: the tests named after them, which `shell-seams.md` (section 6) lists. The spike that first asserted them, with `spike/CLAIMS.md` and `spike/RESULTS.md`, is in the repository's history at commit `347a58b`. The threats and what is left open are in `threat-model.md`.
 
@@ -10,7 +10,7 @@ Change note, 2026-12-07 (Issue #23): when `spike/` was deleted, this document's 
 
 Change note, 2026-12-07 (Issue #19): version 1.1 adds the `update` action `feedback` (section 6.2), which hands the shell a drafted Issue for its feedback dialog. It is an addition: nothing a page sees or sends changed.
 
-Change note, 2026-12-07 (stream S5; Issues #29 and #22): section 6.3 says how the plain form keeps a free answer over the value limit of section 5.2 (the text stays, with a notice, and nothing is sent); the C2 paragraph says what Chromium measured for notifications on an insecure origin; the pointers for C2, C3 and D11 name the S5 tests. These clarify, add no message, field or limit, and the version stays 1.1. A LAN address that is an IPv6 literal needs a host name in Askstage's setting, since the frame's policy cannot name an IPv6 host (`threat-model.md`, T-8).
+Change note, 2026-12-07 (stream S5; Issues #29 and #22): section 6.3 says how the plain form keeps a free answer over the value limit of section 5.2 (the text stays, with a notice, and nothing is sent); the C2 paragraph says what Chromium measured for notifications on an insecure origin; the pointers for C2, C3 and D11 name the S5 tests. These clarify, add no message, field or limit, and the version stays 1.1. A LAN address that is an IPv6 literal needs a host name in AskStage's setting, since the frame's policy cannot name an IPv6 host (`threat-model.md`, T-8).
 
 ## 1. What is frozen, and how it may change
 
@@ -33,7 +33,7 @@ Informative, not frozen: some passages of the frozen sections say how this relea
 Rules of change:
 
 - Version 1 changes only by addition: a new optional field, a new message type, a wider policy. Nothing is removed, renamed or narrowed, with one exception: security.
-- **Security comes first.** Askstage, in the shell or in the session process, may narrow the policy, the list of hosts, a limit or what a one-line text admits (section 3), may refuse, delay or coalesce a page's messages, and may refuse an input of a tool (section 6), when that closes an area of `threat-model.md`. Such a change says which area it closes and updates both documents in the same pull request. A page therefore treats what section 4.3 allows as something it may lose: without its libraries, fonts and features it must still say `ready`, show its questions and hand over answers. It learns what the shell holds from `state`, never from what it posted.
+- **Security comes first.** AskStage, in the shell or in the session process, may narrow the policy, the list of hosts, a limit or what a one-line text admits (section 3), may refuse, delay or coalesce a page's messages, and may refuse an input of a tool (section 6), when that closes an area of `threat-model.md`. Such a change says which area it closes and updates both documents in the same pull request. A page therefore treats what section 4.3 allows as something it may lose: without its libraries, fonts and features it must still say `ready`, show its questions and hand over answers. It learns what the shell holds from `state`, never from what it posted.
 - A page ignores a field or a message type it does not know. The shell ignores a field it does not know and refuses a message type it does not know.
 - The `askstage` of the envelope is the contract's major version. An addition makes a minor version, as in the `major.minor` scheme the session process uses for its schema sets (`packages/contract/src/versions.ts`: a receiver compares the major only); the bridge follows that scheme without being one of those sets.
 - Page and shell do not negotiate, which is why `state` advertises nothing. A page lives for one session and is written by an agent whose instructions ship with the shell that serves it, so a page that uses an addition is written for a shell that has it.
@@ -427,7 +427,7 @@ The tools alone are enough to ask, answer, chat and close. The hooks and the mod
 
 ## 7. Plain HTTP on a LAN
 
-The contract does not depend on a secure context: the ticketed frame, the bridge and the shell's live connection work the same on a LAN host over plain HTTP [C2] (a host name, or an IPv4 address: a frame's policy cannot name an IPv6 literal, so Askstage's link names a host name for one). What is missing there, for the shell and for pages alike: `crypto.subtle`, `crypto.randomUUID`, the clipboard API, screen capture (`getDisplayMedia`), service workers, Web Locks, notifications (Chromium keeps the `Notification` interface and denies the permission) [C1, C2]. `crypto.getRandomValues`, storage, `fetch` and WebSocket remain. The shell's policy follows the address it was asked on. The `Sec-Fetch-*` headers do not reach the server over plain HTTP on a LAN address, so no check may rest on them [C2]. What an eavesdropper gains is in `threat-model.md` (T-8).
+The contract does not depend on a secure context: the ticketed frame, the bridge and the shell's live connection work the same on a LAN host over plain HTTP [C2] (a host name, or an IPv4 address: a frame's policy cannot name an IPv6 literal, so AskStage's link names a host name for one). What is missing there, for the shell and for pages alike: `crypto.subtle`, `crypto.randomUUID`, the clipboard API, screen capture (`getDisplayMedia`), service workers, Web Locks, notifications (Chromium keeps the `Notification` interface and denies the permission) [C1, C2]. `crypto.getRandomValues`, storage, `fetch` and WebSocket remain. The shell's policy follows the address it was asked on. The `Sec-Fetch-*` headers do not reach the server over plain HTTP on a LAN address, so no check may rest on them [C2]. What an eavesdropper gains is in `threat-model.md` (T-8).
 
 ## 8. The six questions of the plan
 

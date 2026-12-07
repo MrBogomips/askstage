@@ -1,6 +1,6 @@
 // The preferences file's adapter of the session process entry point: file I/O only, for the
 // `PreferenceStorage` port that ask-core declares. The file is `preferences.json` beside the user's
-// configuration file, written only by Askstage (docs/shell-seams.md, section 7.4; threat model,
+// configuration file, written only by AskStage (docs/shell-seams.md, section 7.4; threat model,
 // T-11). ask-core parses, validates and decides; this module reads bytes, and writes a temporary
 // file of mode 0600 in the same folder, renamed over the target, so a link at the target is
 // replaced and never written through, and a reader never sees half a file.

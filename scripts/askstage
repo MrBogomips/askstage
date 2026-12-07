@@ -197,7 +197,7 @@ function protocol(   at, value) {
 '
 
 PRINTABLE=' !#$%&'"'"'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~'
-INSTRUCTIONS="Askstage cannot start: $reason. Install it, then restart the session or reconnect Askstage in /mcp. Until then, ask the user another way."
+INSTRUCTIONS="AskStage cannot start: $reason. Install it, then restart the session or reconnect AskStage in /mcp. Until then, ask the user another way."
 export ASKSTAGE_VERSION="$version" ASKSTAGE_INSTRUCTIONS="$INSTRUCTIONS"
 
 # The session process: answer each line until stdin closes, then exit 0, never earlier, so that

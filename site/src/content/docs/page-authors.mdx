@@ -1,16 +1,16 @@
 ---
-title: "Writing question pages for Askstage"
-description: "The Askstage page contract for authors: declaring an ask, the page file, what a page can do, the ready, answer, state and closed messages, and limits."
+title: "Writing question pages for AskStage"
+description: "The AskStage page contract for authors: declaring an ask, the page file, what a page can do, the ready, answer, state and closed messages, and limits."
 ---
 
-This page is for whoever writes question pages: a person writing HTML by hand, or the agent the Askstage plugin teaches. It explains the contract between a page and the board: how questions and pages are declared, what a page's document may do, and the four messages a page and the board exchange. A page written to this contract works on every board that serves the same major version.
+This page is for whoever writes question pages: a person writing HTML by hand, or the agent the AskStage plugin teaches. It explains the contract between a page and the board: how questions and pages are declared, what a page's document may do, and the four messages a page and the board exchange. A page written to this contract works on every board that serves the same major version.
 
 The plugin ships a skill that teaches the agent all of this, with [its own notes on writing a page](https://github.com/MrBogomips/askstage/blob/main/skills/askstage/references/pages.md). The [example pages](#examples) are the quickest start.
 
 ## <a id="overview" />How a page fits in
 
 1. The agent writes each page as one HTML file under `.askstage/pages/` in the project.
-2. It calls `ask` with the questions and the pages that answer them. Askstage reads each page file at that moment and keeps those bytes.
+2. It calls `ask` with the questions and the pages that answer them. AskStage reads each page file at that moment and keeps those bytes.
 3. When the user selects one of its questions, the board loads the page in a sandboxed frame.
 4. The page says `ready`. The board answers with `state`: the page's questions, the answers held, the theme, and whether the ask is closed.
 5. The user works on the page. The page hands each answer to the board with `answer`.
@@ -172,7 +172,7 @@ While the user is dragging a slider or typing in a field, leave that control's v
 { askstage: 1, type: "closed", by: "agent", reason: "I have what I need to write the requirements." }
 ```
 
-The ask was closed by the user or by the agent (`reason` is the agent's). Turn read-only. The board does not rely on it: it refuses every later answer and makes the frame inert. When Askstage itself closes the ask, because the agent that asked has finished, the page receives `by: "agent"`. A page loaded after the closing learns it from `state.closed`. Also show a question whose status is `answered` or `declined` as final.
+The ask was closed by the user or by the agent (`reason` is the agent's). Turn read-only. The board does not rely on it: it refuses every later answer and makes the frame inert. When AskStage itself closes the ask, because the agent that asked has finished, the page receives `by: "agent"`. A page loaded after the closing learns it from `state.closed`. Also show a question whose status is `answered` or `declined` as final.
 
 ### <a id="complete-page" />A complete page
 
@@ -225,7 +225,7 @@ Prefer none. If a page needs one:
 - load it from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` or `unpkg.com`, never another host;
 - name an exact version in the address, never `@latest` or no version;
 - add `integrity` with the file's digest and `crossorigin="anonymous"`;
-- keep the page working without it. Askstage may narrow or drop the allowed hosts for security, and the page must still say `ready`, show its questions and hand over answers.
+- keep the page working without it. AskStage may narrow or drop the allowed hosts for security, and the page must still say `ready`, show its questions and hand over answers.
 
 A library sees everything the page sees and everything the user types into it.
 

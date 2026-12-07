@@ -1,6 +1,6 @@
 // The PostToolUse link: after the main conversation's `ask` returns a board link, the user sees
-// "Askstage · <title> · <link>" as a system message, with the title the session process holds,
-// since the result carries none; or "Askstage · <link>" when the session process cannot be reached.
+// "AskStage · <title> · <link>" as a system message, with the title the session process holds,
+// since the result carries none; or "AskStage · <link>" when the session process cannot be reached.
 // A subagent's message would land in its own transcript, out of the user's sight, so a subagent's
 // ask gets nothing and costs no request; so do `unavailable`, an error and anything that is not an
 // ask result.
@@ -12,7 +12,7 @@ import type { HookHandler } from "./runner.ts";
 import { askstageTool } from "./tool-names.ts";
 
 const SEPARATOR = " · ";
-const PREFIX = "Askstage";
+const PREFIX = "AskStage";
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -52,7 +52,7 @@ const shown = (...pieces: string[]) => ({ systemMessage: [PREFIX, ...pieces].joi
 
 export const postToolUse: HookHandler = async ({ input, localApi }) => {
   if (askstageTool(input.tool_name) !== "ask") {
-    return { problem: "Askstage has no PostToolUse hook for this tool" };
+    return { problem: "AskStage has no PostToolUse hook for this tool" };
   }
   const agentId = input.agent_id;
   if (typeof agentId === "string" && agentId !== "") return {};

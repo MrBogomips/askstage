@@ -27,4 +27,4 @@ export const hasReference = (text: string): boolean =>
 
 /** The rule in one line, for the skills that describe it to agents. */
 export const WITH_REFERENCES_DESCRIPTION =
-  "An AskUserQuestion call goes to Askstage when a question, header, option label, description or preview holds an http: or https: URL, or a project-file pointer: a relative path ending in a file extension that holds a / (src/retry.ts) or is followed by # and an anchor (README.md#Install) or by : and a line (app.py:12).";
+  "An AskUserQuestion call goes to AskStage when a question, header, option label, description or preview holds an http: or https: URL, or a project-file pointer: a relative path ending in a file extension that holds a / (src/retry.ts) or is followed by # and an anchor (README.md#Install) or by : and a line (app.py:12).";

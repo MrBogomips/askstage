@@ -1,9 +1,9 @@
 ---
-title: "Closing the Askstage board and sending feedback"
-description: "How an Askstage session ends, what happens to unsent answers, the Help menu, and how to report a bug or give feedback with a drafted GitHub Issue."
+title: "Closing the AskStage board and sending feedback"
+description: "How an AskStage session ends, what happens to unsent answers, the Help menu, and how to report a bug or give feedback with a drafted GitHub Issue."
 ---
 
-A session ends once, and a closed session never reopens: if the agent needs more, it asks again on a new board. What matters at the end is what happens to answers you have not sent, so this page starts there. It then covers the Help menu and how to tell the Askstage maintainers about a bug or an idea.
+A session ends once, and a closed session never reopens: if the agent needs more, it asks again on a new board. What matters at the end is what happens to answers you have not sent, so this page starts there. It then covers the Help menu and how to tell the AskStage maintainers about a bug or an idea.
 
 ## <a id="closing" />Closing the board
 
@@ -27,7 +27,7 @@ When the agent has what it needs, it closes the session with a one-line reason.
 
 ### <a id="askstage-closes" />When the agent that asked has finished
 
-If the agent that asked finishes its work without closing the session, Askstage closes it. The board says "This session closed: the agent that asked has finished", and the closing screen says "The agent that asked has finished: the session is over."
+If the agent that asked finishes its work without closing the session, AskStage closes it. The board says "This session closed: the agent that asked has finished", and the closing screen says "The agent that asked has finished: the session is over."
 
 ### <a id="unsent" />What happens to unsent answers
 
@@ -45,15 +45,15 @@ The closing screen says "That's a wrap.", why the session ended, and three figur
 - **Give feedback**;
 - **Documentation ↗**, these pages;
 - **Source on GitHub ↗**;
-- the version of Askstage you are running.
+- the version of AskStage you are running.
 
 While the agent has a drafted Issue for you, the menu also has **Drafted Issue**, which opens it again. Escape or a click outside closes the menu.
 
 ## <a id="feedback" />Reporting a bug or giving feedback
 
-Askstage itself sends nothing anywhere. Your agent helps you write the report, your browser opens GitHub with it filled in, and you decide whether to post it.
+AskStage itself sends nothing anywhere. Your agent helps you write the report, your browser opens GitHub with it filled in, and you decide whether to post it.
 
-1. In the Help menu, choose **Report a bug** or **Give feedback**. The agent receives a chat message in fixed words, "I want to report a bug in Askstage." or "I want to give feedback on Askstage.", and the menu says "Your agent will ask you a few questions in the chat."
+1. In the Help menu, choose **Report a bug** or **Give feedback**. The agent receives a chat message in fixed words, "I want to report a bug in AskStage." or "I want to give feedback on AskStage.", and the menu says "Your agent will ask you a few questions in the chat."
 2. Answer the agent's questions in the chat: for a bug, what happened, what you expected and the steps; for feedback, what you would change and why; and which browser you use.
 3. The agent drafts the Issue, and the dialog "Issue drafted by your agent" opens with the title and the body in fields you can edit. You can also ask the agent in the chat to change it.
 4. Optionally, add a [picture of the session](#picture).
@@ -69,11 +69,11 @@ Once the session is closed, nobody can answer in the chat: both menu items then 
 |---|---|
 | Title | `[bug]` or `[feedback]` and one line. |
 | What happened, What I expected, Steps | For a bug. Feedback has "What I would change, and why" instead. |
-| Environment | The Askstage version, Claude Code and its version, your browser, your system, and whether you used the board locally or over your network. |
-| Session | Counts only: how many questions, pages and rewrites. Askstage takes these itself. |
+| Environment | The AskStage version, Claude Code and its version, your browser, your system, and whether you used the board locally or over your network. |
+| Session | Counts only: how many questions, pages and rewrites. AskStage takes these itself. |
 | Pictures | How many pictures you attached. |
 
-It never contains your questions, your answers, a page's content or the chat. Askstage also refuses to continue when the text holds anything that must not reach a public Issue, so the board's link and its token never leave this way.
+It never contains your questions, your answers, a page's content or the chat. AskStage also refuses to continue when the text holds anything that must not reach a public Issue, so the board's link and its token never leave this way.
 
 Neither your edits nor the picture reach the agent.
 
@@ -90,7 +90,7 @@ Only a tab is kept: a window or the whole screen would show the board's address 
 
 There is no **Capture** button when you reach the board over your network, outside a secure page, or in a browser without screen capture. A browser that cannot share a single tab gets no picture.
 
-Askstage keeps `.askstage/media/` out of git when it creates the project's `.askstage/.gitignore`, and never deletes pictures: delete them once the Issue is posted.
+AskStage keeps `.askstage/media/` out of git when it creates the project's `.askstage/.gitignore`, and never deletes pictures: delete them once the Issue is posted.
 
 ### <a id="feedback-problems" />When GitHub does not open
 

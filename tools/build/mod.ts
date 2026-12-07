@@ -110,7 +110,7 @@ export const modInputProblems = (inputs: readonly string[]): string[] =>
 export type BuiltMod = { readonly code: string; readonly inputs: readonly string[] };
 
 // One comment at the top: the notice of each package the module holds code of, the packages that
-// share a licence text named together (Askstage's own share the repository's).
+// share a licence text named together (AskStage's own share the repository's).
 const banner = (notices: readonly NoticeFile[]): string => {
   const byText = new Map<string, string[]>();
   for (const { notice, text } of notices) {
@@ -119,7 +119,7 @@ const banner = (notices: readonly NoticeFile[]): string => {
   }
   const parts = [...byText].map(([text, names]) => `${names.join(", ")}\n\n${text}`);
   const body = [
-    "Askstage's mod (hooks/askstage-mod.js), built by `bun run build:mod`: do not edit.",
+    "AskStage's mod (hooks/askstage-mod.js), built by `bun run build:mod`: do not edit.",
     ...parts,
   ].join("\n\n");
   if (body.includes("*/")) throw new Error(`${NAME}'s licence notices cannot sit in a comment`);

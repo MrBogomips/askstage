@@ -1,9 +1,9 @@
 ---
-title: "Privacy e sicurezza in Askstage"
-description: "Che cosa Askstage tiene in locale, perché il link della bacheca deve restare privato, come sono isolate le pagine, che cosa salva e dove, e che cosa esce."
+title: "Privacy e sicurezza in AskStage"
+description: "Che cosa AskStage tiene in locale, perché il link della bacheca deve restare privato, come sono isolate le pagine, che cosa salva e dove, e che cosa esce."
 ---
 
-Le tue risposte sono decisioni sul tuo progetto, e il tuo agente può eseguire comandi sul tuo computer. Una bacheca che facesse trapelare quelle risposte, o lasciasse rispondere qualcun altro al posto tuo, farebbe danni reali. Questa pagina dice in parole semplici che cosa protegge Askstage, come lo fa e che cosa lascia a te.
+Le tue risposte sono decisioni sul tuo progetto, e il tuo agente può eseguire comandi sul tuo computer. Una bacheca che facesse trapelare quelle risposte, o lasciasse rispondere qualcun altro al posto tuo, farebbe danni reali. Questa pagina dice in parole semplici che cosa protegge AskStage, come lo fa e che cosa lascia a te.
 
 ## <a id="local" />In locale per impostazione predefinita
 
@@ -22,14 +22,14 @@ http://127.0.0.1:47312/b/checkout-plan-p8r3?t=…
 La parte `t=` è il **token** della bacheca. Per quella bacheca, chi ha il link conta come te: può leggere le tue domande e le tue risposte, inviare risposte, chiudere la sessione e scrivere in chat, che il tuo agente legge come tue istruzioni.
 
 - Non condividere il link, non incollarlo in una Issue o in una chat, e non mostrarlo in uno screenshot.
-- Askstage non mette mai il token su una riga di comando. Quando apre il tuo browser, gli passa invece un link di avvio monouso, che apre la bacheca una volta sola, entro un minuto, e non contiene di per sé nessun token.
+- AskStage non mette mai il token su una riga di comando. Quando apre il tuo browser, gli passa invece un link di avvio monouso, che apre la bacheca una volta sola, entro un minuto, e non contiene di per sé nessun token.
 - Il link resta nella cronologia del browser, nello storico del terminale e nella conversazione dell'agente, che Claude Code può conservare su disco.
 
 Se una scheda dice "This link was already used", qualcos'altro sul tuo computer potrebbe aver aperto per primo il link di avvio della bacheca. Avvisa l'agente: è stato avvisato anche lui, e chiuderà quella bacheca per poi rifare le domande.
 
 ## <a id="pages" />Le pagine sono tenute separate dalla bacheca e dal tuo computer
 
-Una pagina di domande è codice scritto dal tuo agente, e può caricare una libreria da internet. Askstage esegue ogni pagina in un riquadro isolato (sandbox) senza accesso alla bacheca:
+Una pagina di domande è codice scritto dal tuo agente, e può caricare una libreria da internet. AskStage esegue ogni pagina in un riquadro isolato (sandbox) senza accesso alla bacheca:
 
 - non contiene nessun token e non può chiamare la bacheca;
 - vede solo le proprie domande e le relative risposte: non le altre pagine, non la chat, non il link della bacheca;
@@ -46,30 +46,30 @@ Una pagina può anche disegnare un avviso o un pulsante che imita quelli della b
 
 ## <a id="no-telemetry" />Nessuna telemetria, nessuna chiamata a un modello
 
-Il codice di Askstage non apre nessuna connessione in uscita: niente telemetria, niente controllo degli aggiornamenti, niente font o script da internet per la bacheca. Non contiene chiavi e non chiama nessun modello. La chat va all'agente della tua sessione di Claude Code, non a un servizio di Askstage.
+Il codice di AskStage non apre nessuna connessione in uscita: niente telemetria, niente controllo degli aggiornamenti, niente font o script da internet per la bacheca. Non contiene chiavi e non chiama nessun modello. La chat va all'agente della tua sessione di Claude Code, non a un servizio di AskStage.
 
 ## <a id="stored" />Che cosa viene salvato e dove
 
 | Che cosa | Dove | Chi lo scrive |
 |---|---|---|
 | Pagine di domande | `.askstage/pages/` nel progetto | l'agente |
-| Resoconti di una sessione: domande, risposte inviate, la chat | `.askstage/snapshots/` nel progetto, o la cartella indicata nelle tue impostazioni | Askstage, quando l'agente ne chiede uno |
-| Immagini della sessione per una segnalazione di bug | `.askstage/media/` nel progetto | Askstage, quando prosegui su GitHub con un'immagine |
+| Resoconti di una sessione: domande, risposte inviate, la chat | `.askstage/snapshots/` nel progetto, o la cartella indicata nelle tue impostazioni | AskStage, quando l'agente ne chiede uno |
+| Immagini della sessione per una segnalazione di bug | `.askstage/media/` nel progetto | AskStage, quando prosegui su GitHub con un'immagine |
 | Impostazioni e file di token di design del progetto | `.askstage/config.json` e `.askstage/tokens.json` nel progetto | tu, o chiunque possa scrivere nel progetto |
 | Le tue impostazioni e il tuo file di token | `~/.config/askstage/` (o `$XDG_CONFIG_HOME/askstage/`) | tu |
-| Le tue preferenze della bacheca | `preferences.json` nella stessa cartella, leggibile solo da te | Askstage |
-| File che gli hook e il modulo del plugin usano per raggiungere la sessione in corso | una cartella privata: `$XDG_RUNTIME_DIR/askstage/` quando `XDG_RUNTIME_DIR` è un percorso assoluto, altrimenti `askstage-` seguito dal tuo ID utente sotto `$TMPDIR`, oppure sotto `/tmp` quando `TMPDIR` non è impostata o non è un percorso assoluto | Askstage, leggibili solo da te |
+| Le tue preferenze della bacheca | `preferences.json` nella stessa cartella, leggibile solo da te | AskStage |
+| File che gli hook e il modulo del plugin usano per raggiungere la sessione in corso | una cartella privata: `$XDG_RUNTIME_DIR/askstage/` quando `XDG_RUNTIME_DIR` è un percorso assoluto, altrimenti `askstage-` seguito dal tuo ID utente sotto `$TMPDIR`, oppure sotto `/tmp` quando `TMPDIR` non è impostata o non è un percorso assoluto | AskStage, leggibili solo da te |
 
 Un resoconto non contiene il contenuto delle pagine né le risposte non inviate. Le risposte non inviate sono conservate dalla sessione in corso, non vengono mai scritte in un resoconto, e vengono scartate quando la sessione finisce.
 
 ### <a id="git" />Tenere i file della sessione fuori da git
 
-Alla prima domanda in un progetto, Askstage scrive un file `.askstage/.gitignore` che tiene `snapshots/` e `media/` fuori da git, a meno che quel file esista già: in quel caso Askstage lo lascia com'è. La cartella delle pagine non è ignorata. Se fai il commit di `.askstage/`, pubblichi ciò che contiene: i resoconti contengono le tue risposte e la chat, e le immagini mostrano le tue domande e le tue risposte.
+Alla prima domanda in un progetto, AskStage scrive un file `.askstage/.gitignore` che tiene `snapshots/` e `media/` fuori da git, a meno che quel file esista già: in quel caso AskStage lo lascia com'è. La cartella delle pagine non è ignorata. Se fai il commit di `.askstage/`, pubblichi ciò che contiene: i resoconti contengono le tue risposte e la chat, e le immagini mostrano le tue domande e le tue risposte.
 
 ## <a id="leaves" />Che cosa esce dal tuo computer
 
 Solo ciò che invii attraverso il tuo browser:
 
-- **Feedback e segnalazioni di bug.** Il tuo browser apre GitHub con la Issue preparata dall'agente, e sei tu a decidere se pubblicarla. La bozza contiene i conteggi della tua sessione, mai il suo contenuto, e Askstage si rifiuta di proseguire finché contiene il link della bacheca, il suo token o un percorso nella cartella della sessione. Un'immagine esce solo se la trascini tu stesso nella Issue.
+- **Feedback e segnalazioni di bug.** Il tuo browser apre GitHub con la Issue preparata dall'agente, e sei tu a decidere se pubblicarla. La bozza contiene i conteggi della tua sessione, mai il suo contenuto, e AskStage si rifiuta di proseguire finché contiene il link della bacheca, il suo token o un percorso nella cartella della sessione. Un'immagine esce solo se la trascini tu stesso nella Issue.
 - **Le librerie che una pagina carica**, dai tre siti di librerie, e qualsiasi cosa il codice di una pagina invii, come [descritto sopra](#page-limits).
 - **La bacheca stessa, attraverso la tua rete**, se attivi l'[accesso LAN](/askstage/it/lan/): in quel caso viaggia senza cifratura.

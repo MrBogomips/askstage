@@ -4,9 +4,9 @@ Stream S6b (Issue #31) puts the look of S6 on the real board. These notes say wh
 
 ## What works
 
-- **The board has its look.** The shell shows in the Askstage look, with its two fonts, which come with the board: nothing is fetched from a font service.
+- **The board has its look.** The shell shows in the AskStage look, with its two fonts, which come with the board: nothing is fetched from a font service.
 - **Themes.** The header's selector lists Neutral, Violet, Blue, Green and Rose, then any theme a token file adds. The button beside it switches between light and dark; until you choose, the board follows the system.
-- **Rail or strip.** The questions show as a rail grouped by topic, or as a strip of steps under the header. Askstage picks the strip for one topic and up to six questions, the rail otherwise; the button in the header (it says "Strip" or "Rail", the form a click gives) switches.
+- **Rail or strip.** The questions show as a rail grouped by topic, or as a strip of steps under the header. AskStage picks the strip for one topic and up to six questions, the rail otherwise; the button in the header (it says "Strip" or "Rail", the form a click gives) switches.
 - **Resizing.** Drag the line between the list and the main area, or between the main area and the chat. With the keyboard: Tab to the line, then Left and Right, 16 px a press. The list goes from 190 to 480 px, the chat from 230 to 560 px, and the main area keeps at least 280 px.
 - **Send n answers.** The header's button sends every ready answer of the board, from every page. It first lists them, each with where it came from ("Produced by the page", "Typed in the shell") and the exact value on request. An answer a page changed in the last second is left out and named: send it from the list again. The list does not change while it is open.
 - **Close asks first.** With answers ready and not sent, Close asks "Send n ready answers before closing?", lists them, and offers Cancel, Close without sending, and Send and close. An answer you do not send is discarded: the agent never sees it. With nothing ready, Close closes at once.
@@ -18,7 +18,7 @@ Stream S6b (Issue #31) puts the look of S6 on the real board. These notes say wh
 | Setting | Default | Where |
 |---|---|---|
 | Theme, light or dark | Neutral, as the system prefers | the header |
-| Rail or strip | chosen by Askstage | the header |
+| Rail or strip | chosen by AskStage | the header |
 | Widths of the list and the chat | 280 px and 330 px | the splitters |
 | Animation | on | `"animation": "off"` under `tokens` in a token file |
 | Tokens and themes of your own | none | the token files, below |
@@ -36,7 +36,7 @@ Two files, both optional, both named `tokens.json`:
 | Yours | `$XDG_CONFIG_HOME/askstage/tokens.json`, or `~/.config/askstage/tokens.json` | every project |
 | The project's | `.askstage/tokens.json` in the project folder | that project; it wins over yours, value by value |
 
-Their format is in the notes of S6 (`S6.md`, The token file). Askstage reads them each time a board opens or is reloaded, and never writes them. Edit a file and reload the board to see the change.
+Their format is in the notes of S6 (`S6.md`, The token file). AskStage reads them each time a board opens or is reloaded, and never writes them. Edit a file and reload the board to see the change.
 
 A file is ignored whole when it is larger than 64 KiB, cannot be read, is not a regular file, or can be written by other users of the machine (the file or its folder: `chmod go-w` both).
 

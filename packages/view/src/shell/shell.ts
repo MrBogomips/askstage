@@ -162,7 +162,7 @@ export class Shell {
       document.documentElement.setAttribute("data-closed", "");
     }
     part("title").replaceChildren(el("bdi", {}, board.document.title));
-    document.title = `${board.document.title} · Askstage`;
+    document.title = `${board.document.title} · AskStage`;
     this.#renderProgress(board);
     this.#chat.render(board, active);
     part("list").replaceChildren(
@@ -323,7 +323,7 @@ export class Shell {
       }),
     );
     body.dataset.plain = `${key}:${readOnly}`;
-    part("page-head").textContent = "Plain question · drawn by Askstage";
+    part("page-head").textContent = "Plain question · drawn by AskStage";
   }
 
   // ---- The answers bar ----

@@ -1,13 +1,13 @@
-# What an ask costs: Askstage against the terminal
+# What an ask costs: AskStage against the terminal
 
-Askstage spends tokens and turns that a question put in the terminal does not. This note measures how many, for three kinds of question, and says when the cost is worth paying. Measured on 2026-12-07, on the plugin as built from `main` at 3210532 with the changes of #52 and #53, before 1.0.0 and before the two lines this note added to the skill.
+AskStage spends tokens and turns that a question put in the terminal does not. This note measures how many, for three kinds of question, and says when the cost is worth paying. Measured on 2026-12-07, on the plugin as built from `main` at 3210532 with the changes of #52 and #53, before 1.0.0 and before the two lines this note added to the skill.
 
 ## Short answer
 
 - **Always, while installed:** about **3,200 input tokens on every request** the agent makes, in every session, whether it asks or not. That is the five tool definitions, the server instructions and the skill's description.
 - **Per ask:** about **4 more turns** than a terminal question (load the skill, `ask`, `collect`, `update` to close). In these runs, in an empty project, an ask of plain questions read about **65,000 more input tokens** than the terminal without the plugin (about 87,000 to 90,000 in all, against 23,000), and an ask with a page about **170,000 more** (about 193,000 in all). Nearly all of it is cache reads: the same context read again on each request, so in a session with a larger context the same turns read more.
 - **In money**, as an order of magnitude only (see the caveat below): under 0.20 USD per ask (0.04 to 0.17 USD reported, against 0.01 to 0.02 in the terminal).
-- **Worth it** when the page saves the user reading, computing or a round of back-and-forth: dependent questions whose consequences the page computes, a trade-off shown as a chart or a what-if, an order to set, a document to approve with comments, or a user who is away from the terminal. **Not worth it** for a simple choice the user can answer in one line at the terminal: there Askstage reads nearly four times the input tokens of the terminal without the plugin (three times those of the terminal with it) and gives the user nothing more.
+- **Worth it** when the page saves the user reading, computing or a round of back-and-forth: dependent questions whose consequences the page computes, a trade-off shown as a chart or a what-if, an order to set, a document to approve with comments, or a user who is away from the terminal. **Not worth it** for a simple choice the user can answer in one line at the terminal: there AskStage reads nearly four times the input tokens of the terminal without the plugin (three times those of the terminal with it) and gives the user nothing more.
 
 ## Method
 
@@ -22,7 +22,7 @@ The PRD sets no protocol for this measurement; this one is a default taken in st
 - **Arms:**
   - **T, terminal without the plugin:** the prompt asks the agent to put its questions in the terminal and stop; the answer comes back as the next message (`--resume`). The headless mode has no question dialog, so the question is prose.
   - **TP, terminal with the plugin installed:** as T, with the plugin loaded. It isolates the plugin's always-on cost from the cost of asking.
-  - **A, Askstage:** the prompt asks the agent to ask on Askstage, closing when done. A scripted user (a browser driven by Playwright) opens the launch link, answers on the page or the plain form, sends, and waits for the closing.
+  - **A, AskStage:** the prompt asks the agent to ask on AskStage, closing when done. A scripted user (a browser driven by Playwright) opens the launch link, answers on the page or the plain form, sends, and waits for the closing.
   - **H and H0:** a one-word prompt with and without the plugin, which measures the always-on cost alone.
 - **Three runs per cell**, medians reported. Every run reached the expected outcome.
 - **Measured:** the harness's own usage report per run (input, cache write, cache read and output tokens, turns, cost), summed over both invocations in T and TP. "Total input" is input plus cache write plus cache read: what the model read.
@@ -46,7 +46,7 @@ Medians of three runs.
 | one word | H0 | 1 | 11,317 | 0 | 6 | 0.001 | 1 |
 | one word | H | 1 | 14,424 | 5,957 | 6 | 0.025 | 1 |
 
-What the agent did on Askstage:
+What the agent did on AskStage:
 
 - **simple:** one plain question. In one run of three it asked without loading the skill first, which took 4 turns and 60,239 input tokens.
 - **dependent:** in two runs it wrote a page with the three controls (10 and 12 turns, about 193,000 input tokens). In one it asked three plain questions (6 turns, 90,007).
@@ -61,14 +61,14 @@ What the agent did on Askstage:
 
 ## When it is worth it
 
-The extra cost is a few cents and well under a minute of agent time per ask. The user's time is the larger cost, and it is the one Askstage is there to reduce.
+The extra cost is a few cents and well under a minute of agent time per ask. The user's time is the larger cost, and it is the one AskStage is there to reduce.
 
-- **Use Askstage** when the user would otherwise read or compute: the dependent task's page shows the throughput each combination gives, where the terminal question leaves the user to work it out; when a picture or a control says more than prose; when there are several related questions, which the user may postpone, decline or discuss in the chat; and when the user is not at the terminal.
-- **Stay in the terminal** for a simple, self-explanatory choice while the user is there: the simple task read nearly four times the input tokens on Askstage and gave the user nothing more.
-- **A single plain question with no page** sits between the two. It earns the extra turns when the user asked for Askstage, is away from the terminal, wants to answer at their own pace, or may want to discuss it.
+- **Use AskStage** when the user would otherwise read or compute: the dependent task's page shows the throughput each combination gives, where the terminal question leaves the user to work it out; when a picture or a control says more than prose; when there are several related questions, which the user may postpone, decline or discuss in the chat; and when the user is not at the terminal.
+- **Stay in the terminal** for a simple, self-explanatory choice while the user is there: the simple task read nearly four times the input tokens on AskStage and gave the user nothing more.
+- **A single plain question with no page** sits between the two. It earns the extra turns when the user asked for AskStage, is away from the terminal, wants to answer at their own pace, or may want to discuss it.
 - **The always-on cost** is paid by every session with the plugin installed. A user who rarely needs a page can disable the plugin and enable it for the sessions that do.
 
-The skill's "When to use it" says the same in two lines: a simple, self-explanatory choice stays in the terminal, and a single plain question with no page goes to Askstage when the user asked for it, is away from the terminal, wants to answer at their own pace, or may want to discuss it.
+The skill's "When to use it" says the same in two lines: a simple, self-explanatory choice stays in the terminal, and a single plain question with no page goes to AskStage when the user asked for it, is away from the terminal, wants to answer at their own pace, or may want to discuss it.
 
 ## Repeating it
 

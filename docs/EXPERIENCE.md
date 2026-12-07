@@ -1,6 +1,6 @@
-# Askstage: experience
+# AskStage: experience
 
-How Askstage works for the user: the layout, the states of a question, and the flows from activation to closing. How it looks is in `DESIGN.md`; the messages between page and shell are in `page-contract.md`. The reference rendering is `drafts/prototype-shell.html`; where it and this document differ, this document wins. Requirements: FR-1 to FR-24 in `prd.md`.
+How AskStage works for the user: the layout, the states of a question, and the flows from activation to closing. How it looks is in `DESIGN.md`; the messages between page and shell are in `page-contract.md`. The reference rendering is `drafts/prototype-shell.html`; where it and this document differ, this document wins. Requirements: FR-1 to FR-24 in `prd.md`.
 
 ## 1. Layout
 
@@ -87,8 +87,8 @@ A closed session is never reopened; a new ask starts a new session.
 
 ### Feedback and bug reports (FR-20 to FR-23)
 
-1. Help, in the header, opens a menu: Report a bug, Give feedback, Documentation ↗, Source on GitHub ↗, and the version ("Askstage 1.0.0"). While the agent's draft exists, the menu also has "Drafted Issue", which opens the dialog again. Escape or a click outside closes the menu.
-2. Report a bug or Give feedback sends the agent a chat message in fixed words ("I want to report a bug in Askstage." or "I want to give feedback on Askstage."), and the menu says "Your agent will ask you a few questions in the chat." The agent asks what it needs there, usually one or two questions. Once the session is closed, or the board has ended in this tab, nobody can answer: both items open GitHub's new-Issue page with the empty format, in a new tab.
+1. Help, in the header, opens a menu: Report a bug, Give feedback, Documentation ↗, Source on GitHub ↗, and the version ("AskStage 1.0.0"). While the agent's draft exists, the menu also has "Drafted Issue", which opens the dialog again. Escape or a click outside closes the menu.
+2. Report a bug or Give feedback sends the agent a chat message in fixed words ("I want to report a bug in AskStage." or "I want to give feedback on AskStage."), and the menu says "Your agent will ask you a few questions in the chat." The agent asks what it needs there, usually one or two questions. Once the session is closed, or the board has ended in this tab, nobody can answer: both items open GitHub's new-Issue page with the empty format, in a new tab.
 3. The agent drafts the Issue in the fixed format, and a dialog opens: "Issue drafted by your agent". It holds the title and the body in fields that can be edited in place, with the note "Edit it here or ask the agent to change it." The Session section holds counts the session process took, never content. When the agent sends a new draft:
    - if the user has not edited, the new draft replaces the old one;
    - if the user has edited, the edits stay, and the note "Your agent sent a new draft." comes with "Use the new draft"; a closed dialog opens again to show it.
@@ -108,7 +108,7 @@ The format (FR-22):
 ## What happened             (feedback: ## What I would change, and why)
 ## What I expected
 ## Steps
-## Environment               Askstage version · harness and version · browser · system · local or LAN access
+## Environment               AskStage version · harness and version · browser · system · local or LAN access
 ## Session                   counts only: questions, pages, rewrites; never content
 ## Pictures                  how many the reporter attached
 ```

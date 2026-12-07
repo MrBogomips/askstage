@@ -11,7 +11,7 @@ import {
 import { chunks, type FakeApi, fakeLocalApi, removeRuntimeFolders, UID } from "./fake-local-api.ts";
 
 // The PostToolUse link: the main conversation's `ask` result with a board
-// link gets "Askstage · <title> · <link>", with the title from `/v1/notice`, or the link alone when
+// link gets "AskStage · <title> · <link>", with the title from `/v1/notice`, or the link alone when
 // the local API cannot be reached; a subagent's ask, `unavailable` and an error get nothing, and
 // cost no request.
 
@@ -102,7 +102,7 @@ describe("the main conversation's ask", () => {
   ])("given as %s shows the title and the link", async (_case, toolResponse) => {
     const api = await started();
     const outcome = await run(api, inputOf({ tool_response: toolResponse }));
-    expect(outcome).toEqual({ stdout: message(`Askstage · ${TITLE} · ${LINK}`), stderr: "" });
+    expect(outcome).toEqual({ stdout: message(`AskStage · ${TITLE} · ${LINK}`), stderr: "" });
     expect(api.requests.map(({ method, url }) => `${method} ${url}`)).toEqual([
       `GET /v1/notice?askId=${askId}`,
     ]);
@@ -111,13 +111,13 @@ describe("the main conversation's ask", () => {
   test("under the MCP configuration's tool name shows the same", async () => {
     const api = await started();
     const outcome = await run(api, inputOf({ tool_name: "mcp__askstage__ask" }));
-    expect(outcome.stdout).toBe(message(`Askstage · ${TITLE} · ${LINK}`));
+    expect(outcome.stdout).toBe(message(`AskStage · ${TITLE} · ${LINK}`));
   });
 
   test("shows the link alone, with one line, when no session file is found", async () => {
     const outcome = await run(undefined, inputOf({}));
     expect(outcome).toEqual({
-      stdout: message(`Askstage · ${LINK}`),
+      stdout: message(`AskStage · ${LINK}`),
       stderr: "askstage hook PostToolUse: no session file for this Claude Code process\n",
     });
   });
@@ -136,7 +136,7 @@ describe("the main conversation's ask", () => {
       const api = await started();
       api.reply(reply);
       const outcome = await run(api, inputOf({}));
-      expect(outcome.stdout).toBe(message(`Askstage · ${LINK}`));
+      expect(outcome.stdout).toBe(message(`AskStage · ${LINK}`));
       expect(outcome.stderr).toStartWith("askstage hook PostToolUse: ");
       expect(outcome.stderr).toContain(why);
     },
@@ -149,14 +149,14 @@ describe("the main conversation's ask", () => {
     const outcome = await run(api, inputOf({}));
     const shown = `Pick one\\u001B[2J\\u202Eevil\\u000A${"x".repeat(120 - 33 - 1)}…`;
     expect(Array.from(shown)).toHaveLength(120);
-    expect(outcome.stdout).toBe(message(`Askstage · ${shown} · ${LINK}`));
+    expect(outcome.stdout).toBe(message(`AskStage · ${shown} · ${LINK}`));
   });
 
   test("of a resend shows its link again", async () => {
     const api = await started();
     const resent = { ...ASK_RESULT, state: "answered", cursor: `${epoch}.1` };
     const outcome = await run(api, inputOf({ tool_response: blocks(resent) }));
-    expect(outcome.stdout).toBe(message(`Askstage · ${TITLE} · ${LINK}`));
+    expect(outcome.stdout).toBe(message(`AskStage · ${TITLE} · ${LINK}`));
   });
 });
 
@@ -201,7 +201,7 @@ test("a PostToolUse run for another tool makes no request and writes one line", 
   const outcome = await run(api, inputOf({ tool_name: "mcp__plugin_askstage_askstage__collect" }));
   expect(outcome).toEqual({
     stdout: "",
-    stderr: "askstage hook PostToolUse: Askstage has no PostToolUse hook for this tool\n",
+    stderr: "askstage hook PostToolUse: AskStage has no PostToolUse hook for this tool\n",
   });
   expect(api.requests).toHaveLength(0);
 });

@@ -126,7 +126,7 @@ describe("the push message", () => {
 
   test("is carried as one preface line, then the JSON", () => {
     expect(PUSH_MESSAGE_PREFACE).toBe(
-      "Askstage: the user acted on your ask. Skip any event whose seq you have seen.",
+      "AskStage: the user acted on your ask. Skip any event whose seq you have seen.",
     );
     const text = pushMessageText(message as PushMessage);
     const [preface, json, ...rest] = text.split("\n");

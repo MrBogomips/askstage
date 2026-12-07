@@ -159,7 +159,7 @@ export const chatRequestOf = (text: string, target: Target | undefined) =>
 
 const CHAT_REFUSALS: Readonly<Record<string, string>> = {
   closed: "the session is closed",
-  text: "the text holds characters that Askstage does not accept",
+  text: "the text holds characters that AskStage does not accept",
   schema: "the message is not one the session accepts",
   invalid: "the message is not one the session accepts",
   "unknown-question": "that question is not in this session any more",

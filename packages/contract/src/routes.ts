@@ -33,7 +33,7 @@ export const BOARD_ROUTES = {
 } as const;
 
 /** The header that carries the board token to the picture route. */
-export const PICTURE_TOKEN_HEADER = "X-Askstage-Token";
+export const PICTURE_TOKEN_HEADER = "X-AskStage-Token";
 
 /** How long a launch ticket opens its board, from when it is issued: room for a cold browser start. */
 export const LAUNCH_TICKET_LIFETIME_MS = 60_000;

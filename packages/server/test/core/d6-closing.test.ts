@@ -119,7 +119,7 @@ describe("after the user closes", () => {
 });
 
 describe("a subagent's finish", () => {
-  test("D6: closes the ask for Askstage, discarding and counting the drafts", async () => {
+  test("D6: closes the ask for AskStage, discarding and counting the drafts", async () => {
     const { core, table } = snapshotCoreWith({ git: "Ada Lovelace" });
     table.add({ ownerKey: "reviewer-1", tool: "ask", askIds: ["owned-k3"] });
     await core.ask(pagedAskOf({ askId: "owned-k3" }), { tool: "ask", askIds: ["owned-k3"] });

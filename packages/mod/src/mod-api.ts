@@ -1,4 +1,4 @@
-// The subset of Claude Code's mod API that Askstage's mod uses, declared here from the engine's own
+// The subset of Claude Code's mod API that AskStage's mod uses, declared here from the engine's own
 // declarations (`claude-code`, 2.1.311 to 2.1.314) and the mod delivery spike's probe, so that
 // `mod` compiles with ECMAScript libraries alone. Only what the mod calls is declared: a submit
 // `asUser` and any variable but the session folder's two are left out, so the compiler refuses

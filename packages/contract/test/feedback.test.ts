@@ -18,7 +18,7 @@ import {
 const BUG: FeedbackDraft = {
   kind: "bug",
   title: "The answers bar hides Send on a short window",
-  environment: "Askstage 1.0.0 · a harness 2.1 · Firefox 140 · macOS 26 · local",
+  environment: "AskStage 1.0.0 · a harness 2.1 · Firefox 140 · macOS 26 · local",
   happened: "Send moved below the window's edge.",
   expected: "Send stays at the foot of the main area.",
   steps: "1. Open a board with three questions.\n2. Make the window 400 px high.",
@@ -26,7 +26,7 @@ const BUG: FeedbackDraft = {
 const FEEDBACK: FeedbackDraft = {
   kind: "feedback",
   title: "A shortcut to send",
-  environment: "Askstage 1.0.0 · a harness 2.1 · Chrome 150 · Linux · LAN access",
+  environment: "AskStage 1.0.0 · a harness 2.1 · Chrome 150 · Linux · LAN access",
   change: "A key to send the ready answers, because I keep my hands on the keyboard.",
 };
 const COUNTS = { questions: 3, pages: 1, rewrites: 2 };
@@ -50,7 +50,7 @@ describe("the drafted Issue", () => {
         "1. Open a board with three questions.\n2. Make the window 400 px high.",
         "",
         "## Environment",
-        "Askstage 1.0.0 · a harness 2.1 · Firefox 140 · macOS 26 · local",
+        "AskStage 1.0.0 · a harness 2.1 · Firefox 140 · macOS 26 · local",
         "",
         "## Session",
         "3 questions, 1 page, 2 rewrites. No question, answer or page content.",
@@ -131,7 +131,7 @@ describe("what a draft must never hold", () => {
     "The board lost its connection after a minute.",
     "My app on port 3000 was fine; src/b/c.ts is unrelated.",
     "t=3 seconds",
-    "Askstage 1.0.0 · Firefox 140",
+    "AskStage 1.0.0 · Firefox 140",
   ])("%j holds nothing", (text) => {
     expect(draftLeak(text)).toBeUndefined();
   });

@@ -77,7 +77,7 @@ export type Notice = {
 
 /**
  * Where ask-core writes a diagnostic that is not a failure, such as an unknown Claude Code version:
- * Askstage's own fixed text, never agent content.
+ * AskStage's own fixed text, never agent content.
  */
 export type Diagnose = (text: string) => void;
 

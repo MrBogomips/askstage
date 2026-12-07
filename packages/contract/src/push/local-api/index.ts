@@ -69,7 +69,7 @@ export const LOCAL_API_MESSAGES = {
 
 export type LocalApiMessageName = keyof typeof LOCAL_API_MESSAGES;
 
-/** A PreToolUse hook's record of one Askstage call. */
+/** A PreToolUse hook's record of one AskStage call. */
 export type AgentRecord = {
   readonly version: string;
   /** Absent for the main conversation. */

@@ -1,5 +1,5 @@
 // How the mod reaches the local API: HTTP over the session's Unix socket with `$.http.fetch`, the
-// session token on every request. A request whose fetch fails goes through the Askstage bundle run
+// session token on every request. A request whose fetch fails goes through the AskStage bundle run
 // as a local API client by `$.process.run`. The client finds the session file by its own parent's
 // PID, Claude Code's, so the token never appears on its command line.
 //
@@ -112,7 +112,7 @@ const countRefusal = (memory: Memory, $: ModApi, session: SessionFile): void => 
   memory.refusedFetches = { pid: session.pid, epoch: session.epoch, count };
   if (count < REFUSALS_TO_PIN) return;
   memory.transport = "client";
-  debug($, "$.http.fetch is refused: the local API is reached through the Askstage client");
+  debug($, "$.http.fetch is refused: the local API is reached through the AskStage client");
 };
 
 // A fetch rejected: the client carries the same request. When it reaches the session process, the

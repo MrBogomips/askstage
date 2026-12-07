@@ -78,7 +78,7 @@ describe("a hook process", () => {
     expect(ran).toEqual({
       code: 0,
       stdout: "",
-      stderr: "askstage hook: Askstage has no hook for the event given\n",
+      stderr: "askstage hook: AskStage has no hook for the event given\n",
     });
   });
 
@@ -126,10 +126,10 @@ describe("hookProcess", () => {
     await hookProcess(
       "PostToolUse",
       io,
-      handlers({ output: { systemMessage: "Askstage · x" }, problem: "why" }),
+      handlers({ output: { systemMessage: "AskStage · x" }, problem: "why" }),
     );
     expect(events).toEqual([
-      'stdout {"systemMessage":"Askstage · x"}\n',
+      'stdout {"systemMessage":"AskStage · x"}\n',
       "stderr askstage hook PostToolUse: why\n",
       "exit 0",
     ]);
@@ -145,7 +145,7 @@ describe("hookProcess", () => {
     const { io, events } = recorded(chunks("{}"));
     await hookProcess(undefined, io, handlers({}));
     expect(events).toEqual([
-      "stderr askstage hook: Askstage has no hook for the event given\n",
+      "stderr askstage hook: AskStage has no hook for the event given\n",
       "exit 0",
     ]);
   });
@@ -159,7 +159,7 @@ describe("hookProcess", () => {
     const { io, events } = recorded(chunks(JSON.stringify({ tool_name: "Bash" })));
     await hookProcess("PreToolUse", io);
     expect(events).toEqual([
-      "stderr askstage hook PreToolUse: Askstage has no PreToolUse hook for this tool\n",
+      "stderr askstage hook PreToolUse: AskStage has no PreToolUse hook for this tool\n",
       "exit 0",
     ]);
   });

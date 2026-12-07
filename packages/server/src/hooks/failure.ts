@@ -1,4 +1,4 @@
-// Why a hook or the client did less than asked: Askstage's own fixed text, never the session
+// Why a hook or the client did less than asked: AskStage's own fixed text, never the session
 // token or agent text, so it can go to stderr as it is.
 
 export class HookFailure extends Error {

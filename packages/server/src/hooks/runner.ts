@@ -73,7 +73,7 @@ const oneRequest = (lookup: SessionLookup, timeoutMs: number): HookLocalApi => {
 /** Runs the hook of `event`; never throws. */
 export const runHook = async (event: string, options: HookOptions): Promise<HookOutcome> => {
   if (!isHookEvent(event)) {
-    return { stdout: "", stderr: "askstage hook: Askstage has no hook for the event given\n" };
+    return { stdout: "", stderr: "askstage hook: AskStage has no hook for the event given\n" };
   }
   const line = (why: string) => `askstage hook ${event}: ${why}\n`;
   try {

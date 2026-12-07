@@ -5,7 +5,7 @@ import type { Memory } from "./memory.ts";
 import type { ModApi } from "./mod-api.ts";
 
 export const debug = ($: ModApi, line: string): void => {
-  $.ui.log(`Askstage: ${line}`, { to: "debug" });
+  $.ui.log(`AskStage: ${line}`, { to: "debug" });
 };
 
 /** Writes `line` the first time this epoch. */
