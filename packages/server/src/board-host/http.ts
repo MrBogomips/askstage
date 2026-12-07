@@ -199,7 +199,7 @@ const pictureTarget = (
   request: IncomingMessage,
 ): { readonly askId: string; readonly pictures: HostPictures } | undefined => {
   if (deps.pictures === undefined || request.method !== "POST") return undefined;
-  if (gateOf(request, false) !== undefined) return undefined;
+  if (gateOf(deps, request, false) !== undefined) return undefined;
   const { route } = targetOf(request.url);
   return route?.kind === "picture" ? { askId: route.askId, pictures: deps.pictures } : undefined;
 };

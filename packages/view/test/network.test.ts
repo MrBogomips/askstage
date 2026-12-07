@@ -74,8 +74,8 @@ describe("the document", () => {
   });
 
   test("the whole document carries it, with the style and the script inline", () => {
-    const html = shellDocument("p{}", "run()");
-    expect(html).toContain(SHELL_BODY);
+    const html = shellDocument("p{}", "run()", "1.0.0");
+    expect(html).toContain('<span data-shell="network" class="as-net" role="status" hidden>');
     expect(html).toContain("<style>p{}</style>");
     expect(html).toContain("<script>run()</script>");
   });
