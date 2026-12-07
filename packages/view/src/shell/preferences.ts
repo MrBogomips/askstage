@@ -21,7 +21,10 @@ export { DEFAULT_PREFERENCES, PREFERENCE_LIMITS };
 export type PreferenceStore = {
   /** The values now, a change not yet answered included; undefined until the first state. */
   readonly current: Preferences | undefined;
-  /** Called at once when the values are known, then on each change; returns the unsubscribe. */
+  /**
+   * Called at once when the values are known, then on each change; returns the unsubscribe. A first
+   * change refused before any state calls it with the defaults, while `current` is unknown again.
+   */
   subscribe(listener: (now: Preferences) => void): () => void;
   /** Applies the change to `current` at once; `refused` when the session process refuses it. */
   set(patch: PreferencePatch): Promise<"saved" | "refused">;
@@ -81,8 +84,11 @@ export const createPreferenceStore = () => {
   const refresh = (): void => {
     const now = compute();
     if (now === undefined) {
-      // A first change refused before any state: the values are unknown again.
+      // A first change refused before any state: the values are unknown again, and the listeners,
+      // which applied the change at once, go back to the defaults the look draws before a state.
+      const told = shown !== undefined;
       shown = undefined;
+      if (told) for (const listener of [...listeners]) tell(listener, DEFAULT_PREFERENCES);
       return;
     }
     if (same(now, shown)) return;
