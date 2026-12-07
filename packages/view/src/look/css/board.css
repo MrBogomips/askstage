@@ -1,7 +1,7 @@
 /*
  * The board: neutral and minimal, in the chosen theme (DESIGN.md, section 1).
  * Surfaces are `ground`, `surface` and `line`; one ink; 6 px on controls, 8 px on panels; no
- * shadow but on menus and dialogs; every control at least 44 px high.
+ * shadow but on menus and dialogs; every control at least 44 px high, 36 px in a small window.
  * State is read from attributes the shell sets, never from a class: `aria-current`,
  * `aria-pressed`, `aria-checked`, `data-state`, `data-mark`, `data-agent`, `data-from`, and on the
  * root `data-list` and `data-closed`.
@@ -1059,9 +1059,11 @@ pre.as-value {
     display: none;
   }
 
+  /* As wide as the work area, whatever width is kept for the column. */
   [data-chat="open"] .as-chat {
     display: flex;
     flex: 1 1 0;
+    width: auto;
     min-width: 0;
     max-width: none;
   }

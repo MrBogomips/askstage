@@ -47,9 +47,9 @@ const TOKEN_SETS: readonly TokenSet[] = [
 ];
 
 const NARROW_WIDTHS = [320, 359, 360, 400, 440, 479, 480, 520, 560, 600, 640, 680, 699];
-const WIDE_WIDTHS = [700, 900, 1280];
+const WIDE_WIDTHS = [700, 701, 760, 900, 1280];
 const HEIGHTS = [...Array.from({ length: 18 }, (_, step) => 420 + step * 20), 800];
-const WIDE_HEIGHTS = [420, 520, 600, 800];
+const WIDE_HEIGHTS = [420, 500, 519, 520, 530, 540, 560, 600, 800];
 const SIZES = [
   ...NARROW_WIDTHS.flatMap((width) => HEIGHTS.map((height) => ({ width, height }))),
   ...WIDE_WIDTHS.flatMap((width) => WIDE_HEIGHTS.map((height) => ({ width, height }))),
@@ -277,13 +277,20 @@ async function worstBoard(label: string) {
 
 const same = (a: Box | null, b: Box | null) => JSON.stringify(a) === JSON.stringify(b);
 
-/** The sizes at which a token set is known not to hold, measured, and by how much: see the notes. */
-const EXCEPTIONS: Record<string, readonly string[]> = {
-  // A face far taller than any text face: the header is 259 px high at 700 px wide, and the
-  // page, the notices and the answers' floors need 6 px more than this window has (46 over the
-  // network). One step up, at 700x540, it holds, and so it does at every size under 520 px high.
-  "widest spacing with Zapfino": ["700x520"],
-};
+/**
+ * The one limit known (the Issue filed from #47's review): with every space token at its largest and
+ * a face far taller than any text face, the header is 259 px high at 700 px wide, and in a window
+ * 700 px wide or more and from 520 to under 600 px high, where no compact rule applies, the floors
+ * of the notices, the answers and the page need up to 46 px more than the window has. The main area
+ * then loses that much at its top, above the controls. Only that is excused there: a control out of
+ * the window, covered or moved is a failure at every size.
+ */
+const excused = (set: TokenSet, size: { width: number; height: number }, finding: string) =>
+  set.name === "widest spacing with Zapfino" &&
+  size.width >= 700 &&
+  size.height >= 520 &&
+  size.height < 600 &&
+  (finding.includes(": main overflows by ") || finding.includes(": the page is "));
 
 const SET_SLUG = (set: TokenSet) => set.name.replaceAll(" ", "-");
 
@@ -347,10 +354,11 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
         }
         if (found.length > 0) failing.push(at);
         const claimed = size.width >= CLAIMED.width && size.height >= CLAIMED.height;
-        if (found.length > 0 && claimed && !(EXCEPTIONS[set.name] ?? []).includes(at)) {
+        const held = found.filter((finding) => !excused(set, size, finding));
+        if (held.length > 0 && claimed) {
           // What moved first: it is the finding of T-4.
-          found.sort((a, b) => Number(b.includes("moved")) - Number(a.includes("moved")));
-          problems.push(`${at}: ${found.slice(0, 3).join("; ")}`);
+          held.sort((a, b) => Number(b.includes("moved")) - Number(a.includes("moved")));
+          problems.push(`${at}: ${held.slice(0, 3).join("; ")}`);
         }
       }
       console.log(

@@ -136,6 +136,9 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     expect(await board.shown("list")).toBe(true);
     // Narrowing again does not bring the chat back by itself.
     await board.page.setViewportSize({ width: 600, height: 720 });
+    await until(() => board.shown("chat-toggle"), "the narrow window to reach the board");
+    // The window's change reaches the script as an event, a frame later: wait past it.
+    await sleep(200);
     expect(await rootChat(board)).toBeNull();
     expect(await board.shown("main")).toBe(true);
     await board.close();
@@ -153,6 +156,7 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     );
     await board.page.setViewportSize({ width: 600, height: 800 });
     expect(await attribute(board, "chat-toggle", "data-unread")).toBeNull();
+    const before = await board.part("chat-toggle").boundingBox();
 
     await world.session.update(ask.askId, [
       { action: "reply", text: "Because of the data.", to: chat.cursor },
@@ -161,7 +165,8 @@ describe("the chat in place of the main area, under 700 px wide", () => {
       async () => (await attribute(board, "chat-toggle", "data-unread")) !== null,
       "the button to say that a message came",
     );
-    // The dot takes no width: the button is as wide as it was.
+    // The dot takes no width: the button is where and as wide as it was.
+    expect(await board.part("chat-toggle").boundingBox()).toEqual(before);
     await board.part("chat-toggle").click();
     expect(await attribute(board, "chat-toggle", "data-unread")).toBeNull();
     expect(await board.text("msg")).toContain("Why this order?");
@@ -178,6 +183,10 @@ describe("the chat in place of the main area, under 700 px wide", () => {
       const ask = await newAsk(world, `narrow-closing-${size.width}x${size.height}`);
       const board = await Board.open(world, ask);
       await board.page.setViewportSize(size);
+      // The chat column as wide as a user may keep it: here it is as wide as the window, no wider.
+      await board
+        .part("chat")
+        .evaluate((chat) => (chat as HTMLElement).style.setProperty("--chat-width", "480px"));
       await board.part("chat-toggle").click();
       expect(await rootChat(board)).toBe("open");
       expect(await board.shown("main")).toBe(false);
@@ -204,6 +213,13 @@ describe("the chat in place of the main area, under 700 px wide", () => {
         });
         expect([name, reached]).toEqual([name, true]);
       }
+      // The chat is as wide as the work area, which does not scroll sideways.
+      const chat = await board.part("chat").boundingBox();
+      expect(chat?.x).toBe(0);
+      expect(chat?.width).toBe(size.width);
+      expect(
+        await board.part("work").evaluate((work) => work.scrollWidth - work.clientWidth),
+      ).toBeLessThanOrEqual(0);
       // The chat keeps room for its thread.
       const thread = await board.part("thread").boundingBox();
       expect(thread?.height ?? 0).toBeGreaterThanOrEqual(40);

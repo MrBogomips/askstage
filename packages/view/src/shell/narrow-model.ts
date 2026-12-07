@@ -25,7 +25,7 @@ export const mediaQueries = {
   chat: below("width", CHAT_UNDER_PX),
   listStrip: below("width", LIST_STRIP_UNDER_PX),
   short: below("height", SHORT_UNDER_PX),
-  /** Narrow or short: the controls are 36 px, the title row and the strip are one line. */
+  /** Narrow or short: the controls are 36 px and the strip is one row. */
   compact: `${below("width", LIST_STRIP_UNDER_PX)}, ${below("height", SHORT_UNDER_PX)}`,
 } as const;
 
