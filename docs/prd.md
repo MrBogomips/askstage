@@ -30,7 +30,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 - **FR-8 Areas.** The list, the main area and the chat can be resized; the widths are remembered per user, across sessions (AD-11). (Q7, D5; Issue #2)
 - **FR-9 Progress.** The shell shows how many questions are sent and ready, the agent's state and one line of the agent's activity. (B4, Q3)
 - **FR-10 Change requests.** The user can ask for a change to a question's page. The agent rewrites the page; the shell reloads it and gives it back the answers it had. The shell never edits a page itself. (B4, Q3, D5)
-- **FR-11 Chat.** A chat with the session's agent is always present: beside the page, or in a window under 700 px wide behind a button in the header, in place of the page (*Default*, Issue #48). One thread for the whole board, carried by the follow-up mechanism. Askstage calls no model. (B4, Q2)
+- **FR-11 Chat.** A chat with the session's agent is always present: beside the page, or in a window under 700 px wide behind a button in the header, in place of the page (*Default*, Issue #48). One thread for the whole board, carried by the follow-up mechanism. AskStage calls no model. (B4, Q2)
 
 ### Closing
 
