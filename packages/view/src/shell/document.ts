@@ -5,6 +5,7 @@
 
 import { FEEDBACK_MARKUP, fillVersion } from "./feedback/markup.ts";
 import { HEADER_MARKUP } from "./header-markup.ts";
+import { iconMarkup } from "./icons.ts";
 
 export const SHELL_TITLE = "AskStage";
 
@@ -28,7 +29,7 @@ ${HEADER_MARKUP}
     <section data-shell="page" class="as-frame" aria-label="Question">
       <div data-shell="page-bar" class="as-page-bar">
         <p data-shell="page-head" class="as-frame-head"></p>
-        <button data-shell="ask-change" class="as-btn" type="button">Ask for a change</button>
+        <button data-shell="ask-change" class="as-btn as-quiet" type="button" aria-label="Ask for a change">${iconMarkup("change")}<span class="as-ask-long">Ask for a change</span><span class="as-ask-short">Change</span></button>
       </div>
       <div data-shell="page-trouble" class="as-warn" role="alert" hidden></div>
       <div data-shell="page-body" class="as-frame-body"></div>

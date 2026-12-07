@@ -16,6 +16,7 @@ import { BoardConnection, type Reply, type Request } from "./connection.ts";
 import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
 import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
+import { listView } from "./list-view.ts";
 import {
   type Board,
   type BoardState,
@@ -28,6 +29,7 @@ import {
   statusOf,
 } from "./model.ts";
 import { showNetwork } from "./network.ts";
+import { drawPageHead } from "./page-head.ts";
 import { plainForm, plainKeyOf } from "./plain-form.ts";
 import { OverLongMemory } from "./plain-overlong.ts";
 import { bindPreferences, feedPreferences } from "./preferences.ts";
@@ -36,7 +38,7 @@ import { progressOf } from "./progress-model.ts";
 import { RefusalTally } from "./refusals.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
-import { barView, listView } from "./views.ts";
+import { barView } from "./views.ts";
 
 type Draft = Extract<Request, { type: "draft" }>;
 
@@ -234,14 +236,18 @@ export class Shell {
       this.#slot = slot;
       if (board.state.closed !== undefined) slot.frame.inert = true;
       part("page-body").replaceChildren(slot.frame);
-      part("page-head").textContent =
-        `Page by the agent · ${page.file} · revision ${reply.rev} · questions ${this.#numbersOf(page.questions)} · Sandboxed`;
+      drawPageHead(part("page-head"), {
+        kind: "page",
+        file: page.file,
+        rev: reply.rev,
+        questions: this.#numbersOf(page.questions),
+      });
     });
   }
 
-  #numbersOf(ids: readonly string[]): string {
+  #numbersOf(ids: readonly string[]): readonly number[] {
     const questions = this.#document?.questions ?? [];
-    return ids.map((id) => questions.findIndex((question) => question.id === id) + 1).join(", ");
+    return ids.map((id) => questions.findIndex((question) => question.id === id) + 1);
   }
 
   #trouble(text: string, page: BoardPage): void {
@@ -322,7 +328,7 @@ export class Shell {
       }),
     );
     body.dataset.plain = `${key}:${readOnly}`;
-    part("page-head").textContent = "Plain question · drawn by AskStage";
+    drawPageHead(part("page-head"), { kind: "plain" });
   }
 
   // ---- The answers bar ----
