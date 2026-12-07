@@ -8,6 +8,7 @@ import {
   PAGE_LIMITS,
   type PlainQuestion,
   type PlainValue,
+  readJsonValue,
 } from "@askstage/contract";
 
 export type PlainAnswer = { readonly value: PlainValue; readonly summary: string };
@@ -56,6 +57,22 @@ export const plainAnswer = (
     value: { options: options.map((option) => option.id), text },
     summary: cut(joined, PAGE_LIMITS.summaryChars),
   };
+};
+
+/**
+ * What the form may hand over: its answer, or `tooLong` when the value would pass the limit the
+ * session holds every value to (page contract, section 5.2), which also keeps the board message under
+ * the socket's. The text is never cut: the form keeps it and says so. A text longer than the limit
+ * is too long without being read, whatever its size.
+ */
+export const readPlain = (
+  plain: PlainQuestion,
+  chosen: ReadonlySet<string>,
+  free: string,
+): { readonly answer: PlainAnswer | null } | { readonly tooLong: true } => {
+  if (free.length > PAGE_LIMITS.valueChars) return { tooLong: true };
+  const answer = plainAnswer(plain, chosen, free);
+  return answer !== null && !readJsonValue(answer.value).ok ? { tooLong: true } : { answer };
 };
 
 /** The choice the form starts from: the held draft's, if it is a plain value. */

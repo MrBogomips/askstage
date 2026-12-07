@@ -24,12 +24,14 @@ import {
   type HostMessage,
   PAGE_LIMITS,
   type PageMessage,
+  type PreferencesRequest,
   pagePath,
+  type RefusalReason,
   type ShellRequest,
   THREAD_WINDOW,
   type TicketRequest,
 } from "@askstage/contract";
-import { validateBoardMessage } from "@askstage/contract/validate";
+import { type Problem, validateBoardMessage } from "@askstage/contract/validate";
 import { type RawData, WebSocket } from "ws";
 import type { CoreEvent, ShellCommand, ShellCommandOutcome } from "../core/index.ts";
 import type { HostCore } from "./index.ts";
@@ -180,15 +182,26 @@ const requestOf = (value: unknown): ShellRequest | HostMessage => {
   if (value === undefined) return refusedMessage("schema", NOT_JSON);
   const checked = validateBoardMessage("toHost", value);
   if (!checked.ok) {
-    return refusedMessage(
-      checked.reason === "version" ? "version" : "schema",
-      problemsDetail(checked.problems),
-      idOf(value),
-    );
+    return refusedMessage(refusalOf(value, checked), problemsDetail(checked.problems), idOf(value));
   }
   const message = checked.value as PageMessage;
   if (message.type === "connect") return refusedMessage("schema", CONNECTED);
   return message;
+};
+
+// Why the validator refused a message: its version, the values of a preferences request (every
+// problem is in its `set`, which it names: section 7.2's `invalid`), or its shape.
+const refusalOf = (
+  value: unknown,
+  checked: { readonly reason: "version" | "schema"; readonly problems: readonly Problem[] },
+): RefusalReason => {
+  if (checked.reason === "version") return "version";
+  const inSet =
+    isRecord(value) &&
+    value.type === "preferences" &&
+    Object.hasOwn(value, "set") &&
+    checked.problems.every(({ path }) => path === "/set" || path.startsWith("/set/"));
+  return inSet ? "invalid" : "schema";
 };
 
 // A refused message's `id`, when it carries one the contract would accept.
@@ -197,8 +210,21 @@ const idOf = (value: unknown): number | undefined => {
   return typeof id === "number" && Number.isSafeInteger(id) && id >= 1 ? id : undefined;
 };
 
+// What a postpone or a decline names, as ask-core takes it: the schema holds that exactly one of the
+// two forms is given.
+const settledBy = (
+  request: Exclude<ShellRequest, TicketRequest | PreferencesRequest> & {
+    type: "postpone" | "decline";
+  },
+): Omit<Extract<ShellCommand, { kind: "postpone" }>, "kind"> =>
+  request.questions === undefined
+    ? { questionId: request.questionId }
+    : { questions: request.questions };
+
 // The command ask-core takes for a request of the shell other than a ticket.
-const shellCommandOf = (request: Exclude<ShellRequest, TicketRequest>): ShellCommand => {
+const shellCommandOf = (
+  request: Exclude<ShellRequest, TicketRequest | PreferencesRequest>,
+): ShellCommand => {
   switch (request.type) {
     case "draft":
       return {
@@ -212,11 +238,11 @@ const shellCommandOf = (request: Exclude<ShellRequest, TicketRequest>): ShellCom
     case "send":
       return { kind: "send", answers: request.answers };
     case "postpone":
-      return { kind: "postpone", questionId: request.questionId };
+      return { kind: "postpone", ...settledBy(request) };
     case "decline":
       return {
         kind: "decline",
-        questionId: request.questionId,
+        ...settledBy(request),
         ...(request.reason === undefined ? {} : { reason: request.reason }),
       };
     case "chat":
@@ -358,7 +384,10 @@ export class Boards {
     closed: (connection, event) => {
       if (this.#acting !== connection) this.#sendClosed(connection, event.reason);
     },
-    agent: (connection, event) => this.#sendAgent(connection, event.status),
+    agent: (connection, event) => {
+      this.#sendAgent(connection, event.status);
+      this.#sendState(connection);
+    },
     origin: (connection) => this.#sendOrigin(connection),
   };
 
@@ -486,6 +515,8 @@ export class Boards {
     const previous = this.#live.get(connection.askId);
     this.#live.set(connection.askId, connection);
     connection.phase = "live";
+    // The preferences file is read as a board connects, so the opening state holds what it holds now.
+    this.#core.loadPreferences();
     if (previous === undefined) {
       this.#core.connected(connection.askId);
     } else {
@@ -493,7 +524,7 @@ export class Boards {
       this.#send(previous, MOVED);
       this.#close(previous, BOARD_CLOSE_CODES.moved);
     }
-    this.#open(connection, view);
+    this.#open(connection, this.#view(connection.askId) ?? view);
   }
 
   // The board's opening, in order: its document, its state, the close when the ask is closed, then
@@ -520,7 +551,9 @@ export class Boards {
     const request = requestOf(value);
     if (!("id" in request) || request.type === "refused") this.#send(connection, request);
     else if (request.type === "ticket") this.#ticket(connection, request);
-    else this.#shell(connection, request as Exclude<ShellRequest, TicketRequest>);
+    else if (request.type === "preferences") this.#preferences(connection, request);
+    else
+      this.#shell(connection, request as Exclude<ShellRequest, TicketRequest | PreferencesRequest>);
   }
 
   // A page ticket for the page's current revision: the frame's address, or a refusal.
@@ -541,9 +574,26 @@ export class Boards {
     this.#send(connection, issuedMessage(request.id, page.file, page.rev, pagePath(ticket)));
   }
 
+  // The preferences request, already checked by the schema: ask-core keeps the values and tells every
+  // other live board with a state; this board hears `done`, then its own state. It is the user's,
+  // not an ask's, so a closed ask's board may change it too.
+  #preferences(connection: Connection, request: PreferencesRequest): void {
+    this.#acting = connection;
+    try {
+      this.#core.setPreferences(request.set);
+    } finally {
+      this.#acting = undefined;
+    }
+    this.#send(connection, doneMessage(request.id));
+    this.#sendState(connection);
+  }
+
   // A request applied by ask-core: `done` or `refused` answers it, then the state follows, and the
   // close when it closed the ask. Every other live board hears the change from ask-core's events.
-  #shell(connection: Connection, request: Exclude<ShellRequest, TicketRequest>): void {
+  #shell(
+    connection: Connection,
+    request: Exclude<ShellRequest, TicketRequest | PreferencesRequest>,
+  ): void {
     let outcome: ShellCommandOutcome;
     this.#acting = connection;
     try {

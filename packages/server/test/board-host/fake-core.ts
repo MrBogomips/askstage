@@ -2,9 +2,10 @@
 // commands, page lookups, connection reports and working signals it was given, and a subscription
 // the test emits on.
 
+import { DEFAULT_PREFERENCES, type PreferencePatch } from "@askstage/contract";
 import type { HostCore } from "../../src/board-host/index.ts";
 import type {
-  AskView,
+  BoardView,
   CoreEvent,
   PageServed,
   ShellCommand,
@@ -13,7 +14,7 @@ import type {
 import { PLAIN, PLAIN_QUESTION } from "./helpers.ts";
 
 /** What ask-core shows of an ask that is not discarded. */
-export type OpenView = Exclude<AskView, { readonly state: "discarded" }>;
+export type OpenView = Exclude<BoardView, { readonly state: "discarded" }>;
 
 /** The plain ask, waiting, as ask-core shows it to board-host. */
 export const plainView: OpenView = {
@@ -31,6 +32,9 @@ export const plainView: OpenView = {
     questions: [{ id: PLAIN.questionId, status: "open" }],
     thread: [],
     activity: "",
+    preferences: DEFAULT_PREFERENCES,
+    agent: "working",
+    startedAt: "2026-10-31T14:00:00Z",
   },
 };
 
@@ -45,13 +49,15 @@ export type Call =
   | readonly ["shellCommand", string, ShellCommand]
   | readonly ["page", string, string]
   | readonly ["connected" | "disconnected", string]
-  | readonly ["setWorking", string, boolean];
+  | readonly ["setWorking", string, boolean]
+  | readonly ["loadPreferences"]
+  | readonly ["setPreferences", PreferencePatch];
 
 export type FakeHostCore = {
   readonly core: HostCore;
   readonly calls: Call[];
   /** What the core shows now; the test replaces it. */
-  view: AskView;
+  view: BoardView;
   /** The pages the core shows now, by file; the test replaces them. */
   pages: Map<string, PageServed>;
   emit(event: CoreEvent): void;
@@ -63,7 +69,7 @@ export type FakeHostCore = {
 
 export const fakeHostCore = (
   options: {
-    view?: AskView;
+    view?: BoardView;
     pages?: readonly PageServed[];
     /** ask-core's outcome of a shell command; a refusal by default. */
     command?: ShellCommandOutcome | ((askId: string, command: ShellCommand) => ShellCommandOutcome);
@@ -97,6 +103,12 @@ export const fakeHostCore = (
       },
       disconnected: (askId) => {
         calls.push(["disconnected", askId]);
+      },
+      loadPreferences: () => {
+        calls.push(["loadPreferences"]);
+      },
+      setPreferences: (patch) => {
+        calls.push(["setPreferences", patch]);
       },
       setWorking: (askId, working) => {
         calls.push(["setWorking", askId, working]);

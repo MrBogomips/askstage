@@ -5,6 +5,8 @@ export type {
   AskSummary,
   AskUpdateOutcome,
   AskView,
+  BoardStatus,
+  BoardView,
   PageServed,
   QuestionValue,
   ShellCommand,
@@ -41,6 +43,7 @@ export {
   type Report,
   type Showing,
 } from "./ports.ts";
+export type { PreferenceStorage } from "./preferences/keeper.ts";
 // Who asked, and where, and the agent status: the expected-answerer rule of the context header and
 // the background threshold.
 export { backgroundThreshold } from "./push/agent-status.ts";

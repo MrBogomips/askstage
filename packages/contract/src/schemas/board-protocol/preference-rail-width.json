@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:preference-rail-width",
+  "title": "Preference: the rail's width",
+  "description": "In pixels.",
+  "type": "integer",
+  "minimum": 190,
+  "maximum": 480
+}

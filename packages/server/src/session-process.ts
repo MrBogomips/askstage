@@ -6,7 +6,8 @@
 // board-host's context header, the local API started at the first request other than
 // `server/discover`, and its close beside the board host's. The configuration joins as ask-core's
 // `Config` port over the two files; the local API starts once ask-core has read them, so that its
-// first `/v1/rule` answers the rule in effect. Snapshots join through `composeSnapshots`.
+// first `/v1/rule` answers the rule in effect. The user's board preferences join as its
+// `PreferenceStorage` port over `preferences.json` beside the user file. Snapshots join through `composeSnapshots`.
 
 import { randomBytes } from "node:crypto";
 import type { Transport } from "@modelcontextprotocol/server";
@@ -26,6 +27,7 @@ import {
 } from "./mcp-tools/index.ts";
 import { createNotifier, type Environment } from "./notifier/index.ts";
 import { pageFilesOf } from "./page-files.ts";
+import { preferenceStorage } from "./preferences-file.ts";
 import { composePush } from "./push-composition.ts";
 import { composePictures, composeSnapshots } from "./snapshot-composition.ts";
 
@@ -84,10 +86,13 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
     rule: () => coreOf().askingRule(),
   });
   const projectDir = options.env.CLAUDE_PROJECT_DIR || options.cwd;
+  const preferences = preferenceStorage({ env: options.env });
   const snapshots = composeSnapshots(options, () => coreOf().snapshotFolder());
   const host = createBoardHost({
     core: coreOf,
     report: reportAs("the board host failed"),
+    // LAN access: one fixed line, naming the address and that the traffic is unencrypted.
+    notice: (line) => diagnostics.write(note(line)),
     shell: options.shell,
     // Issue #14: a fixed line on standard error, and a notice in the agent's next tool result.
     replayed: (askId) => {
@@ -113,6 +118,8 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
     clock: options.clock ?? systemClock,
     ...push.ports,
     config: configFiles({ env: options.env }),
+    // The user's board preferences: a file beside the configuration file, or memory with no folder.
+    ...(preferences === undefined ? {} : { preferences }),
     ...snapshots,
   });
   // The first request other than `server/discover` reads the configuration, then starts the local
@@ -128,7 +135,8 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
     process: options.process,
     firstRequest,
     beforeExit: async () => {
-      await Promise.all([host.close(), push.close()]);
+      // A preference still inside its write window is written before the exit (AD-11).
+      await Promise.all([host.close(), push.close(), core?.flushPreferences()]);
     },
     version: options.version,
     ...(options.transport ? { transport: options.transport } : {}),

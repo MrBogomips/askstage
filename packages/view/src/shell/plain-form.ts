@@ -4,8 +4,10 @@
 // the held answer changes.
 
 import type { BoardQuestion, PlainQuestion } from "@askstage/contract";
-import { el, theirs } from "./dom.ts";
-import { chosenOf, type PlainAnswer, plainAnswer } from "./plain-answer.ts";
+import { PAGE_LIMITS } from "@askstage/contract";
+import { el, say, theirs } from "./dom.ts";
+import { chosenOf, type PlainAnswer, readPlain } from "./plain-answer.ts";
+import type { OverLongMemory } from "./plain-overlong.ts";
 
 /** How long typing in the free answer pauses before the form hands the answer over. */
 export const FREE_PAUSE_MS = 400;
@@ -19,6 +21,8 @@ export type PlainFormOptions = {
   /** The held draft's value, or none. */
   readonly held: unknown;
   readonly readOnly: boolean;
+  /** Where an answer over the limit is kept until it is short enough. */
+  readonly overLong: OverLongMemory;
   /** The user changed the form: the answer it shows now, or null for none. */
   readonly changed: (answer: PlainAnswer | null, key: string) => void;
 };
@@ -28,7 +32,8 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
   const { question, readOnly } = options;
   const { plain } = question;
   const start = chosenOf(options.held);
-  const chosen = start.chosen;
+  const kept = options.overLong.of(question.id, question.wording);
+  const chosen = kept === undefined ? start.chosen : new Set(kept.chosen);
   const box = el("div", { "data-shell": "plain", class: "as-plain" });
   box.append(
     el("p", { "data-shell": "plain-text", class: "as-plain-text", dir: "auto" }, plain.text),
@@ -39,13 +44,27 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
     "aria-label": "Your answer",
     rows: "3",
   });
-  free.value = start.free;
+  free.value = kept?.free ?? start.free;
   const buttons: HTMLButtonElement[] = [];
+  const tooLong = el("p", { "data-shell": "plain-note", class: "as-warn", role: "status" });
+  tooLong.hidden = true;
+  const tooLongText = `Too long: not saved. An answer is at most ${PAGE_LIMITS.valueChars.toLocaleString("en")} characters as the agent receives it. Shorten it to save it.`;
+  if (kept !== undefined) say(tooLong, tooLongText);
   const changed = () => {
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(chosen.has(button.dataset.option ?? "")));
     }
-    const answer = plainAnswer(plain, chosen, free.value);
+    const reading = readPlain(plain, chosen, free.value);
+    // An answer over the limit is never handed over, and its text is never cut or erased: the form
+    // keeps it, says so, and the session holds no answer for it until the text is short enough.
+    const answer = "tooLong" in reading ? null : reading.answer;
+    say(tooLong, "tooLong" in reading ? tooLongText : undefined);
+    options.overLong.set(
+      question.id,
+      "tooLong" in reading
+        ? { wording: question.wording, chosen: [...chosen], free: free.value }
+        : undefined,
+    );
     options.changed(answer, plainKeyOf(question, answer?.value ?? null));
   };
   const list = el("div", { "data-shell": "plain-options", class: "as-options", role: "group" });
@@ -101,7 +120,7 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
       clearTimeout(typing);
       changed();
     });
-    box.append(free);
+    box.append(free, tooLong);
   }
   return box;
 };

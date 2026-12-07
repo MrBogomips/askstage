@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:preference-theme",
+  "title": "Preference: theme",
+  "description": "A theme's name: 1 to 40 characters of letters, digits, spaces and hyphens, in any script.",
+  "type": "string",
+  "pattern": "^[\\p{L}\\p{N} -]{1,40}$"
+}

@@ -212,4 +212,8 @@ export {
   configurationProblem,
   validateConfiguration,
 } from "./schemas/configuration/validate.ts";
+export {
+  type PreferencesFileReading,
+  readPreferencesFile,
+} from "./schemas/preferences-file/validate.ts";
 export { problemOf };

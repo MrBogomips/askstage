@@ -3,6 +3,7 @@ import {
   type AnswerEvent,
   type AskState,
   COLLECT_MAX_WAIT_MS,
+  DEFAULT_PREFERENCES,
   type OutputEvent,
   type QuestionState,
   RESULT_MAX_CHARS,
@@ -10,7 +11,7 @@ import {
   SCHEMA_IDS,
 } from "@askstage/contract";
 import { validateAgainst } from "@askstage/contract/validate";
-import type { AskView, QuestionValue, ReadOutcome } from "../../src/core/index.ts";
+import type { BoardView, QuestionValue, ReadOutcome } from "../../src/core/index.ts";
 import { connect, depsWith, EPOCH, fakeCore, jsonOf, manualTimers, textOf } from "./helpers.ts";
 
 // The lifecycle's states and events through `collect`, one command's events kept on one page, and
@@ -242,7 +243,7 @@ const lifecycleCore = (options: { questionStates?: Record<string, QuestionState>
   const questionStates: Record<string, QuestionState> = { ...options.questionStates };
   let askState: AskState = "waiting";
   let ids = ["q1", "q2", "q3"];
-  const board = (askId: string): AskView | undefined => {
+  const board = (askId: string): BoardView | undefined => {
     if (askId !== A) return undefined;
     if (askState === "discarded") return { askId, state: "discarded" };
     return {
@@ -260,6 +261,9 @@ const lifecycleCore = (options: { questionStates?: Record<string, QuestionState>
         questions: ids.map((id) => ({ id, status: questionStates[id] ?? "open" })),
         thread: [],
         activity: "",
+        preferences: DEFAULT_PREFERENCES,
+        agent: "working",
+        startedAt: "2026-10-31T14:00:00Z",
       },
     };
   };

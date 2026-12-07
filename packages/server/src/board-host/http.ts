@@ -38,6 +38,8 @@ export type HttpDeps = {
   readonly report: (error: unknown) => void;
   /** A used launch link was presented again: once per link (Issue #14). */
   readonly replayed: (askId: string) => void;
+  /** The LAN address and name the `Host` check adds to loopback: none unless LAN access is on and bound. */
+  readonly lanHosts: () => readonly string[];
   /** Whether the host is closing: no socket is accepted then. */
   readonly closed: () => boolean;
   /** Where the picture route saves; without it, `/m/` names no route. */
@@ -110,13 +112,16 @@ const targetOf = (url: string | undefined): { route?: BoardRoute; query: URLSear
   return { ...(route ? { route } : {}), query: parsed.searchParams };
 };
 
-const gateOf = (request: IncomingMessage, upgrade: boolean): string | undefined =>
-  gateRefusal({
-    host: request.headers.host,
-    origin: request.headers.origin,
-    method: request.method,
-    upgrade,
-  });
+const gateOf = (deps: HttpDeps, request: IncomingMessage, upgrade: boolean): string | undefined =>
+  gateRefusal(
+    {
+      host: request.headers.host,
+      origin: request.headers.origin,
+      method: request.method,
+      upgrade,
+    },
+    deps.lanHosts(),
+  );
 
 const boardPage = (
   deps: HttpDeps,
@@ -171,7 +176,7 @@ const page = (deps: HttpDeps, ticket: string): Reply => {
 };
 
 const replyTo = (deps: HttpDeps, request: IncomingMessage): Reply => {
-  if (gateOf(request, false) !== undefined) return text(BOARD_RESPONSES.refused);
+  if (gateOf(deps, request, false) !== undefined) return text(BOARD_RESPONSES.refused);
   const { route: target, query } = targetOf(request.url);
   const readable = request.method === "GET" || request.method === "HEAD";
   if (target === undefined || !readable || target.kind === "socket" || target.kind === "picture") {
@@ -194,7 +199,7 @@ const pictureTarget = (
   request: IncomingMessage,
 ): { readonly askId: string; readonly pictures: HostPictures } | undefined => {
   if (deps.pictures === undefined || request.method !== "POST") return undefined;
-  if (gateOf(request, false) !== undefined) return undefined;
+  if (gateOf(deps, request, false) !== undefined) return undefined;
   const { route } = targetOf(request.url);
   return route?.kind === "picture" ? { askId: route.askId, pictures: deps.pictures } : undefined;
 };
@@ -256,7 +261,7 @@ export const handleUpgrade = (
 ): void => {
   socket.on("error", (error) => deps.report(error));
   try {
-    if (gateOf(request, true) !== undefined) {
+    if (gateOf(deps, request, true) !== undefined) {
       refuseUpgrade(socket, BOARD_RESPONSES.refused.status);
       return;
     }

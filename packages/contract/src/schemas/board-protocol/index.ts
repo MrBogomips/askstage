@@ -3,6 +3,8 @@
 // carries an `id`, which `done`, `issued` or `refused` names.
 
 import type { PlainQuestion } from "../../page/plain.ts";
+import type { PreferencePatch, Preferences } from "../../preferences.ts";
+import type { AgentStatus } from "../../push/messages.ts";
 import type { SchemaSet } from "../../versions.ts";
 import type { Json } from "../input/index.ts";
 import type {
@@ -24,13 +26,21 @@ import draft from "./draft.json" with { type: "json" };
 import issued from "./issued.json" with { type: "json" };
 import moved from "./moved.json" with { type: "json" };
 import postpone from "./postpone.json" with { type: "json" };
+import preferenceAnimation from "./preference-animation.json" with { type: "json" };
+import preferenceChatWidth from "./preference-chat-width.json" with { type: "json" };
+import preferenceList from "./preference-list.json" with { type: "json" };
+import preferenceMode from "./preference-mode.json" with { type: "json" };
+import preferenceRailWidth from "./preference-rail-width.json" with { type: "json" };
+import preferenceTheme from "./preference-theme.json" with { type: "json" };
+import preferenceValues from "./preference-values.json" with { type: "json" };
+import preferences from "./preferences.json" with { type: "json" };
 import refused from "./refused.json" with { type: "json" };
 import send from "./send.json" with { type: "json" };
 import state from "./state.json" with { type: "json" };
 import ticket from "./ticket.json" with { type: "json" };
 import version from "./version.json" with { type: "json" };
 
-export const BOARD_PROTOCOL_VERSION = "1.1";
+export const BOARD_PROTOCOL_VERSION = "1.2";
 
 /** The latest chat messages a `state` message carries. */
 export const THREAD_WINDOW = 50;
@@ -58,8 +68,27 @@ export const boardProtocol: SchemaSet = {
     closed,
     discarded,
     moved,
+    // Minor 1.2: the preferences (Issue #2).
+    preferences,
+    preferenceValues,
+    preferenceTheme,
+    preferenceMode,
+    preferenceList,
+    preferenceRailWidth,
+    preferenceChatWidth,
+    preferenceAnimation,
   ],
 };
+
+/** The `$id` of the schema that checks each preference by itself, by key (`widths.rail`). */
+export const PREFERENCE_SCHEMA_IDS = {
+  theme: "urn:askstage:board-protocol:preference-theme",
+  mode: "urn:askstage:board-protocol:preference-mode",
+  list: "urn:askstage:board-protocol:preference-list",
+  "widths.rail": "urn:askstage:board-protocol:preference-rail-width",
+  "widths.chat": "urn:askstage:board-protocol:preference-chat-width",
+  animation: "urn:askstage:board-protocol:preference-animation",
+} as const;
 
 /** The `$id` of each message's schema, by direction and type. */
 export const BOARD_PROTOCOL_MESSAGES = {
@@ -72,6 +101,8 @@ export const BOARD_PROTOCOL_MESSAGES = {
     decline: "urn:askstage:board-protocol:decline",
     chat: "urn:askstage:board-protocol:chat",
     close: "urn:askstage:board-protocol:close",
+    // Minor 1.2.
+    preferences: "urn:askstage:board-protocol:preferences",
   },
   toPage: {
     board: "urn:askstage:board-protocol:board",
@@ -104,12 +135,21 @@ export type SendRequest = Request & {
   readonly type: "send";
   readonly answers: readonly { readonly questionId: string; readonly draft: number }[];
 };
-export type PostponeRequest = Request & { readonly type: "postpone"; readonly questionId: string };
+/**
+ * What a postpone or a decline applies to: the questions with the wording each was shown at, or,
+ * in the form of version 1.0, one question with no wording to hold it to. Exactly one of the two.
+ */
+export type SettleTarget =
+  | {
+      readonly questions: readonly { readonly questionId: string; readonly wording: number }[];
+      readonly questionId?: undefined;
+    }
+  | { readonly questionId: string; readonly questions?: undefined };
+export type PostponeRequest = Request & { readonly type: "postpone" } & SettleTarget;
 export type DeclineRequest = Request & {
   readonly type: "decline";
-  readonly questionId: string;
   readonly reason?: string;
-};
+} & SettleTarget;
 export type ChatRequest = Request & {
   readonly type: "chat";
   readonly text: string;
@@ -117,6 +157,11 @@ export type ChatRequest = Request & {
   readonly change?: true;
 };
 export type CloseRequest = Request & { readonly type: "close" };
+/** Minor 1.2: any non-empty subset of the five preferences. */
+export type PreferencesRequest = Request & {
+  readonly type: "preferences";
+  readonly set: PreferencePatch;
+};
 
 /** A request of the shell, after `connect`. */
 export type ShellRequest =
@@ -126,7 +171,8 @@ export type ShellRequest =
   | PostponeRequest
   | DeclineRequest
   | ChatRequest
-  | CloseRequest;
+  | CloseRequest
+  | PreferencesRequest;
 
 export type PageMessage = ConnectMessage | ShellRequest;
 
@@ -216,6 +262,12 @@ export type StateMessage = Versioned & {
   /** The agent's latest drafted Issue (added in 1.1). */
   readonly feedback?: BoardFeedback;
   readonly closed?: BoardClosing;
+  /** Minor 1.2: the user's preferences, complete. */
+  readonly preferences: Preferences;
+  /** Minor 1.2: the ask's agent status, `working` when the session has none. */
+  readonly agent: AgentStatus;
+  /** Minor 1.2: when the ask was created. */
+  readonly startedAt: string;
 };
 
 /** The agent's drafted Issue as the feedback dialog opens it. */
@@ -265,7 +317,8 @@ export type RefusalReason =
   | "text"
   | "reason"
   | "change-needs-question"
-  | "too-many-tickets";
+  | "too-many-tickets"
+  | "invalid";
 
 export type RefusedMessage = Versioned & {
   readonly type: "refused";

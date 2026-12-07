@@ -28,7 +28,11 @@ const problemsOf = (value: unknown): readonly Problem[] => {
 
 describe("the configuration schema", () => {
   test("a file with every key validates", () => {
-    const everyKey = file({ askingRule: "with-references", snapshotFolder: "docs/snapshots" });
+    const everyKey = file({
+      askingRule: "with-references",
+      snapshotFolder: "docs/snapshots",
+      lan: { address: "192.168.1.20", name: "askstage.lan" },
+    });
     expect(Object.keys(everyKey)).toEqual(["version", ...CONFIGURATION_KEYS]);
     expect(validateConfiguration(everyKey)).toEqual({ ok: true, value: everyKey });
   });
@@ -97,9 +101,48 @@ describe("the configuration schema", () => {
   });
 });
 
+describe("the lan key", () => {
+  test("takes an address, and a name, in a closed object", () => {
+    for (const lan of [
+      { address: "192.168.1.20" },
+      { address: "fd00::1" },
+      { address: "127.0.0.1", name: "askstage.lan" },
+      // Values the schema leaves to ask-core's rule, which names them and leaves LAN off.
+      { address: "0.0.0.0" },
+      { address: "localhost", name: "a:b" },
+    ]) {
+      expect({ lan, problems: problemsOf(file({ lan })) }).toEqual({ lan, problems: [] });
+    }
+  });
+
+  test.each([
+    ["not an object", true, "/lan"],
+    ["a string", "192.168.1.20", "/lan"],
+    ["null", null, "/lan"],
+    ["a list", [{ address: "10.0.0.5" }], "/lan"],
+    ["no address", { name: "askstage.lan" }, "/lan/address"],
+    ["an empty object", {}, "/lan/address"],
+    ["a numeric address", { address: 10 }, "/lan/address"],
+    ["an address of no length", { address: "" }, "/lan/address"],
+    ["an address too long to be one", { address: "a".repeat(65) }, "/lan/address"],
+    ["a numeric name", { address: "10.0.0.5", name: 1 }, "/lan/name"],
+    ["a name past 253 characters", { address: "10.0.0.5", name: "n".repeat(254) }, "/lan/name"],
+    ["a third key", { address: "10.0.0.5", port: 80 }, "/lan/port"],
+    ["a boolean switch", { address: "10.0.0.5", enabled: true }, "/lan/enabled"],
+  ])("%s fails, naming the key", (_what, lan, path) => {
+    const problems = problemsOf(file({ lan }));
+    expect(problems.length).toBeGreaterThan(0);
+    expect(problems.map((problem) => problem.path)).toContain(path);
+  });
+
+  test("has no default: LAN access is off unless a file turns it on", () => {
+    expect("lan" in CONFIGURATION_DEFAULTS).toBe(false);
+  });
+});
+
 describe("the keys", () => {
-  test("the configuration keys are the asking rule and the snapshot folder", () => {
-    expect(CONFIGURATION_KEYS).toEqual(["askingRule", "snapshotFolder"]);
+  test("the configuration keys are the asking rule, the snapshot folder and LAN access", () => {
+    expect(CONFIGURATION_KEYS).toEqual(["askingRule", "snapshotFolder", "lan"]);
   });
 
   test("the schema defines exactly version and the configuration keys", () => {

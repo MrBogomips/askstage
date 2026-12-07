@@ -7,7 +7,7 @@ The shell is layout only: `shell.css` places the parts and sets no look beyond a
 ## 1. How the shell is built and served
 
 - `packages/view/build/shell-bundle.ts` bundles `src/shell/index.ts` for the browser, reads `src/shell/shell.css`, and returns the document (`src/shell/document.ts`) with both inline, and the SHA-256 of each. It refuses a script holding `</script` or a style holding `</style`.
-- The session process's entry point imports it as a Bun macro, so the Node bundle holds plain strings (`docs/spine.md`, AD-17). The board host serves the document at `/b/<askId>?t=<token>` under `boardPagePolicy` (`packages/contract/src/hash.ts`): the hash of each inline script and style, and `frame-src http://<Host>/p/`, the request's own loopback origin (claim B5).
+- The session process's entry point imports it as a Bun macro, so the Node bundle holds plain strings (`docs/spine.md`, AD-17). The board host serves the document at `/b/<askId>?t=<token>` under `boardPagePolicy` (`packages/contract/src/hash.ts`): the hash of each inline script and style, and `frame-src http://<Host>/p/`, the request's own origin, a loopback name or, with LAN access on, the configured LAN address or name (claims B5, C2).
 - **Adding the look's style sheets.** Bundle `packages/view/src/look/css/look.css` (it `@import`s the rest) with `bun build` in `shellAssets` and put its output in the same `<style>`, or in a second one: the hashes are computed from what is inlined, so the policy follows. The fonts under `look/fonts/` are files: serving them needs a route and a `font-src` source in the shell's policy, which is a change to `boardPagePolicy` and to `threat-model.md` in the same pull request.
 
 ## 2. The parts
@@ -22,7 +22,9 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `title` | `h1` | `as-session-title` | the ask's title, in a `bdi` |
 | `progress` | `span`, `role=status` | `as-progress` | "n of m sent · k ready" |
 | `connection` | `span`, `role=status` | `as-net` | empty while live; "Connection lost: trying again…" |
-| `header-slot` | `span` | `as-grow` | empty: the seam for the agent's state and the activity line (section 5) |
+| `header-slot` | `span` | `as-grow` | holds `status` (S5) |
+| `status` | `span`, `role=status` | `as-status` | the agent's state and the activity line: `status-dot` (`as-status-dot`) and `status-text` (`as-status-text`), "Agent working: …" (the activity in a `bdi`), "Agent waiting for you", "Agent closed the session", or "Session closed" when the user or Askstage closed; `data-agent` is `working`, `idle` or `closed` (S5) |
+| `network` | `span`, `role=status` | `as-net` | shown only when the board is reached over the network: "On the network · unencrypted" (S5; threat model, T-8) |
 | `help-host` | `span` | `as-menu-host` | `help` and `help-menu` |
 | `help` | `button` | `as-btn` | "Help"; `aria-haspopup="menu"`, `aria-expanded` |
 | `help-menu` | `div`, `role=menu` | `as-menu` | `help-item`s, `help-note` and `help-version` (both `as-menu-note`); `hidden` when shut |
@@ -32,16 +34,17 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `list` | `nav` | `as-rail` | the questions, by topic |
 | `topic` | `section` | | one topic: `data-topic` holds its name, absent for questions with none |
 | `topic-head` | `h2` | `as-topic` | the topic's name, or "Questions", and `topic-count` ("n / m sent") |
-| `question` | `button` | `as-question` | one question: `question-number`, its title, `question-state`, and `question-summary` once sent |
+| `question` | `button` | `as-question` | one question: `question-number`, its title, `question-state`, `question-summary` once sent, and `question-change` ("Change asked · being rewritten", `as-state[data-state="change"]`) from the user's change request until the question's page revision or wording changes or the board closes; the shell keeps it in memory, a reload forgets it (S5) |
 | `main` | `main` | `as-main` | notice, page and answers bar |
 | `notice` | `p`, `role=status` | `as-notice` | who closed the session, why, and how many unsent answers it discarded |
 | `page` | `section` | `as-frame` | the shown question's page or plain form |
+| `page-bar` | `div` | | the main area's title row: `page-head` and `ask-change` |
 | `page-head` | `p` | `as-frame-head` | "Page by the agent · file · revision · questions · Sandboxed", or "Plain question · drawn by Askstage" |
 | `page-trouble` | `div`, `role=alert` | `as-warn` | the page did not start, navigated or could not load, with `reload` |
 | `reload` | `button` | `as-btn` | loads the page again at a new ticket |
 | `page-body` | `div` | `as-frame-body` | the `frame` or the `plain` form |
 | `frame` | `iframe` | | the page, `sandbox="allow-scripts"`, `referrerpolicy="no-referrer"` |
-| `plain` | `div` | `as-plain` | the plain form: `plain-text` (`as-plain-text`), `plain-options` (`as-options`), `plain-free` (`as-free as-field`) |
+| `plain` | `div` | `as-plain` | the plain form: `plain-text` (`as-plain-text`), `plain-options` (`as-options`), `plain-free` (`as-free as-field`), `plain-note` (`as-warn`, `role=status`: shown while the free answer is too long to save) |
 | (option) | `button` in `plain-options` | `as-option` | `data-option`, `aria-pressed`; the label in `as-option-title`, `recommended` (`as-tag`), `option-description` (`as-option-note`) |
 | `refused` | `p`, `role=status` | `as-warn` | how many messages from the page or another window the shell refused, and the reasons |
 | `answers` | `section` | `as-answers` | the answers bar |
@@ -54,7 +57,12 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `value` | `details` | `as-value` | "Value the agent will receive", and `value-text` (`pre`), the value with hidden characters spelled out |
 | `send-note` | `p`, `role=status` | `as-warn` | why a click did nothing: the hold, a stale answer, a refusal |
 | `actions` | `div` | `as-actions` | `postpone`, `decline-reason` (`as-field`), `decline`, `send` (`data-variant="primary"`), all `as-btn`; the last thing in `main` |
-| `chat` | `aside` | `as-chat` | empty: the seam for the chat (section 5) |
+| `chat` | `aside` | `as-chat` | the chat column (S5) |
+| `chat-head` | `h2` | `as-chat-head` | "Chat with the agent" |
+| `thread` | `ol` | `as-thread` | one `msg` per message, newest last |
+| `msg` | `li` | `as-msg` | `msg-author` (`as-msg-author`: "You", "You · on question n", "You · change asked on question n", "Agent"), then the text in a `bdi`; `data-from`, `data-question`, `data-change`, `data-closing` |
+| `composer` | `form` | `as-composer` | `composer-target` ("On question n" in `composer-target-text`, with `composer-clear`, an `as-btn`; shown only while the composer is bound to a question), `composer-text` (`textarea`, `as-field`, "Ask or tell the agent"), `composer-send` (`as-btn[data-variant="primary"]`), `composer-note` (`p`, `as-warn`, `role=status`: why a message was not sent; the text stays in the box) |
+| `ask-change` | `button` | `as-btn` | "Ask for a change" on the shown question, in `page-bar`: binds the composer to it as a change request (FR-10) and moves the focus to `composer-text`; hidden once the board is closed |
 | `ended` | `div`, `role=alert` | `as-notice` | why the board ended; shown alone |
 | `feedback` | `dialog` | `as-dialog` | "Issue drafted by your agent" (`as-dialog-body`, `as-dialog-title`, `as-dialog-actions`): `feedback-newer` with `feedback-use-newer`, `feedback-title` (`as-field`), `feedback-body` (`textarea`, `as-field as-draft`), `shot`, `feedback-note` (`as-warn`), `feedback-saved`, `feedback-close`, `feedback-continue` (`data-variant="primary"`) |
 | `shot` | `div` | `as-shot` | the picture: `shot-preview` (`canvas`, `as-shot-preview`), `shot-warning`, `capture`, `shot-zoom` and `shot-remove` (`as-btn`); `shot-zoom` ("Full size" or "Smaller", with `aria-pressed`) sets `data-zoom` on `shot-preview`, which the shell's own style shows at the picture's own size in a `shot` box that scrolls; the look's thumbnail must not override that state; `capture` is hidden where the browser cannot capture, outside a secure context or loopback, and when the root has `data-network="lan"`; it reads "Capture again" while a picture is kept |
@@ -74,6 +82,9 @@ The look reads state from attributes and never from text.
 | `root` | `data-state` | the ask's state: `waiting`, `partly-answered`, `answered`, `closed` |
 | `root` | `data-closed-by` | `user`, `agent`, `askstage`, once closed |
 | `root` | `data-connection` | `live`, `lost` |
+| `root` | `data-network` | `lan` while the board is reached over the network (its host is not loopback); absent otherwise (S5) |
+| `status` | `data-agent` | `working`, `idle` (waiting for the user), `closed` (S5) |
+| `msg` | `data-from` | `user`, `agent`; `data-change` on a change request, `data-closing` on the agent's closing reason (S5) |
 | `root` | `data-ended` | `moved` (open in another tab), `discarded` (the session is over), `token` (the link is not this session's) |
 | `question` | `data-question`, `data-state`, `aria-current` | the question's ID; the shell's list state (`open`, `ready`, `sent`, `postponed`, `declined`, `not-answered`); `true` for the shown question |
 | `question-state` | `data-state` | the look's names: `ready`, `sent`, `postponed`, `declined`, `unanswered` |
@@ -94,13 +105,13 @@ The look reads state from attributes and never from text.
 
 ## 5. Seams for later streams
 
-- **Chat (S5).** The `chat` part is empty. The board protocol already carries a `chat` request and the thread in `state`; the session process delivers it to `collect` (claim E1). The chat column fills `chat` with the look's `as-chat-head`, `as-thread`, `as-msg[data-from]` and `as-composer`, and adds the chat half of claim D11 (a refused message stays in the box with a notice).
+- **Chat (S5).** The chat column fills `chat` (section 2): the board-level thread, the composer, change requests bound to a question, and the chat half of claim D11 (a refused message stays in the box with a notice). The feedback flow (S8) runs through the same thread and composer.
 - **"Send n answers" (Issue #24).** The header's send of every page's ready answers, with its list and the hold's exclusions (`EXPERIENCE.md`, Answering; `threat-model.md`, T-4), is not built. It goes in the header beside `close`, as an `as-btn[data-variant="primary"]`; "Send these answers" (`send`) stays the bar's.
-- **Activity and the agent's state.** `state` carries the activity line and the agent's state; S4 draws neither. They go in `header-slot`, as the look's `as-status[data-agent]` with `as-status-dot` and `as-status-text`.
-- **Themes and preferences.** The look sets `data-theme` and `data-mode` on `html` and the colour properties of section 4; the shell sends the result to the page with its next `state`. The shell posts `state` again when the system's colour scheme changes or when `data-mode`, `data-theme` or the inline style of `html` changes, so a look that applies a theme there needs no call into the shell. Preferences (AD-11) live in the browser and are not S4's.
+- **Activity and the agent's state (S5).** `state` carries the activity line and, from minor 1.2, the agent's state (`state.agent`: `working` or `waiting`). The `status` part in `header-slot` draws both.
+- **Themes and preferences.** The look sets `data-theme` and `data-mode` on `html` and the colour properties of section 4; the shell sends the result to the page with its next `state`. The shell posts `state` again when the system's colour scheme changes or when `data-mode`, `data-theme` or the inline style of `html` changes, so a look that applies a theme there needs no call into the shell. The preferences themselves (theme, mode, list form, widths, animation) are kept by the session process: section 7.
 - **Brand screens.** The look builds them (`showActivation`, `showClosing`). The closing screen's host can be `ended` or a new part beside it; `behind` is `header` and `work`, which the screen makes inert. `root[data-ended]` and `root[data-closed-by]` say which screen applies.
 - **Feedback (S8).** The Help menu and the feedback dialog are `packages/view/src/shell/feedback/`; `state.feedback` carries the agent's draft with its revision (board protocol 1.1). The picture goes to `POST /m/<askId>` with the token in the `X-Askstage-Token` header, only when the user continues to GitHub. The Help code listens on `root` for `CustomEvent("askstage:help", { detail: { action: "bug" | "feedback" } })`, which the closing screen sends, and does what the menu item does; it reads `data-network="lan"` on `root` to hide Capture.
-- **LAN (S5).** The shell builds its socket address from `location`, so a LAN origin needs no change in the shell; the host's checks and claim C2 are S5's.
+- **LAN (S5).** The shell builds its socket address from `location`, so a LAN origin needs no change to the connection. `network.ts` marks the root `data-network="lan"` and shows `network` when `location.hostname` is not `127.0.0.1`, `localhost` or `[::1]`. The shell uses no API of a secure context (`crypto.subtle`, `crypto.randomUUID`, the clipboard, screen capture, service workers, notifications): a later part that needs one must work without it or be left out over LAN (Capture is). The host's checks are in `server/src/board-host/gate.ts`; the board link the agent receives names the LAN host, the launch link stays on `127.0.0.1`.
 
 ## 6. Claims and their tests
 
@@ -115,7 +126,8 @@ Browser tests are in `packages/view/test/browser/`; the session process they dri
 | B1 to B5, B7, B8 | `outbound.browser.ts` | B5: `server/test/board-host/routes.test.ts` (`frame-src` of the request's origin) |
 | B6, B9 | `outbound.browser.ts`, asserted as the leaks R-1 records: a failure means the browser closed the road | |
 | C1 | `delivery.browser.ts` | |
-| C2, C3 (LAN) | | S5 (#22). C3's loopback half: `server/test/board-host/page-route.test.ts`, `routes.test.ts` |
+| C2 | `lan.browser.ts` (the shell and a page in the ticket frame over a LAN name: not a secure context, the APIs missing, `getRandomValues`, the bridge and the live connection working; the network notice). Chromium keeps the `Notification` interface on an insecure origin but denies the permission (`default` on loopback): the test holds that | `view/test/network.test.ts` (the notice), `contract/test/lan.test.ts` |
+| C3, the LAN half | `lan.browser.ts` (a configured name opens the board, an unconfigured name that resolves to it gets 403, and so does the name with LAN access off; a socket or state change needs the Origin of its Host) | `server/test/board-host/gate.test.ts`, `lan.test.ts` (the address and name added, nothing else; the listener on both addresses; the links), `server/test/core/config-lan.test.ts` (the user file only), `server/test/session-process-lan.test.ts`. The browser tests run on one loopback listener with a name Chromium maps to it; the second listener, on a real address, is held by `lan.test.ts` only, which skips when the machine has no second address it can bind. C3's loopback half: `server/test/board-host/page-route.test.ts`, `routes.test.ts` |
 | D1 | `authority.browser.ts` | `contract/test/page/bridge.test.ts`, `view/test/model.test.ts`, `server/test/core/d10-drafts.test.ts` |
 | D2 | `authority.browser.ts` | `contract/test/page/json-value.test.ts`, `contract/test/board-protocol.test.ts`, `contract/test/update-request.test.ts`, `server/test/core/board.test.ts`, `server/test/board-host/first-message.test.ts`, `protocol-fake-core.test.ts`, `view/test/values.test.ts`, `view/test/refusals.test.ts` |
 | D3 | `authority.browser.ts` | |
@@ -124,10 +136,10 @@ Browser tests are in `packages/view/test/browser/`; the session process they dri
 | D6 | `authority-pages.browser.ts` (the agent closes; the user closes) | `server/test/core/d6-closing.test.ts`, `view/test/model.test.ts` |
 | D7 | `authority-pages.browser.ts` | `server/test/core/d7-rewrite.test.ts` |
 | D8 | `authority-bar.browser.ts` | `server/test/core/d8-send.test.ts`, `view/test/answers.test.ts` |
-| D9 | `authority-bar.browser.ts` | `view/test/trickle.test.ts` |
-| D10 | `authority-pages.browser.ts` | `server/test/core/d10-drafts.test.ts` |
-| D11, the plain form | `authority.browser.ts` | `view/test/values.test.ts`, `trickle.test.ts` |
-| D11, the chat | | S5 (#22) |
+| D9 | `authority-bar.browser.ts`; the chat leg (a flooded shell still sends a chat message): `chat.browser.ts` | `view/test/trickle.test.ts` |
+| D10 | `authority-pages.browser.ts`; `settle-wording.browser.ts` (a Postpone or Decline that races a rewording is refused and said) | `server/test/core/d10-drafts.test.ts`, `settle-wording.test.ts`, `contract/test/board-protocol.test.ts` |
+| D11, the plain form | `authority.browser.ts` (also: the form shows what the session holds after a Postpone; a free answer over the value limit stays in the box, with a notice, and is never sent) | `view/test/values.test.ts`, `plain-reading.test.ts`, `trickle.test.ts` |
+| D11, the chat | `chat.browser.ts` (a refused message stays in the box with a notice) | `view/test/chat-model.test.ts` |
 | E1, E2 | | `server/test/mcp-tools/collect-lifecycle.test.ts`, `server/test/core/update.test.ts`, `server/test/board-host/state-message.test.ts` |
 | E3 | `authority.browser.ts` | `server/test/core/e3-agent-close.test.ts`, `server/test/mcp-tools/collect-lifecycle.test.ts`, `contract/test/update-request.test.ts` |
 | E4 | | `server/test/core/fetch.test.ts` |
@@ -139,3 +151,83 @@ Browser tests are in `packages/view/test/browser/`; the session process they dri
 The shell's own duties, which the spike did not show, are browser tests too: the page that never says `ready` and the reload after a navigation (`authority-pages.browser.ts`); Postpone and Decline over a page's open questions (`authority-pages.browser.ts`); the T-4 layout rule at 1280x800 and 900x420, and T-5's one redraw of the refusal notice per burst (`authority-bar.browser.ts`). `examples.browser.ts` runs every page under `examples/` in a real frame through `page-harness.ts`.
 
 Paths in the third column are under `packages/`.
+
+## 7. Preferences (Issue #2; S5)
+
+The session process keeps the user's board preferences in a per-user file, so they survive a new session on another port. The shell reads them from `state` and changes them with one request. The look applies them (`data-theme` and `data-mode` on `html`, the list form, the widths) and draws the controls that change them. This section is the seam between the two: its names and shapes are stable as section 2's are.
+
+### 7.1 The values
+
+| Key | Values | Default | Notes |
+|---|---|---|---|
+| `theme` | a theme's name: 1 to 40 characters of letters, digits, spaces and `-` | `Neutral` | The five presets, or a theme a token file adds. A name the look does not know shows `Neutral`; the stored name is kept, so the theme comes back when its token file does. |
+| `mode` | `dark`, `light`, `system` | `system` | `system` follows `prefers-color-scheme`. |
+| `list` | `rail`, `strip`, `auto` | `auto` | `auto` is the shell's choice (FR-7): the strip for one topic and up to six questions, else the rail. |
+| `widths.rail` | an integer from 190 to 480 (px) | 280 | EXPERIENCE.md, Resizing. |
+| `widths.chat` | an integer from 230 to 560 (px) | 330 | The main area keeps at least 280 px: the look narrows the areas it draws, not the stored values. |
+| `animation` | `on`, `off` | `on` | Animation is off when this says `off` **or** a token file's `animation` token says `off`, or the system asks for reduced motion (DESIGN.md, section 5). |
+
+These five keys are the whole set. A board request can set nothing else: no configuration key (`askingRule`, LAN access, a folder) is ever reachable from the board.
+
+### 7.2 On the board protocol (minor 1.2)
+
+- **`state.preferences`**: every `state` carries the complete values, defaults filled in:
+  ```json
+  { "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on" }
+  ```
+- **`state.agent`** and **`state.startedAt`** (also minor 1.2, both required): `agent` is the ask's agent status, `working` or `waiting`, `working` when the session has none. `startedAt` is when the ask was created (an RFC 3339 UTC time from ask-core's clock, which stamps the event log too; the log holds no entry for the creation itself, so ask-core keeps the time on the ask); it never changes, and the closing screen's length is measured from it.
+- **The `preferences` request** carries the keys to change, any subset, and nothing else:
+  ```json
+  { "version": "1.2", "type": "preferences", "id": 7, "set": { "mode": "dark", "widths": { "chat": 360 } } }
+  ```
+  - It is answered with `done`, and the next `state` carries the new values.
+  - A value out of its range or of the wrong type refuses the whole request (`refused`, reason `invalid`) and changes nothing.
+  - To go back to a default, set the default value (`"system"`, `"auto"`, the default width).
+- **Postpone and Decline name the wording** (also minor 1.2; Issue #27). The shell's `postpone` and `decline` carry `questions`, one entry for each open question of the page shown, each with the `wording` the shell drew it at (a `questionId` and an integer from 1), and a decline its `reason` once for all of them:
+  ```json
+  { "version": "1.2", "type": "decline", "id": 8, "questions": [{ "questionId": "guarantee", "wording": 2 }, { "questionId": "retries", "wording": 1 }], "reason": "Not needed" }
+  ```
+  - Exactly one of `questions` (1 to 100 entries) and `questionId` is given. The 1.0 form, one `questionId` alone, is unchanged and holds the question to no wording; a receiver of 1.0 refuses `questions`, and the shell always sends it.
+  - The session process checks every question before it changes any. One that is unknown, final or named twice, or at another wording than the one named, refuses the whole request: reason `outdated-question` for a wording, nothing applies, and the shell says so and draws the board from the `board` and `state` that follow.
+  - Each question applied logs its own `postponed` or `declined` event, in the order named, and the question's draft goes with it.
+- **The cost of a request.** Each one is a write of a small file. A splitter therefore sends its width when the drag ends (pointer up, or 400 ms after the last arrow key), never on every move. The session process writes at most once every 250 ms and coalesces what arrives meanwhile, the last value of each key winning.
+
+### 7.3 In the browser: `packages/view/src/shell/preferences.ts`
+
+The module exports one store, `preferenceStore`, which the shell binds to its connection when it starts. The look imports it and never calls into the shell:
+
+```ts
+type Preferences = {
+  readonly theme: string;
+  readonly mode: "dark" | "light" | "system";
+  readonly list: "rail" | "strip" | "auto";
+  readonly widths: { readonly rail: number; readonly chat: number };
+  readonly animation: "on" | "off";
+};
+type PreferencePatch = Partial<Omit<Preferences, "widths">> & { readonly widths?: Partial<Preferences["widths"]> };
+
+preferenceStore.current: Preferences | undefined;               // undefined until the first state
+preferenceStore.subscribe(listener: (now: Preferences) => void): () => void; // called at once if known, then on each change
+preferenceStore.set(patch: PreferencePatch): Promise<"saved" | "refused">;  // applied to `current` at once, rolled back if refused
+```
+
+The module also exports `DEFAULT_PREFERENCES` and `PREFERENCE_LIMITS`, the defaults and ranges of section 7.1. The values are known from the first `state`, which comes right after connect. Until then the look shows the defaults, the mode following the system.
+
+### 7.4 The file
+
+- **Where.** `preferences.json` beside the configuration file: `$XDG_CONFIG_HOME/askstage/preferences.json` when `XDG_CONFIG_HOME` is absolute, else `$HOME/.config/askstage/preferences.json`. With neither, preferences live in the session process's memory for that session only.
+- **Who writes it.** Askstage only. It is never the user's `config.json` and never the token file: Askstage does not rewrite a file the user edits by hand. A user may still edit or delete it while no board is open.
+- **Format.**
+  ```json
+  { "version": "1.0", "theme": "Violet", "mode": "dark", "list": "rail", "widths": { "rail": 300, "chat": 360 }, "animation": "on" }
+  ```
+  - Every key but `version` is optional; an absent key takes its default.
+  - A value that fails section 7.1 is ignored, key by key, and named once in the session process's diagnostics.
+  - A key this version does not define is kept when the file is written again.
+- **How it is written.** Askstage reads the file again, merges the change and writes a temporary file in the same folder, mode `0600`, then renames it over `preferences.json`. The folder is created with mode `0700` if it is missing. Two sessions that write one after the other each keep every key the other did not change; for one key, the last write wins. There is no lock: if two sessions read the file before either renames its own, the later rename drops the other's change.
+- **How it is read.** Through one descriptor, opened without following a link and without waiting on a FIFO: a link reads as no file; a folder, a FIFO, a file another account owns or others can write, or one past 1 MiB is unreadable, named in the diagnostics, and replaced by the next write.
+- **When it is read.** When a board connects. A change another session makes shows in this one's next `state` after its board reconnects, not live.
+
+### 7.5 Tests
+
+`contract/test/preferences.test.ts` (values, request, file, merging); `server/test/core/preferences.test.ts` (reading, coalescing, failed writes), `server/test/preferences-file.test.ts` (the adapter), `server/test/board-host/preferences.test.ts` (the request, the state's new fields); `view/test/preferences.test.ts` (the store); `view/test/browser/issue-2.browser.ts` (a preference set in the page comes back in the first `state` of a new session).

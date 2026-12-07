@@ -27,7 +27,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 ### The shell
 
 - **FR-7 Question list.** The questions are listed in one of two forms: a rail grouped by topic, or a strip of steps. The shell chooses the strip for one topic and up to six questions, the rail otherwise; the user can switch, and the choice is kept. (Q7, Q11)
-- **FR-8 Areas.** The list, the main area and the chat can be resized; the widths are remembered per user in the browser. (Q7, D5)
+- **FR-8 Areas.** The list, the main area and the chat can be resized; the widths are remembered per user, across sessions (AD-11). (Q7, D5; Issue #2)
 - **FR-9 Progress.** The shell shows how many questions are sent and ready, the agent's state and one line of the agent's activity. (B4, Q3)
 - **FR-10 Change requests.** The user can ask for a change to a question's page. The agent rewrites the page; the shell reloads it and gives it back the answers it had. The shell never edits a page itself. (B4, Q3, D5)
 - **FR-11 Chat.** A chat with the session's agent is always present beside the page: one thread for the whole board, carried by the follow-up mechanism. Askstage calls no model. (B4, Q2)
@@ -60,7 +60,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 ## 3. Non-functional requirements
 
 - **NFR-1 Local by default.** The board listens on `127.0.0.1`. Only an explicit setting listens on a LAN interface. There is no TLS; the risk of plain HTTP on an untrusted network is documented for the user. (Q6, Q6a)
-- **NFR-2 Every request authorised.** Every request carries the board's token or one of two single-use credentials the session process mints: a ticket for a page's document, and a launch link, which is what the session process hands to the browser so that the token never sits on a command line. A WebSocket connection is served nothing until its first message carries the token. The `Host` and `Origin` checks apply, extended to the LAN address when LAN access is on. (Q6, Q10)
+- **NFR-2 Every request authorised.** Every request carries the board's token or one of two single-use credentials the session process mints: a ticket for a page's document, and a launch link, which is what the session process hands to the browser so that the token never sits on a command line. A WebSocket connection is served nothing until its first message carries the token. The `Host` and `Origin` checks apply, extended to the configured LAN address and host name when LAN access is on. (Q6, Q10)
 - **NFR-3 Pages are isolated.** A page runs in an opaque-origin frame that holds no token. It cannot call the shell's API, act for the user, or see anything of the session but its own questions; its script cannot use `fetch`, navigate, open windows, submit forms or download, and it loads libraries only from the CDN allowlist. Isolation limits what a page can do, not what its code can send: a page can still send what it sees to the CDN hosts and, through WebRTC, to any host. The exact limits and the evidence are in `page-contract.md` (4.3 to 4.5) and `threat-model.md` (T-3, R-1). (Q1, S1-1)
 - **NFR-4 Fail closed.** Askstage never returns an answer the user did not give. An ask unknown to the current epoch is `discarded`, never "no answer yet". (D3)
 - **NFR-5 No telemetry.** Askstage's own code makes no outbound connection. Feedback reaches GitHub only through the user's browser and the user's own action. (Q18)

@@ -5,6 +5,7 @@
 // ask-core holds it.
 
 import {
+  type AgentStatus,
   type AppliedAction,
   type AskState,
   type BoardClosing,
@@ -15,6 +16,7 @@ import {
   type DiscardReason,
   type FetchQuestion,
   type FinishedEvent,
+  type Preferences,
   type QuestionStatusView,
   type RefusalReason,
   THREAD_WINDOW,
@@ -57,6 +59,8 @@ export type QuestionValue =
 
 export type AskInit = {
   readonly epoch: string;
+  /** When the ask was created, in the core's time. */
+  readonly startedAt: string;
   readonly askId: string;
   /** The first accepted request, canonicalized (RFC 8785), for the resend rule. */
   readonly request: string;
@@ -99,6 +103,24 @@ export type AskView =
       readonly closed?: ClosedReason;
     };
 
+/**
+ * What the board's state shows beyond the ask itself (board protocol 1.2): the user's preferences,
+ * the ask's agent status and when it started. Ask-core adds them to the view it hands out for the
+ * board; a Snapshot reads the ask's own view and holds none of them.
+ */
+export type BoardStatus = ShellState & {
+  readonly preferences: Preferences;
+  readonly agent: AgentStatus;
+  readonly startedAt: string;
+};
+
+/** What the board shows of an ask, with the state's whole content. */
+export type BoardView =
+  | { readonly askId: string; readonly state: "discarded" }
+  | (Omit<Exclude<AskView, { readonly state: "discarded" }>, "status"> & {
+      readonly status: BoardStatus;
+    });
+
 /** An ask as the `ask` result names it. */
 export type AskSummary = {
   readonly askId: string;
@@ -136,6 +158,8 @@ export class Ask {
   readonly askId: string;
   readonly link: string;
   readonly who: string;
+  /** When the ask was created, in the core's time: the board's session length counts from it. */
+  readonly startedAt: string;
   #request: string;
   #title: string;
   #agentName: string;
@@ -151,6 +175,7 @@ export class Ask {
 
   constructor(init: AskInit) {
     this.epoch = init.epoch;
+    this.startedAt = init.startedAt;
     this.askId = init.askId;
     this.#request = init.request;
     this.#title = init.title;

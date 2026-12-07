@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:preferences",
+  "title": "Preferences",
+  "description": "The user's change of the board preferences (minor 1.2): any non-empty subset of the five keys, and nothing else. Answered with done; the next state carries the new values.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "preferences"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "set": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "$ref": "urn:askstage:board-protocol:preference-theme"
+        },
+        "mode": {
+          "$ref": "urn:askstage:board-protocol:preference-mode"
+        },
+        "list": {
+          "$ref": "urn:askstage:board-protocol:preference-list"
+        },
+        "widths": {
+          "type": "object",
+          "properties": {
+            "rail": {
+              "$ref": "urn:askstage:board-protocol:preference-rail-width"
+            },
+            "chat": {
+              "$ref": "urn:askstage:board-protocol:preference-chat-width"
+            }
+          },
+          "minProperties": 1,
+          "additionalProperties": false
+        },
+        "animation": {
+          "$ref": "urn:askstage:board-protocol:preference-animation"
+        }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    }
+  },
+  "required": ["version", "type", "id", "set"],
+  "additionalProperties": false
+}

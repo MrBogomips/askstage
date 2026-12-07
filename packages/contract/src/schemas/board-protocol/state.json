@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:board-protocol:state",
   "title": "State",
-  "description": "Everything the shell shows that the user or the agent changes: the ask's state, each question's status, its sent answer, its draft (the only reader of the draft record), the latest messages of the chat, the activity line, the agent's drafted Issue and the closing. Sent after connect and after every change; each is complete.",
+  "description": "Everything the shell shows that the user or the agent changes: the ask's state, each question's status, its sent answer, its draft (the only reader of the draft record), the latest messages of the chat, the activity line, the agent's drafted Issue and the closing; from minor 1.2 also the user's preferences, the agent's status and when the ask started. Sent after connect and after every change; each is complete.",
   "type": "object",
   "properties": {
     "version": {
@@ -203,8 +203,27 @@
       },
       "required": ["by", "discardedDrafts"],
       "additionalProperties": false
+    },
+    "preferences": {
+      "$ref": "urn:askstage:board-protocol:preference-values"
+    },
+    "agent": {
+      "enum": ["working", "waiting"]
+    },
+    "startedAt": {
+      "$ref": "urn:askstage:output:time"
     }
   },
-  "required": ["version", "type", "state", "questions", "thread", "activity"],
+  "required": [
+    "version",
+    "type",
+    "state",
+    "questions",
+    "thread",
+    "activity",
+    "preferences",
+    "agent",
+    "startedAt"
+  ],
   "additionalProperties": false
 }

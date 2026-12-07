@@ -160,6 +160,8 @@ export type TestHost = {
   readonly host: BoardHost;
   readonly core: AskCore;
   readonly reported: unknown[];
+  /** The lines the host asked to be written to standard error. */
+  readonly noticed: string[];
   readonly opened: string[];
   /** The asks whose used launch link was presented again, as the host told them. */
   readonly replayed: string[];
@@ -199,9 +201,22 @@ export const startHost = (
     push?: Pick<CorePorts, "records" | "header">;
     /** Where the picture route saves; without it the route names nothing. */
     pictures?: HostPictures;
+    /** The preferences file's port; without it the preferences live in memory. */
+    preferences?: CorePorts["preferences"];
+    /**
+     * The `lan` key of the per-user configuration file, as written; the project file has none. A
+     * test may give `userFile` to write the whole file.
+     */
+    lan?: unknown;
+    userFile?: string;
+    /** The project file's text, to show that it cannot turn LAN access on. */
+    projectFile?: string;
+    /** `settings`, which the host reads at its start, in place of ask-core's. */
+    settings?: () => Promise<unknown>;
   } = {},
 ): TestHost => {
   const reported: unknown[] = [];
+  const noticed: string[] = [];
   const opened: string[] = [];
   const replayed: string[] = [];
   const tokens = [...(options.tokens ?? [])];
@@ -212,9 +227,19 @@ export const startHost = (
     shell: TEST_SHELL,
     core: () => {
       if (core === undefined) throw new Error("no core yet");
-      return core;
+      const own = core;
+      if (options.settings === undefined) return own;
+      // ask-core with `settings` replaced: its methods keep their own `this`.
+      return new Proxy(own, {
+        get: (target, key) => {
+          if (key === "settings") return options.settings;
+          const value = Reflect.get(target, key, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
     },
     report: (error) => reported.push(error),
+    notice: (line) => noticed.push(line),
     replayed: (askId) => replayed.push(askId),
     ...(options.ports ? { ports: options.ports } : {}),
     ...(options.limits ? { limits: options.limits } : {}),
@@ -233,12 +258,38 @@ export const startHost = (
     report: (error) => reported.push(error),
     clock: options.clock ?? runtimeClock,
     ...options.push,
+    ...(options.lan === undefined &&
+    options.userFile === undefined &&
+    options.projectFile === undefined
+      ? {}
+      : {
+          config: {
+            userFile: async () => {
+              const text =
+                options.userFile ??
+                (options.lan === undefined
+                  ? undefined
+                  : JSON.stringify({ version: "1.0", lan: options.lan }));
+              return text === undefined
+                ? { kind: "absent" as const }
+                : { kind: "read" as const, text };
+            },
+            projectFile: async () =>
+              options.projectFile === undefined
+                ? { kind: "absent" as const }
+                : { kind: "read" as const, text: options.projectFile },
+            ensureProjectFolders: async () => ({ kind: "no-project" as const }),
+            paths: {},
+          },
+        }),
+    ...(options.preferences === undefined ? {} : { preferences: options.preferences }),
   });
   core = created;
   return {
     host,
     core: created,
     reported,
+    noticed,
     opened,
     replayed,
     pages,
@@ -499,8 +550,9 @@ export const connectBoard = async (
   port: number,
   askId: string,
   token: string,
+  options: { host?: string } = {},
 ): Promise<BoardSocket> => {
-  const board = await openSocket(port, askId);
+  const board = await openSocket(port, askId, options);
   await board.send({ version, type: "connect", token });
   const opening = [await board.next(), await board.next()] as { type: string }[];
   if (opening[0]?.type !== "board" || opening[1]?.type !== "state") {
