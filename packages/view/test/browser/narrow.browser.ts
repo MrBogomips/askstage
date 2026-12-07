@@ -77,6 +77,24 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     await board.close();
   });
 
+  test("at 360x420 the chat takes the strip's place too, and its composer is in the window", async () => {
+    const board = await openAt("narrow-strip-chat", 360, 420);
+    await until(async () => board.shown("strip"), "the list as the strip");
+    await board.part("chat-toggle").click();
+    expect(await board.shown("strip")).toBe(false);
+    expect(await board.shown("main")).toBe(false);
+    for (const name of ["composer-text", "composer-send"]) {
+      const box = await board.part(name).boundingBox();
+      expect([name, box !== null && box.x >= 0 && box.y >= 0]).toEqual([name, true]);
+      expect([name, (box?.x ?? 0) + (box?.width ?? 0) <= 360]).toEqual([name, true]);
+      expect([name, (box?.y ?? 0) + (box?.height ?? 0) <= 420]).toEqual([name, true]);
+    }
+    await board.part("chat-toggle").click();
+    expect(await board.shown("strip")).toBe(true);
+    expect(await board.shown("main")).toBe(true);
+    await board.close();
+  });
+
   test("Escape closes the Help menu first and the chat only the next time", async () => {
     const board = await openAt("narrow-escape", 600);
     await board.part("chat-toggle").click();

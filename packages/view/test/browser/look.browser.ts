@@ -350,6 +350,7 @@ function sweepHeader(lan: boolean): SweepReport {
     title: [...(title?.childNodes ?? [])].map((node) => node.cloneNode(true)),
     progress: progress?.textContent ?? "",
     send: sendAll?.textContent ?? "",
+    unread: part("chat-toggle")?.hasAttribute("data-unread") ?? false,
   };
   const LONG = "Long words from the agent ".repeat(8);
   const bdi = (text: string) => Object.assign(document.createElement("bdi"), { textContent: text });
@@ -362,6 +363,7 @@ function sweepHeader(lan: boolean): SweepReport {
     title?.replaceChildren(...saved.title.map((node) => node.cloneNode(true)));
     if (progress) progress.textContent = saved.progress;
     if (sendAll) sendAll.textContent = saved.send;
+    part("chat-toggle")?.toggleAttribute("data-unread", saved.unread);
   };
   const say = {
     connection: () => {
@@ -383,6 +385,7 @@ function sweepHeader(lan: boolean): SweepReport {
     count: () => {
       if (sendAll) sendAll.textContent = "Send 12 answers";
     },
+    unread: () => part("chat-toggle")?.toggleAttribute("data-unread", true),
     one: () => {
       if (sendAll) sendAll.textContent = "Send 1 answer";
     },
@@ -437,6 +440,7 @@ function sweepHeader(lan: boolean): SweepReport {
     ["progress", say.progress],
     ["count", say.count],
     ["one", say.one],
+    ["unread", say.unread],
     ["all", all],
   ];
   for (const [label, change] of runs) {
@@ -505,7 +509,7 @@ describe("the header at every width (threat model, T-4, T-8)", () => {
                 failures.push(`${at} shows ${[...report.shown].sort().join(" ")}, not ${wanted}`);
               }
               // A header of one row where the controls fit in one: the title and the progress
-              // do not push the controls down (loopback, default tokens, a wide window).
+              // do not push the controls down (loopback, default tokens, from 901 px up).
               if (
                 network === "loopback" &&
                 tokens === undefined &&

@@ -25,15 +25,17 @@ const ROWS_MIN_PX = 24;
 /** The controls that send, postpone, decline and close (EXPERIENCE.md, section 1). */
 const CONTROLS = ["decline", "postpone", "send", "close", "help", "send-all"] as const;
 /**
- * What the page keeps at 420 px high with the answers bar full (#47): the shell's own floor for the
- * page with its head, `min(120px, 20vh)`, and under it the frame itself, measured at 46 px.
+ * What the page keeps (#47), measured. With the bar full (12 rows, an open value, the refused
+ * notice and the note of a held click) the shell's own floor for the page with its head is
+ * `min(120px, 20vh)`, 84 px at 420 px high, and the frame under the head keeps 46 px. With the bar
+ * empty the page keeps 189 px (213 on this machine) at 360x420 over the network, and its frame 151.
  */
-const PAGE_FLOOR_SHORT_PX = 84;
-const PAGE_BODY_FLOOR_SHORT_PX = 40;
-/** Taller windows: the page with its head keeps the shell's 120 px, or 20% of the window. */
-const PAGE_FLOOR_PX = 100;
-const pageFloor = (height: number) => (height <= 420 ? PAGE_FLOOR_SHORT_PX : PAGE_FLOOR_PX);
-const pageBodyFloor = (height: number) => (height <= 420 ? PAGE_BODY_FLOOR_SHORT_PX : 0);
+const PAGE_FLOORS = {
+  empty: { short: { page: 180, body: 140 }, tall: { page: 240, body: 190 } },
+  full: { short: { page: 84, body: 40 }, tall: { page: 100, body: 0 } },
+} as const;
+const pageFloors = (at: "empty" | "full", height: number) =>
+  PAGE_FLOORS[at][height <= 420 ? "short" : "tall"];
 
 type Box = { x: number; y: number; width: number; height: number };
 const wholeInWindow = (box: Box | null, viewport: { width: number; height: number }) =>
@@ -360,14 +362,13 @@ describe("T-4: the controls stay where the user aimed", () => {
         `the list as the ${expectedList(form, viewport.width)}`,
       );
       const frame = await board.pageFrame("q0");
-      // Decline and Postpone keep their whole rectangle; Send keeps its place and its height, and
-      // its width follows its label ("Send these 12 answers").
+      // Decline, Postpone and Send keep their whole rectangles: the grid gives Send a width that no
+      // label ("Send these 12 answers") changes.
       const boxes = async () => {
-        const send = await board.part("send").boundingBox();
         return {
           decline: await board.part("decline").boundingBox(),
           postpone: await board.part("postpone").boundingBox(),
-          send: send === null ? null : { x: send.x, y: send.y, height: send.height },
+          send: await board.part("send").boundingBox(),
           // The header's controls: Close cannot be taken back, and "Send n answers" beside it
           // counts what a page hands over. Neither moves, whatever the count (T-4).
           close: await board.part("close").boundingBox(),
@@ -383,7 +384,7 @@ describe("T-4: the controls stay where the user aimed", () => {
       const inView = (box: Box | null) => wholeInWindow(box, viewport);
       // Every control that sends, postpones, declines or closes is wholly inside the window, and
       // the main area does not scroll, so none of them is reached by scrolling (T-4).
-      const expectControlsInView = async (at: string) => {
+      const expectControlsInView = async (at: "empty" | "full") => {
         for (const name of CONTROLS) {
           expect([at, name, inView(await board.part(name).boundingBox())]).toEqual([
             at,
@@ -403,8 +404,19 @@ describe("T-4: the controls stay where the user aimed", () => {
           body:
             document.querySelector('[data-shell="page-body"]')?.getBoundingClientRect().height ?? 0,
         }));
-        expect(heights.page).toBeGreaterThanOrEqual(pageFloor(viewport.height));
-        expect(heights.body).toBeGreaterThanOrEqual(pageBodyFloor(viewport.height));
+        const floors = pageFloors(at, viewport.height);
+        expect([at, "page", heights.page >= floors.page, heights.page]).toEqual([
+          at,
+          "page",
+          true,
+          heights.page,
+        ]);
+        expect([at, "body", heights.body >= floors.body, heights.body]).toEqual([
+          at,
+          "body",
+          true,
+          heights.body,
+        ]);
       };
 
       // The bar is empty.
