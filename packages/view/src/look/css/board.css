@@ -63,9 +63,38 @@
   border-color: transparent;
 }
 
-/* A field the user types in, and the theme selector: bordered in `edge`, so it is found empty. */
-.as-field,
-.as-select {
+/* A primary button that cannot act is never the ink dimmed, which reads as a slab: in the answers
+   bar, where an outline beside the reason's field would be taken for another field, it is a pale
+   fill; in the header, an outline with quiet words (header.css). One that only waits (the hold after
+   a page's change, `aria-disabled`) keeps its ink, dimmed, so it does not flicker. */
+.as-btn[data-variant="primary"]:disabled {
+  border-color: transparent;
+  background: var(--line);
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* A quiet button is a control that is not an action on the answers (View, Help, "Close session"):
+   no border until it is pointed at, `body` text, and a `surface` ground while pointed at or while
+   its menu is open. The focus outline is the board's own. */
+.as-btn.as-quiet {
+  padding: 0 10px;
+  border-color: transparent;
+  color: var(--body);
+  transition:
+    background-color var(--time-hover) var(--ease),
+    color var(--time-hover) var(--ease);
+}
+
+.as-btn.as-quiet:hover,
+.as-btn.as-quiet[aria-expanded="true"] {
+  border-color: transparent;
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* A field the user types in: bordered in `edge`, so it is found empty. */
+.as-field {
   min-width: 0;
   min-height: var(--target);
   padding: 0 10px;
@@ -76,8 +105,7 @@
   transition: border-color var(--time-hover) var(--ease);
 }
 
-.as-field:hover,
-.as-select:hover {
+.as-field:hover {
   border-color: var(--ink-1);
 }
 
@@ -91,181 +119,6 @@ textarea.as-field,
   min-height: 110px;
   padding: 10px;
   resize: vertical;
-}
-
-/* Header */
-
-/* The header wraps at every width, on this machine and over the network alike, and by the window
-   and the controls alone (threat model, T-4): every part with a width of its own has one no text
-   changes, and every part that says something starts from none (below), so no text decides where
-   a row breaks. The controls keep to the right, Close last. */
-.as-header {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: center;
-  justify-content: flex-end;
-  gap: min(var(--space-2), 1.5vh) 14px;
-  min-height: 56px;
-  padding: var(--space-1) var(--space-4);
-  border-bottom: 1px solid var(--line);
-  background: var(--ground);
-}
-
-.as-header > * {
-  flex: none;
-}
-
-/* The title, the progress and the slot that holds the status start from no width and share what
-   the controls leave, cut with an ellipsis: a longer text takes no room another part had. */
-.as-header > :is(.as-session-title, .as-progress, .as-grow) {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The theme selector is as wide as its longest option, and a token file names themes: it stops at
-   a fixed width, so a long name pushes no control out of view. */
-.as-header > .as-select {
-  max-width: 120px;
-  text-overflow: ellipsis;
-}
-
-/* A narrow window: what only informs goes first, so Close and "Send n answers" stay in view. The
-   status has a row of its own, or none while empty. */
-@media (max-width: 900px) {
-  .as-header > :is(.as-wordmark, .as-session-title, .as-progress) {
-    display: none;
-  }
-
-  .as-header > .as-grow {
-    flex: 0 0 100%;
-    order: 9;
-  }
-
-  .as-header > .as-grow:empty {
-    display: none;
-  }
-}
-
-/* The Chat button: only where the chat has left the side. The dot takes no width. */
-.as-header > .as-chat-toggle {
-  position: relative;
-  display: none;
-}
-
-.as-chat-toggle[data-unread]::after {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--ground);
-  border-radius: 50%;
-  background: var(--warn);
-  content: "";
-}
-
-.as-session-title {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: inherit;
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.as-status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  max-width: 52ch;
-  padding: var(--space-1) 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  color: var(--text);
-  font-size: var(--text-small);
-}
-
-.as-status-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The status is as wide as its words, and no wider than the slot: its words are cut inside it. */
-.as-header > .as-grow > .as-status {
-  max-width: 100%;
-}
-
-.as-status-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ink-1);
-}
-
-/* The dot says more than its colour: full while the agent works, a ring while it waits, gone
-   when it closed. The words beside it say the same. */
-.as-status:not([data-agent="working"]) .as-status-dot {
-  border: 2px solid var(--muted);
-  background: transparent;
-}
-
-.as-status[data-agent="closed"] .as-status-dot {
-  display: none;
-}
-
-.as-progress {
-  color: var(--muted);
-  font-size: var(--text-small);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* "Send n answers": its width does not follow its count, so nothing beside it moves. It is as wide
-   as its widest words, laid under them with no height, in whatever face shows: a width in `ch`
-   alone is too narrow in a face whose digits are narrower than its letters. */
-.as-header > .as-btn[data-variant="primary"] {
-  flex-direction: column;
-  gap: 0;
-  min-width: 17ch;
-  font-variant-numeric: tabular-nums;
-}
-
-.as-header > .as-btn[data-variant="primary"]::after {
-  height: 0;
-  overflow: hidden;
-  visibility: hidden;
-  content: "Send 888 answers";
-}
-
-/* Reached over the network, unencrypted (threat model, T-8): words in `warn`, boxed. */
-.as-net {
-  padding: var(--space-1) 10px;
-  border: 1px solid var(--warn);
-  border-radius: var(--radius-control);
-  color: var(--warn);
-  font-size: var(--text-small);
-}
-
-/* The connection's words and the notice that the board is reached over the network have a row of
-   their own after the controls while they show. The notice is never cut (threat model, T-8). */
-.as-header > .as-net {
-  flex: 0 0 100%;
-  order: 9;
-  max-width: none;
-  white-space: normal;
-}
-
-.as-header > .as-net:empty {
-  display: none;
 }
 
 /* What the token files got wrong: one line under the header, the list on request. It gives way
@@ -290,54 +143,6 @@ textarea.as-field,
   margin: var(--space-1) 0;
   padding-left: var(--space-4);
   color: var(--body);
-}
-
-/* Menus */
-
-.as-menu-host {
-  position: relative;
-}
-
-.as-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  width: 230px;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  box-shadow: var(--shadow-raised);
-}
-
-.as-menu-item {
-  display: flex;
-  align-items: center;
-  min-height: var(--target);
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.as-menu-item:hover {
-  background: var(--ground);
-}
-
-.as-shell .as-menu-item:focus-visible {
-  outline-offset: -2px;
-}
-
-.as-menu-note {
-  padding: var(--space-2) 10px;
-  color: var(--muted);
 }
 
 /* The question list: the rail by topic, or the strip of steps */
@@ -937,17 +742,6 @@ pre.as-value {
     --note-floor: calc(1lh + 6px);
   }
 
-  .as-header {
-    gap: 2px 8px;
-    min-height: 0;
-    padding: 3px 12px;
-  }
-
-  .as-status,
-  .as-net {
-    padding-block: 1px;
-  }
-
   .as-chat {
     gap: 6px;
     padding: 6px 8px;
@@ -1049,13 +843,9 @@ pre.as-value {
 
 /* Under 700 px wide the chat is not a column: it shows in place of the main area while the root
    has `data-chat="open"` (the Chat button and "Ask for a change" set it; the button or Escape
-   clear it). Under 480 px the list is the strip, whatever is kept, and the switch is not shown.
+   clear it). Under 480 px the list is the strip, whatever is kept.
    The width is the script's too (`narrow-model.ts`). */
 @media (max-width: 699.98px) {
-  .as-header > .as-chat-toggle:not([hidden]) {
-    display: inline-flex;
-  }
-
   .as-chat,
   .as-splitter[data-for="chat"] {
     display: none;
@@ -1102,31 +892,6 @@ pre.as-value {
 
   [data-chat="open"] .as-work > .as-main:has(> .as-closing-bar:not([hidden])) > .as-notice {
     max-height: 30vh;
-  }
-}
-
-/* Short as well as narrow, the theme and the mode are not shown (the kept choices still apply), and
-   the buttons left are closer, so that they fit one row where the width allows. */
-@media (max-width: 699.98px) and (max-height: 519.98px) {
-  .as-header > :is(.as-select, .as-mode) {
-    display: none;
-  }
-
-  .as-header {
-    column-gap: 4px;
-    padding-inline: 6px;
-  }
-
-  .as-header > .as-btn {
-    padding-inline: 6px;
-  }
-}
-
-/* Under 480 px wide, at any height, the list is the strip and the theme and the mode are not shown
-   either: the kept choices still apply. */
-@media (max-width: 479.98px) {
-  .as-header > :is(.as-list-form, .as-select, .as-mode) {
-    display: none;
   }
 }
 

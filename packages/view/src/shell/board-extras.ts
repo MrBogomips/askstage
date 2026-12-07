@@ -13,13 +13,16 @@ import { ChatPanel } from "./chat-panel.ts";
 import { closeQuestion } from "./closing-words.ts";
 import type { Reply, Request } from "./connection.ts";
 import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
+import { drawHeader, endHeader } from "./header-state.ts";
 import { formOf } from "./list-form.ts";
 import { lookOf } from "./look-of.ts";
+import { boardMenus } from "./menu.ts";
 import { type Board, barRowsOf } from "./model.ts";
 import { mediaQueries, narrowForm } from "./narrow-model.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
 import { Splitters } from "./splitters.ts";
 import { stripView } from "./strip-view.ts";
+import { ViewMenu } from "./view-menu.ts";
 
 export type ShellHooks = {
   readonly request: (request: Request) => Promise<Reply>;
@@ -48,7 +51,9 @@ export const allRowsOf = (board: Board): readonly BarRow[] =>
 
 export class BoardExtras {
   readonly #hooks: ShellHooks;
-  readonly #appearance = new Appearance(document.documentElement);
+  /** The View menu; the appearance's first drawing comes before it exists, so it is declared first. */
+  #view: ViewMenu | undefined;
+  readonly #appearance = new Appearance(document.documentElement, () => this.#drawView());
   readonly #brand = new BrandScreens(() => this.#appearance.animate);
   readonly #changes = new BoardChanges();
   /** The window is too narrow for the rail: the list is the strip, whatever is kept (Issue #47). */
@@ -67,6 +72,11 @@ export class BoardExtras {
   constructor(hooks: ShellHooks) {
     this.#hooks = hooks;
     this.#chatPanel = new ChatPanel(() => this.#inView());
+    this.#view = new ViewMenu({
+      group: boardMenus,
+      set: (patch) => void preferenceStore.set(patch),
+    });
+    this.#drawView();
     this.#narrowList.addEventListener("change", () => this.#drawList());
     // With no board in a moment (the session is not there, the link is wrong), whatever the shell
     // has to say shows on the default look: the page is never left blank.
@@ -88,12 +98,6 @@ export class BoardExtras {
       this.#drawList();
     });
     addEventListener("resize", () => this.#splitters.refit());
-    part("list-form").addEventListener("click", () => {
-      const board = this.#board;
-      if (board === undefined) return;
-      const shown = formOf(board, this.#preferences.list);
-      void preferenceStore.set({ list: shown === "rail" ? "strip" : "rail" });
-    });
     part("send-all").addEventListener("click", () => void this.#sendAll());
   }
 
@@ -121,10 +125,7 @@ export class BoardExtras {
     this.#changeAsked = changeAsked;
     this.#changes.paint(allRowsOf(board), performance.now());
     this.#drawList();
-    const ready = allRowsOf(board).length;
-    const sendAll = part<HTMLButtonElement>("send-all");
-    sendAll.textContent = `Send ${ready} answer${ready === 1 ? "" : "s"}`;
-    sendAll.disabled = ready === 0 || board.state.closed !== undefined;
+    drawHeader(allRowsOf(board).length, board.state.closed !== undefined);
     if (this.#lookKnown) this.#start();
     else this.#startTimer ??= setTimeout(() => this.#start(true), LOOK_WAIT_MS);
     if (board.state.closed !== undefined) {
@@ -142,6 +143,7 @@ export class BoardExtras {
     document.querySelector<HTMLDialogElement>('[data-shell="list-dialog"]')?.close(CANCEL);
     this.#brand.ended();
     this.#chatPanel.ended();
+    endHeader();
   }
 
   /** The user clicked Close. With answers ready and not sent, the shell asks first (Issue #3). */
@@ -215,10 +217,20 @@ export class BoardExtras {
     if (form === "strip") part("list").replaceChildren();
     // Back to the rail: the shell draws it again.
     else if (part("list").childElementCount === 0) this.#hooks.select(active);
-    const other = form === "rail" ? "Strip" : "Rail";
-    const button = part("list-form");
-    button.textContent = other;
-    button.setAttribute("aria-label", `Show the questions as a ${other.toLowerCase()}`);
+    this.#drawView();
+  }
+
+  /** The View menu shows what is kept, the look's themes and the form Auto took. */
+  #drawView(): void {
+    // Before the menu exists nothing else of this class does either: the appearance draws first.
+    if (this.#view === undefined) return;
+    const board = this.#board;
+    this.#view.draw({
+      preferences: this.#appearance.preferences,
+      look: this.#appearance.current,
+      mode: this.#appearance.mode,
+      form: board === undefined ? undefined : formOf(board, this.#preferences.list),
+    });
   }
 
   // ---- What the token files got wrong ----

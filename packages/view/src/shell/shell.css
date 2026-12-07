@@ -286,14 +286,6 @@ body {
   flex: none;
   white-space: nowrap;
 }
-[data-shell="status-dot"]::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
 button,
 input,
 textarea {

@@ -69,7 +69,7 @@ export type Chip = {
   /** The look's `data-agent` value. */
   readonly agent: "working" | "idle" | "closed";
   readonly label: string;
-  /** The activity line, drawn after the label in a `bdi`. */
+  /** The activity line, drawn after the label and a colon, in a `bdi`. */
   readonly activity?: string;
 };
 
@@ -84,7 +84,7 @@ export const chipOf = (state: BoardState): Chip => {
   if (state.agent === "waiting") return { agent: "idle", label: "Agent waiting for you" };
   return state.activity === ""
     ? { agent: "working", label: "Agent working" }
-    : { agent: "working", label: "Agent working: ", activity: state.activity };
+    : { agent: "working", label: "Agent working", activity: state.activity };
 };
 
 // ---- "Change asked · being rewritten" ----

@@ -1,0 +1,91 @@
+// What the header's progress says, derived from the model's states and never from text
+// (EXPERIENCE.md, section 1, "Progress"): the count of sent answers, one segment for each question
+// in the list's order, and a figure for every other state that has a question. Pure: the drawing is
+// in `progress.ts`.
+
+import { type Board, type ListState, listStateOf } from "./model.ts";
+
+/** A state as the progress names it: the list's, with "not answered" as the look calls it. */
+export type ProgressState = "sent" | "ready" | "open" | "postponed" | "declined" | "unanswered";
+
+/** Past this many questions a segment is too thin for a shape: the meter is one bar. */
+export const DENSE_OVER = 16;
+
+const STATE_OF: Readonly<Record<ListState, ProgressState>> = {
+  sent: "sent",
+  ready: "ready",
+  open: "open",
+  postponed: "postponed",
+  declined: "declined",
+  "not-answered": "unanswered",
+};
+
+/** A state in words, for the name of a segment. */
+export const STATE_WORDS: Readonly<Record<ProgressState, string>> = {
+  sent: "Sent",
+  ready: "Ready to send",
+  open: "Open",
+  postponed: "Postponed",
+  declined: "Declined",
+  unanswered: "Not answered",
+};
+
+/** A state as the word beside its figure. */
+const FIGURE_WORDS: Readonly<Record<Exclude<ProgressState, "sent">, string>> = {
+  ready: "ready",
+  open: "open",
+  postponed: "postponed",
+  declined: "declined",
+  unanswered: "not answered",
+};
+
+/** The figures' order. */
+const FIGURE_ORDER = ["ready", "open", "postponed", "declined", "unanswered"] as const;
+
+export type Segment = { readonly state: ProgressState; readonly title: string };
+export type Figure = {
+  readonly state: (typeof FIGURE_ORDER)[number];
+  readonly n: number;
+  readonly word: string;
+};
+
+export type Progress = {
+  readonly total: number;
+  readonly sent: number;
+  /** Every question is sent or declined. */
+  readonly settled: boolean;
+  readonly segments: readonly Segment[];
+  readonly dense: boolean;
+  /** Every state but sent that has a question, in a fixed order. */
+  readonly rest: readonly Figure[];
+  /** The whole of it as one sentence, for the part's name. */
+  readonly sentence: string;
+};
+
+export const progressOf = (board: Board): Progress => {
+  const states = board.document.questions.map(
+    (question) => STATE_OF[listStateOf(board, question.id)],
+  );
+  const count = (state: ProgressState): number => states.filter((it) => it === state).length;
+  const total = states.length;
+  const sent = count("sent");
+  const rest = FIGURE_ORDER.flatMap((state) => {
+    const n = count(state);
+    return n === 0 ? [] : [{ state, n, word: FIGURE_WORDS[state] }];
+  });
+  return {
+    total,
+    sent,
+    settled: total > 0 && sent + count("declined") === total,
+    segments: states.map((state, index) => ({
+      state,
+      title: `Question ${index + 1} · ${STATE_WORDS[state]}`,
+    })),
+    dense: total > DENSE_OVER,
+    rest,
+    sentence: [
+      `${sent} of ${total} sent`,
+      ...rest.map((figure) => `${figure.n} ${figure.word}`),
+    ].join(", "),
+  };
+};

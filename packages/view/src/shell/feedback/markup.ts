@@ -3,6 +3,7 @@
 // script, never into this markup. The version is the build's.
 
 import { DOCS_URL, SOURCE_URL } from "@askstage/contract";
+import { iconMarkup } from "../icons.ts";
 
 const link = (help: string, href: string, label: string): string =>
   `<a data-shell="help-item" data-help="${help}" class="as-menu-item" role="menuitem" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
@@ -12,8 +13,8 @@ const item = (help: string, label: string, hidden = ""): string =>
 
 /** The Help menu, in the header. */
 export const HELP_MARKUP = `<span data-shell="help-host" class="as-menu-host">
-    <button data-shell="help" class="as-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-help-menu">Help</button>
-    <div data-shell="help-menu" id="as-help-menu" class="as-menu" role="menu" aria-label="Help" hidden>
+    <button data-shell="help" class="as-btn as-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-help-menu">${iconMarkup("help")}<span class="as-btn-label">Help</span></button>
+    <div data-shell="help-menu" id="as-help-menu" class="as-menu as-help-menu" role="menu" aria-label="Help" hidden>
       ${item("bug", "Report a bug")}
       ${item("feedback", "Give feedback")}
       ${item("draft", "Drafted Issue", " hidden")}

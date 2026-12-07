@@ -1,10 +1,12 @@
 // The Help menu (EXPERIENCE.md, Feedback, steps 1 and 2): Report a bug and Give feedback tell the
 // agent in fixed words, or, once the session is closed and nobody can answer, open GitHub's empty
-// format; "Drafted Issue" opens the dialog again; Escape or a click outside closes the menu. The
-// closing screen asks for the same through an `askstage:help` event on the root.
+// format; "Drafted Issue" opens the dialog again. The menu opens, moves and closes as the View menu
+// does (`../menu.ts`). The closing screen asks for the same through an `askstage:help` event on the
+// root.
 
 import { ISSUE_NEW_URL, type IssueKind } from "@askstage/contract";
 import { part, say } from "../dom.ts";
+import { boardMenus, Menu } from "../menu.ts";
 
 export const HELP_CHAT_TEXT: Readonly<Record<IssueKind, string>> = {
   bug: "I want to report a bug in AskStage.",
@@ -33,30 +35,28 @@ const isKind = (value: unknown): value is IssueKind => value === "bug" || value 
 
 export class HelpMenu {
   readonly #deps: HelpDeps;
+  readonly #menu: Menu;
 
   constructor(deps: HelpDeps) {
     this.#deps = deps;
-    const button = part("help");
-    button.addEventListener("click", () => this.#toggle(part("help-menu").hidden === true));
+    this.#menu = new Menu({
+      host: part("help-host"),
+      button: part("help"),
+      menu: part("help-menu"),
+      group: boardMenus,
+      // What the menu said of a message sent is said once.
+      closed: () => say(part("help-note"), undefined),
+    });
     for (const kind of ["bug", "feedback"] as const) {
       this.#item(kind).addEventListener("click", () => this.ask(kind));
     }
     this.#item("draft").addEventListener("click", () => {
-      this.#toggle(false);
+      this.#menu.close();
       this.#deps.openDraft();
     });
     for (const help of ["docs", "source"]) {
-      this.#item(help).addEventListener("click", () => this.#toggle(false));
+      this.#item(help).addEventListener("click", () => this.#menu.close());
     }
-    document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || part("help-menu").hidden) return;
-      this.#toggle(false);
-      button.focus();
-    });
-    document.addEventListener("pointerdown", (event) => {
-      if (event.target instanceof Node && part("help-host").contains(event.target)) return;
-      this.#toggle(false);
-    });
     part("root").addEventListener(HELP_EVENT, (event) => {
       const action = (event as CustomEvent<{ action?: unknown }>).detail?.action;
       if (isKind(action)) this.ask(action);
@@ -74,7 +74,7 @@ export class HelpMenu {
     if (this.#deps.closed()) {
       window.open(emptyIssueAddress(kind), "_blank", "noopener,noreferrer");
       say(note, undefined);
-      this.#toggle(false);
+      this.#menu.close();
       return;
     }
     void this.#deps.chat(HELP_CHAT_TEXT[kind]).then((refusal) => {
@@ -86,11 +86,5 @@ export class HelpMenu {
     const found = part("help-menu").querySelector<HTMLElement>(`[data-help="${help}"]`);
     if (found === null) throw new Error(`the Help menu has no item "${help}"`);
     return found;
-  }
-
-  #toggle(open: boolean): void {
-    part("help-menu").hidden = !open;
-    part("help").setAttribute("aria-expanded", String(open));
-    if (!open) say(part("help-note"), undefined);
   }
 }

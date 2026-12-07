@@ -20,6 +20,7 @@ import {
 import type { Reply, Request } from "./connection.ts";
 import { el, part, say, theirs } from "./dom.ts";
 import type { Board } from "./model.ts";
+import { mediaQueries, statusStandsIn } from "./narrow-model.ts";
 
 /** The part of the shell's connection the chat uses. */
 export type ChatRequester = { request(request: Request): Promise<Reply> };
@@ -51,6 +52,8 @@ export class ChatColumn {
   readonly #askChange: HTMLButtonElement;
   readonly #status: HTMLElement;
   readonly #statusText: HTMLElement;
+  /** The head of the chat, where the status stands while the chat is a column. */
+  readonly #chatStatus: HTMLElement;
   readonly #items = new Map<string, HTMLElement>();
   #keys: readonly string[] = [];
   #bound: Target | undefined;
@@ -112,12 +115,6 @@ export class ChatColumn {
       event.preventDefault();
       this.#submit();
     });
-    part("chat").replaceChildren(
-      el("h2", { "data-shell": "chat-head", class: "as-chat-head" }, "Chat with the agent"),
-      this.#thread,
-      this.#composer,
-    );
-
     this.#statusText = el("span", { "data-shell": "status-text", class: "as-status-text" });
     this.#status = el(
       "span",
@@ -126,7 +123,23 @@ export class ChatColumn {
       " ",
       this.#statusText,
     );
-    part("header-slot").replaceChildren(this.#status);
+    this.#chatStatus = el("p", { "data-shell": "chat-status", class: "as-chat-status" });
+    part("chat").replaceChildren(
+      el("h2", { "data-shell": "chat-head", class: "as-chat-head" }, "Chat with the agent"),
+      this.#chatStatus,
+      this.#thread,
+      this.#composer,
+    );
+    // One element, moved: the chat's head from 700 px wide, the header's second row under it.
+    const narrow = matchMedia(mediaQueries.chat);
+    const place = (): void => {
+      (statusStandsIn(narrow.matches) === "header-slot"
+        ? part("header-slot")
+        : this.#chatStatus
+      ).append(this.#status);
+    };
+    place();
+    narrow.addEventListener("change", place);
 
     this.#askChange = part<HTMLButtonElement>("ask-change");
     this.#askChange.addEventListener("click", () => {
@@ -163,9 +176,19 @@ export class ChatColumn {
     const signature = `${chip.agent}|${chip.label}|${chip.activity ?? ""}`;
     if (signature === this.#chip) return;
     this.#chip = signature;
+    // The state and the activity apart: a narrow window keeps the state whole and drops the activity.
     this.#statusText.replaceChildren(
-      chip.label,
-      ...(chip.activity === undefined ? [] : [theirs(chip.activity)]),
+      el("span", { "data-shell": "status-state", class: "as-status-state" }, chip.label),
+      ...(chip.activity === undefined
+        ? []
+        : [
+            el(
+              "span",
+              { "data-shell": "status-activity", class: "as-status-activity" },
+              ": ",
+              theirs(chip.activity),
+            ),
+          ]),
     );
   }
 

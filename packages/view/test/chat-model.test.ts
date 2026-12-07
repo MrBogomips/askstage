@@ -91,7 +91,7 @@ describe("the status chip", () => {
     expect(chipOf(board().state)).toEqual({ agent: "working", label: "Agent working" });
     expect(chipOf(board(1, 1, { activity: "rewriting" }).state)).toEqual({
       agent: "working",
-      label: "Agent working: ",
+      label: "Agent working",
       activity: "rewriting",
     });
     expect(chipOf(board(1, 1, { agent: "waiting" }).state)).toEqual({

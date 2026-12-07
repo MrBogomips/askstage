@@ -1,0 +1,311 @@
+/*
+ * The header (DESIGN.md, section 1 and section 6; EXPERIENCE.md, section 1, "Header"). In this order
+ * at every width: what informs (the wordmark, the session's title, the facts: the progress, and
+ * under 700 px the agent's status), the primary "Send n answers", View, Chat (under 700 px wide),
+ * Help, a rule, "Close session"; then the connection's words and the network notice, each on a row
+ * of its own while it shows.
+ *
+ * The header wraps by the window and the controls alone, on this machine and over the network alike
+ * (threat model, T-4): every control has a width no text changes, and what informs starts from no
+ * width, takes what the controls leave and is cut there, so no text in it moves a control. From
+ * 1440 px wide it is one row; under it the facts have the second row (see "Widths", last).
+ */
+
+.as-header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  justify-content: flex-end;
+  gap: min(var(--space-2), 1.5vh) 8px;
+  min-height: 56px;
+  padding: var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.as-header > * {
+  flex: none;
+}
+
+/* What informs: one group that starts from no width. */
+.as-header > .as-head-info {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  overflow: hidden;
+  padding-block: 2px;
+  margin-right: 8px;
+}
+
+.as-head-info > .as-wordmark {
+  flex: none;
+}
+
+.as-session-title {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-head-info > .as-session-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 34ch;
+}
+
+.as-head-facts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The slot holds the agent's status only where the chat is behind its button. */
+.as-head-facts > [data-shell="header-slot"] {
+  display: none;
+  flex: 1 1 0;
+  justify-content: flex-start;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* "Send n answers": its width does not follow its count, so nothing beside it moves. It is as wide
+   as its widest words and its icon, laid under them with no height, in whatever face shows: a width
+   in `ch` alone is too narrow in a face whose digits are narrower than its letters. */
+.as-header > .as-btn[data-variant="primary"] {
+  flex-direction: column;
+  gap: 0;
+  min-width: 17ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.as-header > .as-btn[data-variant="primary"] > .as-btn-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.as-header > .as-btn[data-variant="primary"]::after {
+  height: 0;
+  padding-left: 24px;
+  overflow: hidden;
+  visibility: hidden;
+  content: "Send 888 answers";
+}
+
+/* With no answer ready the header's one filled control is an outline with quiet words, never the
+   ink dimmed. The weight stays 600, so that the button is as wide off as on and nothing beside it
+   moves when the first answer is ready (threat model, T-4). */
+.as-header > .as-btn[data-variant="primary"]:disabled,
+.as-header > .as-btn[data-variant="primary"]:disabled:hover {
+  border-color: var(--line);
+  background: transparent;
+}
+
+/* Close stands apart from the quiet controls, and says what it closes. */
+.as-head-rule {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  margin-inline: 4px;
+  background: var(--line);
+}
+
+.as-close-short {
+  display: none;
+}
+
+/* The Chat button: only where the chat has left the side. The dot takes no width. */
+.as-header > .as-chat-toggle {
+  position: relative;
+  display: none;
+}
+
+.as-chat-toggle[data-unread]::after {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ground);
+  border-radius: 50%;
+  background: var(--warn);
+  content: "";
+}
+
+/* Reached over the network, unencrypted (threat model, T-8): words in `warn`, boxed. */
+.as-net {
+  padding: var(--space-1) 10px;
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-control);
+  color: var(--warn);
+  font-size: var(--text-small);
+}
+
+/* The connection's words and the notice that the board is reached over the network have a row of
+   their own after the controls while they show. The notice is never cut (threat model, T-8). */
+.as-header > .as-net {
+  flex: 0 0 100%;
+  order: 9;
+  max-width: none;
+  white-space: normal;
+}
+
+.as-header > .as-net:empty {
+  display: none;
+}
+
+/* Widths.
+   From 1440 px the header is one row. Below, the facts have the second row, whole and in words, and
+   row one keeps its order: wordmark, title, Send, View, Help, Close. A window that is short (under
+   520 px high) and 900 px wide or more keeps one row: the title, the meter and the figures' words
+   give their room, and Close is one word.
+   Under 700 px the chat is behind its button: the status shares the second row, the figures keep
+   their icons and lose their words, the wordmark, the rule and the controls' icons go, and the
+   quiet controls are words in a border.
+   Under 600 px the title goes. Under 480 px View is not shown (Issue #70), and the meter, the
+   "open" figure and the status's activity go. */
+@media (max-width: 899.98px), (max-width: 1439.98px) and (min-height: 520px) {
+  .as-header > .as-head-info {
+    display: contents;
+  }
+
+  .as-head-info > .as-session-title {
+    flex: 1 1 0;
+    max-width: none;
+    margin-inline: 8px;
+  }
+
+  .as-head-info > .as-head-facts {
+    flex: 0 0 100%;
+    order: 8;
+    overflow: hidden;
+    padding-block: 2px 4px;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1439.98px) and (max-height: 519.98px) {
+  .as-head-info > .as-session-title,
+  .as-meter,
+  .as-count-word,
+  .as-close-long {
+    display: none;
+  }
+
+  .as-close-short {
+    display: inline;
+  }
+}
+
+/* A narrow window, under 700 px wide, or a short one: the spacing of the header is fixed, whatever
+   the tokens say, so the answers' controls keep their place and stay in view (T-4). */
+@media (max-width: 699.98px), (max-height: 519.98px) {
+  .as-header {
+    gap: 2px 8px;
+    min-height: 0;
+    padding: 3px 12px;
+  }
+
+  .as-status,
+  .as-net {
+    padding-block: 1px;
+  }
+}
+
+@media (max-width: 699.98px) {
+  .as-header > .as-chat-toggle:not([hidden]) {
+    display: inline-flex;
+  }
+
+  .as-head-facts > [data-shell="header-slot"] {
+    display: flex;
+  }
+
+  .as-chat-status,
+  .as-head-info > .as-wordmark,
+  .as-head-rule,
+  .as-count-word,
+  .as-close-long {
+    display: none;
+  }
+
+  .as-close-short {
+    display: inline;
+  }
+
+  .as-head-info > .as-session-title {
+    margin-left: 0;
+  }
+
+  .as-header .as-btn > .as-icon,
+  .as-header .as-btn-row > .as-icon {
+    display: none;
+  }
+
+  .as-header > .as-btn[data-variant="primary"]::after {
+    padding-left: 0;
+  }
+
+  .as-header .as-btn.as-quiet {
+    padding-inline: 10px;
+    border-color: var(--line);
+    color: var(--text);
+  }
+
+  .as-header .as-btn.as-quiet:hover {
+    border-color: var(--ink-1);
+    background: transparent;
+  }
+
+  .as-head-facts {
+    gap: 10px;
+  }
+}
+
+/* Under 600 px the title's room is a few letters: it goes whole. */
+@media (max-width: 599.98px) {
+  .as-head-info > .as-session-title {
+    display: none;
+  }
+}
+
+@media (max-width: 479.98px) {
+  .as-view-host,
+  .as-meter,
+  .as-count[data-state="open"],
+  .as-head-facts .as-status-activity {
+    display: none;
+  }
+
+  .as-progress-rest {
+    gap: 8px;
+  }
+}
+
+/* Short as well as narrow, the buttons are closer, so that they fit one row where the width
+   allows. */
+@media (max-width: 699.98px) and (max-height: 519.98px) {
+  .as-header {
+    column-gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .as-header > .as-btn,
+  .as-header .as-btn.as-quiet {
+    padding-inline: 6px;
+  }
+}
+
+/* A part the shell hides stays hidden, whatever display a rule above gives it. */
+.as-shell .as-header [hidden],
+.as-shell .as-chat-status[hidden] {
+  display: none;
+}

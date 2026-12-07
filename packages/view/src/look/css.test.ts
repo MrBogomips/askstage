@@ -6,6 +6,16 @@ import { ACTIVATION, BOARD_ENTRANCE, CLOSING, HOVER_MS } from "./schedule.ts";
 import { BRAND, coloursOf, DEFAULT_LOOK, FIXED, MODES, PRESETS, SCALARS } from "./tokens.ts";
 
 const folder = join(import.meta.dir, "css");
+/** The hand-written sheets of the board: each is under 400 lines but board.css, which holds the rest. */
+const SHELL_SHEETS = [
+  "base.css",
+  "icons.css",
+  "board.css",
+  "menus.css",
+  "progress.css",
+  "status.css",
+  "header.css",
+];
 const GENERATED = { "tokens.css": tokensCss(), "motion.css": motionCss() };
 
 // `LOOK_WRITE=1 bun test packages/view/src/look/css.test.ts` writes the generated files.
@@ -40,6 +50,18 @@ describe("the generated style sheets", () => {
     // Focus and selection of the brand screens weigh the same as the board's: the later sheet wins.
     expect(imported.indexOf("brand.css")).toBeGreaterThan(imported.indexOf("board.css"));
     expect(imported.indexOf("board.css")).toBeGreaterThan(imported.indexOf("base.css"));
+    // The header's widths come last of the board's rules: its sheet follows the sheets it sets right.
+    for (const name of ["menus.css", "progress.css", "status.css"]) {
+      expect(imported.indexOf("header.css")).toBeGreaterThan(imported.indexOf(name));
+    }
+    expect(imported.indexOf("header.css")).toBeGreaterThan(imported.indexOf("board.css"));
+    expect(imported.indexOf("brand.css")).toBeGreaterThan(imported.indexOf("header.css"));
+  });
+
+  test("no sheet of the board but board.css runs past 400 lines", async () => {
+    for (const name of SHELL_SHEETS.filter((it) => it !== "board.css")) {
+      expect((await read(name)).split("\n").length).toBeLessThan(400);
+    }
   });
 });
 
@@ -59,7 +81,7 @@ describe("the brand screens' sheet", () => {
     // A rule such as `.as-shell h1` would outweigh `.as-display` and darken the headline in light mode.
     const element =
       /\.as-shell\s+(?::is\(\s*)?(?:h[1-6]|p|a|b|i|button|input|textarea|select|strong|span|div|dl|dt|dd|svg)\b/;
-    for (const name of ["base.css", "board.css"]) expect(await read(name)).not.toMatch(element);
+    for (const name of SHELL_SHEETS) expect(await read(name)).not.toMatch(element);
     expect(".as-shell h1 {").toMatch(element);
     expect(".as-shell :is(button, input) {").toMatch(element);
     expect(await read("base.css")).toContain(":where(.as-shell) :where(h1, h2, h3, strong) {");
@@ -67,7 +89,7 @@ describe("the brand screens' sheet", () => {
 });
 
 describe("the hand-written sheets", () => {
-  const HAND = ["base.css", "board.css", "brand.css"];
+  const HAND = [...SHELL_SHEETS, "brand.css"];
 
   test("every transition takes its time from the table, and nothing loops or defines keyframes", async () => {
     for (const name of HAND) {
@@ -240,36 +262,68 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
   });
 
   test("the header wraps at every width, the same on this machine and over the network", async () => {
-    const board = await read("board.css");
-    const header = ruleOf(board, ".as-header");
-    expect(header).toContain("flex-wrap: wrap");
-    expect(header).toContain("justify-content: flex-end");
-    expect(header).toContain("align-content: flex-start");
+    const header = await read("header.css");
+    const rule = ruleOf(header, ".as-header");
+    expect(rule).toContain("flex-wrap: wrap");
+    expect(rule).toContain("justify-content: flex-end");
+    expect(rule).toContain("align-content: flex-start");
     // One rule: no width of the window and no network mark makes the header wrap, or not.
-    const wraps = [...board.matchAll(/@media \(([^)]*)\) \{\s*\.as-header \{[^}]*flex-wrap/g)];
+    const wraps = [...header.matchAll(/@media \(([^)]*)\) \{\s*\.as-header \{[^}]*flex-wrap/g)];
     expect(wraps).toEqual([]);
-    expect(board).not.toContain("[data-network");
-    // The parts that say something start from no width and have no minimum: no text decides where
-    // a row breaks. The controls and the wordmark are `flex: none`.
-    expect(ruleOf(board, ".as-header > *")).toContain("flex: none");
-    const text = ruleOf(board, ".as-header > :is(.as-session-title, .as-progress, .as-grow)");
-    expect(text).toMatch(/flex: 1 1 0;/);
-    expect(text).toContain("min-width: 0");
-    expect(text).not.toContain("flex: none");
-    expect(text).toContain("text-overflow: ellipsis");
+    expect(header).not.toContain("[data-network");
+    // What says something starts from no width and has no minimum: no text decides where a row
+    // breaks. The controls and the rule are `flex: none`; what informs is one group that takes what
+    // the controls leave and is cut there.
+    expect(ruleOf(header, ".as-header > *")).toContain("flex: none");
+    const info = ruleOf(header, ".as-header > .as-head-info");
+    expect(info).toMatch(/flex: 1 1 0;/);
+    expect(info).toContain("min-width: 0");
+    expect(info).toContain("overflow: hidden");
+    expect(info).not.toContain("flex: none");
+    const title = ruleOf(header, ".as-head-info > .as-session-title");
+    expect(title).toContain("min-width: 0");
+    expect(title).not.toContain("flex: none");
+    expect(ruleOf(header, ".as-session-title")).toContain("text-overflow: ellipsis");
     // The connection's words and the network notice each have a row of their own, whole.
-    const net = ruleOf(board, ".as-header > .as-net");
+    const net = ruleOf(header, ".as-header > .as-net");
     expect(net).toContain("flex: 0 0 100%");
     expect(net).toContain("order: 9");
     expect(net).toContain("white-space: normal");
     expect(net).not.toContain("overflow");
-    expect(ruleOf(board, ".as-header > .as-select")).toContain("max-width: 120px");
-    // Under 900 px what only informs goes, and the status has a row of its own.
-    expect(board).toMatch(
-      /@media \(max-width: 900px\) \{\s*\.as-header > :is\(\.as-wordmark, \.as-session-title, \.as-progress\) \{\s*display: none/,
+    // No text sizes a control: only "Send n answers" has a width in `ch`, and its sizer fixes it.
+    expect(header.match(/min-width: \d+ch/g)).toEqual(["min-width: 17ch"]);
+    expect(ruleOf(header, '.as-header > .as-btn[data-variant="primary"]::after')).toContain(
+      'content: "Send 888 answers"',
     );
-    expect(board).toMatch(
-      /@media \(max-width: 900px\) \{[^@]*\.as-header > \.as-grow \{\s*flex: 0 0 100%;\s*order: 9/,
+  });
+
+  test("from 1440 px wide the header is one row; under it the facts have the second row, whole", async () => {
+    const header = await read("header.css");
+    const rows = header.slice(
+      header.indexOf("@media (max-width: 899.98px), (max-width: 1439.98px)"),
     );
+    expect(rows).toMatch(/\.as-header > \.as-head-info \{\s*display: contents/);
+    expect(rows).toMatch(/\.as-head-info > \.as-head-facts \{\s*flex: 0 0 100%;\s*order: 8/);
+    // A short window 900 px wide or more keeps one row: the title, the meter and the words give way.
+    expect(header).toMatch(
+      /@media \(min-width: 900px\) and \(max-width: 1439\.98px\) and \(max-height: 519\.98px\) \{\s*\.as-head-info > \.as-session-title,\s*\.as-meter,\s*\.as-count-word,\s*\.as-close-long \{\s*display: none/,
+    );
+    // Under 700 px the wordmark and the rule go, under 600 the title, under 480 View and the meter.
+    expect(header).toMatch(
+      /@media \(max-width: 699\.98px\) \{[^@]*\.as-head-info > \.as-wordmark,\s*\.as-head-rule,\s*\.as-count-word,\s*\.as-close-long \{\s*display: none/,
+    );
+    expect(header).toMatch(
+      /@media \(max-width: 599\.98px\) \{\s*\.as-head-info > \.as-session-title \{\s*display: none/,
+    );
+    expect(header).toMatch(
+      /@media \(max-width: 479\.98px\) \{\s*\.as-view-host,\s*\.as-meter,\s*\.as-count\[data-state="open"\],\s*\.as-head-facts \.as-status-activity \{\s*display: none/,
+    );
+  });
+
+  test("a part the shell hides is hidden whatever display a rule gives it", async () => {
+    const header = await read("header.css");
+    expect(header).toContain(".as-shell .as-header [hidden]");
+    // The old header's selector and its 900 px rule are gone.
+    expect(await read("board.css")).not.toMatch(/as-select|as-mode|as-list-form|max-width: 900px/);
   });
 });

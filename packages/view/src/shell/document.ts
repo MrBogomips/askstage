@@ -3,26 +3,13 @@
 // (DESIGN.md, section 6), which the look styles it by. Both are the seams later streams build on
 // (docs/shell-seams.md). Nothing in it comes from the agent.
 
-import { FEEDBACK_MARKUP, HELP_MARKUP, versionLine } from "./feedback/markup.ts";
+import { FEEDBACK_MARKUP, versionLine } from "./feedback/markup.ts";
+import { HEADER_MARKUP } from "./header-markup.ts";
 
 export const SHELL_TITLE = "AskStage";
 
 export const SHELL_BODY = `<div data-shell="root">
-<header data-shell="header" class="as-header">
-  <span data-shell="wordmark" class="as-wordmark"><i>Ask</i><b>Stage</b></span>
-  <h1 data-shell="title" class="as-session-title"></h1>
-  <span data-shell="progress" class="as-progress" role="status"></span>
-  <span data-shell="connection" class="as-net" role="status"></span>
-  <span data-shell="network" class="as-net" role="status" hidden></span>
-  <span data-shell="header-slot" class="as-grow"></span>
-  <select data-shell="theme" class="as-select" aria-label="Theme"></select>
-  <button data-shell="mode" class="as-btn as-mode" type="button"></button>
-  <button data-shell="list-form" class="as-btn as-list-form" type="button"></button>
-  <button data-shell="chat-toggle" class="as-btn as-chat-toggle" type="button" aria-pressed="false">Chat</button>
-  <button data-shell="send-all" class="as-btn" data-variant="primary" type="button" disabled>Send 0 answers</button>
-  ${HELP_MARKUP}
-  <button data-shell="close" class="as-btn" type="button">Close</button>
-</header>
+${HEADER_MARKUP}
 <details data-shell="look-note" class="as-look-note" hidden>
   <summary data-shell="look-note-summary"></summary>
   <ul data-shell="look-note-list"></ul>

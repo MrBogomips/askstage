@@ -31,6 +31,8 @@ import { showNetwork } from "./network.ts";
 import { plainForm, plainKeyOf } from "./plain-form.ts";
 import { OverLongMemory } from "./plain-overlong.ts";
 import { bindPreferences, feedPreferences } from "./preferences.ts";
+import { drawProgress } from "./progress.ts";
+import { progressOf } from "./progress-model.ts";
 import { RefusalTally } from "./refusals.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
@@ -167,7 +169,7 @@ export class Shell {
     }
     part("title").replaceChildren(el("bdi", {}, board.document.title));
     document.title = `${board.document.title} · AskStage`;
-    this.#renderProgress(board);
+    drawProgress(part("progress"), progressOf(board));
     this.#chat.render(board, active);
     part("list").replaceChildren(
       ...listView(board, active, (id) => this.#select(id), this.#chat.marks.questions),
@@ -180,14 +182,6 @@ export class Shell {
     this.#feedback.heard(board.state.feedback);
     this.#postState();
     this.#extras.render(board, active, this.#chat.marks.questions);
-  }
-
-  #renderProgress(board: Board): void {
-    const total = board.document.questions.length;
-    const sent = board.state.questions.filter((question) => question.status === "answered").length;
-    const ready = board.state.questions.filter((question) => question.draft !== undefined).length;
-    part("progress").textContent =
-      `${sent} of ${total} sent${ready > 0 ? ` · ${ready} ready` : ""}`;
   }
 
   #select(questionId: string): void {
@@ -378,7 +372,6 @@ export class Shell {
   #renderClosed(board: Board): void {
     const closed = board.state.closed;
     const notice = part("notice");
-    part<HTMLButtonElement>("close").disabled = closed !== undefined;
     if (closed === undefined) {
       say(notice, undefined);
       return;

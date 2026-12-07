@@ -53,8 +53,13 @@ export class ChatPanel {
     document.addEventListener("keydown", (event) => {
       // An Escape that ends a composition of text is the input method's, not the chat's.
       if (event.key !== "Escape" || event.isComposing || !this.#open) return;
-      // The Help menu and the dialogs take their own Escape first: one key closes one thing.
-      if (!part("help-menu").hidden || document.querySelector("dialog[open]") !== null) return;
+      // The menus and the dialogs take their own Escape first: one key closes one thing.
+      if (
+        document.querySelector('[role="menu"]:not([hidden])') !== null ||
+        document.querySelector("dialog[open]") !== null
+      ) {
+        return;
+      }
       this.#event("escape");
       part("chat-toggle").focus();
     });
