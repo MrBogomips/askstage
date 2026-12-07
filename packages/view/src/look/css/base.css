@@ -67,7 +67,6 @@
 .as-mark,
 .as-chat-head,
 .as-msg-author,
-.as-menu-note,
 .as-countdown {
   font-family: var(--font-mono);
   font-size: var(--text-label);

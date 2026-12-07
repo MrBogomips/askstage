@@ -21,6 +21,7 @@ import { type Board, barRowsOf } from "./model.ts";
 import { mediaQueries, narrowForm } from "./narrow-model.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
 import { Splitters } from "./splitters.ts";
+import { showCurrentStep } from "./strip-scroll.ts";
 import { stripView } from "./strip-view.ts";
 import { ViewMenu } from "./view-menu.ts";
 
@@ -97,7 +98,10 @@ export class BoardExtras {
       this.#splitters.show(now.widths);
       this.#drawList();
     });
-    addEventListener("resize", () => this.#splitters.refit());
+    addEventListener("resize", () => {
+      this.#splitters.refit();
+      showCurrentStep(part("strip"));
+    });
     part("send-all").addEventListener("click", () => void this.#sendAll());
   }
 
@@ -213,6 +217,8 @@ export class BoardExtras {
     strip.replaceChildren(
       ...(form === "strip" ? stripView(board, active, this.#hooks.select, this.#changeAsked) : []),
     );
+    // The strip's own box shows the step of the page in view, and nothing outside it moves.
+    showCurrentStep(strip);
     // One list at a time: the rail's questions are not kept, hidden, beside the strip's.
     if (form === "strip") part("list").replaceChildren();
     // Back to the rail: the shell draws it again.

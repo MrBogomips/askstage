@@ -1,0 +1,256 @@
+/*
+ * The question list (DESIGN.md, section 6, "List"; EXPERIENCE.md, section 1, "Question list", and
+ * section 2): the rail by topic, or the strip of steps. In the rail the number has a column of its
+ * own and the state is one line under the title, an icon and its words, cut with an ellipsis; an open
+ * question has no state. In a step the state follows the title, and a step too narrow for both keeps
+ * the title and the icon, the words staying for a screen reader. The strip keeps to two rows of steps
+ * (one compact row in a small window) and scrolls past them, each title on one line, so no title an
+ * agent writes pushes the answers' controls out of view (threat model, T-4).
+ */
+
+.as-rail {
+  display: flex;
+  /* In a narrow window the list and the chat give way first, down to their minimum, so the main
+     area keeps room for its controls; then the main area, down to 280 px. */
+  flex: 0 1000 var(--as-rail-width, 280px);
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 190px;
+  max-width: 480px;
+  padding: var(--space-3);
+  overflow: auto;
+  background: var(--ground);
+  contain: size;
+}
+
+/* A topic's head: the count stays on one line, and the topic's name is the part that is cut. */
+.as-topic {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 2px;
+  padding: 0 10px;
+  color: var(--muted);
+}
+
+.as-topic:first-child {
+  margin-top: 0;
+}
+
+.as-topic > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-topic > [data-shell="topic-count"] {
+  flex: none;
+  white-space: nowrap;
+}
+
+.as-question,
+.as-step {
+  min-height: 52px;
+  padding: var(--space-2) 10px;
+  border: 1px solid transparent;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--body);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--time-hover) var(--ease),
+    border-color var(--time-hover) var(--ease);
+}
+
+/* The number in a column of its own, then the body: the title, and under it the state. */
+.as-question {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(2ch, auto) minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: start;
+  width: 100%;
+  min-height: var(--target);
+  padding-block: 10px;
+}
+
+.as-q-no {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.as-q-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* The shown question is said by its border and ground; the outline is for focus alone. */
+.as-question[aria-current="true"]:not(:focus-visible) {
+  outline: 0;
+}
+
+.as-question:hover,
+.as-step:hover {
+  background: var(--surface);
+}
+
+.as-question[aria-current="true"],
+.as-step[aria-current="true"] {
+  border-color: var(--line);
+  border-left-color: var(--ink-1);
+  background: var(--ground);
+  color: var(--text);
+}
+
+.as-shell :is(.as-question, .as-step):focus-visible {
+  outline-offset: -2px;
+}
+
+/* The strip never takes more than two rows of steps, and one in a short window: past that it
+   scrolls (the shell keeps the current step in its box). */
+.as-strip {
+  display: none;
+  flex: 0 1000 auto;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: 40px;
+  max-height: 136px;
+  padding: var(--space-2) var(--space-4);
+  overflow-y: auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.as-step {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+  border-color: var(--line);
+}
+
+/* A step's title keeps to one line: its number, then the title cut with an ellipsis; the page's head
+   and the rail show it whole. */
+.as-step-title {
+  display: flex;
+  gap: 8px;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.as-step-title > bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The questions the shown page answers are marked together; the selected one is the current. */
+.as-step[data-shown] {
+  border-left-color: var(--ink-1);
+}
+
+:root[data-list="strip"] .as-strip:not([hidden]) {
+  display: flex;
+}
+
+:root[data-list="strip"] :is(.as-rail, .as-splitter[data-for="rail"]) {
+  display: none;
+}
+
+/* A question's state, in an icon and words; the colour only reinforces them. */
+.as-state {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.as-state[data-state="ready"] {
+  color: var(--text);
+}
+
+.as-state[data-state="change"] {
+  color: var(--ink-1);
+}
+
+.as-state[data-state="postponed"] {
+  color: var(--warn);
+}
+
+.as-q-state {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+/* One line: the words are cut with an ellipsis, and a screen reader has them whole. The icon carries
+   the state's colour; the words of a sent answer are the body's, so nothing in the list reads as a
+   link. */
+.as-q-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-state:is([data-state="sent"], [data-state="change"]) > .as-q-words {
+  color: var(--muted);
+}
+
+.as-q-sum {
+  color: var(--body);
+}
+
+.as-state:is([data-state="sent"], [data-state="change"]) > .as-icon {
+  color: var(--ink-1);
+}
+
+.as-step > .as-q-state {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* A narrow or short window, under 480 px wide or under 520 px high: the strip is one compact row, its
+   steps 28 px high (the queries are the script's too, `narrow-model.ts`). A step too narrow for its
+   title and the state's words keeps the title and the icon; the words are clipped, not removed, so
+   they stay in the step's name. */
+@media (max-width: 479.98px), (max-height: 519.98px) {
+  .as-strip {
+    min-height: 34px;
+    max-height: 34px;
+    padding-block: 2px;
+  }
+
+  .as-step {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    padding-block: 1px;
+    container-type: inline-size;
+  }
+
+  .as-step > .as-step-title {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  @container (max-width: 219.98px) {
+    .as-step > .as-q-state > .as-q-words {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+}

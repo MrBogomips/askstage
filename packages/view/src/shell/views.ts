@@ -1,81 +1,10 @@
-// The list by topic and the answers bar, drawn from the board. The shell's own words and marks come
+// The answers bar, drawn from the board (the list is `list-view.ts`). The shell's own words and marks come
 // first; the agent's and the page's text follow, each in an element of its own.
 
 import type { AnswerMarks, BarRow } from "./answers.ts";
 import { el, theirs } from "./dom.ts";
-import {
-  type Board,
-  LIST_STATE_LOOK,
-  LIST_STATE_TEXT,
-  questionOf,
-  statusOf,
-  topicsOf,
-} from "./model.ts";
+import { type Board, questionOf, statusOf } from "./model.ts";
 import { valueView } from "./value-view.ts";
-
-/** The question list, grouped by topic, each topic with its count of sent answers. */
-export const listView = (
-  board: Board,
-  active: string,
-  select: (questionId: string) => void,
-  /** The questions the user asked a change for and the agent is still rewriting. */
-  changeAsked: ReadonlySet<string> = new Set(),
-): readonly HTMLElement[] =>
-  topicsOf(board).map((group) => {
-    const head = el(
-      "h2",
-      { "data-shell": "topic-head", class: "as-topic" },
-      ...(group.topic === undefined ? ["Questions"] : [theirs(group.topic)]),
-      " ",
-      el("span", { "data-shell": "topic-count" }, `${group.sent} / ${group.entries.length} sent`),
-    );
-    const items = group.entries.map((entry) => {
-      const button = el("button", {
-        type: "button",
-        "data-shell": "question",
-        class: "as-question",
-        "data-question": entry.question.id,
-        "data-state": entry.state,
-        "aria-current": String(entry.question.id === active),
-      });
-      button.append(
-        el("span", { "data-shell": "question-number" }, `${entry.number}`),
-        " ",
-        theirs(entry.question.title),
-        " ",
-        el(
-          "span",
-          {
-            "data-shell": "question-state",
-            class: "as-state",
-            "data-state": LIST_STATE_LOOK[entry.state],
-          },
-          LIST_STATE_TEXT[entry.state],
-        ),
-        ...(entry.summary === undefined
-          ? []
-          : [" · ", el("span", { "data-shell": "question-summary" }, theirs(entry.summary))]),
-        ...(changeAsked.has(entry.question.id)
-          ? [
-              " ",
-              el(
-                "span",
-                { "data-shell": "question-change", class: "as-state", "data-state": "change" },
-                "Change asked · being rewritten",
-              ),
-            ]
-          : []),
-      );
-      button.addEventListener("click", () => select(entry.question.id));
-      return el("li", {}, button);
-    });
-    return el(
-      "section",
-      { "data-shell": "topic", "data-topic": group.topic },
-      head,
-      el("ol", {}, ...items),
-    );
-  });
 
 export type BarOptions = {
   readonly board: Board;

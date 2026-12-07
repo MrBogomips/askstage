@@ -146,7 +146,6 @@ describe("the hand-written sheets", () => {
       "mark",
       "chat-head",
       "msg-author",
-      "menu-note",
       "countdown",
     ]) {
       expect(rule).toContain(`.as-${name}`);
@@ -276,8 +275,20 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(ruleOf(board, ".as-main > .as-warn")).toContain("flex: 0 1000000 auto");
     expect(ruleOf(board, ".as-main > .as-answers")).toContain("flex: 0 10000 auto");
     // The strip keeps to two rows of steps and scrolls past them.
-    expect(ruleOf(board, ".as-strip")).toContain("max-height: 136px");
-    expect(ruleOf(board, ".as-strip")).toContain("overflow-y: auto");
+    const list = await read("list.css");
+    expect(ruleOf(list, ".as-strip")).toContain("max-height: 136px");
+    expect(ruleOf(list, ".as-strip")).toContain("overflow-y: auto");
+  });
+
+  test("the page's head is one row that never wraps, and keeps the file's own case", async () => {
+    const head = await read("page-head.css");
+    const row = ruleOf(head, ".as-frame-head,\n.as-page-bar > .as-frame-head");
+    expect(row).toContain("flex-wrap: nowrap");
+    expect(row).toContain("container-type: inline-size");
+    const file = ruleOf(head, ".as-fh-file");
+    expect(file).toContain("direction: rtl");
+    expect(file).toContain("text-transform: none");
+    expect(head).not.toContain("flex-wrap: wrap");
   });
 
   test("the header wraps at every width, the same on this machine and over the network", async () => {

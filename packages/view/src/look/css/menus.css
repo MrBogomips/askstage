@@ -87,11 +87,6 @@
   color: var(--muted);
 }
 
-.as-menu-note {
-  padding: var(--space-2) 10px;
-  color: var(--muted);
-}
-
 /* What the items under it do, in the menu's own words: sentence case, at the labels' edge. */
 .as-menu-text {
   margin: 0;

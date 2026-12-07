@@ -157,149 +157,6 @@ textarea.as-field,
   overflow-x: auto;
 }
 
-.as-rail {
-  display: flex;
-  /* In a narrow window the list and the chat give way first, down to their minimum, so the main
-     area keeps room for its controls; then the main area, down to 280 px. */
-  flex: 0 1000 var(--as-rail-width, 280px);
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 190px;
-  max-width: 480px;
-  padding: var(--space-3);
-  overflow: auto;
-  background: var(--ground);
-  contain: size;
-}
-
-.as-topic {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 2px;
-  padding: 0 10px;
-  color: var(--muted);
-}
-
-.as-topic:first-child {
-  margin-top: 0;
-}
-
-.as-question,
-.as-step {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-height: 52px;
-  padding: var(--space-2) 10px;
-  border: 1px solid transparent;
-  border-left: 3px solid transparent;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--body);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color var(--time-hover) var(--ease),
-    border-color var(--time-hover) var(--ease);
-}
-
-.as-question {
-  display: block;
-  flex: none;
-  width: 100%;
-}
-
-/* The shell draws a question as inline parts: the state starts the second line. */
-.as-question > .as-state::before {
-  content: "\a";
-  white-space: pre;
-}
-
-/* The shown question is said by its border and ground; the outline is for focus alone. */
-.as-question[aria-current="true"]:not(:focus-visible) {
-  outline: 0;
-}
-
-.as-question:hover,
-.as-step:hover {
-  background: var(--surface);
-}
-
-.as-question[aria-current="true"],
-.as-step[aria-current="true"] {
-  border-color: var(--line);
-  border-left-color: var(--ink-1);
-  background: var(--ground);
-  color: var(--text);
-}
-
-.as-shell :is(.as-question, .as-step):focus-visible {
-  outline-offset: -2px;
-}
-
-/* The strip never takes more than two rows of steps, and one in a short window: past that it
-   scrolls, so no title an agent writes pushes the answers' controls out of view (T-4). */
-.as-strip {
-  display: none;
-  flex: 0 1000 auto;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  min-height: 40px;
-  max-height: 136px;
-  padding: var(--space-2) var(--space-4);
-  overflow-y: auto;
-  border-bottom: 1px solid var(--line);
-  background: var(--ground);
-}
-
-.as-step {
-  flex: 1 1 150px;
-  min-width: 0;
-  overflow: hidden;
-  border-color: var(--line);
-}
-
-/* A step's title keeps to one line; the page's head and the rail show it whole. */
-.as-step-title {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The questions the shown page answers are marked together; the selected one is the current. */
-.as-step[data-shown] {
-  border-left-color: var(--ink-1);
-}
-
-:root[data-list="strip"] .as-strip:not([hidden]) {
-  display: flex;
-}
-
-:root[data-list="strip"] :is(.as-rail, .as-splitter[data-for="rail"]) {
-  display: none;
-}
-
-/* A question's state, in words; the colour only reinforces it. */
-.as-state {
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.as-state[data-state="ready"] {
-  color: var(--text);
-}
-
-.as-state[data-state="change"] {
-  color: var(--ink-1);
-}
-
-.as-state[data-state="postponed"] {
-  color: var(--warn);
-}
-
 /* Splitters: a 1 px line with a 9 px grip, moved by the pointer or the arrow keys. */
 .as-splitter {
   position: relative;
@@ -427,20 +284,6 @@ textarea.as-field,
   background: var(--ground);
 }
 
-.as-frame-head {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: var(--space-1) 14px;
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-}
-
-.as-frame-sandbox {
-  margin-left: auto;
-}
-
 .as-frame-readonly {
   display: none;
   color: var(--warn);
@@ -539,6 +382,13 @@ textarea.as-field,
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   color: var(--muted);
+}
+
+/* The free answer's label, above its box: the question's own word, small, in the body's colour. */
+.as-free-label {
+  margin-bottom: calc(-1 * var(--space-2));
+  color: var(--body);
+  font-size: var(--text-small);
 }
 
 .as-free {
@@ -714,24 +564,6 @@ pre.as-value {
   .as-shell {
     --target: 36px;
   }
-
-  .as-strip {
-    min-height: 34px;
-    max-height: 34px;
-    padding-block: 2px;
-  }
-
-  .as-step {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    min-height: 28px;
-    padding-block: 1px;
-  }
-
-  .as-step > .as-state {
-    flex: none;
-  }
 }
 
 /* A narrow window, under 700 px wide, or a short one: the spacing here is fixed, whatever the tokens
@@ -761,18 +593,6 @@ pre.as-value {
     --answers-gap: 2px;
     --actions-gap: 4px;
     padding-inline: 8px;
-  }
-
-  .as-frame-head {
-    padding: 4px 8px;
-  }
-
-  /* The page's title row is one line, with the button beside the title. */
-  .as-page-bar > .as-frame-head {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* A notice keeps one line, and scrolls for the rest. */
