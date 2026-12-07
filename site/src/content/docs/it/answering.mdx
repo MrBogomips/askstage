@@ -7,34 +7,34 @@ Sulla bacheca una risposta passa per due fasi: la dai su una pagina, poi la invi
 
 ## <a id="states" />Gli stati di una domanda
 
-L'elenco delle domande mostra ogni domanda con il suo numero, il suo titolo e il suo stato:
+L'elenco delle domande mostra ogni domanda con il suo numero e il suo titolo. Uno stato è un'icona più delle parole, su una riga sotto il titolo, e il colore si limita ad aggiungersi. L'indicatore nell'intestazione mostra gli stessi stati, un segmento per ogni domanda, e **What the marks mean** (che cosa significano i segni), nel menu Help, spiega ogni segno: vedi [L'avanzamento e i suoi segni](/askstage/it/look/#progress).
 
 | Stato nell'elenco | Significato |
 |---|---|
-| Open | Ancora nessuna risposta. |
+| (solo il titolo) | Open: ancora nessuna risposta. |
 | Ready to send | Hai dato una risposta e non l'hai inviata. |
 | Sent · *riepilogo* | L'hai inviata. Una risposta inviata è definitiva per questa sessione. |
-| Change asked · being rewritten | Hai chiesto una modifica all'agente e lui non ha ancora riscritto la pagina. La colonna laterale lo mostra accanto allo stato; la striscia lo mostra al posto dello stato. |
+| Change asked · rewriting | Hai chiesto una modifica all'agente e lui non ha ancora riscritto la pagina. Sta al posto dello stato della domanda, con una matita, nella colonna laterale e nella striscia. |
 | Postponed | L'hai rimandata; resta aperta. |
 | Declined | Hai detto all'agente che non risponderai. È definitivo. |
 | Not answered | La sessione si è chiusa mentre la domanda era ancora aperta. |
 
-Le domande che condividono una pagina vengono selezionate insieme.
+Nella colonna laterale il riepilogo di una risposta inviata segue "Sent"; un passo della striscia è troppo stretto per ospitarlo e, in una finestra piccola, tiene il titolo e l'icona dello stato. Le domande che condividono una pagina vengono selezionate insieme.
 
 ## <a id="pages" />Le pagine di domande
 
-Una pagina è un documento HTML che l'agente ha scritto per una o più domande: un grafico con delle opzioni, dei cursori con un risultato aggiornato dal vivo, un elenco da mettere in ordine, un documento con una casella di commento per sezione. Il riquadro che la contiene è intitolato "Page by the agent", con il nome del file, la sua revisione, i numeri delle domande a cui risponde e "Sandboxed".
+Una pagina è un documento HTML che l'agente ha scritto per una o più domande: un grafico con delle opzioni, dei cursori con un risultato aggiornato dal vivo, un elenco da mettere in ordine, un documento con una casella di commento per sezione. La testata del riquadro che la contiene è una sola riga: "Page by the agent", "Sandboxed", il nome del file, i numeri delle domande a cui risponde e la sua revisione, con **Ask for a change** in fondo. In una finestra piccola cede per prima la revisione, poi il file, poi le parole più lunghe ("Agent page", "Q 4", "Change"); chi ha fatto la pagina, "Sandboxed" e la domanda ci sono sempre. A sessione chiusa la testata dice anche "Read-only" (sola lettura).
 
-Una pagina può disegnare qualsiasi cosa, compreso un pulsante che sembra uno di quelli della bacheca. I veri comandi della bacheca, **Send**, **Postpone**, **Decline**, **Close** e la chat, stanno sempre fuori dal riquadro della pagina. Non fidarti di un pulsante dentro una pagina che dice di essere uno di questi, e non scrivere mai una password o una chiave in una pagina.
+Una pagina può disegnare qualsiasi cosa, compreso un pulsante che sembra uno di quelli della bacheca. I veri comandi della bacheca, **Send**, **Postpone**, **Decline**, **Close session** e la chat, stanno sempre fuori dal riquadro della pagina. Non fidarti di un pulsante dentro una pagina che dice di essere uno di questi, e non scrivere mai una password o una chiave in una pagina.
 
 ## <a id="plain" />La domanda semplice
 
-Una domanda che richiede solo un testo e qualche opzione non ha una pagina. AskStage la disegna nello stesso riquadro, intitolato "Plain question · drawn by AskStage":
+Una domanda che richiede solo un testo e qualche opzione non ha una pagina. AskStage la disegna nello stesso riquadro, intitolato "Plain question · drawn by the shell" (domanda semplice, disegnata dalla bacheca):
 
 - il testo della domanda;
-- le sue opzioni, come pulsanti; un'opzione raccomandata dall'agente è contrassegnata come tale, ma nessuna è scelta in partenza;
+- le sue opzioni, come pulsanti; un'opzione raccomandata dall'agente porta l'etichetta "Recommended" (consigliata), ma nessuna è scelta in partenza;
 - scegli un'opzione, oppure più di una quando la domanda lo consente;
-- una casella per la risposta libera, "Your answer", a meno che l'agente non l'abbia disattivata.
+- una casella per la risposta libera, con l'etichetta "Or write your own answer" (oppure scrivi la tua risposta), a meno che l'agente non l'abbia disattivata.
 
 Una risposta libera arriva nella barra delle risposte un attimo dopo che smetti di scrivere, e subito quando lasci la casella.
 
@@ -81,9 +81,9 @@ La bacheca invia ciò che la barra mostra al momento del clic. Per circa un seco
 
 Quando una pagina è sbagliata, poco chiara o le manca un'opzione, chiedi all'agente di modificarla invece di rispondere aggirando il problema:
 
-1. Premi **Ask for a change** (chiedi una modifica), sopra la pagina. La casella della chat ora è legata a quella domanda ("On question 3"); **Clear** la scioglie.
+1. Premi **Ask for a change** (chiedi una modifica), nella testata della pagina. La casella della chat ora è legata a quella domanda: sopra la casella una riga dice "Change to question 3" (modifica alla domanda 3), con accanto **Cancel** (annulla), e la casella chiede "What should change on question 3?" (che cosa va cambiato nella domanda 3?). **Cancel** scioglie il legame.
 2. Di' che cosa vuoi e premi Invio. Il messaggio compare in chat come "You · change asked on question 3".
-3. Nell'elenco la domanda viene contrassegnata "Change asked · being rewritten" finché l'agente non riscrive la pagina o riformula la domanda, o finché la sessione non si chiude. Il contrassegno vive in questa scheda: ricarica la bacheca e sparisce.
+3. Nell'elenco la domanda viene contrassegnata "Change asked · rewriting" finché l'agente non riscrive la pagina o riformula la domanda, o finché la sessione non si chiude. Il contrassegno vive in questa scheda: ricarica la bacheca e sparisce.
 
 La bacheca non modifica mai una pagina da sé. Una modifica è sempre l'agente che riscrive il suo file.
 

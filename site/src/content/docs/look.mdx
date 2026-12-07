@@ -1,20 +1,20 @@
 ---
 title: "Layout, themes and preferences in AskStage"
-description: "Arrange the AskStage board, choose a theme and mode, add your own colours and fonts with token files, and manage the preferences it keeps for you."
+description: "Arrange the AskStage board with its View menu, read the progress meter, add your own colours and fonts with token files, and manage kept preferences."
 ---
 
 The board should fit the way you work: a long list of questions needs a rail, three questions need little room, and a wide chat helps when you discuss a lot. This page covers what you can change and where AskStage keeps your choices.
 
 ## <a id="layout" />Layout
 
-### <a id="list-form" />Rail or strip
+### <a id="list-form" />Side or top
 
 The question list takes one of two forms:
 
-- the **rail**, a column on the left, grouped by topic;
+- the **rail**, a column on the left, grouped by topic: each topic with its count ("0 / 2 sent"), each question with its number, its title and its state;
 - the **strip**, a row of steps under the header, one per question.
 
-AskStage picks the strip for one topic with up to six questions, and the rail otherwise. The button in the header switches: it says "Strip" or "Rail", the form a click gives you. Your choice is kept for later boards.
+AskStage picks the strip for one topic with up to six questions, and the rail otherwise. **Question list** in the [View menu](#view) overrides it: **Side** is the rail, **Top** is the strip, and **Auto** gives the choice back to AskStage. Your choice is kept for later boards. When the strip scrolls, it shows the step of the question in view: selecting a question brings its step into the strip and moves nothing else.
 
 ### <a id="widths" />Area widths
 
@@ -30,21 +30,58 @@ Drag the line between the list and the main area, or between the main area and t
 
 The controls that send, postpone, decline and close stay inside the window from 360 by 420 px up. What only informs gives way first.
 
-In a narrow window the list and the chat narrow first, then the main area. Under 900 px wide the header drops the wordmark, the title and the progress, and its controls wrap onto another row when they do not fit. **Close** and **Send n answers** stay in view.
+In a narrow window the list and the chat narrow first, then the main area. The header's controls wrap onto another row when they do not fit, and **Close session** and **Send n answers** stay in view. The progress never disappears: under 1440 px wide it has a row of its own under the header's buttons, and a window under 520 px high and 900 px wide or more keeps one row instead, where the title, the meter and the figures' words give way first.
 
-Under 700 px wide the chat leaves the side. A **Chat** button in the header shows it in place of the page and the list; **Chat** again, or Escape, brings the page back. A dot on the button says that the agent wrote while the chat was out of view. If the agent closes the session while the chat is showing, its notice and the countdown show above the chat.
+Under 700 px wide the chat leaves the side. A **Chat** button in the header shows it in place of the page and the list; **Chat** again, or Escape, brings the page back. A dot on the button says that the agent wrote while the chat was out of view. The agent's status, which is at the head of the chat, then stands in the header's second row. The header drops the wordmark and the icons of its buttons, which become words in a border, and **Close session** reads **Close**; **Ask for a change** reads **Change**. Under 600 px wide the title is not shown. If the agent closes the session while the chat is showing, its notice and the countdown show above the chat.
 
-Under 480 px wide the list is the strip, whatever form you keep, and the Rail/Strip switch, the theme selector and the Light/Dark switch are not shown. Your kept choices are not changed and apply again in a wider window.
+Under 480 px wide the list is the strip, whatever form you keep, and **View** is not shown. Your kept theme and mode still apply, and your kept form of the list applies again in a wider window. The meter and the "open" figure of the progress are not shown either; the count and the other figures are.
 
 Under 480 px wide or under 520 px high the controls are 36 px high instead of 44, the strip becomes one compact row that scrolls and the spacing tightens. In a short window the notices and the answers' rows give way first, each down to one line that scrolls, and the page last, so that the answers' controls stay in view.
 
 One case is known where a notice is cut: with a token file that sets the largest spacing and a font far taller than a text font, in a window 700 px wide or more and between 520 and 540 px high, the topmost notice above the page loses up to 16 px. The controls stay in view; make the window a little taller or shorter.
 
+## <a id="progress" />Progress and its marks
+
+The header tells you how far you are, first in words and then in shapes:
+
+- **The count**, "3 of 8 sent", in full weight, with a tick once every question is sent or declined.
+- **The meter**, one segment for each question in the list's order: a full block is sent, a hollow one is ready to send, two bars are postponed, a dash is declined, and the bare track is open (not answered, once the session is closed). Point at a segment to read its question and state ("Question 4 · Ready to send"). With more than 16 questions the meter is one bar.
+- **The other states, as figures with icons**: "2 ready · 1 open · 1 postponed · 1 declined". A state with no question is left out.
+
+A shape never stands alone for a state: the list says it in words too, and a screen reader reads the progress as one sentence.
+
+**What the marks mean**, in the [Help menu](/askstage/closing-and-feedback/#help), opens the legend: for each state, its segment in the meter, its icon in the list, its name and one line on what it means.
+
+| State | What the legend says |
+|---|---|
+| Sent | Your agent has it. A sent answer is final. |
+| Ready to send | Answered here, not sent yet. |
+| Open | Waiting for your answer. |
+| Not answered | The session closed before it was answered. It stands in place of Open once the session is closed. |
+| Postponed | Set aside. You can still answer it in this session. |
+| Declined | You chose not to answer it. |
+| Change asked | The agent is rewriting the page. The question keeps its state. The list shows it; the meter has no segment for it. |
+
+Close the legend with **Close** or Escape: the focus goes back to **Help**.
+
+## <a id="view" />The View menu
+
+**View**, in the header, is the one menu for how the board looks. It holds four groups, and every value of a group is in view, the one in force ringed:
+
+- **Theme**: each theme with a dot of its ink and its name;
+- **Mode**: **Light**, **Dark** or **System**;
+- **Question list**: **Side**, **Top** or **Auto**, with a line saying what Auto does ("Auto: on top for a short list, at the side for a long one.") and, while Auto is kept, which form it took now;
+- **Animation**: on or off.
+
+A choice applies at once and is kept; the menu stays open, so you can try a theme and a mode together. With the keyboard, Down on the **View** button opens the menu on its first item and Up on its last; inside, Down and Up move from item to item and wrap, Home and End go to the first and the last, Enter or Space chooses, Escape closes the menu and gives the focus back to **View**, and Tab closes it and moves on. One menu is open at a time: opening **Help** closes **View**.
+
+Under 480 px wide **View** is not shown. The theme, the mode and the form of the list you kept still apply.
+
 ## <a id="themes" />Themes and modes
 
-The theme selector in the header lists five themes, **Neutral**, **Violet**, **Blue**, **Green** and **Rose**, followed by any theme a token file adds. A theme changes the accent colour of the board: the primary button, the selected question and the status dot. The greys are the same in all five.
+The **Theme** group of the View menu lists five themes, **Neutral**, **Violet**, **Blue**, **Green** and **Rose**, followed by any theme a token file adds. A theme changes the accent colour of the board: the primary button, the selected question and the status dot. The greys are the same in all five.
 
-The button beside the selector switches between light and dark mode; it names the mode a click gives you. Until you choose, the board follows your system's setting.
+The **Mode** group is **Light**, **Dark** or **System**. **System**, the default until you choose, follows your system's setting.
 
 Every text colour of every theme and mode has a contrast of at least 4.5:1 against its background, and keyboard focus is always shown by a 2 px outline. States are always written in words, never shown by colour alone.
 
@@ -94,7 +131,7 @@ A value AskStage cannot use is ignored, and the rest of the file still applies. 
 - **The colours of a mode are ignored together.** If one colour would make some text of the board too faint (under 4.5:1, or 3:1 for the border of a field) in any theme, all the colours the file sets for that mode are ignored. The board's own warnings are drawn in these colours, so AskStage does not apply a set that would hide them. The message names the pair, the theme and the ratio: fix that colour and the others apply too.
 - **A whole file is ignored** when it is larger than 64 KiB, is not valid JSON or not a JSON object, cannot be read, is not a regular file, or can be written by other users of the machine. For the last case, run `chmod go-w` on the file and on its folder.
 - **A font does not show.** It is not installed; the next family in the list is used.
-- **Your theme is gone from the selector.** Its file was ignored, or the theme's name changed. The board shows Neutral, and your choice comes back when the theme does.
+- **Your theme is gone from the View menu.** Its file was ignored, or the theme's name changed. The board shows Neutral, and your choice comes back when the theme does.
 
 ## <a id="preferences" />Preferences kept for you
 
@@ -102,11 +139,11 @@ AskStage remembers your board choices, per user, for every project and every lat
 
 | Preference | Set with | Values |
 |---|---|---|
-| Theme | the theme selector | a theme name |
-| Mode | the Light/Dark button | `dark`, `light`, or `system` until you choose |
-| List form | the Rail/Strip button | `rail`, `strip`, or `auto` until you choose |
+| Theme | the View menu, Theme | a theme name |
+| Mode | the View menu, Mode | `light`, `dark`, or `system` until you choose |
+| List form | the View menu, Question list | `rail` (Side), `strip` (Top), or `auto` until you choose |
 | Widths of the list and the chat | dragging the lines between the areas | see [Area widths](#widths) |
-| Animation | the file, by hand | `on` or `off` |
+| Animation | the View menu, Animation | `on` or `off` |
 
 They are kept in `preferences.json`, in the same folder as your configuration: `$XDG_CONFIG_HOME/askstage/` when `XDG_CONFIG_HOME` is an absolute path, otherwise `~/.config/askstage/`. AskStage writes the file a moment after each change, readable by you alone, and never touches your `config.json` or token files. A board reads it when it opens, so a change made in another session shows after this board reconnects.
 
@@ -130,6 +167,8 @@ Animation is on by default. It is off when any of these is true:
 
 - your system asks for reduced motion;
 - a token file sets `"animation": "off"` under `tokens`;
-- your `preferences.json` holds `"animation": "off"`.
+- you switched **Animation** off in the [View menu](#view), which writes `"animation": "off"` in your `preferences.json`.
+
+The first two win over the switch: with either one, animation stays off whatever the View menu says.
 
 With animation off, the opening screen is not shown, the closing screen appears whole with its final figures, and nothing on the board moves.

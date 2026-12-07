@@ -1,15 +1,16 @@
 ---
 title: "La chat e lo stato dell'agente in AskStage"
-description: "Scrivi al tuo agente dalla bacheca di AskStage, leggi le sue risposte e segui che cosa sta facendo dallo stato nell'intestazione e dalla riga di attività."
+description: "Scrivi al tuo agente dalla bacheca di AskStage, leggi le sue risposte e segui che cosa sta facendo dallo stato dell'agente e dalla riga di attività."
 ---
 
-Alcune domande richiedono una parola prima di una risposta: manca un'opzione, una cifra sembra sbagliata, o vuoi sapere perché l'agente te lo chiede. La chat a destra della bacheca ti permette di dirlo senza lasciare la bacheca, e lo stato nell'intestazione ti dice se l'agente sta lavorando o aspetta te.
+Alcune domande richiedono una parola prima di una risposta: manca un'opzione, una cifra sembra sbagliata, o vuoi sapere perché l'agente te lo chiede. La chat a destra della bacheca ti permette di dirlo senza lasciare la bacheca, e lo stato dell'agente, in testa alla chat, ti dice se sta lavorando o aspetta te.
 
 ## <a id="column" />La colonna della chat
 
-La colonna intitolata "Chat with the agent" contiene un unico filo di messaggi per tutta la bacheca, con il messaggio più recente in fondo, e in basso una casella, "Ask or tell the agent".
+La colonna intitolata "Chat with the agent" contiene lo stato dell'agente, un unico filo di messaggi per tutta la bacheca, con il messaggio più recente in fondo, e in basso una casella, "Ask or tell the agent". Una chat ancora vuota dice a che cosa serve: "Ask the agent about a question, or tell it what to change." (chiedi all'agente di una domanda, o digli che cosa cambiare).
 
-- **Invio** invia; **Maiusc+Invio** va a capo.
+- **Invio** invia; **Maiusc+Invio** va a capo. Un suggerimento sotto la casella lo dice: "Enter to send" e "Shift+Enter for a new line".
+- **Send** (invia) è un pulsante con il solo contorno, accanto al suggerimento: il pulsante pieno della bacheca è **Send n answers** nell'intestazione.
 - Un messaggio è lungo al massimo 2.000 caratteri. Un messaggio vuoto o fatto solo di spazi non viene inviato.
 - Mentre un messaggio è in viaggio, l'invio resta in attesa.
 
@@ -27,11 +28,11 @@ Le risposte dell'agente compaiono nel filo dei messaggi con l'etichetta "Agent".
 
 ## <a id="change-requests" />Le richieste di modifica
 
-**Ask for a change** (chiedi una modifica), sopra una pagina, lega la casella della chat alla domanda sullo schermo ("On question 3") e ci mette il cursore. Il tuo messaggio compare allora come "You · change asked on question 3", e l'agente riscrive la pagina. **Clear** scioglie il legame della casella. [Chiedere una modifica](/askstage/it/answering/#change) spiega che cosa succede alla domanda e alle tue risposte.
+**Ask for a change** (chiedi una modifica), nella testata di una pagina, lega la casella della chat alla domanda sullo schermo e ci mette il cursore. Sopra la casella una riga dice "Change to question 3" (modifica alla domanda 3), con accanto **Cancel** (annulla), e la casella chiede "What should change on question 3?". Il tuo messaggio compare allora come "You · change asked on question 3", e l'agente riscrive la pagina. **Cancel** scioglie il legame prima che tu invii. [Chiedere una modifica](/askstage/it/answering/#change) spiega che cosa succede alla domanda e alle tue risposte.
 
 ## <a id="status" />Lo stato dell'agente
 
-L'indicatore nell'intestazione dice che cosa sta facendo l'agente, con un pallino accanto:
+Un pallino e poche parole in testa alla chat dicono che cosa sta facendo l'agente. In una finestra più stretta di 700 px, dove la chat sta dietro il pulsante **Chat**, compaiono invece nella seconda riga dell'intestazione:
 
 | Stato | Significato |
 |---|---|
@@ -46,7 +47,7 @@ L'agente può mostrare una riga su ciò che sta facendo, fino a 120 caratteri, p
 
 ## <a id="closed" />Quando la sessione si chiude
 
-Quando l'agente chiude la sessione, il filo dei messaggi riceve il suo motivo come "Agent · closed the session". La casella della chat e il pulsante **Ask for a change** scompaiono: a una bacheca chiusa non si può dire più nulla. Se hai ancora qualcosa da dire, dillo nel terminale.
+Quando l'agente chiude la sessione, il filo dei messaggi riceve il suo motivo come "Agent · closed the session". La casella della chat, **Send** e il pulsante **Ask for a change** scompaiono: a una bacheca chiusa non si può dire più nulla. Se hai ancora qualcosa da dire, dillo nel terminale. Una bacheca terminata nella sua scheda non mostra affatto lo stato dell'agente.
 
 ## <a id="problems" />Quando un messaggio non viene inviato
 
@@ -56,7 +57,7 @@ Un messaggio che la sessione rifiuta mostra "Not sent:" e il motivo sotto la cas
 |---|---|
 | the session is closed | Scrivi all'agente nel terminale. |
 | the text holds characters that AskStage does not accept | Togli i caratteri invisibili o di controllo della direzione, spesso raccolti con il copia e incolla, e invia di nuovo. |
-| that question is not in this session any more | L'agente ha tolto la domanda. Sciogli il legame e invia il messaggio a tutta la bacheca. |
+| that question is not in this session any more | L'agente ha tolto la domanda. Annulla la richiesta di modifica e invia il messaggio a tutta la bacheca. |
 | that question has changed since you chose it | L'agente ha riformulato la domanda. Leggi la nuova formulazione, poi chiedi di nuovo una modifica se ti serve ancora. |
 | the connection to the session is lost | Aspetta che la bacheca si riconnetta, poi invia di nuovo. |
 

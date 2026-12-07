@@ -13,7 +13,7 @@ At the end of this walkthrough your agent will have asked you questions on a boa
 
 3. **The opening screen lifts.** For under two seconds the board shows the AskStage mark and a line such as `~/askstage $ 5 questions from your agent`. Press any key or click to lift it at once.
 
-4. **Pick a question.** The first open question is selected. Its page loads in the frame headed "Page by the agent · … · Sandboxed", or, for a question with no page, AskStage draws a plain question with its options and a free answer box.
+4. **Pick a question.** The first open question is selected. Its page loads in a frame whose head says "Page by the agent", "Sandboxed", the page's file and the question it answers; for a question with no page, AskStage draws a plain question, headed "Plain question · drawn by the shell", with its options and a free answer box.
 
 5. **Answer on the page.** Choose, drag, order or comment, as the page asks. Each answer the page hands over appears as a row in the answers bar under the page, and the question turns "Ready to send" in the list. Nothing has reached the agent yet.
 
@@ -21,15 +21,15 @@ At the end of this walkthrough your agent will have asked you questions on a boa
 
 7. **Send.** Press **Send these answers** (with several ready, **Send these 3 answers**) to send the ready answers of the page on screen, or **Send n answers** in the header to send every ready answer on the board. The questions turn "Sent", with their summary, and the header counts them ("2 of 5 sent").
 
-8. **Talk to the agent if you need to.** Type in the chat box at the right ("Ask or tell the agent") and press Enter. To have a page changed, press **Ask for a change** above it and say what you want: the agent rewrites the page and your answers come back on the new version.
+8. **Talk to the agent if you need to.** Type in the chat box at the right ("Ask or tell the agent") and press Enter. To have a page changed, press **Ask for a change** in the page's head and say what you want: the agent rewrites the page and your answers come back on the new version.
 
-9. **The agent collects and closes.** The agent picks up your answers and, when it has what it needs, closes the session with a one-line reason. The board shows the reason above the page, turns read-only and counts down 15 seconds to the closing screen.
+9. **The agent collects and closes.** The agent picks up your answers and, when it has what it needs, closes the session with a one-line reason. The board shows one notice above the page, with the reason in quotes, how many answers were received and discarded, and a countdown of 15 seconds to the closing screen. The page turns read-only, and the header has nothing left to send or close.
 
 ## <a id="result" />Result
 
-The closing screen says "That's a wrap.", why the session ended, and three figures: the answers you sent, the pages built for you, and the minutes since the agent asked. The agent has your answers as JSON and goes on with its work.
+The closing screen shows the AskStage mark and wordmark, says "That's a wrap.", why the session ended, and three figures: the answers you sent, the pages built for you, and the minutes since the agent asked. The agent has your answers as JSON and goes on with its work.
 
-You can also close the board yourself with **Close** at any time. Questions you did not answer go back to the agent as not answered; see [Closing the board](/askstage/closing-and-feedback/#closing).
+You can also close the board yourself with **Close session** at any time. Questions you did not answer go back to the agent as not answered; see [Closing the board](/askstage/closing-and-feedback/#closing).
 
 ## <a id="if-it-does-not-open" />If the board does not open
 
