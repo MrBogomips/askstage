@@ -40,10 +40,15 @@ const part = (root: HTMLElement, name: string) =>
   root.querySelector(`[data-shell="${name}"]`) as HTMLElement;
 
 describe("the progress drawn", () => {
-  test("holds the count, the meter and the figures, the three hidden from a screen reader, the part named by the sentence", () => {
+  test("holds the count, the meter and the figures, the three hidden from a screen reader, the sentence in a visually hidden text of the live region", () => {
     const root = host();
     drawProgress(root, progress());
-    expect(root.getAttribute("aria-label")).toBe("1 of 4 sent, 1 ready, 1 open, 1 postponed");
+    // A change of a live region's name is not announced reliably; a change of its text is, once.
+    expect(root.hasAttribute("aria-label")).toBe(false);
+    const sentence = part(root, "progress-text");
+    expect(sentence.textContent).toBe("1 of 4 sent, 1 ready, 1 open, 1 postponed");
+    expect(sentence.classList.contains("as-visually-hidden")).toBe(true);
+    expect(sentence.hasAttribute("aria-hidden")).toBe(false);
     for (const name of ["progress-count", "progress-meter", "progress-rest"]) {
       expect(part(root, name).getAttribute("aria-hidden")).toBe("true");
     }
@@ -97,6 +102,15 @@ describe("the progress drawn", () => {
     expect(part(root, "progress-count").firstElementChild?.tagName.toLowerCase()).toBe("svg");
     drawProgress(root, progress({ settled: false, sentence: "changed" }));
     expect(part(root, "progress-count").querySelector("svg")).toBeNull();
+  });
+
+  test("a change of the sentence is a change of the region's text, and the name stays out of it", () => {
+    const root = host();
+    drawProgress(root, progress());
+    drawProgress(root, progress({ sentence: "2 of 4 sent, 1 open" }));
+    expect(part(root, "progress-text").textContent).toBe("2 of 4 sent, 1 open");
+    expect(root.hasAttribute("aria-label")).toBe(false);
+    expect(root.querySelectorAll('[data-shell="progress-text"]')).toHaveLength(1);
   });
 
   test("a board with no question shows no progress", () => {

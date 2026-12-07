@@ -1,6 +1,6 @@
 // The header's progress, drawn from `progress-model.ts` (docs/shell-seams.md, section 2): the count,
-// the meter and the figures for the other states. The three parts are `aria-hidden`; the part's own
-// name says the whole of it as a sentence. Nothing here is read from text: a question's state is
+// the meter and the figures for the other states. The three parts are `aria-hidden`; a visually
+// hidden text says the whole of it as a sentence. Nothing here is read from text: a question's state is
 // the model's, and every word is the shell's own.
 
 import { el } from "./dom.ts";
@@ -62,7 +62,9 @@ export const drawProgress = (host: HTMLElement, progress: Progress): void => {
   const signature = JSON.stringify([progress.sentence, progress.segments, progress.settled]);
   if (drawn.get(host) === signature) return;
   drawn.set(host, signature);
-  host.setAttribute("aria-label", progress.sentence);
+  // The sentence is the region's own text, visually hidden: a live region announces a change of its
+  // text once and politely, where a change of its name is not reliably announced.
+  host.removeAttribute("aria-label");
   host.replaceChildren(
     countOf(progress),
     meterOf(progress),
@@ -71,5 +73,6 @@ export const drawProgress = (host: HTMLElement, progress: Progress): void => {
       { "data-shell": "progress-rest", class: "as-progress-rest", "aria-hidden": "true" },
       ...progress.rest.map(figureOf),
     ),
+    el("span", { "data-shell": "progress-text", class: "as-visually-hidden" }, progress.sentence),
   );
 };

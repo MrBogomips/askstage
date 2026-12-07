@@ -348,7 +348,8 @@ describe("the progress (Issue #75)", () => {
     const board = await open("progress-states");
     const progress = board.part("progress");
     await until(async () => (await board.text("progress")).startsWith("0 of 4 sent"), "the count");
-    expect(await progress.getAttribute("aria-label")).toBe("0 of 4 sent, 4 open");
+    expect(await progress.getAttribute("aria-label")).toBeNull();
+    expect(await board.part("progress-text").textContent()).toBe("0 of 4 sent, 4 open");
     expect(await board.part("progress-count").textContent()).toBe("0 of 4 sent");
     expect(await board.part("progress-meter").locator("i").count()).toBe(4);
     expect(
@@ -368,7 +369,8 @@ describe("the progress (Issue #75)", () => {
     await board.select("retention");
     await board.page.click('[data-option="d30"]');
     await until(
-      async () => (await progress.getAttribute("aria-label")) === "0 of 4 sent, 1 ready, 3 open",
+      async () =>
+        (await board.part("progress-text").textContent()) === "0 of 4 sent, 1 ready, 3 open",
       "a ready answer",
     );
     expect(
@@ -526,9 +528,7 @@ describe("a closed session and an ended board keep less of the header (Issue #81
       help: true,
     });
     // Nothing was answered, and the session is closed: not answered, as the word.
-    expect(await board.part("progress").getAttribute("aria-label")).toBe(
-      "0 of 4 sent, 4 not answered",
-    );
+    expect(await board.part("progress-text").textContent()).toBe("0 of 4 sent, 4 not answered");
     await board.close();
   });
 
