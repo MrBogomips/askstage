@@ -250,22 +250,54 @@ describe("the View menu on the keyboard (EXPERIENCE.md, section 5)", () => {
 
   test("the Help menu moves with the same keys, and opens on its first item, How AskStage works", async () => {
     const board = await open("help-keys");
+    const helpItem = () =>
+      board.page.evaluate(() => document.activeElement?.getAttribute("data-help"));
     await board.part("help").focus();
     await board.page.keyboard.press("ArrowDown");
-    expect(await board.page.evaluate(() => document.activeElement?.getAttribute("data-help"))).toBe(
-      "docs",
-    );
+    expect(await helpItem()).toBe("docs");
     await board.page.keyboard.press("ArrowDown");
-    expect(await board.page.evaluate(() => document.activeElement?.getAttribute("data-help"))).toBe(
-      "legend",
-    );
+    expect(await helpItem()).toBe("legend");
     await board.page.keyboard.press("End");
-    expect(await board.page.evaluate(() => document.activeElement?.getAttribute("data-help"))).toBe(
-      "source",
-    );
+    expect(await helpItem()).toBe("source");
+    await board.page.keyboard.press("Home");
+    expect(await helpItem()).toBe("docs");
     await board.page.keyboard.press("Escape");
     expect(await board.shown("help-menu")).toBe(false);
     expect(await focused(board.page)).toBe("help");
+    // Tab closes the menu and lets the focus move on, out of the menu.
+    await board.page.keyboard.press("ArrowDown");
+    expect(await board.shown("help-menu")).toBe(true);
+    await board.page.keyboard.press("Tab");
+    expect(await board.shown("help-menu")).toBe(false);
+    await board.close();
+  });
+
+  test("a press on a bare part of an open menu keeps the focus in it: Escape closes it and gives the focus back to its button, and a Tab leaves none open", async () => {
+    for (const [button, bare] of [
+      ["help", '[data-shell="help-version"]'],
+      ["view", "#as-view-theme"],
+    ] as const) {
+      const board = await open(`bare-press-${button}`);
+      for (const key of ["Escape", "Tab"]) {
+        await board.part(button).click();
+        expect(await board.shown(`${button}-menu`)).toBe(true);
+        await board.page.locator(bare).click();
+        expect(await board.shown(`${button}-menu`)).toBe(true);
+        expect(await board.page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+        await board.page.keyboard.press(key);
+        expect([button, key, await board.shown(`${button}-menu`)]).toEqual([button, key, false]);
+        if (key === "Escape") expect(await focused(board.page)).toBe(button);
+      }
+      await board.close();
+    }
+  });
+
+  test("the bare menu takes no room of its own: its box is the same focused or not", async () => {
+    const board = await open("bare-box");
+    await board.part("help").click();
+    const before = await board.part("help-menu").boundingBox();
+    await board.page.locator('[data-shell="help-version"]').click();
+    expect(await board.part("help-menu").boundingBox()).toEqual(before);
     await board.close();
   });
 });

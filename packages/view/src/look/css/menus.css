@@ -27,6 +27,12 @@
   box-shadow: var(--shadow-raised);
 }
 
+/* The menu holds the focus for a press on a bare part of it (menu.ts): it is no control, so it
+   draws no ring, and the outline takes no room. */
+.as-shell .as-menu:focus {
+  outline: none;
+}
+
 .as-menu.as-help-menu {
   width: 296px;
 }

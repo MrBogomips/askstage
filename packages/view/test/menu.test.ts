@@ -131,11 +131,28 @@ describe("opening and closing", () => {
     expect(r.closed).toEqual([]);
   });
 
-  test("a focus that goes nowhere the page can name (a click on a bare part of the menu) closes nothing", () => {
+  test("a focus that goes nowhere the page can name closes nothing and goes back to the menu, so the keys are still heard", () => {
     const r = rig();
     r.first.open("first");
+    (r.document.activeElement as HTMLElement).blur();
     r.leave(r.document.getElementById("a1") as Element, null);
     expect(r.menu(1).hidden).toBe(false);
+    expect(focused(r)).toBe("m1");
+    r.press(r.document.activeElement as Element, "Escape");
+    expect(r.menu(1).hidden).toBe(true);
+    expect(focused(r)).toBe("b1");
+  });
+
+  test("the menu takes the focus itself (tabindex -1), so a press on a bare part of it focuses it", () => {
+    const r = rig();
+    expect(r.menu(1).getAttribute("tabindex")).toBe("-1");
+    expect(r.menu(2).getAttribute("tabindex")).toBe("-1");
+  });
+
+  test("a focus that goes nowhere while the menu is shut puts the focus nowhere", () => {
+    const r = rig();
+    r.leave(r.button(1), null);
+    expect(focused(r)).not.toBe("m1");
   });
 
   test("the window losing the focus, into the page's frame, closes the open menu; a shut one is left alone", () => {

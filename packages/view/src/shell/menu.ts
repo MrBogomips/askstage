@@ -72,13 +72,18 @@ export class Menu {
       } else if (event.key === "Tab") this.close();
       else if (menu.contains(event.target as Node | null)) this.#move(event);
     });
+    // The menu takes the focus itself, so a press on a bare part of it (a label, the version line)
+    // leaves the focus inside the host: its keys are still heard, and a Tab out closes it.
+    menu.setAttribute("tabindex", "-1");
     // The focus leaving the host for a part of the shell closes the menu (a Tab, a script); so does
     // the window losing the focus, which is what a press inside the page's frame does: that press
-    // never reaches this document. A focus that goes nowhere nameable (a press on a bare part of the
-    // menu) closes nothing: a press outside has its own listener below.
+    // never reaches this document. A focus that goes nowhere nameable while the menu is open goes
+    // back to the menu: a press outside has its own listener below.
     host.addEventListener("focusout", (event) => {
+      if (!this.isOpen) return;
       const next = event.relatedTarget as Node | null;
-      if (next !== null && !host.contains(next)) this.close();
+      if (next === null) menu.focus();
+      else if (!host.contains(next)) this.close();
     });
     button.ownerDocument.defaultView?.addEventListener("blur", () => this.close());
     button.ownerDocument.addEventListener("pointerdown", (event) => {
