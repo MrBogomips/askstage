@@ -411,6 +411,39 @@ describe("the connection's words in a wrapped header (threat model, T-4)", () =>
   }
 });
 
+describe("the header of a wide window (threat model, T-4)", () => {
+  test("from 901 px up it is one row, whatever its title, and the count of ready answers and the connection's words move no control", async () => {
+    const board = await Board.open(world, await newAsk(world, "wide-header"));
+    await board.select("rollout");
+    const frame = await board.readyFrame("rollout");
+    await board.page.evaluate(() => {
+      const title = document.querySelector('[data-shell="title"] bdi');
+      if (title) title.textContent = "A long title of the session ".repeat(7);
+    });
+    const height = async () => (await board.part("header").boundingBox())?.height ?? 0;
+    const widths = [901, 941, 1000, 1100, 1280];
+    const before = new Map<number, Awaited<ReturnType<typeof controlBoxes>>>();
+    for (const width of widths) {
+      await board.page.setViewportSize({ width, height: 720 });
+      expect(await height()).toBeLessThan(70);
+      before.set(width, await controlBoxes(board));
+    }
+    await post(frame, answer({ order: ["canary", "all"] }));
+    await until(
+      async () => (await board.text("send-all")) === "Send 1 answer",
+      "the header to count the answer",
+    );
+    await sayConnection(board, "Connection lost: trying again…");
+    for (const width of widths) {
+      await board.page.setViewportSize({ width, height: 720 });
+      expect(await height()).toBeLessThan(70);
+      expect(await controlBoxes(board)).toEqual(before.get(width) ?? []);
+      await expectInView(board, width);
+    }
+    await board.close();
+  });
+});
+
 describe("the header of a board reached over the network (threat model, T-4, T-8)", () => {
   for (const [name, tokens] of [
     ["the default tokens", undefined],
