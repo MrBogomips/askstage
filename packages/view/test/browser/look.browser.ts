@@ -158,7 +158,18 @@ describe("themes and modes (FR-16)", () => {
     const tokens = await pageTokens(frame);
     expect(Object.keys(tokens).sort()).toEqual(
       [
-        ...["ground", "surface", "line", "edge", "text", "body", "muted", "warn", "ink-1", "on-ink"],
+        ...[
+          "ground",
+          "surface",
+          "line",
+          "edge",
+          "text",
+          "body",
+          "muted",
+          "warn",
+          "ink-1",
+          "on-ink",
+        ],
         ...["font-sans", "font-mono", "font-brand", "radius-control", "radius-panel"],
         ...["space-1", "space-2", "space-3", "space-4", "space-5", "space-6"],
       ].sort(),
@@ -180,7 +191,7 @@ describe("themes and modes (FR-16)", () => {
     ]);
     // The font names, nothing that loads: no address, no file, no rule.
     for (const name of ["font-sans", "font-mono", "font-brand"]) {
-      expect(tokens[name]).not.toMatch(/[(){};:@\/\\]/);
+      expect(tokens[name]).not.toMatch(/[(){};:@/\\]/);
     }
     await board.close();
   });

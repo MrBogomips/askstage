@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { SCALAR_RULES } from "../src/look/token-values.ts";
 import {
   COLOUR_TOKENS,
@@ -9,7 +9,7 @@ import {
   SCALARS,
   tokensOf,
 } from "../src/look/tokens.ts";
-import { pageTokensOf, THEME_TOKENS } from "../src/shell/tokens.ts";
+import { pageTokensOf, THEME_TOKENS, themeOf } from "../src/shell/tokens.ts";
 
 // The tokens a page receives in `state.theme.tokens` (page contract, section 5.3; DESIGN.md, section 3;
 // threat model, T-14): the colours, the fonts, the radii and the spaces, each checked by shape.
@@ -96,7 +96,9 @@ describe("pageTokensOf", () => {
   });
 
   test("a font is handed over rebuilt from its names, never as written", () => {
-    const tokens = pageTokensOf(reading({ ...defaults(), "font-sans": "  Verdana ,  'Segoe UI' " }));
+    const tokens = pageTokensOf(
+      reading({ ...defaults(), "font-sans": "  Verdana ,  'Segoe UI' " }),
+    );
     expect(tokens["font-sans"]).toBe('"Verdana", "Segoe UI"');
   });
 
@@ -137,5 +139,39 @@ describe("pageTokensOf", () => {
     expect(tokens).not.toHaveProperty("ground");
     expect(tokens).not.toHaveProperty("warn");
     expect(tokens.text).toBe("#fff");
+  });
+});
+
+describe("themeOf", () => {
+  const scope = globalThis as unknown as Record<string, unknown>;
+  const saved = { getComputedStyle: scope.getComputedStyle, matchMedia: scope.matchMedia };
+  afterEach(() => {
+    scope.getComputedStyle = saved.getComputedStyle;
+    scope.matchMedia = saved.matchMedia;
+  });
+
+  /** A root with the custom properties of a table, and a system that prefers light or not. */
+  const root = (table: Record<string, string>, mode?: string, systemLight = false) => {
+    scope.getComputedStyle = () => ({
+      getPropertyValue: (property: string) => table[property.replace(/^--/, "")] ?? "",
+    });
+    scope.matchMedia = () => ({ matches: systemLight });
+    return { dataset: mode === undefined ? {} : { mode } } as unknown as HTMLElement;
+  };
+
+  test("reads the checked tokens from the root's custom properties, with the mode the root says", () => {
+    const theme = themeOf(
+      root({ ...defaults(), "radius-control": "4px", "space-2": "x" }, "light"),
+    );
+    expect(theme.mode).toBe("light");
+    expect(theme.tokens["radius-control"]).toBe("4px");
+    expect(theme.tokens).not.toHaveProperty("space-2");
+    expect(theme.tokens.ground).toBe(NEUTRALS.dark.ground);
+  });
+
+  test("takes the mode from the system's preference when the root says none", () => {
+    expect(themeOf(root(defaults(), undefined, true)).mode).toBe("light");
+    expect(themeOf(root(defaults(), undefined, false)).mode).toBe("dark");
+    expect(themeOf(root(defaults(), "dark", true)).mode).toBe("dark");
   });
 });
