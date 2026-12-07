@@ -117,19 +117,20 @@ textarea.as-field,
 }
 
 /* A narrow window: what only informs goes first, so Close and "Send n answers" stay in view. Under
-   600 px the header wraps, by the window's width alone: the parts left whose text changes (the
+   760 px the header wraps, by the window's width alone: the parts left whose text changes (the
    connection's words, and the slot that holds the status) each have a whole row after the
    controls, or none while empty, so their words move no control (T-4). */
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .as-header > :is(.as-wordmark, .as-session-title, .as-progress) {
     display: none;
   }
 }
 
-/* Under 600 px the controls keep to the right, Close last: a label before them moves none. */
-@media (max-width: 600px) {
+/* Under 760 px the controls keep to the right, Close last: a label before them moves none. */
+@media (max-width: 760px) {
   .as-header {
     flex-wrap: wrap;
+    align-content: flex-start;
     justify-content: flex-end;
   }
 

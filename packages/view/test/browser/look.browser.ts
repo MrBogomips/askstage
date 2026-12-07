@@ -269,7 +269,7 @@ describe("the first showing", () => {
 });
 
 describe("a narrow window (threat model, T-4)", () => {
-  for (const width of [700, 640, 480]) {
+  for (const width of [880, 780, 700, 640, 480]) {
     test(`at ${width} px wide, Close and "Send n answers" are in view and do not move when a page hands over an answer`, async () => {
       const ask = await newAsk(world, `narrow-${width}`);
       const board = await Board.open(world, ask);
@@ -293,7 +293,7 @@ describe("a narrow window (threat model, T-4)", () => {
       );
       expect(await boxes()).toEqual(before);
       // The status, where the seam puts it (in `header-slot`), shows whole on a row of its own
-      // under 600 px, and moves no control.
+      // under 760 px, and moves no control.
       await board.page.evaluate(() => {
         const status = document.createElement("span");
         status.className = "as-status";
@@ -305,7 +305,7 @@ describe("a narrow window (threat model, T-4)", () => {
       expect((status?.x ?? -1) >= 0 && (status?.x ?? 0) + (status?.width ?? width) <= width).toBe(
         true,
       );
-      if (width < 600) expect(await boxes()).toEqual(before);
+      if (width < 760) expect(await boxes()).toEqual(before);
       await board.close();
     });
   }
