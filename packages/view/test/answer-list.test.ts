@@ -3,6 +3,7 @@ import { Window } from "happy-dom";
 import { askWithList, CANCEL, closeListDialog } from "../src/shell/answer-list.ts";
 import { AnswerMarks } from "../src/shell/answers.ts";
 import type { Board } from "../src/shell/model.ts";
+import { queueDialogClose } from "./queued-close.ts";
 
 // The list of "Send n answers" and of the question before closing is a modal over the answers bar:
 // whichever way it closes, the board hears of it in the same task, once for each opening (threat
@@ -10,10 +11,14 @@ import type { Board } from "../src/shell/model.ts";
 
 const window = new Window();
 const globals = globalThis as unknown as Record<string, unknown>;
+let restoreClose: () => void;
 beforeAll(() => {
   globals.document = window.document;
+  // A browser queues the dialog's `close` event: only a tell at the click or the key passes.
+  restoreClose = queueDialogClose(window);
 });
 afterAll(() => {
+  restoreClose();
   delete globals.document;
 });
 

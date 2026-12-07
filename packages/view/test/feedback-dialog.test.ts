@@ -4,6 +4,7 @@ import { Window } from "happy-dom";
 import { NotATab } from "../src/shell/feedback/capture.ts";
 import { FeedbackDialog } from "../src/shell/feedback/dialog.ts";
 import { FEEDBACK_MARKUP } from "../src/shell/feedback/markup.ts";
+import { queueDialogClose } from "./queued-close.ts";
 
 // The feedback dialog's tell of its close (threat model, T-4, Rules): the board hears of every close
 // of every opening once, in the same task as the click or the key, also after a Capture, which closes
@@ -11,13 +12,17 @@ import { FEEDBACK_MARKUP } from "../src/shell/feedback/markup.ts";
 
 const window = new Window();
 const globals = globalThis as unknown as Record<string, unknown>;
+let restoreClose: () => void;
 beforeAll(() => {
+  // A browser queues the dialog's `close` event: only a tell at the click or the key passes.
+  restoreClose = queueDialogClose(window);
   globals.document = window.document;
   globals.window = window;
   globals.isSecureContext = false;
   globals.location = { origin: "http://127.0.0.1:4317", hostname: "127.0.0.1" };
 });
 afterAll(() => {
+  restoreClose();
   for (const name of [
     "document",
     "window",
