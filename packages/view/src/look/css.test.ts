@@ -212,13 +212,19 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(board).not.toMatch(/\.as-main[^{]*\{[^}]*overflow(?:-y)?:\s*(?:auto|scroll)/);
   });
 
-  test("the header does not wrap, no label sizes a control of the row, and the bar gives way", async () => {
+  test("no label sizes a control of the answers' controls, and the bar gives way", async () => {
     const board = await read("board.css");
-    expect(ruleOf(board, ".as-header")).not.toContain("flex-wrap");
-    // The controls' row may wrap, by the window's width alone: every width in it is fixed.
-    expect(ruleOf(board, ".as-actions")).not.toContain("margin-left");
-    expect(ruleOf(board, ".as-actions > .as-field")).toContain("flex: 0 0 ");
-    expect(ruleOf(board, '.as-actions > .as-btn[data-variant="primary"]')).toContain("flex: 0 0 ");
+    // The controls are a grid of two rows whose second column takes what is left: it does not wrap,
+    // and nothing in it has a width that a label gives it.
+    const actions = ruleOf(board, ".as-actions");
+    expect(actions).toContain("display: grid");
+    expect(actions).toContain("grid-template-columns: auto minmax(0, 1fr)");
+    expect(actions).not.toContain("flex-wrap");
+    expect(actions).not.toContain("margin-left");
+    expect(ruleOf(board, ".as-actions > .as-field")).toContain("min-width: 0");
+    const send = ruleOf(board, '.as-actions > .as-btn[data-variant="primary"]');
+    expect(send).toContain("min-width: 0");
+    expect(send).not.toMatch(/\d(?:ch|px)/);
     expect(ruleOf(board, ".as-answers")).toContain("flex: 0 1 auto");
     // A notice gives way before the rows of what Send sends.
     expect(ruleOf(board, ".as-notice")).toContain("flex: 0 100 auto");
@@ -226,16 +232,39 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     // The strip keeps to two rows of steps and scrolls past them.
     expect(ruleOf(board, ".as-strip")).toContain("max-height: 136px");
     expect(ruleOf(board, ".as-strip")).toContain("overflow-y: auto");
-    // The header wraps in one place only: a window under 760 px, where the parts whose text a
-    // page's message changes are not shown and the status has a row of its own, so the wrap
-    // follows the window's width alone.
+  });
+
+  test("the header wraps at every width, the same on this machine and over the network", async () => {
+    const board = await read("board.css");
+    const header = ruleOf(board, ".as-header");
+    expect(header).toContain("flex-wrap: wrap");
+    expect(header).toContain("justify-content: flex-end");
+    expect(header).toContain("align-content: flex-start");
+    // One rule: no width of the window and no network mark makes the header wrap, or not.
     const wraps = [...board.matchAll(/@media \(([^)]*)\) \{\s*\.as-header \{[^}]*flex-wrap/g)];
-    expect(wraps.map((match) => match[1])).toEqual(["max-width: 760px"]);
+    expect(wraps).toEqual([]);
+    expect(board).not.toContain("[data-network");
+    // The parts that say something start from no width and have no minimum: no text decides where
+    // a row breaks. The controls and the wordmark are `flex: none`.
+    expect(ruleOf(board, ".as-header > *")).toContain("flex: none");
+    const text = ruleOf(board, ".as-header > :is(.as-session-title, .as-progress, .as-grow)");
+    expect(text).toMatch(/flex: 1 1 0;/);
+    expect(text).toContain("min-width: 0");
+    expect(text).not.toContain("flex: none");
+    expect(text).toContain("text-overflow: ellipsis");
+    // The connection's words and the network notice each have a row of their own, whole.
+    const net = ruleOf(board, ".as-header > .as-net");
+    expect(net).toContain("flex: 0 0 100%");
+    expect(net).toContain("order: 9");
+    expect(net).toContain("white-space: normal");
+    expect(net).not.toContain("overflow");
+    expect(ruleOf(board, ".as-header > .as-select")).toContain("max-width: 120px");
+    // Under 900 px what only informs goes, and the status has a row of its own.
     expect(board).toMatch(
       /@media \(max-width: 900px\) \{\s*\.as-header > :is\(\.as-wordmark, \.as-session-title, \.as-progress\) \{\s*display: none/,
     );
     expect(board).toMatch(
-      /\.as-header > :is\(\.as-net, \.as-grow, \.as-status\) \{\s*flex: 0 0 100%;\s*order: 9/,
+      /@media \(max-width: 900px\) \{[^@]*\.as-header > \.as-grow \{\s*flex: 0 0 100%;\s*order: 9/,
     );
   });
 });

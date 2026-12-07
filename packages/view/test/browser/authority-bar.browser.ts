@@ -10,6 +10,7 @@ import {
   newAsk,
   post,
   probe,
+  reachedOverNetwork,
   sleep,
   startWorld,
   stopWorld,
@@ -21,6 +22,26 @@ import {
 const SPACE_TOKEN_MAX = ["6px", "12px", "18px", "24px", "30px", "36px"];
 /** The least height the answers' rows keep while Send shows: a mark and the first line. */
 const ROWS_MIN_PX = 24;
+/** The controls that send, postpone, decline and close (EXPERIENCE.md, section 1). */
+const CONTROLS = ["decline", "postpone", "send", "close", "help", "send-all"] as const;
+/**
+ * What the page keeps at 420 px high with the answers bar full (#47): the shell's own floor for the
+ * page with its head, `min(120px, 20vh)`, and under it the frame itself, measured at 46 px.
+ */
+const PAGE_FLOOR_SHORT_PX = 84;
+const PAGE_BODY_FLOOR_SHORT_PX = 40;
+/** Taller windows: the page with its head keeps the shell's 120 px, or 20% of the window. */
+const PAGE_FLOOR_PX = 100;
+const pageFloor = (height: number) => (height <= 420 ? PAGE_FLOOR_SHORT_PX : PAGE_FLOOR_PX);
+const pageBodyFloor = (height: number) => (height <= 420 ? PAGE_BODY_FLOOR_SHORT_PX : 0);
+
+type Box = { x: number; y: number; width: number; height: number };
+const wholeInWindow = (box: Box | null, viewport: { width: number; height: number }) =>
+  box !== null &&
+  box.x >= 0 &&
+  box.y >= 0 &&
+  box.x + box.width <= viewport.width &&
+  box.y + box.height <= viewport.height;
 
 let world: World;
 beforeAll(async () => {
@@ -293,17 +314,27 @@ describe("T-4: the controls stay where the user aimed", () => {
       tokens: widest,
     },
   ] as const;
+  // Each size on this machine and with the root marked as reached over the network, whose notice
+  // takes a row of the header (docs/shell-seams.md, Layout rule).
   const cases = forms.flatMap((each) =>
     [
       { width: 1280, height: 800 },
       { width: 1280, height: 600 },
       { width: 900, height: 420 },
-    ].map((viewport) => ({ ...each, viewport })),
+      { width: 700, height: 420 },
+      { width: 480, height: 420 },
+      { width: 360, height: 420 },
+    ].flatMap((viewport) =>
+      (["loopback", "lan"] as const).map((network) => ({ ...each, viewport, network })),
+    ),
   );
+  /** The list's form at a width: under 480 px it is the strip, whatever is kept. */
+  const expectedList = (form: string, width: number) =>
+    form === "strip" || width < 480 ? "strip" : "rail";
 
-  for (const { form, ids, title, tokens, viewport } of cases) {
-    const slug = `${form.replaceAll(" ", "-")}-${viewport.width}-${viewport.height}`;
-    test(`T-4: as ${form} at ${viewport.width}x${viewport.height}, Decline, Postpone and Send stay put and in view while a page fills the bar, refuses messages and withdraws answers`, async () => {
+  for (const { form, ids, title, tokens, viewport, network } of cases) {
+    const slug = `${form.replaceAll(" ", "-")}-${viewport.width}-${viewport.height}-${network}`;
+    test(`T-4: as ${form} at ${viewport.width}x${viewport.height} on ${network}, Decline, Postpone, Send and the header's controls stay put and in view while a page fills the bar, refuses messages and withdraws answers`, async () => {
       if (tokens === undefined) rmSync(tokenFile(), { force: true });
       else {
         mkdirSync(join(world.session.project, ".askstage"), { recursive: true });
@@ -320,9 +351,14 @@ describe("T-4: the controls stay where the user aimed", () => {
       });
       const board = await Board.open(world, ask);
       await board.page.setViewportSize(viewport);
-      expect(
-        await board.page.evaluate(() => document.documentElement.getAttribute("data-list")),
-      ).toBe(form === "strip" ? "strip" : "rail");
+      if (network === "lan") await reachedOverNetwork(board.page);
+      // The window's change reaches the script as an event, a frame later.
+      await until(
+        async () =>
+          (await board.page.evaluate(() => document.documentElement.getAttribute("data-list"))) ===
+          expectedList(form, viewport.width),
+        `the list as the ${expectedList(form, viewport.width)}`,
+      );
       const frame = await board.pageFrame("q0");
       // Decline and Postpone keep their whole rectangle; Send keeps its place and its height, and
       // its width follows its label ("Send these 12 answers").
@@ -337,15 +373,43 @@ describe("T-4: the controls stay where the user aimed", () => {
           close: await board.part("close").boundingBox(),
           sendAll: await board.part("send-all").boundingBox(),
           help: await board.part("help").boundingBox(),
+          // The header's "Chat" button, where the window is narrow enough for it to show.
+          chat: (await board.part("chat-toggle").isVisible())
+            ? await board.part("chat-toggle").boundingBox()
+            : null,
         };
       };
       const rows = () => board.page.locator('[data-shell="row"]').count();
-      const inView = (box: { y: number; height: number } | null) =>
-        box !== null && box.y >= 0 && box.y + box.height <= viewport.height;
+      const inView = (box: Box | null) => wholeInWindow(box, viewport);
+      // Every control that sends, postpones, declines or closes is wholly inside the window, and
+      // the main area does not scroll, so none of them is reached by scrolling (T-4).
+      const expectControlsInView = async (at: string) => {
+        for (const name of CONTROLS) {
+          expect([at, name, inView(await board.part(name).boundingBox())]).toEqual([
+            at,
+            name,
+            true,
+          ]);
+        }
+        expect(
+          await board.part("main").evaluate((main) => main.scrollHeight - main.clientHeight),
+        ).toBeLessThanOrEqual(1);
+        expect(
+          await board.part("work").evaluate((work) => work.scrollWidth - work.clientWidth),
+        ).toBeLessThanOrEqual(0);
+        // The page keeps room to show: the frame's own height, and the page with its head.
+        const heights = await board.page.evaluate(() => ({
+          page: document.querySelector('[data-shell="page"]')?.getBoundingClientRect().height ?? 0,
+          body:
+            document.querySelector('[data-shell="page-body"]')?.getBoundingClientRect().height ?? 0,
+        }));
+        expect(heights.page).toBeGreaterThanOrEqual(pageFloor(viewport.height));
+        expect(heights.body).toBeGreaterThanOrEqual(pageBodyFloor(viewport.height));
+      };
 
       // The bar is empty.
       const empty = await boxes();
-      expect(inView(empty.decline)).toBe(true);
+      await expectControlsInView("empty");
 
       // The page fills the bar, with values long enough to make rows tall, and the user opens one.
       for (const id of ids) {
@@ -373,8 +437,7 @@ describe("T-4: the controls stay where the user aimed", () => {
       });
       await sleep(400);
       const full = await boxes();
-      expect(inView(full.decline)).toBe(true);
-      expect(inView(full.close)).toBe(true);
+      await expectControlsInView("full");
       expect(full).toEqual(empty);
       // What Send sends is in view with it: the rows keep room for a mark and a value.
       const shownRows = await board.part("rows").boundingBox();

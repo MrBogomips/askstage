@@ -63,6 +63,17 @@ export type World = {
 
 export const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
+/** Marks the board as reached over the network, as `network.ts` does for a host that is not loopback. */
+export const reachedOverNetwork = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    document.querySelector('[data-shell="root"]')?.setAttribute("data-network", "lan");
+    const notice = document.querySelector<HTMLElement>('[data-shell="network"]');
+    if (notice) {
+      notice.hidden = false;
+      notice.textContent = "On the network · unencrypted";
+    }
+  });
+
 /** Polls until `read` gives something other than false or undefined, or the time is up. */
 export async function until<T>(
   read: () => T | Promise<T>,
