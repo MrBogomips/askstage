@@ -227,12 +227,6 @@ describe("the fonts the shell embeds", () => {
     );
     expect(fontNotices(root, "// the bundle\n")).toEqual([]);
   });
-
-  test("the fonts the built bundle embeds each have their licence", () => {
-    const bundle = readFileSync(join(ROOT, BUNDLE_PATH), "utf8");
-    const families = fontNotices(ROOT, bundle).map((font) => font.family);
-    expect(families).toEqual(["Hanken Grotesk", "Spline Sans Mono"]);
-  });
 });
 
 describe("main", () => {
@@ -291,6 +285,11 @@ describe("the real bundle", () => {
 
   test.skipIf(!onDisk || !here)("the in-memory build equals dist/askstage.mjs", () => {
     expect(real?.code === readFileSync(join(ROOT, BUNDLE_PATH), "utf8")).toBe(true);
+  });
+
+  test.skipIf(!here)("every font the bundle embeds has its licence", () => {
+    const families = fontNotices(ROOT, real?.code ?? "").map((font) => font.family);
+    expect(families).toEqual(["Hanken Grotesk", "Spline Sans Mono"]);
   });
 
   test.skipIf(!here)(
