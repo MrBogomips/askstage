@@ -220,8 +220,8 @@ const reportedWait = async <T>(
 
 /**
  * `collect`: validates the request, reads every ask it names and returns their events. With
- * `wait`, when nothing is new yet, it waits for the question first and returns `open` after
- * the longest wait; an aborted wait marks nothing read. A postponed question or a closed ask ends
+ * `wait`, when nothing is new yet, it waits for the question or a chat message of its ask, and
+ * returns `open` after the longest wait; an aborted wait marks nothing read. A postponed question or a closed ask ends
  * the wait at once, saying so in `outcome`.
  */
 export const handleCollect: ToolHandler = async (deps, args, context) => {

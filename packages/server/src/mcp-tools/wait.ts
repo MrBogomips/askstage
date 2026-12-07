@@ -71,8 +71,8 @@ const heardNow = (core: ToolCore, wait: Wait): Heard => ({
 });
 
 // Whether a core event of the ask ends the wait: an event of the question, a chat message or a
-// discard in the command, or a command that changed the ask's state from the one last heard; the ask closed or discarded;
-// or an agent change that deleted the question or changed its state.
+// discard in the command, or a command that changed the ask's state from the one last heard; the
+// ask closed or discarded; or an agent change that deleted the question or changed its state.
 const ends = (core: ToolCore, wait: Wait, heard: Heard, event: CoreEvent): boolean => {
   switch (event.type) {
     case "appended":
@@ -96,8 +96,9 @@ const ends = (core: ToolCore, wait: Wait, heard: Heard, event: CoreEvent): boole
 };
 
 /**
- * Waits until the log gains an event for the question or one that changes the ask's state, or the
- * ask closes or is discarded, until the longest wait passes, or until the request is aborted.
+ * Waits until the log gains an event for the question, a chat message of the ask or an event that
+ * changes the ask's state, or the ask closes or is discarded, until the longest wait passes, or
+ * until the request is aborted.
  * Whatever ends it, it leaves no subscription and no timer behind.
  */
 export const waitForQuestion = (
