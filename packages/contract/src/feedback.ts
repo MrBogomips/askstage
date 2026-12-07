@@ -125,17 +125,24 @@ const TOKEN_PARAMETER = /[?&]t=[\w-]{22,}/;
 // The session folder: `$TMPDIR/askstage-<uid>/` or `$XDG_RUNTIME_DIR/askstage/<key>.json|.sock`.
 const SESSION_FOLDER = /\/askstage-\d+(?:\/|\b)|\/askstage\/\d+\.(?:json|sock)\b/;
 
-// What a section may hold besides what shows: line breaks, tabs, and the joiners and the emoji
-// variation selector that emoji need.
-const SECTION_ALLOWED = /\n|\t|\u200c|\u200d|\ufe0f/g;
+// What a draft's text may hold besides what shows: line breaks and tabs anywhere, and inside an
+// emoji only, the joiner between two emoji and the variation selector after one (or before a keycap's
+// mark). Anywhere else the joiners would carry hidden text, one bit a character, to a public Issue.
+const LINE_BREAKS_AND_TABS = /\n|\t/g;
+const EMOJI = String.raw`[\p{Extended_Pictographic}\p{Emoji_Modifier}]`;
+const EMOJI_JOINS = new RegExp(
+  String.raw`(?<=${EMOJI})\uFE0F|(?<=[#*0-9])\uFE0F(?=\u20E3)|(?<=${EMOJI}\uFE0F?)\u200D(?=${EMOJI})`,
+  "gu",
+);
 
 /**
- * Whether a draft's text holds a character that does not show, other than a line break or a tab:
- * a control, a format, direction or tag character, a lone surrogate. GitHub would keep it, hidden,
- * and a lone surrogate cannot go into an address.
+ * Whether a draft's text holds a character that does not show, other than a line break, a tab, or
+ * the joiner and variation selector inside an emoji: a control, a format, direction or tag
+ * character, a lone surrogate, a joiner between letters. GitHub would keep it, hidden, and a lone
+ * surrogate cannot go into an address.
  */
 export const hidesCharacters = (text: string): boolean =>
-  HIDDEN.test(text.replace(SECTION_ALLOWED, ""));
+  HIDDEN.test(text.replace(EMOJI_JOINS, "").replace(LINE_BREAKS_AND_TABS, ""));
 
 /** What a draft's text holds that must never reach a public Issue, if anything. */
 export const draftLeak = (text: string): string | undefined => {

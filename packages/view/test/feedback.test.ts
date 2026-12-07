@@ -58,6 +58,11 @@ describe("the address Continue opens", () => {
       "Not opened: the text holds a character that does not show, which GitHub would keep hidden. Retype the part you pasted.",
     ],
     [
+      "zero-width joiners between letters",
+      { body: `${BODY}Se\u200c\u200d\u200cnd` },
+      "Not opened: the text holds a character that does not show, which GitHub would keep hidden. Retype the part you pasted.",
+    ],
+    [
       "a lone surrogate",
       { title: "[bug] x\ud800" },
       "Not opened: the text holds a character that does not show, which GitHub would keep hidden. Retype the part you pasted.",

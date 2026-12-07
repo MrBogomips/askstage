@@ -329,6 +329,24 @@ describe("the feedback action", () => {
         ] as const,
     ),
     [
+      "a section holding joiners outside an emoji",
+      { ...FEEDBACK, change: "Send\u200c\u200d\u200c\u200dhides" },
+      "change",
+      "a character that does not show",
+    ],
+    [
+      "a title holding joiners outside an emoji",
+      { ...FEEDBACK, title: "Send\u200c\u200d\u200chides" },
+      "title",
+      "a character that does not show",
+    ],
+    [
+      "an environment holding joiners outside an emoji",
+      { ...FEEDBACK, environment: "Askstage 1.0.0\u200d\u200c · local" },
+      "environment",
+      "a character that does not show",
+    ],
+    [
       "a title holding a token parameter",
       { ...FEEDBACK, title: "Lost at ?t=AbCdEfGhIjKlMnOpQrStUv" },
       "title",

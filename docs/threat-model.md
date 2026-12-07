@@ -177,7 +177,7 @@ Named here so that their first change is reviewed against a rule; each stream fi
   - **The draft.** It is the agent's `update` action `feedback`.
     - The session process writes the Session section from its own counts (questions, pages, rewrites), never from the agent's words.
     - It refuses a draft that holds a board, launch or page address, a `t=` parameter or a path into the session folder.
-    - It refuses a field that holds a character that does not show (a control, format, direction or tag character, or a lone surrogate; only line breaks and tabs are let through), so that no hidden text reaches the public Issue.
+    - It refuses a field that holds a character that does not show (a control, format, direction or tag character, a lone surrogate, or a joiner or variation selector outside an emoji; only line breaks and tabs are let through anywhere), in every field, title and environment included, so that no hidden text reaches the public Issue.
     - It refuses a draft whose GitHub address would be over 8,000 characters.
     - The shell checks the edited text again before it opens GitHub, this time against its own token, its own origin and characters that do not show too. The user may still type anything into the draft: what they post is theirs.
   - **Opening GitHub.** The shell opens one address, built in the contract from a fixed origin and path (`https://github.com/MrBogomips/askstage/issues/new`). The template comes from the draft's kind, and the title and body are encoded as query values. The agent never supplies an address. The new tab opens with `noopener` and `noreferrer`.

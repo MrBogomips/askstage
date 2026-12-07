@@ -3,6 +3,7 @@ import {
   draftLeak,
   FEEDBACK_LIMITS,
   type FeedbackDraft,
+  hidesCharacters,
   ISSUE_NEW_URL,
   issueAddress,
   issueBody,
@@ -133,5 +134,39 @@ describe("what a draft must never hold", () => {
     "Askstage 1.0.0 · Firefox 140",
   ])("%j holds nothing", (text) => {
     expect(draftLeak(text)).toBeUndefined();
+  });
+});
+
+describe("characters that do not show", () => {
+  // One bit a character: U+200C for 0, U+200D for 1, a path hidden behind a visible sentence.
+  const bits = (text: string): string =>
+    [...new TextEncoder().encode(text)]
+      .flatMap((byte) => [...byte.toString(2).padStart(8, "0")])
+      .map((bit) => (bit === "0" ? "\u200c" : "\u200d"))
+      .join("");
+
+  test.each([
+    ["runs of zero-width joiners and non-joiners", `Send hides.${bits("/askstage-501/")}`],
+    ["a zero-width joiner between letters", "Se\u200dnd"],
+    ["a zero-width non-joiner anywhere", "Send\u200chides"],
+    ["a variation selector after a letter", "Send\ufe0f"],
+    ["a variation selector after a digit with no keycap", "Step 1\ufe0f"],
+    ["a joiner after an emoji with no emoji after it", "\u{1F469}\u200d and"],
+    ["a joiner before an emoji with none before it", "and \u200d\u{1F4BB}"],
+    ["a zero-width space", "Send\u200bhides"],
+    ["a tag character", "Send\u{E0041}"],
+  ])("refuses %s", (_, text) => {
+    expect(hidesCharacters(text)).toBe(true);
+  });
+
+  test.each([
+    ["line breaks and tabs", "1. Open\n\t2. Send"],
+    ["an emoji joined by U+200D", "\u{1F469}\u200d\u{1F4BB}"],
+    ["an emoji with a variation selector before the joiner", "\u2764\ufe0f\u200d\u{1F525}"],
+    ["a skin tone joined to an emoji", "\u{1F469}\u{1F3FD}\u200d\u{1F4BB}"],
+    ["a keycap", "Step 1\ufe0f\u20e3"],
+    ["a heart with its variation selector", "Thanks \u2764\ufe0f"],
+  ])("lets through %s", (_, text) => {
+    expect(hidesCharacters(text)).toBe(false);
   });
 });

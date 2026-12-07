@@ -460,12 +460,17 @@ const feedbackProblems = (
       );
     }
   }
-  for (const field of own) {
+  // The title and the environment are one line already; a section is checked whole. Either way,
+  // the joiners pass only inside an emoji.
+  for (const field of ["title", "environment", ...own]) {
     const text = action[field];
     if (typeof text !== "string" || !hidesCharacters(text)) continue;
+    // A title or an environment that is not one line has its problem already.
+    if (field === "title" && !isOneLine(text, F.titleChars)) continue;
+    if (field === "environment" && !isOneLine(text, F.environmentChars)) continue;
     const segments = [...at, field];
     const message =
-      "{where} is refused: it holds a character that does not show (a control, format, direction or tag character, or a lone surrogate); only line breaks and tabs may join what shows";
+      "{where} is refused: it holds a character that does not show (a control, format, direction or tag character, a lone surrogate, or a joiner outside an emoji); only line breaks and tabs may join what shows";
     problems.push(
       problemAt(UPDATE, request, segments, message, expectedAt(UPDATE, segments, request)),
     );
