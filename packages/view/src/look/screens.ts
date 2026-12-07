@@ -65,9 +65,9 @@ export const mark = (doc: Doc): Elem =>
     svg(doc, "path", { class: "as-mark-quarter", d: "M96 40V96H40A56 56 0 0 1 96 40Z" }),
   );
 
-/** The wordmark: "Ask" light, "stage" black, no space. */
+/** The wordmark: "Ask" light, "Stage" black, no space. */
 export const wordmark = (doc: Doc, tag = "span", className = "as-wordmark"): Elem =>
-  el(doc, tag, { class: className }, el(doc, "i", {}, "Ask"), el(doc, "b", {}, "stage"));
+  el(doc, tag, { class: className }, el(doc, "i", {}, "Ask"), el(doc, "b", {}, "Stage"));
 
 const band = (doc: Doc): Elem =>
   el(

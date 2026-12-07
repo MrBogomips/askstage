@@ -18,7 +18,7 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 |---|---|---|---|
 | `root` | `div`, the body's only child | | everything below |
 | `header` | `header` | `as-header` | the header row |
-| `wordmark` | `span` | `as-wordmark` | `<i>Ask</i><b>stage</b>` |
+| `wordmark` | `span` | `as-wordmark` | `<i>Ask</i><b>Stage</b>` |
 | `title` | `h1` | `as-session-title` | the ask's title, in a `bdi` |
 | `progress` | `span`, `role=status` | `as-progress` | "n of m sent · k ready" |
 | `connection` | `span`, `role=status` | `as-net` | empty while live; "Connection lost: trying again…" |

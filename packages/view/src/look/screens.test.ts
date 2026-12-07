@@ -42,6 +42,10 @@ describe("the activation screen", () => {
       "as-mark-quarter",
     ]);
     expect(screen.one("as-display").text()).toBe("AskStage");
+    expect(screen.one("as-display").children.map((part) => (part as FakeElem).text())).toEqual([
+      "Ask",
+      "Stage",
+    ]);
     expect(screen.one("as-band").children).toHaveLength(3);
     expect(screen.one("as-visually-hidden").text()).toBe(
       "~/askstage $ 5 questions from your agent",

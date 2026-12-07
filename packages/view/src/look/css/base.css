@@ -101,7 +101,7 @@
   white-space: nowrap;
 }
 
-/* The wordmark: "Ask" light, "stage" black, no space. In the header it takes the board's text. */
+/* The wordmark: "Ask" light, "Stage" black, no space. In the header it takes the board's text. */
 .as-wordmark {
   color: var(--text);
   font-family: var(--font-brand);
