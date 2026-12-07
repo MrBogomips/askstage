@@ -12,7 +12,7 @@ import {
 import { AnswerMarks } from "./answers.ts";
 import { BoardExtras } from "./board-extras.ts";
 import { BoardConnection, type Reply, type Request } from "./connection.ts";
-import { el, part, say } from "./dom.ts";
+import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
 import {
   type Board,
@@ -526,6 +526,8 @@ export class Shell {
     }
     void this.#connection.request({ type: "send", answers: this.#shownAnswers }).then((reply) => {
       if (reply.type === "done") return say(part("send-note"), undefined);
+      // The request may have left before the connection dropped: the shell cannot know.
+      if (reply.type === "offline") return say(part("send-note"), OFFLINE_NOTE);
       const why =
         reply.type === "refused" && (reply.reason === "stale" || reply.reason === "no-draft")
           ? "an answer changed as you clicked"

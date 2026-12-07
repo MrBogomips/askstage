@@ -72,18 +72,24 @@ export class Splitters {
       down.preventDefault();
       splitter.setPointerCapture(down.pointerId);
       // A drag takes over from the keys: their pending save would bring an older width back.
+      const keyed = this.#saveTimers[area] !== undefined;
       clearTimeout(this.#saveTimers[area]);
+      this.#saveTimers[area] = undefined;
       // From the width the area has now, which a narrow window may hold under the kept one.
       const from = Number(splitter.getAttribute("aria-valuenow")) || this.#widths[area];
       let now = from;
+      let moved = false;
       const move = (event: PointerEvent): void => {
+        moved = true;
         now = this.#apply(area, from + DIRECTION[area] * (event.clientX - down.clientX));
       };
       const up = (): void => {
         splitter.removeEventListener("pointermove", move);
         splitter.removeEventListener("pointerup", up);
         splitter.removeEventListener("pointercancel", up);
-        this.#keep(area, now);
+        // A press without a move changes nothing; what the keys set before it is still saved.
+        if (moved) this.#keep(area, now);
+        else if (keyed) this.#save({ [area]: this.#widths[area] });
       };
       splitter.addEventListener("pointermove", move);
       splitter.addEventListener("pointerup", up);
@@ -96,7 +102,10 @@ export class Splitters {
       const width = this.#apply(area, this.#widths[area] + DIRECTION[area] * step * KEY_STEP_PX);
       this.#widths = { ...this.#widths, [area]: width };
       clearTimeout(this.#saveTimers[area]);
-      this.#saveTimers[area] = setTimeout(() => this.#save({ [area]: width }), KEY_SAVE_MS);
+      this.#saveTimers[area] = setTimeout(() => {
+        this.#saveTimers[area] = undefined;
+        this.#save({ [area]: width });
+      }, KEY_SAVE_MS);
     });
   }
 

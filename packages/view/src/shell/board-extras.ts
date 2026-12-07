@@ -11,7 +11,7 @@ import { BrandScreens } from "./brand.ts";
 import { BoardChanges } from "./changes.ts";
 import { closeQuestion } from "./closing-words.ts";
 import type { Reply, Request } from "./connection.ts";
-import { el, part, say } from "./dom.ts";
+import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
 import { formOf } from "./list-form.ts";
 import { lookOf } from "./look-of.ts";
 import { type Board, barRowsOf } from "./model.ts";
@@ -270,10 +270,7 @@ export class BoardExtras {
     }
     if (reply.type === "offline") {
       // The request may have left before the connection dropped: the shell cannot know.
-      say(
-        part("send-note"),
-        "The connection dropped before the session answered. The list of questions says what was sent once the board is back; read it before you send again or close.",
-      );
+      say(part("send-note"), OFFLINE_NOTE);
       return false;
     }
     const why =
@@ -286,7 +283,8 @@ export class BoardExtras {
 
   async #closeNow(): Promise<void> {
     const reply = await this.#hooks.request({ type: "close" });
-    if (reply.type !== "done") {
+    if (reply.type === "offline") say(part("send-note"), OFFLINE_NOTE);
+    else if (reply.type !== "done") {
       say(part("send-note"), `Not done: closing was refused (${reasonOf(reply)}).`);
     }
   }
