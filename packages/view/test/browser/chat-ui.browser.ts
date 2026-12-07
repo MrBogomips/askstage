@@ -222,6 +222,18 @@ describe("a change request", () => {
     await board.close();
   });
 
+  test("Enter on Cancel hides the row and the focus goes to the chat's text box, not to the hidden button", async () => {
+    const board = await Board.open(world, await newAsk(world, "ui-target-cancel-focus"));
+    await board.part("ask-change").click();
+    await board.part("composer-clear").focus();
+    await board.page.keyboard.press("Enter");
+    expect(await board.shown("composer-target")).toBe(false);
+    expect(
+      await board.page.evaluate(() => document.activeElement?.getAttribute("data-shell")),
+    ).toBe("composer-text");
+    await board.close();
+  });
+
   test("Cancel unbinds it and the box asks as before; so does sending it", async () => {
     const board = await Board.open(world, await newAsk(world, "ui-target-clear"));
     const box = board.part("composer-text");

@@ -63,7 +63,11 @@ export class ChatColumn {
     this.#changed = changed;
     this.#thread = el("ol", { "data-shell": "thread", class: "as-thread" });
     this.#target = targetRow();
-    this.#target.clear.addEventListener("click", () => this.#bind(undefined));
+    this.#target.clear.addEventListener("click", () => {
+      this.#bind(undefined);
+      // The button goes with its row: the focus must not stay on it.
+      this.#text.focus();
+    });
     this.#text = el("textarea", {
       "data-shell": "composer-text",
       class: "as-field",
