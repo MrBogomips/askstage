@@ -4,13 +4,15 @@
 // checks that the result equals `dist/askstage.mjs` byte for byte (so the notices describe the
 // bundle that ships), and takes the notices of the metafile's inputs as the mod build does
 // (`tools/build/notices.ts`), Askstage's own packages excluded (the repository's LICENSE covers them).
+// The shell's fonts are embedded in the bundle as data: addresses; each ships under the SIL Open
+// Font License, which travels with the font, so each font in `FONTS_FOLDER` gets its licence file.
 //
 // The bundle's comments carry each module's path relative to the working directory, so the build
 // is the shipped one only when it runs at the repository root.
 //
 // Usage: bun tools/release/notices.ts --out <file>
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { chunkInputs, collectNotices, type NoticeFile } from "../build/notices.ts";
 
@@ -19,6 +21,13 @@ export const BUNDLE_PATH = "dist/askstage.mjs";
 /** The session process's entry, as `build:server` names it. */
 const SERVER_ENTRY = "packages/server/src/main.ts";
 const REBUILD = "run bun run build:server";
+/** The shell's fonts and their licences, relative to the root: `<Family>-*.woff2` and `OFL-<Family>.txt`. */
+export const FONTS_FOLDER = "packages/view/src/look/fonts";
+/** What the bundle holds when the shell's style sheet embeds a font. */
+const EMBEDDED_FONT = "data:font/woff2";
+
+/** A font the bundle embeds: its family as people write it, and its licence text. */
+export type FontNotice = { readonly family: string; readonly text: string };
 
 export type BuiltBundle = {
   /** What the build produced, as `build:server` writes it. */
@@ -82,6 +91,35 @@ export const bundleNotices = async (
   return collectNotices(installed, root);
 };
 
+/** "SplineSansMono" as people write it: "Spline Sans Mono". */
+const familyName = (file: string): string => file.replace(/([a-z])([A-Z])/g, "$1 $2");
+
+/**
+ * The fonts of `FONTS_FOLDER` with their licence texts, sorted by family, when the bundle embeds a
+ * font; none otherwise. Fails when a font has no `OFL-<Family>.txt` beside it.
+ */
+export const fontNotices = (root: string, code: string): FontNotice[] => {
+  const folder = join(root, FONTS_FOLDER);
+  if (!code.includes(EMBEDDED_FONT) || !existsSync(folder)) return [];
+  const files = readdirSync(folder);
+  return files
+    .filter((file) => file.endsWith(".woff2"))
+    .sort()
+    .map((font) => {
+      const family = font.split("-")[0] ?? font;
+      const licence = `OFL-${family}.txt`;
+      if (!files.includes(licence)) {
+        throw new Error(
+          `the font ${font} ships without its licence: add ${FONTS_FOLDER}/${licence}`,
+        );
+      }
+      return {
+        family: familyName(family),
+        text: readFileSync(join(folder, licence), "utf8").trimEnd(),
+      };
+    });
+};
+
 // A fence longer than any run of backticks in the text, so the text cannot close it.
 const fenceFor = (text: string): string => {
   const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((run) => run[0].length));
@@ -89,31 +127,36 @@ const fenceFor = (text: string): string => {
 };
 
 /** The `THIRD-PARTY-NOTICES.md` text: a section per package with name, version, licence and text. */
-export const renderNotices = (notices: readonly NoticeFile[]): string => {
+export const renderNotices = (
+  notices: readonly NoticeFile[],
+  fonts: readonly FontNotice[] = [],
+): string => {
+  const what =
+    fonts.length === 0 ? "the packages below" : "the packages below and the fonts of the shell";
   const head = [
     "# Third-party notices",
     "",
-    `Askstage's session process (\`${BUNDLE_PATH}\`) bundles code of the packages below. Askstage's own code is MIT-licensed (see LICENSE).`,
+    `Askstage's session process (\`${BUNDLE_PATH}\`) bundles code of ${what}. Askstage's own code is MIT-licensed (see LICENSE).`,
   ];
-  if (notices.length === 0) {
+  if (notices.length === 0 && fonts.length === 0) {
     return `${[...head, "", "The bundle holds no third-party package."].join("\n")}\n`;
   }
-  const sections = notices.map(({ notice, text }) => {
+  const section = (title: string, text: string) => {
     const fence = fenceFor(text);
-    return [
-      `## ${notice.package} ${notice.version} (${notice.licence})`,
-      "",
-      fence,
-      text,
-      fence,
-    ].join("\n");
-  });
+    return [`## ${title}`, "", fence, text, fence].join("\n");
+  };
+  const sections = [
+    ...notices.map(({ notice, text }) =>
+      section(`${notice.package} ${notice.version} (${notice.licence})`, text),
+    ),
+    ...fonts.map(({ family, text }) => section(`${family} (font, OFL-1.1)`, text)),
+  ];
   return `${[...head, "", ...sections.flatMap((section) => [section, ""])].join("\n").trimEnd()}\n`;
 };
 
 /** The notices file for the bundle at `root`. */
 export const noticesMarkdown = async (root: string, ports: NoticePorts = {}): Promise<string> =>
-  renderNotices(await bundleNotices(root, ports));
+  renderNotices(await bundleNotices(root, ports), fontNotices(root, shipped(root, ports)));
 
 const USAGE = "usage: bun tools/release/notices.ts --out <file>";
 
@@ -131,9 +174,10 @@ export const main = async (
   }
   try {
     const notices = await bundleNotices(root, ports);
+    const fonts = fontNotices(root, shipped(root, ports));
     mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, renderNotices(notices));
-    log(`notices: wrote ${out} for ${notices.length} packages`);
+    writeFileSync(out, renderNotices(notices, fonts));
+    log(`notices: wrote ${out} for ${notices.length} packages and ${fonts.length} fonts`);
     return 0;
   } catch (error) {
     log(`notices: ${error instanceof Error ? error.message : String(error)}`);
