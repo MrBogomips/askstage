@@ -60,7 +60,7 @@ The shell's look is a set of CSS custom properties (AD-10). The tokens a user or
 | Spacing | `space-1` to `space-6` (4, 8, 12, 16, 20, 24 px) |
 | Motion | `animation` (on or off) |
 
-The shell has more custom properties than these (the type sizes, the easing curve, the durations, the target of 44 px, or 36 px in a small window, the shadow of menus and dialogs). They are fixed: a file cannot set them, and a page does not receive them.
+The shell has more custom properties than these (the type sizes, the line height, the tracking, the easing curve, the durations, the target of 44 px, or 36 px in a small window, the shadow of menus and dialogs). They are fixed: a file cannot set them, and a page does not receive them.
 
 - **Files.** A per-user file applies to every project; an optional file in the project wins over it. Both hold tokens only: no CSS, no script, no selectors. They are named `tokens.json` and sit beside the configuration files: the per-user file at `$XDG_CONFIG_HOME/askstage/tokens.json` (else `~/.config/askstage/tokens.json`), the project's at `.askstage/tokens.json` in the project folder. The session process reads and checks them each time a board connects, and sends the board the checked values and what it ignored, never a file's text; AskStage never writes them. A file that cannot be read, or that others on the machine can write, is ignored whole and named.
 - **Order.** The shell's defaults, then the per-user file, then the project file. A value that fails validation (an unknown token, a colour that is not a colour) is ignored and named in the shell's diagnostics; the rest still applies.
