@@ -1,350 +1,267 @@
-// The demo of the look: the board on made-up content, driven by the look module alone. What the
-// real shell does (the session, the bridge, the list's logic) is faked here in the plainest way.
+// The demo of the look: the shell on a made-up session, so the look can be seen without a session
+// process. It is the shell's own body and the shell's own modules (the header, the progress, the
+// lists, the page's head, the plain form, the answers bar, the chat, the notice, the menus, the
+// legend and the brand screens) drawing a made-up board, so it shows what the shell shows and
+// cannot drift from it by hand. Only the session, the made-up page and the demo's own bar are
+// the demo's.
 //
 // NOT A MODEL FOR THE SHELL. The demo fills its frame through `srcdoc` and talks to the page with
 // made-up messages. The shell must never do either: a page is a document of its own, served once
 // by ticket, and the bridge is the one of docs/page-contract.md (threat model, T-1 and T-2).
 
-import {
-  applyLook,
-  clockOf,
-  DEFAULT_LOOK,
-  type Look,
-  lookFrom,
-  type Mode,
-  motionOn,
-  type Screen,
-  showActivation,
-  showClosing,
-  tokensOf,
-} from "../src/look/index.ts";
+import { BOARD_PROTOCOL_VERSION, DEFAULT_PREFERENCES, type LookMessage } from "@askstage/contract";
+import { lookFrom } from "../src/look/index.ts";
+import { AnswerMarks } from "../src/shell/answers.ts";
+import { BoardExtras } from "../src/shell/board-extras.ts";
+import { ChatColumn } from "../src/shell/chat.ts";
+import { drawClosedNotice } from "../src/shell/closed-notice.ts";
+import type { Reply } from "../src/shell/connection.ts";
+import { SHELL_BODY } from "../src/shell/document.ts";
+import { el, part, say } from "../src/shell/dom.ts";
+import { fillVersion } from "../src/shell/feedback/markup.ts";
+import { Legend } from "../src/shell/legend.ts";
+import { listView } from "../src/shell/list-view.ts";
+import { boardMenus, Menu } from "../src/shell/menu.ts";
+import { barRowsOf, pageOf, shownWith } from "../src/shell/model.ts";
+import { showNetwork } from "../src/shell/network.ts";
+import { drawPageHead, markReadOnly } from "../src/shell/page-head.ts";
+import { plainForm } from "../src/shell/plain-form.ts";
+import { OverLongMemory } from "../src/shell/plain-overlong.ts";
+import { bindPreferences, feedPreferences } from "../src/shell/preferences.ts";
+import { drawProgress } from "../src/shell/progress.ts";
+import { progressOf } from "../src/shell/progress-model.ts";
+import { themeOf } from "../src/shell/tokens.ts";
+import { barView } from "../src/shell/views.ts";
 import { SAMPLE_PAGE, SAMPLE_TOKEN_FILE } from "./sample-page.ts";
+import { DemoSession } from "./session.ts";
 
+document.body.insertAdjacentHTML("afterbegin", fillVersion(SHELL_BODY, "1.0.0"));
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const found = document.getElementById(id);
   if (!found) throw new Error(`the demo page has no #${id}`);
   return found as T;
 };
-const root = document.documentElement;
-const shell = document.body;
-const env = { doc: document, clock: clockOf(window) };
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const prefersLight = matchMedia("(prefers-color-scheme: light)");
 
-// The look, the theme and the mode: the three things the shell applies.
-let look: Look = DEFAULT_LOOK;
-let theme = "neutral";
-let mode: Mode = prefersLight.matches ? "light" : "dark";
-let demoAnimation = true;
+// The session: made up, and answering at once.
+const session: DemoSession = new DemoSession(() => render());
+const done: Reply = { version: BOARD_PROTOCOL_VERSION, type: "done", id: 0 };
+bindPreferences({ request: async () => done });
+feedPreferences(DEFAULT_PREFERENCES);
 
-const frame = $<HTMLIFrameElement>("page");
-const animate = (): boolean => motionOn(look.animation && demoAnimation, reducedMotion.matches);
-const sendState = (): void => {
-  const state = { type: "state", theme: { mode, tokens: tokensOf(look, theme, mode) } };
-  frame.contentWindow?.postMessage(state, "*");
-};
-
-const render = (): void => {
-  applyLook(root, { ...look, animation: look.animation && demoAnimation }, { theme, mode });
-  $("mode").textContent = mode === "dark" ? "Light" : "Dark";
-  const select = $<HTMLSelectElement>("theme");
-  select.replaceChildren(
-    ...look.themes.map((t) => new Option(t.name, t.id, false, t.id === theme)),
-  );
-  $("demo-animation").textContent = `Animation: ${demoAnimation ? "on" : "off"}`;
-  $("demo-animation").setAttribute("aria-pressed", String(demoAnimation));
-  $("demo-motion").textContent = reducedMotion.matches
-    ? "The system asks for reduced motion: nothing moves."
-    : "";
-  sendState();
-};
-
-$<HTMLSelectElement>("theme").addEventListener("change", (event) => {
-  theme = (event.target as HTMLSelectElement).value;
+const marks = new AnswerMarks();
+const overLong = new OverLongMemory();
+let active = "q1";
+const select = (questionId: string): void => {
+  active = questionId;
   render();
-});
-$("mode").addEventListener("click", () => {
-  mode = mode === "dark" ? "light" : "dark";
-  render();
-});
-$("list").addEventListener("click", () => {
-  const strip = root.dataset.list !== "strip";
-  if (strip) root.dataset.list = "strip";
-  else delete root.dataset.list;
-  $("list").textContent = strip ? "Rail" : "Strip";
-});
-reducedMotion.addEventListener("change", render);
-
-// The answers bar: one row per question of the current page, the shell's marks first.
-type Answer = { id: string; summary: string; value: unknown; mark: "page" | "shell" };
-const MARKS = { page: "Produced by the page", shell: "Typed in the shell" };
-let answers: Answer[] = [];
-
-const answerRow = (answer: Answer): HTMLLIElement => {
-  // The row as the shell builds it: its marks, the question, the summary, then the value.
-  const text = document.createElement("pre");
-  text.textContent = JSON.stringify(answer.value, null, 2);
-  const opener = document.createElement("summary");
-  opener.textContent = "Value the agent will receive";
-  const value = document.createElement("details");
-  value.className = "as-value";
-  value.append(opener, text);
-  const part = (className: string, content: string): HTMLSpanElement => {
-    const span = document.createElement("span");
-    span.className = className;
-    span.textContent = content;
-    return span;
-  };
-  const mark = part("as-mark", MARKS[answer.mark]);
-  mark.dataset.mark = answer.mark;
-  const marks = part("as-answer-marks", "");
-  marks.append(mark);
-  const title = document.createElement("strong");
-  title.textContent = `Question ${answer.id}`;
-  const row = document.createElement("li");
-  row.className = "as-answer";
-  row.append(marks, title, part("as-answer-summary", answer.summary), value);
-  return row;
 };
-const showAnswers = (): void => {
-  $("answers").replaceChildren(...answers.map(answerRow));
-  $("send-list").replaceChildren(...answers.map(answerRow));
-};
-
-// The frame: a made-up page for questions 1 and 2, the plain question for question 5. `srcdoc`
-// is for this demo only (see the top of the file).
-frame.srcdoc = SAMPLE_PAGE;
-addEventListener("message", (event) => {
-  if (event.source !== frame.contentWindow) return;
-  const data = event.data as { type?: string; answers?: Omit<Answer, "mark">[] };
-  if (data.type === "ready") sendState();
-  if (data.type !== "answer" || !Array.isArray(data.answers) || !$("plain").hidden) return;
-  answers = data.answers.map((answer) => ({ ...answer, mark: "page" as const }));
-  showAnswers();
-});
-
-const PAGES: Record<string, { title: string; plain: boolean; head: string[] }> = {
-  delivery: {
-    title: "Delivery guarantee and retry policy",
-    plain: false,
-    head: ["Page by the agent", "pages/delivery.html", "rev 2", "questions 1, 2"],
-  },
-  retention: {
-    title: "Retention by data class",
-    plain: false,
-    head: ["Page by the agent", "pages/retention.html", "rev 1", "question 3"],
-  },
-  priorities: {
-    title: "Requirement priorities",
-    plain: false,
-    head: ["Page by the agent", "pages/priorities.html", "rev 3", "question 4"],
-  },
-  rollout: {
-    title: "Rollout order",
-    plain: true,
-    head: ["Plain question", "no page", "", "question 5"],
-  },
-};
-const plainAnswer = (): void => {
-  const chosen = document.querySelector('.as-option[aria-pressed="true"] .as-option-title');
-  const typed = $<HTMLTextAreaElement>("free").value.trim();
-  const summary = typed || chosen?.textContent || "";
-  answers = summary ? [{ id: "5", summary, value: summary, mark: "shell" }] : [];
-  showAnswers();
-};
-const select = (page: string): void => {
-  const entry = PAGES[page];
-  if (!entry) return;
-  for (const item of document.querySelectorAll<HTMLElement>("[data-page]")) {
-    if (item.dataset.page === page) item.setAttribute("aria-current", "true");
-    else item.removeAttribute("aria-current");
-  }
-  $("title").textContent = entry.title;
-  ["frame-kind", "frame-file", "frame-rev", "frame-questions"].forEach((id, index) => {
-    $(id).textContent = entry.head[index] ?? "";
-  });
-  $("frame-sandbox").hidden = entry.plain;
-  $("plain").hidden = !entry.plain;
-  $("page-body").hidden = entry.plain;
-  if (entry.plain) plainAnswer();
-  else frame.srcdoc = SAMPLE_PAGE;
-};
-for (const item of document.querySelectorAll<HTMLElement>("[data-page]")) {
-  item.addEventListener("click", () => select(item.dataset.page ?? ""));
-}
-for (const option of document.querySelectorAll(".as-option")) {
-  option.addEventListener("click", () => {
-    for (const other of document.querySelectorAll(".as-option")) {
-      other.setAttribute("aria-pressed", String(other === option));
-    }
-    plainAnswer();
-  });
-}
-$("free").addEventListener("input", plainAnswer);
-
-// Splitters: the pointer, or Left and Right, 16 px a press.
-for (const splitter of document.querySelectorAll<HTMLElement>(".as-splitter")) {
-  const target = $(splitter.dataset.for ?? "");
-  const direction = Number(splitter.dataset.direction);
-  const property = `--as-${splitter.dataset.for}-width`;
-  const resize = (width: number): void => shell.style.setProperty(property, `${width}px`);
-  splitter.addEventListener("pointerdown", (down) => {
-    const from = target.getBoundingClientRect().width;
-    splitter.setPointerCapture(down.pointerId);
-    const move = (event: PointerEvent): void =>
-      resize(from + direction * (event.clientX - down.clientX));
-    splitter.addEventListener("pointermove", move);
-    splitter.addEventListener(
-      "pointerup",
-      () => splitter.removeEventListener("pointermove", move),
-      { once: true },
-    );
-  });
-  splitter.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    const step = event.key === "ArrowRight" ? 16 : -16;
-    resize(target.getBoundingClientRect().width + direction * step);
-  });
-}
-
-// The Help menu, the chat and the dialogs.
-const help = $("help");
-const menu = $("help-menu");
-const openMenu = (open: boolean): void => {
-  menu.hidden = !open;
-  help.setAttribute("aria-expanded", String(open));
-};
-help.addEventListener("click", () => openMenu(menu.hidden !== false));
-addEventListener("keydown", (event) => {
-  if (event.key === "Escape") openMenu(false);
-});
-$("feedback").addEventListener("click", () => {
-  openMenu(false);
-  $<HTMLDialogElement>("feedback-dialog").showModal();
-});
-$("composer").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const input = $<HTMLInputElement>("message");
-  if (!input.value.trim()) return;
-  const author = document.createElement("span");
-  author.className = "as-msg-author";
-  author.textContent = "You";
-  const message = document.createElement("p");
-  message.className = "as-msg";
-  message.dataset.from = "user";
-  message.append(author, input.value);
-  $("thread").append(message);
-  message.scrollIntoView({ block: "end" });
-  input.value = "";
-});
-$("send-all").addEventListener("click", () => $<HTMLDialogElement>("send-dialog").showModal());
-$("send-page").addEventListener("click", () => $<HTMLDialogElement>("send-dialog").showModal());
-
-// The screens.
-let screen: Screen | undefined;
-const activate = (): void => {
-  screen?.remove();
-  screen = showActivation(env, shell, {
-    questions: 5,
-    animate: animate(),
-    board: shell,
-    onLift: () => $("rail").querySelector<HTMLElement>("[aria-current]")?.focus(),
-  });
-};
-let countdown: number | undefined;
-const closing = (reason: string): void => {
-  clearInterval(countdown);
-  screen?.remove();
-  screen = showClosing(env, shell, {
-    reason,
-    figures: { answers: 3, pages: 2, minutes: 12 },
-    links: {
-      star: "https://github.com/MrBogomips/askstage",
-      docs: "https://github.com/MrBogomips/askstage#readme",
-    },
-    onFeedback: () => {},
-    onBug: () => {},
-    animate: animate(),
-    // Everything of the board; the demo's own bar stays usable, to replay.
-    behind: [...shell.children].filter(
-      (child) => !child.classList.contains("demo-bar"),
-    ) as HTMLElement[],
-  });
-};
-const reopen = (): void => {
-  clearInterval(countdown);
-  delete root.dataset.closed;
-  $("notice").hidden = true;
-  $("keep").hidden = false;
-  $("status").dataset.agent = "working";
-  $("status-text").textContent = "Agent working: rewriting the page of question 4";
-};
-$("close").addEventListener("click", () => $<HTMLDialogElement>("close-dialog").showModal());
-$<HTMLDialogElement>("close-dialog").addEventListener("close", (event) => {
-  const choice = (event.target as HTMLDialogElement).returnValue;
-  if (choice === "close")
-    closing(
-      "You closed the session. 4 questions stay open: your agent knows they are not answered.",
-    );
-  if (choice === "send")
-    closing(
-      "You closed the session. 2 questions stay open: your agent knows they are not answered.",
-    );
-});
-$("demo-agent-close").addEventListener("click", () => {
-  root.dataset.closed = "";
-  $("notice").hidden = false;
-  $("status").dataset.agent = "closed";
-  $("status-text").textContent = "Agent closed the session";
-  let left = 15;
-  const tick = (): void => {
-    $("countdown").textContent = `Closing in ${left} s`;
-    if (left-- <= 0) closing("Your agent has what it needs and is back at work.");
-  };
-  clearInterval(countdown);
-  tick();
-  countdown = window.setInterval(tick, 1000);
-});
-$("keep").addEventListener("click", () => {
-  clearInterval(countdown);
-  $("countdown").textContent = "Kept on screen";
-  $("keep").hidden = true;
-});
-$("close-now").addEventListener("click", () =>
-  closing("Your agent has what it needs and is back at work."),
+const extras = new BoardExtras({ request: session.request, select, marks });
+const chat = new ChatColumn(
+  session,
+  () => render(),
+  () => extras.showChat(),
 );
-$("demo-replay").addEventListener("click", () => {
-  reopen();
-  activate();
-});
-$("demo-animation").addEventListener("click", () => {
-  demoAnimation = !demoAnimation;
-  render();
-});
-$("demo-net").addEventListener("click", () => {
-  $("net").hidden = !$("net").hidden;
-  $("demo-net").setAttribute("aria-pressed", String(!$("net").hidden));
-});
 
-// A token file, as text: validated value by value, then applied.
+// The page: a made-up one in a frame for the questions that have one, the plain form for the rest.
+let frame: HTMLIFrameElement | undefined;
+let shownPage = "";
+const sendState = (): void => {
+  frame?.contentWindow?.postMessage(
+    { type: "state", theme: themeOf(document.documentElement) },
+    "*",
+  );
+};
+addEventListener("message", (event) => {
+  if (event.source !== frame?.contentWindow) return;
+  const data = event.data as { type?: string; answers?: { id: string; summary: string }[] };
+  if (data.type === "ready") sendState();
+  if (data.type !== "answer" || !Array.isArray(data.answers)) return;
+  for (const answer of data.answers) session.draft(`q${answer.id}`, answer.summary);
+});
+new MutationObserver(sendState).observe(document.documentElement, { attributes: true });
+
+const showFrame = (file: string): void => {
+  if (shownPage === file) return;
+  shownPage = file;
+  frame = el("iframe", { "data-shell": "frame", sandbox: "allow-scripts", title: "Made-up page" });
+  frame.srcdoc = SAMPLE_PAGE;
+  part("page-body").replaceChildren(frame);
+};
+
+const showPlain = (questionId: string): void => {
+  const board = session.board;
+  const question = board.document.questions.find((q) => q.id === questionId);
+  if (question?.plain === undefined) return;
+  const key = `${questionId}:${board.state.closed === undefined}`;
+  if (shownPage === key) return;
+  shownPage = key;
+  frame = undefined;
+  const open = board.state.closed === undefined;
+  part("page-body").replaceChildren(
+    plainForm({
+      question: { ...question, plain: question.plain },
+      held: board.state.questions.find((q) => q.id === questionId)?.draft?.value,
+      readOnly: !open,
+      overLong,
+      changed: (answer) => {
+        session.draft(questionId, answer === null ? undefined : answer.summary);
+      },
+    }),
+  );
+};
+
+const drawPage = (): void => {
+  const board = session.board;
+  const closed = board.state.closed !== undefined;
+  const page = pageOf(board, active);
+  const number = (id: string): number => board.document.questions.findIndex((q) => q.id === id) + 1;
+  if (page === undefined) {
+    showPlain(active);
+    drawPageHead(part("page-head"), { kind: "plain", readOnly: closed });
+    return;
+  }
+  showFrame(page.file);
+  drawPageHead(part("page-head"), {
+    kind: "page",
+    file: page.file,
+    rev: page.rev,
+    questions: page.questions.map(number),
+    readOnly: closed,
+  });
+};
+
+const drawBar = (): void => {
+  const board = session.board;
+  const rows = barRowsOf(board, shownWith(board, active));
+  marks.paint(rows, performance.now());
+  part("rows").replaceChildren(
+    ...barView({
+      board,
+      rows,
+      marks,
+      now: performance.now(),
+      open: new Set(),
+      toggled: (id, n, open) => {
+        if (open) marks.read(id, n);
+      },
+    }),
+  );
+  const closed = board.state.closed !== undefined;
+  for (const name of ["decline", "postpone"]) part<HTMLButtonElement>(name).disabled = closed;
+  part<HTMLButtonElement>("send").disabled = closed || rows.length === 0;
+};
+
+const drawNotice = (): void => {
+  const { closed } = session.board.state;
+  const box = part("notice-box");
+  box.hidden = closed === undefined;
+  if (closed === undefined) {
+    say(part("notice"), undefined);
+    return;
+  }
+  drawClosedNotice(part("notice"), {
+    by: closed.by,
+    ...(closed.reason === undefined ? {} : { reason: closed.reason }),
+    received: session.board.state.questions.filter((q) => q.status === "answered").length,
+    discarded: closed.discardedDrafts,
+  });
+  part("notice").hidden = false;
+};
+
+function render(): void {
+  const board = session.board;
+  const { closed } = board.state;
+  const root = document.documentElement;
+  if (closed === undefined) root.removeAttribute("data-closed");
+  else root.setAttribute("data-closed", "");
+  part("title").replaceChildren(el("bdi", {}, board.document.title));
+  drawProgress(part("progress"), progressOf(board));
+  chat.render(board, active);
+  part("list").replaceChildren(...listView(board, active, select, session.changeAsked));
+  drawPage();
+  drawBar();
+  drawNotice();
+  markReadOnly(part("page-head"), closed !== undefined);
+  extras.render(board, active, session.changeAsked);
+}
+
+// The answers bar's buttons.
+part("send").addEventListener("click", () => {
+  const board = session.board;
+  const rows = barRowsOf(board, shownWith(board, active));
+  void session.request({
+    type: "send",
+    answers: rows.map((row) => ({ questionId: row.questionId, draft: row.number })),
+  });
+});
+for (const name of ["postpone", "decline"] as const) {
+  part(name).addEventListener("click", () => {
+    const targets = shownWith(session.board, active).map((questionId) => ({
+      questionId,
+      wording: 1,
+    }));
+    void session.request({ type: name, questions: targets });
+  });
+}
+
+// The Help menu opens the legend; the demo has no session to draft an Issue with.
+const help = new Menu({
+  host: part("help-host"),
+  button: part("help"),
+  menu: part("help-menu"),
+  group: boardMenus,
+});
+const legend = new Legend({ closed: () => session.board.state.closed !== undefined });
+part("help-menu")
+  .querySelector('[data-help="legend"]')
+  ?.addEventListener("click", () => {
+    help.close();
+    legend.open();
+  });
+
+// The token files: a text, checked value by value, then given to the shell as the session would.
 const tokensText = $<HTMLTextAreaElement>("tokens-text");
 tokensText.value = SAMPLE_TOKEN_FILE;
+const lookMessageOf = (user: string | undefined): LookMessage => {
+  const { look, diagnostics } = lookFrom(user === undefined ? {} : { user });
+  return {
+    version: BOARD_PROTOCOL_VERSION,
+    type: "look",
+    themes: look.themes
+      .filter((theme) => !theme.preset)
+      .map((theme) => ({ id: theme.id, name: theme.name, dark: theme.dark, light: theme.light })),
+    colours: look.colours,
+    scalars: look.scalars,
+    animation: look.animation,
+    diagnostics: diagnostics.map(({ source, path, message }) => ({ source, path, message })),
+  } as LookMessage;
+};
 const useFiles = (user: string | undefined): void => {
-  const result = lookFrom(user === undefined ? {} : { user });
-  look = result.look;
-  if (!look.themes.some((t) => t.id === theme)) theme = "neutral";
-  const lines = result.diagnostics.map((d) => {
-    const line = document.createElement("li");
-    line.textContent = `Ignored · ${d.path || "the file"}: ${d.message}`;
-    return line;
-  });
-  $("tokens-diagnostics").replaceChildren(...lines);
-  render();
+  const message = lookMessageOf(user);
+  extras.look(message);
+  $("tokens-diagnostics").replaceChildren(
+    ...message.diagnostics.map((d) =>
+      el("li", {}, `Ignored · ${d.path || "the file"}: ${d.message}`),
+    ),
+  );
 };
 $("demo-tokens").addEventListener("click", () => $<HTMLDialogElement>("tokens-dialog").showModal());
 $("tokens-apply").addEventListener("click", () => useFiles(tokensText.value));
 $("tokens-reset").addEventListener("click", () => useFiles(undefined));
 
+// The demo's own bar.
+$("demo-replay").addEventListener("click", () => location.reload());
+$("demo-agent-close").addEventListener("click", () => session.agentCloses());
+$("demo-net").addEventListener("click", () => {
+  const notice = part("network");
+  const on = notice.hidden;
+  if (on) showNetwork(part("root"), notice, "192.168.1.20");
+  else {
+    notice.hidden = true;
+    delete part("root").dataset.network;
+  }
+  $("demo-net").setAttribute("aria-pressed", String(on));
+});
+
 render();
-showAnswers();
-activate();
+extras.look(lookMessageOf(undefined));
