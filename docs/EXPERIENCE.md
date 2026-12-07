@@ -143,7 +143,7 @@ The Help menu's groups, in this order:
 - **Feedback.** As in Feedback and bug reports, step 1.
 - **About.** "Source on GitHub ↗" and the wordmark with the version ("AskStage 1.0.0"), the product's name in its own case.
 
-Escape or a click outside closes the menu.
+Escape or a click outside closes the menu, a click inside the page included.
 
 "What the marks mean" opens a dialog, the one legend of the board: for each state, its segment in the meter, its icon in the list, its name and one line on what it means.
 
