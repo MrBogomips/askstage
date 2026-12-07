@@ -101,7 +101,7 @@ A message typed in the composer goes to the agent as a follow-up for the whole b
 4. A countdown runs in the notice, "Closing in 15 s", with "Keep it on screen" (stops the countdown; the board stays, read-only) and "Close now". In a window under 700 px wide with the chat showing in place of the list and the main area, the notice and the countdown with its two buttons show above the chat.
 5. At zero or on "Close now", the closing screen: "Your agent has what it needs and is back at work."
 
-A closed session is never reopened; a new ask starts a new session. A board that has ended in this tab (opened in another tab, a session that is over, a link that is not this session's) shows its notice with "You can close this tab.", keeps the wordmark, the title, View and Help, and shows no progress, no status of the agent, no Send and no Close.
+A closed session is never reopened; a new ask starts a new session. A board that has ended in this tab (opened in another tab, a session that is over, a link that is not this session's) shows its notice with "You can close this tab.", keeps the wordmark, the title and Help, and shows no progress, no status of the agent, no Send, no Close and no View (its choices go through the connection, which has ended). A closed session keeps View: its connection still works.
 
 ### Closing screen (FR-14)
 

@@ -16,7 +16,7 @@ These notes say what the board shows after the agent closed the session, and wha
 
 ## What a user sees on a board that has ended
 
-A board that ended in this tab (it was opened in another tab, the session is over, or the link is not this session's) shows its notice and then "You can close this tab." The header keeps the wordmark, the title, View and Help, and shows no progress, no status of the agent, no "Send n answers", no "Close session" and no "Chat" button. Help opens GitHub's empty Issue form: nobody is there to answer in the chat.
+A board that ended in this tab (it was opened in another tab, the session is over, or the link is not this session's) shows its notice and then "You can close this tab." The header keeps the wordmark, the title and Help, and shows no progress, no status of the agent, no "Send n answers", no "Close session", no "Chat" button and no View: its choices go through the connection, which has ended, so it would offer a control that cannot act. A closed session still has View. Help opens GitHub's empty Issue form: nobody is there to answer in the chat.
 
 ## What can go wrong
 

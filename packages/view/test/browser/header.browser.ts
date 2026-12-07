@@ -564,11 +564,14 @@ describe("a closed session and an ended board keep less of the header (Issue #81
     await board.close();
   });
 
-  test("an ended board keeps the wordmark, the title, View and Help: no progress, no status, no Chat", async () => {
+  test("a board that ended because another tab took it over keeps the wordmark, the title and Help: no View, no progress, no status, no Chat", async () => {
     const board = await open("ended-head", 600, 800);
-    board.tell({ version: BOARD_PROTOCOL_VERSION, type: "discarded", reason: "session-exit" });
+    const other = await world.context.newPage();
+    await other.goto(board.ask.board);
+    await other.waitForSelector('[data-shell="question"]', { state: "attached" });
+    await other.close();
     await until(
-      async () => (await board.part("root").getAttribute("data-ended")) === "discarded",
+      async () => (await board.part("root").getAttribute("data-ended")) === "moved",
       "the board to end",
     );
     expect(
@@ -582,6 +585,8 @@ describe("a closed session and an ended board keep less of the header (Issue #81
         "send-all",
         "close",
         "head-rule",
+        "view",
+        "view-host",
       ]),
     ).toEqual({
       progress: false,
@@ -593,14 +598,33 @@ describe("a closed session and an ended board keep less of the header (Issue #81
       "send-all": false,
       close: false,
       "head-rule": false,
+      view: false,
+      "view-host": false,
     });
     await board.page.setViewportSize({ width: 1280, height: 800 });
     expect(await visible(board, ["wordmark", "title", "view", "help", "chat-status"])).toEqual({
       wordmark: true,
       title: true,
-      view: true,
+      view: false,
       help: true,
       "chat-status": false,
+    });
+    await board.close();
+  });
+
+  test("a board the session discarded shows no View either, and an open menu goes with it", async () => {
+    const board = await open("ended-discarded", 1280, 800);
+    await board.part("view").click();
+    expect(await board.shown("view-menu")).toBe(true);
+    board.tell({ version: BOARD_PROTOCOL_VERSION, type: "discarded", reason: "session-exit" });
+    await until(
+      async () => (await board.part("root").getAttribute("data-ended")) === "discarded",
+      "the board to end",
+    );
+    expect(await visible(board, ["view", "view-menu", "help"])).toEqual({
+      view: false,
+      "view-menu": false,
+      help: true,
     });
     await board.close();
   });

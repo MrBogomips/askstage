@@ -273,11 +273,12 @@ type BoardState = "open" | "closed" | "ended";
 
 /**
  * The controls that show at a size (EXPERIENCE.md, "A narrow or short window"). A closed session
- * has nothing to send or close, and a board that ended has no chat either (threat model, T-4).
+ * has nothing to send or close, and a board that ended has no chat and no View, whose choices could
+ * not act (threat model, T-4).
  */
 const controlsShownAt = (width: number, state: BoardState = "open"): string[] =>
   [
-    ...(width < 480 ? [] : ["view"]),
+    ...(width < 480 || state === "ended" ? [] : ["view"]),
     ...(state === "open" ? ["send-all"] : []),
     ...(width < 700 && state !== "ended" ? ["chat-toggle"] : []),
     "help",
