@@ -13,6 +13,7 @@ const SHELL_SHEETS = [
   "board.css",
   "menus.css",
   "progress.css",
+  "legend.css",
   "status.css",
   "header.css",
 ];
@@ -56,6 +57,10 @@ describe("the generated style sheets", () => {
     }
     expect(imported.indexOf("header.css")).toBeGreaterThan(imported.indexOf("board.css"));
     expect(imported.indexOf("brand.css")).toBeGreaterThan(imported.indexOf("header.css"));
+    // The legend sets the dialog's width and the meter's segment where it stands: after both.
+    for (const name of ["board.css", "progress.css"]) {
+      expect(imported.indexOf("legend.css")).toBeGreaterThan(imported.indexOf(name));
+    }
   });
 
   test("no sheet of the board but board.css runs past 400 lines", async () => {
@@ -75,6 +80,20 @@ describe("the brand screens' sheet", () => {
       "ease",
       "time-hover",
     ]);
+  });
+
+  test("the closing screen's lockup is the mark at 64 px beside a wordmark in the brand's colour", async () => {
+    const brand = await read("brand.css");
+    expect(blockOf(brand, ".as-lockup")).toEqual([
+      "display: flex",
+      "align-items: baseline",
+      "gap: 18px",
+    ]);
+    expect(blockOf(brand, ".as-lockup > .as-mark-logo")).toEqual(["width: 64px", "height: 64px"]);
+    expect(blockOf(brand, ".as-lockup > .as-lockup-name")).toContain("color: var(--b-text)");
+    expect(blockOf(brand, ".as-lockup > .as-lockup-name")).toContain(
+      "font-size: clamp(36px, 6vw, 48px)",
+    );
   });
 
   test("the shell's element rules weigh nothing, so no class of the screens loses to them", async () => {
@@ -306,7 +325,7 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(rows).toMatch(/\.as-head-info > \.as-head-facts \{\s*flex: 0 0 100%;\s*order: 8/);
     // A short window 900 px wide or more keeps one row: the title, the meter and the words give way.
     expect(header).toMatch(
-      /@media \(min-width: 900px\) and \(max-width: 1439\.98px\) and \(max-height: 519\.98px\) \{\s*\.as-head-info > \.as-session-title,\s*\.as-meter,\s*\.as-count-word,\s*\.as-close-long \{\s*display: none/,
+      /@media \(min-width: 900px\) and \(max-width: 1439\.98px\) and \(max-height: 519\.98px\) \{\s*\.as-head-info > \.as-session-title,\s*\.as-progress \.as-meter,\s*\.as-count-word,\s*\.as-close-long \{\s*display: none/,
     );
     // Under 700 px the wordmark and the rule go, under 600 the title, under 480 View and the meter.
     expect(header).toMatch(
@@ -316,8 +335,14 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
       /@media \(max-width: 599\.98px\) \{\s*\.as-head-info > \.as-session-title \{\s*display: none/,
     );
     expect(header).toMatch(
-      /@media \(max-width: 479\.98px\) \{\s*\.as-view-host,\s*\.as-meter,\s*\.as-count\[data-state="open"\],\s*\.as-head-facts \.as-status-activity \{\s*display: none/,
+      /@media \(max-width: 479\.98px\) \{\s*\.as-view-host,\s*\.as-progress \.as-meter,\s*\.as-count\[data-state="open"\],\s*\.as-head-facts \.as-status-activity \{\s*display: none/,
     );
+  });
+
+  test("the header's rules hide the header's meter, never the one of the legend", async () => {
+    const header = await read("header.css");
+    expect(header).not.toMatch(/^\s+\.as-meter,?$/m);
+    expect(header).toMatch(/\.as-progress \.as-meter/);
   });
 
   test("a part the shell hides is hidden whatever display a rule gives it", async () => {

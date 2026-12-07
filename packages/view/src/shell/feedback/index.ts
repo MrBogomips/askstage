@@ -1,8 +1,10 @@
-// Feedback (FR-20 to FR-23): the Help menu and the dialog with the agent's drafted Issue. The shell
-// hands it the latest state's draft and a way to send the agent a chat message; nothing else of the
-// board reaches it, and nothing of it reaches the agent but the Help menu's fixed words.
+// Feedback (FR-20 to FR-23): the Help menu, the legend it opens and the dialog with the agent's
+// drafted Issue. The shell hands it the latest state's draft and a way to send the agent a chat
+// message; nothing else of the board reaches it, and nothing of it reaches the agent but the Help
+// menu's fixed words.
 
 import type { BoardFeedback } from "@askstage/contract";
+import { Legend } from "../legend.ts";
 import { FeedbackDialog } from "./dialog.ts";
 import { HelpMenu } from "./help.ts";
 
@@ -13,6 +15,8 @@ export type FeedbackDeps = {
   readonly chat: (text: string) => Promise<string | undefined>;
   /** Whether nobody can answer in the chat: the session is closed, or the board ended in this tab. */
   readonly closed: () => boolean;
+  /** Whether the session is closed, which is what the legend's Open question turns on. */
+  readonly sessionClosed: () => boolean;
 };
 
 export class Feedback {
@@ -21,16 +25,24 @@ export class Feedback {
 
   constructor(deps: FeedbackDeps) {
     this.#dialog = new FeedbackDialog({ askId: deps.askId, token: deps.token });
+    const legend = new Legend({ closed: deps.sessionClosed });
     this.#help = new HelpMenu({
       chat: deps.chat,
       closed: deps.closed,
       openDraft: () => this.#dialog.open(),
+      openLegend: () => legend.open(),
     });
+  }
+
+  /** The board's state changed, or the board ended: the Feedback group says what its items do now. */
+  refresh(): void {
+    this.#help.refresh();
   }
 
   /** The agent's draft as the latest state carries it, if any. */
   heard(feedback: BoardFeedback | undefined): void {
     this.#dialog.heard(feedback);
     this.#help.hasDraft = this.#dialog.hasDraft;
+    this.#help.refresh();
   }
 }

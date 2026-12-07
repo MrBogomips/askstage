@@ -140,7 +140,7 @@ describe("the Help menu", () => {
     await board.page.locator('[data-help="bug"]').click();
     await until(() => board.shown("help-note"), "the menu's note");
     expect(await board.text("help-note")).toBe(
-      "Your agent will ask you a few questions in the chat.",
+      "Sent to your agent. It will ask you a few questions in the chat.",
     );
     expect(chats(board).map((message) => message.text)).toEqual([
       "I want to report a bug in AskStage.",

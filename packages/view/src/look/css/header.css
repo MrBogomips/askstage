@@ -194,7 +194,7 @@
 
 @media (min-width: 900px) and (max-width: 1439.98px) and (max-height: 519.98px) {
   .as-head-info > .as-session-title,
-  .as-meter,
+  .as-progress .as-meter,
   .as-count-word,
   .as-close-long {
     display: none;
@@ -279,7 +279,7 @@
 
 @media (max-width: 479.98px) {
   .as-view-host,
-  .as-meter,
+  .as-progress .as-meter,
   .as-count[data-state="open"],
   .as-head-facts .as-status-activity {
     display: none;

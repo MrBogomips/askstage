@@ -3,7 +3,7 @@
 // (DESIGN.md, section 6), which the look styles it by. Both are the seams later streams build on
 // (docs/shell-seams.md). Nothing in it comes from the agent.
 
-import { FEEDBACK_MARKUP, versionLine } from "./feedback/markup.ts";
+import { FEEDBACK_MARKUP, fillVersion } from "./feedback/markup.ts";
 import { HEADER_MARKUP } from "./header-markup.ts";
 
 export const SHELL_TITLE = "AskStage";
@@ -52,8 +52,6 @@ ${HEADER_MARKUP}
 ${FEEDBACK_MARKUP}
 </div>`;
 
-const VERSION_SLOT = '<p data-shell="help-version" class="as-menu-note"></p>';
-
 /**
  * The whole document, given the inline styles and script the policy admits by hash, and the
  * version the Help menu names.
@@ -69,7 +67,7 @@ export const shellDocument = (styles: readonly string[], script: string, version
     ...styles.map((style) => `<style>${style}</style>`),
     "</head>",
     '<body class="as-shell" data-starting>',
-    SHELL_BODY.replace(VERSION_SLOT, VERSION_SLOT.replace("></p>", `>${versionLine(version)}</p>`)),
+    fillVersion(SHELL_BODY, version),
     `<script>${script}</script>`,
     "</body>",
     "</html>",

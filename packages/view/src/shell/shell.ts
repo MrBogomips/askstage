@@ -134,6 +134,7 @@ export class Shell {
           .then((reply) => (reply.type === "done" ? undefined : reasonOf(reply))),
       // A board ended in this tab has no agent to answer either: Help goes to GitHub at once.
       closed: () => this.#ended || this.#state?.closed !== undefined,
+      sessionClosed: () => this.#state?.closed !== undefined,
     });
     this.#wireControls();
     this.#watchTheme();
@@ -611,6 +612,8 @@ export class Shell {
     part("root").dataset.ended = why;
     say(part("ended"), ENDED_TEXT[why]);
     this.#extras.ended();
+    // Nobody answers in the chat of an ended board: Help says it opens GitHub's form.
+    this.#feedback.refresh();
   }
 }
 
