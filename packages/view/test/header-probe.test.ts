@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { drawnProgress, type Tree } from "./browser/header-probe.ts";
+import { drawnProgress, type Tree } from "./browser/worst-progress.ts";
 
 // The sweeps' worst progress is the shell's own drawing of a made-up value (header-probe.ts): its
 // parts and classes are the ones `drawProgress` gives.
