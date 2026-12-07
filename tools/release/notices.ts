@@ -94,30 +94,35 @@ export const bundleNotices = async (
 /** "SplineSansMono" as people write it: "Spline Sans Mono". */
 const familyName = (file: string): string => file.replace(/([a-z])([A-Z])/g, "$1 $2");
 
+const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? "" : "s"}`;
+
 /**
  * The fonts of `FONTS_FOLDER` with their licence texts, sorted by family, when the bundle embeds a
- * font; none otherwise. Fails when a font has no `OFL-<Family>.txt` beside it.
+ * font; none otherwise. Fails when a font has no `OFL-<Family>.txt` beside it, when that file is
+ * empty, and when the bundle embeds a different number of fonts than the folder holds: a font
+ * embedded from anywhere else would otherwise ship without its licence.
  */
 export const fontNotices = (root: string, code: string): FontNotice[] => {
+  const embedded = code.split(EMBEDDED_FONT).length - 1;
+  if (embedded === 0) return [];
   const folder = join(root, FONTS_FOLDER);
-  if (!code.includes(EMBEDDED_FONT) || !existsSync(folder)) return [];
-  const files = readdirSync(folder);
-  return files
-    .filter((file) => file.endsWith(".woff2"))
-    .sort()
-    .map((font) => {
-      const family = font.split("-")[0] ?? font;
-      const licence = `OFL-${family}.txt`;
-      if (!files.includes(licence)) {
-        throw new Error(
-          `the font ${font} ships without its licence: add ${FONTS_FOLDER}/${licence}`,
-        );
-      }
-      return {
-        family: familyName(family),
-        text: readFileSync(join(folder, licence), "utf8").trimEnd(),
-      };
-    });
+  const files = existsSync(folder) ? readdirSync(folder) : [];
+  const fonts = files.filter((file) => file.endsWith(".woff2")).sort();
+  if (fonts.length !== embedded) {
+    throw new Error(
+      `the bundle embeds ${plural(embedded, "font")} but ${FONTS_FOLDER} holds ${fonts.length}: every embedded font needs its file and its OFL licence there`,
+    );
+  }
+  return fonts.map((font) => {
+    const family = font.split("-")[0] ?? font;
+    const licence = `OFL-${family}.txt`;
+    if (!files.includes(licence)) {
+      throw new Error(`the font ${font} ships without its licence: add ${FONTS_FOLDER}/${licence}`);
+    }
+    const text = readFileSync(join(folder, licence), "utf8").trimEnd();
+    if (text.trim() === "") throw new Error(`${FONTS_FOLDER}/${licence} is empty`);
+    return { family: familyName(family), text };
+  });
 };
 
 // A fence longer than any run of backticks in the text, so the text cannot close it.

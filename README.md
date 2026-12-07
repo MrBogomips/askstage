@@ -9,16 +9,16 @@ would like to discuss first. With Askstage the agent writes the question's inter
 browser beside the list of questions and a chat with the agent. You answer on the page, send when
 you are ready, and the agent gets your answers back as JSON while it keeps working.
 
-Askstage ships as a Claude Code plugin. It runs on your machine, calls no model and sends nothing
-anywhere.
+Askstage ships as a Claude Code plugin. It runs on your machine; its own code calls no model and
+makes no outbound connection.
 
 ## Requirements
 
 - Claude Code.
 - Node.js 24.22.1 or later on your `PATH`.
-- macOS or Linux, including devcontainers; Windows through WSL.
-- A browser on the same machine. Over SSH, in a container or on CI the agent is told that no board
-  can be shown, and asks in the terminal instead.
+- macOS or Linux; Windows through WSL.
+- A browser on the same machine. Over SSH, in a container (a devcontainer included) or on CI the
+  agent is told that no board can be shown, and asks in the terminal instead.
 
 ## Install
 
@@ -61,13 +61,17 @@ Ask me on Askstage with a page that compares the yearly cost as a chart.
 
 The board keeps your theme, dark or light mode, list layout and column widths across sessions.
 
-## What stays local
+## What stays local, and what a page can do
 
 - The board listens on `127.0.0.1` only. Every request needs the board's token or a single-use
   link made from it, and the `Host` and `Origin` checks apply.
-- An agent's page runs in an isolated frame that holds no token: it cannot call the board's API,
-  make network requests, open windows or navigate, and it loads libraries only from three CDN hosts
-  by exact version with an integrity digest.
+- An agent's page runs in a sandboxed frame that holds no token: it cannot call the board's API,
+  use `fetch`, submit forms, open windows or navigate, and it can load scripts only from three CDN
+  hosts (the agent's skill asks it to pin an exact version with an integrity digest).
+- The sandbox limits what a page can do, not what its code can send: a page's script, or a library
+  it loads, can still send what it sees to those CDN hosts and, through WebRTC, to any host. Treat
+  a page as you treat the rest of your agent's code, and read the threat model before you type
+  something sensitive into one.
 - Askstage makes no outbound connection and keeps no telemetry. Feedback reaches GitHub only through
   your browser, when you post it.
 - `.askstage/` in your project holds the session's pages and records, with your answers and chat.
@@ -79,8 +83,8 @@ travels unencrypted: read the documentation before you turn it on.
 ## Documentation
 
 - The user guide: <https://mrbogomips.github.io/askstage/>
-- How a page talks to the board, for agents and page authors: [docs/page-contract.md](docs/page-contract.md)
-- The threat model: [docs/threat-model.md](docs/threat-model.md)
+- How a page talks to the board, for agents and page authors: [docs/page-contract.md](https://github.com/MrBogomips/askstage/blob/main/docs/page-contract.md)
+- The threat model: [docs/threat-model.md](https://github.com/MrBogomips/askstage/blob/main/docs/threat-model.md)
 - What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 
 ## Feedback and bugs
