@@ -21,7 +21,7 @@ The board supplies everything around the page: the list of questions, the answer
 
 ## <a id="ask" />Declaring questions and pages
 
-The agent declares everything in the input of `ask`:
+The agent declares everything in the input of `ask`. The table after the example lists the fields a page author needs:
 
 ```json
 {
@@ -81,7 +81,7 @@ The board serves the page once, to a frame with an opaque origin, under a strict
 - Use `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or `sendBeacon`.
 - Load anything from another host, or an image or media file except as `data:` or `blob:`.
 - Keep anything between loads: cookies, `localStorage`, `sessionStorage` and IndexedDB are unavailable.
-- Submit a form, show `alert`, `confirm` or `prompt`, open a window or a tab, start a download, navigate, load a nested frame or start a worker.
+- Submit a form, show `alert`, `confirm` or `prompt`, open a window or a tab, start a download, navigate, load an address in a nested frame or start a worker.
 - Use the camera, the microphone, the location or full screen.
 
 Plan the page without any of these. What it needs after a reload comes back in `state`.
@@ -159,7 +159,7 @@ Hand over an answer **in the handler of the user's input**, as soon as that inpu
 | `questions[].status` | `open`, `answered` (sent, final), `postponed` or `declined` (final). |
 | `questions[].answer` | Present when the board holds one: `value`, `summary`, and `sent` (false for a draft). |
 | `active` | The question selected in the list, when it is one of this page's; otherwise `null`. |
-| `theme` | `mode` (`dark` or `light`) and the board's design tokens for the current theme. |
+| `theme` | `mode` (`dark` or `light`) and the board's colour tokens for the current theme. |
 | `closed` | `null`, or `{ by: "user" \| "agent", reason? }` once the ask is closed. |
 
 The board sends `state` after `ready` and again whenever something changes: a draft, a send, a postponement, the selection, the theme, the closing. Each one is complete. **Draw everything from the last `state`** and keep no history: a page reloaded or rewritten gets its answers back this way, and an answer the board dropped disappears.
@@ -172,7 +172,7 @@ While the user is dragging a slider or typing in a field, leave that control's v
 { askstage: 1, type: "closed", by: "agent", reason: "I have what I need to write the requirements." }
 ```
 
-The ask was closed by the user or by the agent (`reason` is the agent's). Turn read-only. The board does not rely on it: it refuses every later answer and makes the frame inert. A page loaded after the closing learns it from `state.closed`. Also show a question whose status is `answered` or `declined` as final.
+The ask was closed by the user or by the agent (`reason` is the agent's). Turn read-only. The board does not rely on it: it refuses every later answer and makes the frame inert. When Askstage itself closes the ask, because the agent that asked has finished, the page receives `by: "agent"`. A page loaded after the closing learns it from `state.closed`. Also show a question whose status is `answered` or `declined` as final.
 
 ### <a id="complete-page" />A complete page
 
@@ -214,7 +214,7 @@ A `page` action also moves questions: a question it lists is taken from the page
 
 ## <a id="look" />Matching the board's look
 
-A page may follow the board's theme, and need not. To follow it, set the tokens from `state.theme.tokens` as CSS custom properties (`--ground`, `--ink-1`) and write the CSS with them, with dark defaults until the first `state`. The tokens include `ground`, `surface`, `line`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, `font-sans`, `font-mono`, `radius-control`, `radius-panel` and `space-1` to `space-6`.
+A page may follow the board's theme, and need not. To follow it, set the tokens from `state.theme.tokens` as CSS custom properties (`--ground`, `--ink-1`) and write the CSS with them, with dark defaults until the first `state`. `state.theme.tokens` holds the ten colour tokens: `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1` and `on-ink`. Fonts, corner radii and spacing are not sent: a page sets its own.
 
 Make targets at least 44 px high and every control usable from the keyboard. Draw charts as inline SVG: a bar or line chart is a few dozen lines and follows the tokens.
 

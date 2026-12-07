@@ -38,7 +38,7 @@ A question page is code your agent wrote, and it may load a library from the int
 
 ### <a id="page-limits" />What a page can still do
 
-A page is confined in what it can do, not in what its code can send. Its script can send what that page shows, and what you type into it, to the three library sites pages may load from (cdnjs, jsDelivr and unpkg) and, through the browser's WebRTC feature, to any server. This includes answers you typed and then decided not to send. No browser offers a way to stop the second road today.
+A page is confined in what it can do, not in what its code can send. Its script can send what that page shows, and what you type into it, to the three library sites pages may load from (cdnjs, jsDelivr and unpkg) and, through the browser's WebRTC feature, to any server. This includes answers you typed and then decided not to send. The browsers tested so far offer no way to stop the second road.
 
 The code in question is your own agent's, plus any library it chose to load. Treat a page like any other HTML file your agent writes and you open, and do not type into a page anything you would not give to the agent.
 
@@ -58,7 +58,7 @@ Askstage's own code makes no outbound connection: no telemetry, no update check,
 | The project's settings and token file | `.askstage/config.json` and `.askstage/tokens.json` in the project | you, or anyone who can write to the project |
 | Your settings and token file | `~/.config/askstage/` (or `$XDG_CONFIG_HOME/askstage/`) | you |
 | Your board preferences | `preferences.json` in the same folder, readable by you alone | Askstage |
-| Files the plugin's hooks use to reach the running session | a private folder: `$XDG_RUNTIME_DIR/askstage/`, or `askstage-` followed by your user ID under `$TMPDIR` | Askstage, readable by you alone |
+| Files the plugin's hooks and module use to reach the running session | a private folder: `$XDG_RUNTIME_DIR/askstage/` when `XDG_RUNTIME_DIR` is an absolute path, otherwise `askstage-` followed by your user ID under `$TMPDIR`, or under `/tmp` when `TMPDIR` is unset or not an absolute path | Askstage, readable by you alone |
 
 A record holds no page content and no unsent answer. Unsent answers are held by the running session, never written to a record, and discarded when the session ends.
 

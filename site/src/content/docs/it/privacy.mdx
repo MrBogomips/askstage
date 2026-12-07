@@ -33,12 +33,12 @@ Una pagina di domande è codice scritto dal tuo agente, e può caricare una libr
 
 - non contiene nessun token e non può chiamare la bacheca;
 - vede solo le proprie domande e le relative risposte: non le altre pagine, non la chat, non il link della bacheca;
-- non può inviare, rimandare, rifiutare, chiudere né scrivere in chat: può solo consegnare una risposta, che aspetta nella barra delle risposte finché non la invii;
+- non può inviare, rimandare, declinare, chiudere né scrivere in chat: può solo consegnare una risposta, che aspetta nella barra delle risposte finché non la invii;
 - non può leggere né scrivere i tuoi file, conservare nulla tra un caricamento e l'altro, aprire finestre, avviare download, portarti su un altro sito, né usare la fotocamera, il microfono o la posizione.
 
 ### <a id="page-limits" />Che cosa una pagina può ancora fare
 
-Una pagina è limitata in ciò che può fare, non in ciò che il suo codice può inviare. Il suo script può inviare ciò che la pagina mostra, e ciò che vi scrivi dentro, ai tre siti di librerie da cui le pagine possono caricare (cdnjs, jsDelivr e unpkg) e, attraverso la funzione WebRTC del browser, a qualsiasi server. Questo comprende le risposte che hai scritto e poi hai deciso di non inviare. Oggi nessun browser offre un modo per chiudere questa seconda strada.
+Una pagina è limitata in ciò che può fare, non in ciò che il suo codice può inviare. Il suo script può inviare ciò che la pagina mostra, e ciò che vi scrivi dentro, ai tre siti di librerie da cui le pagine possono caricare (cdnjs, jsDelivr e unpkg) e, attraverso la funzione WebRTC del browser, a qualsiasi server. Questo comprende le risposte che hai scritto e poi hai deciso di non inviare. I browser provati finora non offrono un modo per chiudere questa seconda strada.
 
 Il codice in questione è quello del tuo agente, più le librerie che ha scelto di caricare. Tratta una pagina come qualsiasi altro file HTML che il tuo agente scrive e tu apri, e non scrivere in una pagina nulla che non daresti all'agente.
 
@@ -58,7 +58,7 @@ Il codice di Askstage non apre nessuna connessione in uscita: niente telemetria,
 | Impostazioni e file di token di design del progetto | `.askstage/config.json` e `.askstage/tokens.json` nel progetto | tu, o chiunque possa scrivere nel progetto |
 | Le tue impostazioni e il tuo file di token | `~/.config/askstage/` (o `$XDG_CONFIG_HOME/askstage/`) | tu |
 | Le tue preferenze della bacheca | `preferences.json` nella stessa cartella, leggibile solo da te | Askstage |
-| File che gli hook del plugin usano per raggiungere la sessione in corso | una cartella privata: `$XDG_RUNTIME_DIR/askstage/`, oppure `askstage-` seguito dal tuo ID utente sotto `$TMPDIR` | Askstage, leggibili solo da te |
+| File che gli hook e il modulo del plugin usano per raggiungere la sessione in corso | una cartella privata: `$XDG_RUNTIME_DIR/askstage/` quando `XDG_RUNTIME_DIR` è un percorso assoluto, altrimenti `askstage-` seguito dal tuo ID utente sotto `$TMPDIR`, oppure sotto `/tmp` quando `TMPDIR` non è impostata o non è un percorso assoluto | Askstage, leggibili solo da te |
 
 Un resoconto non contiene il contenuto delle pagine né le risposte non inviate. Le risposte non inviate sono conservate dalla sessione in corso, non vengono mai scritte in un resoconto, e vengono scartate quando la sessione finisce.
 

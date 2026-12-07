@@ -28,7 +28,7 @@ L'accesso LAN ha una sola impostazione, la chiave `lan`, e solo il tuo file di c
 | `address` | sì | Un indirizzo IPv4 o IPv6 di questo computer, scritto come indirizzo semplice: niente parentesi quadre, niente porta. |
 | `name` | per un indirizzo IPv6; facoltativo per IPv4 | Un nome host che raggiunge quell'indirizzo: lettere, cifre, `-` e punti, niente porta. I browser non riescono a caricare le pagine della bacheca a un indirizzo IPv6, quindi un indirizzo IPv6 richiede un nome. |
 
-Il file `.askstage/config.json` del progetto non può attivare l'accesso LAN: un agente può scrivere quel file e un repository può distribuirlo. Se il file del progetto contiene `lan`, Askstage lo ignora e lo segnala nella sua diagnostica.
+Il file `.askstage/config.json` del progetto non può attivare l'accesso LAN: un agente può scrivere quel file e un repository può distribuirlo. Se il file del progetto contiene `lan`, Askstage lo ignora e lo segnala nella sua [diagnostica](/askstage/it/install/#diagnostics).
 
 Per disattivare l'accesso LAN, togli la chiave `lan` e avvia una nuova sessione.
 
@@ -36,7 +36,7 @@ Per disattivare l'accesso LAN, togli la chiave `lan` e avvia una nuova sessione.
 
 - **La bacheca è in ascolto su due indirizzi:** `127.0.0.1` e l'indirizzo che hai scritto, sulla stessa porta (tra 47300 e 47399). Non è in ascolto su nessun'altra interfaccia.
 - **Il link indica il tuo indirizzo di rete.** Il link della bacheca che l'agente ti dà indica il nome host, o l'indirizzo quando non c'è un nome. Apri quel link sull'altro dispositivo. Il browser che Askstage apre su questo computer usa comunque `127.0.0.1`.
-- **La bacheca dice di essere esposta.** Per tutto il tempo in cui è aperta a un indirizzo che non è quello di questo computer, l'intestazione mostra "On the network · unencrypted" su una riga a sé. All'inizio della sessione Askstage scrive anche una riga nella sua diagnostica che indica l'indirizzo e che il traffico non è cifrato.
+- **La bacheca dice di essere esposta.** Per tutto il tempo in cui è aperta a un indirizzo che non è quello di questo computer, l'intestazione mostra "On the network · unencrypted" su una riga a sé. All'inizio della sessione Askstage scrive anche una riga nella sua [diagnostica](/askstage/it/install/#diagnostics) che indica l'indirizzo e che il traffico non è cifrato.
 - **Le richieste vengono controllate per nome.** La bacheca accetta le richieste indirizzate a `127.0.0.1`, `localhost`, al tuo indirizzo o al tuo nome, e a nient'altro. Un altro nome, anche uno che porta a questo computer, viene rifiutato con lo stato HTTP 403. È questo che impedisce a una pagina web che hai aperto di raggiungere la tua bacheca.
 
 Domande, pagine, risposte e chat funzionano come su questo computer.
@@ -53,15 +53,14 @@ Domande, pagine, risposte e chat funzionano come su questo computer.
 I browser concedono alcune funzioni solo alle pagine cifrate, quindi una bacheca aperta attraverso la rete ne fa a meno:
 
 - niente pulsante **Capture** per le immagini della sessione nella finestra di dialogo del feedback;
-- niente di ciò che richiede gli appunti;
 - le pagine non possono usare `crypto.subtle`, `crypto.randomUUID`, i service worker o le notifiche, quindi una pagina che ne dipende potrebbe non funzionare lì.
 
 ## <a id="problems" />Quando non funziona
 
 | Che cosa vedi | Causa | Che cosa fare |
 |---|---|---|
-| Una riga di diagnostica che dice che il tuo file "sets lan to …, but …" e finisce con "LAN access stays off." | L'impostazione non indica un'unica interfaccia | Correggi l'impostazione. Sono rifiutati: `0.0.0.0` e `::`, che indicano tutte le interfacce; gli indirizzi multicast e broadcast; gli indirizzi IPv6 mappati su IPv4 (scrivi la forma IPv4); un nome host al posto dell'indirizzo; un indirizzo malformato; un indirizzo IPv6 senza nome; un nome che non è un semplice nome DNS. Il loopback è consentito: `127.0.0.1` da solo, o `::1` con un nome. |
+| Una riga di [diagnostica](/askstage/it/install/#diagnostics) che dice che il tuo file "sets lan to …, but …" e finisce con "LAN access stays off." | L'impostazione non indica un'unica interfaccia | Correggi l'impostazione. Sono rifiutati: `0.0.0.0` e `::`, che indicano tutte le interfacce; gli indirizzi multicast e broadcast; gli indirizzi IPv6 mappati su IPv4 (scrivi la forma IPv4); un nome host al posto dell'indirizzo; un indirizzo malformato; un indirizzo IPv6 senza nome; un nome che non è un semplice nome DNS. Il loopback è consentito: `127.0.0.1` da solo, o `::1` con un nome. |
 | "LAN access is off for this session: the board could not listen on …" | L'indirizzo non è uno di quelli di questo computer, o il sistema l'ha rifiutato | Correggi l'indirizzo e avvia una nuova sessione. Nel frattempo la bacheca è in ascolto solo su `127.0.0.1`. |
-| Una riga di diagnostica che dice che il file del progetto imposta `lan`, "which only the user file may set" | `lan` è nel file `.askstage/config.json` del progetto | Spostalo nel tuo file personale. |
+| Una riga di [diagnostica](/askstage/it/install/#diagnostics) che dice che il file del progetto imposta `lan`, "which only the user file may set" | `lan` è nel file `.askstage/config.json` del progetto | Spostalo nel tuo file personale. |
 | La bacheca non si apre dall'altro dispositivo | Il link indica un altro indirizzo o nome, o un firewall blocca la porta | Usa il link esattamente come te lo dà l'agente, e controlla il firewall per le porte da 47300 a 47399. |
 | La bacheca si apre a un indirizzo IPv6 ma le sue pagine restano vuote | I browser non riescono a caricare le pagine a un indirizzo IPv6 | Imposta un `name` e usa il link che lo indica. |

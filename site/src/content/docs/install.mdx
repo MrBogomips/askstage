@@ -9,7 +9,7 @@ Askstage is one Claude Code plugin. Once it is installed, the agent of every Cla
 
 | Requirement | Why |
 |---|---|
-| Claude Code | Askstage is a plugin of Claude Code and talks to its agent. |
+| Claude Code 2.1.311 or later | Askstage is a plugin of Claude Code and talks to its agent. On an older version Askstage creates no board: the agent is told to ask you another way and to tell you to update Claude Code. |
 | Node.js 24.22.1 or later, on your `PATH` | The plugin runs on the `node` it finds there. Version managers such as Volta work: the plugin runs the real Node binary behind the shim. |
 | macOS, Linux, or Windows through WSL | The platforms Askstage supports. |
 | A browser on the same machine | The board opens in your default browser. Askstage starts it with `open` on macOS, `wslview` or `explorer.exe` under WSL, and `xdg-open` on Linux with a display. If the `BROWSER` environment variable is set, Askstage runs that command instead. |
@@ -20,18 +20,29 @@ Askstage makes no network request of its own and needs no account, key or servic
 
 ## <a id="install" />Install the plugin
 
-Each release of Askstage is published on GitHub, in the [MrBogomips/askstage](https://github.com/MrBogomips/askstage) repository:
+In Claude Code, add the `release` branch of the Askstage repository as a plugin marketplace, then install the plugin from it:
 
-- the plugin itself, on the repository's `release` branch, one commit per version, which is what a Claude Code plugin marketplace entry points to;
-- a GitHub release for each version tag, with the plugin as a zip, its single-file bundle, and a `SHA256SUMS` file to check both.
+```text
+/plugin marketplace add MrBogomips/askstage#release
+/plugin install askstage@askstage
+```
 
-Once the plugin is installed, start a new Claude Code session so that its tools load.
+The same from a shell:
+
+```sh
+claude plugin marketplace add MrBogomips/askstage#release
+claude plugin install askstage@askstage
+```
+
+Then restart Claude Code, so that the plugin's tools load.
+
+The `release` branch holds the built plugin, one commit per version. Each version also has a GitHub release in the [MrBogomips/askstage](https://github.com/MrBogomips/askstage) repository, with the plugin as a zip, its single-file bundle, and a `SHA256SUMS` file to check both.
 
 ## <a id="what-it-adds" />What the plugin adds
 
 - **Five tools for the agent**: `ask`, `update`, `collect`, `fetch` and `snapshot`. Claude Code may show them with a prefix that names the plugin.
 - **A skill** that tells the agent when to use Askstage and how to write question pages, with four example pages to copy from.
-- **Hooks** that bring your answers and chat messages into the conversation as soon as you send them, and that apply your [asking rule](#asking-rule). Without them the agent still gets everything you send, the next time it checks.
+- **A module and hooks that Claude Code loads with the plugin**: there is nothing more to install. The module brings your answers and chat messages into the agent's conversation as soon as you send them, and lists the asks waiting for you above the prompt in the terminal: a line that counts them, then one row per ask, with its title linked to its board. The hooks apply your [asking rule](#asking-rule). If they do not run, the agent still gets everything you send the next time it checks, and collects your answers before it finishes.
 
 ## <a id="check" />Check that it works
 
@@ -57,7 +68,7 @@ Askstage reads two configuration files, both optional. Each must hold `"version"
 | `snapshotFolder` | a path relative to the project folder | `.askstage/snapshots` | Where the agent's records of a session are written. A path that leaves the project is replaced by the default. Askstage creates only the default folder: a folder you name must already exist. |
 | `lan` | an address and an optional host name | not set | Opens the board to other devices on your network. Only your own file can set it: see [Access from your network](/askstage/lan/). |
 
-A file that breaks these rules is not applied at all, and Askstage writes the reason to its diagnostics, the error output of its server in Claude Code.
+A file that breaks these rules is not applied at all, and Askstage writes the reason to its [diagnostics](#diagnostics).
 
 ```json
 { "version": "1.0", "askingRule": "with-references" }
@@ -99,5 +110,9 @@ Removing the plugin leaves the files it worked with, which you can delete by han
 | The Askstage server lists no tools, and its instructions say "Askstage cannot start: Node 24.22.1 or later was not found on PATH" (or "is needed on PATH; found …") | Node.js is missing or older than 24.22.1 | Install Node.js 24.22.1 or later so that `node` on your `PATH` finds it, then restart the session or reconnect Askstage in `/mcp`. |
 | The agent says no board can be shown | Claude Code runs over SSH, in a codespace, in a container, or on CI without `BROWSER` | Run Claude Code on the machine where your browser is. |
 | No browser tab opens, but the agent got the board's link | The browser could not be started | Open the board's link from the conversation. |
-| A tab says "This link has been used" | The launch link that opened the browser works once, within a minute | Open the board from the link in the conversation or the terminal. |
-| Your answers reach the agent only when it checks | The hooks are not running | The agent still receives everything you send; it collects your answers before it finishes. |
+| A tab says "This link has been used" | The launch link that opened the browser opens the board once, within a minute: its minute had passed, a newer launch link replaced it, or it is not a link Askstage issued | Open the board from the link in the conversation or the terminal. |
+| The agent says Askstage needs a newer Claude Code | Claude Code is older than 2.1.311, so Askstage created no board | Update Claude Code, then start a new session. |
+
+### <a id="diagnostics" />Diagnostics
+
+Askstage writes its diagnostics to the error output of its MCP server, `askstage`. Claude Code keeps that output in its debug log: start Claude Code with `claude --debug` to read it.

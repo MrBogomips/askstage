@@ -17,7 +17,7 @@ You can drag the line between the main area and the chat to make the column wide
 
 ## <a id="messages" />Writing to the agent
 
-A message is for the whole board, not for one question. If the agent is waiting for you, it gets the message at once; otherwise at its next check, and with the plugin's hooks running it is brought into the agent's conversation as soon as you send it. Until the agent has read it, your message shows "Not read by the agent yet" below it.
+A message is for the whole board, not for one question. If the agent is waiting for you, it gets the message at once; otherwise the plugin brings it into the agent's conversation as soon as you send it; failing that, the agent gets it at its next check. Until the agent has read it, your message shows "Not read by the agent yet" below it.
 
 The agent reads your messages as your instructions, as if you had typed them in the terminal. That is what makes the chat useful, and it is also why the board's link must stay with you: see [Privacy and security](/askstage/privacy/#link).
 

@@ -11,10 +11,10 @@ The question list shows each question with its number, its title and its state:
 
 | State in the list | Meaning |
 |---|---|
-| (title only) | Open: nothing answered yet. |
+| Open | Nothing answered yet. |
 | Ready to send | You gave an answer and have not sent it. |
 | Sent · *summary* | You sent it. A sent answer is final for this session. |
-| Change asked · being rewritten | You asked the agent for a change and it has not rewritten the page yet. |
+| Change asked · being rewritten | You asked the agent for a change and it has not rewritten the page yet. The rail shows it beside the state; the strip shows it in the state's place. |
 | Postponed | You put it off; it stays open. |
 | Declined | You told the agent you will not answer it. This is final. |
 | Not answered | The session closed while the question was still open. |
@@ -61,7 +61,7 @@ The summary is one line the page wrote to describe your answer. The agent acts o
 
 ## <a id="send" />Sending your answers
 
-**Send these answers**, at the end of the answers bar, sends the ready answers of the page on screen. Only answers you send reach the agent; a sent answer is final for the session.
+**Send these answers**, at the end of the answers bar, sends the ready answers of the page on screen; with several ready it names their number, as in **Send these 3 answers**. Only answers you send reach the agent; a sent answer is final for the session.
 
 The board sends what the bar shows when you click. For about a second after a page hands over or changes an answer, sending is held. A click in that second sends nothing and says "Not sent: an answer changed a moment ago. Read the answers above, then send again."
 
@@ -83,7 +83,7 @@ When a page is wrong, unclear or missing an option, ask the agent to change it r
 
 1. Press **Ask for a change**, above the page. The chat box is now bound to that question ("On question 3"); **Clear** unbinds it.
 2. Say what you want and press Enter. The message shows in the chat as "You · change asked on question 3".
-3. The question turns "Change asked · being rewritten" in the list until the agent rewrites the page or rewords the question, or the session closes. The mark lives in this tab: reload the board and it is gone.
+3. The question is marked "Change asked · being rewritten" in the list until the agent rewrites the page or rewords the question, or the session closes. The mark lives in this tab: reload the board and it is gone.
 
 The board never edits a page itself. A change is always the agent rewriting its file.
 
@@ -114,5 +114,5 @@ If the agent rewords a question just as you click **Postpone** or **Decline**, n
 | "Askstage refused n message(s) from the page or another window: …" | The page sent something it may not, such as an answer for a question that is not its own, or a value over the limit | Ask the agent for a change. The page is not told why. |
 | Sending stays off | A page keeps changing its answer | Wait for it to settle. If it never does, ask for a change or postpone the question. |
 | An answer you gave disappeared before you sent it | The agent reworded the question or moved it | Answer again on the new wording. |
-| "Not saved: the session refused that answer (…)" | A plain answer the session did not take | The form goes back to the answer that is held. |
+| "Not saved: the session refused that answer (…)" | A plain answer the session did not take | If the answer was too long, the message ends "The form keeps what you typed.": shorten it. Otherwise it ends "The form shows the answer that is held.", and the form goes back to that answer. |
 | "Connection lost: trying again…" | The board lost its connection to Askstage | Wait for it to come back, then read what the board shows as sent or closed before you try again. A change of theme or layout made meanwhile is not kept. |

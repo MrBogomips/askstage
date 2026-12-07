@@ -21,7 +21,7 @@ La bacheca fornisce tutto ciò che sta intorno alla pagina: l'elenco delle doman
 
 ## <a id="ask" />Dichiarare domande e pagine
 
-L'agente dichiara tutto nell'input di `ask`:
+L'agente dichiara tutto nell'input di `ask`. La tabella dopo l'esempio elenca i campi che servono a chi scrive una pagina:
 
 ```json
 {
@@ -81,7 +81,7 @@ La bacheca serve la pagina una volta sola, a un riquadro con un'origine opaca, s
 - Usare `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` o `sendBeacon`.
 - Caricare qualsiasi cosa da un altro host, né un'immagine o un file multimediale se non come `data:` o `blob:`.
 - Conservare qualcosa tra un caricamento e l'altro: cookie, `localStorage`, `sessionStorage` e IndexedDB non sono disponibili.
-- Inviare un modulo, mostrare `alert`, `confirm` o `prompt`, aprire una finestra o una scheda, avviare un download, navigare, caricare un riquadro annidato o avviare un worker.
+- Inviare un modulo, mostrare `alert`, `confirm` o `prompt`, aprire una finestra o una scheda, avviare un download, navigare, caricare un indirizzo in un riquadro annidato o avviare un worker.
 - Usare la fotocamera, il microfono, la posizione o lo schermo intero.
 
 Progetta la pagina senza nessuna di queste cose. Ciò che le serve dopo un ricaricamento le torna in `state`.
@@ -135,7 +135,7 @@ Un `answer` crea una bozza, che sostituisce la bozza precedente della stessa dom
 
 - **Tiene l'ultima.** La bacheca accetta una risposta da una pagina ogni 150 ms; delle risposte che arrivano nel frattempo, ogni domanda tiene solo l'ultima. Leggi `state` per sapere che cosa conserva la bacheca.
 - **Sospende Send dopo una modifica.** Per circa un secondo dopo che una pagina consegna o modifica una risposta, Send è disattivato e la riga è contrassegnata. Una pagina che continua a modificare una risposta tiene disattivato Send per le proprie risposte.
-- **Rifiuta in silenzio.** Una risposta per una domanda che non è della pagina, un valore oltre i limiti, un riepilogo che viola la sua regola, o una risposta per una domanda già inviata o rifiutata viene rifiutata. L'utente viene avvisato; alla pagina non viene detto perché, e riceve di nuovo `state`.
+- **Rifiuta in silenzio.** Una risposta per una domanda che non è della pagina, un valore oltre i limiti, un riepilogo che viola la sua regola, o una risposta per una domanda già inviata o declinata viene rifiutata. L'utente viene avvisato; alla pagina non viene detto perché, e riceve di nuovo `state`.
 
 Consegna una risposta **nel gestore dell'input dell'utente**, appena quell'input ne produce una: mai con un timer, al caricamento, o in risposta a `state`. Costruisci il riepilogo con le parole e i conteggi della pagina stessa ("Approved, 2 comments"), mai con testo scritto dall'utente: un a capo o un carattere invisibile al suo interno fa rifiutare la risposta dalla bacheca.
 
@@ -159,7 +159,7 @@ Consegna una risposta **nel gestore dell'input dell'utente**, appena quell'input
 | `questions[].status` | `open`, `answered` (inviata, definitiva), `postponed` o `declined` (definitiva). |
 | `questions[].answer` | Presente quando la bacheca ne conserva una: `value`, `summary` e `sent` (false per una bozza). |
 | `active` | La domanda selezionata nell'elenco, quando è una di quelle di questa pagina; altrimenti `null`. |
-| `theme` | `mode` (`dark` o `light`) e i token di design della bacheca per il tema corrente. |
+| `theme` | `mode` (`dark` o `light`) e i token dei colori della bacheca per il tema corrente. |
 | `closed` | `null`, oppure `{ by: "user" \| "agent", reason? }` una volta chiusa la richiesta. |
 
 La bacheca invia `state` dopo `ready` e di nuovo ogni volta che qualcosa cambia: una bozza, un invio, un rinvio, la selezione, il tema, la chiusura. Ognuno è completo. **Disegna tutto a partire dall'ultimo `state`** e non tenere nessuna cronologia: una pagina ricaricata o riscritta riottiene così le sue risposte, e una risposta scartata dalla bacheca scompare.
@@ -172,7 +172,7 @@ Mentre l'utente trascina un cursore o scrive in un campo, lascia stare il valore
 { askstage: 1, type: "closed", by: "agent", reason: "I have what I need to write the requirements." }
 ```
 
-La richiesta è stata chiusa dall'utente o dall'agente (`reason` è quello dell'agente). Passa in sola lettura. La bacheca non fa affidamento su questo: rifiuta ogni risposta successiva e rende inerte il riquadro. Una pagina caricata dopo la chiusura lo apprende da `state.closed`. Mostra come definitiva anche una domanda il cui stato è `answered` o `declined`.
+La richiesta è stata chiusa dall'utente o dall'agente (`reason` è quello dell'agente). Passa in sola lettura. La bacheca non fa affidamento su questo: rifiuta ogni risposta successiva e rende inerte il riquadro. Quando è Askstage stesso a chiudere la richiesta, perché l'agente che l'ha fatta ha finito, la pagina riceve `by: "agent"`. Una pagina caricata dopo la chiusura lo apprende da `state.closed`. Mostra come definitiva anche una domanda il cui stato è `answered` o `declined`.
 
 ### <a id="complete-page" />Una pagina completa
 
@@ -210,11 +210,11 @@ La richiesta è stata chiusa dall'utente o dall'agente (`reason` è quello dell'
 
 Quando l'utente chiede una modifica, l'agente riscrive il file e lo dichiara di nuovo con `update` e un'azione `page`, elencando ogni domanda a cui la pagina risponde. Ogni dichiarazione fa salire di uno la revisione della pagina. La bacheca carica la nuova revisione in un nuovo riquadro, e `state` riporta le bozze e le risposte inviate delle sue domande; una bozza è contrassegnata come prodotta da una versione precedente finché la nuova pagina non la consegna di nuovo.
 
-Un'azione `page` sposta anche le domande: una domanda che elenca viene tolta dalla pagina o dalla forma semplice che la mostrava, e perde la sua bozza. Una pagina rimasta senza domande viene rimossa. Cambiare la formulazione di una domanda con `change` scarta anch'esso la sua bozza, quindi riformula prima che l'utente risponda, oppure dillo in chat. Una domanda già inviata o rifiutata non può essere modificata, spostata dalla sua forma semplice o cancellata: aggiungi invece una nuova domanda con un nuovo ID.
+Un'azione `page` sposta anche le domande: una domanda che elenca viene tolta dalla pagina o dalla forma semplice che la mostrava, e perde la sua bozza. Una pagina rimasta senza domande viene rimossa. Cambiare la formulazione di una domanda con `change` scarta anch'esso la sua bozza, quindi riformula prima che l'utente risponda, oppure dillo in chat. Una domanda già inviata o declinata non può essere modificata, spostata dalla sua forma semplice o cancellata: aggiungi invece una nuova domanda con un nuovo ID.
 
 ## <a id="look" />Adattarsi all'aspetto della bacheca
 
-Una pagina può seguire il tema della bacheca, ma non è obbligata. Per seguirlo, imposta i token di `state.theme.tokens` come proprietà personalizzate CSS (`--ground`, `--ink-1`) e scrivi il CSS usando queste, con valori predefiniti scuri fino al primo `state`. I token comprendono `ground`, `surface`, `line`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, `font-sans`, `font-mono`, `radius-control`, `radius-panel` e da `space-1` a `space-6`.
+Una pagina può seguire il tema della bacheca, ma non è obbligata. Per seguirlo, imposta i token di `state.theme.tokens` come proprietà personalizzate CSS (`--ground`, `--ink-1`) e scrivi il CSS usando queste, con valori predefiniti scuri fino al primo `state`. `state.theme.tokens` contiene i dieci token dei colori: `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1` e `on-ink`. Font, raggi degli angoli e spaziature non vengono inviati: una pagina imposta i propri.
 
 Fai bersagli alti almeno 44 px e rendi ogni controllo utilizzabile da tastiera. Disegna i grafici come SVG in linea: un grafico a barre o a linee sono poche decine di righe e segue i token.
 
@@ -285,4 +285,4 @@ Lo script di ogni esempio ha tre parti: che cosa chiede (i dati da modificare), 
 - Un ricaricamento con una risposta conservata mostra quella risposta; uno `state` senza risposta mostra il valore predefinito.
 - Un cursore o un ordinamento che parte da un valore predefinito offre un modo per rispondere con quel valore, come un pulsante "Use this value".
 - Ogni campo di testo ha un `maxlength`, così che l'input più lungo dia comunque un valore sotto i 12.000 caratteri.
-- Dopo `closed`, o per una domanda inviata o rifiutata, non si può modificare nulla.
+- Dopo `closed`, o per una domanda inviata o declinata, non si può modificare nulla.

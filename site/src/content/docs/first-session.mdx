@@ -19,7 +19,7 @@ At the end of this walkthrough your agent will have asked you questions on a boa
 
 6. **Check what will be sent.** Each row shows a one-line summary written by the page. Open **Value the agent will receive** on a row to read the exact value. Do this whenever the answer matters: the summary is the page's own description, the value is what the agent acts on.
 
-7. **Send.** Press **Send these answers** to send the ready answers of the page on screen, or **Send n answers** in the header to send every ready answer on the board. The questions turn "Sent", with their summary, and the header counts them ("2 of 5 sent").
+7. **Send.** Press **Send these answers** (with several ready, **Send these 3 answers**) to send the ready answers of the page on screen, or **Send n answers** in the header to send every ready answer on the board. The questions turn "Sent", with their summary, and the header counts them ("2 of 5 sent").
 
 8. **Talk to the agent if you need to.** Type in the chat box at the right ("Ask or tell the agent") and press Enter. To have a page changed, press **Ask for a change** above it and say what you want: the agent rewrites the page and your answers come back on the new version.
 
@@ -34,13 +34,13 @@ You can also close the board yourself with **Close** at any time. Questions you 
 ## <a id="if-it-does-not-open" />If the board does not open
 
 - **No tab opened.** Open the board's link from the conversation. If the agent says that no board can be shown, Claude Code is running over SSH, in a container or in a codespace: see [Troubleshooting](/askstage/install/#troubleshooting).
-- **"This link has been used".** You opened the launch link a second time, or after its minute. Open the board from the link in the conversation.
-- **"This link was already used".** The launch link was opened twice, and something else on your computer may have opened it first. Open the board from the link in the conversation and tell the agent: it has been told too, and will close that board and ask again.
+- **"This link has been used".** The launch link had passed its minute, a newer launch link replaced it, or it is not a link Askstage issued. Open the board from the link in the conversation.
+- **"This link was already used".** The launch link had already opened the board once: you opened it again, or something else on your computer opened it first. Open the board from the link in the conversation. If the board did not open in another tab of yours a moment ago, tell the agent: it has been told too, and will close that board and ask again.
 - **"This board is open in another tab".** A board lives in one tab at a time: the newest tab takes over. Use the other tab, or close this one.
 
 ## <a id="leaving" />If you close the tab
 
-Closing the tab does not end the session. Reopen the board from its link and your answers are still there. If no tab has the board open for two minutes, the ask is discarded: answers you had not sent are lost, and the agent asks again if it still needs them.
+Closing the tab does not end the session. Reopen the board from its link and your answers are still there. If no tab has the board open for two minutes, the ask is discarded: answers you had not sent are lost, and the agent asks again if it still needs them. Opened after that, the board's link shows a page that says "This ask was discarded." A board still on screen when its ask is discarded says "This session is over: the agent's session ended or it was left too long. Unsent answers are lost; the agent can ask again."
 
 ## <a id="next" />Next
 

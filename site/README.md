@@ -31,7 +31,7 @@ pnpm exec mrbogomips-seo check:previews dist --site askstage
 
 ## Writing a page
 
-A page is an MDX file under `src/content/docs/` with a `title` of 30 to 60 characters that names Askstage and a `description` of 70 to 160. Every page has an Italian twin with the same file name under `it/`.
+A page is an MDX file under `src/content/docs/` with a `title` that names Askstage and a `description` of 70 to 160 characters. The title, with the " · Askstage" suffix the site adds, is 30 to 60 characters: at most 49 for the title itself. Every page has an Italian twin with the same file name under `it/`, except `404.md`: the Italian 404 falls back to the English page. Do not add `it/404.md`: it gives the page a language link to an English `/404/` page that does not exist, and the checks fail.
 
 - **Sources.** The pages are written for users from `docs/user-notes/` and checked against the code; where the two disagree, the code wins. No requirement, decision or stream IDs in the text.
 - **Headings** carry a fixed anchor before their text: `## <a id="send" />Sending your answers`. The Italian page keeps the same anchors, so links to a heading work in both languages.
