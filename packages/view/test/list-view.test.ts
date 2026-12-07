@@ -185,6 +185,23 @@ describe("a step of the strip", () => {
   });
 
   test("marks the questions of the shown page together and the selected one as current", () => {
+    const paged = board();
+    const withPage: Board = {
+      ...paged,
+      document: {
+        ...paged.document,
+        pages: [{ file: "delivery.html", rev: 1, questions: ["q2", "q3"] }],
+      },
+    };
+    const host = window.document.createElement("div") as unknown as HTMLElement;
+    host.append(...stripView(withPage, "q2", none, new Set()));
+    for (const id of ["q2", "q3"]) expect(item(host, id).hasAttribute("data-shown")).toBe(true);
+    for (const id of ["q1", "q4", "q5", "q6"]) {
+      expect(item(host, id).hasAttribute("data-shown")).toBe(false);
+    }
+  });
+
+  test("marks the selected question as current and puts no title or label on a step", () => {
     const host = strip();
     expect(item(host, "q2").getAttribute("aria-current")).toBe("true");
     expect(item(host, "q1").getAttribute("aria-current")).toBe("false");
