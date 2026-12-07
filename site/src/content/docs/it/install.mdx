@@ -20,23 +20,25 @@ AskStage non fa nessuna richiesta di rete per conto proprio e non richiede accou
 
 ## <a id="install" />Installare il plugin
 
-In Claude Code, aggiungi il branch `release` del repository di AskStage come marketplace di plugin, poi installa il plugin da lì:
+In Claude Code, aggiungi il marketplace di plugin `mrbogomips`, poi installa il plugin da lì:
 
 ```text
-/plugin marketplace add MrBogomips/askstage#release
-/plugin install askstage@askstage
+/plugin marketplace add MrBogomips/claude-plugins
+/plugin install askstage@mrbogomips
 ```
 
 Lo stesso da una shell:
 
 ```sh
-claude plugin marketplace add MrBogomips/askstage#release
-claude plugin install askstage@askstage
+claude plugin marketplace add MrBogomips/claude-plugins
+claude plugin install askstage@mrbogomips
 ```
 
 Poi riavvia Claude Code, perché gli strumenti del plugin vengano caricati.
 
-Il branch `release` contiene il plugin compilato, un commit per versione. Ogni versione ha anche una release di GitHub nel repository [MrBogomips/askstage](https://github.com/MrBogomips/askstage), con il plugin in formato zip, il suo bundle in un unico file e un file `SHA256SUMS` per verificare entrambi.
+Se hai installato AskStage prima della 1.0.0 dal suo marketplace `askstage`, rimuovilo prima, perché un'installazione non può passare da un marketplace all'altro: `claude plugin uninstall askstage@askstage`, poi `claude plugin marketplace remove askstage`.
+
+Il marketplace sta nel repository [MrBogomips/claude-plugins](https://github.com/MrBogomips/claude-plugins); la sua voce per AskStage legge il branch `release` del repository di AskStage, che contiene il plugin compilato, un commit per versione. Ogni versione ha anche una release di GitHub nel repository [MrBogomips/askstage](https://github.com/MrBogomips/askstage), con il plugin in formato zip, il suo bundle in un unico file e un file `SHA256SUMS` per verificare entrambi.
 
 ## <a id="what-it-adds" />Che cosa aggiunge il plugin
 
@@ -90,11 +92,20 @@ Sono gli hook del plugin ad applicare la regola. Senza di essi l'agente la segue
 
 ## <a id="update" />Aggiornare
 
+Per aggiornare, aggiorna il marketplace e poi il plugin, da una shell:
+
+```sh
+claude plugin marketplace update mrbogomips
+claude plugin update askstage@mrbogomips
+```
+
 Le modifiche di ogni versione sono elencate nel file `CHANGELOG.md` del repository e nelle note della sua release su GitHub. Dopo un aggiornamento, riavvia Claude Code perché vengano caricati gli strumenti della nuova versione.
 
 Le tue impostazioni, i file di token di design e le preferenze della bacheca si conservano tra un aggiornamento e l'altro: stanno nella tua cartella di configurazione e nei tuoi progetti, non nel plugin.
 
 ## <a id="remove" />Rimuovere
+
+Per rimuovere il plugin, esegui `/plugin uninstall askstage@mrbogomips` in Claude Code, oppure `claude plugin uninstall askstage@mrbogomips` da una shell.
 
 La rimozione del plugin lascia i file con cui ha lavorato, che puoi cancellare a mano:
 

@@ -1,7 +1,8 @@
 name: Release
 
 # A version tag v<major.minor.patch> pushed on a commit of main builds the plugin tree and commits it
-# to the `release` branch, which the plugin's marketplace entry reads (spine AD-13), and creates the
+# to the `release` branch, which the AskStage entry of the owner's `mrbogomips` marketplace reads
+# (spine AD-13; the tree carries no marketplace file of its own), and creates the
 # GitHub release of that tag with the bundle, the tree as a zip and their SHA-256. main carries no
 # build output. The tag stays on its main commit; the release branch's commit names it in its
 # message.

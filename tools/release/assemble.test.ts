@@ -110,11 +110,7 @@ describe("assemble", () => {
     const root = checkout();
     const out = target();
     const result = await assemble(root, out, ports);
-    const expected = [
-      ...Object.keys(COPIED),
-      ".claude-plugin/marketplace.json",
-      "THIRD-PARTY-NOTICES.md",
-    ].sort();
+    const expected = [...Object.keys(COPIED), "THIRD-PARTY-NOTICES.md"].sort();
     expect(filesUnder(out)).toEqual(expected);
     expect(result.files).toEqual(expected);
     for (const path of Object.keys(COPIED)) {
@@ -138,19 +134,11 @@ describe("assemble", () => {
     expect(existsSync(join(out, "agents"))).toBe(false);
   });
 
-  test("the marketplace names the marketplace, its owner and one plugin with source ./ and no version", async () => {
+  test("the tree is a plugin at its root with no marketplace file of its own", async () => {
     const out = target();
     await assemble(checkout(), out, ports);
-    const text = readFileSync(join(out, ".claude-plugin/marketplace.json"), "utf8");
-    const marketplace = JSON.parse(text);
-    expect(marketplace.name).toBe("askstage");
-    expect(marketplace.owner).toEqual({ name: "Ada Lovelace" });
-    expect(marketplace.metadata.description).toBe(PLUGIN.description);
-    expect(marketplace.plugins).toEqual([
-      { name: "askstage", source: "./", description: PLUGIN.description },
-    ]);
-    expect(text).not.toContain('"version"');
-    expect(text.endsWith("}\n")).toBe(true);
+    expect(readdirSync(join(out, ".claude-plugin"))).toEqual(["plugin.json"]);
+    expect(existsSync(join(out, "marketplace.json"))).toBe(false);
   });
 
   test("the start script keeps its executable bit", async () => {
@@ -180,7 +168,6 @@ describe("optional parts", () => {
           (path) =>
             path !== "README.md" && !path.startsWith("skills/") && !path.startsWith("examples/"),
         ),
-        ".claude-plugin/marketplace.json",
         "THIRD-PARTY-NOTICES.md",
       ].sort(),
     );
@@ -275,18 +262,6 @@ describe("assemble refuses and leaves no tree", () => {
     await expect(failure).rejects.toThrow(/0\.1\.0/);
   });
 
-  test("a LICENSE with no copyright holder", async () => {
-    const root = checkout();
-    write(root, "LICENSE", "MIT License\n");
-    await refused(root, /LICENSE.*copyright holder/);
-  });
-
-  test("a plugin manifest with no description", async () => {
-    const root = checkout();
-    write(root, ".claude-plugin/plugin.json", '{"name":"askstage","version":"0.1.0"}\n');
-    await refused(root, /plugin\.json.*description/);
-  });
-
   test("notices that cannot be written, such as a package with no licence text", async () => {
     const out = target();
     const failing = {
@@ -328,8 +303,9 @@ describe("main", () => {
     const out = target();
     const { code, lines } = await run(checkout(), ["--out", out]);
     expect(code).toBe(0);
-    expect(lines.join("\n")).toContain("15 files");
-    expect(existsSync(join(out, ".claude-plugin/marketplace.json"))).toBe(true);
+    expect(lines.join("\n")).toContain("14 files");
+    expect(existsSync(join(out, ".claude-plugin/plugin.json"))).toBe(true);
+    expect(existsSync(join(out, ".claude-plugin/marketplace.json"))).toBe(false);
   });
 
   test("--root names another checkout", async () => {

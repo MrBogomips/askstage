@@ -22,18 +22,18 @@ makes no outbound connection.
 
 ## Install
 
-In Claude Code:
+AskStage is installed from the `mrbogomips` plugin marketplace. In Claude Code:
 
 ```text
-/plugin marketplace add MrBogomips/askstage#release
-/plugin install askstage@askstage
+/plugin marketplace add MrBogomips/claude-plugins
+/plugin install askstage@mrbogomips
 ```
 
 The same from a shell:
 
 ```sh
-claude plugin marketplace add MrBogomips/askstage#release
-claude plugin install askstage@askstage
+claude plugin marketplace add MrBogomips/claude-plugins
+claude plugin install askstage@mrbogomips
 ```
 
 Restart Claude Code after installing. The plugin brings the session process (the MCP server
