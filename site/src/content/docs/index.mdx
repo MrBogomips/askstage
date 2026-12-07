@@ -1,0 +1,54 @@
+---
+title: "Askstage: a local board for your agent's questions"
+description: "Askstage shows your coding agent's questions as pages on a local board in your browser, keeps your answers and hands them back to the agent."
+---
+
+A question in the terminal works well for a simple choice. It works badly for five related decisions, a trade-off you would rather see as a chart, a priority order to set, a document to approve section by section, or a question you want to talk over before you answer.
+
+Askstage gives those questions a place of their own. Your agent in Claude Code writes the interface of each question as an HTML page. Askstage shows the pages on a **board** in your browser, beside the list of questions and a chat with the agent. It keeps your answers until you send them, then hands them back to the agent as JSON while the agent goes on working.
+
+Askstage runs on your machine and ships as one Claude Code plugin.
+
+## <a id="looks" />What the board looks like
+
+The board fills one browser tab and has four parts:
+
+- **The header**, across the top: the title the agent gave its questions, the agent's status (for example "Agent working"), your progress ("1 of 5 sent · 2 ready"), the theme selector, the Light/Dark switch, the Rail/Strip switch, the **Send n answers** button, **Help** and **Close**.
+- **The question list**, on the left as a rail grouped by topic, or across the top as a strip of steps when there are only a few questions. Each question shows its number, its title and its state, such as "Ready to send" or "Sent".
+- **The main area**, in the middle. It shows the selected question's page in a frame headed "Page by the agent", with the file name, its revision and the word "Sandboxed". Under the page is the **answers bar**: one row for each answer that is ready, with **Postpone**, **Decline** and **Send these answers**.
+- **The chat**, on the right: your messages to the agent and its replies.
+
+A question that needs only a text and a few options has no page: Askstage draws it itself as a plain question, with its options and a box for a free answer.
+
+The page in the frame is the agent's work; everything around it is Askstage's. Sending, postponing, declining, closing and the chat are never inside a page, so only you can act on your answers. The [privacy and security page](/askstage/privacy/#pages) explains what a page can and cannot do.
+
+## <a id="when" />When your agent uses it
+
+The plugin teaches the agent when a board helps. The agent uses Askstage for:
+
+- several questions that depend on one another;
+- a choice whose consequences are better seen than read: a chart, a what-if with sliders, an order to set;
+- a document or a plan to approve or send back, with comments;
+- a decision you may want to discuss in the chat first;
+- any time you ask for Askstage by name.
+
+A simple, self-explanatory choice stays in the terminal. You can change this balance with the asking rule, a setting that sends every terminal question to Askstage, or only the ones that point to a file or a web address: see [the asking rule](/askstage/install/#asking-rule).
+
+The agent never answers for you and never opens the board itself. Askstage opens it in your browser when the agent asks, and the agent gets only the answers you send.
+
+## <a id="need" />What you need
+
+- Claude Code, with the Askstage plugin installed.
+- Node.js 24.22.1 or later on your `PATH`.
+- macOS, Linux, or Windows through WSL.
+- A browser on the same machine as Claude Code. Askstage does not open a board when Claude Code runs over SSH, in a container or in a codespace; the agent then asks you another way.
+
+[Install](/askstage/install/) has the details and how to check that the plugin works.
+
+## <a id="next" />Where to go next
+
+- [Install Askstage](/askstage/install/) and check that it works.
+- [Walk through a first session](/askstage/first-session/), from the agent's question to its closing.
+- [Answer questions](/askstage/answering/): pages, plain questions, the answers bar, change requests.
+- [Read the privacy and security model](/askstage/privacy/) before you open the board from another device.
+- [Write question pages](/askstage/page-authors/), if you write pages or teach an agent to write them.

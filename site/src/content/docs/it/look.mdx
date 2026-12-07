@@ -1,0 +1,127 @@
+---
+title: "Disposizione, temi e preferenze in Askstage"
+description: "Disponi la bacheca di Askstage, scegli tema e modalità, aggiungi colori e font tuoi con i file di token e gestisci le preferenze che conserva per te."
+---
+
+La bacheca dovrebbe adattarsi al tuo modo di lavorare: un lungo elenco di domande ha bisogno di una colonna laterale, tre domande richiedono poco spazio, e una chat larga aiuta quando discuti molto. Questa pagina spiega che cosa puoi cambiare e dove Askstage conserva le tue scelte.
+
+## <a id="layout" />Disposizione
+
+### <a id="list-form" />Colonna o striscia
+
+L'elenco delle domande assume una di due forme:
+
+- la **colonna** laterale (Rail), a sinistra, raggruppata per argomento;
+- la **striscia** (Strip), una riga di passi sotto l'intestazione, uno per domanda.
+
+Askstage sceglie la striscia per un solo argomento con al massimo sei domande, e la colonna negli altri casi. Il pulsante nell'intestazione passa dall'una all'altra: dice "Strip" o "Rail", cioè la forma che ottieni con un clic. La tua scelta viene conservata per le bacheche successive.
+
+### <a id="widths" />Larghezza delle aree
+
+Trascina la linea tra l'elenco e l'area principale, o tra l'area principale e la chat. Con la tastiera, raggiungi la linea con Tab e premi Freccia sinistra o Freccia destra: ogni pressione la sposta di 16 px.
+
+| Area | Predefinita | Intervallo |
+|---|---|---|
+| Elenco delle domande (colonna) | 280 px | da 190 a 480 px |
+| Chat | 330 px | da 230 a 560 px |
+| Area principale | il resto | almeno 280 px |
+
+### <a id="narrow" />Finestre strette e basse
+
+In una finestra stretta si restringono prima l'elenco e la chat, poi l'area principale. Sotto i 900 px di larghezza l'intestazione rinuncia al logotipo, al titolo e all'avanzamento; sotto i 760 px occupa una seconda riga. **Close** e **Send n answers** restano visibili.
+
+Sotto i 520 px di altezza la striscia diventa un'unica riga compatta che scorre e le spaziature si stringono, così che le risposte e i loro comandi restino visibili.
+
+## <a id="themes" />Temi e modalità
+
+Il selettore del tema nell'intestazione elenca cinque temi, **Neutral**, **Violet**, **Blue**, **Green** e **Rose**, seguiti dai temi aggiunti da un file di token di design. Un tema cambia il colore d'accento della bacheca: il pulsante principale, la domanda selezionata e il pallino dello stato. I grigi sono gli stessi in tutti e cinque.
+
+Il pulsante accanto al selettore passa dalla modalità chiara a quella scura; indica la modalità che ottieni con un clic. Finché non scegli, la bacheca segue l'impostazione del tuo sistema.
+
+Ogni colore del testo di ogni tema e modalità ha un contrasto di almeno 4,5:1 rispetto al suo sfondo, e il focus della tastiera è sempre mostrato da un contorno di 2 px. Gli stati sono sempre scritti a parole, mai indicati solo dal colore.
+
+Una pagina può seguire il tema della bacheca, ma non è obbligata: una pagina che mantiene i propri colori funziona come previsto.
+
+## <a id="token-files" />File di token: colori e font tuoi
+
+Un file di token cambia l'aspetto della bacheca senza toccare Askstage: colori, font, raggi degli angoli, spaziature, animazione e temi tuoi. I file sono due, entrambi facoltativi, entrambi chiamati `tokens.json`:
+
+| File | Dove | Vale per |
+|---|---|---|
+| Il tuo | `$XDG_CONFIG_HOME/askstage/tokens.json` quando `XDG_CONFIG_HOME` è un percorso assoluto, altrimenti `~/.config/askstage/tokens.json` | tutti i progetti |
+| Quello del progetto | `.askstage/tokens.json` nella cartella del progetto | quel progetto; prevale sul tuo, valore per valore |
+
+Askstage li legge ogni volta che una bacheca si apre o si ricarica, e non li scrive mai. Modifica un file, poi ricarica la bacheca per vedere la modifica.
+
+### <a id="token-format" />Che cosa contiene un file di token
+
+```json
+{
+  "tokens": { "radius-control": "4px", "font-sans": "Georgia, serif", "animation": "off" },
+  "dark": { "ink-1": "#F59E0B" },
+  "light": { "ink-1": "#B45309" },
+  "themes": {
+    "Amber": {
+      "dark": { "ink-1": "#F5B942", "on-ink": "#0B0D14" },
+      "light": { "ink-1": "#8A5A00", "on-ink": "#FFFFFF" }
+    }
+  }
+}
+```
+
+| Chiave | Che cosa imposta | Valori accettati |
+|---|---|---|
+| `tokens` | `font-sans`, `font-mono`, `font-brand` | Fino a 8 nomi di famiglie di font separati da virgole, ciascuno che inizia con una lettera. Il font deve essere installato sul tuo computer: Askstage non carica nessun font da internet. |
+| | `radius-control`, `radius-panel` | da `0px` a `24px` |
+| | da `space-1` a `space-6` | da `0px` fino a una volta e mezza il valore predefinito: `6px`, `12px`, `18px`, `24px`, `30px`, `36px` |
+| | `animation` | `on` o `off` |
+| `dark`, `light` | `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, per ogni tema in quella modalità | `#RGB` o `#RRGGBB` |
+| `themes` | Temi tuoi, elencati dopo i cinque predefiniti; fino a 8 in tutto | Un nome da 1 a 24 tra lettere, cifre, spazi, `-` e `_`, che inizia con una lettera e contiene colori `dark` e `light` come sopra. Un tema del progetto sostituisce uno dei tuoi con lo stesso nome, confrontato senza distinguere maiuscole e minuscole e considerando uguali spazi, `-` e `_`. |
+
+### <a id="token-errors" />Quando un file di token ha un problema
+
+Un valore che Askstage non può usare viene ignorato, e il resto del file si applica comunque. La bacheca mostra allora "Token files: n problems" sotto l'intestazione. Aprilo per vedere l'elenco: ogni riga indica il file ("Your token file" o "The project's token file"), il punto del file e che cosa è stato ignorato. Un valore rifiutato non viene mai ripetuto nel messaggio.
+
+- **Un valore viene ignorato.** I nomi di colore (`red`), le funzioni come `rgb(...)` o `var(...)` e la trasparenza non sono accettati: scrivi `#RRGGBB`. Le lunghezze sono solo in `px`.
+- **I colori di una modalità vengono ignorati tutti insieme.** Se un colore renderebbe troppo tenue qualche testo della bacheca (sotto 4,5:1, o 3:1 per il bordo di un campo) in un qualsiasi tema, vengono ignorati tutti i colori che il file imposta per quella modalità. Gli avvisi della bacheca stessa sono disegnati con questi colori, quindi Askstage non applica un insieme che li nasconderebbe. Il messaggio indica la coppia, il tema e il rapporto: correggi quel colore e si applicano anche gli altri.
+- **Un intero file viene ignorato** quando supera i 64 KiB, non è JSON valido o non è un oggetto JSON, non si può leggere, non è un file regolare, o può essere scritto da altri utenti del computer. Nell'ultimo caso, esegui `chmod go-w` sul file e sulla sua cartella.
+- **Un font non compare.** Non è installato; viene usata la famiglia successiva nell'elenco.
+- **Il tuo tema è sparito dal selettore.** Il suo file è stato ignorato, o il nome del tema è cambiato. La bacheca mostra Neutral, e la tua scelta torna quando torna il tema.
+
+## <a id="preferences" />Le preferenze conservate per te
+
+Askstage ricorda le tue scelte sulla bacheca, per utente, per ogni progetto e per ogni sessione successiva:
+
+| Preferenza | Si imposta con | Valori |
+|---|---|---|
+| Tema | il selettore del tema | il nome di un tema |
+| Modalità | il pulsante Light/Dark | `dark`, `light`, oppure `system` finché non scegli |
+| Forma dell'elenco | il pulsante Rail/Strip | `rail`, `strip`, oppure `auto` finché non scegli |
+| Larghezza dell'elenco e della chat | trascinando le linee tra le aree | vedi [Larghezza delle aree](#widths) |
+| Animazione | il file, a mano | `on` o `off` |
+
+Sono conservate in `preferences.json`, nella stessa cartella della tua configurazione: `$XDG_CONFIG_HOME/askstage/` quando `XDG_CONFIG_HOME` è un percorso assoluto, altrimenti `~/.config/askstage/`. Askstage scrive il file un attimo dopo ogni modifica, leggibile solo da te, e non tocca mai il tuo `config.json` né i file di token. Una bacheca lo legge quando si apre, quindi una modifica fatta in un'altra sessione compare dopo che questa bacheca si è riconnessa.
+
+Se né `XDG_CONFIG_HOME` né `HOME` sono un percorso assoluto, le preferenze durano solo per la sessione. Mentre la bacheca ha perso la connessione, una modifica non viene conservata e il comando torna com'era.
+
+### <a id="reset" />Modificare o azzerare le preferenze
+
+Puoi modificare o cancellare `preferences.json` a mano mentre nessuna bacheca è aperta. Cancellarlo riporta ogni preferenza al suo valore predefinito. Le chiavi che Askstage non conosce vengono mantenute quando riscrive il file.
+
+```json
+{ "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on" }
+```
+
+Un valore fuori intervallo viene ignorato e prende il suo valore predefinito; gli altri si applicano comunque. Un file che non è JSON non viene applicato, e la modifica successiva lo sostituisce. Askstage segnala entrambi i casi nella sua diagnostica, una volta per sessione. Tieni le preferenze nel file stesso: un file che è un collegamento viene ignorato e sostituito alla modifica successiva.
+
+## <a id="animation" />Animazione
+
+Quando una bacheca si apre, la schermata di apertura mostra il marchio di Askstage e una riga come `~/askstage $ 5 questions from your agent` per meno di due secondi, poi scompare. Quando una sessione finisce, la schermata di chiusura fa scorrere le sue cifre fino al valore finale. Un tasto qualsiasi o un clic fa scomparire subito la schermata di apertura. Entrambe le schermate sono sempre scure, qualunque tema tu abbia scelto.
+
+L'animazione è attiva per impostazione predefinita. È disattivata quando vale almeno una di queste condizioni:
+
+- il tuo sistema chiede di ridurre il movimento;
+- un file di token imposta `"animation": "off"` sotto `tokens`;
+- il tuo `preferences.json` contiene `"animation": "off"`.
+
+Con l'animazione disattivata, la schermata di apertura non viene mostrata, la schermata di chiusura compare per intero con le sue cifre finali, e sulla bacheca non si muove nulla.

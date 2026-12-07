@@ -1,0 +1,288 @@
+---
+title: "Scrivere pagine di domande per Askstage"
+description: "Il contratto delle pagine di Askstage: dichiarare una richiesta, il file della pagina, cosa può fare, i messaggi ready, answer, state e closed, e i limiti."
+---
+
+Questa pagina è per chi scrive pagine di domande: una persona che scrive HTML a mano, o l'agente a cui il plugin di Askstage lo insegna. Spiega il contratto tra una pagina e la bacheca: come si dichiarano domande e pagine, che cosa può fare il documento di una pagina, e i quattro messaggi che una pagina e la bacheca si scambiano. Una pagina scritta secondo questo contratto funziona su ogni bacheca che serve la stessa versione principale.
+
+Il plugin include una skill che insegna tutto questo all'agente, con [le sue note sulla scrittura di una pagina](https://github.com/MrBogomips/askstage/blob/main/skills/askstage/references/pages.md). Le [pagine di esempio](#examples) sono il modo più rapido per cominciare.
+
+## <a id="overview" />Come si inserisce una pagina
+
+1. L'agente scrive ogni pagina come un unico file HTML sotto `.askstage/pages/` nel progetto.
+2. Chiama `ask` con le domande e le pagine che rispondono a esse. Askstage legge ogni file di pagina in quel momento e ne conserva i byte.
+3. Quando l'utente seleziona una delle sue domande, la bacheca carica la pagina in un riquadro isolato (sandbox).
+4. La pagina dice `ready`. La bacheca risponde con `state`: le domande della pagina, le risposte conservate, il tema, e se la richiesta è chiusa.
+5. L'utente lavora sulla pagina. La pagina consegna ogni risposta alla bacheca con `answer`.
+6. La bacheca mostra la risposta nella sua barra delle risposte. All'agente non arriva nulla finché l'utente non preme Send.
+7. L'agente riceve le risposte inviate con `collect`, e agisce sui loro valori.
+
+La bacheca fornisce tutto ciò che sta intorno alla pagina: l'elenco delle domande, la barra delle risposte con Send, Postpone e Decline, la chat e la chiusura. Una pagina fornisce solo l'interfaccia delle sue domande.
+
+## <a id="ask" />Dichiarare domande e pagine
+
+L'agente dichiara tutto nell'input di `ask`:
+
+```json
+{
+  "askId": "notif-req-k3f9",
+  "title": "Notification service · requirements review",
+  "questions": [
+    { "id": "guarantee", "title": "Delivery guarantee", "topic": "Delivery" },
+    { "id": "retries", "title": "Retry policy", "topic": "Delivery" },
+    { "id": "retention", "title": "Retention of payloads", "topic": "Data",
+      "plain": { "text": "How long are payloads kept?",
+                 "options": [ { "id": "d7", "label": "7 days" },
+                              { "id": "d30", "label": "30 days", "recommended": true } ],
+                 "free": true } }
+  ],
+  "pages": [
+    { "file": ".askstage/pages/delivery.html", "questions": ["guarantee", "retries"] }
+  ]
+}
+```
+
+| Campo | Regola |
+|---|---|
+| `askId` | Obbligatorio. Da 1 a 64 caratteri tra `A-Z a-z 0-9 _ -`, scelti dall'agente: uno slug del compito più un breve suffisso casuale. |
+| `title`, `agentName` | Facoltativi. Una riga ciascuno, al massimo 200 e 80 caratteri. |
+| `questions` | Obbligatorio. Da 1 a 100 domande. |
+| `questions[].id` | Obbligatorio. Stesso alfabeto e stessa lunghezza di `askId`; unico nella richiesta. |
+| `questions[].title` | Obbligatorio. Una riga, al massimo 200 caratteri. |
+| `questions[].topic` | Facoltativo. Una riga, al massimo 80 caratteri. La colonna laterale raggruppa le domande per argomento. |
+| `questions[].plain` | La forma integrata, per una domanda senza pagina: vedi [La domanda semplice](#plain). |
+| `pages` | Facoltativo. Al massimo 50 pagine. |
+| `pages[].file` | Obbligatorio. Il percorso della pagina sotto `.askstage/pages/`. |
+| `pages[].questions` | Obbligatorio. Gli ID delle domande a cui la pagina risponde; almeno uno. |
+
+A ogni domanda si risponde in un solo modo: elencata da esattamente una pagina, oppure dotata di `plain`. Una pagina può rispondere a più domande collegate.
+
+"Una riga" significa nessun a capo e nessun carattere invisibile o di controllo della direzione, con almeno un carattere visibile. Tutto ciò che l'agente dichiara viene mostrato come testo, mai come markup.
+
+## <a id="page-file" />Il file della pagina
+
+- Un unico documento HTML, in UTF-8, di al massimo 2 MiB, con script e stile in linea.
+- Il suo percorso inizia con `.askstage/pages/`, finisce con `.html`, usa solo `A-Z a-z 0-9 . _ -` in ogni segmento ed è lungo al massimo 255 caratteri.
+- Deve essere un file regolare: un collegamento simbolico in un punto qualsiasi del percorso, un collegamento fisico o una cartella vengono rifiutati.
+- **Il file viene letto una volta sola, quando `ask` o `update` lo dichiara.** Modificarlo su disco non cambia nulla finché l'agente non lo dichiara di nuovo.
+
+La bacheca serve la pagina una volta sola, a un riquadro con un'origine opaca, sotto una politica di sicurezza dei contenuti rigorosa. Una pagina ricaricata o che naviga dentro il suo riquadro non mostra nulla, e la bacheca offre di caricarla di nuovo.
+
+## <a id="can" />Che cosa può fare una pagina
+
+- Eseguire script e stili in linea, compreso `eval`.
+- Caricare script, stili e font da `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` e `unpkg.com`.
+- Mostrare immagini e contenuti multimediali forniti come indirizzi `data:` o `blob:`.
+- Inviare `ready` e `answer` alla bacheca.
+
+## <a id="cannot" />Che cosa non può fare una pagina
+
+- Leggere il token della bacheca, il suo documento, il suo indirizzo o la sua memoria locale, né chiamare la sua API.
+- Usare `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` o `sendBeacon`.
+- Caricare qualsiasi cosa da un altro host, né un'immagine o un file multimediale se non come `data:` o `blob:`.
+- Conservare qualcosa tra un caricamento e l'altro: cookie, `localStorage`, `sessionStorage` e IndexedDB non sono disponibili.
+- Inviare un modulo, mostrare `alert`, `confirm` o `prompt`, aprire una finestra o una scheda, avviare un download, navigare, caricare un riquadro annidato o avviare un worker.
+- Usare la fotocamera, il microfono, la posizione o lo schermo intero.
+
+Progetta la pagina senza nessuna di queste cose. Ciò che le serve dopo un ricaricamento le torna in `state`.
+
+Una pagina non deve disegnare un comando "Send", "Postpone", "Decline" o "Close", né una chat: appartengono alla bacheca, e agli utenti viene detto di fidarsi solo di quelli della bacheca.
+
+### <a id="sees" />Che cosa vede una pagina
+
+Il proprio HTML; lo `state` che la bacheca le invia; ciò che l'utente fa al suo interno; l'origine della bacheca; e ciò che qualsiasi pagina web vede del browser. Mai un'altra pagina, le domande di un'altra pagina, una domanda semplice, la chat, la riga di attività o il token.
+
+### <a id="sends-out" />Che cosa può inviare all'esterno una pagina
+
+Il sandbox limita ciò che una pagina può fare, non ciò che il suo codice può comunicare. Lo script di una pagina può inviare ciò che vede ai tre host di librerie, nell'indirizzo di uno script, di uno stile o di un font, e attraverso WebRTC a qualsiasi host. Carica solo codice che eseguiresti nel progetto dell'utente.
+
+## <a id="bridge" />Il canale dei messaggi
+
+Pagina e bacheca comunicano solo con `window.postMessage`. Ogni messaggio è un oggetto semplice con `askstage: 1`, la versione principale del contratto, e un `type`. La pagina invia a `window.parent` con l'origine di destinazione `"*"`, e accetta un messaggio solo quando `event.source === window.parent`.
+
+| Messaggio | Direzione | Scopo |
+|---|---|---|
+| `ready` | dalla pagina alla bacheca | La pagina è caricata e in ascolto. |
+| `answer` | dalla pagina alla bacheca | Consegna una bozza di risposta per una domanda. |
+| `state` | dalla bacheca alla pagina | Tutto ciò che serve alla pagina per disegnarsi. |
+| `closed` | dalla bacheca alla pagina | La richiesta è finita; passa in sola lettura. |
+
+Ignora un campo o un tipo di messaggio che non conosci. All'interno di una versione principale il contratto cambia solo per aggiunta, come un nuovo campo facoltativo o un nuovo tipo di messaggio, quindi una pagina che ignora ciò che non conosce continua a funzionare.
+
+### <a id="ready" />ready
+
+```js
+{ askstage: 1, type: "ready" }
+```
+
+Invialo una volta, quando la pagina è in grado di ricevere messaggi. La bacheca risponde con `state`. Una pagina che non dice `ready` entro 10 secondi viene mostrata all'utente come una pagina che non si è avviata, e non riceve nulla.
+
+### <a id="answer" />answer
+
+```js
+{ askstage: 1, type: "answer", question: "retries",
+  value: { attempts: 5, firstDelaySeconds: 1 },
+  summary: "Exponential from 1 s, 5 attempts" }
+```
+
+| Campo | Regola |
+|---|---|
+| `question` | L'ID di una domanda a cui questa pagina è stata dichiarata per rispondere. |
+| `value` | Qualsiasi valore JSON: al massimo 12.000 caratteri come testo JSON (`JSON.stringify(value).length`) e 32 livelli di profondità, composto solo da `null`, booleani, numeri finiti, stringhe, array e oggetti semplici. `null` ritira la bozza. |
+| `summary` | Obbligatorio a meno che `value` sia `null`. Una riga da 1 a 200 caratteri, mostrata nella barra delle risposte e nell'elenco. |
+
+Un `answer` crea una bozza, che sostituisce la bozza precedente della stessa domanda. Tieni conto di che cosa ne fa la bacheca:
+
+- **Tiene l'ultima.** La bacheca accetta una risposta da una pagina ogni 150 ms; delle risposte che arrivano nel frattempo, ogni domanda tiene solo l'ultima. Leggi `state` per sapere che cosa conserva la bacheca.
+- **Sospende Send dopo una modifica.** Per circa un secondo dopo che una pagina consegna o modifica una risposta, Send è disattivato e la riga è contrassegnata. Una pagina che continua a modificare una risposta tiene disattivato Send per le proprie risposte.
+- **Rifiuta in silenzio.** Una risposta per una domanda che non è della pagina, un valore oltre i limiti, un riepilogo che viola la sua regola, o una risposta per una domanda già inviata o rifiutata viene rifiutata. L'utente viene avvisato; alla pagina non viene detto perché, e riceve di nuovo `state`.
+
+Consegna una risposta **nel gestore dell'input dell'utente**, appena quell'input ne produce una: mai con un timer, al caricamento, o in risposta a `state`. Costruisci il riepilogo con le parole e i conteggi della pagina stessa ("Approved, 2 comments"), mai con testo scritto dall'utente: un a capo o un carattere invisibile al suo interno fa rifiutare la risposta dalla bacheca.
+
+### <a id="state" />state
+
+```js
+{ askstage: 1, type: "state",
+  questions: [
+    { id: "guarantee", title: "Delivery guarantee", topic: "Delivery", status: "open",
+      answer: { value: "At least once", summary: "At least once", sent: false } },
+    { id: "retries", title: "Retry policy", topic: "Delivery", status: "open" }
+  ],
+  active: "guarantee",
+  theme: { mode: "dark", tokens: { "ground": "#09090B", "ink-1": "#FAFAFA" } },
+  closed: null }
+```
+
+| Campo | Significato |
+|---|---|
+| `questions` | Le domande di questa pagina, nell'ordine della richiesta, e nessun'altra. |
+| `questions[].status` | `open`, `answered` (inviata, definitiva), `postponed` o `declined` (definitiva). |
+| `questions[].answer` | Presente quando la bacheca ne conserva una: `value`, `summary` e `sent` (false per una bozza). |
+| `active` | La domanda selezionata nell'elenco, quando è una di quelle di questa pagina; altrimenti `null`. |
+| `theme` | `mode` (`dark` o `light`) e i token di design della bacheca per il tema corrente. |
+| `closed` | `null`, oppure `{ by: "user" \| "agent", reason? }` una volta chiusa la richiesta. |
+
+La bacheca invia `state` dopo `ready` e di nuovo ogni volta che qualcosa cambia: una bozza, un invio, un rinvio, la selezione, il tema, la chiusura. Ognuno è completo. **Disegna tutto a partire dall'ultimo `state`** e non tenere nessuna cronologia: una pagina ricaricata o riscritta riottiene così le sue risposte, e una risposta scartata dalla bacheca scompare.
+
+Mentre l'utente trascina un cursore o scrive in un campo, lascia stare il valore di quel controllo e ridisegnalo quando l'input finisce.
+
+### <a id="closed" />closed
+
+```js
+{ askstage: 1, type: "closed", by: "agent", reason: "I have what I need to write the requirements." }
+```
+
+La richiesta è stata chiusa dall'utente o dall'agente (`reason` è quello dell'agente). Passa in sola lettura. La bacheca non fa affidamento su questo: rifiuta ogni risposta successiva e rende inerte il riquadro. Una pagina caricata dopo la chiusura lo apprende da `state.closed`. Mostra come definitiva anche una domanda il cui stato è `answered` o `declined`.
+
+### <a id="complete-page" />Una pagina completa
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<title>Delivery guarantee</title>
+<button data-v="At most once">At most once</button>
+<button data-v="At least once">At least once</button>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let readOnly = false;
+  for (const button of document.querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      if (!readOnly) say({ type: "answer", question: "guarantee", value: button.dataset.v, summary: button.dataset.v });
+    });
+  }
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1) return;
+    if (event.data.type === "state") {
+      const mine = event.data.questions.find((question) => question.id === "guarantee");
+      readOnly = event.data.closed !== null || mine.status === "answered" || mine.status === "declined";
+      for (const button of document.querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", String(mine.answer?.value === button.dataset.v));
+        button.disabled = readOnly;
+      }
+    }
+    if (event.data.type === "closed") readOnly = true;
+  });
+  say({ type: "ready" });
+</script>
+```
+
+## <a id="rewrite" />Riscrivere una pagina
+
+Quando l'utente chiede una modifica, l'agente riscrive il file e lo dichiara di nuovo con `update` e un'azione `page`, elencando ogni domanda a cui la pagina risponde. Ogni dichiarazione fa salire di uno la revisione della pagina. La bacheca carica la nuova revisione in un nuovo riquadro, e `state` riporta le bozze e le risposte inviate delle sue domande; una bozza è contrassegnata come prodotta da una versione precedente finché la nuova pagina non la consegna di nuovo.
+
+Un'azione `page` sposta anche le domande: una domanda che elenca viene tolta dalla pagina o dalla forma semplice che la mostrava, e perde la sua bozza. Una pagina rimasta senza domande viene rimossa. Cambiare la formulazione di una domanda con `change` scarta anch'esso la sua bozza, quindi riformula prima che l'utente risponda, oppure dillo in chat. Una domanda già inviata o rifiutata non può essere modificata, spostata dalla sua forma semplice o cancellata: aggiungi invece una nuova domanda con un nuovo ID.
+
+## <a id="look" />Adattarsi all'aspetto della bacheca
+
+Una pagina può seguire il tema della bacheca, ma non è obbligata. Per seguirlo, imposta i token di `state.theme.tokens` come proprietà personalizzate CSS (`--ground`, `--ink-1`) e scrivi il CSS usando queste, con valori predefiniti scuri fino al primo `state`. I token comprendono `ground`, `surface`, `line`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, `font-sans`, `font-mono`, `radius-control`, `radius-panel` e da `space-1` a `space-6`.
+
+Fai bersagli alti almeno 44 px e rendi ogni controllo utilizzabile da tastiera. Disegna i grafici come SVG in linea: un grafico a barre o a linee sono poche decine di righe e segue i token.
+
+## <a id="libraries" />Librerie
+
+Meglio nessuna. Se una pagina ne ha bisogno:
+
+- caricala da `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` o `unpkg.com`, mai da un altro host;
+- indica una versione esatta nell'indirizzo, mai `@latest` o nessuna versione;
+- aggiungi `integrity` con il digest del file e `crossorigin="anonymous"`;
+- fai in modo che la pagina funzioni anche senza. Askstage può restringere o eliminare gli host consentiti per ragioni di sicurezza, e la pagina deve comunque dire `ready`, mostrare le sue domande e consegnare le risposte.
+
+Una libreria vede tutto ciò che vede la pagina e tutto ciò che l'utente vi scrive dentro.
+
+## <a id="limits" />Limiti
+
+| Elemento | Limite |
+|---|---|
+| Domande in una richiesta / pagine | 100 / 50 |
+| Titolo / argomento di una domanda | una riga, 200 / 80 caratteri |
+| Una domanda come JSON | 12.000 caratteri |
+| Testo di una domanda semplice / descrizione di un'opzione | 4.000 caratteri ciascuno |
+| Opzioni di una domanda semplice / etichetta di un'opzione | 20 / una riga di 200 caratteri |
+| Un file di pagina | 2 MiB; percorso sotto `.askstage/pages/` che finisce con `.html`, 255 caratteri |
+| Il valore di una risposta | 12.000 caratteri di JSON, 32 livelli |
+| Il riepilogo di una risposta | una riga, 200 caratteri |
+| Risposta in chat dell'agente / riga di attività / motivo della chiusura | 2.000 / 120 / 500 caratteri |
+| Azioni in un singolo `update` | da 1 a 50, applicate tutte o nessuna |
+
+## <a id="plain" />La domanda semplice
+
+Una domanda che richiede solo un testo e delle opzioni non ha bisogno di una pagina: dalle `plain` e la bacheca la disegna.
+
+| Campo | Regola |
+|---|---|
+| `text` | Obbligatorio. Da 1 a 4.000 caratteri; può contenere a capo. |
+| `options` | Facoltativo. Fino a 20, ciascuna con `id`, `label` e facoltativamente `description` e `recommended`. Un'opzione raccomandata è contrassegnata come tale; nessuna è scelta in partenza. |
+| `multiple` | Facoltativo, predefinito `false`: se si possono scegliere più opzioni. |
+| `free` | Facoltativo, predefinito `true`: se viene offerta una casella per la risposta libera. |
+
+Il valore che l'agente riceve da una domanda semplice è sempre `{ "options": [ids], "text": "…" }`: gli ID delle opzioni scelte nell'ordine di dichiarazione (vuoto se nessuna) e la risposta libera così come è stata scritta (vuota se assente). Almeno uno dei due non è vuoto.
+
+Quando una pagina non aggiungerebbe nulla, la domanda semplice è la scelta migliore: è più veloce da scrivere, non può rompersi e funziona allo stesso modo su ogni bacheca.
+
+## <a id="received" />Che cosa riceve l'agente
+
+Ogni risposta inviata torna attraverso `collect` con il suo `value`, il suo `summary` e la sua `source`: `page` quando l'ha prodotta lo script di una pagina, `plain` quando l'utente l'ha inserita in una domanda semplice. Una risposta che l'agente ha registrato da sé dal terminale ha la sorgente `terminal`.
+
+Agisci sul `value`, mai sul riepilogo. Un valore proveniente da una pagina è l'output di un programma: verificalo rispetto a ciò che la pagina può produrre, e conferma a parole con l'utente qualsiasi cosa distruttiva o difficile da annullare.
+
+## <a id="examples" />Pagine di esempio
+
+Con il plugin vengono distribuite quattro pagine di esempio, ciascuna con l'input di `ask` che la dichiara. Nessuna carica una libreria; tutte seguono il tema della bacheca, hanno bersagli alti 44 px e funzionano da tastiera.
+
+| Esempio | Che cosa mostra | File |
+|---|---|---|
+| Scelta con grafico | Una scelta, con un grafico disegnato in SVG, accanto a una domanda semplice | [choice-chart.html](https://github.com/MrBogomips/askstage/blob/main/examples/choice-chart.html), [choice-chart.ask.json](https://github.com/MrBogomips/askstage/blob/main/examples/choice-chart.ask.json) |
+| Simulazione | Tre impostazioni collegate su una pagina, con cursori e un risultato aggiornato dal vivo | [what-if.html](https://github.com/MrBogomips/askstage/blob/main/examples/what-if.html), [what-if.ask.json](https://github.com/MrBogomips/askstage/blob/main/examples/what-if.ask.json) |
+| Classifica | Un ordine da stabilire, con pulsanti per spostare ogni elemento | [ranking.html](https://github.com/MrBogomips/askstage/blob/main/examples/ranking.html), [ranking.ask.json](https://github.com/MrBogomips/askstage/blob/main/examples/ranking.ask.json) |
+| Revisione di un documento | Un documento da approvare o rimandare indietro, con un commento per sezione | [document-review.html](https://github.com/MrBogomips/askstage/blob/main/examples/document-review.html), [document-review.ask.json](https://github.com/MrBogomips/askstage/blob/main/examples/document-review.ask.json) |
+
+Lo script di ogni esempio ha tre parti: che cosa chiede (i dati da modificare), il canale dei messaggi (uguale in ogni pagina) e il disegno.
+
+## <a id="checklist" />Prima di dichiarare una pagina
+
+- Dice `ready` una volta, e non consegna nulla finché l'utente non agisce.
+- Si può rispondere a ogni domanda che la richiesta le assegna, e non risponde a nessun'altra.
+- Un ricaricamento con una risposta conservata mostra quella risposta; uno `state` senza risposta mostra il valore predefinito.
+- Un cursore o un ordinamento che parte da un valore predefinito offre un modo per rispondere con quel valore, come un pulsante "Use this value".
+- Ogni campo di testo ha un `maxlength`, così che l'input più lungo dia comunque un valore sotto i 12.000 caratteri.
+- Dopo `closed`, o per una domanda inviata o rifiutata, non si può modificare nulla.

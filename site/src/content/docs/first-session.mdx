@@ -1,0 +1,49 @@
+---
+title: "A first session on the Askstage board"
+description: "Follow one Askstage session end to end: the agent asks, the board opens in your browser, you answer and send, and the agent collects and closes."
+---
+
+At the end of this walkthrough your agent will have asked you questions on a board, you will have sent your answers, and the agent will have them. You need the plugin [installed](/askstage/install/) and a project open in Claude Code.
+
+## <a id="steps" />Steps
+
+1. **Give the agent something to decide with you.** Ask for a plan, a review or a design choice, or say "ask me on Askstage". The agent writes a page for each question that needs one, then asks. In the terminal it carries on with its work.
+
+2. **The board opens in your browser.** Askstage starts your browser on a one-time launch link, which opens the board once, within a minute. On macOS, and on Linux when `notify-send` is installed, a system notification also names the project and how many questions there are. The agent also has the board's link and can show it to you in the conversation: keep it, it is how you reopen the board.
+
+3. **The opening screen lifts.** For under two seconds the board shows the Askstage mark and a line such as `~/askstage $ 5 questions from your agent`. Press any key or click to lift it at once.
+
+4. **Pick a question.** The first open question is selected. Its page loads in the frame headed "Page by the agent · … · Sandboxed", or, for a question with no page, Askstage draws a plain question with its options and a free answer box.
+
+5. **Answer on the page.** Choose, drag, order or comment, as the page asks. Each answer the page hands over appears as a row in the answers bar under the page, and the question turns "Ready to send" in the list. Nothing has reached the agent yet.
+
+6. **Check what will be sent.** Each row shows a one-line summary written by the page. Open **Value the agent will receive** on a row to read the exact value. Do this whenever the answer matters: the summary is the page's own description, the value is what the agent acts on.
+
+7. **Send.** Press **Send these answers** to send the ready answers of the page on screen, or **Send n answers** in the header to send every ready answer on the board. The questions turn "Sent", with their summary, and the header counts them ("2 of 5 sent").
+
+8. **Talk to the agent if you need to.** Type in the chat box at the right ("Ask or tell the agent") and press Enter. To have a page changed, press **Ask for a change** above it and say what you want: the agent rewrites the page and your answers come back on the new version.
+
+9. **The agent collects and closes.** The agent picks up your answers and, when it has what it needs, closes the session with a one-line reason. The board shows the reason above the page, turns read-only and counts down 15 seconds to the closing screen.
+
+## <a id="result" />Result
+
+The closing screen says "That's a wrap.", why the session ended, and three figures: the answers you sent, the pages built for you, and the minutes since the agent asked. The agent has your answers as JSON and goes on with its work.
+
+You can also close the board yourself with **Close** at any time. Questions you did not answer go back to the agent as not answered; see [Closing the board](/askstage/closing-and-feedback/#closing).
+
+## <a id="if-it-does-not-open" />If the board does not open
+
+- **No tab opened.** Open the board's link from the conversation. If the agent says that no board can be shown, Claude Code is running over SSH, in a container or in a codespace: see [Troubleshooting](/askstage/install/#troubleshooting).
+- **"This link has been used".** You opened the launch link a second time, or after its minute. Open the board from the link in the conversation.
+- **"This link was already used".** The launch link was opened twice, and something else on your computer may have opened it first. Open the board from the link in the conversation and tell the agent: it has been told too, and will close that board and ask again.
+- **"This board is open in another tab".** A board lives in one tab at a time: the newest tab takes over. Use the other tab, or close this one.
+
+## <a id="leaving" />If you close the tab
+
+Closing the tab does not end the session. Reopen the board from its link and your answers are still there. If no tab has the board open for two minutes, the ask is discarded: answers you had not sent are lost, and the agent asks again if it still needs them.
+
+## <a id="next" />Next
+
+- [Answering questions](/askstage/answering/): the marks on each answer, postponing and declining, change requests.
+- [The chat and the agent's status](/askstage/chat/).
+- [Layout, themes and preferences](/askstage/look/).

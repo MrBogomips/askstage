@@ -1,0 +1,103 @@
+---
+title: "Installare il plugin Askstage per Claude Code"
+description: "Requisiti, installazione di Askstage come plugin di Claude Code, verifica del funzionamento, impostazioni, aggiornamento e rimozione."
+---
+
+Askstage è un unico plugin di Claude Code. Una volta installato, l'agente di ogni sessione di Claude Code può farti domande su una bacheca, e non serve nient'altro in esecuzione in background.
+
+## <a id="requirements" />Requisiti
+
+| Requisito | Perché |
+|---|---|
+| Claude Code | Askstage è un plugin di Claude Code e comunica con il suo agente. |
+| Node.js 24.22.1 o successivo, nel tuo `PATH` | Il plugin gira sul `node` che trova lì. I gestori di versioni come Volta funzionano: il plugin esegue il vero eseguibile di Node dietro lo shim. |
+| macOS, Linux, oppure Windows tramite WSL | Le piattaforme supportate da Askstage. |
+| Un browser sullo stesso computer | La bacheca si apre nel tuo browser predefinito. Askstage lo avvia con `open` su macOS, con `wslview` o `explorer.exe` sotto WSL e con `xdg-open` su Linux con un display. Se la variabile d'ambiente `BROWSER` è impostata, Askstage esegue invece quel comando. |
+
+Askstage non apre una bacheca quando Claude Code gira via SSH, in un codespace di GitHub, in un container, o su una macchina di CI dove `BROWSER` non è impostata. In quel caso all'agente viene detto che non si può mostrare nessuna bacheca, con la variabile o il file che l'ha deciso, e l'agente ti fa la domanda in un altro modo.
+
+Askstage non fa nessuna richiesta di rete per conto proprio e non richiede account, chiavi o servizi.
+
+## <a id="install" />Installare il plugin
+
+Ogni release di Askstage è pubblicata su GitHub, nel repository [MrBogomips/askstage](https://github.com/MrBogomips/askstage):
+
+- il plugin vero e proprio, sul branch `release` del repository, un commit per versione, che è ciò a cui punta una voce di un marketplace di plugin di Claude Code;
+- una release di GitHub per ogni tag di versione, con il plugin in formato zip, il suo bundle in un unico file e un file `SHA256SUMS` per verificare entrambi.
+
+Una volta installato il plugin, avvia una nuova sessione di Claude Code perché i suoi strumenti vengano caricati.
+
+## <a id="what-it-adds" />Che cosa aggiunge il plugin
+
+- **Cinque strumenti per l'agente**: `ask`, `update`, `collect`, `fetch` e `snapshot`. Claude Code può mostrarli con un prefisso che indica il plugin.
+- **Una skill** che dice all'agente quando usare Askstage e come scrivere le pagine di domande, con quattro pagine di esempio da cui copiare.
+- **Gli hook**, che portano le tue risposte e i tuoi messaggi di chat nella conversazione appena li invii, e che applicano la tua [regola delle domande](#asking-rule). Senza di essi l'agente riceve comunque tutto ciò che invii, la volta successiva che controlla.
+
+## <a id="check" />Verificare che funzioni
+
+1. Avvia Claude Code in una cartella di progetto.
+2. Esegui `/mcp` e cerca il server di Askstage. Dovrebbe risultare connesso ed elencare cinque strumenti.
+3. Chiedi all'agente di farti una domanda di prova su Askstage.
+4. Il browser apre una scheda con la bacheca. Rispondi alla domanda e premi **Send these answers** (invia queste risposte); l'agente riceve la tua risposta.
+
+Se il server non elenca nessuno strumento, Node.js manca o è troppo vecchio: vedi [Risoluzione dei problemi](#troubleshooting).
+
+## <a id="settings" />Impostazioni
+
+Askstage legge due file di configurazione, entrambi facoltativi. Ciascuno deve contenere `"version": "1.0"`.
+
+| File | Dove | Vale per |
+|---|---|---|
+| Il tuo | `$XDG_CONFIG_HOME/askstage/config.json` quando `XDG_CONFIG_HOME` è un percorso assoluto, altrimenti `~/.config/askstage/config.json` | tutti i progetti |
+| Quello del progetto | `.askstage/config.json` nella cartella del progetto | quel progetto; ogni chiave che imposta prevale sulla tua |
+
+| Chiave | Valori | Predefinito | Effetto |
+|---|---|---|---|
+| `askingRule` | `none`, `always`, `with-references` | `none` | Quali domande del terminale dell'agente vanno invece ad Askstage: vedi [la regola delle domande](#asking-rule). |
+| `snapshotFolder` | un percorso relativo alla cartella del progetto | `.askstage/snapshots` | Dove vengono scritti i resoconti di una sessione. Un percorso che esce dal progetto viene sostituito con quello predefinito. Askstage crea solo la cartella predefinita: una cartella indicata da te deve esistere già. |
+| `lan` | un indirizzo e un nome host facoltativo | non impostato | Apre la bacheca agli altri dispositivi della tua rete. Solo il tuo file può impostarlo: vedi [Accesso dalla tua rete](/askstage/it/lan/). |
+
+Un file che non rispetta queste regole non viene applicato affatto, e Askstage ne scrive il motivo nella sua diagnostica, cioè l'output di errore del suo server in Claude Code.
+
+```json
+{ "version": "1.0", "askingRule": "with-references" }
+```
+
+L'aspetto della bacheca ha file suoi, descritti in [Disposizione, temi e preferenze](/askstage/it/look/#token-files).
+
+### <a id="asking-rule" />La regola delle domande
+
+L'agente di Claude Code ha un modo integrato per farti una domanda nel terminale. La regola delle domande decide quali di queste domande Askstage prende in carico e mostra su una bacheca:
+
+| Valore | Che cosa va ad Askstage |
+|---|---|
+| `none` | Nulla viene preso in carico: è l'agente a decidere dove va ogni domanda, in base a quanto è difficile da afferrare. |
+| `always` | Ogni domanda del terminale. |
+| `with-references` | Una domanda del terminale il cui testo, le cui opzioni o le cui descrizioni contengono un indirizzo `http:` o `https:`, oppure un riferimento a un file del progetto come `src/retry.ts`, `README.md#Install` o `app.py:12`. |
+
+Sono gli hook del plugin ad applicare la regola. Senza di essi l'agente la segue da solo.
+
+## <a id="update" />Aggiornare
+
+Le modifiche di ogni versione sono elencate nel file `CHANGELOG.md` del repository e nelle note della sua release su GitHub. Dopo un aggiornamento, avvia una nuova sessione di Claude Code perché vengano caricati gli strumenti della nuova versione.
+
+Le tue impostazioni, i file di token di design e le preferenze della bacheca si conservano tra un aggiornamento e l'altro: stanno nella tua cartella di configurazione e nei tuoi progetti, non nel plugin.
+
+## <a id="remove" />Rimuovere
+
+La rimozione del plugin lascia i file con cui ha lavorato, che puoi cancellare a mano:
+
+| Che cosa | Dove |
+|---|---|
+| Le tue impostazioni, il file di token e le preferenze della bacheca | `~/.config/askstage/` (o `$XDG_CONFIG_HOME/askstage/`) |
+| Pagine di domande, resoconti e immagini delle sessioni di un progetto | `.askstage/` in ogni progetto in cui l'agente ha fatto domande |
+
+## <a id="troubleshooting" />Risoluzione dei problemi
+
+| Che cosa vedi | Causa | Che cosa fare |
+|---|---|---|
+| Il server di Askstage non elenca nessuno strumento, e le sue istruzioni dicono "Askstage cannot start: Node 24.22.1 or later was not found on PATH" (o "is needed on PATH; found …") | Node.js manca o è più vecchio della 24.22.1 | Installa Node.js 24.22.1 o successivo in modo che `node` nel tuo `PATH` lo trovi, poi riavvia la sessione o riconnetti Askstage in `/mcp`. |
+| L'agente dice che non si può mostrare nessuna bacheca | Claude Code gira via SSH, in un codespace, in un container, o su CI senza `BROWSER` | Esegui Claude Code sul computer dove si trova il tuo browser. |
+| Non si apre nessuna scheda del browser, ma l'agente ha ricevuto il link della bacheca | Non è stato possibile avviare il browser | Apri il link della bacheca dalla conversazione. |
+| Una scheda dice "This link has been used" | Il link di avvio che ha aperto il browser funziona una volta sola, entro un minuto | Apri la bacheca dal link nella conversazione o nel terminale. |
+| Le tue risposte arrivano all'agente solo quando controlla | Gli hook non sono in esecuzione | L'agente riceve comunque tutto ciò che invii; raccoglie le tue risposte prima di finire. |

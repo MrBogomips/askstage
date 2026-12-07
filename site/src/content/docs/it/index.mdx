@@ -1,0 +1,54 @@
+---
+title: "Askstage: una bacheca locale per le domande dell'agente"
+description: "Askstage mostra le domande del tuo agente di programmazione come pagine su una bacheca locale nel browser, conserva le tue risposte e le restituisce all'agente."
+---
+
+Una domanda nel terminale funziona bene per una scelta semplice. Funziona male per cinque decisioni collegate, per un compromesso che preferiresti vedere come grafico, per un ordine di priorità da stabilire, per un documento da approvare sezione per sezione, o per una domanda di cui vuoi parlare prima di rispondere.
+
+Askstage dà a queste domande un posto tutto loro. Il tuo agente in Claude Code scrive l'interfaccia di ogni domanda come una pagina HTML. Askstage mostra le pagine su una **bacheca** nel tuo browser, accanto all'elenco delle domande e a una chat con l'agente. Conserva le tue risposte finché non le invii, poi le restituisce all'agente in JSON mentre l'agente continua a lavorare.
+
+Askstage gira sul tuo computer e si distribuisce come un unico plugin di Claude Code.
+
+## <a id="looks" />Com'è fatta la bacheca
+
+La bacheca occupa una scheda del browser ed è divisa in quattro parti:
+
+- **L'intestazione**, in alto: il titolo che l'agente ha dato alle sue domande, lo stato dell'agente (per esempio "Agent working"), il tuo avanzamento ("1 of 5 sent · 2 ready"), il selettore del tema, il selettore Light/Dark (chiaro/scuro), il selettore Rail/Strip, il pulsante **Send n answers** (invia n risposte), **Help** (aiuto) e **Close** (chiudi).
+- **L'elenco delle domande**, a sinistra come colonna laterale raggruppata per argomento, oppure in alto come striscia di passi quando le domande sono poche. Ogni domanda mostra il suo numero, il suo titolo e il suo stato, come "Ready to send" (pronta da inviare) o "Sent" (inviata).
+- **L'area principale**, al centro. Mostra la pagina della domanda selezionata in un riquadro intitolato "Page by the agent", con il nome del file, la sua revisione e la parola "Sandboxed". Sotto la pagina c'è la **barra delle risposte**: una riga per ogni risposta pronta, con **Postpone** (rimanda), **Decline** (rifiuta) e **Send these answers** (invia queste risposte).
+- **La chat**, a destra: i tuoi messaggi all'agente e le sue risposte.
+
+Una domanda che richiede solo un testo e qualche opzione non ha una pagina: Askstage la disegna da sé come domanda semplice, con le sue opzioni e una casella per una risposta libera.
+
+La pagina nel riquadro è opera dell'agente; tutto ciò che le sta intorno è di Askstage. L'invio, il rinvio, il rifiuto, la chiusura e la chat non sono mai dentro una pagina, quindi solo tu puoi agire sulle tue risposte. La [pagina sulla privacy e la sicurezza](/askstage/it/privacy/#pages) spiega che cosa una pagina può e non può fare.
+
+## <a id="when" />Quando l'agente la usa
+
+Il plugin insegna all'agente quando una bacheca è utile. L'agente usa Askstage per:
+
+- più domande che dipendono l'una dall'altra;
+- una scelta le cui conseguenze si capiscono meglio vedendole che leggendole: un grafico, una simulazione con cursori, un ordine da stabilire;
+- un documento o un piano da approvare o rimandare indietro, con commenti;
+- una decisione di cui potresti voler discutere prima in chat;
+- ogni volta che chiedi Askstage per nome.
+
+Una scelta semplice e che si spiega da sé resta nel terminale. Puoi cambiare questo equilibrio con la regola delle domande, un'impostazione che manda ad Askstage ogni domanda del terminale, oppure solo quelle che rimandano a un file o a un indirizzo web: vedi [la regola delle domande](/askstage/it/install/#asking-rule).
+
+L'agente non risponde mai al posto tuo e non apre mai la bacheca da sé. È Askstage ad aprirla nel tuo browser quando l'agente lo chiede, e l'agente riceve solo le risposte che invii.
+
+## <a id="need" />Che cosa ti serve
+
+- Claude Code, con il plugin Askstage installato.
+- Node.js 24.22.1 o successivo nel tuo `PATH`.
+- macOS, Linux, oppure Windows tramite WSL.
+- Un browser sullo stesso computer di Claude Code. Askstage non apre una bacheca quando Claude Code gira via SSH, in un container o in un codespace; in quel caso l'agente ti fa la domanda in un altro modo.
+
+[Installazione](/askstage/it/install/) riporta i dettagli e spiega come verificare che il plugin funzioni.
+
+## <a id="next" />Dove andare adesso
+
+- [Installa Askstage](/askstage/it/install/) e verifica che funzioni.
+- [Segui una prima sessione](/askstage/it/first-session/), dalla domanda dell'agente alla chiusura.
+- [Rispondi alle domande](/askstage/it/answering/): pagine, domande semplici, la barra delle risposte, le richieste di modifica.
+- [Leggi il modello di privacy e sicurezza](/askstage/it/privacy/) prima di aprire la bacheca da un altro dispositivo.
+- [Scrivi pagine di domande](/askstage/it/page-authors/), se scrivi pagine o insegni a un agente a scriverle.
