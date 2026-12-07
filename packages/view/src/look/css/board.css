@@ -116,6 +116,22 @@ textarea.as-field,
   min-width: 0;
 }
 
+/* The theme selector is as wide as its longest option, and a token file names themes: it stops at
+   a fixed width, so a long name pushes no control out of view. The connection's words give way
+   the same way; under 760 px they have a row of their own. */
+.as-header > .as-select {
+  max-width: 120px;
+  text-overflow: ellipsis;
+}
+
+.as-header > .as-net {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* A narrow window: what only informs goes first, so Close and "Send n answers" stay in view. Under
    760 px the header wraps, by the window's width alone: the parts left whose text changes (the
    connection's words, and the slot that holds the status) each have a whole row after the
@@ -138,6 +154,10 @@ textarea.as-field,
     flex: 0 0 100%;
     order: 9;
     max-width: none;
+  }
+
+  .as-header > .as-net {
+    white-space: normal;
   }
 
   .as-header > :is(.as-net, .as-grow):empty {

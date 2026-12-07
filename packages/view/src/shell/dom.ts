@@ -26,11 +26,11 @@ export const el = <K extends keyof HTMLElementTagNameMap>(
 /** A text of the agent or of a page, isolated for direction: it cannot reorder the shell's words. */
 export const theirs = (text: string): HTMLElement => el("bdi", {}, text);
 
-/** Shows a note, or hides it when `text` is undefined. */
 /** Said when the connection dropped before a request was answered: it may have been done. */
 export const OFFLINE_NOTE =
   "The connection dropped before the session answered. The board says what was sent or closed once it is back; read it before you try again.";
 
+/** Shows a note, or hides it when `text` is undefined. */
 export const say = (node: HTMLElement, text: string | undefined): void => {
   node.hidden = text === undefined;
   node.textContent = text ?? "";

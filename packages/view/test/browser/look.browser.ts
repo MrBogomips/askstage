@@ -311,6 +311,36 @@ describe("a narrow window (threat model, T-4)", () => {
   }
 });
 
+describe("a window between the header's two widths (threat model, T-4)", () => {
+  for (const width of [880, 780, 764]) {
+    test(`at ${width} px wide, a long theme name and the connection's words leave Close, Help and "Send n answers" in view`, async () => {
+      // The longest name the look's schema takes for a theme.
+      writeTokens({ themes: { ["W".repeat(24)]: { dark: { "ink-1": "#F5B942" } } } });
+      try {
+        const board = await Board.open(world, await newAsk(world, `band-${width}`));
+        await until(
+          async () => (await board.part("theme").locator("option").count()) === 6,
+          "the added theme in the selector",
+        );
+        await board.page.setViewportSize({ width, height: 720 });
+        await board.page.evaluate(() => {
+          const connection = document.querySelector('[data-shell="connection"]');
+          if (connection) connection.textContent = "Connection lost: trying again…";
+        });
+        for (const name of ["send-all", "help", "close"]) {
+          const box = await board.part(name).boundingBox();
+          expect(box).not.toBeNull();
+          expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+          expect((box?.x ?? width) + (box?.width ?? width)).toBeLessThanOrEqual(width);
+        }
+        await board.close();
+      } finally {
+        noTokens();
+      }
+    });
+  }
+});
+
 describe("resizing (FR-8)", () => {
   test("a splitter moves with the arrow keys, 16 px a press, within its range", async () => {
     const board = await Board.open(world, await newAsk(world, "look-split"));

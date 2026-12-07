@@ -77,7 +77,7 @@ The shell has more custom properties than these (the type sizes, the easing curv
   }
   ```
 
-  `themes` adds a theme to the five presets, shown last in the selector (D8). `dark` and `light` override the colours of every preset in that mode; a theme the files add keeps its own colours over them. A theme of the project file replaces a theme of the same name in the per-user file; names are compared without case, and with spaces, `-` and `_` taken as the same. A file's `dark` and `light` are checked before its own themes are read.
+  `themes` adds a theme to the five presets, shown last in the selector (D8). In the header the selector stops at 120 px and cuts a longer name with an ellipsis; the open list shows it whole. `dark` and `light` override the colours of every preset in that mode; a theme the files add keeps its own colours over them. A theme of the project file replaces a theme of the same name in the per-user file; names are compared without case, and with spaces, `-` and `_` taken as the same. A file's `dark` and `light` are checked before its own themes are read.
 - **What a value may be** (threat model, T-14). Each value is checked on its own, and nothing else is accepted:
 
   | Token | Accepted |
