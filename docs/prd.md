@@ -41,7 +41,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 ### Look
 
 - **FR-15 Activation and closing animation.** The shell opens and closes with an animation. A setting turns it off. (Q9b, Q17)
-- **FR-16 Themes.** The board is neutral and minimal, in five themes (Neutral, Violet, Blue, Green, Rose), each in dark and light. The header has a theme selector and a dark/light switch; in a window both under 700 px wide and under 520 px high they are not shown, and the kept choices apply (*Default*, Issue #48). The first theme is Neutral, dark or light as the system says; the choice is kept per user. (Q21, D8)
+- **FR-16 Themes.** The board is neutral and minimal, in five themes (Neutral, Violet, Blue, Green, Rose), each in dark and light. The header has a theme selector and a dark/light switch; in a window under 480 px wide, or both under 700 px wide and under 520 px high, they are not shown, and the kept choices apply (*Default*, Issue #48). The first theme is Neutral, dark or light as the system says; the choice is kept per user. (Q21, D8)
 - **FR-17 Token overrides.** The shell's design tokens (colours, fonts, radii, spacing, animation on or off) can be overridden by a per-user file and by an optional project file, which wins. A file may add a theme of its own. The agent passes no tokens. (Q9c, Q14, D8)
 - **FR-18 Tokens for pages.** A page may read the shell's tokens to match it, and need not. (D6)
 - **FR-19 Brand.** The activation and closing screens and the header's wordmark follow the MrBogomips brand; the board follows the chosen theme. (Q16, Q22)

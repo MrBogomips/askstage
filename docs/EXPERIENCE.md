@@ -28,8 +28,10 @@ How Askstage works for the user: the layout, the states of a question, and the f
 - **Resizing** (FR-8). The splitters between list, main area and chat move with the pointer or with the arrow keys (16 px a press). The rail ranges from 190 to 480 px, the chat from 230 to 560 px; the main area keeps at least 280 px. Widths are kept per user across sessions (AD-11).
 - **A narrow or short window.** The controls that send, postpone, decline and close are inside the window at every size from 360x420 px up; what informs gives way first.
   - *Under 700 px wide* the three areas no longer fit side by side, so the chat leaves the side. The header gains a "Chat" button: it shows the chat in place of the main area, and "Chat" again (or Escape) brings the page and its answers back. The button carries a dot while the thread holds a message the user has not seen. "Ask for a change" opens the chat with the composer bound to the question. When the answers come back into view, an answer a page handed over meanwhile is held again before it can be sent (threat model, T-4).
-  - *Under 480 px wide* the question list shows as the strip, whatever form is kept; the kept choice is not changed and applies again in a wider window, and the Rail/Strip switch is not shown.
-  - *Under 520 px high* the controls are 36 px high in place of 44, the strip is one compact row and the page's title and "Ask for a change" share one row. In a window that is also under 700 px wide, the theme selector and the Light/Dark switch are not shown: the kept choices still apply.
+  - *Under 700 px wide, or under 520 px high,* the page's title and "Ask for a change" share one row, and the spacing of the header, the main area and the answers is fixed. In a window under both, the theme selector and the Light/Dark switch are not shown: the kept choices still apply.
+  - *Under 480 px wide* the question list shows as the strip, whatever form is kept; the kept choice is not changed and applies again in a wider window, and the Rail/Strip switch is not shown. The theme selector and the Light/Dark switch are not shown either, at any height.
+  - *Under 480 px wide, or under 520 px high,* the controls are 36 px high in place of 44 and the strip is one compact row.
+  - *What gives way.* When the window is short, the parts above the answers' controls give way in this order, each to one line and scrolling for the rest: the token files' line and the strip, the notices, the answers' rows. The page gives way last and keeps the smaller of 120 px and a fifth of the window's height.
   - The header wraps by the window's width alone, at any width: the title, the progress and the status take the room the controls leave, and the connection's words and the network notice each have a row of their own while they show.
   - The answers' actions are two rows of two: Decline with its reason, then Postpone with "Send these answers". Tab reaches them in that order.
 
@@ -82,7 +84,7 @@ Close ends the session. With answers ready and not sent it asks first, "Send <n>
 1. A notice appears above the page, bordered in `warn`: "**The agent closed this session.** “<reason>”", then the counts: "<n> answers were received. <m> answers were not sent and are discarded: the agent will not see them. The page is read-only."
 2. The chat gets the reason as "Agent · closed the session"; the status chip says "Agent closed the session".
 3. The page and the answers bar turn read-only; the composer and the answer buttons go.
-4. A countdown runs in the notice, "Closing in 15 s", with "Keep it on screen" (stops the countdown; the board stays, read-only) and "Close now".
+4. A countdown runs in the notice, "Closing in 15 s", with "Keep it on screen" (stops the countdown; the board stays, read-only) and "Close now". In a window under 700 px wide with the chat showing in place of the main area, the notice and the countdown with its two buttons show above the chat.
 5. At zero or on "Close now", the closing screen: "Your agent has what it needs and is back at work."
 
 A closed session is never reopened; a new ask starts a new session.
