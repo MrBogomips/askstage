@@ -30,8 +30,14 @@ each question's interface as a web page, and gets your answers back as JSON whil
   closing screen. You can close at any time, and the questions still open go back as not answered.
   The closing screen shows what the session came to.
 - Five themes (Neutral, Violet, Blue, Green, Rose), each dark and light. Design tokens can be
-  overridden by a per-user file and a project file. Pages may read the colour tokens to match the
-  board.
+  overridden by a per-user file and a project file. Pages may read the board's design tokens to
+  match it: the colours, the font families (names only; the board's own fonts are not available in
+  a page's frame), the radii and the spacing steps, with the token files applied. Each value is
+  checked before it is sent.
+- A narrow or short window. Under 700 px wide the chat opens from a button in the header, with a
+  dot when the agent wrote; under 480 px the questions are a strip; under 480 px wide or 520 px
+  high the controls are smaller. Send, Postpone and Decline stay inside the window at every size,
+  down to 360 by 420 px, the smallest tested.
 - The theme, the mode, the list form, the column widths and the animation setting are remembered
   across sessions, whatever port a board uses.
 - A Help menu: report a bug or give feedback with the agent's help. The agent drafts the Issue, you
