@@ -51,9 +51,9 @@ the board on `127.0.0.1`.
 
 - **The envelope.** A board token per ask; the `Host` and `Origin` gate (`gate.ts`); the listener on
   `127.0.0.1` in a port range and, when the `lan` setting is on, also on that one address, never on
-  it alone (`listener.ts`; the launch link stays on loopback); a content
-  security policy on every page the host serves (`boardPagePolicy`, the page policy of the page
-  contract, section 4).
+  it alone (`listener.ts`; the launch link stays on loopback); three content security policies: the shell's own on the board's link (`boardPagePolicy`, with
+  the request's origin in `frame-src`), the page policy of the page contract, section 4, on
+  `/p/<ticket>` (`PAGE_POLICY`), and a plain policy on everything else (`PLAIN_POLICY`).
 - **Single-use credentials** (threat model, T-15). `TicketStore` (`ticket-store.ts`) holds launch
   links and page tickets by digest, each of its kind. The system opener receives a launch link,
   `/o/<ticket>`, never the board's link, whose token any local account could read in a process's
