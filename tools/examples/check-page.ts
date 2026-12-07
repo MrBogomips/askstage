@@ -221,6 +221,17 @@ const THEME = {
     body: "#D4D4D8",
     "ink-1": "#FAFAFA",
     "on-ink": "#09090B",
+    "font-sans": '"Inter", system-ui, sans-serif',
+    "font-mono": '"Spline Sans Mono", ui-monospace, monospace',
+    "font-brand": '"Hanken Grotesk", system-ui, sans-serif',
+    "radius-control": "6px",
+    "radius-panel": "8px",
+    "space-1": "4px",
+    "space-2": "8px",
+    "space-3": "12px",
+    "space-4": "16px",
+    "space-5": "20px",
+    "space-6": "24px",
   },
 };
 
