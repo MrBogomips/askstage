@@ -10,7 +10,8 @@ Askstage shows your questions to the user in a shell beside a chat with you, and
 ## When to use it
 
 - Use Askstage when seeing and working on the question helps the user decide: several questions that depend on one another, trade-offs better shown as a chart or a what-if, an order to set, a document to approve with comments.
-- A simple, self-explanatory choice stays in the terminal (AskUserQuestion).
+- A simple, self-explanatory choice stays in the terminal (AskUserQuestion): an ask takes about four more turns than a terminal question.
+- Plain questions alone, with no page, are worth those turns only when the user asked for Askstage, is away from the terminal, or wants to answer at their own pace.
 - Never answer for the user and never open the board yourself: the user gets a notice and a link.
 - The user may set an asking rule, which overrides these choices:
   - `none`: No question is taken from AskUserQuestion: the agent chooses where each question goes, by how complex it is to grasp.
