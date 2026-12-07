@@ -3,6 +3,8 @@
 // own Send. D11 is in authority.browser.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   Board,
   newAsk,
@@ -14,6 +16,11 @@ import {
   until,
   type World,
 } from "./harness.ts";
+
+/** The largest size a token file may give each space token (DESIGN.md, section 3). */
+const SPACE_TOKEN_MAX = ["6px", "12px", "18px", "24px", "30px", "36px"];
+/** The least height the answers' rows keep while Send shows: a mark and the first line. */
+const ROWS_MIN_PX = 24;
 
 let world: World;
 beforeAll(async () => {
@@ -164,7 +171,11 @@ describe("D8: Send sends what the answers bar shows", () => {
       summary: "7 days",
     });
     expect(drafted.type).toBe("done");
-    const number = board.draftOf("retention")?.number;
+    // The state that carries the draft follows the reply.
+    const number = await until(
+      () => board.draftOf("retention")?.number,
+      "the draft in the board's state",
+    );
     const twice = await board.request({
       type: "send",
       answers: [
@@ -261,22 +272,57 @@ describe("T-4: the controls stay where the user aimed", () => {
     summary,
   });
 
-  for (const viewport of [
-    { width: 1280, height: 800 },
-    { width: 900, height: 420 },
-  ]) {
-    test(`T-4: at ${viewport.width}x${viewport.height}, Decline, Postpone and Send stay put and in view while a page fills the bar, refuses messages and withdraws answers`, async () => {
+  // The same run in each form the look gives the board: the rail; the strip, with titles as long
+  // as an agent may write them; and a project token file that sets every space to its largest.
+  const tokenFile = () => join(world.session.project, ".askstage", "tokens.json");
+  const widest = Object.fromEntries(
+    [1, 2, 3, 4, 5, 6].map((step) => [`space-${step}`, SPACE_TOKEN_MAX[step - 1]]),
+  );
+  const forms = [
+    { form: "rail", ids, title: (id: string) => `Question ${id}`, tokens: undefined },
+    {
+      form: "strip",
+      ids: ids.slice(0, 6),
+      title: (id: string) => `Question ${id} ${"with a long title ".repeat(10)}`,
+      tokens: undefined,
+    },
+    {
+      form: "rail with the widest spacing",
+      ids,
+      title: (id: string) => `Question ${id}`,
+      tokens: widest,
+    },
+  ] as const;
+  const cases = forms.flatMap((each) =>
+    [
+      { width: 1280, height: 800 },
+      { width: 1280, height: 600 },
+      { width: 900, height: 420 },
+    ].map((viewport) => ({ ...each, viewport })),
+  );
+
+  for (const { form, ids, title, tokens, viewport } of cases) {
+    const slug = `${form.replaceAll(" ", "-")}-${viewport.width}-${viewport.height}`;
+    test(`T-4: as ${form} at ${viewport.width}x${viewport.height}, Decline, Postpone and Send stay put and in view while a page fills the bar, refuses messages and withdraws answers`, async () => {
+      if (tokens === undefined) rmSync(tokenFile(), { force: true });
+      else {
+        mkdirSync(join(world.session.project, ".askstage"), { recursive: true });
+        writeFileSync(tokenFile(), JSON.stringify({ tokens }));
+      }
       const file = world.session.copyPage(
-        `short-${viewport.height}.html`,
+        `short-${slug}.html`,
         `${import.meta.dir}/pages/probe.html`,
       );
       const ask = await world.session.ask({
-        askId: `t4-${viewport.height}-1`,
-        questions: ids.map((id) => ({ id, title: `Question ${id}` })),
-        pages: [{ file, questions: ids }],
+        askId: `t4-${slug}-1`,
+        questions: ids.map((id) => ({ id, title: title(id) })),
+        pages: [{ file, questions: [...ids] }],
       });
       const board = await Board.open(world, ask);
       await board.page.setViewportSize(viewport);
+      expect(
+        await board.page.evaluate(() => document.documentElement.getAttribute("data-list")),
+      ).toBe(form === "strip" ? "strip" : "rail");
       const frame = await board.pageFrame("q0");
       // Decline and Postpone keep their whole rectangle; Send keeps its place and its height, and
       // its width follows its label ("Send these 12 answers").
@@ -286,6 +332,11 @@ describe("T-4: the controls stay where the user aimed", () => {
           decline: await board.part("decline").boundingBox(),
           postpone: await board.part("postpone").boundingBox(),
           send: send === null ? null : { x: send.x, y: send.y, height: send.height },
+          // The header's controls: Close cannot be taken back, and "Send n answers" beside it
+          // counts what a page hands over. Neither moves, whatever the count (T-4).
+          close: await board.part("close").boundingBox(),
+          sendAll: await board.part("send-all").boundingBox(),
+          help: await board.part("help").boundingBox(),
         };
       };
       const rows = () => board.page.locator('[data-shell="row"]').count();
@@ -323,7 +374,11 @@ describe("T-4: the controls stay where the user aimed", () => {
       await sleep(400);
       const full = await boxes();
       expect(inView(full.decline)).toBe(true);
+      expect(inView(full.close)).toBe(true);
       expect(full).toEqual(empty);
+      // What Send sends is in view with it: the rows keep room for a mark and a value.
+      const shownRows = await board.part("rows").boundingBox();
+      expect(shownRows?.height ?? 0).toBeGreaterThanOrEqual(ROWS_MIN_PX);
 
       // The page withdraws most of its answers: the rows go, the controls do not move.
       for (const id of ids.slice(2)) await post(frame, post1(id, null));
@@ -331,6 +386,7 @@ describe("T-4: the controls stay where the user aimed", () => {
       await sleep(300);
       expect(await boxes()).toEqual(empty);
       await board.close();
+      rmSync(tokenFile(), { force: true });
     });
   }
 });

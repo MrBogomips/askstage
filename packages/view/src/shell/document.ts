@@ -15,13 +15,28 @@ export const SHELL_BODY = `<div data-shell="root">
   <span data-shell="connection" class="as-net" role="status"></span>
   <span data-shell="network" class="as-net" role="status" hidden></span>
   <span data-shell="header-slot" class="as-grow"></span>
+  <select data-shell="theme" class="as-select" aria-label="Theme"></select>
+  <button data-shell="mode" class="as-btn" type="button"></button>
+  <button data-shell="list-form" class="as-btn" type="button"></button>
+  <button data-shell="send-all" class="as-btn" data-variant="primary" type="button" disabled>Send 0 answers</button>
   ${HELP_MARKUP}
   <button data-shell="close" class="as-btn" type="button">Close</button>
 </header>
+<details data-shell="look-note" class="as-look-note" hidden>
+  <summary data-shell="look-note-summary"></summary>
+  <ul data-shell="look-note-list"></ul>
+</details>
+<nav data-shell="strip" class="as-strip" aria-label="Questions" hidden></nav>
 <div data-shell="work" class="as-work">
   <nav data-shell="list" class="as-rail" aria-label="Questions"></nav>
+  <div data-shell="list-splitter" class="as-splitter" data-for="rail" role="separator" aria-orientation="vertical" aria-label="Width of the question list" tabindex="0"></div>
   <main data-shell="main" class="as-main">
     <p data-shell="notice" class="as-notice" role="status" hidden></p>
+    <div data-shell="closing-bar" class="as-closing-bar" hidden>
+      <span data-shell="closing-countdown" class="as-countdown" role="timer"></span>
+      <button data-shell="closing-keep" class="as-btn" type="button">Keep it on screen</button>
+      <button data-shell="closing-now" class="as-btn" type="button">Close now</button>
+    </div>
     <section data-shell="page" class="as-frame" aria-label="Question">
       <div data-shell="page-bar">
         <p data-shell="page-head" class="as-frame-head"></p>
@@ -42,6 +57,7 @@ export const SHELL_BODY = `<div data-shell="root">
       </div>
     </section>
   </main>
+  <div data-shell="chat-splitter" class="as-splitter" data-for="chat" role="separator" aria-orientation="vertical" aria-label="Width of the chat" tabindex="0"></div>
   <aside data-shell="chat" class="as-chat" aria-label="Chat with the agent"></aside>
 </div>
 <div data-shell="ended" class="as-notice" role="alert" hidden></div>
@@ -51,10 +67,10 @@ ${FEEDBACK_MARKUP}
 const VERSION_SLOT = '<p data-shell="help-version" class="as-menu-note"></p>';
 
 /**
- * The whole document, given the inline style and script the policy admits by hash, and the
+ * The whole document, given the inline styles and script the policy admits by hash, and the
  * version the Help menu names.
  */
-export const shellDocument = (style: string, script: string, version: string): string =>
+export const shellDocument = (styles: readonly string[], script: string, version: string): string =>
   [
     "<!doctype html>",
     '<html lang="en">',
@@ -62,9 +78,9 @@ export const shellDocument = (style: string, script: string, version: string): s
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${SHELL_TITLE}</title>`,
-    `<style>${style}</style>`,
+    ...styles.map((style) => `<style>${style}</style>`),
     "</head>",
-    '<body class="as-shell">',
+    '<body class="as-shell" data-starting>',
     SHELL_BODY.replace(VERSION_SLOT, VERSION_SLOT.replace("></p>", `>${versionLine(version)}</p>`)),
     `<script>${script}</script>`,
     "</body>",

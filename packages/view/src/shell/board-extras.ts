@@ -1,0 +1,294 @@
+// What the look adds to the plain shell, wired to it in one place: the theme and mode controls, the
+// token files' look and what they got wrong, the list as rail or strip, the splitters, "Send n
+// answers" in the header, the question before closing, and the brand screens. `shell.ts` calls in
+// here; nothing here reaches into it beyond the hooks it hands over.
+
+import type { LookMessage } from "@askstage/contract";
+import { askWithList, CANCEL } from "./answer-list.ts";
+import type { AnswerMarks, BarRow } from "./answers.ts";
+import { Appearance } from "./appearance.ts";
+import { BrandScreens } from "./brand.ts";
+import { BoardChanges } from "./changes.ts";
+import { closeQuestion } from "./closing-words.ts";
+import type { Reply, Request } from "./connection.ts";
+import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
+import { formOf } from "./list-form.ts";
+import { lookOf } from "./look-of.ts";
+import { type Board, barRowsOf } from "./model.ts";
+import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
+import { Splitters } from "./splitters.ts";
+import { stripView } from "./strip-view.ts";
+
+export type ShellHooks = {
+  readonly request: (request: Request) => Promise<Reply>;
+  readonly select: (questionId: string) => void;
+  /** The bar's record of what the user read: the lists share it. */
+  readonly marks: AnswerMarks;
+};
+
+/** How long the board waits for the token files' look before it shows with the defaults. */
+export const LOOK_WAIT_MS = 300;
+
+/** How long the page stays hidden with no board at all, before the shell's own words show. */
+export const FIRST_BOARD_WAIT_MS = 1_500;
+
+const SOURCE_TEXT = { user: "Your token file", project: "The project's token file" } as const;
+
+const reasonOf = (reply: Reply): string =>
+  reply.type === "refused" ? reply.reason : reply.type === "offline" ? "offline" : "unexpected";
+
+/** Every unsent answer of the board, in the ask's order. */
+export const allRowsOf = (board: Board): readonly BarRow[] =>
+  barRowsOf(
+    board,
+    board.document.questions.map((question) => question.id),
+  );
+
+export class BoardExtras {
+  readonly #hooks: ShellHooks;
+  readonly #appearance = new Appearance(document.documentElement);
+  readonly #brand = new BrandScreens(() => this.#appearance.animate);
+  readonly #changes = new BoardChanges();
+  readonly #splitters: Splitters;
+  #preferences: Preferences = DEFAULT_PREFERENCES;
+  #board: Board | undefined;
+  #active: string | undefined;
+  /** The questions with a change asked and not yet rewritten: the strip marks them as the rail does. */
+  #changeAsked: ReadonlySet<string> = new Set();
+  #lookKnown = false;
+  #started = false;
+  #startTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(hooks: ShellHooks) {
+    this.#hooks = hooks;
+    // With no board in a moment (the session is not there, the link is wrong), whatever the shell
+    // has to say shows on the default look: the page is never left blank.
+    // A tab that was hidden comes back: what a page handed over meanwhile was not seen, so its
+    // hold starts now (threat model, T-4).
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && this.#started) this.#inView();
+    });
+    setTimeout(() => {
+      // A board that came meanwhile shows by its own start, with its look and its screen.
+      if (this.#board === undefined) document.body.removeAttribute("data-starting");
+    }, FIRST_BOARD_WAIT_MS);
+    this.#splitters = new Splitters(DEFAULT_PREFERENCES.widths, (widths) => {
+      void preferenceStore.set({ widths });
+    });
+    preferenceStore.subscribe((now) => {
+      this.#preferences = now;
+      this.#splitters.show(now.widths);
+      this.#drawList();
+    });
+    addEventListener("resize", () => this.#splitters.refit());
+    part("list-form").addEventListener("click", () => {
+      const board = this.#board;
+      if (board === undefined) return;
+      const shown = formOf(board, this.#preferences.list);
+      void preferenceStore.set({ list: shown === "rail" ? "strip" : "rail" });
+    });
+    part("send-all").addEventListener("click", () => void this.#sendAll());
+  }
+
+  /** The token files' look, from the session process. */
+  look(message: LookMessage): void {
+    this.#appearance.look(lookOf(message));
+    this.#drawLookNote(message);
+    this.#lookKnown = true;
+    this.#start();
+  }
+
+  /** The shell drew the board. */
+  render(board: Board, active: string, changeAsked: ReadonlySet<string> = new Set()): void {
+    this.#board = board;
+    this.#active = active;
+    this.#changeAsked = changeAsked;
+    this.#changes.paint(allRowsOf(board), performance.now());
+    this.#drawList();
+    const ready = allRowsOf(board).length;
+    const sendAll = part<HTMLButtonElement>("send-all");
+    sendAll.textContent = `Send ${ready} answer${ready === 1 ? "" : "s"}`;
+    sendAll.disabled = ready === 0 || board.state.closed !== undefined;
+    if (this.#lookKnown) this.#start();
+    else this.#startTimer ??= setTimeout(() => this.#start(true), LOOK_WAIT_MS);
+    if (board.state.closed !== undefined) {
+      // A list still open asks about a session that is over: it goes, and nothing is sent.
+      document.querySelector<HTMLDialogElement>('[data-shell="list-dialog"]')?.close(CANCEL);
+      if (this.#started) this.#brand.closed(board);
+    }
+  }
+
+  /** The board ended: its notice shows alone. */
+  ended(): void {
+    this.#started = true;
+    document.body.removeAttribute("data-starting");
+    // A list still open would cover the board's last notice, and its Send can reach nobody.
+    document.querySelector<HTMLDialogElement>('[data-shell="list-dialog"]')?.close(CANCEL);
+    this.#brand.ended();
+  }
+
+  /** The user clicked Close. With answers ready and not sent, the shell asks first (Issue #3). */
+  async close(): Promise<void> {
+    const board = this.#board;
+    if (board === undefined) return;
+    const rows = allRowsOf(board);
+    if (rows.length === 0) return this.#closeNow();
+    const { included, held } = this.#split(rows);
+    const choice = await askWithList({
+      title: closeQuestion(included.length, rows.length),
+      intro:
+        "These answers are ready and not sent. An answer you do not send is discarded: the agent will not see it.",
+      board,
+      rows: included,
+      held,
+      heldNote:
+        "Not in this Send, because a page changed them a moment ago, and discarded if you close now:",
+      marks: this.#hooks.marks,
+      actions: [
+        { value: CANCEL, label: "Cancel" },
+        { value: "close", label: "Close without sending" },
+        { value: "send", label: "Send and close", primary: true, needsAnswers: true },
+      ],
+    });
+    if (choice === "close") return this.#closeNow();
+    if (choice !== "send") return;
+    // A Send the session refuses closes nothing: the user reads the answers again first.
+    if (await this.#send(included)) await this.#closeNow();
+  }
+
+  // ---- The first showing ----
+
+  #start(timedOut = false): void {
+    const board = this.#board;
+    if (this.#started || board === undefined || (!this.#lookKnown && !timedOut)) return;
+    this.#started = true;
+    clearTimeout(this.#startTimer);
+    document.body.removeAttribute("data-starting");
+    if (board.state.closed === undefined) {
+      this.#brand.activate(board.document.questions.length, () => this.#inView());
+    } else this.#brand.closed(board);
+  }
+
+  /**
+   * The user sees the board from now (its first showing, the activation screen gone, the tab back
+   * in view): the holds on what a page handed over while the board was hidden or covered start
+   * here, so nothing is sent that was not shown for the hold (T-4).
+   */
+  #inView(): void {
+    const now = performance.now();
+    this.#hooks.marks.shown(now);
+    this.#changes.shown(now);
+    if (this.#active !== undefined) this.#hooks.select(this.#active);
+  }
+
+  // ---- The list ----
+
+  #drawList(): void {
+    const board = this.#board;
+    const active = this.#active;
+    if (board === undefined || active === undefined) return;
+    const form = formOf(board, this.#preferences.list);
+    document.documentElement.setAttribute("data-list", form);
+    const strip = part("strip");
+    strip.hidden = form !== "strip";
+    strip.replaceChildren(
+      ...(form === "strip" ? stripView(board, active, this.#hooks.select, this.#changeAsked) : []),
+    );
+    // One list at a time: the rail's questions are not kept, hidden, beside the strip's.
+    if (form === "strip") part("list").replaceChildren();
+    // Back to the rail: the shell draws it again.
+    else if (part("list").childElementCount === 0) this.#hooks.select(active);
+    const other = form === "rail" ? "Strip" : "Rail";
+    const button = part("list-form");
+    button.textContent = other;
+    button.setAttribute("aria-label", `Show the questions as a ${other.toLowerCase()}`);
+  }
+
+  // ---- What the token files got wrong ----
+
+  #drawLookNote(message: LookMessage): void {
+    const note = part("look-note");
+    const count = message.diagnostics.length;
+    note.hidden = count === 0;
+    part("look-note-summary").textContent =
+      count === 1 ? "Token files: 1 problem" : `Token files: ${count} problems`;
+    part("look-note-list").replaceChildren(
+      ...message.diagnostics.map((problem) =>
+        el(
+          "li",
+          {},
+          `${SOURCE_TEXT[problem.source]}${problem.path === "" ? "" : `, ${problem.path}`}: ${problem.message}`,
+        ),
+      ),
+    );
+  }
+
+  // ---- Sending and closing ----
+
+  #split(rows: readonly BarRow[]): { included: readonly BarRow[]; held: readonly BarRow[] } {
+    const now = performance.now();
+    return {
+      included: rows.filter((row) => !this.#changes.held(row.questionId, now)),
+      held: rows.filter((row) => this.#changes.held(row.questionId, now)),
+    };
+  }
+
+  /** "Send n answers": the list first, then only what it listed (Issue #24; threat model, T-4). */
+  async #sendAll(): Promise<void> {
+    const board = this.#board;
+    if (board === undefined) return;
+    const { included, held } = this.#split(allRowsOf(board));
+    const choice = await askWithList({
+      title: included.length === 1 ? "Send 1 answer?" : `Send ${included.length} answers?`,
+      intro:
+        "These are the answers the agent will receive, from every page. Open a value to read exactly what is sent.",
+      board,
+      rows: included,
+      held,
+      heldNote:
+        "Not in this Send, because a page changed them a moment ago: read them, then send them from this list again:",
+      marks: this.#hooks.marks,
+      actions: [
+        { value: CANCEL, label: "Cancel" },
+        {
+          value: "send",
+          label: included.length === 1 ? "Send 1 answer" : `Send ${included.length} answers`,
+          primary: true,
+          needsAnswers: true,
+        },
+      ],
+    });
+    if (choice === "send") await this.#send(included);
+  }
+
+  async #send(rows: readonly BarRow[]): Promise<boolean> {
+    if (rows.length === 0) return false;
+    const reply = await this.#hooks.request({
+      type: "send",
+      answers: rows.map((row) => ({ questionId: row.questionId, draft: row.number })),
+    });
+    if (reply.type === "done") {
+      say(part("send-note"), undefined);
+      return true;
+    }
+    if (reply.type === "offline") {
+      // The request may have left before the connection dropped: the shell cannot know.
+      say(part("send-note"), OFFLINE_NOTE);
+      return false;
+    }
+    const why =
+      reply.type === "refused" && (reply.reason === "stale" || reply.reason === "no-draft")
+        ? "an answer changed while the list was open"
+        : `the session refused it (${reasonOf(reply)})`;
+    say(part("send-note"), `Not sent: ${why}. Nothing was sent; open the list again to read it.`);
+    return false;
+  }
+
+  async #closeNow(): Promise<void> {
+    const reply = await this.#hooks.request({ type: "close" });
+    if (reply.type === "offline") say(part("send-note"), OFFLINE_NOTE);
+    else if (reply.type !== "done") {
+      say(part("send-note"), `Not done: closing was refused (${reasonOf(reply)}).`);
+    }
+  }
+}

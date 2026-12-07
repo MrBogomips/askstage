@@ -104,25 +104,109 @@ textarea.as-field,
   flex: none;
 }
 
+/* The slot takes what is left and never asks for more: a status in it is cut, at any width. */
 .as-header > .as-grow {
   flex: 1 1 0;
+  min-width: 0;
 }
 
-/* The title and the status give way first; under 1100 px the header wraps instead. */
-.as-header > :is(.as-session-title, .as-status) {
+/* The title, the status and the progress give way and are cut with an ellipsis. The header does
+   not wrap by what it says: a count that a page's message changes must not move Close (threat
+   model, T-4). */
+.as-header > :is(.as-session-title, .as-status, .as-progress) {
   flex: 0 1 auto;
+  min-width: 0;
 }
 
-@media (max-width: 1100px) {
-  .as-header {
-    flex-wrap: wrap;
+/* The theme selector is as wide as its longest option, and a token file names themes: it stops at
+   a fixed width, so a long name pushes no control out of view. The connection's words give way
+   the same way; under 760 px they have a row of their own. The notice that the board is reached
+   over the network is never cut (threat model, T-8): see the rules for `data-network` below. */
+.as-header > .as-select {
+  max-width: 120px;
+  text-overflow: ellipsis;
+}
+
+/* `:where` keeps this rule no stronger than the rules for a narrow window below. */
+.as-header > .as-net:where(:not([data-shell="network"])) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A narrow window: what only informs goes first, so Close and "Send n answers" stay in view. Under
+   760 px the header wraps, by the window's width alone: the parts left whose text changes (the
+   connection's words, and the slot that holds the status) each have a whole row after the
+   controls, or none while empty, so their words move no control (T-4). */
+@media (max-width: 900px) {
+  .as-header > :is(.as-wordmark, .as-session-title, .as-progress) {
+    display: none;
   }
 }
 
+/* Under 760 px the controls keep to the right, Close last: a label before them moves none. */
+@media (max-width: 760px) {
+  .as-header {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-end;
+  }
+
+  .as-header > :is(.as-net, .as-grow, .as-status) {
+    flex: 0 0 100%;
+    order: 9;
+    max-width: none;
+  }
+
+  .as-header > .as-net {
+    white-space: normal;
+  }
+
+  .as-header > :is(.as-net, .as-grow):empty {
+    display: none;
+  }
+
+  .as-header > .as-grow > .as-status {
+    max-width: 100%;
+  }
+}
+
+/* Reached over the network: the notice is whole at every width (threat model, T-8). The header
+   wraps at any width, and nothing that says something can make it wrap: the notice, the
+   connection's words and the status each have a row of their own after the controls, and the title
+   and the progress share what the controls leave, from no width of their own. So where a row
+   breaks depends on the window and the controls alone (T-4). */
+[data-network="lan"] .as-header {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: flex-end;
+}
+
+[data-network="lan"] .as-header > :is(.as-net, .as-grow) {
+  flex: 0 0 100%;
+  order: 9;
+  max-width: none;
+  white-space: normal;
+}
+
+[data-network="lan"] .as-header > :is(.as-net, .as-grow):empty {
+  display: none;
+}
+
+[data-network="lan"] .as-header > :is(.as-session-title, .as-progress) {
+  flex: 1 1 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .as-session-title {
-  min-width: 6ch;
   overflow: hidden;
   color: var(--muted);
+  font-size: inherit;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -168,7 +252,15 @@ textarea.as-field,
 .as-progress {
   color: var(--muted);
   font-size: var(--text-small);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* "Send n answers": its width does not follow its count, so nothing beside it moves. */
+.as-header > .as-btn[data-variant="primary"] {
+  min-width: 17ch;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Reached over the network, unencrypted (threat model, T-8): words in `warn`, boxed. */
@@ -178,6 +270,27 @@ textarea.as-field,
   border-radius: var(--radius-control);
   color: var(--warn);
   font-size: var(--text-small);
+}
+
+/* What the token files got wrong: one line under the header, the list on request. */
+.as-look-note {
+  flex: none;
+  max-height: 30vh;
+  padding: var(--space-1) var(--space-4);
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+  color: var(--warn);
+  font-size: var(--text-small);
+}
+
+.as-look-note > summary {
+  cursor: pointer;
+}
+
+.as-look-note > ul {
+  margin: var(--space-1) 0;
+  padding-left: var(--space-4);
+  color: var(--body);
 }
 
 /* Menus */
@@ -239,8 +352,9 @@ textarea.as-field,
 
 .as-rail {
   display: flex;
-  /* The main area gives way first, down to 280 px; then the list and the chat, down to theirs. */
-  flex: 0 1 var(--as-rail-width, 280px);
+  /* In a narrow window the list and the chat give way first, down to their minimum, so the main
+     area keeps room for its controls; then the main area, down to 280 px. */
+  flex: 0 1000 var(--as-rail-width, 280px);
   flex-direction: column;
   gap: var(--space-1);
   min-width: 190px;
@@ -284,8 +398,20 @@ textarea.as-field,
 }
 
 .as-question {
+  display: block;
   flex: none;
   width: 100%;
+}
+
+/* The shell draws a question as inline parts: the state starts the second line. */
+.as-question > .as-state::before {
+  content: "\a";
+  white-space: pre;
+}
+
+/* The shown question is said by its border and ground; the outline is for focus alone. */
+.as-question[aria-current="true"]:not(:focus-visible) {
+  outline: 0;
 }
 
 .as-question:hover,
@@ -305,19 +431,38 @@ textarea.as-field,
   outline-offset: -2px;
 }
 
+/* The strip never takes more than two rows of steps, and one in a short window: past that it
+   scrolls, so no title an agent writes pushes the answers' controls out of view (T-4). */
 .as-strip {
   display: none;
   flex: none;
   flex-wrap: wrap;
   gap: var(--space-2);
+  max-height: 136px;
   padding: var(--space-2) var(--space-4);
+  overflow-y: auto;
   border-bottom: 1px solid var(--line);
   background: var(--ground);
 }
 
 .as-step {
   flex: 1 1 150px;
+  min-width: 0;
+  overflow: hidden;
   border-color: var(--line);
+}
+
+/* A step's title keeps to one line; the page's head and the rail show it whole. */
+.as-step-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The questions the shown page answers are marked together; the selected one is the current. */
+.as-step[data-shown] {
+  border-left-color: var(--ink-1);
 }
 
 :root[data-list="strip"] .as-strip:not([hidden]) {
@@ -372,12 +517,15 @@ textarea.as-field,
 
 .as-main {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 440px;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 280px;
+  min-height: 0;
   padding: var(--space-4);
-  overflow: auto;
+  /* The main area never scrolls: its controls stay at its foot (threat model, T-4;
+     shell-seams.md, Layout rule). What grows above them scrolls in its own box. */
+  overflow: hidden;
 }
 
 .as-main-head {
@@ -396,13 +544,16 @@ textarea.as-field,
   letter-spacing: -0.01em;
 }
 
+/* A notice gives way before the answers' rows do: what Send sends keeps its room (T-4). */
+.as-main > .as-warn {
+  flex: 0 100 auto;
+  min-height: 0;
+}
+
 /* The notice when the agent closes: bordered in `warn`, said in words. */
 .as-notice {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
+  flex: 0 100 auto;
+  min-height: 0;
   padding: var(--space-3) 14px;
   border: 1px solid var(--warn);
   border-left-width: 3px;
@@ -424,13 +575,26 @@ textarea.as-field,
   font-variant-numeric: tabular-nums;
 }
 
+/* The countdown before the closing screen, with the two ways out of it. */
+.as-closing-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.as-closing-bar > .as-countdown {
+  margin-right: auto;
+}
+
 /* Page frame */
 
 .as-frame {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  min-height: 220px;
+  /* No minimum height of its own: the shell's is the floor (shell-seams.md, Layout rule). */
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
@@ -457,7 +621,14 @@ textarea.as-field,
 }
 
 .as-frame-body {
-  display: block;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  border: 0;
+}
+
+.as-frame-body > iframe {
   flex: 1 1 0;
   width: 100%;
   min-height: 0;
@@ -470,7 +641,9 @@ textarea.as-field,
 .as-plain {
   display: flex;
   flex-direction: column;
+  flex: 1 1 0;
   gap: var(--space-4);
+  min-height: 0;
   padding: var(--space-5);
   overflow: auto;
 }
@@ -551,12 +724,14 @@ textarea.as-field,
 
 /* Answers bar */
 
+/* A column: the rows, the note, the controls. The rows shrink and scroll in their own box; the
+   controls keep their place at the foot (threat model, T-4). */
 .as-answers {
   display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
   padding: 10px var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
@@ -565,7 +740,6 @@ textarea.as-field,
 
 .as-answer-list {
   display: flex;
-  flex: 1 1 100%;
   flex-direction: column;
   gap: var(--space-2);
   margin: 0;
@@ -573,34 +747,29 @@ textarea.as-field,
   list-style: none;
 }
 
-/* A row: the number; the marks over the summary; "Show value"; the value below, across the row. */
+/* A row: the shell's marks first, on their own line; then the question and the page's summary;
+   then the value, across the row. */
 .as-answer {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
   gap: 2px var(--space-2);
 }
 
 .as-answer-marks {
   display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
-  grid-column: 2;
   gap: var(--space-1);
 }
 
-.as-answer > .as-btn {
-  grid-area: 1 / 3 / span 2;
-}
-
 .as-answer-no {
-  grid-row: 1 / span 2;
-  align-self: start;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
 .as-answer-summary {
-  grid-column: 2;
   color: var(--text);
   font-weight: 600;
 }
@@ -610,22 +779,43 @@ textarea.as-field,
   font-weight: 400;
 }
 
-/* The shell's marks: where an answer came from, and the two that ask for a second look. */
+.as-answer > strong {
+  color: var(--body);
+  font-weight: 400;
+}
+
+/* The shell's marks: where an answer came from, and those that ask for a second look. */
 .as-mark {
   padding: 1px 6px;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   color: var(--muted);
+  font-weight: 400;
 }
 
-.as-mark:is([data-mark="earlier"], [data-mark="changed"]) {
+.as-mark:is(
+  [data-mark="earlier"],
+  [data-mark="changed"],
+  [data-mark="fresh"],
+  [data-mark="hidden-text"]
+) {
   border-color: var(--warn);
   color: var(--warn);
 }
 
 /* The exact value the agent will receive: mono, wrapped, never cut. */
 .as-value {
-  grid-column: 1 / -1;
+  flex: 1 1 100%;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.as-value > summary {
+  cursor: pointer;
+}
+
+.as-value > pre,
+pre.as-value {
   max-height: 160px;
   margin: 6px 0 0;
   padding: var(--space-2) 10px;
@@ -639,18 +829,79 @@ textarea.as-field,
   white-space: pre-wrap;
 }
 
+/* The controls' row. Every control in it has a width that no label changes: Send is as wide as
+   its longest label. So the row wraps by the window's width alone, and a page's message moves no
+   control in it (threat model, T-4). */
 .as-actions {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
-  margin-left: auto;
+}
+
+.as-actions > .as-field {
+  flex: 0 0 24ch;
+  max-width: 100%;
+}
+
+.as-actions > .as-btn[data-variant="primary"] {
+  flex: 0 0 23ch;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A short window: the spacing here is fixed, whatever the tokens say, and the strip is one compact
+   row, so the answers' controls keep their place and stay in view (T-4). */
+@media (max-height: 520px) {
+  .as-strip {
+    max-height: 40px;
+    padding-block: 3px;
+  }
+
+  .as-step {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding-block: 2px;
+  }
+
+  .as-step > .as-state {
+    flex: none;
+  }
+
+  .as-main {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .as-answers {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+
+  .as-actions {
+    gap: 8px;
+  }
+
+  .as-frame-head {
+    padding: 4px 8px;
+  }
+
+  /* A notice keeps one line, and scrolls for the rest. */
+  .as-notice,
+  .as-main > .as-warn {
+    min-height: 26px;
+    padding: 2px 8px;
+  }
 }
 
 /* Chat */
 
 .as-chat {
   display: flex;
-  flex: 0 1 var(--as-chat-width, 330px);
+  flex: 0 1000 var(--as-chat-width, 330px);
   flex-direction: column;
   gap: 10px;
   min-width: 230px;
@@ -746,7 +997,7 @@ textarea.as-field,
   background: transparent;
 }
 
-.as-dialog .as-value {
+.as-dialog .as-value > pre {
   background: var(--ground);
 }
 
@@ -777,10 +1028,19 @@ textarea.as-field,
   object-fit: cover;
 }
 
+/* At its own size (the shell sets `data-zoom`), the picture is its pixels and nothing more: no
+   border widens it, so it reads one to one. */
+.as-shot-preview[data-zoom] {
+  flex: none;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+
 /* Read-only: the session is closed */
 
 /* The agent's page dims; the plain question is the shell's own text and keeps its contrast. */
-:root[data-closed] iframe.as-frame-body {
+:root[data-closed] .as-frame-body > iframe {
   opacity: 0.5;
 }
 
@@ -789,5 +1049,10 @@ textarea.as-field,
 }
 
 :root[data-closed] :is(.as-composer, .as-actions) {
+  display: none;
+}
+
+/* Closed with nothing left in it, the answers bar is not drawn as an empty box. */
+:root[data-closed] .as-answers:not(:has(.as-answer)) {
   display: none;
 }

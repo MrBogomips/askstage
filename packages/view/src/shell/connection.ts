@@ -11,6 +11,8 @@ import {
   type DoneMessage,
   type HostMessage,
   type IssuedMessage,
+  type LookMessage,
+  lookMessageFrom,
   type RefusedMessage,
   type ShellRequest,
 } from "@askstage/contract";
@@ -42,6 +44,11 @@ export type ConnectionEvents = {
   readonly refused: (message: RefusedMessage) => void;
   /** The socket is up (true) or down and waiting to open again (false). */
   readonly live: (live: boolean) => void;
+  /**
+   * The token files' checked result, once at each connect, after the state. Called only with a
+   * message the contract's check accepts: any other is dropped.
+   */
+  readonly look?: (message: LookMessage) => void;
 };
 
 /** The parts of the browser's WebSocket the connection uses: tests pass a fake. */
@@ -130,6 +137,13 @@ export class BoardConnection {
       return;
     }
     const { events } = this.#options;
+    // The look is no `HostMessage` of the protocol's own set: its schema stands alone, and the
+    // shell checks it with the contract's check, which needs no `eval`.
+    if ((message as { readonly type?: unknown }).type === "look") {
+      const look = lookMessageFrom(message);
+      if (look !== undefined) events.look?.(look);
+      return;
+    }
     switch (message.type) {
       case "board":
         events.board(message.document);

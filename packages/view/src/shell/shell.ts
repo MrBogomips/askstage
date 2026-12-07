@@ -10,9 +10,10 @@ import {
   type RefusedMessage,
 } from "@askstage/contract";
 import { AnswerMarks } from "./answers.ts";
+import { BoardExtras } from "./board-extras.ts";
 import { ChatColumn } from "./chat.ts";
 import { BoardConnection, type Reply, type Request } from "./connection.ts";
-import { el, part, say } from "./dom.ts";
+import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
 import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
 import {
@@ -73,6 +74,8 @@ export class Shell {
   #ended = false;
   /** The answers the plain form on screen produced itself: none of them draws it again. */
   readonly #produced = new Set<string>();
+  /** What the look adds: themes, the list's forms, the header's Send, the brand screens. */
+  readonly #extras: BoardExtras;
   readonly #feedback: Feedback;
   readonly #overLong = new OverLongMemory();
   readonly #chat: ChatColumn;
@@ -98,12 +101,18 @@ export class Shell {
         discarded: () => this.#end("discarded"),
         moved: () => this.#end("moved"),
         refused: (message) => this.#refusedOutright(message),
+        look: (message) => this.#extras.look(message),
         live: (live) => {
           // A seam for the look: the connection's state, beside the words that say it.
           part("root").dataset.connection = live ? "live" : "lost";
           say(part("connection"), live ? undefined : "Connection lost: trying again…");
         },
       },
+    });
+    this.#extras = new BoardExtras({
+      request: (request) => this.#connection.request(request),
+      select: (questionId) => this.#select(questionId),
+      marks: this.#marks,
     });
     // Over the network, in plain HTTP: the header says so (threat model, T-8).
     showNetwork(part("root"), part("network"), location.hostname);
@@ -166,6 +175,7 @@ export class Shell {
     this.#renderClosed(board);
     this.#feedback.heard(board.state.feedback);
     this.#postState();
+    this.#extras.render(board, active, this.#chat.marks.questions);
   }
 
   #renderProgress(board: Board): void {
@@ -517,9 +527,8 @@ export class Shell {
         if (done) input.value = "";
       });
     });
-    part("close").addEventListener("click", () => {
-      void this.#connection.request({ type: "close" }).then(this.#tell("closing"));
-    });
+    // Close asks first when answers are ready and not sent (Issue #3).
+    part("close").addEventListener("click", () => void this.#extras.close());
   }
 
   /**
@@ -574,6 +583,8 @@ export class Shell {
     }
     void this.#connection.request({ type: "send", answers: this.#shownAnswers }).then((reply) => {
       if (reply.type === "done") return say(part("send-note"), undefined);
+      // The request may have left before the connection dropped: the shell cannot know.
+      if (reply.type === "offline") return say(part("send-note"), OFFLINE_NOTE);
       const why =
         reply.type === "refused" && (reply.reason === "stale" || reply.reason === "no-draft")
           ? "an answer changed as you clicked"
@@ -602,6 +613,7 @@ export class Shell {
     // A seam for the brand screens: why the board ended, beside the words that say it.
     part("root").dataset.ended = why;
     say(part("ended"), ENDED_TEXT[why]);
+    this.#extras.ended();
   }
 }
 

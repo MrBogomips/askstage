@@ -197,3 +197,45 @@ describe("the motion's sheet", () => {
     expect(css).toContain("animation: as-pulse 1600ms ease-in-out infinite;");
   });
 });
+
+describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
+  const ruleOf = (css: string, selector: string): string => {
+    const start = css.indexOf(`\n${selector} {`);
+    expect(start).toBeGreaterThan(-1);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  test("the main area does not scroll and the page has no minimum height of the look's", async () => {
+    const board = await read("board.css");
+    expect(ruleOf(board, ".as-main")).toContain("overflow: hidden");
+    expect(ruleOf(board, ".as-frame")).not.toContain("min-height");
+    expect(board).not.toMatch(/\.as-main[^{]*\{[^}]*overflow(?:-y)?:\s*(?:auto|scroll)/);
+  });
+
+  test("the header does not wrap, no label sizes a control of the row, and the bar gives way", async () => {
+    const board = await read("board.css");
+    expect(ruleOf(board, ".as-header")).not.toContain("flex-wrap");
+    // The controls' row may wrap, by the window's width alone: every width in it is fixed.
+    expect(ruleOf(board, ".as-actions")).not.toContain("margin-left");
+    expect(ruleOf(board, ".as-actions > .as-field")).toContain("flex: 0 0 ");
+    expect(ruleOf(board, '.as-actions > .as-btn[data-variant="primary"]')).toContain("flex: 0 0 ");
+    expect(ruleOf(board, ".as-answers")).toContain("flex: 0 1 auto");
+    // A notice gives way before the rows of what Send sends.
+    expect(ruleOf(board, ".as-notice")).toContain("flex: 0 100 auto");
+    expect(ruleOf(board, ".as-main > .as-warn")).toContain("flex: 0 100 auto");
+    // The strip keeps to two rows of steps and scrolls past them.
+    expect(ruleOf(board, ".as-strip")).toContain("max-height: 136px");
+    expect(ruleOf(board, ".as-strip")).toContain("overflow-y: auto");
+    // The header wraps in one place only: a window under 760 px, where the parts whose text a
+    // page's message changes are not shown and the status has a row of its own, so the wrap
+    // follows the window's width alone.
+    const wraps = [...board.matchAll(/@media \(([^)]*)\) \{\s*\.as-header \{[^}]*flex-wrap/g)];
+    expect(wraps.map((match) => match[1])).toEqual(["max-width: 760px"]);
+    expect(board).toMatch(
+      /@media \(max-width: 900px\) \{\s*\.as-header > :is\(\.as-wordmark, \.as-session-title, \.as-progress\) \{\s*display: none/,
+    );
+    expect(board).toMatch(
+      /\.as-header > :is\(\.as-net, \.as-grow, \.as-status\) \{\s*flex: 0 0 100%;\s*order: 9/,
+    );
+  });
+});

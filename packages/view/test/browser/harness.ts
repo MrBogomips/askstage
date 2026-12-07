@@ -99,8 +99,13 @@ export function installRecorder(): void {
  * A new browser context that records its frames. Its resolver rules, set at the launch, send every
  * host on ports 80 and 443 to the sink: whatever leaves a page lands there.
  */
-export async function recordingContext(browser: Browser): Promise<BrowserContext> {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true });
+export async function recordingContext(
+  browser: Browser,
+  motion: "reduce" | "no-preference" = "reduce",
+): Promise<BrowserContext> {
+  // Reduced motion by default: the activation screen, which takes the first click or key to lift,
+  // is not shown, so a test's first click lands where it aims. The screens have tests of their own.
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, reducedMotion: motion });
   await context.addInitScript(installRecorder);
   return context;
 }
@@ -339,6 +344,11 @@ export class Board {
   release(): void {
     this.#held.clear();
     for (const message of this.#queue.splice(0)) this.#client?.send(message);
+  }
+
+  /** Says a message to the shell as the session process would, on the shell's own socket. */
+  tell(message: Message): void {
+    this.#client?.send(JSON.stringify(message));
   }
 
   /** The board document the session process sent last: the questions and the pages. */

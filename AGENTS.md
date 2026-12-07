@@ -78,6 +78,8 @@ bun run check     # what CI runs: types, lint, tests with coverage, repository c
 bun run build     # the plugin's bundle, which the end-to-end tests and the release use
 ```
 
+`bun run check` compares the built bundle in `dist/` with a fresh build: after a change to the sources, run `bun run build` first, or that one test fails on the old bundle.
+
 The scripts and their steps are in `package.json`; what came from AskBoard is in `docs/carry-over.md`.
 
 ## Git and pull requests

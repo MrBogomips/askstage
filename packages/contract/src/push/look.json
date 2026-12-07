@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:look",
+  "title": "Look",
+  "description": "board-host to board page, after the state on each connect: the token files' checked result, never a file's text. themes are the themes the files add (not the presets), each with its colours for the two modes; colours are the colours the files set for every preset, by mode; scalars are the fonts and sizes the files set; animation is false when a file turns it off; diagnostics name what was ignored, by source and path. Every value is as tight as what the look can output: a colour is #RGB or #RRGGBB, a size is a number of pixels, a font list is names the look rebuilt, so no value can close a declaration or a style sheet. The files are read again at each connect.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "look"
+    },
+    "themes": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/$defs/theme"
+      }
+    },
+    "colours": {
+      "type": "object",
+      "properties": {
+        "dark": {
+          "$ref": "#/$defs/colours"
+        },
+        "light": {
+          "$ref": "#/$defs/colours"
+        }
+      },
+      "required": ["dark", "light"],
+      "additionalProperties": false
+    },
+    "scalars": {
+      "description": "Only the scalar tokens the look defines.",
+      "type": "object",
+      "patternProperties": {
+        "^font-(?:sans|mono|brand)$": {
+          "$ref": "#/$defs/fontList"
+        },
+        "^(?:radius-(?:control|panel)|space-[1-6])$": {
+          "$ref": "#/$defs/pixels"
+        }
+      },
+      "additionalProperties": false
+    },
+    "animation": {
+      "type": "boolean"
+    },
+    "diagnostics": {
+      "type": "array",
+      "maxItems": 110,
+      "items": {
+        "$ref": "#/$defs/diagnostic"
+      }
+    }
+  },
+  "required": ["version", "type", "themes", "colours", "scalars", "animation", "diagnostics"],
+  "additionalProperties": false,
+  "$defs": {
+    "colour": {
+      "description": "#RGB or #RRGGBB, nothing else.",
+      "type": "string",
+      "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+    },
+    "colours": {
+      "description": "Colours by token; the ten colour tokens are the only keys.",
+      "type": "object",
+      "patternProperties": {
+        "^(?:ground|surface|line|edge|text|body|muted|warn|ink-1|on-ink)$": {
+          "$ref": "#/$defs/colour"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pixels": {
+      "description": "A number of pixels, as the look checks them: one or two digits, up to two decimals.",
+      "type": "string",
+      "pattern": "^[0-9]{1,2}(?:\\.[0-9]{1,2})?px$"
+    },
+    "fontList": {
+      "description": "Up to 8 family names the look rebuilt: a generic keyword bare and in lower case, any other name in double quotes.",
+      "type": "string",
+      "maxLength": 700,
+      "pattern": "^(?:\"[A-Za-z][A-Za-z0-9 _-]{0,63}\"|serif|sans-serif|monospace|system-ui|ui-serif|ui-sans-serif|ui-monospace|ui-rounded|cursive|fantasy|emoji|math|fangsong|-apple-system)(?:, (?:\"[A-Za-z][A-Za-z0-9 _-]{0,63}\"|serif|sans-serif|monospace|system-ui|ui-serif|ui-sans-serif|ui-monospace|ui-rounded|cursive|fantasy|emoji|math|fangsong|-apple-system)){0,7}$"
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The data-theme value: x- and the lower-cased name with its spaces as hyphens.",
+          "type": "string",
+          "pattern": "^x-[a-z0-9_-]{1,24}$"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z](?:[A-Za-z0-9 _-]{0,22}[A-Za-z0-9_-])?$"
+        },
+        "dark": {
+          "$ref": "#/$defs/colours"
+        },
+        "light": {
+          "$ref": "#/$defs/colours"
+        }
+      },
+      "required": ["id", "name", "dark", "light"],
+      "additionalProperties": false
+    },
+    "diagnostic": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "enum": ["user", "project"]
+        },
+        "path": {
+          "description": "Where in the file; empty for the whole file.",
+          "type": "string",
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": ["source", "path", "message"],
+      "additionalProperties": false
+    }
+  }
+}

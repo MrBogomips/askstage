@@ -203,6 +203,7 @@ export {
   validateAgentStatus,
   validateClosedEvent,
   validateLocalApi,
+  validateLook,
   validateOrigin,
   validatePresence,
   validatePushMessage,

@@ -98,6 +98,52 @@ describe("Issue #2: preferences kept across sessions", () => {
     }
   });
 
+  test("Issue #2: a theme chosen and a list width set with the shell's own controls are back on a new session's board, on another port", async () => {
+    let first: World | undefined;
+    let port = "";
+    try {
+      first = await startWorld({ configHome });
+      const board = await Board.open(first, await newAsk(first, "issue2-look-a"));
+      port = new URL(board.page.url()).port;
+      await board.part("theme").selectOption("Rose");
+      const splitter = board.part("list-splitter");
+      const before = Number(await splitter.getAttribute("aria-valuenow"));
+      await splitter.focus();
+      await board.page.keyboard.press("ArrowRight");
+      await until(() => {
+        try {
+          const file = JSON.parse(readFileSync(FILE, "utf8"));
+          return file.theme === "Rose" && file.widths?.rail === before + 16 ? file : undefined;
+        } catch {
+          return undefined;
+        }
+      }, "preferences.json to hold the theme and the width");
+      // The second session starts while the first still holds its port.
+      let second: World | undefined;
+      try {
+        second = await startWorld({ configHome });
+        const again = await Board.open(second, await newAsk(second, "issue2-look-b"));
+        expect(new URL(again.page.url()).port).not.toBe(port);
+        await until(
+          async () => (await again.part("theme").inputValue()) === "Rose",
+          "the chosen theme on the new board",
+        );
+        expect(
+          await again.page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+        ).toBe(
+          await board.page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+        );
+        expect(Number(await again.part("list-splitter").getAttribute("aria-valuenow"))).toBe(
+          before + 16,
+        );
+      } finally {
+        await stopWorld(second);
+      }
+    } finally {
+      await stopWorld(first);
+    }
+  });
+
   test("Issue #2: a value the session process refuses is rolled back in the page's store", async () => {
     let world: World | undefined;
     try {

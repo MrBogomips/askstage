@@ -4,7 +4,7 @@
 
 import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import { connect, type Socket } from "node:net";
-import { BOARD_HOST, BOARD_PROTOCOL_VERSION } from "@askstage/contract";
+import { BOARD_HOST, BOARD_PROTOCOL_VERSION, type LookMessage } from "@askstage/contract";
 import WebSocket from "ws";
 import type { SocketLimits } from "../../src/board-host/boards.ts";
 import { type BoardHost, createBoardHost, type HostPictures } from "../../src/board-host/index.ts";
@@ -199,6 +199,8 @@ export const startHost = (
     projectDir?: string;
     /** Push delivery's record table and the context header's ports. */
     push?: Pick<CorePorts, "records" | "header">;
+    /** What a connect asks for as the look message; none by default, so none is sent. */
+    look?: () => Promise<LookMessage | undefined>;
     /** Where the picture route saves; without it the route names nothing. */
     pictures?: HostPictures;
     /** The preferences file's port; without it the preferences live in memory. */
@@ -245,6 +247,7 @@ export const startHost = (
     ...(options.limits ? { limits: options.limits } : {}),
     ...(options.tokens ? { token: () => tokens.shift() ?? `random-${crypto.randomUUID()}` } : {}),
     ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
+    ...(options.look ? { look: options.look } : {}),
     ...(options.tickets ? { ticket: () => tickets.shift() ?? `r${crypto.randomUUID()}` } : {}),
     ...(options.now ? { now: options.now } : {}),
     ...(options.pictures ? { pictures: options.pictures } : {}),

@@ -62,7 +62,7 @@ The shell's look is a set of CSS custom properties (AD-10). The tokens a user or
 
 The shell has more custom properties than these (the type sizes, the easing curve, the durations, the 44 px target, the shadow of menus and dialogs). They are fixed: a file cannot set them, and a page does not receive them.
 
-- **Files.** A per-user file applies to every project; an optional file in the project wins over it. Both hold tokens only: no CSS, no script, no selectors. Their locations sit beside the configuration files carried over from AskBoard and are named in the user notes of the stream that builds them.
+- **Files.** A per-user file applies to every project; an optional file in the project wins over it. Both hold tokens only: no CSS, no script, no selectors. They are named `tokens.json` and sit beside the configuration files: the per-user file at `$XDG_CONFIG_HOME/askstage/tokens.json` (else `~/.config/askstage/tokens.json`), the project's at `.askstage/tokens.json` in the project folder. The session process reads and checks them each time a board connects, and sends the board the checked values and what it ignored, never a file's text; Askstage never writes them. A file that cannot be read, or that others on the machine can write, is ignored whole and named.
 - **Order.** The shell's defaults, then the per-user file, then the project file. A value that fails validation (an unknown token, a colour that is not a colour) is ignored and named in the shell's diagnostics; the rest still applies.
 - **Shape of a file:**
 
@@ -77,7 +77,7 @@ The shell has more custom properties than these (the type sizes, the easing curv
   }
   ```
 
-  `themes` adds a theme to the five presets, shown last in the selector (D8). `dark` and `light` override the colours of every preset in that mode; a theme the files add keeps its own colours over them. A theme of the project file replaces a theme of the same name in the per-user file; names are compared without case, and with spaces, `-` and `_` taken as the same. A file's `dark` and `light` are checked before its own themes are read.
+  `themes` adds a theme to the five presets, shown last in the selector (D8). In the header the selector stops at 120 px and cuts a longer name with an ellipsis; the open list shows it whole. `dark` and `light` override the colours of every preset in that mode; a theme the files add keeps its own colours over them. A theme of the project file replaces a theme of the same name in the per-user file; names are compared without case, and with spaces, `-` and `_` taken as the same. A file's `dark` and `light` are checked before its own themes are read.
 - **What a value may be** (threat model, T-14). Each value is checked on its own, and nothing else is accepted:
 
   | Token | Accepted |
@@ -85,7 +85,7 @@ The shell has more custom properties than these (the type sizes, the easing curv
   | A colour | `#RGB` or `#RRGGBB`, nothing else: no names, no functions, no transparency |
   | A font | Up to 8 family names separated by commas; a name is letters, digits, spaces, `-` and `_`, starting with a letter, up to 64 characters, with or without quotes |
   | `radius-control`, `radius-panel` | A number of pixels from `0px` to `24px` |
-  | `space-1` to `space-6` | A number of pixels from `0px` to `64px` |
+  | `space-1` to `space-6` | A number of pixels from `0px` to one and a half times the token's default (`6px`, `12px`, `18px`, `24px`, `30px`, `36px`): up to there the board keeps the answers' controls and rows in view |
   | `animation` | `on` or `off` |
   | A theme's name | 1 to 24 letters, digits, spaces, `-` and `_`, starting with a letter and not ending with a space, not the name of a preset; at most 8 themes in all |
 
@@ -129,7 +129,7 @@ One easing curve, `cubic-bezier(.2,.8,.2,1)`, for every timed movement.
 | Status dot | Pulses while the agent works | 1.6 s loop, the only looping animation on the board |
 | Hover | Borders, backgrounds and the primary button's ring | 0.15 s |
 
-- **Limits.** The activation, lift included, and the closing screen's entrance stay under 2 s, as approved in prototype 3 (Q17); every other animation stays under 1 s (D6). The timings are one table in the module, which its style sheet and its tests are both made from. The figures count up in a fixed 0.8 s whatever their value. No animation delays keyboard use: any key or click on the activation screen lifts it at once, the screen takes no key and no click while it lifts, and the board takes focus as soon as it is there.
+- **Limits.** The activation, lift included, and the closing screen's entrance stay under 2 s, as approved in prototype 3 (Q17); every other animation stays under 1 s (D6). The timings are one table in the module, which its style sheet and its tests are both made from. The figures count up in a fixed 0.8 s whatever their value. No animation delays keyboard use: any key or click on the activation screen lifts it at once; while it lifts (0.45 s) the screen still takes the clicks on it and the board under it takes none, and the board takes focus when the screen is gone.
 - **The setting.** Animation on is the default; the user's animation preference (`shell-seams.md`, section 7) or the `animation` token in a token file turns it off, either one. Off means no transition and no keyframe anywhere: the activation screen is not shown and the board shows directly; the closing screen appears at once, whole, with the figures at their final values.
 - **Reduced motion** (#4). When the system asks for reduced motion, the shell behaves as with animation off, whatever the setting says. This differs from the MrBogomips web platform, which keeps its motion: the shell is a working tool opened many times a day.
 
@@ -139,13 +139,14 @@ The look styles class names and reads state from attributes; it never asks for a
 
 | Where | Classes | State |
 |---|---|---|
-| Root element | | `data-theme`, `data-mode` (`dark`, `light`; absent: as the system prefers), `data-animation="off"`, `data-list="strip"`, `data-closed` |
-| Body | `as-shell` | `data-entering` during the board's entrance |
+| Root element | | `data-theme`, `data-mode` (`dark`, `light`; absent: as the system prefers), `data-animation="off"`, `data-list` (`rail`, `strip`), `data-closed`; on the body, `data-starting` until the board is first drawn |
+| Body | `as-shell` | |
+| The board's element under the brand screens (the shell's `root`) | | `data-entering` during the board's entrance; `inert` while the activation screen shows |
 | Header | `as-header`, `as-wordmark` (`<i>Ask</i><b>stage</b>`), `as-session-title`, `as-status` with `as-status-dot` and `as-status-text`, `as-net`, `as-progress`, `as-select`, `as-btn` | `as-status[data-agent]`: `working`, `idle`, `closed`; `as-btn[data-variant="primary"]`; `disabled` or `aria-disabled` |
 | Menus | `as-menu-host`, `as-menu`, `as-menu-item`, `as-menu-note` | `hidden` |
-| List | `as-rail`, `as-topic`, `as-question`; `as-strip`, `as-step`; `as-state` | `aria-current="true"`; `as-state[data-state]`: `ready`, `sent`, `change`, `postponed`, `declined`, `unanswered` |
+| List | `as-rail`, `as-topic`, `as-question`; `as-strip`, `as-step` (a question of the strip; `data-shown` on those the shown page answers), `as-step-title` (its title, on one line); `as-state` | `aria-current="true"`; `as-state[data-state]`: `ready`, `sent`, `change`, `postponed`, `declined`, `unanswered` |
 | Areas | `as-work`, `as-splitter`, `as-main`, `as-main-head`, `as-title`, `as-chat` | `as-splitter[data-for="rail"]`; widths in `--as-rail-width` and `--as-chat-width` on the body |
-| Notice | `as-notice`, `as-notice-text`, `as-notice-counts`, `as-countdown` | `hidden` |
+| Notice | `as-notice`; `as-closing-bar` with `as-countdown` and its two buttons; `as-look-note` (what the token files got wrong, a `details` under the header) | `hidden` |
 | Page frame | `as-frame`, `as-frame-head`, `as-frame-readonly`, `as-frame-sandbox`, `as-frame-body` (the frame, or the plain question) | |
 | Plain question | `as-plain`, `as-plain-text`, `as-options`, `as-option` with `as-option-title`, `as-option-note`, `as-tag`; `as-free`, `as-field` | `aria-pressed` or `aria-checked` |
 | Answers bar | `as-answers`, `as-answer-list`, `as-answer`, `as-answer-no`, `as-answer-marks`, `as-mark`, `as-answer-summary`, `as-value`, `as-actions` | `as-mark[data-mark]`: `page`, `shell`, `earlier`, `changed`; `as-answer-summary[data-empty]` |
@@ -155,6 +156,8 @@ The look styles class names and reads state from attributes; it never asks for a
 | Helpers | `as-label`, `as-muted`, `as-small`, `as-warn`, `as-grow`, `as-visually-hidden` | |
 
 Text that comes from the agent or from a page (titles, summaries, chat messages, the activity line) is isolated in direction by the shell, with `bdi` or `dir="auto"` (threat model, T-10): the look adds no rule for it.
+
+The look keeps the shell's layout rule (`shell-seams.md`, section 2; threat model, T-4): the main area never scrolls, the page has no minimum height of the look's, the header does not wrap by what a part says, and no label sizes a control of the answers bar or the header's "Send n answers". In a narrow window the list and the chat give way first, down to their minimum, then the main area; under 900 px wide the header drops the wordmark, the title and the progress, and under 760 px it wraps, with the connection's words and the status each on a whole row after the controls. Above 760 px the status and the connection's words are cut to the room there is, and the theme selector stops at 120 px. The notice of a board reached over the network is never cut: on such a board the header wraps at any width, with the notice, the connection's words and the status each on a row of its own, and the title and the progress share what the controls leave. The strip keeps to two rows of steps and scrolls past them, each title on one line; under 520 px high it is one compact row, a notice keeps one line, and the spacing of the main area is fixed, whatever the tokens say. A notice gives way before the answers' rows do. `as-value` is a `details` element: its summary opens the value, drawn in a `pre`.
 
 The brand screens are built by the module itself (`showActivation`, `showClosing`); the shell gives them a host element, and to the closing screen also the board's elements under it (`behind`), which are inert while it shows so that no key reaches a control the screen covers. These names stand until `docs/shell-seams.md` says otherwise.
 

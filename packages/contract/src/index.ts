@@ -264,6 +264,19 @@ export {
   type StopRequest,
   type TurnReport,
 } from "./push/local-api/index.ts";
+// The look message (token files): its types, its builder and the shell's check.
+export {
+  LOOK_LIMITS,
+  type LookChecked,
+  lookMessage,
+  lookMessageFrom,
+} from "./push/look-message.ts";
+export type {
+  LookDiagnostic,
+  LookMessage,
+  LookScalars,
+  LookTheme,
+} from "./push/messages.ts";
 export {
   type AgentStatus,
   type AgentStatusMessage,

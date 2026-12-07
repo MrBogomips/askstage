@@ -11,6 +11,7 @@
 // timer. A live board's presence messages say whether the user works on it, which ask-core hears
 // with `setWorking` until it closes or is taken over. With the session project given, a live board
 // also gets who asked and where and the agent status at its opening, and each change of the status.
+// With a look given, each live board also gets the token files' checked result after its state.
 
 import type { Duplex } from "node:stream";
 import {
@@ -22,6 +23,8 @@ import {
   type DiscardReason,
   FEEDBACK_LIMITS,
   type HostMessage,
+  LOOK_LIMITS,
+  type LookMessage,
   PAGE_LIMITS,
   type PageMessage,
   type PreferencesRequest,
@@ -31,7 +34,7 @@ import {
   THREAD_WINDOW,
   type TicketRequest,
 } from "@askstage/contract";
-import { type Problem, validateBoardMessage } from "@askstage/contract/validate";
+import { type Problem, validateBoardMessage, validateLook } from "@askstage/contract/validate";
 import { type RawData, WebSocket } from "ws";
 import type { CoreEvent, ShellCommand, ShellCommandOutcome } from "../core/index.ts";
 import type { HostCore } from "./index.ts";
@@ -79,11 +82,20 @@ const PAGES_OPENING_MAX_BYTES =
   PAGE_LIMITS.pages * (6 * PAGE_LIMITS.fileChars + 64) + PAGE_LIMITS.questions * (ID_MAX_BYTES + 8);
 // The thread's window, each message with its cursor, question and the cursor it answers.
 const THREAD_OPENING_MAX_BYTES = THREAD_WINDOW * (6 * PAGE_LIMITS.chatChars + 512);
+// The look message, sent after the state: each diagnostic's path and message in characters, as
+// above, and a theme's twenty colours at under 30 bytes each, with its name and ID; the colours,
+// the three font lists (under 700 characters, a quote escaped to 2 bytes) and the eight sizes, and
+// the envelope, in the rest.
+const LOOK_OPENING_MAX_BYTES =
+  LOOK_LIMITS.diagnostics * (6 * (LOOK_LIMITS.pathChars + LOOK_LIMITS.messageChars) + 64) +
+  LOOK_LIMITS.themes * 1024 +
+  8192;
 // The agent's drafted Issue in the state: its title and body, bounded by the address that opens it.
 const FEEDBACK_OPENING_MAX_BYTES =
   6 * (FEEDBACK_LIMITS.addressChars + 2 * FEEDBACK_LIMITS.titleChars);
 const OPENING_MAX_BYTES =
   PAGE_LIMITS.questions * QUESTION_OPENING_MAX_BYTES +
+  LOOK_OPENING_MAX_BYTES +
   PAGES_OPENING_MAX_BYTES +
   THREAD_OPENING_MAX_BYTES +
   6 * (PAGE_LIMITS.activityChars + PAGE_LIMITS.reasonChars + PAGE_LIMITS.titleChars) +
@@ -275,6 +287,8 @@ export type BoardsDeps = {
   readonly limits?: Partial<SocketLimits>;
   /** The session project: with it, the context header's messages go to each live board. */
   readonly projectDir?: string;
+  /** What a connect asks for as the look message; without it, none is sent. */
+  readonly look?: () => Promise<LookMessage | undefined>;
 };
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -294,6 +308,7 @@ export class Boards {
   // command, after the `done` or `refused` that answers it.
   #acting: Connection | undefined;
   readonly #projectDir: string | undefined;
+  readonly #look: (() => Promise<LookMessage | undefined>) | undefined;
   // Set when the host starts closing: no socket is accepted or heard from then.
   #closing = false;
 
@@ -309,6 +324,7 @@ export class Boards {
       sendBufferMaxBytes: deps.limits?.sendBufferMaxBytes ?? SEND_BUFFER_MAX_BYTES,
     };
     this.#projectDir = deps.projectDir;
+    this.#look = deps.look;
   }
 
   /**
@@ -528,7 +544,7 @@ export class Boards {
   }
 
   // The board's opening, in order: its document, its state, the close when the ask is closed, then
-  // who asked and where, and the agent status.
+  // who asked and where, the agent status, and the look, which follows when its files are read.
   #open(connection: Connection, view: OpenAskView): void {
     this.#send(connection, boardMessage(view));
     this.#send(connection, stateMessage(view));
@@ -536,6 +552,31 @@ export class Boards {
     this.#sendOrigin(connection);
     const status = this.#core.agentStatus?.(connection.askId);
     if (status !== undefined) this.#sendAgent(connection, status);
+    this.#sendLook(connection);
+  }
+
+  // The token files' checked result, read again for this connect. Nothing it does can fail the
+  // connection: a rejection, a throw or a message the schema refuses is reported and sends nothing,
+  // and a board that closed or moved meanwhile gets nothing.
+  #sendLook(connection: Connection): void {
+    const look = this.#look;
+    if (look === undefined) return;
+    const run = async () => {
+      try {
+        const message = await look();
+        if (message === undefined || connection.phase !== "live" || this.#closing) return;
+        const checked = validateLook(message);
+        if (checked.ok) {
+          this.#send(connection, message);
+        } else {
+          const detail = problemsDetail(checked.problems);
+          this.#report(new Error(`board-host: the look message was refused: ${detail}`));
+        }
+      } catch (error) {
+        this.#report(error);
+      }
+    };
+    void run();
   }
 
   // A live board's message. Presence has a standalone schema of its own and is handled before the

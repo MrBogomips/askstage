@@ -94,9 +94,13 @@ export type ActivationOptions = {
   readonly questions: number;
   /** `motionOn(...)`: when false the screen is not shown. */
   readonly animate: boolean;
-  /** The board's element, which gets `data-entering` for its entrance. */
+  /**
+   * The board's element. It is inert from the screen's first moment until the screen is gone, so
+   * no key and no click reaches a control the screen still covers (threat model, T-4), and it gets
+   * `data-entering` for its entrance.
+   */
   readonly board?: Elem;
-  /** Called once, when the screen starts to lift: the board takes focus here. */
+  /** Called once, when the screen is gone and the board is in use: the board takes focus here. */
   readonly onLift?: () => void;
 };
 
@@ -157,6 +161,7 @@ export const showActivation = (env: Env, host: Elem, options: ActivationOptions)
     doc.removeEventListener("keydown", lift);
     screen.removeEventListener("pointerdown", lift);
     screen.remove();
+    options.board?.removeAttribute("inert");
     finish();
   };
   function lift(): void {
@@ -165,12 +170,14 @@ export const showActivation = (env: Env, host: Elem, options: ActivationOptions)
     stop();
     doc.removeEventListener("keydown", lift);
     screen.removeEventListener("pointerdown", lift);
-    // The screen takes no key and no click while it lifts: the board under it is already in use.
-    screen.setAttribute("inert", "");
+    // While it lifts the screen still takes the clicks that land on it, and the board under it
+    // stays inert: a second click meant for the screen reaches no control of the board.
     screen.setAttribute("data-phase", "lift");
     enterBoard(clock, options.board);
-    options.onLift?.();
-    after(ACTIVATION.lift, leave);
+    after(ACTIVATION.lift, () => {
+      leave();
+      options.onLift?.();
+    });
   }
   doc.addEventListener("keydown", lift);
   screen.addEventListener("pointerdown", lift);
@@ -180,6 +187,7 @@ export const showActivation = (env: Env, host: Elem, options: ActivationOptions)
     }),
   );
   after(ACTIVATION.liftAt, lift);
+  options.board?.setAttribute("inert", "");
   host.append(screen);
   return { done, skip: lift, remove: leave };
 };

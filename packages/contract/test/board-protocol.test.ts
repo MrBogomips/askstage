@@ -173,7 +173,7 @@ describe("the board protocol (owner board-host)", () => {
   });
 
   test("every host message of a type pushes delivery adds is named in the page's protocol", () => {
-    expect(Object.keys(PUSH_HOST_MESSAGES)).toEqual(["origin", "agent"]);
+    expect(Object.keys(PUSH_HOST_MESSAGES)).toEqual(["origin", "agent", "look"]);
     for (const type of Object.keys(PUSH_HOST_MESSAGES)) {
       expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toPage)).not.toContain(type);
     }

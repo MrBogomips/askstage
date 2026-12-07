@@ -18,7 +18,7 @@ How Askstage works for the user: the layout, the states of a question, and the f
 - **Header.** The wordmark; the session's title; the status chip (a dot and the agent's state with one line of activity, e.g. "Agent working: rewriting the page of question 4"); progress ("1 of 5 sent · 2 ready"); the theme selector; the Light/Dark switch; the Rail/Strip switch; the primary "Send n answers"; Close; Help. When the board is reached over the network, the header also shows, for as long as that lasts, that it is on the network and unencrypted (threat model, T-8).
 - **Question list** (FR-7). Two forms of the same list:
   - the **rail**, a column grouped by topic, each topic with its count ("0 / 2 sent"), each question with its number, title and state;
-  - the **strip**, a row of steps under the header, one per page or question, for few questions on one topic.
+  - the **strip**, a row of steps under the header, one per question, for few questions on one topic; the steps of the questions one page answers are marked together.
 
   The shell picks the strip for one topic and up to six questions, the rail otherwise; the switch in the header overrides it, and the choice is kept (Q11). Questions answered by the same page are selected together.
 - **Main area.** The current page's title and "Ask for a change"; the closing notice when there is one; the page frame; the answers bar.
@@ -45,14 +45,14 @@ A page may return a new answer for a question any number of times before it is s
 
 ### Activation
 
-The activation screen shows the mark, the wordmark, the band and the prompt "~/askstage $ <n> questions from your agent", then lifts and the board enters (`DESIGN.md`, Motion). Any key or click lifts it at once; with animation off, the board shows directly.
+The activation screen shows the mark, the wordmark, the band and the prompt "~/askstage $ <n> questions from your agent", then lifts and the board enters (`DESIGN.md`, Motion). Any key or click lifts it at once; with animation off, the board shows directly. Until the screen is gone the board under it takes no key and no click, so a second click meant for the screen does nothing on the board.
 
 ### Answering
 
 1. The user picks a question in the list, or the first open one is selected.
 2. The page loads in the frame; the shell sends it the current state, so a page reopened shows the answers it had.
 3. The user works on the page; each answer the page returns shows in the answers bar and turns its question "Ready to send".
-4. "Send these answers" sends the current page's ready answers; "Send n answers" in the header sends every ready answer of the board. It lists the answers first, each with its value on request. Postpone and Decline apply to the current page's open questions, each at the wording the user sees: when the agent has reworded one meanwhile, the click is refused as a whole, the user is told, and the new wording is shown.
+4. "Send these answers" sends the current page's ready answers; "Send n answers" in the header sends every ready answer of the board. It lists the answers first, each with its mark of origin and its value on request; an answer a page changed a moment ago is left out of that Send and named, and the list does not change while it is open. Postpone and Decline apply to the current page's open questions, each at the wording the user sees: when the agent has reworded one meanwhile, the click is refused as a whole, the user is told, and the new wording is shown.
 
 ### Change requests (FR-10)
 
@@ -69,7 +69,7 @@ A message typed in the composer goes to the agent as a follow-up for the whole b
 
 ### Closing by the user (FR-12)
 
-Close ends the session. The closing screen's line says: "You closed the session. <n> questions stay open: your agent knows they are not answered." The open questions reach the agent as not answered.
+Close ends the session. With answers ready and not sent it asks first, "Send <n> ready answers before closing?", listing them as "Send n answers" does, with Cancel, Close without sending, and Send and close; a Send the session refuses closes nothing. The closing screen's line says: "You closed the session. <n> questions stay open: your agent knows they are not answered." The open questions reach the agent as not answered.
 
 ### Closing by the agent (FR-13)
 
@@ -83,7 +83,7 @@ A closed session is never reopened; a new ask starts a new session.
 
 ### Closing screen (FR-14)
 
-"That's a wrap.", the line on why it ended, three figures counting up (answers sent, pages built for you, minutes, start to finish), the tagline, and the links: Star it on GitHub, Read the docs, Give feedback, Report a bug.
+"That's a wrap.", the line on why it ended, three figures counting up (answers sent; pages built for you, which is the number of pages the ask has at the end, a rewritten page counted once; minutes, from when the agent asked to the close), the tagline, and the links: Star it on GitHub, Read the docs, Give feedback, Report a bug.
 
 ### Feedback and bug reports (FR-20 to FR-23)
 
@@ -130,4 +130,4 @@ Every control is reachable with Tab in reading order: header, strip or rail, mai
 
 ## 6. Open points
 
-- **Closing with answers ready but not sent.** Q13 says the open questions return as not answered; it does not say whether Close first offers to send the ready ones. Until decided: Close with ready answers asks "Send <n> ready answers before closing?" with Send and close, Close without sending, and Cancel.
+- **Closing with answers ready but not sent.** Q13 says the open questions return as not answered; it does not say whether Close first offers to send the ready ones. Built as the default of Issue #3 (Closing by the user, above), open to the PO.

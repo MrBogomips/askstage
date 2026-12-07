@@ -35,8 +35,9 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   // The session process entry point: the files in packages/server/src outside the six unit
   // folders, which compose the units and run the hook mode and the local API client of `hooks`.
   // No unit lists `server`, so nothing imports it.
-  // It also imports the shell's bundle from `view`, which a Bun macro inlines at build time; no unit
-  // inside the server sees the shell's code (docs/spine.md).
+  // It also imports the shell's bundle from `view`, which a Bun macro inlines at build time, and the
+  // look's own check of the token files (`@askstage/view/look`), which it hands to the session
+  // process as an option; no unit inside the server sees the view (docs/spine.md).
   server: ["core", "contract", "mcp-tools", "board-host", "snapshot", "notifier", "hooks", "view"],
   mod: ["contract"],
   // The board in the browser: it shares only the contract with the session process.
