@@ -54,6 +54,8 @@ Then, after S4 is merged:
 
 ## Wave 3
 
+Wave 2 closed on 2026-12-07 (S4 #26, S5 #43, S6 #21, S6b #40, S7 #17, S8 #32). Running: S9 without the release itself, S10 under `site/`, and a fix stream for the shell's layout Issues (#47 blocks the release). The release, the public repository and S11 wait for the PO's confirmation.
+
 - S9 End-to-end pass, benchmark against a plain terminal question, first release, repository public.
 - S10 Docsite on the MrBogomips web platform, written from `docs/user-notes/`, and its entry in the platform's registry.
 - S11 Retirement of AskBoard: notice, Issues on widgets and molecules closed as not planned, references to AXFX removed, repository archived.
