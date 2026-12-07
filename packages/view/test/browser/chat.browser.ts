@@ -171,7 +171,7 @@ describe("the change request", () => {
     expect(await mark.count()).toBe(0);
 
     await board.part("ask-change").click();
-    expect(await board.text("composer-target")).toContain("On question 2");
+    expect(await board.text("composer-target")).toContain("Change to question 2");
     expect(
       await board.page.evaluate(() => document.activeElement?.getAttribute("data-shell")),
     ).toBe("composer-text");

@@ -171,3 +171,16 @@ const CHAT_REFUSALS: Readonly<Record<string, string>> = {
 /** Why a message was not sent, in words; the text stays in the box. */
 export const chatRefusalText = (reason: string): string =>
   `Not sent: ${CHAT_REFUSALS[reason] ?? `the session refused it (${reason})`}. Your text is still in the box.`;
+
+/** The composer's box when nothing in particular is asked. */
+const ASK_OR_TELL = "Ask or tell the agent";
+
+/** What the row above the box says of the question the composer is bound to. */
+export const targetWords = (target: Target, number: number): string =>
+  target.change ? `Change to question ${number}` : `On question ${number}`;
+
+/** What the box asks: what should change, while a change request is bound; else to be told or asked. */
+export const placeholderOf = (target: Target | undefined, number: number | undefined): string =>
+  target?.change === true && number !== undefined
+    ? `What should change on question ${number}?`
+    : ASK_OR_TELL;

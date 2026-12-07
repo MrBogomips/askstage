@@ -9,7 +9,9 @@ import {
   chatRefusalText,
   chatRequestOf,
   chipOf,
+  placeholderOf,
   type ThreadItem,
+  targetWords,
   textToSend,
   threadDiff,
   threadKeys,
@@ -155,5 +157,23 @@ describe("the composer", () => {
     expect(chatRefusalText("offline")).toContain("connection");
     expect(chatRefusalText("whatever")).toContain("(whatever)");
     expect(chatRefusalText("closed")).toContain("still in the box");
+  });
+});
+
+describe("the composer bound to a question", () => {
+  test("a change request is named above the box, and the box asks what should change", () => {
+    const change = { questionId: "q2", change: true };
+    expect(targetWords(change, 2)).toBe("Change to question 2");
+    expect(placeholderOf(change, 2)).toBe("What should change on question 2?");
+  });
+
+  test("a binding that asks for no change keeps its own words", () => {
+    const only = { questionId: "q2", change: false };
+    expect(targetWords(only, 2)).toBe("On question 2");
+    expect(placeholderOf(only, 2)).toBe("Ask or tell the agent");
+  });
+
+  test("unbound, the box asks to be told or asked", () => {
+    expect(placeholderOf(undefined, undefined)).toBe("Ask or tell the agent");
   });
 });

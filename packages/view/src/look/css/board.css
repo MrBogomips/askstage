@@ -654,11 +654,12 @@ pre.as-value {
 .as-composer {
   display: flex;
   flex: none;
+  flex-direction: column;
   gap: var(--space-2);
 }
 
 .as-composer .as-field {
-  flex: 1 1 0;
+  flex: none;
 }
 
 /* Under 700 px wide the chat is not a column: it shows in place of the main area while the root

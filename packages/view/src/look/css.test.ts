@@ -15,6 +15,7 @@ const SHELL_SHEETS = [
   "progress.css",
   "legend.css",
   "status.css",
+  "chat.css",
   "header.css",
 ];
 const GENERATED = { "tokens.css": tokensCss(), "motion.css": motionCss() };

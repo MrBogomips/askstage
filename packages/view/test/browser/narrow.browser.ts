@@ -117,7 +117,7 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     expect(await board.shown("chat")).toBe(true);
     expect(await focused(board)).toBe("composer-text");
     expect(await board.shown("composer-target")).toBe(true);
-    expect(await board.text("composer-target-text")).toBe("On question 3");
+    expect(await board.text("composer-target-text")).toBe("Change to question 3");
     await board.close();
   });
 
