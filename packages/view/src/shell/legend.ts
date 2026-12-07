@@ -109,6 +109,8 @@ export class Legend {
   #dialog: HTMLDialogElement | undefined;
   #rows: HTMLElement | undefined;
   #title: HTMLElement | undefined;
+  /** The board heard that this opening closed: once for each. */
+  #told = true;
 
   constructor(deps: LegendDeps) {
     this.#deps = deps;
@@ -119,10 +121,17 @@ export class Legend {
     const dialog = this.#dialog ?? this.#make();
     this.#rows?.replaceChildren(...legendRows(this.#deps.closed()));
     if (dialog.open) return;
+    this.#told = false;
     dialog.showModal();
     // The modal's own focus would land on Close, at the foot, and scroll a small window to it.
     dialog.scrollTop = 0;
     this.#title?.focus({ preventScroll: true });
+  }
+
+  #tell(): void {
+    if (this.#told) return;
+    this.#told = true;
+    this.#deps.overlayClosed();
   }
 
   #make(): HTMLDialogElement {
@@ -166,13 +175,13 @@ export class Legend {
     // `close` event, which the browser queues: Send must be held from the moment the legend goes.
     close.addEventListener("click", () => {
       dialog.close();
-      this.#deps.overlayClosed();
+      this.#tell();
     });
-    dialog.addEventListener("cancel", () => this.#deps.overlayClosed());
+    dialog.addEventListener("cancel", () => this.#tell());
     // Escape, Close or a close from the shell: the focus goes back to the button that opened it.
     dialog.addEventListener("close", () => {
       part("help").focus();
-      this.#deps.overlayClosed();
+      this.#tell();
     });
     document.body.append(dialog);
     this.#dialog = dialog;

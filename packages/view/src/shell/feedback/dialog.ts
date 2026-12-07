@@ -55,6 +55,8 @@ export class FeedbackDialog {
   #orphans: string[] = [];
   /** The browser is asking to share or taking the picture: the dialog stays aside. */
   #capturing = false;
+  /** The board heard that this opening closed: once for each. */
+  #told = true;
 
   constructor(deps: DialogDeps) {
     this.#deps = deps;
@@ -70,10 +72,10 @@ export class FeedbackDialog {
     // `close` event, which the browser queues: Send must be held from the moment the dialog goes.
     part("feedback-close").addEventListener("click", () => {
       this.#dialog.close();
-      deps.overlayClosed();
+      this.#tell();
     });
-    this.#dialog.addEventListener("cancel", () => deps.overlayClosed());
-    this.#dialog.addEventListener("close", () => deps.overlayClosed());
+    this.#dialog.addEventListener("cancel", () => this.#tell());
+    this.#dialog.addEventListener("close", () => this.#tell());
     part("feedback-continue").addEventListener("click", () => this.#continue());
     part("capture").addEventListener("click", () => void this.#capture());
     part("shot-remove").addEventListener("click", () => this.#keepPicture(false));
@@ -106,7 +108,14 @@ export class FeedbackDialog {
   open(): void {
     if (this.#state.shown === undefined || this.#dialog.open || this.#capturing) return;
     part("capture").hidden = !canCapture(part("root"));
+    this.#told = false;
     this.#dialog.showModal();
+  }
+
+  #tell(): void {
+    if (this.#told) return;
+    this.#told = true;
+    this.#deps.overlayClosed();
   }
 
   get #dialog(): HTMLDialogElement {
