@@ -69,7 +69,7 @@ const rig = (): Rig => {
       from.dispatchEvent(
         new window.FocusEvent("focusout", {
           bubbles: true,
-          relatedTarget: to as unknown as EventTarget | null,
+          relatedTarget: to as never,
         }) as unknown as Event,
       );
     },
