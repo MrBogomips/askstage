@@ -234,6 +234,8 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(board).toMatch(
       /@media \(max-width: 760px\) \{\s*\.as-header > :is\(\.as-wordmark, \.as-session-title, \.as-progress\) \{\s*display: none/,
     );
-    expect(board).toMatch(/\.as-header > \.as-status \{\s*flex: 0 0 100%/);
+    expect(board).toMatch(
+      /\.as-header > :is\(\.as-net, \.as-grow, \.as-status\) \{\s*flex: 0 0 100%;\s*order: 9/,
+    );
   });
 });

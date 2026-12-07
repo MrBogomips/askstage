@@ -330,6 +330,11 @@ export class Board {
     for (const message of this.#queue.splice(0)) this.#client?.send(message);
   }
 
+  /** Says a message to the shell as the session process would, on the shell's own socket. */
+  tell(message: Message): void {
+    this.#client?.send(JSON.stringify(message));
+  }
+
   /** The board document the session process sent last: the questions and the pages. */
   lastDocument(): Message {
     const board = this.down.findLast((message) => message.type === "board");

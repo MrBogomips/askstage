@@ -292,6 +292,20 @@ describe("a narrow window (threat model, T-4)", () => {
         "the header to count the answer",
       );
       expect(await boxes()).toEqual(before);
+      // The status, where the seam puts it (in `header-slot`), shows whole on a row of its own
+      // under 600 px, and moves no control.
+      await board.page.evaluate(() => {
+        const status = document.createElement("span");
+        status.className = "as-status";
+        status.textContent = "Agent working: rewriting the page of question 4, and then some";
+        document.querySelector('[data-shell="header-slot"]')?.append(status);
+      });
+      const status = await board.page.locator(".as-header .as-status").boundingBox();
+      expect(status).not.toBeNull();
+      expect((status?.x ?? -1) >= 0 && (status?.x ?? 0) + (status?.width ?? width) <= width).toBe(
+        true,
+      );
+      if (width < 600) expect(await boxes()).toEqual(before);
       await board.close();
     });
   }
@@ -507,6 +521,44 @@ describe("the closing screen (FR-13, FR-14)", () => {
     await board.close();
   });
 
+  test("the agent closes while the list of answers is open: the list goes and nothing is sent", async () => {
+    const { ask, board } = await boardWithTwoReady("look-close-under-list");
+    await board.part("send-all").click();
+    await dialog(board).waitFor();
+    await world.session.update(ask.askId, [{ action: "close", reason: "Enough." }]);
+    await until(async () => (await dialog(board).count()) === 0, "the list to go");
+    expect(await answered(board)).toBe(0);
+    expect(board.sent("send")).toBe(0);
+    await board.close();
+  });
+
+  test("the closing screen counts the board as last drawn, not as it was when the countdown began", async () => {
+    const ask = await newAsk(world, "look-late-state");
+    const board = await Board.open(world, ask);
+    await world.session.update(ask.askId, [{ action: "close", reason: "I have what I need." }]);
+    await until(() => board.shown("closing-bar"), "the countdown");
+    // A later drawing of the closed board, with one answer more counted as sent.
+    const state = board.lastState();
+    board.tell({
+      ...state,
+      questions: state.questions.map((question: { id: string }) =>
+        question.id === "retention"
+          ? {
+              ...question,
+              status: "answered",
+              answer: { value: "d30", summary: "30 days", source: "plain" },
+            }
+          : question,
+      ),
+    });
+    await until(async () => (await board.text("progress")).startsWith("1 of 4"), "the later state");
+    await board.part("closing-now").click();
+    const first = board.page.locator('.as-brand[data-screen="closing"] .as-figure-value').first();
+    await first.waitFor();
+    expect(await first.textContent()).toBe("1");
+    await board.close();
+  });
+
   test("the agent closes: the notice stays with a countdown; Keep it on screen stops it, Close now shows the screen", async () => {
     const ask = await newAsk(world, "look-agent-closes");
     const board = await Board.open(world, ask);
@@ -585,6 +637,41 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
       expect(board.sent("decline")).toBe(0);
       await context.close();
     }
+  });
+
+  test("an answer a page hands over under the screen is held from when the board comes into view", async () => {
+    const context = await recordingContext(world.browser, "no-preference");
+    const file = world.session.copyPage("hold-probe.html", `${import.meta.dir}/pages/probe.html`);
+    const ask = await world.session.ask({
+      askId: "look-activation-hold-1",
+      questions: [
+        { id: "rollout", title: "Rollout order", topic: "Planning" },
+        { id: "other", title: "Another", topic: "Data", plain: { text: "Which?", free: true } },
+      ],
+      pages: [{ file, questions: ["rollout"] }],
+    });
+    const board = await Board.open({ ...world, context }, ask);
+    const frame = await board.readyFrame("rollout");
+    await post(frame, answer({ order: ["canary", "all"] }));
+    await board.row("rollout").waitFor({ state: "attached" });
+    const painted = Date.now();
+    await until(async () => (await screens(board.page, "activation")) === 0, "the screen gone");
+    // Past the hold counted from the painting under the screen, and inside the one counted from
+    // the showing: Send is still held, and the header's Send leaves the answer out and names it.
+    await sleep(Math.max(0, painted + 1_100 - Date.now()));
+    const seen = await board.page.evaluate(() => {
+      const part = (name: string) => document.querySelector(`[data-shell="${name}"]`);
+      const held = part("send")?.getAttribute("aria-disabled");
+      (part("send-all") as HTMLButtonElement).click();
+      return {
+        held,
+        leftOut: (part("list-held") as HTMLElement | null)?.hidden === false,
+        listed: document.querySelectorAll('[data-shell="list-dialog"] [data-shell="row"]').length,
+      };
+    });
+    expect(seen).toEqual({ held: "true", leftOut: true, listed: 0 });
+    expect(board.sent("send")).toBe(0);
+    await context.close();
   });
 
   test("left alone it is gone within two seconds and a half", async () => {

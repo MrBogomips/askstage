@@ -117,8 +117,9 @@ textarea.as-field,
 }
 
 /* A narrow window: what only informs goes first, so Close and "Send n answers" stay in view. Under
-   600 px the header takes a second row, by the window's width alone: the status, the one part left
-   whose text changes, has a row of its own there, so its words wrap nothing (T-4). */
+   600 px the header wraps, by the window's width alone: the parts left whose text changes (the
+   connection's words, and the slot that holds the status) each have a whole row after the
+   controls, or none while empty, so their words move no control (T-4). */
 @media (max-width: 760px) {
   .as-header > :is(.as-wordmark, .as-session-title, .as-progress) {
     display: none;
@@ -130,14 +131,18 @@ textarea.as-field,
     flex-wrap: wrap;
   }
 
-  .as-header > .as-status {
+  .as-header > :is(.as-net, .as-grow, .as-status) {
     flex: 0 0 100%;
     order: 9;
     max-width: none;
   }
 
-  .as-header > .as-grow {
+  .as-header > :is(.as-net, .as-grow):empty {
     display: none;
+  }
+
+  .as-header > .as-grow > .as-status {
+    max-width: 100%;
   }
 }
 

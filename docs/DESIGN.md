@@ -140,7 +140,8 @@ The look styles class names and reads state from attributes; it never asks for a
 | Where | Classes | State |
 |---|---|---|
 | Root element | | `data-theme`, `data-mode` (`dark`, `light`; absent: as the system prefers), `data-animation="off"`, `data-list` (`rail`, `strip`), `data-closed`; on the body, `data-starting` until the board is first drawn |
-| Body | `as-shell` | `data-entering` during the board's entrance |
+| Body | `as-shell` | |
+| The board's element under the brand screens (the shell's `root`) | | `data-entering` during the board's entrance; `inert` while the activation screen shows |
 | Header | `as-header`, `as-wordmark` (`<i>Ask</i><b>stage</b>`), `as-session-title`, `as-status` with `as-status-dot` and `as-status-text`, `as-net`, `as-progress`, `as-select`, `as-btn` | `as-status[data-agent]`: `working`, `idle`, `closed`; `as-btn[data-variant="primary"]`; `disabled` or `aria-disabled` |
 | Menus | `as-menu-host`, `as-menu`, `as-menu-item`, `as-menu-note` | `hidden` |
 | List | `as-rail`, `as-topic`, `as-question`; `as-strip`, `as-step` (a question of the strip; `data-shown` on those the shown page answers), `as-step-title` (its title, on one line); `as-state` | `aria-current="true"`; `as-state[data-state]`: `ready`, `sent`, `change`, `postponed`, `declined`, `unanswered` |
@@ -156,7 +157,7 @@ The look styles class names and reads state from attributes; it never asks for a
 
 Text that comes from the agent or from a page (titles, summaries, chat messages, the activity line) is isolated in direction by the shell, with `bdi` or `dir="auto"` (threat model, T-10): the look adds no rule for it.
 
-The look keeps the shell's layout rule (`shell-seams.md`, section 2; threat model, T-4): the main area never scrolls, the page has no minimum height of the look's, the header never wraps, and no label sizes a control of the answers bar or the header's "Send n answers". In a narrow window the list and the chat give way first, down to their minimum, then the main area. `as-value` is a `details` element: its summary opens the value, drawn in a `pre`.
+The look keeps the shell's layout rule (`shell-seams.md`, section 2; threat model, T-4): the main area never scrolls, the page has no minimum height of the look's, the header does not wrap by what a part says, and no label sizes a control of the answers bar or the header's "Send n answers". In a narrow window the list and the chat give way first, down to their minimum, then the main area; under 760 px wide the header drops the wordmark, the title and the progress, and under 600 px it wraps, with the connection's words and the status each on a whole row after the controls. The strip keeps to two rows of steps and scrolls past them, each title on one line; under 520 px high it is one compact row, a notice keeps one line, and the spacing of the main area is fixed, whatever the tokens say. A notice gives way before the answers' rows do. `as-value` is a `details` element: its summary opens the value, drawn in a `pre`.
 
 The brand screens are built by the module itself (`showActivation`, `showClosing`); the shell gives them a host element, and to the closing screen also the board's elements under it (`behind`), which are inert while it shows so that no key reaches a control the screen covers. These names stand until `docs/shell-seams.md` says otherwise.
 

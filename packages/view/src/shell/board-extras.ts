@@ -60,7 +60,10 @@ export class BoardExtras {
     this.#hooks = hooks;
     // With no board in a moment (the session is not there, the link is wrong), whatever the shell
     // has to say shows on the default look: the page is never left blank.
-    setTimeout(() => document.body.removeAttribute("data-starting"), FIRST_BOARD_WAIT_MS);
+    setTimeout(() => {
+      // A board that came meanwhile shows by its own start, with its look and its screen.
+      if (this.#board === undefined) document.body.removeAttribute("data-starting");
+    }, FIRST_BOARD_WAIT_MS);
     this.#splitters = new Splitters(DEFAULT_PREFERENCES.widths, (widths) => {
       void preferenceStore.set({ widths });
     });
