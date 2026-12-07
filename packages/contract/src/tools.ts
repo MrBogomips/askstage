@@ -132,7 +132,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: "collect",
     description:
-      "Return what the user did on your asks after the cursors you pass: answers sent, declines, postpones, chat messages and closing. Pass the latest cursor you received for each ask. With `wait`, wait for an event on that question.",
+      "Return what the user did on your asks after the cursors you pass: answers sent, declines, postpones, chat messages and closing. Pass the latest cursor you received for each ask. With `wait`, wait for an event on that question or a chat message from the user.",
     inputSchema: {
       type: "object",
       properties: {
