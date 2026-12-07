@@ -218,7 +218,7 @@ describe("what the menu covered", () => {
     expect(overlays).toBe(1);
     part("view").click();
     part("view-menu").dispatchEvent(
-      new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }) as unknown as Event,
     );
     expect(overlays).toBe(2);
   });

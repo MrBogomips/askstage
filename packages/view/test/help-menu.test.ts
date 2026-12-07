@@ -219,7 +219,7 @@ describe("what the menu covered", () => {
     expect(overlays).toBe(1);
     part("help").click();
     part("help-menu").dispatchEvent(
-      new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }) as unknown as Event,
     );
     expect(overlays).toBe(2);
     // Choosing "What the marks mean" closes the menu, then opens the legend.
