@@ -36,7 +36,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 
 - **FR-12 Closing by the user.** The user can close the session at any time; the questions still open return to the agent as not answered. (Q13)
 - **FR-13 Closing by the agent.** The agent can close the session with a reason. The reason shows in a notice above the page, in the chat and in the state indicator; the page turns read-only; answers not sent are discarded; a countdown the user can stop precedes the closing screen. A closed session is never reopened. (Q13)
-- **FR-14 Closing screen.** The closing screen shows three figures of the session, taken from its event log, and links to the source, the documentation and feedback. (Q16, Q17, D7)
+- **FR-14 Closing screen.** The closing screen shows three figures of the session, taken from the board's last state (the answers sent, the pages the ask has at the end, rewrites not counted, and the minutes since the ask started), and links to the source, the documentation and feedback. (Q16, Q17, D7)
 
 ### Look
 
