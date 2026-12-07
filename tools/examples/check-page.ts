@@ -230,9 +230,9 @@ const FILLER = "Line one\nline two ‮evil‬ and more. ";
 const SETTLE_MS = 20;
 // The longest a page's timer waits here: under SETTLE_MS, so it fires before the checker moves on.
 const TIMER_CAP_MS = 5;
-// The most clicks or inputs one pass over the page makes: a page that adds a control on every click
-// would otherwise keep the checker clicking for ever.
-const MAX_ACTIONS = 200;
+// How many controls a page may add while one pass over it goes on: a page that adds a control on
+// every click would otherwise keep the checker clicking for ever.
+const MAX_GROWTH = 100;
 // Labels of the shell's own controls, which a page must not imitate (section 4.6).
 const SHELL_CONTROL = /^\s*(?:send|postpone|decline|close|chat)\b/i;
 const CONTROLS = "input, select, textarea, button[aria-pressed], [aria-checked], [data-id]";
@@ -369,11 +369,9 @@ class Loaded {
     const problems: string[] = [];
     const answering = new Set<string>();
     const start = this.posted.length;
-    let actions = 0;
     // As the shell does: each draft comes back in a `state` before the user's next input.
     const act = async (element: unknown, action: () => void) => {
       const before = this.posted.length;
-      actions += 1;
       this.act(action);
       if (this.answers(before).length > 0) answering.add(controlKey(element));
       if (echo && this.answers(before).length > 0)
@@ -384,20 +382,23 @@ class Loaded {
     // By position, queried again each time: a page may draw its controls again on `state`.
     const nth = (selector: string, index: number) =>
       this.document.querySelectorAll(selector)[index];
-    const tooMany = () => {
-      if (actions < MAX_ACTIONS) return false;
+    const count = (selector: string) => this.document.querySelectorAll(selector).length;
+    const tooMany = (index: number, start: number) => {
+      if (index < start + MAX_GROWTH) return false;
       problems.push(
-        `keeps adding controls as the user acts: ${MAX_ACTIONS} clicks and inputs, and still more`,
+        `keeps adding controls as the user acts: ${MAX_GROWTH} more than it started with, and still more`,
       );
       return true;
     };
+    const clickables = count(CLICKABLE);
     for (let index = 0; nth(CLICKABLE, index); index++) {
-      if (tooMany()) return { problems, answering };
+      if (tooMany(index, clickables)) return { problems, answering };
       const element = nth(CLICKABLE, index);
       await act(element, () => (element as unknown as { click(): void }).click());
     }
+    const fields = count(FIELDS);
     for (let index = 0; nth(FIELDS, index); index++) {
-      if (tooMany()) return { problems, answering };
+      if (tooMany(index, fields)) return { problems, answering };
       const element = nth(FIELDS, index) as unknown as {
         tagName: string;
         type: string;
@@ -485,21 +486,28 @@ class Loaded {
   }
 }
 
-/** Names a control the same way on every load: its tag, type, name and label. */
+/**
+ * Names a control the same way on every load and whatever answer it shows: its tag, type, and its
+ * `data-` attributes, name or ID. A button with none of them is named by its label; a field never
+ * is, since its text follows the answer.
+ */
 function controlKey(node: unknown): string {
   const element = node as {
     tagName: string;
     textContent: string | null;
     getAttribute(name: string): string | null;
+    getAttributeNames(): string[];
   };
-  const name =
-    element.getAttribute("data-id") ?? element.getAttribute("name") ?? element.getAttribute("id");
-  return [
-    element.tagName,
-    element.getAttribute("type") ?? "",
-    name ?? "",
-    (element.textContent ?? "").trim().slice(0, 80),
-  ].join("|");
+  const data = element
+    .getAttributeNames()
+    .filter((name) => name.startsWith("data-"))
+    .sort()
+    .map((name) => `${name}=${element.getAttribute(name)}`)
+    .join(",");
+  const name = data || element.getAttribute("name") || element.getAttribute("id") || "";
+  const isField = /^(?:INPUT|TEXTAREA|SELECT)$/i.test(element.tagName);
+  const label = isField || name !== "" ? "" : (element.textContent ?? "").trim().slice(0, 80);
+  return [element.tagName, element.getAttribute("type") ?? "", name, label].join("|");
 }
 
 /** A page loaded as the shell's frame would load it, its script running. */

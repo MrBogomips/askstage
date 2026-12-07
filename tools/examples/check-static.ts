@@ -126,45 +126,115 @@ type Element = {
   textContent: string | null;
   innerHTML: string;
   getAttribute(name: string): string | null;
+  getAttributeNames(): string[];
 };
 
 // How deep markup inside a script or a template is followed: a template in a script string, and so on.
 const NESTING = 4;
 
+// What markup in a script's text can be: a tag that loads, opens or holds markup. Anything else the
+// parser makes of script text (`i<n` reads as a tag) is not markup.
+const MARKUP_IN_SCRIPT = new Set([
+  "script",
+  "link",
+  "style",
+  "template",
+  "img",
+  "image",
+  "picture",
+  "source",
+  "video",
+  "audio",
+  "track",
+  "iframe",
+  "frame",
+  "object",
+  "embed",
+  "svg",
+  "use",
+  "a",
+  "meta",
+  "input",
+  "form",
+]);
+// An attribute value built at run time, from a script's strings: it cannot be judged as written.
+const BUILT_AT_RUN_TIME = /["'`]|\$\{|\s\+\s/;
+
+/** The element as a script's text writes it, its attributes built at run time left out. */
+const asWritten = (element: Element): Element => {
+  const kept = (name: string) => {
+    const value = element.getAttribute(name);
+    return value !== null && BUILT_AT_RUN_TIME.test(value) ? null : value;
+  };
+  return {
+    tagName: element.tagName,
+    textContent: element.textContent,
+    innerHTML: element.innerHTML,
+    getAttribute: kept,
+    getAttributeNames: () => element.getAttributeNames().filter((name) => kept(name) !== null),
+  };
+};
+
 /**
  * Every element of the markup, with the markup a script's text or a template holds parsed in turn:
  * what `document.write`, `innerHTML` or a cloned template would add is checked as if written.
  */
-function allElements(html: string, depth = 0): Element[] {
-  const elements = [...parse(html).querySelectorAll("*")] as unknown as Element[];
+function allElements(html: string, depth = 0, inScript = false): Element[] {
+  const parsed = [...parse(html).querySelectorAll("*")] as unknown as Element[];
+  const elements = inScript
+    ? parsed.filter((element) => MARKUP_IN_SCRIPT.has(element.tagName.toLowerCase())).map(asWritten)
+    : parsed;
   if (depth >= NESTING) return elements;
   const nested = elements.flatMap((element) => {
     const tag = element.tagName.toLowerCase();
-    if (tag === "template") return allElements(element.innerHTML, depth + 1);
+    if (tag === "template") return allElements(element.innerHTML, depth + 1, inScript);
     if (tag === "script" && (element.textContent ?? "").includes("<")) {
       // A `</script>` inside a script's string ends the script, leaving the inner tag unclosed;
       // the parser drops an unclosed script, so it is closed here.
-      return allElements(`${element.textContent ?? ""}</script>`, depth + 1);
+      return allElements(`${element.textContent ?? ""}</script>`, depth + 1, true);
     }
     return [];
   });
   return [...elements, ...nested];
 }
 
-// A CSS address: `url(` with what it names.
-const CSS_URL = /url\(\s*["']?\s*([^"')\s]+)/gi;
-// In a script, only a CSS address written as one: lower case, naming a scheme or a path.
-const SCRIPT_CSS_URL = /url\(\s*["'`]?\s*((?:[a-z][a-z0-9+.-]*:|\/)[^"'`)\s]*)/g;
+// A CSS address: `url(` (in any case, as CSS reads it) with its quote and what it names.
+const CSS_URL = /(?<![\w.$-])url\(\s*(["']?)\s*([^"')\s]+)/gi;
+// The same in a script, where a string may also be quoted with a backtick.
+const SCRIPT_CSS_URL = /(?<![\w.$-])url\(\s*(["'`]?)\s*([^"'`)\s]+)/gi;
+// An unquoted argument that names no scheme, path or file is a script's own `url(x)` call.
+const ADDRESS_SHAPED = /[:/.]/;
+// The attributes that take CSS: `style`, and SVG's presentation attributes that name a paint server
+// or an effect by address.
+const CSS_ATTRIBUTES = new Set([
+  "style",
+  "fill",
+  "stroke",
+  "filter",
+  "mask",
+  "clip-path",
+  "marker-start",
+  "marker-mid",
+  "marker-end",
+  "cursor",
+]);
 const FONT_FACE = /@font-face\s*\{[^}]*\}/gi;
 
+/** The addresses `url(` names in the text; in a script, only those written as addresses. */
+function cssAddresses(text: string, inScript: boolean): string[] {
+  const pattern = inScript ? SCRIPT_CSS_URL : CSS_URL;
+  return [...text.matchAll(pattern)]
+    .filter((match) => !inScript || match[1] !== "" || ADDRESS_SHAPED.test(match[2] ?? ""))
+    .map((match) => match[2] ?? "");
+}
+
 /** What the style text loads: images only as data: or blob:, fonts also from a pinned CDN address. */
-function styleProblems(css: string, pattern: RegExp): string[] {
+function styleProblems(css: string, inScript = false): string[] {
   const problems: string[] = [];
   const fonts = [...css.matchAll(FONT_FACE)].map((match) => match[0]);
   const rest = css.replace(FONT_FACE, "");
   for (const block of fonts) {
-    for (const match of block.matchAll(pattern)) {
-      const address = match[1] ?? "";
+    for (const address of cssAddresses(block, inScript)) {
       if (LOCAL_ADDRESS.test(address)) continue;
       const [font] = addressProblems(address, "font");
       if (font === undefined) continue;
@@ -175,8 +245,7 @@ function styleProblems(css: string, pattern: RegExp): string[] {
       );
     }
   }
-  for (const match of rest.matchAll(pattern)) {
-    const address = match[1] ?? "";
+  for (const address of cssAddresses(rest, inScript)) {
     if (!LOCAL_ADDRESS.test(address)) {
       problems.push(`style loads "${address}": an image only as data: or blob:`);
     }
@@ -199,11 +268,13 @@ export function staticProblems(html: string): string[] {
   for (const element of elements) {
     problems.push(...elementProblems(element));
     const tag = element.tagName.toLowerCase();
-    if (tag === "style") problems.push(...styleProblems(element.textContent ?? "", CSS_URL));
-    if (tag === "script")
-      problems.push(...styleProblems(element.textContent ?? "", SCRIPT_CSS_URL));
-    const inline = element.getAttribute("style");
-    if (inline !== null) problems.push(...styleProblems(inline, CSS_URL));
+    if (tag === "style") problems.push(...styleProblems(element.textContent ?? ""));
+    if (tag === "script") problems.push(...styleProblems(element.textContent ?? "", true));
+    for (const name of element.getAttributeNames()) {
+      const value = element.getAttribute(name) ?? "";
+      if (CSS_ATTRIBUTES.has(name.toLowerCase())) problems.push(...styleProblems(value));
+      else if (/^on/i.test(name)) problems.push(...styleProblems(value, true));
+    }
   }
   if (/\bimport\s*(?:\(\s*)?["'`]|\bimport\b[^;\n]*\bfrom\s*["'`]/.test(html)) {
     problems.push(
