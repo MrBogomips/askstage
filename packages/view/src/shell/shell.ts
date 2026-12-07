@@ -106,7 +106,8 @@ export class Shell {
         this.#connection
           .request({ type: "chat", text })
           .then((reply) => (reply.type === "done" ? undefined : reasonOf(reply))),
-      closed: () => this.#state?.closed !== undefined,
+      // A board ended in this tab has no agent to answer either: Help goes to GitHub at once.
+      closed: () => this.#ended || this.#state?.closed !== undefined,
     });
     this.#wireControls();
     this.#watchTheme();

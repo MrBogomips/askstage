@@ -151,6 +151,22 @@ describe("the Help menu", () => {
   });
 });
 
+describe("Help on a board that ended in this tab", () => {
+  test("Report a bug opens GitHub's empty format: no agent hears this tab any more", async () => {
+    const { board, ask } = await boardFor("help-ended");
+    const other = await Board.open(world, ask);
+    await until(() => board.part("root").getAttribute("data-ended"), "the board to end");
+    const before = chats(board).length;
+    await board.part("help").click();
+    const popup = await popupOf(board.page, () => board.page.locator('[data-help="bug"]').click());
+    expect(popup.url()).toBe(`${ISSUE_NEW_URL}?template=bug.md`);
+    expect(chats(board).length).toBe(before);
+    await popup.close();
+    await other.page.close();
+    await board.page.close();
+  });
+});
+
 describe("the agent's drafted Issue", () => {
   test("opens the dialog with the draft as text in fields, and stays in the Help menu", async () => {
     const { board, ask } = await boardFor("draft-open");

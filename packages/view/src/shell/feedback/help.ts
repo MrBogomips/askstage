@@ -19,7 +19,7 @@ export const HELP_EVENT = "askstage:help";
 export type HelpDeps = {
   /** Sends the agent a chat message; resolves with why it was refused, or undefined once done. */
   readonly chat: (text: string) => Promise<string | undefined>;
-  /** Whether the session is closed. */
+  /** Whether nobody can answer in the chat: the session is closed, or the board ended in this tab. */
   readonly closed: () => boolean;
   /** Opens the dialog with the agent's draft. */
   readonly openDraft: () => void;
