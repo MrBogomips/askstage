@@ -149,7 +149,7 @@ Consegna una risposta **nel gestore dell'input dell'utente**, appena quell'input
     { id: "retries", title: "Retry policy", topic: "Delivery", status: "open" }
   ],
   active: "guarantee",
-  theme: { mode: "dark", tokens: { "ground": "#09090B", "ink-1": "#FAFAFA" } },
+  theme: { mode: "dark", tokens: { "ground": "#09090B", "ink-1": "#FAFAFA", "font-sans": "\"Inter\", system-ui, sans-serif", "radius-control": "6px", "space-2": "8px" /* … */ } },
   closed: null }
 ```
 
@@ -159,7 +159,7 @@ Consegna una risposta **nel gestore dell'input dell'utente**, appena quell'input
 | `questions[].status` | `open`, `answered` (inviata, definitiva), `postponed` o `declined` (definitiva). |
 | `questions[].answer` | Presente quando la bacheca ne conserva una: `value`, `summary` e `sent` (false per una bozza). |
 | `active` | La domanda selezionata nell'elenco, quando è una di quelle di questa pagina; altrimenti `null`. |
-| `theme` | `mode` (`dark` o `light`) e i token di design della bacheca per il tema corrente. |
+| `theme` | `mode` (`dark` o `light`) e i token di design della bacheca per il tema corrente: colori, font, raggi e spaziature. |
 | `closed` | `null`, oppure `{ by: "user" \| "agent", reason? }` una volta chiusa la richiesta. |
 
 La bacheca invia `state` dopo `ready` e di nuovo ogni volta che qualcosa cambia: una bozza, un invio, un rinvio, la selezione, il tema, la chiusura. Ognuno è completo. **Disegna tutto a partire dall'ultimo `state`** e non tenere nessuna cronologia: una pagina ricaricata o riscritta riottiene così le sue risposte, e una risposta scartata dalla bacheca scompare.
@@ -215,6 +215,8 @@ Un'azione `page` sposta anche le domande: una domanda che elenca viene tolta dal
 ## <a id="look" />Adattarsi all'aspetto della bacheca
 
 Una pagina può seguire il tema della bacheca, ma non è obbligata. Per seguirlo, imposta i token di `state.theme.tokens` come proprietà personalizzate CSS (`--ground`, `--ink-1`) e scrivi il CSS usando queste, con valori predefiniti scuri fino al primo `state`. `state.theme.tokens` contiene i colori (`ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`), le famiglie di font (`font-sans`, `font-mono`, `font-brand`), i raggi degli angoli (`radius-control`, `radius-panel`) e i passi di spaziatura (da `space-1` a `space-6`), con i file di token dell'utente e del progetto già applicati.
+
+Un token di font è un elenco di **nomi** di famiglie e nient'altro: nessun file di font e nessun indirizzo. I due font di AskStage (Hanken Grotesk e Spline Sans Mono) fanno parte della bacheca e non sono disponibili dentro il frame della pagina: una pagina che usa `font-brand` ottiene le famiglie di riserva del suo elenco. Un raggio e un passo di spaziatura sono un numero di pixel. Le dimensioni del testo, la curva di easing, le durate, la dimensione dei bersagli, l'ombra e `animation` non vengono inviati. La bacheca controlla ogni valore prima di inviarlo e scarta quello che non lo supera: dai a ogni proprietà personalizzata un valore di riserva nel CSS (`var(--space-2, 8px)`); è anche quello che si vede prima del primo `state`.
 
 Fai bersagli alti almeno 44 px e rendi ogni controllo utilizzabile da tastiera. Disegna i grafici come SVG in linea: un grafico a barre o a linee sono poche decine di righe e segue i token.
 

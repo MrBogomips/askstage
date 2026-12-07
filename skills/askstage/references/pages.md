@@ -47,7 +47,7 @@ say({ type: "ready" });
   questions: [{ id: "guarantee", title: "Delivery guarantee", topic: "Delivery", status: "open",
                 answer: { value: "at-least-once", summary: "At least once", sent: false } }],
   active: "guarantee",                      // the question selected in the list, or null
-  theme: { mode: "dark", tokens: { "ground": "#09090B", "ink-1": "#FAFAFA" } },
+  theme: { mode: "dark", tokens: { "ground": "#09090B", "ink-1": "#FAFAFA", "radius-control": "6px", "space-2": "8px" /* …all of them */ } },
   closed: null }                            // or { by: "user" | "agent", reason? }
 ```
 
@@ -71,7 +71,8 @@ say({ type: "ready" });
 
 ## Look
 
-- Set the shell's tokens as CSS custom properties (`applyTheme` above) and write the CSS with them, with dark defaults until the first `state`: `ground`, `surface`, `line`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, `font-sans`, `font-mono`, `radius-control`, `radius-panel`, `space-1` to `space-6`. A page may ignore them.
+- Set the shell's tokens as CSS custom properties (`applyTheme` above) and write the CSS with them, with dark defaults until the first `state`: `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, `font-sans`, `font-mono`, `font-brand`, `radius-control`, `radius-panel`, `space-1` to `space-6`. Give each use a fallback (`var(--space-2, 8px)`): it is what shows before the first `state`, and a value the shell cannot vouch for is left out. A page may ignore them.
+- A font token is family names only. The shell's own fonts are not available in the page's frame, so a page that names `font-brand` or `font-sans` gets the fallback families of the list: end every font stack with a generic family. The type sizes, the easing, the durations, the shadow and `animation` are not sent: write those in the page.
 - Targets at least 44 px high, every control usable from the keyboard, text on `ground` or `surface` in `text`, `body` or `muted`.
 - Draw charts as inline SVG: a bar or line chart is a few dozen lines, needs no library and follows the tokens.
 
