@@ -208,6 +208,27 @@ describe("a change", () => {
     expect(store.current).toBeUndefined();
   });
 
+  test("a first change refused before any state tells the listeners the defaults (#46)", async () => {
+    const { store, refuse, heard } = started();
+    const result = store.set({ mode: "dark" });
+    expect(heard).toEqual([dark]);
+    refuse();
+    await result;
+    // The look applied the change at once: it is told to go back, as after a refusal past a state.
+    expect(heard).toEqual([dark, DEFAULT_PREFERENCES]);
+  });
+
+  test("after a refusal before any state, the next change and the first state reach the listeners", async () => {
+    const { store, refuse, feed, heard } = started();
+    const first = store.set({ mode: "dark" });
+    refuse();
+    await first;
+    void store.set({ mode: "dark" });
+    expect(heard).toEqual([dark, DEFAULT_PREFERENCES, dark]);
+    feed(DEFAULT_PREFERENCES);
+    expect(heard.at(-1)).toEqual(dark);
+  });
+
   test("a change that names nothing is saved without a request", async () => {
     const { store, feed, sent } = started();
     feed(dark);

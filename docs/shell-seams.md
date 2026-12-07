@@ -221,7 +221,7 @@ type Preferences = {
 type PreferencePatch = Partial<Omit<Preferences, "widths">> & { readonly widths?: Partial<Preferences["widths"]> };
 
 preferenceStore.current: Preferences | undefined;               // undefined until the first state
-preferenceStore.subscribe(listener: (now: Preferences) => void): () => void; // called at once if known, then on each change
+preferenceStore.subscribe(listener: (now: Preferences) => void): () => void; // called at once if known, then on each change; with the defaults when a first change is refused before any state
 preferenceStore.set(patch: PreferencePatch): Promise<"saved" | "refused">;  // applied to `current` at once, rolled back if refused
 ```
 
