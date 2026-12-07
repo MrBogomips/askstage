@@ -241,14 +241,14 @@ describe("a window where the notice gives way: a line of the counts and both but
     });
   }
 
-  // Where the reason keeps one line (a small window) or there is room for all of it, a line of the
-  // counts is whole above the countdown; in a window of 700 x 520 px with a reason of 400 characters
-  // the long form is said, and the reason may take the room (EXPERIENCE.md, "Closing by the agent").
+  // At every size a line of the counts is whole above the countdown: the reason keeps one line in a
+  // small window and at most three in a window with room (EXPERIENCE.md, "Closing by the agent").
   for (const size of [
     { width: 360, height: 420, reason: LONG_REASON },
     { width: 700, height: 420, reason: LONG_REASON },
     { width: 699, height: 720, reason: LONG_REASON },
     { width: 1280, height: 800, reason: LONG_REASON },
+    { width: 700, height: 520, reason: LONG_REASON },
     { width: 700, height: 520, reason: "Done here." },
   ]) {
     test(`at ${size.width}x${size.height} the counts' first line is whole above the countdown`, async () => {
@@ -278,6 +278,98 @@ describe("a window where the notice gives way: a line of the counts and both but
       expect(found.top).toBeGreaterThanOrEqual(found.clipTop - 0.5);
       expect(found.firstLineBottom).toBeLessThanOrEqual(found.clipBottom + 0.5);
       expect(found.firstLineBottom).toBeLessThanOrEqual(found.barTop + 0.5);
+      await board.close();
+    });
+  }
+});
+
+/** The contract's greatest reason: 500 characters (page-contract.md, "close"). */
+const GREATEST_REASON =
+  `${"I have what I need to write the requirements and the plan. ".repeat(9)}Done here.`.slice(
+    0,
+    500,
+  );
+
+/** Where the controls that must not move are, or null where one is not shown. */
+const placesOf = (board: Board) =>
+  board.page.evaluate(() =>
+    Object.fromEntries(
+      ["decline", "postpone", "send", "send-all", "view", "help", "close", "chat-toggle"].map(
+        (name) => {
+          const node = document.querySelector<HTMLElement>(`[data-shell="${name}"]`);
+          const r = node?.getBoundingClientRect();
+          return [
+            name,
+            r === undefined || r.width === 0 ? null : [r.x, r.y, r.width, r.height].map(Math.round),
+          ];
+        },
+      ),
+    ),
+  );
+
+describe("the reason of the greatest length (Issue #81)", () => {
+  for (const size of [
+    { width: 700, height: 520, reason: GREATEST_REASON },
+    { width: 1280, height: 800, reason: GREATEST_REASON },
+    // One word of 500 wide letters, which no space breaks.
+    { width: 700, height: 520, reason: "W".repeat(500) },
+  ]) {
+    test(`at ${size.width}x${size.height}${size.reason === GREATEST_REASON ? "" : ", one unbroken word,"} keeps three lines, the counts and both buttons in view, and moves no control`, async () => {
+      const short = await closedBy(`notice-gr-short-${size.width}`, size.width, size.height);
+      const before = await placesOf(short);
+      await short.close();
+
+      const board = await closedBy(
+        `notice-gr-${size.width}-${size.reason.length}-${size.reason[0]}`,
+        size.width,
+        size.height,
+        size.reason,
+      );
+      const found = await board.page.evaluate(() => {
+        const rect = (selector: string) =>
+          (document.querySelector(selector) as HTMLElement).getBoundingClientRect();
+        const text = document.querySelector('[data-shell="notice"]') as HTMLElement;
+        const reason = document.querySelector(".as-notice-reason") as HTMLElement;
+        const box = rect('[data-shell="notice-box"]');
+        const clip = text.getBoundingClientRect();
+        const counts = [...document.querySelectorAll(".as-notice-long, .as-notice-short")].find(
+          (node) => getComputedStyle(node).display !== "none",
+        ) as HTMLElement;
+        const lastLine = [...counts.getClientRects()].at(-1) as DOMRect;
+        const within = (node: DOMRect, outer: DOMRect) =>
+          node.height > 0 &&
+          node.top >= outer.top - 0.5 &&
+          node.bottom <= outer.bottom + 0.5 &&
+          node.left >= outer.left - 0.5 &&
+          node.right <= outer.right + 0.5;
+        return {
+          lines:
+            reason.getBoundingClientRect().height /
+            Number.parseFloat(getComputedStyle(reason).lineHeight),
+          cut: reason.scrollHeight > reason.clientHeight + 1,
+          bdi: reason.querySelector("bdi")?.textContent?.length,
+          quote: getComputedStyle(reason, "::before").content,
+          countsWhole:
+            within(counts.getBoundingClientRect(), clip) && lastLine.bottom <= clip.bottom + 0.5,
+          noScroll: text.scrollHeight <= text.clientHeight + 1,
+          keep: within(rect('[data-shell="closing-keep"]'), box),
+          now: within(rect('[data-shell="closing-now"]'), box),
+          countdown: within(rect('[data-shell="closing-countdown"]'), box),
+          inWindow: box.bottom <= innerHeight + 0.5 && box.top >= 0,
+        };
+      });
+      expect(found.lines).toBeLessThanOrEqual(3.05);
+      expect(found.lines).toBeGreaterThan(1.5);
+      expect(found.cut).toBe(true);
+      expect(found.bdi).toBe(size.reason.length);
+      expect(found.quote).not.toBe("none");
+      expect(found.countsWhole).toBe(true);
+      expect(found.noScroll).toBe(true);
+      expect(found.keep).toBe(true);
+      expect(found.now).toBe(true);
+      expect(found.countdown).toBe(true);
+      expect(found.inWindow).toBe(true);
+      expect(await placesOf(board)).toEqual(before);
       await board.close();
     });
   }
