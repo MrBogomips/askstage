@@ -1,0 +1,23 @@
+# Issues #47 and #45: the board in a narrow or short window
+
+These notes say what a user can do with a small window, and what a wide font or a long theme name no longer does to the header. The docsite is written from them.
+
+## What works
+
+- **The controls that send, postpone, decline and close are in the window from 360 by 420 px up**, on this machine and on a board reached over the network. What only informs (the notices, the rows, the status) gives way first.
+- **The chat in a narrow window.** Under 700 px wide the three areas no longer fit side by side, so the chat leaves the side and the header shows a "Chat" button.
+  - "Chat" shows the chat in place of the page and the list. "Chat" again, or Escape, brings the page back. With the Help menu or a dialog open, Escape closes that first.
+  - A dot on the button says the agent wrote something while the chat was out of view. Opening the chat clears it. The thread as it is when the board first opens does not count as new.
+  - "Ask for a change" opens the chat with the box ready and tied to the question.
+  - Widening the window to 700 px puts the chat back at the side, and the page back in view.
+  - When the page comes back, an answer a page handed over while the chat covered it is held again for a moment before it can be sent, as after the opening screen: read it, then send it.
+- **The list under 480 px wide** shows as the strip, whatever form you keep. The Rail/Strip switch is not shown; your kept choice is not changed and applies again in a wider window.
+- **A window under 520 px high.** The controls are 36 px high instead of 44, the page's title and "Ask for a change" share one line (the title is cut with an ellipsis), the strip is one compact row, and the spacing of the header and the answers is fixed whatever the token files say. Under 700 px wide as well, the theme selector and the Light/Dark switch are not shown; the choices you kept still apply.
+- **The header wraps by the window alone.** At any width the controls wrap onto another row when they do not fit, and none leaves the window. The title, the progress and the agent's status share what the controls leave and are cut with an ellipsis; "On the network · unencrypted" and "Connection lost" each have a row of their own while they show, and the network notice is never cut. So a wide `font-sans` or a long theme name in a token file wraps the controls instead of pushing Close out of view (Issue #45); on a board reached over the network the header behaves the same way.
+- **The answers' controls are a grid of two rows**: Decline with its reason field, then Postpone with "Send these answers". The second column takes what is left, so no label moves a control. Tab goes in that order: Decline, the reason, Postpone, Send.
+
+## What can go wrong
+
+- In a very short window the page keeps little room: about 84 px with its title row, and 46 px for the page itself, at 420 px high. Make the window taller to see more of it.
+- The page stays loaded while the chat covers it, and can still hand over an answer; that answer is held when the page comes back.
+- The notice of refused messages and the note of a refused click keep at least one line at 420 px high, and scroll for the rest; with both showing, the answers' rows show as few as one or two lines (47 px at 360 by 420 px over the network).
