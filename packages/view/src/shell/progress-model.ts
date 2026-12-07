@@ -1,9 +1,10 @@
 // What the header's progress says, derived from the model's states and never from text
 // (EXPERIENCE.md, section 1, "Progress"): the count of sent answers, one segment for each question
-// in the list's order, and a figure for every other state that has a question. Pure: the drawing is
+// in the list's order (the rail's and the strip's: by topic, then the ask's order, each named by the
+// number the list shows), and a figure for every other state that has a question. Pure: the drawing is
 // in `progress.ts`.
 
-import { type Board, type ListState, listStateOf } from "./model.ts";
+import { type Board, type ListState, topicsOf } from "./model.ts";
 
 /** A state as the progress names it: the list's, with "not answered" as the look calls it. */
 export type ProgressState = "sent" | "ready" | "open" | "postponed" | "declined" | "unanswered";
@@ -63,9 +64,9 @@ export type Progress = {
 };
 
 export const progressOf = (board: Board): Progress => {
-  const states = board.document.questions.map(
-    (question) => STATE_OF[listStateOf(board, question.id)],
-  );
+  // The order and the numbers of the list, which groups the ask's questions by topic.
+  const entries = topicsOf(board).flatMap((group) => group.entries);
+  const states = entries.map((entry) => STATE_OF[entry.state]);
   const count = (state: ProgressState): number => states.filter((it) => it === state).length;
   const total = states.length;
   const sent = count("sent");
@@ -77,10 +78,10 @@ export const progressOf = (board: Board): Progress => {
     total,
     sent,
     settled: total > 0 && sent + count("declined") === total,
-    segments: states.map((state, index) => ({
-      state,
-      title: `Question ${index + 1} · ${STATE_WORDS[state]}`,
-    })),
+    segments: entries.map((entry) => {
+      const state = STATE_OF[entry.state];
+      return { state, title: `Question ${entry.number} · ${STATE_WORDS[state]}` };
+    }),
     dense: total > DENSE_OVER,
     rest,
     sentence: [

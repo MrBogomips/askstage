@@ -9,7 +9,11 @@ import { DENSE_OVER, progressOf } from "../src/shell/progress-model.ts";
 
 type Status = "open" | "answered" | "postponed" | "declined" | "ready" | "none";
 
-const board = (statuses: readonly Status[], closed = false): Board => ({
+const board = (
+  statuses: readonly Status[],
+  closed = false,
+  topics: readonly (string | undefined)[] = [],
+): Board => ({
   document: {
     askId: "progress-x7k2",
     title: "Progress",
@@ -18,6 +22,7 @@ const board = (statuses: readonly Status[], closed = false): Board => ({
       id: `q${index}`,
       wording: 1,
       title: `Question ${index}`,
+      ...(topics[index] === undefined ? {} : { topic: topics[index] }),
     })),
     pages: [],
   },
@@ -63,6 +68,29 @@ describe("the count", () => {
 });
 
 describe("the meter", () => {
+  test("follows the list when topics interleave: the segments are in the rail's order, each named by the number the list shows", () => {
+    // Questions 1 (topic A), 2 (topic B), 3 (topic A): the list shows 1, 3, 2.
+    const { segments } = progressOf(board(["answered", "open", "ready"], false, ["A", "B", "A"]));
+    expect(segments.map((segment) => segment.title)).toEqual([
+      "Question 1 · Sent",
+      "Question 3 · Ready to send",
+      "Question 2 · Open",
+    ]);
+    expect(segments.map((segment) => segment.state)).toEqual(["sent", "ready", "open"]);
+  });
+
+  test("a question with no topic keeps its place among the topics as the list does", () => {
+    const { segments } = progressOf(
+      board(["open", "open", "answered", "open"], false, ["A", undefined, "A", undefined]),
+    );
+    expect(segments.map((segment) => segment.title)).toEqual([
+      "Question 1 · Open",
+      "Question 3 · Sent",
+      "Question 2 · Open",
+      "Question 4 · Open",
+    ]);
+  });
+
   test("has a segment for each question in the list's order, each with its state and its words", () => {
     const { segments } = progressOf(
       board(["answered", "ready", "open", "postponed", "declined", "none"]),
