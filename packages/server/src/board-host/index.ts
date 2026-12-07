@@ -18,6 +18,7 @@ import {
 import { type ServerOptions, WebSocketServer } from "ws";
 import type { AskCore, BoardAddress } from "../core/index.ts";
 import { Boards, CLOSE_GRACE_MS, MESSAGE_MAX_BYTES, type SocketLimits } from "./boards.ts";
+import { isLoopbackHost } from "./gate.ts";
 import { handleRequest, handleUpgrade } from "./http.ts";
 import { listen, type PortRange, stop } from "./listener.ts";
 import { PageTickets } from "./page-tickets.ts";
@@ -166,6 +167,9 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
     // A loopback address in the setting serves nothing beyond this machine: say so, not "besides".
     if (address === BOARD_HOST) {
       return `LAN access is on with the address 127.0.0.1${named}: the board listens on 127.0.0.1:${port} only, over plain HTTP, unencrypted.`;
+    }
+    if (isLoopbackHost(address)) {
+      return `LAN access is on with a loopback address: the board listens on 127.0.0.1:${port} and ${address}:${port}${named}, on this machine only, over plain HTTP, unencrypted.`;
     }
     return `LAN access is on: besides 127.0.0.1, the board listens on ${address}:${port}${named} over plain HTTP, unencrypted. Use it only on a network you trust.`;
   };

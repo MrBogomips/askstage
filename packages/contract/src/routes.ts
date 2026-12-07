@@ -53,7 +53,7 @@ export const picturePath = (askId: string): string => `${BOARD_ROUTES.pictures}$
 
 /**
  * `http://127.0.0.1:<port>/b/<askId>?t=<token>`, the link the `ask` result returns; with LAN access
- * on, `host` is the LAN host (an IPv6 address in brackets) and the link names it instead.
+ * on, `host` is the LAN host (the host name, or an IPv4 address with no name) and the link names it.
  */
 export const boardLink = (link: {
   port: number;

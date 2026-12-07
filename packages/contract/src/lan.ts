@@ -15,7 +15,7 @@ export type LanHost = {
    * address in brackets and in the form a browser sends, the host name after the address.
    */
   readonly hosts: readonly string[];
-  /** The host a board link names: the name when there is one, else the address. */
+  /** The host a board link names: the name when there is one, else the address (IPv4 only). */
   readonly link: string;
 };
 
@@ -119,7 +119,8 @@ const isPlainName = (name: string): boolean =>
 /**
  * Checks a `lan` setting: an IPv4 or IPv6 literal that names one interface (not unspecified,
  * multicast, broadcast or IPv4-mapped), and, if present, a plain DNS name (letters, digits, `-` and
- * dots; no port, no brackets, at most 253 characters). Loopback literals pass.
+ * dots; no port, no brackets, at most 253 characters), required for an IPv6 address. Loopback
+ * literals pass on the same terms.
  */
 export const checkLan = ({ address, name }: LanAccess): LanCheck => {
   const found = addressOf(address);

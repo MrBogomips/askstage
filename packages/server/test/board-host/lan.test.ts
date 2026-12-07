@@ -284,16 +284,39 @@ describe("C3 (LAN half): LAN access on, with the loopback address and a name", (
   });
 });
 
+describe("LAN access on with the IPv6 loopback address", () => {
+  test.skipIf(!OTHERS.includes("::1"))(
+    "the line says the board listens on this machine only",
+    async () => {
+      const t = startHost({ ports: await freeRange(1), lan: { address: "::1", name: "box.lan" } });
+      try {
+        const { port } = await t.ask();
+        expect(t.noticed).toHaveLength(1);
+        expect(t.noticed[0]).toContain(`127.0.0.1:${port} and [::1]:${port}`);
+        expect(t.noticed[0]).toContain("this machine only");
+        expect(t.noticed[0]).not.toContain("besides");
+      } finally {
+        await t.host.close();
+      }
+    },
+  );
+});
+
 describe("C3 (LAN half): LAN access on, with an address that is not loopback", () => {
   const first = OTHERS[0];
   test.skipIf(first === undefined)(
     "listens on 127.0.0.1 and on the address, on one port, and the link names the address",
     async () => {
       const address = first ?? "";
-      const t = startHost({ ports: await freeRange(1), lan: { address } });
+      // An IPv6 address needs a name, which the link then names.
+      const v6 = address.includes(":");
+      const t = startHost({
+        ports: await freeRange(1),
+        lan: v6 ? { address, name: "box.lan" } : { address },
+      });
       try {
         const { port, link } = await t.ask();
-        expect(link.startsWith(`http://${hostOf(address)}:${port}/b/`)).toBe(true);
+        expect(link.startsWith(`http://${v6 ? "box.lan" : hostOf(address)}:${port}/b/`)).toBe(true);
         expect(await connects(BOARD_HOST, port)).toBe(true);
         expect(await connects(address, port)).toBe(true);
         for (const other of OTHERS.filter((candidate) => candidate !== address)) {
