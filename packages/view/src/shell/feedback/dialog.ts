@@ -18,6 +18,8 @@ export type DialogDeps = {
   readonly token: string;
   /** Called after the dialog closed, whatever closed it: it may have covered the answers bar. */
   readonly overlayClosed: () => void;
+  /** Draws one frame of the shared tab on the canvas; the browser's own sharing unless a test gives one. */
+  readonly take?: (canvas: HTMLCanvasElement) => Promise<void>;
 };
 
 const SAVED_PATH = new RegExp(`^${MEDIA_FOLDER.replaceAll(".", "\\.")}/[\\w.-]+\\.png$`);
@@ -75,7 +77,11 @@ export class FeedbackDialog {
       this.#tell();
     });
     this.#dialog.addEventListener("cancel", () => this.#tell());
-    this.#dialog.addEventListener("close", () => this.#tell());
+    // A `close` event is queued by the browser: one that comes after the dialog opened again (a
+    // Capture that ended at once) belongs to the opening before, and the open one has not closed.
+    this.#dialog.addEventListener("close", () => {
+      if (!this.#dialog.open) this.#tell();
+    });
     part("feedback-continue").addEventListener("click", () => this.#continue());
     part("capture").addEventListener("click", () => void this.#capture());
     part("shot-remove").addEventListener("click", () => this.#keepPicture(false));
@@ -108,6 +114,11 @@ export class FeedbackDialog {
   open(): void {
     if (this.#state.shown === undefined || this.#dialog.open || this.#capturing) return;
     part("capture").hidden = !canCapture(part("root"));
+    this.#show();
+  }
+
+  /** Every opening, the first and the one after a Capture: the board has not heard of its close yet. */
+  #show(): void {
     this.#told = false;
     this.#dialog.showModal();
   }
@@ -143,11 +154,13 @@ export class FeedbackDialog {
   async #capture(): Promise<void> {
     say(part("feedback-note"), undefined);
     // The dialog steps aside, so that the picture shows the session and not the dialog over it.
+    // It is not the user closing it: the board is told when the dialog, shown again, is closed.
     const dialog = this.#dialog;
+    this.#told = true;
     dialog.close();
     this.#capturing = true;
     try {
-      await takePicture(part<HTMLCanvasElement>("shot-preview"));
+      await (this.#deps.take ?? takePicture)(part<HTMLCanvasElement>("shot-preview"));
     } catch (error) {
       say(
         part("feedback-note"),
@@ -158,7 +171,7 @@ export class FeedbackDialog {
       return;
     } finally {
       this.#capturing = false;
-      if (!dialog.open) dialog.showModal();
+      if (!dialog.open) this.#show();
     }
     this.#orphaned(this.#savedPath, "replaced");
     this.#savedPath = undefined;

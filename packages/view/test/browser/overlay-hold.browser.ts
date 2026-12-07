@@ -10,6 +10,36 @@ import { Board, newAsk, post, sleep, startWorld, stopWorld, until, type World } 
 let world: World;
 beforeAll(async () => {
   world = await startWorld();
+  // A screen capture the test controls (as in feedback.browser.ts): a canvas stream of the tab, or a
+  // refusal when `__capture.refuse` is set.
+  await world.context.addInitScript(() => {
+    const state = { refuse: false };
+    (globalThis as unknown as { __capture: typeof state }).__capture = state;
+    if (navigator.mediaDevices === undefined) return;
+    navigator.mediaDevices.getDisplayMedia = async () => {
+      if (state.refuse) throw new DOMException("refused", "NotAllowedError");
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 700;
+      const context = canvas.getContext("2d");
+      const stream = canvas.captureStream(10);
+      const timer = setInterval(() => {
+        if (context === null) return;
+        context.fillStyle = "#3a7";
+        context.fillRect(0, 0, 1200, 700);
+      }, 30);
+      for (const track of stream.getTracks()) {
+        const settings = track.getSettings.bind(track);
+        const stop = track.stop.bind(track);
+        track.getSettings = () => ({ ...settings(), displaySurface: "browser" });
+        track.stop = () => {
+          clearInterval(timer);
+          stop();
+        };
+      }
+      return stream;
+    };
+  });
 });
 afterAll(async () => {
   await stopWorld(world);
@@ -25,6 +55,44 @@ const answer = (value: unknown) => ({
   value,
   summary: "Keep the customer data",
 });
+
+const DRAFT = {
+  action: "feedback",
+  kind: "bug",
+  title: "Send hides on a short window",
+  environment: "AskStage 0.0.0 · a harness 2.1 · Chromium · macOS · local",
+  happened: "Send moved below the edge.",
+  expected: "Send stays in view.",
+  steps: "Make the window 400 px high.",
+};
+
+/** The feedback dialog opened by the agent's draft. */
+const openFeedback = async (board: Board) => {
+  await world.session.update(board.ask.askId, [DRAFT]);
+  await until(() => board.shown("feedback"), "the feedback dialog");
+};
+
+/** The dialog after a Capture: it stepped aside for the share, and shows again, the share given or refused. */
+const openCaptured = (refuse: boolean) => async (board: Board) => {
+  await openFeedback(board);
+  await board.page.evaluate((no) => {
+    (globalThis as unknown as { __capture: { refuse: boolean } }).__capture.refuse = no;
+  }, refuse);
+  await board.part("capture").click();
+  await until(
+    async () =>
+      (await board.shown("feedback")) &&
+      (refuse
+        ? (await board.text("feedback-note")).startsWith("No picture")
+        : await board.shown("shot-preview")),
+    "the dialog again after the Capture",
+  );
+};
+
+const FEEDBACK_CLOSERS = {
+  Escape: (board: Board) => board.page.keyboard.press("Escape"),
+  "its Close": (board: Board) => board.part("feedback-close").click(),
+} as const;
 
 /** The overlays: how each opens, and the ways it closes. */
 const OVERLAYS = {
@@ -57,26 +125,19 @@ const OVERLAYS = {
     },
   },
   feedback: {
-    open: async (board: Board) => {
-      const ask = board.ask;
-      await world.session.update(ask.askId, [
-        {
-          action: "feedback",
-          kind: "bug",
-          title: "Send hides on a short window",
-          environment: "AskStage 0.0.0 · a harness 2.1 · Chromium · macOS · local",
-          happened: "Send moved below the edge.",
-          expected: "Send stays in view.",
-          steps: "Make the window 400 px high.",
-        },
-      ]);
-      await until(() => board.shown("feedback"), "the feedback dialog");
-    },
+    open: openFeedback,
     isOpen: (board: Board) => board.shown("feedback"),
-    closers: {
-      Escape: (board: Board) => board.page.keyboard.press("Escape"),
-      "its Close": (board: Board) => board.part("feedback-close").click(),
-    },
+    closers: FEEDBACK_CLOSERS,
+  },
+  "feedback after a Capture": {
+    open: openCaptured(false),
+    isOpen: (board: Board) => board.shown("feedback"),
+    closers: FEEDBACK_CLOSERS,
+  },
+  "feedback after a Capture the browser refused": {
+    open: openCaptured(true),
+    isOpen: (board: Board) => board.shown("feedback"),
+    closers: FEEDBACK_CLOSERS,
   },
 } as const;
 
@@ -94,13 +155,15 @@ async function readyBoard(label: string, read: boolean) {
   return { ask, board, frame, row };
 }
 
+const slug = (name: string): string => name.replace(/\W+/g, "-");
+
 const marksOf = async (board: Board) =>
   (await board.row("rollout").locator('[data-shell="marks"]').textContent()) ?? "";
 
 for (const [name, overlay] of Object.entries(OVERLAYS)) {
   for (const [how, close] of Object.entries(overlay.closers)) {
     test(`T-4: a page swaps an answer under the open ${name} (${how} closes it): Send is held, answered with its notice, and the row carries its mark`, async () => {
-      const { ask, board, frame } = await readyBoard(`overlay-${name}`, true);
+      const { ask, board, frame } = await readyBoard(`overlay-${slug(name)}`, true);
       await overlay.open(board);
       expect(await overlay.isOpen(board)).toBe(true);
       await post(frame, answer("delete"));
@@ -120,7 +183,7 @@ for (const [name, overlay] of Object.entries(OVERLAYS)) {
   }
 
   test(`T-4: "Send n answers" in the header leaves out an answer changed under the ${name} and names it`, async () => {
-    const { ask, board, frame } = await readyBoard(`overlay-all-${name}`, false);
+    const { ask, board, frame } = await readyBoard(`overlay-all-${slug(name)}`, false);
     await overlay.open(board);
     await post(frame, answer("delete"));
     await sleep(1400);
