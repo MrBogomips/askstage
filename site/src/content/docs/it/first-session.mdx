@@ -1,0 +1,49 @@
+---
+title: "Una prima sessione sulla bacheca di Askstage"
+description: "Segui una sessione di Askstage dall'inizio alla fine: l'agente chiede, la bacheca si apre nel browser, tu rispondi e invii, l'agente raccoglie e chiude."
+---
+
+Alla fine di questa guida il tuo agente ti avrà fatto delle domande su una bacheca, tu avrai inviato le tue risposte e l'agente le avrà ricevute. Ti servono il plugin [installato](/askstage/it/install/) e un progetto aperto in Claude Code.
+
+## <a id="steps" />Passi
+
+1. **Dai all'agente qualcosa da decidere insieme a te.** Chiedi un piano, una revisione o una scelta di progettazione, oppure di' "fammi le domande su Askstage". L'agente scrive una pagina per ogni domanda che ne ha bisogno, poi chiede. Nel terminale continua il suo lavoro.
+
+2. **La bacheca si apre nel browser.** Askstage avvia il browser su un link di avvio monouso, che apre la bacheca una volta sola, entro un minuto. Su macOS, e su Linux quando è installato `notify-send`, anche una notifica di sistema indica il progetto e quante sono le domande. L'agente ha anche il link della bacheca e può mostrartelo nella conversazione: conservalo, è il modo per riaprire la bacheca.
+
+3. **La schermata di apertura scompare.** Per meno di due secondi la bacheca mostra il marchio di Askstage e una riga come `~/askstage $ 5 questions from your agent`. Premi un tasto qualsiasi o fai clic per farla scomparire subito.
+
+4. **Scegli una domanda.** È selezionata la prima domanda aperta. La sua pagina si carica nel riquadro intitolato "Page by the agent · … · Sandboxed" oppure, per una domanda senza pagina, Askstage disegna una domanda semplice con le sue opzioni e una casella per la risposta libera.
+
+5. **Rispondi sulla pagina.** Scegli, trascina, ordina o commenta, secondo ciò che chiede la pagina. Ogni risposta che la pagina consegna compare come riga nella barra delle risposte sotto la pagina, e nell'elenco la domanda diventa "Ready to send" (pronta da inviare). All'agente non è ancora arrivato nulla.
+
+6. **Controlla che cosa verrà inviato.** Ogni riga mostra un riepilogo di una riga scritto dalla pagina. Apri **Value the agent will receive** (valore che l'agente riceverà) su una riga per leggere il valore esatto. Fallo ogni volta che la risposta è importante: il riepilogo è la descrizione della pagina stessa, il valore è ciò su cui l'agente agisce.
+
+7. **Invia.** Premi **Send these answers** (invia queste risposte; con più risposte pronte, **Send these 3 answers**) per inviare le risposte pronte della pagina sullo schermo, oppure **Send n answers** nell'intestazione per inviare ogni risposta pronta della bacheca. Le domande diventano "Sent" (inviata), con il loro riepilogo, e l'intestazione le conta ("2 of 5 sent").
+
+8. **Parla con l'agente se ti serve.** Scrivi nella casella della chat a destra ("Ask or tell the agent") e premi Invio. Per far modificare una pagina, premi **Ask for a change** (chiedi una modifica) sopra di essa e di' che cosa vuoi: l'agente riscrive la pagina e le tue risposte ritornano sulla nuova versione.
+
+9. **L'agente raccoglie e chiude.** L'agente prende le tue risposte e, quando ha ciò che gli serve, chiude la sessione con un motivo di una riga. La bacheca mostra il motivo sopra la pagina, passa in sola lettura e fa un conto alla rovescia di 15 secondi fino alla schermata di chiusura.
+
+## <a id="result" />Risultato
+
+La schermata di chiusura dice "That's a wrap.", perché la sessione è finita, e tre cifre: le risposte che hai inviato, le pagine costruite per te e i minuti trascorsi da quando l'agente ha fatto le domande. L'agente ha le tue risposte in JSON e prosegue il suo lavoro.
+
+Puoi anche chiudere tu la bacheca, in qualsiasi momento, con **Close**. Le domande a cui non hai risposto tornano all'agente come senza risposta; vedi [Chiudere la bacheca](/askstage/it/closing-and-feedback/#closing).
+
+## <a id="if-it-does-not-open" />Se la bacheca non si apre
+
+- **Non si è aperta nessuna scheda.** Apri il link della bacheca dalla conversazione. Se l'agente dice che non si può mostrare nessuna bacheca, Claude Code gira via SSH, in un container o in un codespace: vedi [Risoluzione dei problemi](/askstage/it/install/#troubleshooting).
+- **"This link has been used".** Il minuto del link di avvio era passato, un link di avvio più recente l'ha sostituito, oppure non è un link emesso da Askstage. Apri la bacheca dal link nella conversazione.
+- **"This link was already used".** Il link di avvio aveva già aperto la bacheca una volta: l'hai aperto di nuovo, oppure qualcos'altro sul tuo computer l'ha aperto per primo. Apri la bacheca dal link nella conversazione. Se la bacheca non si è aperta poco prima in un'altra tua scheda, avvisa l'agente: è stato avvisato anche lui, e chiuderà quella bacheca per poi rifare le domande.
+- **"This board is open in another tab".** Una bacheca vive in una sola scheda alla volta: la scheda più recente prende il controllo. Usa l'altra scheda, o chiudi questa.
+
+## <a id="leaving" />Se chiudi la scheda
+
+Chiudere la scheda non termina la sessione. Riapri la bacheca dal suo link e le tue risposte sono ancora lì. Se per due minuti nessuna scheda ha la bacheca aperta, la richiesta dell'agente viene scartata: le risposte che non avevi inviato vanno perse, e l'agente rifà le domande se gli servono ancora. Aperto dopo, finché la sessione dell'agente è ancora in corso, il link della bacheca mostra una pagina che dice "This ask was discarded." Una bacheca ancora sullo schermo quando la sua richiesta viene scartata dice "This session is over: the agent's session ended or it was left too long. Unsent answers are lost; the agent can ask again."
+
+## <a id="next" />Poi
+
+- [Rispondere alle domande](/askstage/it/answering/): i contrassegni su ogni risposta, rimandare e declinare, le richieste di modifica.
+- [La chat e lo stato dell'agente](/askstage/it/chat/).
+- [Disposizione, temi e preferenze](/askstage/it/look/).

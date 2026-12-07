@@ -1,0 +1,106 @@
+---
+title: "Closing the Askstage board and sending feedback"
+description: "How an Askstage session ends, what happens to unsent answers, the Help menu, and how to report a bug or give feedback with a drafted GitHub Issue."
+---
+
+A session ends once, and a closed session never reopens: if the agent needs more, it asks again on a new board. What matters at the end is what happens to answers you have not sent, so this page starts there. It then covers the Help menu and how to tell the Askstage maintainers about a bug or an idea.
+
+## <a id="closing" />Closing the board
+
+### <a id="close-yourself" />When you close it
+
+Press **Close** in the header at any time.
+
+- **With nothing ready to send,** the session closes at once.
+- **With answers ready and not sent,** the board asks first: "Send n ready answers before closing?" ("Send 1 ready answer before closing?" for one), or "Send n of m ready answers before closing?" when some of them are left out of the Send. It lists those answers and offers **Cancel**, **Close without sending**, and **Send and close**. An answer a page changed in the last second is left out of the Send and named.
+
+Questions still open go back to the agent as not answered, so it knows which ones you left. The closing screen says how many: "You closed the session. 2 questions stay open: your agent knows they are not answered."
+
+### <a id="agent-closes" />When the agent closes it
+
+When the agent has what it needs, it closes the session with a one-line reason.
+
+1. A notice appears above the page: "The agent closed this session:" followed by the reason, the number of unsent answers discarded, and "The page is read-only."
+2. The chat gets the reason as "Agent · closed the session", and the status in the header says "Agent closed the session".
+3. The page and the answers bar turn read-only; the chat box and the answer buttons go.
+4. A countdown runs: "Closing in 15 s". **Keep it on screen** stops it, and the board stays, read-only, for you to read. **Close now** goes to the closing screen.
+
+### <a id="askstage-closes" />When the agent that asked has finished
+
+If the agent that asked finishes its work without closing the session, Askstage closes it. The board says "This session closed: the agent that asked has finished", and the closing screen says "The agent that asked has finished: the session is over."
+
+### <a id="unsent" />What happens to unsent answers
+
+An answer you did not send is **discarded** when the session closes, whoever closes it. The agent never sees it, and is not told what it was or how many there were. Only answers you sent reach the agent. To keep an answer, send it before you close, or choose **Send and close**.
+
+### <a id="closing-screen" />The closing screen
+
+The closing screen says "That's a wrap.", why the session ended, and three figures that count up: the answers you sent, the pages built for you (a page the agent rewrote counts once), and the minutes from the agent's question to the close. Its links are **Star it on GitHub**, **Read the docs**, **Give feedback** and **Report a bug**. By then the session is closed, so **Give feedback** and **Report a bug** open GitHub's new Issue form directly, without the agent's help.
+
+## <a id="help" />The Help menu
+
+**Help**, in the header, opens a menu with:
+
+- **Report a bug**;
+- **Give feedback**;
+- **Documentation ↗**, these pages;
+- **Source on GitHub ↗**;
+- the version of Askstage you are running.
+
+While the agent has a drafted Issue for you, the menu also has **Drafted Issue**, which opens it again. Escape or a click outside closes the menu.
+
+## <a id="feedback" />Reporting a bug or giving feedback
+
+Askstage itself sends nothing anywhere. Your agent helps you write the report, your browser opens GitHub with it filled in, and you decide whether to post it.
+
+1. In the Help menu, choose **Report a bug** or **Give feedback**. The agent receives a chat message in fixed words, "I want to report a bug in Askstage." or "I want to give feedback on Askstage.", and the menu says "Your agent will ask you a few questions in the chat."
+2. Answer the agent's questions in the chat: for a bug, what happened, what you expected and the steps; for feedback, what you would change and why; and which browser you use.
+3. The agent drafts the Issue, and the dialog "Issue drafted by your agent" opens with the title and the body in fields you can edit. You can also ask the agent in the chat to change it.
+4. Optionally, add a [picture of the session](#picture).
+5. Press **Continue on GitHub ↗**. Your browser opens GitHub's new Issue page in a new tab, with the title, the body and the labels filled in. Read it there and post it if you want to.
+
+Once the session is closed, nobody can answer in the chat: both menu items then open GitHub's new Issue page with the empty format.
+
+**Close** or Escape hides the dialog and keeps your edits. If the agent sends a new draft and you have not edited, it replaces the old one. If you have edited, your edits stay, and "Your agent sent a new draft." offers **Use the new draft**.
+
+### <a id="draft" />What the drafted Issue contains
+
+| Section | What it holds |
+|---|---|
+| Title | `[bug]` or `[feedback]` and one line. |
+| What happened, What I expected, Steps | For a bug. Feedback has "What I would change, and why" instead. |
+| Environment | The Askstage version, Claude Code and its version, your browser, your system, and whether you used the board locally or over your network. |
+| Session | Counts only: how many questions, pages and rewrites. Askstage takes these itself. |
+| Pictures | How many pictures you attached. |
+
+It never contains your questions, your answers, a page's content or the chat. Askstage also refuses to continue when the text holds anything that must not reach a public Issue, so the board's link and its token never leave this way.
+
+Neither your edits nor the picture reach the agent.
+
+### <a id="picture" />A picture of the session
+
+A picture can show a layout problem better than words. **Capture**, in the dialog, takes one picture of a browser tab:
+
+1. Press **Capture**. Your browser asks what to share; choose **this tab**, which it offers first. The dialog steps aside while the picture is taken, and the browser stops sharing at once.
+2. Look at the preview. "It shows your questions and answers. Look at it before you attach it: the repository is public." **Full size** shows it at its own size, so you can read every part.
+3. **Remove** drops it; **Capture again** replaces it.
+4. When you press **Continue on GitHub ↗**, the picture is saved in the project as `.askstage/media/` followed by a generated `.png` name, and the dialog says "Drop the picture saved at … into the Issue." Drag that file into the Issue on GitHub.
+
+Only a tab is kept: a window or the whole screen would show the board's address with its token, and is refused with "No picture: share this tab, not a window or the screen, which would show the board's address and its token."
+
+There is no **Capture** button when you reach the board over your network, outside a secure page, or in a browser without screen capture. A browser that cannot share a single tab gets no picture.
+
+Askstage keeps `.askstage/media/` out of git when it creates the project's `.askstage/.gitignore`, and never deletes pictures: delete them once the Issue is posted.
+
+### <a id="feedback-problems" />When GitHub does not open
+
+| Message | What to do |
+|---|---|
+| "Not opened: the text holds …" (a board, launch or page address; a `t=` parameter; a path into the session folder; this board's token or address) | Remove that part of the title or body, then continue. |
+| "Not opened: the address would be n characters, over 8000. Shorten the text." | GitHub and browsers take an address of up to 8,000 characters. Shorten the sections. |
+| "Not opened: the title is empty." | Write a title. |
+| "Not opened: the text holds a character that does not show, which GitHub would keep hidden. Retype the part you pasted." | Retype the pasted part. Indents that mix tabs and spaces, as in pasted code, often cause this. |
+| "No picture: the browser's sharing was refused or stopped." | Allow the sharing and choose this tab. This also shows when the tab gave no picture within 5 seconds. |
+| "The picture was not saved: …" | The picture was over 8 MiB, the session had already saved 20 pictures, or the project folder could not take it. GitHub has opened anyway; post the Issue without the picture. |
+
+Spaces and tabs at the end of a line are dropped when GitHub opens.

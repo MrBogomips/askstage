@@ -1,0 +1,127 @@
+---
+title: "Layout, themes and preferences in Askstage"
+description: "Arrange the Askstage board, choose a theme and mode, add your own colours and fonts with token files, and manage the preferences it keeps for you."
+---
+
+The board should fit the way you work: a long list of questions needs a rail, three questions need little room, and a wide chat helps when you discuss a lot. This page covers what you can change and where Askstage keeps your choices.
+
+## <a id="layout" />Layout
+
+### <a id="list-form" />Rail or strip
+
+The question list takes one of two forms:
+
+- the **rail**, a column on the left, grouped by topic;
+- the **strip**, a row of steps under the header, one per question.
+
+Askstage picks the strip for one topic with up to six questions, and the rail otherwise. The button in the header switches: it says "Strip" or "Rail", the form a click gives you. Your choice is kept for later boards.
+
+### <a id="widths" />Area widths
+
+Drag the line between the list and the main area, or between the main area and the chat. With the keyboard, Tab to the line and press Left or Right: each press moves it 16 px.
+
+| Area | Default | Range |
+|---|---|---|
+| Question list (rail) | 280 px | 190 to 480 px |
+| Chat | 330 px | 230 to 560 px |
+| Main area | the rest | at least 280 px |
+
+### <a id="narrow" />Narrow and short windows
+
+In a narrow window the list and the chat narrow first, then the main area. Under 900 px wide the header drops the wordmark, the title and the progress; under 760 px it takes a second row. **Close** and **Send n answers** stay in view.
+
+Under 520 px high the strip becomes one compact row that scrolls and the spacing tightens, so that the answers and their controls stay in view.
+
+## <a id="themes" />Themes and modes
+
+The theme selector in the header lists five themes, **Neutral**, **Violet**, **Blue**, **Green** and **Rose**, followed by any theme a token file adds. A theme changes the accent colour of the board: the primary button, the selected question and the status dot. The greys are the same in all five.
+
+The button beside the selector switches between light and dark mode; it names the mode a click gives you. Until you choose, the board follows your system's setting.
+
+Every text colour of every theme and mode has a contrast of at least 4.5:1 against its background, and keyboard focus is always shown by a 2 px outline. States are always written in words, never shown by colour alone.
+
+A page may follow the board's theme, and need not: a page that keeps its own colours is working as designed.
+
+## <a id="token-files" />Token files: your own colours and fonts
+
+A token file changes the look of the board without touching Askstage: colours, fonts, corner radii, spacing, animation, and themes of your own. There are two, both optional, both named `tokens.json`:
+
+| File | Where | Applies to |
+|---|---|---|
+| Yours | `$XDG_CONFIG_HOME/askstage/tokens.json` when `XDG_CONFIG_HOME` is an absolute path, otherwise `~/.config/askstage/tokens.json` | every project |
+| The project's | `.askstage/tokens.json` in the project folder | that project; it wins over yours, value by value |
+
+Askstage reads them each time a board opens or reloads, and never writes them. Edit a file, then reload the board to see the change.
+
+### <a id="token-format" />What a token file holds
+
+```json
+{
+  "tokens": { "radius-control": "4px", "font-sans": "Georgia, serif", "animation": "off" },
+  "dark": { "ink-1": "#F59E0B" },
+  "light": { "ink-1": "#B45309" },
+  "themes": {
+    "Amber": {
+      "dark": { "ink-1": "#F5B942", "on-ink": "#0B0D14" },
+      "light": { "ink-1": "#8A5A00", "on-ink": "#FFFFFF" }
+    }
+  }
+}
+```
+
+| Key | What it sets | Accepted values |
+|---|---|---|
+| `tokens` | `font-sans`, `font-mono`, `font-brand` | Up to 8 font family names separated by commas, each starting with a letter. The font must be installed on your machine: Askstage loads no font from the internet. |
+| | `radius-control`, `radius-panel` | `0px` to `24px` |
+| | `space-1` to `space-6` | `0px` up to one and a half times the default: `6px`, `12px`, `18px`, `24px`, `30px`, `36px` |
+| | `animation` | `on` or `off` |
+| `dark`, `light` | `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, for every theme in that mode | `#RGB` or `#RRGGBB` |
+| `themes` | Themes of your own, listed after the five presets; up to 8 in all | A name of 1 to 24 letters, digits, spaces, `-` and `_`, starting with a letter, holding `dark` and `light` colours as above. A project theme replaces one of yours with the same name, compared without case and with spaces, `-` and `_` taken as the same. |
+
+### <a id="token-errors" />When a token file has a problem
+
+A value Askstage cannot use is ignored, and the rest of the file still applies. The board then shows "Token files: n problems" under the header. Open it for the list: each line names the file ("Your token file" or "The project's token file"), the place in it, and what was ignored. A refused value is never repeated in the message.
+
+- **A value is ignored.** Colour names (`red`), functions such as `rgb(...)` or `var(...)`, and transparency are not accepted: write `#RRGGBB`. Lengths are in `px` only.
+- **The colours of a mode are ignored together.** If one colour would make some text of the board too faint (under 4.5:1, or 3:1 for the border of a field) in any theme, all the colours the file sets for that mode are ignored. The board's own warnings are drawn in these colours, so Askstage does not apply a set that would hide them. The message names the pair, the theme and the ratio: fix that colour and the others apply too.
+- **A whole file is ignored** when it is larger than 64 KiB, is not valid JSON or not a JSON object, cannot be read, is not a regular file, or can be written by other users of the machine. For the last case, run `chmod go-w` on the file and on its folder.
+- **A font does not show.** It is not installed; the next family in the list is used.
+- **Your theme is gone from the selector.** Its file was ignored, or the theme's name changed. The board shows Neutral, and your choice comes back when the theme does.
+
+## <a id="preferences" />Preferences kept for you
+
+Askstage remembers your board choices, per user, for every project and every later session:
+
+| Preference | Set with | Values |
+|---|---|---|
+| Theme | the theme selector | a theme name |
+| Mode | the Light/Dark button | `dark`, `light`, or `system` until you choose |
+| List form | the Rail/Strip button | `rail`, `strip`, or `auto` until you choose |
+| Widths of the list and the chat | dragging the lines between the areas | see [Area widths](#widths) |
+| Animation | the file, by hand | `on` or `off` |
+
+They are kept in `preferences.json`, in the same folder as your configuration: `$XDG_CONFIG_HOME/askstage/` when `XDG_CONFIG_HOME` is an absolute path, otherwise `~/.config/askstage/`. Askstage writes the file a moment after each change, readable by you alone, and never touches your `config.json` or token files. A board reads it when it opens, so a change made in another session shows after this board reconnects.
+
+If neither `XDG_CONFIG_HOME` nor `HOME` is an absolute path, the preferences last only for the session. While the board has lost its connection, a change is not kept and the control goes back.
+
+### <a id="reset" />Editing or resetting your preferences
+
+You can edit or delete `preferences.json` by hand while no board is open. Deleting it resets every preference to its default. Keys Askstage does not know are kept when it writes the file again.
+
+```json
+{ "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on" }
+```
+
+A value out of range is ignored and takes its default; the others still apply. A file that is not JSON is not applied, and the next change replaces it. Askstage reports both in its [diagnostics](/askstage/install/#diagnostics), once per session. Keep the preferences in the file itself: a file that is a link is ignored and replaced on the next change.
+
+## <a id="animation" />Animation
+
+When a board opens, the opening screen shows the Askstage mark and a line such as `~/askstage $ 5 questions from your agent` for under two seconds, then lifts. When a session ends, the closing screen counts up its figures. Any key or click lifts the opening screen at once. Both screens are always dark, whatever theme you chose.
+
+Animation is on by default. It is off when any of these is true:
+
+- your system asks for reduced motion;
+- a token file sets `"animation": "off"` under `tokens`;
+- your `preferences.json` holds `"animation": "off"`.
+
+With animation off, the opening screen is not shown, the closing screen appears whole with its final figures, and nothing on the board moves.

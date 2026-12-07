@@ -1,0 +1,288 @@
+---
+title: "Writing question pages for Askstage"
+description: "The Askstage page contract for authors: declaring an ask, the page file, what a page can do, the ready, answer, state and closed messages, and limits."
+---
+
+This page is for whoever writes question pages: a person writing HTML by hand, or the agent the Askstage plugin teaches. It explains the contract between a page and the board: how questions and pages are declared, what a page's document may do, and the four messages a page and the board exchange. A page written to this contract works on every board that serves the same major version.
+
+The plugin ships a skill that teaches the agent all of this, with [its own notes on writing a page](https://github.com/MrBogomips/askstage/blob/main/skills/askstage/references/pages.md). The [example pages](#examples) are the quickest start.
+
+## <a id="overview" />How a page fits in
+
+1. The agent writes each page as one HTML file under `.askstage/pages/` in the project.
+2. It calls `ask` with the questions and the pages that answer them. Askstage reads each page file at that moment and keeps those bytes.
+3. When the user selects one of its questions, the board loads the page in a sandboxed frame.
+4. The page says `ready`. The board answers with `state`: the page's questions, the answers held, the theme, and whether the ask is closed.
+5. The user works on the page. The page hands each answer to the board with `answer`.
+6. The board shows the answer in its answers bar. Nothing reaches the agent until the user presses Send.
+7. The agent receives the sent answers with `collect`, and acts on their values.
+
+The board supplies everything around the page: the list of questions, the answers bar with Send, Postpone and Decline, the chat and the closing. A page supplies only the interface of its questions.
+
+## <a id="ask" />Declaring questions and pages
+
+The agent declares everything in the input of `ask`. The table after the example lists the fields a page author needs:
+
+```json
+{
+  "askId": "notif-req-k3f9",
+  "title": "Notification service · requirements review",
+  "questions": [
+    { "id": "guarantee", "title": "Delivery guarantee", "topic": "Delivery" },
+    { "id": "retries", "title": "Retry policy", "topic": "Delivery" },
+    { "id": "retention", "title": "Retention of payloads", "topic": "Data",
+      "plain": { "text": "How long are payloads kept?",
+                 "options": [ { "id": "d7", "label": "7 days" },
+                              { "id": "d30", "label": "30 days", "recommended": true } ],
+                 "free": true } }
+  ],
+  "pages": [
+    { "file": ".askstage/pages/delivery.html", "questions": ["guarantee", "retries"] }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `askId` | Required. 1 to 64 characters of `A-Z a-z 0-9 _ -`, chosen by the agent: a task slug plus a short random suffix. |
+| `title`, `agentName` | Optional. One line each, at most 200 and 80 characters. |
+| `questions` | Required. 1 to 100 questions. |
+| `questions[].id` | Required. Same alphabet and length as `askId`; unique in the ask. |
+| `questions[].title` | Required. One line, at most 200 characters. |
+| `questions[].topic` | Optional. One line, at most 80 characters. The rail groups questions by topic. |
+| `questions[].plain` | The built-in form, for a question with no page: see [The plain question](#plain). |
+| `pages` | Optional. At most 50 pages. |
+| `pages[].file` | Required. The page's path under `.askstage/pages/`. |
+| `pages[].questions` | Required. The IDs of the questions the page answers; at least one. |
+
+Every question is answered in exactly one way: listed by exactly one page, or given `plain`. One page may answer several related questions.
+
+"One line" means no line break and no invisible or direction-control character, with at least one character that shows. Everything the agent declares is shown as text, never as markup.
+
+## <a id="page-file" />The page file
+
+- One HTML document, UTF-8, at most 2 MiB, with its script and style inline.
+- Its path starts with `.askstage/pages/`, ends in `.html`, uses only `A-Z a-z 0-9 . _ -` in each segment, and is at most 255 characters.
+- It must be a regular file: a symbolic link anywhere on the path, a hard link or a folder is refused.
+- **The file is read once, when `ask` or `update` declares it.** Editing it on disk changes nothing until the agent declares it again.
+
+The board serves the page once, to a frame with an opaque origin, under a strict content security policy. A page reloaded or navigated inside its frame shows nothing, and the board offers to load it again.
+
+## <a id="can" />What a page can do
+
+- Run inline script and style, including `eval`.
+- Load scripts, styles and fonts from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` and `unpkg.com`.
+- Show images and media given as `data:` or `blob:` addresses.
+- Post `ready` and `answer` to the board.
+
+## <a id="cannot" />What a page cannot do
+
+- Read the board's token, its document, its address or its storage, or call its API.
+- Use `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or `sendBeacon`.
+- Load anything from another host, or an image or media file except as `data:` or `blob:`.
+- Keep anything between loads: cookies, `localStorage`, `sessionStorage` and IndexedDB are unavailable.
+- Submit a form, show `alert`, `confirm` or `prompt`, open a window or a tab, start a download, navigate, load an address in a nested frame or start a worker.
+- Use the camera, the microphone, the location or full screen.
+
+Plan the page without any of these. What it needs after a reload comes back in `state`.
+
+A page must not draw a "Send", "Postpone", "Decline" or "Close" control, or a chat: those belong to the board, and users are told to trust only the board's.
+
+### <a id="sees" />What a page sees
+
+Its own HTML; the `state` the board sends; what the user does inside it; the board's origin; and what any web page sees of the browser. Never another page, another page's questions, a plain question, the chat, the activity line or the token.
+
+### <a id="sends-out" />What a page can send out
+
+The sandbox limits what a page can do, not what its code can tell. A page's script can send what it sees to the three library hosts, in the address of a script, style or font, and through WebRTC to any host. Load only code you would run in the user's project.
+
+## <a id="bridge" />The message bridge
+
+Page and board talk only with `window.postMessage`. Every message is a plain object with `askstage: 1`, the contract's major version, and a `type`. The page posts to `window.parent` with the target origin `"*"`, and accepts a message only when `event.source === window.parent`.
+
+| Message | Direction | Purpose |
+|---|---|---|
+| `ready` | page to board | The page is loaded and listening. |
+| `answer` | page to board | Hands over a draft answer for one question. |
+| `state` | board to page | Everything the page needs to draw itself. |
+| `closed` | board to page | The ask is over; turn read-only. |
+
+Ignore a field or a message type you do not know. Within a major version the contract changes only by addition, such as a new optional field or message type, so a page that ignores what it does not know keeps working.
+
+### <a id="ready" />ready
+
+```js
+{ askstage: 1, type: "ready" }
+```
+
+Post it once, when the page can take messages. The board answers with `state`. A page that never says `ready` within 10 seconds is shown to the user as one that did not start, and receives nothing.
+
+### <a id="answer" />answer
+
+```js
+{ askstage: 1, type: "answer", question: "retries",
+  value: { attempts: 5, firstDelaySeconds: 1 },
+  summary: "Exponential from 1 s, 5 attempts" }
+```
+
+| Field | Rule |
+|---|---|
+| `question` | The ID of a question this page was declared to answer. |
+| `value` | Any JSON value: at most 12,000 characters as JSON text (`JSON.stringify(value).length`) and 32 levels deep, built only of `null`, booleans, finite numbers, strings, arrays and plain objects. `null` withdraws the draft. |
+| `summary` | Required unless `value` is `null`. One line of 1 to 200 characters, shown in the answers bar and the list. |
+
+An `answer` makes a draft, which replaces the earlier draft of the same question. Allow for what the board does with it:
+
+- **It keeps the last.** The board takes one answer from a page every 150 ms; of the answers that arrive meanwhile, each question keeps only its last. Read `state` to learn what the board holds.
+- **It holds Send after a change.** For about a second after a page hands over or changes an answer, Send is off and the row is marked. A page that keeps changing an answer keeps Send off for its own answers.
+- **It refuses silently.** An answer for a question that is not the page's, a value over the limits, a summary that breaks its rule, or an answer for a question already sent or declined is refused. The user is told; the page is not told why, and receives `state` again.
+
+Hand over an answer **in the handler of the user's input**, as soon as that input makes one: never on a timer, on load, or in reply to `state`. Make the summary from the page's own words and counts ("Approved, 2 comments"), never from text the user typed: a line break or an invisible character in it makes the board refuse the answer.
+
+### <a id="state" />state
+
+```js
+{ askstage: 1, type: "state",
+  questions: [
+    { id: "guarantee", title: "Delivery guarantee", topic: "Delivery", status: "open",
+      answer: { value: "At least once", summary: "At least once", sent: false } },
+    { id: "retries", title: "Retry policy", topic: "Delivery", status: "open" }
+  ],
+  active: "guarantee",
+  theme: { mode: "dark", tokens: { "ground": "#09090B", "ink-1": "#FAFAFA" } },
+  closed: null }
+```
+
+| Field | Meaning |
+|---|---|
+| `questions` | This page's questions, in the ask's order, and no others. |
+| `questions[].status` | `open`, `answered` (sent, final), `postponed` or `declined` (final). |
+| `questions[].answer` | Present when the board holds one: `value`, `summary`, and `sent` (false for a draft). |
+| `active` | The question selected in the list, when it is one of this page's; otherwise `null`. |
+| `theme` | `mode` (`dark` or `light`) and the board's design tokens for the current theme. |
+| `closed` | `null`, or `{ by: "user" \| "agent", reason? }` once the ask is closed. |
+
+The board sends `state` after `ready` and again whenever something changes: a draft, a send, a postponement, the selection, the theme, the closing. Each one is complete. **Draw everything from the last `state`** and keep no history: a page reloaded or rewritten gets its answers back this way, and an answer the board dropped disappears.
+
+While the user is dragging a slider or typing in a field, leave that control's value alone and redraw it when the input ends.
+
+### <a id="closed" />closed
+
+```js
+{ askstage: 1, type: "closed", by: "agent", reason: "I have what I need to write the requirements." }
+```
+
+The ask was closed by the user or by the agent (`reason` is the agent's). Turn read-only. The board does not rely on it: it refuses every later answer and makes the frame inert. When Askstage itself closes the ask, because the agent that asked has finished, the page receives `by: "agent"`. A page loaded after the closing learns it from `state.closed`. Also show a question whose status is `answered` or `declined` as final.
+
+### <a id="complete-page" />A complete page
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<title>Delivery guarantee</title>
+<button data-v="At most once">At most once</button>
+<button data-v="At least once">At least once</button>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let readOnly = false;
+  for (const button of document.querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      if (!readOnly) say({ type: "answer", question: "guarantee", value: button.dataset.v, summary: button.dataset.v });
+    });
+  }
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1) return;
+    if (event.data.type === "state") {
+      const mine = event.data.questions.find((question) => question.id === "guarantee");
+      readOnly = event.data.closed !== null || mine.status === "answered" || mine.status === "declined";
+      for (const button of document.querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", String(mine.answer?.value === button.dataset.v));
+        button.disabled = readOnly;
+      }
+    }
+    if (event.data.type === "closed") readOnly = true;
+  });
+  say({ type: "ready" });
+</script>
+```
+
+## <a id="rewrite" />Rewriting a page
+
+When the user asks for a change, the agent rewrites the file and declares it again with `update` and a `page` action, listing every question the page answers. Each declaration raises the page's revision by one. The board loads the new revision in a new frame, and `state` brings back the drafts and sent answers of its questions; a draft is marked as made by an earlier version until the new page hands it over again.
+
+A `page` action also moves questions: a question it lists is taken from the page or plain form that showed it, and loses its draft. A page left with no question is removed. Changing a question's wording with `change` drops its draft too, so reword before the user answers, or say so in the chat. A question already sent or declined cannot be changed, moved off its plain form or deleted: add a new question under a new ID instead.
+
+## <a id="look" />Matching the board's look
+
+A page may follow the board's theme, and need not. To follow it, set the tokens from `state.theme.tokens` as CSS custom properties (`--ground`, `--ink-1`) and write the CSS with them, with dark defaults until the first `state`. `state.theme.tokens` holds the colours (`ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`), the font families (`font-sans`, `font-mono`, `font-brand`), the corner radii (`radius-control`, `radius-panel`) and the spacing steps (`space-1` to `space-6`), with the user's and the project's token files applied.
+
+Make targets at least 44 px high and every control usable from the keyboard. Draw charts as inline SVG: a bar or line chart is a few dozen lines and follows the tokens.
+
+## <a id="libraries" />Libraries
+
+Prefer none. If a page needs one:
+
+- load it from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` or `unpkg.com`, never another host;
+- name an exact version in the address, never `@latest` or no version;
+- add `integrity` with the file's digest and `crossorigin="anonymous"`;
+- keep the page working without it. Askstage may narrow or drop the allowed hosts for security, and the page must still say `ready`, show its questions and hand over answers.
+
+A library sees everything the page sees and everything the user types into it.
+
+## <a id="limits" />Limits
+
+| Item | Limit |
+|---|---|
+| Questions in an ask / pages | 100 / 50 |
+| A question's title / topic | one line, 200 / 80 characters |
+| A question as JSON | 12,000 characters |
+| Plain text / an option's description | 4,000 characters each |
+| Options of a plain question / an option's label | 20 / one line of 200 characters |
+| A page file | 2 MiB; path under `.askstage/pages/` ending in `.html`, 255 characters |
+| An answer's value | 12,000 characters of JSON, 32 levels |
+| An answer's summary | one line, 200 characters |
+| The agent's chat reply / activity line / closing reason | 2,000 / 120 / 500 characters |
+| Actions in one `update` | 1 to 50, applied all or none |
+
+## <a id="plain" />The plain question
+
+A question that needs only a text and options needs no page: give it `plain` and the board draws it.
+
+| Field | Rule |
+|---|---|
+| `text` | Required. 1 to 4,000 characters; may hold line breaks. |
+| `options` | Optional. Up to 20, each with `id`, `label`, and optionally `description` and `recommended`. A recommended option is labelled; nothing starts chosen. |
+| `multiple` | Optional, default `false`: whether several options may be chosen. |
+| `free` | Optional, default `true`: whether a free answer box is offered. |
+
+The value the agent receives from a plain question is always `{ "options": [ids], "text": "…" }`: the chosen option IDs in declaration order (empty when none) and the free answer as typed (empty when none). At least one of the two is not empty.
+
+When a page would add nothing, a plain question is the better choice: it is faster to write, cannot break, and works the same on every board.
+
+## <a id="received" />What the agent receives
+
+Each sent answer comes back through `collect` with its `value`, its `summary` and its `source`: `page` when a page's script produced it, `plain` when the user entered it in a plain question. An answer the agent recorded itself from the terminal has the source `terminal`.
+
+Act on the `value`, never on the summary. A value from a page is the output of a program: check it against what the page can produce, and confirm anything destructive or hard to undo with the user in words.
+
+## <a id="examples" />Example pages
+
+Four example pages ship with the plugin, each with the `ask` input that declares it. None loads a library; all follow the board's theme, have targets 44 px high, and work from the keyboard.
+
+| Example | What it shows | Files |
+|---|---|---|
+| Choice with a chart | One choice, with a chart drawn in SVG, beside a plain question | [choice-chart.html](https://github.com/MrBogomips/askstage/blob/main/examples/choice-chart.html), [choice-chart.ask.json](https://github.com/MrBogomips/askstage/blob/main/examples/choice-chart.ask.json) |
+| What-if | Three related settings on one page, with sliders and a live outcome | [what-if.html](https://github.com/MrBogomips/askstage/blob/main/examples/what-if.html), [what-if.ask.json](https://github.com/MrBogomips/askstage/blob/main/examples/what-if.ask.json) |
+| Ranking | An order to set, with buttons to move each item | [ranking.html](https://github.com/MrBogomips/askstage/blob/main/examples/ranking.html), [ranking.ask.json](https://github.com/MrBogomips/askstage/blob/main/examples/ranking.ask.json) |
+| Document review | A document to approve or send back, with a comment per section | [document-review.html](https://github.com/MrBogomips/askstage/blob/main/examples/document-review.html), [document-review.ask.json](https://github.com/MrBogomips/askstage/blob/main/examples/document-review.ask.json) |
+
+Each example's script has three parts: what it asks (the data to change), the bridge (the same in every page) and the drawing.
+
+## <a id="checklist" />Before you declare a page
+
+- It says `ready` once, and hands over nothing until the user acts.
+- Every question the ask lists for it can be answered, and it answers no other.
+- A reload with a held answer shows that answer; a `state` without it shows the default.
+- A slider or an order that starts on a default offers a way to answer with the default, such as a "Use this value" button.
+- Every text field has a `maxlength`, so the longest input still gives a value under 12,000 characters.
+- After `closed`, or for a question sent or declined, nothing can be changed.

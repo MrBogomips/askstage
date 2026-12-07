@@ -1,0 +1,66 @@
+---
+title: "Opening the Askstage board from your network"
+description: "Turn on LAN access to open the Askstage board from another device on your network: the risk, the setting, what it does and what it leaves out."
+---
+
+:::caution[The board travels unencrypted]
+With LAN access on, the board is served over plain HTTP, without encryption. Anyone who can read your network's traffic can read your questions and answers. They can also copy the board's link from that traffic and then **answer and write in the chat as you**, and your agent reads the chat as your instructions. Turn LAN access on only on a network where you trust everyone. Never use it on a public or shared network.
+:::
+
+By default the board answers only on `127.0.0.1`, so it can be opened only on the machine where Claude Code runs. LAN access lets you open it from another device on your network, such as a tablet beside your laptop.
+
+## <a id="turn-on" />Turn LAN access on
+
+LAN access has one setting, the `lan` key, and only your own configuration file can hold it:
+
+1. Find the address of this machine on your network, for example `192.168.1.20`.
+2. Open or create `$XDG_CONFIG_HOME/askstage/config.json` when `XDG_CONFIG_HOME` is an absolute path, otherwise `~/.config/askstage/config.json`.
+3. Add the `lan` key:
+
+   ```json
+   { "version": "1.0", "lan": { "address": "192.168.1.20", "name": "mybox.local" } }
+   ```
+
+4. Start a new Claude Code session. Askstage reads the file when a session starts, so a change applies from the next session.
+
+| Field | Required | Value |
+|---|---|---|
+| `address` | yes | An IPv4 or IPv6 address of this machine, written as a plain address: no brackets, no port. |
+| `name` | for an IPv6 address; optional for IPv4 | A host name that reaches that address: letters, digits, `-` and dots, no port. Browsers cannot load the board's pages at an IPv6 address, so an IPv6 address needs a name. |
+
+The project's `.askstage/config.json` cannot turn LAN access on: an agent can write that file and a repository can ship it. If the project file holds `lan`, Askstage ignores it and says so in its [diagnostics](/askstage/install/#diagnostics).
+
+To turn LAN access off, remove the `lan` key and start a new session.
+
+## <a id="what-it-does" />What it does
+
+- **The board listens on two addresses:** `127.0.0.1` and the address you wrote, on the same port (between 47300 and 47399). It listens on no other interface.
+- **The link names your network address.** The board's link the agent gives you names the host name, or the address when there is no name. Open that link on the other device. The browser Askstage opens on this machine still uses `127.0.0.1`.
+- **The board says it is exposed.** For as long as it is open at an address that is not this machine's own, the header shows "On the network · unencrypted" on a row of its own. At the session's start Askstage also writes a line to its [diagnostics](/askstage/install/#diagnostics) naming the address and that the traffic is unencrypted.
+- **Requests are checked by name.** The board accepts requests addressed to `127.0.0.1`, `localhost`, your address or your name, and nothing else. Another name, even one that leads to this machine, is refused with HTTP status 403. This is what keeps a web page you have open from reaching your board.
+
+Questions, pages, answers and the chat work as on this machine.
+
+## <a id="what-it-does-not" />What it does not do
+
+- **It does not encrypt.** There is no HTTPS: the board, its link and its token travel in clear text.
+- **It does not add a password.** Whoever has the link is you, for that board.
+- **It does not open your firewall.** If a firewall on this machine blocks the board's port, Askstage does not change it.
+- **It does not limit who can reach the address.** Any device that can reach the address you wrote, and has the link, can open the board.
+
+## <a id="missing" />What is missing over the network
+
+Browsers give some features only to encrypted pages, so a board opened over the network goes without them:
+
+- no **Capture** button for session pictures in the feedback dialog;
+- pages cannot use `crypto.subtle`, `crypto.randomUUID`, the clipboard, Web Locks, service workers or notifications, so a page that relies on them may not work there.
+
+## <a id="problems" />When it does not work
+
+| What you see | Cause | What to do |
+|---|---|---|
+| A [diagnostics](/askstage/install/#diagnostics) line that says your file "sets lan to …, but …" and ends "LAN access stays off." | The setting cannot name one interface | Fix the setting. Refused: `0.0.0.0` and `::`, which mean every interface; multicast and broadcast addresses; IPv4-mapped IPv6 addresses (write the IPv4 form); a host name where the address belongs; a malformed address; an IPv6 address without a name; a name that is not a plain DNS name. Loopback is allowed: `127.0.0.1` alone, or `::1` with a name. |
+| "LAN access is off for this session: the board could not listen on …" | The address is not one of this machine's, or the system refused it | Fix the address and start a new session. Meanwhile the board listens on `127.0.0.1` alone. |
+| A [diagnostics](/askstage/install/#diagnostics) line saying the project file sets `lan`, "which only the user file may set" | `lan` is in the project's `.askstage/config.json` | Move it to your own file. |
+| The board does not open from the other device | The link names another address or name, or a firewall blocks the port | Use the link exactly as the agent gives it, and check the firewall for ports 47300 to 47399. |
+| The board opens at an IPv6 address but its pages stay empty | Browsers cannot load the pages at an IPv6 address | Set a `name` and use the link that names it. |

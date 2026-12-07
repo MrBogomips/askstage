@@ -1,0 +1,63 @@
+---
+title: "Chat and the agent's status in Askstage"
+description: "Write to your agent from the Askstage board, read its replies, and follow what it is doing through the status in the header and its activity line."
+---
+
+Some questions need a word before an answer: an option is missing, a figure looks wrong, or you want to know why the agent is asking. The chat at the right of the board lets you say it without leaving the board, and the status in the header tells you whether the agent is working or waiting for you.
+
+## <a id="column" />The chat column
+
+The column headed "Chat with the agent" holds one thread for the whole board, newest message last, and a box at the bottom, "Ask or tell the agent".
+
+- **Enter** sends; **Shift+Enter** starts a new line.
+- A message is at most 2,000 characters. A message that is empty or only blanks is not sent.
+- While a message is on its way, sending waits.
+
+You can drag the line between the main area and the chat to make the column wider or narrower: see [Layout](/askstage/look/#widths).
+
+## <a id="messages" />Writing to the agent
+
+A message is for the whole board, not for one question. If the agent is waiting for you, it gets the message at once; otherwise the plugin brings it into the agent's conversation as soon as you send it; failing that, the agent gets it at its next check. Until the agent has read it, your message shows "Not read by the agent yet" below it.
+
+The agent reads your messages as your instructions, as if you had typed them in the terminal. That is what makes the chat useful, and it is also why the board's link must stay with you: see [Privacy and security](/askstage/privacy/#link).
+
+## <a id="replies" />The agent's replies
+
+The agent's replies appear in the thread under the label "Agent". The agent is taught to reply at once, since you are waiting. The chat shows only what you and the agent say to each other here: it is not a transcript of the agent's work in the terminal.
+
+## <a id="change-requests" />Change requests
+
+**Ask for a change**, above a page, binds the chat box to the question on screen ("On question 3") and puts the cursor in it. Your message then shows as "You · change asked on question 3", and the agent rewrites the page. **Clear** unbinds the box. [Asking for a change](/askstage/answering/#change) says what happens to the question and your answers.
+
+## <a id="status" />The agent's status
+
+The chip in the header says what the agent is doing, with a dot beside it:
+
+| Status | Meaning |
+|---|---|
+| Agent working | The agent is at work. When it has said what it is doing, its activity line follows after a colon. |
+| Agent waiting for you | The agent is waiting for an answer or a message from you. |
+| Agent closed the session | The agent closed the session. |
+| Session closed | You closed the session, or Askstage closed it because the agent that asked has finished. |
+
+### <a id="activity" />The activity line
+
+The agent can show one line about what it is doing, up to 120 characters, for example "Agent working: rewriting the page of question 4". The agent sets the line, changes it and clears it; it shows only while the agent is working.
+
+## <a id="closed" />When the session closes
+
+When the agent closes the session, the thread gets its reason as "Agent · closed the session". The chat box and the **Ask for a change** button go: nothing can be said to a closed board. If you still have something to say, say it in the terminal.
+
+## <a id="problems" />When a message is not sent
+
+A message the session refuses shows "Not sent:" and the reason under the box. Your text stays in the box: fix the cause and send again.
+
+| Reason shown | What to do |
+|---|---|
+| the session is closed | Write to the agent in the terminal. |
+| the text holds characters that Askstage does not accept | Remove invisible or direction-control characters, often picked up by copy and paste, and send again. |
+| that question is not in this session any more | The agent removed the question. Clear the binding and send the message to the whole board. |
+| that question has changed since you chose it | The agent reworded the question. Read the new wording, then ask for a change again if you still need one. |
+| the connection to the session is lost | Wait for the board to reconnect, then send again. |
+
+A page that keeps handing over answers can hold its own **Send these answers** for a moment; it does not stop the chat.

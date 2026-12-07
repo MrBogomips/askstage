@@ -1,0 +1,63 @@
+---
+title: "La chat e lo stato dell'agente in Askstage"
+description: "Scrivi al tuo agente dalla bacheca di Askstage, leggi le sue risposte e segui che cosa sta facendo dallo stato nell'intestazione e dalla riga di attività."
+---
+
+Alcune domande richiedono una parola prima di una risposta: manca un'opzione, una cifra sembra sbagliata, o vuoi sapere perché l'agente te lo chiede. La chat a destra della bacheca ti permette di dirlo senza lasciare la bacheca, e lo stato nell'intestazione ti dice se l'agente sta lavorando o aspetta te.
+
+## <a id="column" />La colonna della chat
+
+La colonna intitolata "Chat with the agent" contiene un unico filo di messaggi per tutta la bacheca, con il messaggio più recente in fondo, e in basso una casella, "Ask or tell the agent".
+
+- **Invio** invia; **Maiusc+Invio** va a capo.
+- Un messaggio è lungo al massimo 2.000 caratteri. Un messaggio vuoto o fatto solo di spazi non viene inviato.
+- Mentre un messaggio è in viaggio, l'invio resta in attesa.
+
+Puoi trascinare la linea tra l'area principale e la chat per allargare o restringere la colonna: vedi [Disposizione](/askstage/it/look/#widths).
+
+## <a id="messages" />Scrivere all'agente
+
+Un messaggio è per tutta la bacheca, non per una sola domanda. Se l'agente ti sta aspettando, lo riceve subito; altrimenti il plugin lo porta nella conversazione dell'agente appena lo invii; in mancanza di questo, l'agente lo riceve al suo controllo successivo. Finché l'agente non l'ha letto, sotto il tuo messaggio compare "Not read by the agent yet" (non ancora letto dall'agente).
+
+L'agente legge i tuoi messaggi come tue istruzioni, come se li avessi scritti nel terminale. È questo che rende utile la chat, ed è anche il motivo per cui il link della bacheca deve restare a te: vedi [Privacy e sicurezza](/askstage/it/privacy/#link).
+
+## <a id="replies" />Le risposte dell'agente
+
+Le risposte dell'agente compaiono nel filo dei messaggi con l'etichetta "Agent". All'agente viene insegnato a rispondere subito, perché tu stai aspettando. La chat mostra solo ciò che tu e l'agente vi dite qui: non è una trascrizione del lavoro dell'agente nel terminale.
+
+## <a id="change-requests" />Le richieste di modifica
+
+**Ask for a change** (chiedi una modifica), sopra una pagina, lega la casella della chat alla domanda sullo schermo ("On question 3") e ci mette il cursore. Il tuo messaggio compare allora come "You · change asked on question 3", e l'agente riscrive la pagina. **Clear** scioglie il legame della casella. [Chiedere una modifica](/askstage/it/answering/#change) spiega che cosa succede alla domanda e alle tue risposte.
+
+## <a id="status" />Lo stato dell'agente
+
+L'indicatore nell'intestazione dice che cosa sta facendo l'agente, con un pallino accanto:
+
+| Stato | Significato |
+|---|---|
+| Agent working | L'agente è al lavoro. Quando ha detto che cosa sta facendo, la sua riga di attività segue dopo i due punti. |
+| Agent waiting for you | L'agente aspetta una risposta o un messaggio da te. |
+| Agent closed the session | L'agente ha chiuso la sessione. |
+| Session closed | Hai chiuso tu la sessione, oppure l'ha chiusa Askstage perché l'agente che aveva fatto le domande ha finito. |
+
+### <a id="activity" />La riga di attività
+
+L'agente può mostrare una riga su ciò che sta facendo, fino a 120 caratteri, per esempio "Agent working: rewriting the page of question 4". L'agente imposta la riga, la cambia e la cancella; compare solo mentre l'agente sta lavorando.
+
+## <a id="closed" />Quando la sessione si chiude
+
+Quando l'agente chiude la sessione, il filo dei messaggi riceve il suo motivo come "Agent · closed the session". La casella della chat e il pulsante **Ask for a change** scompaiono: a una bacheca chiusa non si può dire più nulla. Se hai ancora qualcosa da dire, dillo nel terminale.
+
+## <a id="problems" />Quando un messaggio non viene inviato
+
+Un messaggio che la sessione rifiuta mostra "Not sent:" e il motivo sotto la casella. Il tuo testo resta nella casella: correggi la causa e invia di nuovo.
+
+| Motivo mostrato | Che cosa fare |
+|---|---|
+| the session is closed | Scrivi all'agente nel terminale. |
+| the text holds characters that Askstage does not accept | Togli i caratteri invisibili o di controllo della direzione, spesso raccolti con il copia e incolla, e invia di nuovo. |
+| that question is not in this session any more | L'agente ha tolto la domanda. Sciogli il legame e invia il messaggio a tutta la bacheca. |
+| that question has changed since you chose it | L'agente ha riformulato la domanda. Leggi la nuova formulazione, poi chiedi di nuovo una modifica se ti serve ancora. |
+| the connection to the session is lost | Aspetta che la bacheca si riconnetta, poi invia di nuovo. |
+
+Una pagina che continua a consegnare risposte può bloccare per un momento il proprio **Send these answers**; questo non ferma la chat.

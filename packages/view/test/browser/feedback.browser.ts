@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ISSUE_NEW_URL, MEDIA_FOLDER } from "@askstage/contract";
+import { DOCS_URL, ISSUE_NEW_URL, MEDIA_FOLDER, SOURCE_URL } from "@askstage/contract";
 import type { Page } from "playwright";
 import { Board, newAsk, sleep, startWorld, stopWorld, until, type World } from "./harness.ts";
 import type { TestAsk } from "./session.ts";
@@ -116,11 +116,14 @@ describe("the Help menu", () => {
     expect(await board.shown("help-menu")).toBe(true);
     expect(await board.part("help").getAttribute("aria-expanded")).toBe("true");
     expect(await board.text("help-version")).toMatch(/^Askstage \d+\.\d+\.\d+/);
-    for (const help of ["docs", "source"]) {
+    for (const [help, href] of [
+      ["docs", DOCS_URL],
+      ["source", SOURCE_URL],
+    ] as const) {
       const link = board.page.locator(`[data-help="${help}"]`);
       expect(await link.getAttribute("target")).toBe("_blank");
       expect(await link.getAttribute("rel")).toBe("noopener noreferrer");
-      expect(await link.getAttribute("href")).toStartWith("https://github.com/MrBogomips/askstage");
+      expect(await link.getAttribute("href")).toBe(href);
     }
     expect(await board.page.locator('[data-help="draft"]').isVisible()).toBe(false);
     await board.page.keyboard.press("Escape");

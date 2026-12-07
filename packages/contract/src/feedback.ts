@@ -11,8 +11,8 @@ export const SOURCE_URL = "https://github.com/MrBogomips/askstage";
 /** GitHub's new-Issue page of the repository: the only address the feedback dialog opens. */
 export const ISSUE_NEW_URL = `${SOURCE_URL}/issues/new`;
 
-/** The documentation. The docsite does not exist yet (stream S10 sets its address); until then, the README. */
-export const DOCS_URL = `${SOURCE_URL}#readme`;
+/** The user documentation site, in English; its Italian pages are under `it/`. */
+export const DOCS_URL = "https://mrbogomips.github.io/askstage/";
 
 export const FEEDBACK_LIMITS = {
   /** A draft's title, without the prefix. */

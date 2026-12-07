@@ -1,0 +1,75 @@
+---
+title: "Privacy and security in Askstage"
+description: "What Askstage keeps local, why the board's link must stay private, how pages are isolated, what is stored where, and what can leave your machine."
+---
+
+Your answers are decisions about your project, and your agent can run commands on your machine. A board that leaked those answers, or let someone else answer for you, would do real harm. This page says in plain words what Askstage protects, how, and what it leaves to you.
+
+## <a id="local" />Local by default
+
+The board runs on your machine and answers only on `127.0.0.1`, on a port between 47300 and 47399. Other devices cannot reach it unless you turn on [LAN access](/askstage/lan/) yourself, in your own configuration file.
+
+The board also refuses any request addressed to a name other than its own and any request from another site, so a web page open in your browser cannot reach your board even though both run on the same machine.
+
+## <a id="link" />The board's link is a key
+
+The board's link looks like this:
+
+```text
+http://127.0.0.1:47312/b/checkout-plan-p8r3?t=…
+```
+
+The `t=` part is the board's **token**. Whoever holds the link is you for that board: they can read your questions and answers, send answers, close the session, and write in the chat, which your agent reads as your instructions.
+
+- Do not share the link, paste it into an Issue or a chat, or show it in a screenshot.
+- Askstage never puts the token on a command line. When it opens your browser, it passes a one-time launch link instead, which opens the board once, within a minute, and holds no token itself.
+- The link stays in your browser's history, in your terminal's scroll-back and in the agent's conversation, which Claude Code may keep on disk.
+
+If a tab ever says "This link was already used", something else on your computer may have opened the board's launch link first. Tell the agent: it has been told too, and will close that board and ask again.
+
+## <a id="pages" />Pages are kept apart from the board and your machine
+
+A question page is code your agent wrote, and it may load a library from the internet. Askstage runs each page in a sandboxed frame with no access to the board:
+
+- it holds no token and cannot call the board;
+- it sees only its own questions and their answers: not the other pages, not the chat, not the board's link;
+- it cannot send, postpone, decline, close or chat: it can only hand over an answer, which waits in the answers bar until you send it;
+- it cannot read or write your files, keep anything between loads, open windows, start downloads, take you to another site, or use your camera, microphone or location.
+
+### <a id="page-limits" />What a page can still do
+
+A page is confined in what it can do, not in what its code can send. Its script can send what that page shows, and what you type into it, to the three library sites pages may load from (cdnjs, jsDelivr and unpkg) and, through the browser's WebRTC feature, to any server. This includes answers you typed and then decided not to send. The browsers tested so far offer no way to stop the second road.
+
+The code in question is your own agent's, plus any library it chose to load. Treat a page like any other HTML file your agent writes and you open, and do not type into a page anything you would not give to the agent.
+
+A page can also draw a notice or a button that imitates the board's. The real controls are outside the page's frame, and the exact value of each answer is one click away in the answers bar: see [Reading the exact value](/askstage/answering/#value).
+
+## <a id="no-telemetry" />No telemetry, no model call
+
+Askstage's own code makes no outbound connection: no telemetry, no update check, no font or script from the internet for the board. It holds no keys and calls no model. The chat goes to the agent of your Claude Code session, not to a service of Askstage's.
+
+## <a id="stored" />What is stored where
+
+| What | Where | Written by |
+|---|---|---|
+| Question pages | `.askstage/pages/` in the project | the agent |
+| Records of a session: questions, answers sent, the chat | `.askstage/snapshots/` in the project, or the folder your settings name | Askstage, when the agent asks for one |
+| Session pictures for a bug report | `.askstage/media/` in the project | Askstage, when you continue to GitHub with a picture |
+| The project's settings and token file | `.askstage/config.json` and `.askstage/tokens.json` in the project | you, or anyone who can write to the project |
+| Your settings and token file | `~/.config/askstage/` (or `$XDG_CONFIG_HOME/askstage/`) | you |
+| Your board preferences | `preferences.json` in the same folder, readable by you alone | Askstage |
+| Files the plugin's hooks and module use to reach the running session | a private folder: `$XDG_RUNTIME_DIR/askstage/` when `XDG_RUNTIME_DIR` is an absolute path, otherwise `askstage-` followed by your user ID under `$TMPDIR`, or under `/tmp` when `TMPDIR` is unset or not an absolute path | Askstage, readable by you alone |
+
+A record holds no page content and no unsent answer. Unsent answers are held by the running session, never written to a record, and discarded when the session ends.
+
+### <a id="git" />Keeping session files out of git
+
+At the first question in a project, Askstage writes a `.askstage/.gitignore` that keeps `snapshots/` and `media/` out of git, unless that file already exists, in which case Askstage leaves it as it is. The pages folder is not ignored. If you commit `.askstage/`, you publish what it holds: records hold your answers and the chat, and pictures show your questions and answers.
+
+## <a id="leaves" />What leaves your machine
+
+Only what you send through your browser:
+
+- **Feedback and bug reports.** Your browser opens GitHub with the Issue the agent drafted, and you decide whether to post it. The draft holds counts of your session, never its content, and Askstage refuses to continue while it holds the board's link, its token or a path into the session folder. A picture leaves only if you drag it into the Issue yourself.
+- **Libraries a page loads**, from the three library sites, and anything a page's code sends, as [described above](#page-limits).
+- **The board itself, over your network**, if you turn on [LAN access](/askstage/lan/): it then travels unencrypted.

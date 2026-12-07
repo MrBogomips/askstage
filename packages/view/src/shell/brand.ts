@@ -4,6 +4,7 @@
 // by the agent). Without motion the activation screen is not shown and the closing screen is whole
 // at once.
 
+import { DOCS_URL, SOURCE_URL } from "@askstage/contract";
 import { clockOf, type Elem, type Screen, showActivation, showClosing } from "../look/index.ts";
 import { closingLine, figuresOf } from "./closing-words.ts";
 import { part } from "./dom.ts";
@@ -14,8 +15,8 @@ import type { Board } from "./model.ts";
 export const CLOSING_COUNTDOWN_S = 15;
 
 export const LINKS = {
-  star: "https://github.com/MrBogomips/askstage",
-  docs: "https://github.com/MrBogomips/askstage#readme",
+  star: SOURCE_URL,
+  docs: DOCS_URL,
 } as const;
 
 export class BrandScreens {
