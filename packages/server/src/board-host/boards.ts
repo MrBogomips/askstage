@@ -21,6 +21,7 @@ import {
   type BoardClosing,
   type ClosedReason,
   type DiscardReason,
+  FEEDBACK_LIMITS,
   type HostMessage,
   LOOK_LIMITS,
   type LookMessage,
@@ -87,12 +88,16 @@ const LOOK_OPENING_MAX_BYTES =
   LOOK_LIMITS.diagnostics * (6 * (LOOK_LIMITS.pathChars + LOOK_LIMITS.messageChars) + 64) +
   LOOK_LIMITS.themes * 1024 +
   8192;
+// The agent's drafted Issue in the state: its title and body, bounded by the address that opens it.
+const FEEDBACK_OPENING_MAX_BYTES =
+  6 * (FEEDBACK_LIMITS.addressChars + 2 * FEEDBACK_LIMITS.titleChars);
 const OPENING_MAX_BYTES =
   PAGE_LIMITS.questions * QUESTION_OPENING_MAX_BYTES +
   LOOK_OPENING_MAX_BYTES +
   PAGES_OPENING_MAX_BYTES +
   THREAD_OPENING_MAX_BYTES +
   6 * (PAGE_LIMITS.activityChars + PAGE_LIMITS.reasonChars + PAGE_LIMITS.titleChars) +
+  FEEDBACK_OPENING_MAX_BYTES +
   4096;
 
 /**

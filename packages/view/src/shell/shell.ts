@@ -13,6 +13,7 @@ import { AnswerMarks } from "./answers.ts";
 import { BoardExtras } from "./board-extras.ts";
 import { BoardConnection, type Reply, type Request } from "./connection.ts";
 import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
+import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
 import {
   type Board,
@@ -71,6 +72,7 @@ export class Shell {
   readonly #produced = new Set<string>();
   /** What the look adds: themes, the list's forms, the header's Send, the brand screens. */
   readonly #extras: BoardExtras;
+  readonly #feedback: Feedback;
 
   constructor(location: Location) {
     const askId = location.pathname.split("/")[2] ?? "";
@@ -106,6 +108,16 @@ export class Shell {
       marks: this.#marks,
     });
     addEventListener("message", (event) => this.#heard(event));
+    this.#feedback = new Feedback({
+      askId,
+      token,
+      chat: (text) =>
+        this.#connection
+          .request({ type: "chat", text })
+          .then((reply) => (reply.type === "done" ? undefined : reasonOf(reply))),
+      // A board ended in this tab has no agent to answer either: Help goes to GitHub at once.
+      closed: () => this.#ended || this.#state?.closed !== undefined,
+    });
     this.#wireControls();
     this.#watchTheme();
   }
@@ -147,6 +159,7 @@ export class Shell {
     else this.#showPage(board, page);
     this.#renderBar(board, shownWith(board, active));
     this.#renderClosed(board);
+    this.#feedback.heard(board.state.feedback);
     this.#postState();
     this.#extras.render(board, active);
   }

@@ -974,6 +974,15 @@ pre.as-value {
   object-fit: cover;
 }
 
+/* At its own size (the shell sets `data-zoom`), the picture is its pixels and nothing more: no
+   border widens it, so it reads one to one. */
+.as-shot-preview[data-zoom] {
+  flex: none;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+
 /* Read-only: the session is closed */
 
 /* The agent's page dims; the plain question is the shell's own text and keeps its contrast. */

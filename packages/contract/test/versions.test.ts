@@ -62,9 +62,16 @@ describe("unsupportedVersion", () => {
 });
 
 describe("the schema sets' versions and owners", () => {
-  test("every set is at 1.0, and owned as the table says", () => {
-    for (const set of [inputFormat, outputFormat, toolEnvelopes, boardProtocol, configurationSet]) {
-      expect(set.version).toBe("1.0");
+  test("every set is at its version, and owned as the table says", () => {
+    // 1.1: the update action `feedback` (input, tool envelopes) and the state's draft (board protocol).
+    for (const [set, version] of [
+      [inputFormat, "1.1"],
+      [outputFormat, "1.0"],
+      [toolEnvelopes, "1.1"],
+      [boardProtocol, "1.1"],
+      [configurationSet, "1.0"],
+    ] as const) {
+      expect({ name: set.name, version: set.version }).toEqual({ name: set.name, version });
       expect(SCHEMA_SET_OWNERS[set.name]).toBe(set.owner);
     }
   });

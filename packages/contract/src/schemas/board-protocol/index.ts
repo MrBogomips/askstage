@@ -30,7 +30,7 @@ import state from "./state.json" with { type: "json" };
 import ticket from "./ticket.json" with { type: "json" };
 import version from "./version.json" with { type: "json" };
 
-export const BOARD_PROTOCOL_VERSION = "1.0";
+export const BOARD_PROTOCOL_VERSION = "1.1";
 
 /** The latest chat messages a `state` message carries. */
 export const THREAD_WINDOW = 50;
@@ -213,7 +213,20 @@ export type StateMessage = Versioned & {
   readonly questions: readonly QuestionStatusView[];
   readonly thread: readonly ThreadEntry[];
   readonly activity: string;
+  /** The agent's latest drafted Issue (added in 1.1). */
+  readonly feedback?: BoardFeedback;
   readonly closed?: BoardClosing;
+};
+
+/** The agent's drafted Issue as the feedback dialog opens it. */
+export type BoardFeedback = {
+  /** Goes up with each draft of the ask: a dialog shows a revision once. */
+  readonly rev: number;
+  readonly kind: "bug" | "feedback";
+  /** With its `[bug]` or `[feedback]` prefix. */
+  readonly title: string;
+  /** In the fixed format, Session and Pictures included. */
+  readonly body: string;
 };
 
 export type IssuedMessage = Versioned & {

@@ -23,7 +23,17 @@ export const BOARD_ROUTES = {
    * (page contract, section 4.2). The ticket is what authorises the request: the frame holds no token.
    */
   pages: "/p/",
+  /**
+   * `POST /m/<askId>`: a session picture from the feedback dialog, a PNG, saved under
+   * `MEDIA_FOLDER`. The board token comes in the `PICTURE_TOKEN_HEADER` header, which no page or
+   * other site can send without a preflight this listener never answers; only a request that came
+   * to a loopback address is taken.
+   */
+  pictures: "/m/",
 } as const;
+
+/** The header that carries the board token to the picture route. */
+export const PICTURE_TOKEN_HEADER = "X-Askstage-Token";
 
 /** How long a launch ticket opens its board, from when it is issued: room for a cold browser start. */
 export const LAUNCH_TICKET_LIFETIME_MS = 60_000;
@@ -39,6 +49,7 @@ export const pagePath = (ticket: string): string => `${BOARD_ROUTES.pages}${tick
 
 export const boardPath = (askId: string): string => `${BOARD_ROUTES.board}${askId}`;
 export const socketPath = (askId: string): string => `${BOARD_ROUTES.socket}${askId}`;
+export const picturePath = (askId: string): string => `${BOARD_ROUTES.pictures}${askId}`;
 
 /** `http://127.0.0.1:<port>/b/<askId>?t=<token>`, the link the `ask` result returns. */
 export const boardLink = (link: { port: number; askId: string; token: string }): string =>
@@ -80,7 +91,24 @@ export const BOARD_RESPONSES = {
    * or was never issued, so that the answer says nothing about which. A HEAD request spends no ticket.
    */
   spentPage: { status: 404, contentType: TEXT },
-  /** Any path that names no route, and any method but GET or HEAD. */
+  /**
+   * `/m/`: the picture saved; the body is `{"path": "<file>"}`, the file relative to the session
+   * project root, under `MEDIA_FOLDER`.
+   */
+  pictureSaved: { status: 201, contentType: "application/json; charset=utf-8" },
+  /** `/m/`: a body that is not a PNG, by its `Content-Type` or by its signature. */
+  pictureRefused: { status: 415, contentType: TEXT },
+  /** `/m/`: a body over `FEEDBACK_LIMITS.pictureBytes`. */
+  pictureTooLarge: { status: 413, contentType: TEXT },
+  /** `/m/`: the ask has saved `FEEDBACK_LIMITS.picturesPerAsk` pictures already. */
+  picturesSpent: { status: 429, contentType: TEXT },
+  /** `/m/`: the file could not be written, such as without a session project root. */
+  pictureNotSaved: { status: 500, contentType: TEXT },
+  /**
+   * Any path that names no route, and any method but GET or HEAD, except `POST` at `/m/`. A picture
+   * sent to an address other than loopback, without the token that opens its board, or for an ask
+   * the session process does not hold, is answered `refused`.
+   */
   notFound: { status: 404, contentType: TEXT },
   /**
    * Any route, before anything else: a request whose `Host` is not a loopback name, whose `Origin`
@@ -94,7 +122,8 @@ export type BoardRoute =
   | { readonly kind: "board"; readonly askId: string }
   | { readonly kind: "socket"; readonly askId: string }
   | { readonly kind: "launch"; readonly ticket: string }
-  | { readonly kind: "page"; readonly ticket: string };
+  | { readonly kind: "page"; readonly ticket: string }
+  | { readonly kind: "picture"; readonly askId: string };
 
 const ID = new RegExp(ID_PATTERN);
 const TICKET = new RegExp(LAUNCH_TICKET_PATTERN);
@@ -110,8 +139,11 @@ export const parseBoardRoute = (pathname: string): BoardRoute | undefined => {
     const ticket = pathname.slice(BOARD_ROUTES.pages.length);
     return PAGE_TICKET.test(ticket) ? { kind: "page", ticket } : undefined;
   }
-  for (const kind of ["board", "socket"] as const) {
-    const prefix = BOARD_ROUTES[kind];
+  for (const [kind, prefix] of [
+    ["board", BOARD_ROUTES.board],
+    ["socket", BOARD_ROUTES.socket],
+    ["picture", BOARD_ROUTES.pictures],
+  ] as const) {
     if (!pathname.startsWith(prefix)) continue;
     const rest = pathname.slice(prefix.length);
     return ID.test(rest) ? { kind, askId: rest } : undefined;

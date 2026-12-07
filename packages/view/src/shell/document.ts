@@ -3,6 +3,8 @@
 // (DESIGN.md, section 6), which the look styles it by. Both are the seams later streams build on
 // (docs/shell-seams.md). Nothing in it comes from the agent.
 
+import { FEEDBACK_MARKUP, HELP_MARKUP, versionLine } from "./feedback/markup.ts";
+
 export const SHELL_TITLE = "Askstage";
 
 export const SHELL_BODY = `<div data-shell="root">
@@ -16,6 +18,7 @@ export const SHELL_BODY = `<div data-shell="root">
   <button data-shell="mode" class="as-btn" type="button"></button>
   <button data-shell="list-form" class="as-btn" type="button"></button>
   <button data-shell="send-all" class="as-btn" data-variant="primary" type="button" disabled>Send 0 answers</button>
+  ${HELP_MARKUP}
   <button data-shell="close" class="as-btn" type="button">Close</button>
 </header>
 <details data-shell="look-note" class="as-look-note" hidden>
@@ -54,10 +57,16 @@ export const SHELL_BODY = `<div data-shell="root">
   <aside data-shell="chat" class="as-chat" aria-label="Chat with the agent"></aside>
 </div>
 <div data-shell="ended" class="as-notice" role="alert" hidden></div>
+${FEEDBACK_MARKUP}
 </div>`;
 
-/** The whole document, given the inline styles and script the policy admits by hash. */
-export const shellDocument = (styles: readonly string[], script: string): string =>
+const VERSION_SLOT = '<p data-shell="help-version" class="as-menu-note"></p>';
+
+/**
+ * The whole document, given the inline styles and script the policy admits by hash, and the
+ * version the Help menu names.
+ */
+export const shellDocument = (styles: readonly string[], script: string, version: string): string =>
   [
     "<!doctype html>",
     '<html lang="en">',
@@ -68,7 +77,7 @@ export const shellDocument = (styles: readonly string[], script: string): string
     ...styles.map((style) => `<style>${style}</style>`),
     "</head>",
     '<body class="as-shell" data-starting>',
-    SHELL_BODY,
+    SHELL_BODY.replace(VERSION_SLOT, VERSION_SLOT.replace("></p>", `>${versionLine(version)}</p>`)),
     `<script>${script}</script>`,
     "</body>",
     "</html>",

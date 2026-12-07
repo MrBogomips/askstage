@@ -1,5 +1,6 @@
 // The input format: what the agent sends to `ask` and `update` (page contract, sections 3 and 6.2).
 
+import type { FeedbackDraft } from "../../feedback.ts";
 import type { PlainQuestion } from "../../page/plain.ts";
 import type { SchemaSet } from "../../versions.ts";
 import ask from "./ask.json" with { type: "json" };
@@ -9,7 +10,7 @@ import plain from "./plain.json" with { type: "json" };
 import question from "./question.json" with { type: "json" };
 import update from "./update.json" with { type: "json" };
 
-export const INPUT_FORMAT_VERSION = "1.0";
+export const INPUT_FORMAT_VERSION = "1.1";
 
 export const inputFormat: SchemaSet = {
   name: "input",
@@ -78,6 +79,8 @@ export type ReplyAction = {
 };
 export type ActivityAction = { readonly action: "activity"; readonly text: string };
 export type CloseAction = { readonly action: "close"; readonly reason: string };
+/** The drafted Issue for the shell's feedback dialog (added in 1.1). */
+export type FeedbackAction = { readonly action: "feedback" } & FeedbackDraft;
 
 export type UpdateAction =
   | AddAction
@@ -87,7 +90,8 @@ export type UpdateAction =
   | TerminalAnswerAction
   | ReplyAction
   | ActivityAction
-  | CloseAction;
+  | CloseAction
+  | FeedbackAction;
 
 export type UpdateInput = {
   readonly askId: string;

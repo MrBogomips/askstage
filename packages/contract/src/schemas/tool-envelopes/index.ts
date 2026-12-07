@@ -25,7 +25,7 @@ import updateOutcome from "./update-outcome.json" with { type: "json" };
 import updateResult from "./update-result.json" with { type: "json" };
 import versions from "./versions.json" with { type: "json" };
 
-export const TOOL_ENVELOPES_VERSION = "1.0";
+export const TOOL_ENVELOPES_VERSION = "1.1";
 
 export const toolEnvelopes: SchemaSet = {
   name: "tool-envelopes",
@@ -133,7 +133,16 @@ export type FetchOutcomeResult = Head &
   };
 
 export type AppliedAction = {
-  readonly action: "add" | "change" | "delete" | "page" | "answer" | "reply" | "activity" | "close";
+  readonly action:
+    | "add"
+    | "change"
+    | "delete"
+    | "page"
+    | "answer"
+    | "reply"
+    | "activity"
+    | "close"
+    | "feedback";
   readonly questionId?: string;
   readonly wording?: number;
   readonly file?: string;

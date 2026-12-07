@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { ASKSTAGE_GITIGNORE } from "@askstage/contract";
 import { type SnapshotData, SnapshotWriteError } from "../src/core/index.ts";
-import { composeSnapshots } from "../src/snapshot-composition.ts";
+import { composePictures, composeSnapshots } from "../src/snapshot-composition.ts";
 import { snapshotData } from "./snapshot/data.ts";
 
 // Snapshots as the session process composes them: the unit's writer over the real path of
@@ -214,5 +214,33 @@ describe("the session project root", () => {
     const project = fresh("project");
     composed({ CLAUDE_PROJECT_DIR: project });
     expect(readdirSync(project)).toEqual([]);
+  });
+});
+
+describe("the session pictures, composed the same way", () => {
+  const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+
+  test("the first picture of a project creates .askstage/ and lands, ignored by git, in media", async () => {
+    const project = repository();
+    const lines: string[] = [];
+    const pictures = composePictures({
+      env: { CLAUDE_PROJECT_DIR: project },
+      stderr: (line) => lines.push(line),
+    });
+    const saved = await pictures.save("offer-k3x9", PNG);
+    if (saved.kind !== "saved") throw new Error(`not saved: ${saved.kind}`);
+    expect(saved.path.startsWith(".askstage/media/offer-k3x9-")).toBe(true);
+    expect(new Uint8Array(readFileSync(join(project, saved.path)))).toEqual(PNG);
+    expect(untracked(project)).toEqual(["?? .askstage/.gitignore"]);
+    expect(lines).toEqual([]);
+  });
+
+  test("without CLAUDE_PROJECT_DIR a picture is not saved, in one line", async () => {
+    const lines: string[] = [];
+    const pictures = composePictures({ env: {}, stderr: (line) => lines.push(line) });
+    expect(await pictures.save("offer-k3x9", PNG)).toEqual({ kind: "failed" });
+    expect(lines).toEqual([
+      "askstage: no picture without a session project root: CLAUDE_PROJECT_DIR is not set",
+    ]);
   });
 });

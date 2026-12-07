@@ -6,6 +6,7 @@
 
 import { schemaErrors } from "./compiled.ts";
 import { COLLECT_ASKS_MAX, CURSOR_PATTERN } from "./constants.ts";
+import { draftLeak, FEEDBACK_LIMITS as F, hidesCharacters, ISSUE_SECTIONS } from "./feedback.ts";
 import { isPagePath } from "./page/files.ts";
 import { readJsonValue } from "./page/json-value.ts";
 import { PAGE_LIMITS, PAGES_FOLDER } from "./page/limits.ts";
@@ -311,9 +312,15 @@ const UPDATE: Wording = {
     askId: ID_SHAPE,
     actions: `a list of 1 to ${L.actions} actions`,
     "actions[]":
-      "an action: {action: add, question, after?}, {action: change, questionId, title?, topic?, plain?}, {action: delete, questionId}, {action: page, file, questions}, {action: answer, questionId, value, summary}, {action: reply, text, questionId?, to?}, {action: activity, text} or {action: close, reason}",
+      "an action: {action: add, question, after?}, {action: change, questionId, title?, topic?, plain?}, {action: delete, questionId}, {action: page, file, questions}, {action: answer, questionId, value, summary}, {action: reply, text, questionId?, to?}, {action: activity, text}, {action: close, reason} or {action: feedback, kind, title, environment, and happened, expected and steps for a bug or change for a feedback}",
     "actions[].action":
-      '"add", "change", "delete", "page", "answer", "reply", "activity" or "close"',
+      '"add", "change", "delete", "page", "answer", "reply", "activity", "close" or "feedback"',
+    "actions[].kind": '"bug" or "feedback"',
+    "actions[].environment": ONE_LINE(F.environmentChars),
+    "actions[].happened": `a text of 1 to ${F.sectionChars} characters`,
+    "actions[].expected": `a text of 1 to ${F.sectionChars} characters`,
+    "actions[].steps": `a text of 1 to ${F.sectionChars} characters`,
+    "actions[].change": `a text of 1 to ${F.sectionChars} characters`,
     ...questionWords("actions[].question"),
     "actions[].after": "the ID of the question to add after",
     "actions[].questionId": "the ID of a question of the ask",
@@ -411,10 +418,75 @@ const actionProblems = (request: unknown, problems: Problems): void => {
         }
         return;
       }
+      case "feedback":
+        feedbackProblems(request, action, at, problems);
+        return;
       default:
         return;
     }
   });
+};
+
+// A drafted Issue: the sections its kind needs and no other, one-line title and environment, and
+// nothing that must never reach a public Issue (page contract, section 6.2; threat model, T-9).
+const feedbackProblems = (
+  request: unknown,
+  action: Readonly<Record<string, unknown>>,
+  at: readonly string[],
+  problems: Problems,
+): void => {
+  oneLine(UPDATE, request, [...at, "title"], action.title, F.titleChars, problems);
+  oneLine(
+    UPDATE,
+    request,
+    [...at, "environment"],
+    action.environment,
+    F.environmentChars,
+    problems,
+  );
+  const kind = action.kind;
+  if (kind !== "bug" && kind !== "feedback") return;
+  const own = new Set<string>(ISSUE_SECTIONS[kind].map(([field]) => field));
+  for (const field of ["happened", "expected", "steps", "change"]) {
+    const segments = [...at, field];
+    const expected = expectedAt(UPDATE, segments, request);
+    if (own.has(field) && action[field] === undefined) {
+      problems.push(
+        problemAt(UPDATE, request, segments, `{where} is required for a ${kind}`, expected),
+      );
+    } else if (!own.has(field) && action[field] !== undefined) {
+      problems.push(
+        problemAt(UPDATE, request, segments, `{where} is not accepted for a ${kind}`, expected),
+      );
+    }
+  }
+  // The title and the environment are one line already; a section is checked whole. Either way,
+  // the joiners pass only inside an emoji.
+  for (const field of ["title", "environment", ...own]) {
+    const text = action[field];
+    // The title is checked as the Issue shows it, after its prefix and a space.
+    const shown = field === "title" ? `[${String(kind)}] ${String(text)}` : text;
+    if (typeof text !== "string" || !hidesCharacters(shown as string)) continue;
+    // A title or an environment that is not one line has its problem already.
+    if (field === "title" && !isOneLine(text, F.titleChars)) continue;
+    if (field === "environment" && !isOneLine(text, F.environmentChars)) continue;
+    const segments = [...at, field];
+    const message =
+      "{where} is refused: it holds a character that does not show (a control, format, direction or tag character, a lone surrogate, a joiner outside an emoji, an unassigned code point, mixed blanks or a blank other than a space, a tab, a no-break or an ideographic space, or marks stacked six deep or repeated); only line breaks and tabs may join what shows";
+    problems.push(
+      problemAt(UPDATE, request, segments, message, expectedAt(UPDATE, segments, request)),
+    );
+  }
+  for (const field of ["title", "environment", "happened", "expected", "steps", "change"]) {
+    const text = action[field];
+    const leak = typeof text === "string" ? draftLeak(text) : undefined;
+    if (leak === undefined) continue;
+    const segments = [...at, field];
+    const message = `{where} is refused: it holds ${leak}, which must never reach a public Issue`;
+    problems.push(
+      problemAt(UPDATE, request, segments, message, expectedAt(UPDATE, segments, request)),
+    );
+  }
 };
 
 /** Validates an `update` request: its schema, then each action's one-line texts, files and values. */

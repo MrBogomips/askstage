@@ -4,6 +4,7 @@ import {
   ASKSTAGE_GITIGNORE,
   ASKSTAGE_SUBFOLDERS,
   CONFIGURATION_DEFAULTS,
+  MEDIA_FOLDER,
   SERVER_INSTRUCTIONS,
   SNAPSHOT_FOLDER,
 } from "../src/index.ts";
@@ -28,6 +29,11 @@ describe("the .askstage folder", () => {
     expect(SNAPSHOT_FOLDER).toBe(".askstage/snapshots");
     expect(SNAPSHOT_FOLDER).toBe(`${ASKSTAGE_FOLDER}/${ASKSTAGE_SUBFOLDERS[0]}`);
     expect(CONFIGURATION_DEFAULTS.snapshotFolder).toBe(SNAPSHOT_FOLDER);
+  });
+
+  test("the session pictures go to its media subfolder", () => {
+    expect(MEDIA_FOLDER).toBe(".askstage/media");
+    expect(MEDIA_FOLDER).toBe(`${ASKSTAGE_FOLDER}/${ASKSTAGE_SUBFOLDERS[1]}`);
   });
 
   test("the server instructions name the tools the agent works with", () => {

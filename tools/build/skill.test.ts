@@ -130,10 +130,13 @@ describe("the skill", () => {
   });
 });
 
-test("the feedback guide keeps the address within a chat reply's 2,000 characters", () => {
+test("the feedback guide hands the draft over with the feedback action, never as an address", () => {
   const feedback = skills.get("askstage/references/feedback.md") ?? "";
-  expect(feedback).toContain("under 2,000 characters");
-  expect(feedback).not.toContain("8,000");
+  expect(feedback).toContain('`update` with `{ "action": "feedback"');
+  expect(feedback).toContain("8,000 characters");
+  expect(feedback).toContain("Session: counts only.");
+  expect(feedback).not.toContain("issues/new");
+  expect(feedback).not.toContain("encodeURIComponent");
 });
 
 describe("the bridge", () => {

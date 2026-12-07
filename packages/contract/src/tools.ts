@@ -75,7 +75,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: "update",
     description:
-      "Change an open ask, all actions or none: add, change or delete a question; `page` declares a page file again after you rewrote it, or moves questions to it; `answer` records what the user told you in the terminal; `reply` answers in the board's chat; `activity` sets one line on what you are doing; `close` ends the ask with a one-line reason.",
+      "Change an open ask, all actions or none: add, change or delete a question; `page` declares a page file again after you rewrote it, or moves questions to it; `answer` records what the user told you in the terminal; `reply` answers in the board's chat; `activity` sets one line on what you are doing; `close` ends the ask with a one-line reason; `feedback` hands the board a drafted `bug` or `feedback` Issue about Askstage, which the user edits and posts on GitHub.",
     inputSchema: {
       type: "object",
       properties: {
@@ -87,7 +87,17 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
             type: "object",
             properties: {
               action: {
-                enum: ["add", "change", "delete", "page", "answer", "reply", "activity", "close"],
+                enum: [
+                  "add",
+                  "change",
+                  "delete",
+                  "page",
+                  "answer",
+                  "reply",
+                  "activity",
+                  "close",
+                  "feedback",
+                ],
               },
               question: QUESTION,
               after: ID,
@@ -102,6 +112,12 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
               text: { type: "string" },
               to: { type: "string" },
               reason: { type: "string" },
+              kind: { enum: ["bug", "feedback"] },
+              environment: { type: "string" },
+              happened: { type: "string" },
+              expected: { type: "string" },
+              steps: { type: "string" },
+              change: { type: "string" },
             },
             required: ["action"],
             additionalProperties: false,

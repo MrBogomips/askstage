@@ -5,6 +5,7 @@
 
 import {
   type AnswerSource,
+  type BoardFeedback,
   type Json,
   PAGE_LIMITS,
   type PageRef,
@@ -87,6 +88,8 @@ export type Body = {
   draftCount: number;
   thread: ThreadRecord[];
   activity: string;
+  /** The agent's latest drafted Issue, for the feedback dialog. */
+  feedback?: BoardFeedback;
   closing?: Closing;
 };
 

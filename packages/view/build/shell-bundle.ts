@@ -32,13 +32,17 @@ export function shellAssets(): ShellAssets {
     { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
   );
   const style = readFileSync(at("../src/shell/shell.css"), "utf8");
+  // The view's manifest carries the release's version, as every package's does.
+  const { version } = JSON.parse(readFileSync(at("../package.json"), "utf8")) as {
+    version: string;
+  };
   // Inline code that closed its own element early would leave the policy's hash behind.
   const look = lookCss();
   if (/<\/script/i.test(script) || /<\/style/i.test(style) || /<\/style/i.test(look)) {
     throw new Error("the shell's inline script or style closes its own element");
   }
   return {
-    html: shellDocument([style, look], script),
+    html: shellDocument([style, look], script, version),
     scripts: [sha256(script)],
     styles: [sha256(style), sha256(look)],
   };

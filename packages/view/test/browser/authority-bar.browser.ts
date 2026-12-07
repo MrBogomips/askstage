@@ -332,6 +332,7 @@ describe("T-4: the controls stay where the user aimed", () => {
           // counts what a page hands over. Neither moves, whatever the count (T-4).
           close: await board.part("close").boundingBox(),
           sendAll: await board.part("send-all").boundingBox(),
+          help: await board.part("help").boundingBox(),
         };
       };
       const rows = () => board.page.locator('[data-shell="row"]').count();

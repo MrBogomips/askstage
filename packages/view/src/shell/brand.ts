@@ -7,6 +7,7 @@
 import { clockOf, type Elem, type Screen, showActivation, showClosing } from "../look/index.ts";
 import { closingLine, figuresOf } from "./closing-words.ts";
 import { part } from "./dom.ts";
+import { HELP_EVENT } from "./feedback/help.ts";
 import type { Board } from "./model.ts";
 
 /** How long the agent's closing notice stays before the closing screen (EXPERIENCE.md). */
@@ -16,9 +17,6 @@ export const LINKS = {
   star: "https://github.com/MrBogomips/askstage",
   docs: "https://github.com/MrBogomips/askstage#readme",
 } as const;
-
-/** The event the closing screen's "Give feedback" and "Report a bug" raise on the `root` part. */
-export const HELP_EVENT = "askstage:help";
 
 export class BrandScreens {
   readonly #animate: () => boolean;
