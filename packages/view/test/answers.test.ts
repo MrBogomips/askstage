@@ -50,6 +50,26 @@ describe("D8: the hold after a page's answer", () => {
   });
 });
 
+describe("D8: the hold starts when the board comes into view", () => {
+  test("a page's answer painted while the board was covered is held again from the showing", () => {
+    const marks = new AnswerMarks();
+    marks.paint([{ questionId: "a", number: 1, source: "page" }], 0);
+    expect(marks.held(SEND_HOLD_MS + 500)).toBe(false);
+    marks.shown(SEND_HOLD_MS + 500);
+    expect(marks.held(SEND_HOLD_MS + 500)).toBe(true);
+    expect(marks.marksOf("a", SEND_HOLD_MS + 600).fresh).toBe(true);
+    expect(marks.held(2 * SEND_HOLD_MS + 500)).toBe(false);
+  });
+
+  test("an answer typed in the shell is not held by the showing", () => {
+    const marks = new AnswerMarks();
+    marks.paint([{ questionId: "a", number: 1, source: "plain" }], 0);
+    marks.shown(100);
+    expect(marks.held(100)).toBe(false);
+    expect(marks.marksOf("a", 100).fresh).toBe(false);
+  });
+});
+
 describe("D8: an answer changed since the user read its value", () => {
   test("is marked until the user reads it again", () => {
     const marks = new AnswerMarks();

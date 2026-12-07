@@ -1,6 +1,6 @@
 // The splitters between the list, the main area and the chat (FR-8; EXPERIENCE.md, Resizing): moved
 // with the pointer or with the Left and Right keys, 16 px a press. A width is shown while it moves
-// and kept when the move ends: on pointer up, or a moment after the last key (shell-seams.md, 7.2).
+// and kept when the move ends: on pointer up, or a moment after the last key (shell-seams.md, section 5).
 
 import { part } from "./dom.ts";
 import { PREFERENCE_LIMITS, type Preferences } from "./preferences.ts";
@@ -45,12 +45,15 @@ export class Splitters {
   /** What is left for `area` once the main area and the other side have theirs. */
   #room(area: Area): number {
     const other = area === "rail" ? "chat" : "list";
+    const work = part("work").getBoundingClientRect().width;
+    // Not laid out yet: no limit but the area's own range.
+    if (work === 0) return Number.POSITIVE_INFINITY;
     const otherWidth = part(other).getBoundingClientRect().width;
-    return part("work").getBoundingClientRect().width - otherWidth - MAIN_MIN_PX;
+    return Math.max(work - otherWidth - MAIN_MIN_PX, 0);
   }
 
   #apply(area: Area, wanted: number): number {
-    const width = clampWidth(area, wanted, Math.max(this.#room(area), 0) || Infinity);
+    const width = clampWidth(area, wanted, this.#room(area));
     for (const property of PROPERTIES[area])
       document.body.style.setProperty(property, `${width}px`);
     const splitter = part(PARTS[area]);

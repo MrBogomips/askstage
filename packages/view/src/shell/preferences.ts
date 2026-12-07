@@ -1,4 +1,4 @@
-// The user's board preferences (docs/shell-seams.md, section 7): theme, mode, list form, widths and
+// The user's board preferences (docs/shell-seams.md, section 5): theme, mode, list form, widths and
 // animation. This is a stand-in with the store's final shape: it keeps the values in memory for the
 // tab. The session process keeps them for real (Issue #2); its store replaces this file, and what
 // imports `preferenceStore` does not change.

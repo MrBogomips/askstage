@@ -56,4 +56,7 @@ A file is ignored whole when it is larger than 64 KiB, cannot be read, is not a 
 - **The activation screen does not show.** Animation is off in a token file, or the system asks for reduced motion. The closing screen then shows whole at once.
 - **"Give feedback" and "Report a bug" on the closing screen do nothing yet.** They work once the Help menu's stream lands.
 - **The minutes on the closing screen** count from when this tab opened the board until the session keeps its start time for the board.
-- **A narrow window.** The list and the chat narrow first, then the main area; under about 700 px the board scrolls sideways.
+- **A narrow window.** The list and the chat narrow first, then the main area. Under 760 px the header drops the wordmark, the title and the progress; under 600 px it takes a second row. Close and "Send n answers" stay in view.
+- **A short window.** Under 520 px high the strip is one compact row that scrolls, the spacing is tighter and fixed, and a notice keeps one line: the answers and their controls stay in view.
+- **A spacing value is ignored.** Each of `space-1` to `space-6` goes from `0px` to one and a half times its default (`6px`, `12px`, `18px`, `24px`, `30px`, `36px`).
+- **A token file that is a link.** The file it points to is read as a token file: the list under "Token files" then names the keys it does not know, never a value.

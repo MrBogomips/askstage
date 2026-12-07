@@ -85,7 +85,7 @@ The shell has more custom properties than these (the type sizes, the easing curv
   | A colour | `#RGB` or `#RRGGBB`, nothing else: no names, no functions, no transparency |
   | A font | Up to 8 family names separated by commas; a name is letters, digits, spaces, `-` and `_`, starting with a letter, up to 64 characters, with or without quotes |
   | `radius-control`, `radius-panel` | A number of pixels from `0px` to `24px` |
-  | `space-1` to `space-6` | A number of pixels from `0px` to `64px` |
+  | `space-1` to `space-6` | A number of pixels from `0px` to one and a half times the token's default (`6px`, `12px`, `18px`, `24px`, `30px`, `36px`): up to there the board keeps the answers' controls and rows in view |
   | `animation` | `on` or `off` |
   | A theme's name | 1 to 24 letters, digits, spaces, `-` and `_`, starting with a letter and not ending with a space, not the name of a preset; at most 8 themes in all |
 
@@ -143,7 +143,7 @@ The look styles class names and reads state from attributes; it never asks for a
 | Body | `as-shell` | `data-entering` during the board's entrance |
 | Header | `as-header`, `as-wordmark` (`<i>Ask</i><b>stage</b>`), `as-session-title`, `as-status` with `as-status-dot` and `as-status-text`, `as-net`, `as-progress`, `as-select`, `as-btn` | `as-status[data-agent]`: `working`, `idle`, `closed`; `as-btn[data-variant="primary"]`; `disabled` or `aria-disabled` |
 | Menus | `as-menu-host`, `as-menu`, `as-menu-item`, `as-menu-note` | `hidden` |
-| List | `as-rail`, `as-topic`, `as-question`; `as-strip`, `as-step` (a question of the strip; `data-shown` on those the shown page answers); `as-state` | `aria-current="true"`; `as-state[data-state]`: `ready`, `sent`, `change`, `postponed`, `declined`, `unanswered` |
+| List | `as-rail`, `as-topic`, `as-question`; `as-strip`, `as-step` (a question of the strip; `data-shown` on those the shown page answers), `as-step-title` (its title, on one line); `as-state` | `aria-current="true"`; `as-state[data-state]`: `ready`, `sent`, `change`, `postponed`, `declined`, `unanswered` |
 | Areas | `as-work`, `as-splitter`, `as-main`, `as-main-head`, `as-title`, `as-chat` | `as-splitter[data-for="rail"]`; widths in `--as-rail-width` and `--as-chat-width` on the body |
 | Notice | `as-notice`; `as-closing-bar` with `as-countdown` and its two buttons; `as-look-note` (what the token files got wrong, a `details` under the header) | `hidden` |
 | Page frame | `as-frame`, `as-frame-head`, `as-frame-readonly`, `as-frame-sandbox`, `as-frame-body` (the frame, or the plain question) | |

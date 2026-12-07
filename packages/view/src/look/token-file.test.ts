@@ -291,8 +291,8 @@ describe("sizes", () => {
   test.each([
     ["radius-control", ["0px", "4px", "24px", "12.5px", "0.25px", "24.00px", "9.99px"]],
     ["radius-panel", ["0px", "8px", "24px", "1.5px"]],
-    ["space-1", ["0px", "4px", "64px", "63.99px"]],
-    ["space-6", ["24px", "64.00px"]],
+    ["space-1", ["0px", "4px", "6px", "5.99px"]],
+    ["space-6", ["24px", "36.00px"]],
   ])("%s accepts %p as written", (token, values) => {
     for (const value of values) {
       const { look, diagnostics } = tokenOf(token, value);
@@ -323,11 +323,22 @@ describe("sizes", () => {
     for (const token of ["radius-control", "radius-panel"]) {
       expect(tokenOf(token, value).look.scalars).toEqual({});
     }
-    expect(tokenOf("space-1", value).look.scalars).toEqual({ "space-1": value });
+    expect(tokenOf("space-1", value).look.scalars).toEqual({});
   });
 
-  test.each(["64.01px", "65px", "99px"])("a space rejects %p, over 64px", (value) => {
-    expect(tokenOf("space-3", value).look.scalars).toEqual({});
+  test.each(["18.01px", "19px", "64px", "99px"])(
+    "a space rejects %p, over one and a half times its default",
+    (value) => {
+      expect(tokenOf("space-3", value).look.scalars).toEqual({});
+    },
+  );
+
+  test("each space has its own limit, said in its message", () => {
+    expect(tokenOf("space-1", "6.01px").diagnostics[0]?.message).toBe(
+      "Expected a size from 0px to 6px, so the value was ignored.",
+    );
+    expect(tokenOf("space-6", "36px").look.scalars).toEqual({ "space-6": "36px" });
+    expect(tokenOf("space-6", "36.01px").look.scalars).toEqual({});
   });
 
   test.each([[10], [0], [true], [null], [{}], [["4px"]]])(
@@ -500,14 +511,14 @@ describe("themes", () => {
 describe("merging the user file and the project file", () => {
   test("scalars merge key by key, the project wins per key", () => {
     const { look, diagnostics } = both(
-      { tokens: { "radius-control": "4px", "space-1": "8px", "font-sans": "Inter" } },
+      { tokens: { "radius-control": "4px", "space-1": "6px", "font-sans": "Inter" } },
       { tokens: { "radius-control": "2px", "radius-panel": "10px", "font-sans": "serif" } },
     );
     expect(diagnostics).toEqual([]);
     expect(look.scalars).toEqual({
       "radius-control": "2px",
       "radius-panel": "10px",
-      "space-1": "8px",
+      "space-1": "6px",
       "font-sans": "serif",
     });
   });
@@ -526,8 +537,8 @@ describe("merging the user file and the project file", () => {
   });
 
   test("an invalid project value does not unset the user's", () => {
-    const { look } = both({ tokens: { "space-1": "8px" } }, { tokens: { "space-1": "huge" } });
-    expect(look.scalars).toEqual({ "space-1": "8px" });
+    const { look } = both({ tokens: { "space-1": "6px" } }, { tokens: { "space-1": "huge" } });
+    expect(look.scalars).toEqual({ "space-1": "6px" });
   });
 
   test.each([

@@ -108,11 +108,37 @@ textarea.as-field,
   flex: 1 1 0;
 }
 
-/* The title, the status and the progress give way and are cut with an ellipsis. The header never
-   wraps: a count that a page's message changes must not move Close (threat model, T-4). */
+/* The title, the status and the progress give way and are cut with an ellipsis. The header does
+   not wrap by what it says: a count that a page's message changes must not move Close (threat
+   model, T-4). */
 .as-header > :is(.as-session-title, .as-status, .as-progress) {
   flex: 0 1 auto;
   min-width: 0;
+}
+
+/* A narrow window: what only informs goes first, so Close and "Send n answers" stay in view. Under
+   600 px the header takes a second row, by the window's width alone: the status, the one part left
+   whose text changes, has a row of its own there, so its words wrap nothing (T-4). */
+@media (max-width: 760px) {
+  .as-header > :is(.as-wordmark, .as-session-title, .as-progress) {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .as-header {
+    flex-wrap: wrap;
+  }
+
+  .as-header > .as-status {
+    flex: 0 0 100%;
+    order: 9;
+    max-width: none;
+  }
+
+  .as-header > .as-grow {
+    display: none;
+  }
 }
 
 .as-session-title {
@@ -344,19 +370,33 @@ textarea.as-field,
   outline-offset: -2px;
 }
 
+/* The strip never takes more than two rows of steps, and one in a short window: past that it
+   scrolls, so no title an agent writes pushes the answers' controls out of view (T-4). */
 .as-strip {
   display: none;
   flex: none;
   flex-wrap: wrap;
   gap: var(--space-2);
+  max-height: 136px;
   padding: var(--space-2) var(--space-4);
+  overflow-y: auto;
   border-bottom: 1px solid var(--line);
   background: var(--ground);
 }
 
 .as-step {
   flex: 1 1 150px;
+  min-width: 0;
+  overflow: hidden;
   border-color: var(--line);
+}
+
+/* A step's title keeps to one line; the whole title is the step's tooltip. */
+.as-step-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The questions the shown page answers are marked together; the selected one is the current. */
@@ -443,9 +483,15 @@ textarea.as-field,
   letter-spacing: -0.01em;
 }
 
+/* A notice gives way before the answers' rows do: what Send sends keeps its room (T-4). */
+.as-main > .as-warn {
+  flex: 0 100 auto;
+  min-height: 0;
+}
+
 /* The notice when the agent closes: bordered in `warn`, said in words. */
 .as-notice {
-  flex: 0 1 auto;
+  flex: 0 100 auto;
   min-height: 0;
   padding: var(--space-3) 14px;
   border: 1px solid var(--warn);
@@ -744,20 +790,49 @@ pre.as-value {
   font-variant-numeric: tabular-nums;
 }
 
-/* A short window: less air, so that the least each part needs still fits above the controls. */
+/* A short window: the spacing here is fixed, whatever the tokens say, and the strip is one compact
+   row, so the answers' controls keep their place and stay in view (T-4). */
 @media (max-height: 520px) {
+  .as-strip {
+    max-height: 40px;
+    padding-block: 3px;
+  }
+
+  .as-step {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding-block: 2px;
+  }
+
+  .as-step > .as-state {
+    flex: none;
+  }
+
   .as-main {
-    gap: var(--space-2);
-    padding: var(--space-2);
+    gap: 6px;
+    padding: 6px 8px;
   }
 
   .as-answers {
-    gap: var(--space-1);
-    padding: 6px var(--space-2);
+    gap: 4px;
+    padding: 6px 8px;
+  }
+
+  .as-actions {
+    gap: 8px;
   }
 
   .as-frame-head {
-    padding: var(--space-1) var(--space-2);
+    padding: 4px 8px;
+  }
+
+  /* A notice keeps one line, and scrolls for the rest. */
+  .as-notice,
+  .as-main > .as-warn {
+    min-height: 26px;
+    padding: 2px 8px;
   }
 }
 
@@ -895,7 +970,7 @@ pre.as-value {
 /* Read-only: the session is closed */
 
 /* The agent's page dims; the plain question is the shell's own text and keeps its contrast. */
-:root[data-closed] iframe.as-frame-body {
+:root[data-closed] .as-frame-body > iframe {
   opacity: 0.5;
 }
 

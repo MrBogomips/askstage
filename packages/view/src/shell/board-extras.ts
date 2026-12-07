@@ -28,6 +28,9 @@ export type ShellHooks = {
 /** How long the board waits for the token files' look before it shows with the defaults. */
 export const LOOK_WAIT_MS = 300;
 
+/** How long the page stays hidden with no board at all, before the shell's own words show. */
+export const FIRST_BOARD_WAIT_MS = 1_500;
+
 const SOURCE_TEXT = { user: "Your token file", project: "The project's token file" } as const;
 
 const reasonOf = (reply: Reply): string =>
@@ -55,6 +58,9 @@ export class BoardExtras {
 
   constructor(hooks: ShellHooks) {
     this.#hooks = hooks;
+    // With no board in a moment (the session is not there, the link is wrong), whatever the shell
+    // has to say shows on the default look: the page is never left blank.
+    setTimeout(() => document.body.removeAttribute("data-starting"), FIRST_BOARD_WAIT_MS);
     this.#splitters = new Splitters(DEFAULT_PREFERENCES.widths, (widths) => {
       void preferenceStore.set({ widths });
     });
@@ -93,7 +99,11 @@ export class BoardExtras {
     sendAll.disabled = ready === 0 || board.state.closed !== undefined;
     if (this.#lookKnown) this.#start();
     else this.#startTimer ??= setTimeout(() => this.#start(true), LOOK_WAIT_MS);
-    if (this.#started && board.state.closed !== undefined) this.#brand.closed(board);
+    if (board.state.closed !== undefined) {
+      // A list still open asks about a session that is over: it goes, and nothing is sent.
+      document.querySelector<HTMLDialogElement>('[data-shell="list-dialog"]')?.close(CANCEL);
+      if (this.#started) this.#brand.closed(board);
+    }
   }
 
   /** The board ended: its notice shows alone. */
@@ -143,8 +153,20 @@ export class BoardExtras {
     this.#started = true;
     clearTimeout(this.#startTimer);
     document.body.removeAttribute("data-starting");
-    if (board.state.closed === undefined) this.#brand.activate(board.document.questions.length);
-    else this.#brand.closed(board);
+    if (board.state.closed === undefined) {
+      this.#brand.activate(board.document.questions.length, () => this.#inView());
+    } else this.#brand.closed(board);
+  }
+
+  /**
+   * The user sees the board from now: the holds on what a page handed over while the board was
+   * hidden or covered start here, so nothing is sent that was not shown for the hold (T-4).
+   */
+  #inView(): void {
+    const now = performance.now();
+    this.#hooks.marks.shown(now);
+    this.#changes.shown(now);
+    if (this.#active !== undefined) this.#hooks.select(this.#active);
   }
 
   // ---- The list ----

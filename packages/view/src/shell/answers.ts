@@ -46,6 +46,19 @@ export class AnswerMarks {
     );
   }
 
+  /**
+   * The board came into view (its first showing, or the activation screen is gone): a page's
+   * answer painted while it was out of sight counts as changed now, so its hold runs in view.
+   */
+  shown(now: number): void {
+    this.#painted = new Map(
+      [...this.#painted].map(([id, painted]) => [
+        id,
+        painted.changedAt === -Infinity ? painted : { ...painted, changedAt: now },
+      ]),
+    );
+  }
+
   /** The user opened or closed the value of this draft: from now on, another draft is marked. */
   read(questionId: string, number: number): void {
     this.#read.set(questionId, number);

@@ -102,12 +102,11 @@ export const motionCss = (): string =>
     ...keyframes(),
     ...steps('.as-brand[data-screen="activation"][data-phase="run"]', ACTIVATION.steps),
     rule('.as-brand[data-phase="lift"]', [
-      "pointer-events: none",
       "transform: translateY(-100%)",
       `transition: transform ${ACTIVATION.lift}ms var(--ease)`,
     ]),
     ...steps('.as-brand[data-screen="closing"][data-phase="run"]', CLOSING.steps),
-    ...steps(".as-shell[data-entering]", BOARD_ENTRANCE),
+    ...steps("[data-entering]", BOARD_ENTRANCE),
     rule('.as-status[data-agent="working"] .as-status-dot', [
       `animation: as-pulse ${STATUS_PULSE_MS}ms ease-in-out infinite`,
     ]),

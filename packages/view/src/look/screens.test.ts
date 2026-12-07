@@ -79,16 +79,22 @@ describe("the activation screen", () => {
       board,
       onLift: () => lifted++,
     });
+    // The board is inert from the first moment (T-4): nothing under the screen takes a click.
+    expect(board.attributes.has("inert")).toBe(true);
     clock.advance(ACTIVATION.liftAt - 1);
     expect(screenIn(host)?.attributes.get("data-phase")).toBe("run");
     expect(lifted).toBe(0);
     clock.advance(1);
     expect(screenIn(host)?.attributes.get("data-phase")).toBe("lift");
-    expect(screenIn(host)?.attributes.has("inert")).toBe(true);
+    // While it lifts, the screen still takes the clicks on it and the board stays inert.
+    expect(screenIn(host)?.attributes.has("inert")).toBe(false);
+    expect(board.attributes.has("inert")).toBe(true);
     expect(board.attributes.has("data-entering")).toBe(true);
-    expect(lifted).toBe(1);
+    expect(lifted).toBe(0);
     clock.advance(ACTIVATION.lift);
     expect(screenIn(host)).toBeUndefined();
+    expect(board.attributes.has("inert")).toBe(false);
+    expect(lifted).toBe(1);
     expect(clock.now()).toBe(TOTAL);
     expect(TOTAL).toBeLessThan(2000);
     await screen.done;
@@ -105,7 +111,7 @@ describe("the activation screen", () => {
     clock.advance(200);
     (type === "keydown" ? doc : screen).fire(type);
     expect(screen.attributes.get("data-phase")).toBe("lift");
-    expect(lifted).toBe(1);
+    expect(lifted).toBe(0);
     doc.fire("keydown");
     screen.fire("pointerdown");
     clock.advance(ACTIVATION.liftAt);
@@ -142,6 +148,7 @@ describe("the activation screen", () => {
     doc.fire("keydown");
     await screen.done;
     expect(lifted).toBe(0);
+    expect(board.attributes.has("inert")).toBe(false);
     expect(board.attributes.has("data-entering")).toBe(false);
     expect(clock.pending()).toBe(0);
   });

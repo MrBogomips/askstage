@@ -40,19 +40,25 @@ export class BrandScreens {
     return { doc: document, clock: clockOf(window) };
   }
 
-  /** The board shows for the first time in this tab. */
-  activate(questions: number): void {
+  /**
+   * The board shows for the first time in this tab. `inView` is called once the user sees it:
+   * at once without animation, else when the activation screen is gone.
+   */
+  activate(questions: number, inView: () => void): void {
     if (this.#activated) return;
     this.#activated = true;
     this.#screen = showActivation(this.#env, document.body, {
       questions,
       animate: this.#animate(),
       board: part("root"),
-      // Focus goes to the list, never to a control that sends, declines or closes.
-      onLift: () =>
+      onLift: () => {
+        // The board is drawn again first, with its holds starting now.
+        inView();
+        // Focus goes to the list, never to a control that sends, declines or closes.
         document
           .querySelector<HTMLElement>('[data-shell="question"][aria-current="true"]')
-          ?.focus(),
+          ?.focus();
+      },
     });
   }
 

@@ -28,7 +28,7 @@ export const stripView = (
       button.append(
         el(
           "span",
-          { "data-shell": "question-title" },
+          { "data-shell": "question-title", class: "as-step-title" },
           `${entry.number} · `,
           theirs(entry.question.title),
         ),

@@ -222,6 +222,79 @@ describe("the question list's two forms (FR-7)", () => {
     expect(await board.text("list-form")).toBe("Rail");
     await board.close();
   });
+
+  test("the steps of the questions the shown page answers are marked together", async () => {
+    const board = await Board.open(world, await newAsk(world, "look-shown"));
+    await board.part("list-form").click();
+    const shown = () =>
+      board
+        .part("strip")
+        .locator("[data-shown]")
+        .evaluateAll((steps) => steps.map((step) => step.getAttribute("data-question")));
+    await board.select("retries");
+    expect(await shown()).toEqual(["guarantee", "retries"]);
+    await board.select("retention");
+    expect(await shown()).toEqual(["retention"]);
+    await board.close();
+  });
+});
+
+describe("the first showing", () => {
+  test("the board is hidden until its look is known, and shown from then on", async () => {
+    const board = await Board.open(world, await newAsk(world, "look-first"));
+    await until(
+      () => board.page.evaluate(() => !document.body.hasAttribute("data-starting")),
+      "the board to show",
+    );
+    expect(await board.shown("close")).toBe(true);
+    await board.close();
+  });
+
+  test("with no board at all, what the shell has to say still shows", async () => {
+    const ask = await newAsk(world, "look-no-socket");
+    const page = await world.context.newPage();
+    // The session process does not answer: the socket closes before any board comes.
+    await page.routeWebSocket(/\/ws\//, (socket) => socket.close());
+    await page.goto(ask.board);
+    const hidden = () =>
+      page.evaluate(
+        () =>
+          getComputedStyle(document.querySelector('[data-shell="root"]') as HTMLElement)
+            .visibility === "hidden",
+      );
+    expect(await hidden()).toBe(true);
+    await until(async () => !(await hidden()), "the page to show", 5_000);
+    await page.close();
+  });
+});
+
+describe("a narrow window (threat model, T-4)", () => {
+  for (const width of [700, 640, 480]) {
+    test(`at ${width} px wide, Close and "Send n answers" are in view and do not move when a page hands over an answer`, async () => {
+      const ask = await newAsk(world, `narrow-${width}`);
+      const board = await Board.open(world, ask);
+      await board.page.setViewportSize({ width, height: 720 });
+      await board.select("rollout");
+      const frame = await board.readyFrame("rollout");
+      const boxes = async () => ({
+        close: await board.part("close").boundingBox(),
+        sendAll: await board.part("send-all").boundingBox(),
+      });
+      const before = await boxes();
+      for (const box of [before.close, before.sendAll]) {
+        expect(box).not.toBeNull();
+        expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+        expect((box?.x ?? width) + (box?.width ?? width)).toBeLessThanOrEqual(width);
+      }
+      await post(frame, answer({ order: ["canary", "all"] }));
+      await until(
+        async () => (await board.text("send-all")) === "Send 1 answer",
+        "the header to count the answer",
+      );
+      expect(await boxes()).toEqual(before);
+      await board.close();
+    });
+  }
 });
 
 describe("resizing (FR-8)", () => {
@@ -236,6 +309,18 @@ describe("resizing (FR-8)", () => {
     expect(await width()).toBe(before + 32);
     expect(await board.part("list-splitter").getAttribute("aria-valuenow")).toBe(
       String(before + 32),
+    );
+    // By the pointer: the list follows the drag, and the splitter says the width it has.
+    const grip = await board.part("list-splitter").boundingBox();
+    if (grip === null) throw new Error("no splitter");
+    const from = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 };
+    await board.page.mouse.move(from.x, from.y);
+    await board.page.mouse.down();
+    await board.page.mouse.move(from.x + 40, from.y, { steps: 4 });
+    await board.page.mouse.up();
+    expect(await width()).toBe(before + 72);
+    expect(await board.part("list-splitter").getAttribute("aria-valuenow")).toBe(
+      String(before + 72),
     );
     for (let press = 0; press < 20; press += 1) await board.page.keyboard.press("ArrowLeft");
     expect(await width()).toBe(190);
@@ -348,6 +433,14 @@ describe("closing with answers ready and not sent asks first (Issue #3)", () => 
     await until(async () => (await board.lastState()).closed !== undefined, "the session closed");
     expect(await answered(board)).toBe(2);
     expect((await board.lastState()).closed).toMatchObject({ by: "user", discardedDrafts: 0 });
+    // The closing screen counts what was sent: two answers, and the two pages of the ask.
+    const figures = board.page.locator('.as-brand[data-screen="closing"] .as-figure');
+    await figures.first().waitFor();
+    expect(
+      await figures.evaluateAll((all) =>
+        all.slice(0, 2).map((each) => each.querySelector(".as-figure-value")?.textContent),
+      ),
+    ).toEqual(["2", "2"]);
     await board.close();
   });
 
@@ -463,6 +556,35 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
     expect(board.sent("send")).toBe(0);
     expect(await board.violations()).toEqual([]);
     await context.close();
+  });
+
+  test("a second click while the screen lifts reaches no control of the board (threat model, T-4)", async () => {
+    for (const target of ["close", "decline"]) {
+      const { board, context } = await openWithMotion(`look-activation-${target}`);
+      const box = await board.part(target).boundingBox();
+      if (box === null) throw new Error(`no ${target}`);
+      const inert = () =>
+        board.page.evaluate(
+          () => (document.querySelector('[data-shell="root"]') as HTMLElement).inert,
+        );
+      expect(await screens(board.page, "activation")).toBe(1);
+      expect(await inert()).toBe(true);
+      // The first click lifts the screen; the second, at once and where the control is, is the
+      // one a user makes who clicks twice to get past the screen.
+      const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await board.page.mouse.click(at.x, at.y);
+      await board.page.mouse.click(at.x, at.y);
+      await sleep(150);
+      await board.page.mouse.click(at.x, at.y);
+      expect(await inert()).toBe(true);
+      await until(async () => (await screens(board.page, "activation")) === 0, "the screen gone");
+      expect(await inert()).toBe(false);
+      await sleep(300);
+      expect((await board.lastState()).closed).toBeUndefined();
+      expect(board.sent("close")).toBe(0);
+      expect(board.sent("decline")).toBe(0);
+      await context.close();
+    }
   });
 
   test("left alone it is gone within two seconds and a half", async () => {

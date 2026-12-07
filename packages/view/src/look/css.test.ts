@@ -220,7 +220,20 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(ruleOf(board, ".as-actions > .as-field")).toContain("flex: 0 0 ");
     expect(ruleOf(board, '.as-actions > .as-btn[data-variant="primary"]')).toContain("flex: 0 0 ");
     expect(ruleOf(board, ".as-answers")).toContain("flex: 0 1 auto");
-    expect(ruleOf(board, ".as-notice")).toContain("flex: 0 1 auto");
-    expect(board).not.toMatch(/@media[^{]*\{\s*\.as-header\s*\{[^}]*flex-wrap/);
+    // A notice gives way before the rows of what Send sends.
+    expect(ruleOf(board, ".as-notice")).toContain("flex: 0 100 auto");
+    expect(ruleOf(board, ".as-main > .as-warn")).toContain("flex: 0 100 auto");
+    // The strip keeps to two rows of steps and scrolls past them.
+    expect(ruleOf(board, ".as-strip")).toContain("max-height: 136px");
+    expect(ruleOf(board, ".as-strip")).toContain("overflow-y: auto");
+    // The header wraps in one place only: a window under 600 px, where the parts whose text a
+    // page's message changes are not shown and the status has a row of its own, so the wrap
+    // follows the window's width alone.
+    const wraps = [...board.matchAll(/@media \(([^)]*)\) \{\s*\.as-header \{[^}]*flex-wrap/g)];
+    expect(wraps.map((match) => match[1])).toEqual(["max-width: 600px"]);
+    expect(board).toMatch(
+      /@media \(max-width: 760px\) \{\s*\.as-header > :is\(\.as-wordmark, \.as-session-title, \.as-progress\) \{\s*display: none/,
+    );
+    expect(board).toMatch(/\.as-header > \.as-status \{\s*flex: 0 0 100%/);
   });
 });

@@ -88,6 +88,22 @@ describe("the hold of answers that are not on screen (threat model, T-4)", () =>
     source,
   });
 
+  test("what a page changed while the board was covered is held again from its showing", () => {
+    const changes = new BoardChanges();
+    changes.paint(
+      [
+        { questionId: "a", number: 1, source: "page" },
+        { questionId: "b", number: 1, source: "plain" },
+      ],
+      0,
+    );
+    expect(changes.held("a", 5_000)).toBe(false);
+    changes.shown(5_000);
+    expect(changes.held("a", 5_000)).toBe(true);
+    expect(changes.held("b", 5_000)).toBe(false);
+    expect(changes.held("a", 5_000 + SEND_HOLD_MS)).toBe(false);
+  });
+
   test("an answer a page just handed over is held for the hold's time, then free", () => {
     const changes = new BoardChanges();
     changes.paint([row(1)], 1_000);
@@ -191,7 +207,7 @@ describe("the look a message gives", () => {
   });
 });
 
-describe("the preferences stand-in (shell-seams.md, section 7)", () => {
+describe("the preferences stand-in (shell-seams.md, section 5)", () => {
   test("holds the defaults, applies a change at once and tells who listens", async () => {
     expect(preferenceStore.current).toEqual(DEFAULT_PREFERENCES);
     const heard: string[] = [];

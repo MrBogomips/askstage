@@ -22,6 +22,16 @@ export class BoardChanges {
     );
   }
 
+  /** The board came into view: what a page changed out of sight counts as changed now. */
+  shown(now: number): void {
+    this.#seen = new Map(
+      [...this.#seen].map(([id, seen]) => [
+        id,
+        seen.changedAt === -Infinity ? seen : { ...seen, changedAt: now },
+      ]),
+    );
+  }
+
   /** Whether this answer changed too short a time ago to be sent unseen. */
   held(questionId: string, now: number): boolean {
     const seen = this.#seen.get(questionId);

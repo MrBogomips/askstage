@@ -8,6 +8,7 @@ import {
   FONT_TOKENS,
   PRESETS,
   RADIUS_TOKENS,
+  SCALARS,
   SPACE_TOKENS,
 } from "./tokens.ts";
 
@@ -85,6 +86,9 @@ const pixelsUpTo =
       ? value
       : undefined;
 
+/** How far a file may grow a space token, as a factor of its default. */
+export const SPACE_GROWTH = 1.5;
+
 export type Rule = { check: (value: unknown) => string | undefined; message: string };
 
 const scalarRule = (check: Rule["check"], expected: string): Rule => ({
@@ -98,7 +102,13 @@ export const SCALAR_RULES: ReadonlyMap<string, Rule> = new Map([
     (t) => [t, scalarRule(fontOf, "up to 8 font family names separated by commas")] as const,
   ),
   ...RADIUS_TOKENS.map((t) => [t, scalarRule(pixelsUpTo(24), "a size from 0px to 24px")] as const),
-  ...SPACE_TOKENS.map((t) => [t, scalarRule(pixelsUpTo(64), "a size from 0px to 64px")] as const),
+  // A space may grow to one and a half times its default and no further: the board's layout keeps
+  // the answers' controls and rows in view up to there (threat model, T-4), and a project's file
+  // is not the user's choice.
+  ...SPACE_TOKENS.map((t) => {
+    const max = Number.parseFloat(SCALARS[t]) * SPACE_GROWTH;
+    return [t, scalarRule(pixelsUpTo(max), `a size from 0px to ${max}px`)] as const;
+  }),
 ]);
 
 // --- Theme names -----------------------------------------------------------------------------
