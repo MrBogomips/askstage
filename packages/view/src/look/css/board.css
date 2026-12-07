@@ -126,9 +126,11 @@ textarea.as-field,
   }
 }
 
+/* Under 600 px the controls keep to the right, Close last: a label before them moves none. */
 @media (max-width: 600px) {
   .as-header {
     flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .as-header > :is(.as-net, .as-grow, .as-status) {
@@ -396,7 +398,7 @@ textarea.as-field,
   border-color: var(--line);
 }
 
-/* A step's title keeps to one line; the whole title is the step's tooltip. */
+/* A step's title keeps to one line; the page's head and the rail show it whole. */
 .as-step-title {
   max-width: 100%;
   overflow: hidden;

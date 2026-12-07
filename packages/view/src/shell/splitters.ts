@@ -19,7 +19,8 @@ const DIRECTION = { rail: 1, chat: -1 } as const;
 export class Splitters {
   #widths: Preferences["widths"];
   readonly #save: (widths: Partial<Preferences["widths"]>) => void;
-  #saveTimer: ReturnType<typeof setTimeout> | undefined;
+  /** One pending save per area: a key on one splitter drops no save of the other. */
+  readonly #saveTimers: Partial<Record<Area, ReturnType<typeof setTimeout>>> = {};
 
   constructor(
     widths: Preferences["widths"],
@@ -70,7 +71,10 @@ export class Splitters {
       if (down.button !== 0) return;
       down.preventDefault();
       splitter.setPointerCapture(down.pointerId);
-      const from = this.#widths[area];
+      // A drag takes over from the keys: their pending save would bring an older width back.
+      clearTimeout(this.#saveTimers[area]);
+      // From the width the area has now, which a narrow window may hold under the kept one.
+      const from = Number(splitter.getAttribute("aria-valuenow")) || this.#widths[area];
       let now = from;
       const move = (event: PointerEvent): void => {
         now = this.#apply(area, from + DIRECTION[area] * (event.clientX - down.clientX));
@@ -91,8 +95,8 @@ export class Splitters {
       event.preventDefault();
       const width = this.#apply(area, this.#widths[area] + DIRECTION[area] * step * KEY_STEP_PX);
       this.#widths = { ...this.#widths, [area]: width };
-      clearTimeout(this.#saveTimer);
-      this.#saveTimer = setTimeout(() => this.#save({ [area]: width }), KEY_SAVE_MS);
+      clearTimeout(this.#saveTimers[area]);
+      this.#saveTimers[area] = setTimeout(() => this.#save({ [area]: width }), KEY_SAVE_MS);
     });
   }
 

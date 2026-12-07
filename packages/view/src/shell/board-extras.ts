@@ -9,6 +9,7 @@ import type { AnswerMarks, BarRow } from "./answers.ts";
 import { Appearance } from "./appearance.ts";
 import { BrandScreens } from "./brand.ts";
 import { BoardChanges } from "./changes.ts";
+import { closeQuestion } from "./closing-words.ts";
 import type { Reply, Request } from "./connection.ts";
 import { el, part, say } from "./dom.ts";
 import { formOf } from "./list-form.ts";
@@ -60,6 +61,11 @@ export class BoardExtras {
     this.#hooks = hooks;
     // With no board in a moment (the session is not there, the link is wrong), whatever the shell
     // has to say shows on the default look: the page is never left blank.
+    // A tab that was hidden comes back: what a page handed over meanwhile was not seen, so its
+    // hold starts now (threat model, T-4).
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && this.#started) this.#inView();
+    });
     setTimeout(() => {
       // A board that came meanwhile shows by its own start, with its look and its screen.
       if (this.#board === undefined) document.body.removeAttribute("data-starting");
@@ -113,6 +119,8 @@ export class BoardExtras {
   ended(): void {
     this.#started = true;
     document.body.removeAttribute("data-starting");
+    // A list still open would cover the board's last notice, and its Send can reach nobody.
+    document.querySelector<HTMLDialogElement>('[data-shell="list-dialog"]')?.close(CANCEL);
     this.#brand.ended();
   }
 
@@ -124,10 +132,7 @@ export class BoardExtras {
     if (rows.length === 0) return this.#closeNow();
     const { included, held } = this.#split(rows);
     const choice = await askWithList({
-      title:
-        rows.length === 1
-          ? "Send 1 ready answer before closing?"
-          : `Send ${rows.length} ready answers before closing?`,
+      title: closeQuestion(included.length, rows.length),
       intro:
         "These answers are ready and not sent. An answer you do not send is discarded: the agent will not see it.",
       board,
@@ -162,8 +167,9 @@ export class BoardExtras {
   }
 
   /**
-   * The user sees the board from now: the holds on what a page handed over while the board was
-   * hidden or covered start here, so nothing is sent that was not shown for the hold (T-4).
+   * The user sees the board from now (its first showing, the activation screen gone, the tab back
+   * in view): the holds on what a page handed over while the board was hidden or covered start
+   * here, so nothing is sent that was not shown for the hold (T-4).
    */
   #inView(): void {
     const now = performance.now();
@@ -261,6 +267,14 @@ export class BoardExtras {
     if (reply.type === "done") {
       say(part("send-note"), undefined);
       return true;
+    }
+    if (reply.type === "offline") {
+      // The request may have left before the connection dropped: the shell cannot know.
+      say(
+        part("send-note"),
+        "The connection dropped before the session answered. The list of questions says what was sent once the board is back; read it before you send again or close.",
+      );
+      return false;
     }
     const why =
       reply.type === "refused" && (reply.reason === "stale" || reply.reason === "no-draft")

@@ -3,6 +3,16 @@
 import type { Board } from "./model.ts";
 
 /** The closing screen's line on why the session ended (EXPERIENCE.md, Closing). */
+/** The question before closing: how many answers a Send would take, of those that are ready. */
+export const closeQuestion = (sendable: number, ready: number): string => {
+  if (sendable === ready) {
+    return ready === 1
+      ? "Send 1 ready answer before closing?"
+      : `Send ${ready} ready answers before closing?`;
+  }
+  return `Send ${sendable} of ${ready} ready answers before closing?`;
+};
+
 export const closingLine = (board: Board): string => {
   const by = board.state.closed?.by;
   if (by === "agent") return "Your agent has what it needs and is back at work.";

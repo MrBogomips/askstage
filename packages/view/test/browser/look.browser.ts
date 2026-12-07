@@ -394,6 +394,24 @@ describe('"Send n answers" in the header (Issue #24; threat model, T-4)', () => 
     await board.close();
   });
 
+  test("a tab that comes back into view holds a page's answers again, in the bar and in the header's Send (T-4)", async () => {
+    const { board } = await boardWithTwoReady("look-tab-back");
+    const held = () => board.part("send").getAttribute("aria-disabled");
+    expect(await held()).not.toBe("true");
+    // The tab was hidden and is in view again: what a page handed over was not seen meanwhile.
+    await board.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(await held()).toBe("true");
+    await board.part("send-all").click();
+    await dialog(board).waitFor();
+    // The answer typed in the shell is listed; the page's is left out and named.
+    expect(await listed(board)).toEqual(["retention"]);
+    expect(await board.shown("list-held")).toBe(true);
+    await dialog(board).locator('[data-shell="list-cancel"]').click();
+    await sleep(1_100);
+    expect(await held()).not.toBe("true");
+    await board.close();
+  });
+
   test("an answer that changes while the list is open is not sent: the session refuses the stale one and nothing goes", async () => {
     const { board, frame } = await boardWithTwoReady("look-stale");
     await board.part("send-all").click();

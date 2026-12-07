@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { DEFAULT_LOOK } from "../src/look/tokens.ts";
 import { AnswerMarks, SEND_HOLD_MS } from "../src/shell/answers.ts";
 import { BoardChanges } from "../src/shell/changes.ts";
-import { closingLine, figuresOf } from "../src/shell/closing-words.ts";
+import { closeQuestion, closingLine, figuresOf } from "../src/shell/closing-words.ts";
 import { chosenForm, formOf, STRIP_MAX_QUESTIONS } from "../src/shell/list-form.ts";
 import { lookOf, themeNamed } from "../src/shell/look-of.ts";
 import type { Board } from "../src/shell/model.ts";
@@ -219,5 +219,14 @@ describe("the preferences stand-in (shell-seams.md, section 5)", () => {
     stop();
     await preferenceStore.set({ mode: "system", widths: { chat: 330 } });
     expect(heard).toHaveLength(2);
+  });
+});
+
+describe("the question before closing (Issue #3)", () => {
+  test("counts the answers a Send would take, and says so when some are held back", () => {
+    expect(closeQuestion(1, 1)).toBe("Send 1 ready answer before closing?");
+    expect(closeQuestion(3, 3)).toBe("Send 3 ready answers before closing?");
+    expect(closeQuestion(2, 3)).toBe("Send 2 of 3 ready answers before closing?");
+    expect(closeQuestion(0, 1)).toBe("Send 0 of 1 ready answers before closing?");
   });
 });
