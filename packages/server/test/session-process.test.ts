@@ -40,6 +40,21 @@ const version = BOARD_PROTOCOL_VERSION;
 const { project, recorder, start, remove } = composedSessions();
 afterAll(remove);
 
+/**
+ * Nothing of this session answers on its board's port any more (#37). The request is refused; or,
+ * when another process took the freed port since (a second checkout running this suite), whatever
+ * answers is not this session: it neither opens the board's link (200) nor knows its ask was
+ * discarded (410), as this session would.
+ */
+const expectNoListener = async (link: URL): Promise<void> => {
+  const answer = await request(Number(link.port), `${link.pathname}${link.search}`).catch(
+    () => undefined,
+  );
+  if (answer === undefined) return;
+  expect(answer.status).not.toBe(BOARD_RESPONSES.boardPage.status);
+  expect(answer.status).not.toBe(BOARD_RESPONSES.discardedLink.status);
+};
+
 describe("the composed session process", () => {
   test("serves an ask from the tool call to the board and back, then ends cleanly", async () => {
     const { script, record } = recorder("browser");
@@ -105,7 +120,7 @@ describe("the composed session process", () => {
     expect(await board.next()).toEqual({ version, type: "discarded", reason: "session-exit" });
     expect(await board.closed()).toBe(BOARD_CLOSE_CODES.discarded);
     expect(run.exits).toEqual([0]);
-    await expect(request(port, "/m")).rejects.toThrow();
+    await expectNoListener(link);
     const stderr = run.stderr.join("\n");
     expect(stderr).not.toContain(token);
     expect(stderr).not.toContain(QUESTION_TEXT);
@@ -126,7 +141,7 @@ describe("the composed session process", () => {
     expect(await board.next()).toEqual({ version, type: "discarded", reason: "session-exit" });
     expect(await board.closed()).toBe(BOARD_CLOSE_CODES.discarded);
     expect(run.exits).toEqual([0]);
-    await expect(request(port, "/m")).rejects.toThrow();
+    await expectNoListener(link);
     expect(run.stderr).toEqual(["askstage: session ending (SIGINT): 1 open ask discarded"]);
   });
 
