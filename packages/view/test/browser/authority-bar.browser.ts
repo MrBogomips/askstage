@@ -286,6 +286,10 @@ describe("T-4: the controls stay where the user aimed", () => {
           decline: await board.part("decline").boundingBox(),
           postpone: await board.part("postpone").boundingBox(),
           send: send === null ? null : { x: send.x, y: send.y, height: send.height },
+          // The header's controls: Close cannot be taken back, and "Send n answers" beside it
+          // counts what a page hands over. Neither moves, whatever the count (T-4).
+          close: await board.part("close").boundingBox(),
+          sendAll: await board.part("send-all").boundingBox(),
         };
       };
       const rows = () => board.page.locator('[data-shell="row"]').count();

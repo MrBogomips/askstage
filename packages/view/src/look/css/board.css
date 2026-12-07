@@ -445,12 +445,8 @@ textarea.as-field,
 
 /* The notice when the agent closes: bordered in `warn`, said in words. */
 .as-notice {
-  display: flex;
   flex: 0 1 auto;
   min-height: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
   padding: var(--space-3) 14px;
   border: 1px solid var(--warn);
   border-left-width: 3px;
@@ -908,5 +904,10 @@ pre.as-value {
 }
 
 :root[data-closed] :is(.as-composer, .as-actions) {
+  display: none;
+}
+
+/* Closed with nothing left in it, the answers bar is not drawn as an empty box. */
+:root[data-closed] .as-answers:not(:has(.as-answer)) {
   display: none;
 }

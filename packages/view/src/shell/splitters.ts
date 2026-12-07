@@ -37,6 +37,11 @@ export class Splitters {
     for (const area of ["rail", "chat"] as const) this.#apply(area, widths[area]);
   }
 
+  /** The window changed: the widths as they are now, as far as it leaves room for them. */
+  refit(): void {
+    for (const area of ["rail", "chat"] as const) this.#apply(area, this.#widths[area]);
+  }
+
   /** What is left for `area` once the main area and the other side have theirs. */
   #room(area: Area): number {
     const other = area === "rail" ? "chat" : "list";

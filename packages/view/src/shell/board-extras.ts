@@ -63,7 +63,7 @@ export class BoardExtras {
       this.#splitters.show(now.widths);
       this.#drawList();
     });
-    addEventListener("resize", () => this.#splitters.show(this.#preferences.widths));
+    addEventListener("resize", () => this.#splitters.refit());
     part("list-form").addEventListener("click", () => {
       const board = this.#board;
       if (board === undefined) return;
