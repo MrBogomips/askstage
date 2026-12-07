@@ -104,8 +104,14 @@ textarea.as-field,
   flex: none;
 }
 
+/* The slot takes what is left and never asks for more: a status in it is cut, at any width. */
 .as-header > .as-grow {
   flex: 1 1 0;
+  min-width: 0;
+}
+
+.as-header > .as-grow > .as-status {
+  max-width: 100%;
 }
 
 /* The title, the status and the progress give way and are cut with an ellipsis. The header does

@@ -292,12 +292,18 @@ describe("a narrow window (threat model, T-4)", () => {
         "the header to count the answer",
       );
       expect(await boxes()).toEqual(before);
-      // The status, where the seam puts it (in `header-slot`), shows whole on a row of its own
-      // under 760 px, and moves no control.
+      // The status, where the seam puts it (in `header-slot`), moves no control at any width: it
+      // gives way above 760 px and has a row of its own under it.
       await board.page.evaluate(() => {
         const status = document.createElement("span");
         status.className = "as-status";
-        status.textContent = "Agent working: rewriting the page of question 4, and then some";
+        // As the seam builds it: a dot and a text that does not wrap.
+        const dot = document.createElement("span");
+        dot.className = "as-status-dot";
+        const text = document.createElement("span");
+        text.className = "as-status-text";
+        text.textContent = "Agent working: rewriting the page of question 4, and then some";
+        status.append(dot, text);
         document.querySelector('[data-shell="header-slot"]')?.append(status);
       });
       const status = await board.page.locator(".as-header .as-status").boundingBox();
@@ -305,7 +311,7 @@ describe("a narrow window (threat model, T-4)", () => {
       expect((status?.x ?? -1) >= 0 && (status?.x ?? 0) + (status?.width ?? width) <= width).toBe(
         true,
       );
-      if (width < 760) expect(await boxes()).toEqual(before);
+      expect(await boxes()).toEqual(before);
       await board.close();
     });
   }
