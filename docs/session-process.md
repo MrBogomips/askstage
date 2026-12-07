@@ -40,16 +40,18 @@ the board on `127.0.0.1`.
 - **Configuration.** A per-user file and a project file; the keys include `askingRule`,
   `snapshotFolder` and, in the per-user file only, `lan` (`packages/server/src/core/config/`).
   No key is reachable from the board or a page (threat model, T-11).
-- **`snapshot`** writes a JSON record of the session under `.askstage/snapshots/` (the questions
-  with their status and the answers sent, the pages by file and revision, the chat thread), without
-  a script, page content or a draft (page contract, 6.5).
+- **`snapshot`** writes a JSON record of the session under `.askstage/snapshots/`, or the folder the
+  `snapshotFolder` key names: the questions with their status and the answers sent, the pages by
+  file and revision, the chat thread. It holds no script, page content or draft (page contract,
+  6.5).
 
 ## The board host
 
 `packages/server/src/board-host/` serves the shell, the pages and the board's WebSocket.
 
 - **The envelope.** A board token per ask; the `Host` and `Origin` gate (`gate.ts`); the listener on
-  `127.0.0.1` in a port range, or on a LAN interface by the `lan` setting (`listener.ts`); a content
+  `127.0.0.1` in a port range and, when the `lan` setting is on, also on that one address, never on
+  it alone (`listener.ts`; the launch link stays on loopback); a content
   security policy on every page the host serves (`boardPagePolicy`, the page policy of the page
   contract, section 4).
 - **Single-use credentials** (threat model, T-15). `TicketStore` (`ticket-store.ts`) holds launch
@@ -58,9 +60,10 @@ the board on `127.0.0.1`.
   arguments: one live per ask, used once, living `LAUNCH_TICKET_LIFETIME_MS` (60 seconds), redirected
   once to the board's link. A page's document is served once at `/p/<ticket>`, with up to
   `PAGE_TICKETS_PER_ASK` (100) live tickets per ask.
-- **The board protocol** (`packages/contract/src/schemas/board-protocol/`). Requests carry an `id`
-  and are answered by `done` or `refused`; the process sends `board`, `state`, `issued`, `closed`,
-  `discarded` and `moved`. One tab holds an ask's socket: a second takes it at once, and the first
+- **The board protocol** (`packages/contract/src/schemas/board-protocol/`). The first message,
+  `connect`, carries the token; every request after it carries an `id` and is answered by `done`,
+  `issued` (for `ticket`) or `refused`. The process also sends, among others, `board`, `state`,
+  `closed`, `discarded`, `moved`, `presence` and `agent` (`index.ts` lists them all). One tab holds an ask's socket: a second takes it at once, and the first
   gets `moved` and close code 4409.
 
 ## The hooks and push delivery
@@ -68,8 +71,11 @@ the board on `127.0.0.1`.
 - **The hooks** (`hooks/hooks.json`: `PreToolUse`, `PostToolUse`, `SubagentStop`) run
   `scripts/askstage hook <event>` and talk to the session process through its local API: the
   session file and a Unix socket with owner-only rights, and their own token (threat model, T-11).
-  They carry the asking rule and push the board's events (answers, chat, change requests) into the
-  agent's conversation; the mod does the same from inside the harness.
+  `PreToolUse` records each Askstage call and applies the asking rule to `AskUserQuestion`;
+  `PostToolUse` shows the user the board's link; `SubagentStop` hands a stopping subagent its
+  undelivered events (`packages/server/src/hooks/`).
+- **The mod** polls the local API and pushes the board's events (answers, chat, change requests)
+  into the agent's conversation, its subagents and teammates included (`packages/mod/src/`).
 - **Grouping.** The poll and the stop block group an ask's unreceived events by command
   (`commandsOf` in `packages/server/src/board-host/local-api/poll.ts`). The push schemas' field
   `openQuestions` counts the ask's open questions.
@@ -77,8 +83,8 @@ the board on `127.0.0.1`.
 ## Building and checking
 
 - `bun run check` runs the types, Biome, the import boundaries (`tools/check-imports.ts`), the
-  licences of the dependencies (`tools/check-licences.ts`) and the tests with an 80% line-coverage
-  floor (`bunfig.toml`). An end-to-end test (`packages/server/test/e2e/bundle.test.ts`) builds the
+  licences of the dependencies (`tools/check-licences.ts`) and the tests with an 80% coverage floor
+  (`bunfig.toml`). An end-to-end test (`packages/server/test/e2e/bundle.test.ts`) builds the
   bundle, starts it through `scripts/askstage`, lists the five tools, creates an ask and checks that
   the board refuses a request without the token, with a wrong one, or with a foreign `Host` or
   `Origin`.

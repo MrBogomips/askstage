@@ -35,7 +35,7 @@ Rules of change:
 - Version 1 changes only by addition: a new optional field, a new message type, a wider policy. Nothing is removed, renamed or narrowed, with one exception: security.
 - **Security comes first.** Askstage, in the shell or in the session process, may narrow the policy, the list of hosts, a limit or what a one-line text admits (section 3), may refuse, delay or coalesce a page's messages, and may refuse an input of a tool (section 6), when that closes an area of `threat-model.md`. Such a change says which area it closes and updates both documents in the same pull request. A page therefore treats what section 4.3 allows as something it may lose: without its libraries, fonts and features it must still say `ready`, show its questions and hand over answers. It learns what the shell holds from `state`, never from what it posted.
 - A page ignores a field or a message type it does not know. The shell ignores a field it does not know and refuses a message type it does not know.
-- The `askstage` of the envelope is the contract's major version. An addition makes a minor version, as in the `major.minor` scheme the carried code uses for its schema sets (`packages/contract/src/versions.ts`: a receiver compares the major only); the bridge follows that scheme without being one of those sets.
+- The `askstage` of the envelope is the contract's major version. An addition makes a minor version, as in the `major.minor` scheme the session process uses for its schema sets (`packages/contract/src/versions.ts`: a receiver compares the major only); the bridge follows that scheme without being one of those sets.
 - Page and shell do not negotiate, which is why `state` advertises nothing. A page lives for one session and is written by an agent whose instructions ship with the shell that serves it, so a page that uses an addition is written for a shell that has it.
 - A change that breaks a page takes a new major (`askstage: 2`). A shell serves its own major only and refuses a message of another one.
 - Each change updates this document and the claims' tests, listed in `shell-seams.md` (section 6), in the same pull request.
@@ -358,7 +358,7 @@ The ask was closed, by the user or by the agent (`reason` is the agent's, and is
 
 ## 6. The tools
 
-The five tools, carried from the earlier implementation, keep their transport, their epochs and cursors, their paging and the outcomes this section does not name. One of those is named here because it is the fail-closed rule (NFR-4): every tool answers `discarded` for an ask the session process does not know, and never `invalid`, which is for an input that is wrong [E7]. The session process's tests run them over MCP (`shell-seams.md`, section 6, group E).
+The five tools keep their transport, their epochs and cursors, their paging and the outcomes this section does not name. One of those is named here because it is the fail-closed rule (NFR-4): every tool answers `discarded` for an ask the session process does not know, and never `invalid`, which is for an input that is wrong [E7]. The session process's tests run them over MCP (`shell-seams.md`, section 6, group E).
 
 ### 6.1 `ask`
 
@@ -387,7 +387,7 @@ Input: section 3. It returns at once with the board's link and the first cursor.
 
 ### 6.3 `collect`
 
-The input, the waiting and the paging are unchanged. Each event has a `cursor` and a `when`; only what the user did is an event:
+The input, the waiting and the paging are those of the `collect` input schema (`packages/contract/src/tools.ts`) and the tool envelopes (`packages/contract/src/schemas/tool-envelopes/`). Each event has a `cursor` and a `when`; only what the user did is an event:
 
 | Event | Fields | When |
 |---|---|---|

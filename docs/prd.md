@@ -22,7 +22,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 - **FR-3 Answers from a page.** A page reports that it is ready and hands each answer to the shell: the question ID, a JSON value and one line of summary. The shell tells the page the current state. The exact messages are in `page-contract.md`. (Q12, D2)
 - **FR-4 Plain questions.** A question with no page is shown by one built-in renderer: a text, options, a free answer. (Q5)
 - **FR-5 Sending, postponing, declining.** The shell, not the page, sends answers to the agent, postpones a question or declines it. Only answers the user sent reach the agent. (Q12)
-- **FR-6 Tools.** The agent works through five MCP tools, carried from the earlier implementation: `ask`, `update`, `collect`, `fetch` and `snapshot`. What each means for pages is in `page-contract.md`. (D3, Q10)
+- **FR-6 Tools.** The agent works through five MCP tools: `ask`, `update`, `collect`, `fetch` and `snapshot`. What each means for pages is in `page-contract.md`. (D3, Q10)
 
 ### The shell
 
@@ -68,7 +68,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 - **NFR-7 Minimal runtime.** No library set served by the shell, no pre-built widgets beyond the plain question, no infrastructure the four jobs of B4 do not need. (B2, B3)
 - **NFR-8 Licence.** MIT. Dependencies are pinned exactly. (plan, "Defaults taken"; Q10) *Default.*
 - **NFR-9 Platforms.** macOS and Linux; Windows through WSL. In a container, a devcontainer included, the plugin runs but shows no board: an ask returns `unavailable` and the agent asks in the terminal. The browser is the user's own. (Q10) *Default.*
-- **NFR-10 Keyboard and contrast.** No animation delays keyboard use (D6). Every control of the shell works from the keyboard, and text meets WCAG 2.2 AA contrast in every theme. (*Default*, stricter than best-effort accessibility; the PO may relax it.)
+- **NFR-10 Keyboard and contrast.** No animation delays keyboard use (D6). Every control of the shell works from the keyboard, and text meets WCAG 2.2 AA contrast in every theme. (*Default*: every control and every theme, not best effort; the PO may relax it.)
 - **NFR-11 Privacy of feedback.** A feedback Issue carries counts of the session, never its content. A picture is taken only by the user's explicit act and never leaves the machine except by the user's hand. (Q19, Q20)
 
 ## 4. Non-goals

@@ -148,7 +148,7 @@ Each area names the adversaries, the defence, the evidence, what stays open, and
 
 - **Adversary:** O.
 - **Threat:** reading answers through the port or the session's files; racing the session folder; talking to the hooks' channel.
-- **Defence:** carried from the earlier implementation unchanged: the token on the port, the Unix socket and session file with owner-only rights for the hooks and the mod, their own token. The preferences file (AD-11, since S5) is written only by Askstage, through a temporary file of mode `0600` renamed over it, in a folder Askstage creates with mode `0700` when it is missing (an existing folder keeps its mode: it also holds the user's own files); the rename replaces a link put there instead of following it. It is read through one descriptor, opened without following a link and without waiting on a FIFO or a device; the checks look at that descriptor, not the name: a regular file, owned by the user, not writable by others, at most 1 MiB, with the read itself bounded. Anything else is read as no preferences and replaced by the next change, so another account that can write an existing, looser folder can at most reset the preferences to their defaults. It holds five closed values and no secret.
+- **Defence:** the token on the port, the Unix socket and session file with owner-only rights for the hooks and the mod, their own token. The preferences file (AD-11, since S5) is written only by Askstage, through a temporary file of mode `0600` renamed over it, in a folder Askstage creates with mode `0700` when it is missing (an existing folder keeps its mode: it also holds the user's own files); the rename replaces a link put there instead of following it. It is read through one descriptor, opened without following a link and without waiting on a FIFO or a device; the checks look at that descriptor, not the name: a regular file, owned by the user, not writable by others, at most 1 MiB, with the read itself bounded. Anything else is read as no preferences and replaced by the next change, so another account that can write an existing, looser folder can at most reset the preferences to their defaults. It holds five closed values and no secret.
 - **Open:** another process of the same user is not held.
 - **Rules:** a board request can change the five preferences and nothing else; no configuration key (LAN access, the asking rule, a folder) is ever reachable from the board or from a page.
 - **Paths:** the local API, the session file, the hooks and the mod; the preferences store (`packages/server/src/preferences-file.ts`, the core's preferences, the `preferences` request in `board-host`).
@@ -167,7 +167,7 @@ Each area names the adversaries, the defence, the evidence, what stays open, and
 
 - **Adversary:** P, G, a defect.
 - **Threat:** the agent acts on something the user never sent.
-- **Defence:** fail closed, carried over: an ask unknown to the current epoch is `discarded`; nothing starts chosen; a recommended option is only labelled. Added by the contract: there is no immediate delivery [D4]; drafts live in a record no tool reads [E4, E5]; a closing discards drafts and tells the agent neither their content nor their number [D6, E3]; a sent answer is final; "Send" sends the answer the user was shown or nothing [D8]; an unsent answer does not outlive a change to its question [D10].
+- **Defence:** fail closed: an ask unknown to the current epoch is `discarded`; nothing starts chosen; a recommended option is only labelled. Added by the contract: there is no immediate delivery [D4]; drafts live in a record no tool reads [E4, E5]; a closing discards drafts and tells the agent neither their content nor their number [D6, E3]; a sent answer is final; "Send" sends the answer the user was shown or nothing [D8]; an unsent answer does not outlive a change to its question [D10].
 - **Paths:** `collect`, `fetch`, `snapshot`; the draft record; the closing.
 
 ### T-14 Areas other streams own
@@ -201,7 +201,7 @@ Named here so that their first change is reviewed against a rule; each stream fi
 
 ### T-15 The board link on a command line
 
-Added on 2026-12-06 from Issue #8. The defence was built by the carry-over stream (pull request #7, which holds its tests and states its exact behaviour); this stream did not build or measure it.
+Added on 2026-12-06 from Issue #8. The defence was built by stream S2 (pull request #7, which holds its tests and states its exact behaviour); this stream did not build or measure it.
 
 - **Adversary:** O, as another account on the machine.
 - **Threat:** the session process starts the browser with `open`, `xdg-open`, `wslview` or `$BROWSER` and the board link as an argument. Every account on the machine can read command lines (`ps`). The link holds the token, loopback is shared by all accounts, and a client that is not a browser sets `Host` and `Origin` as it likes: the other account reads the session, answers and chats as the user.
