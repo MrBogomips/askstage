@@ -1055,6 +1055,69 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
     await context.close();
   });
 
+  test("a look that comes after the 300 ms wait and says animation off lifts the screen at once (Issue #35)", async () => {
+    writeTokens({ tokens: { animation: "off" } });
+    try {
+      const context = await recordingContext(world.browser, "no-preference");
+      const file = world.session.copyPage(
+        "late-look-probe.html",
+        `${import.meta.dir}/pages/probe.html`,
+      );
+      const ask = await world.session.ask({
+        askId: "look-late-look-1",
+        questions: [
+          { id: "rollout", title: "Rollout order", topic: "Planning" },
+          { id: "other", title: "Another", topic: "Data", plain: { text: "Which?", free: true } },
+        ],
+        pages: [{ file, questions: ["rollout"] }],
+      });
+      // The session's look is held back: the board starts with the default look after its wait.
+      const board = await Board.open({ ...world, context }, ask, { held: ["look"] });
+      expect(await screens(board.page, "activation")).toBe(1);
+      expect(await rootAttribute(board.page, "data-animation")).not.toBe("off");
+      const frame = await board.readyFrame("rollout");
+      await post(frame, answer({ order: ["canary", "all"] }));
+      await board.row("rollout").waitFor({ state: "attached" });
+      const painted = Date.now();
+      expect(await screens(board.page, "activation")).toBe(1);
+      const phase = () =>
+        board.page.locator('.as-brand[data-screen="activation"]').getAttribute("data-phase");
+      expect(await phase()).toBe("run");
+
+      board.release();
+      // The screen was due to play for more than a second more: it lifts now, without a key or a click.
+      await until(
+        async () => (await screens(board.page, "activation")) === 0 || (await phase()) !== "run",
+        "the screen to lift as the look comes",
+        300,
+      );
+      await until(
+        async () => (await screens(board.page, "activation")) === 0,
+        "the screen gone",
+        900,
+      );
+      expect(await rootAttribute(board.page, "data-animation")).toBe("off");
+      const focus = await board.page.evaluate(() => ({
+        part: document.activeElement?.getAttribute("data-shell"),
+        current: document.activeElement?.getAttribute("aria-current"),
+      }));
+      expect(focus).toEqual({ part: "question", current: "true" });
+      expect(
+        await board.page.evaluate(
+          () => (document.querySelector('[data-shell="root"]') as HTMLElement).inert,
+        ),
+      ).toBe(false);
+      // The answer the page handed over under the screen is held from the lift, not from its painting.
+      await sleep(Math.max(0, painted + 1_100 - Date.now()));
+      expect(await board.part("send").getAttribute("aria-disabled")).toBe("true");
+      expect(board.sent("send")).toBe(0);
+      expect(board.sent("close")).toBe(0);
+      await context.close();
+    } finally {
+      noTokens();
+    }
+  });
+
   test("left alone it is gone within two seconds and a half", async () => {
     const { board, context } = await openWithMotion("look-activation-time");
     expect(await screens(board.page, "activation")).toBe(1);

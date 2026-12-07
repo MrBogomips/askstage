@@ -102,6 +102,9 @@ export class BoardExtras {
     this.#appearance.look(lookOf(message));
     this.#drawLookNote(message);
     this.#lookKnown = true;
+    // A look that came after the wait still decides the activation screen: with animation off the
+    // screen that started on the defaults lifts at once, as for a key (Issue #35).
+    if (this.#started && !this.#appearance.animate) this.#brand.liftActivation();
     this.#start();
   }
 
