@@ -94,6 +94,12 @@ const FEEDBACK_CLOSERS = {
   "its Close": (board: Board) => board.part("feedback-close").click(),
 } as const;
 
+/** The list's closers that leave the board open; Send and Close without sending end in the session. */
+const LIST_CLOSERS = {
+  Escape: (board: Board) => board.page.keyboard.press("Escape"),
+  "its Cancel": (board: Board) => board.part("list-cancel").click(),
+} as const;
+
 /** The overlays: how each opens, and the ways it closes. */
 const OVERLAYS = {
   view: {
@@ -139,6 +145,22 @@ const OVERLAYS = {
     isOpen: (board: Board) => board.shown("feedback"),
     closers: FEEDBACK_CLOSERS,
   },
+  "list of Send n answers": {
+    open: async (board: Board) => {
+      await board.part("send-all").click();
+      await board.part("list-dialog").waitFor({ state: "visible" });
+    },
+    isOpen: (board: Board) => board.shown("list-dialog"),
+    closers: LIST_CLOSERS,
+  },
+  "list before closing the session": {
+    open: async (board: Board) => {
+      await board.part("close").click();
+      await board.part("list-dialog").waitFor({ state: "visible" });
+    },
+    isOpen: (board: Board) => board.shown("list-dialog"),
+    closers: LIST_CLOSERS,
+  },
 } as const;
 
 /** A board at 700x420 with a page answer the user has read, and the hold over. */
@@ -157,8 +179,9 @@ async function readyBoard(label: string, read: boolean) {
 
 const slug = (name: string): string => name.replace(/\W+/g, "-");
 
+/** The marks of the bar's row (a list that just closed may still hold its own row for a moment). */
 const marksOf = async (board: Board) =>
-  (await board.row("rollout").locator('[data-shell="marks"]').textContent()) ?? "";
+  (await board.row("rollout").locator('[data-shell="marks"]').first().textContent()) ?? "";
 
 for (const [name, overlay] of Object.entries(OVERLAYS)) {
   for (const [how, close] of Object.entries(overlay.closers)) {

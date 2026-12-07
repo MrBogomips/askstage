@@ -4,7 +4,7 @@
 // here; nothing here reaches into it beyond the hooks it hands over.
 
 import type { LookMessage } from "@askstage/contract";
-import { askWithList, CANCEL } from "./answer-list.ts";
+import { askWithList, CANCEL, closeListDialog } from "./answer-list.ts";
 import type { AnswerMarks, BarRow } from "./answers.ts";
 import { Appearance } from "./appearance.ts";
 import { BrandScreens } from "./brand.ts";
@@ -161,7 +161,7 @@ export class BoardExtras {
     else this.#startTimer ??= setTimeout(() => this.#start(true), LOOK_WAIT_MS);
     if (board.state.closed !== undefined) {
       // A list still open asks about a session that is over: it goes, and nothing is sent.
-      document.querySelector<HTMLDialogElement>('[data-shell="list-dialog"]')?.close(CANCEL);
+      closeListDialog();
       if (this.#started) this.#brand.closed(board);
     }
   }
@@ -171,7 +171,7 @@ export class BoardExtras {
     this.#started = true;
     document.body.removeAttribute("data-starting");
     // A list still open would cover the board's last notice, and its Send can reach nobody.
-    document.querySelector<HTMLDialogElement>('[data-shell="list-dialog"]')?.close(CANCEL);
+    closeListDialog();
     this.#brand.ended();
     this.#chatPanel.ended();
     endHeader();
@@ -194,6 +194,7 @@ export class BoardExtras {
       heldNote:
         "Not in this Send, because a page changed them a moment ago, and discarded if you close now:",
       marks: this.#hooks.marks,
+      closed: () => this.overlayClosed(),
       actions: [
         { value: CANCEL, label: "Cancel" },
         { value: "close", label: "Close without sending" },
@@ -343,6 +344,7 @@ export class BoardExtras {
       heldNote:
         "Not in this Send, because a page changed them a moment ago: read them, then send them from this list again:",
       marks: this.#hooks.marks,
+      closed: () => this.overlayClosed(),
       actions: [
         { value: CANCEL, label: "Cancel" },
         {
