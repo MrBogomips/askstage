@@ -14,7 +14,7 @@ each question's interface as a web page, and gets your answers back as JSON whil
   writes (one HTML file, which may answer several questions) or a plain form: a text, options and a
   free answer.
 - Answers reach the agent only when you send them. You can also postpone a question or decline it.
-  An answer you send is final, and Askstage never returns an answer you did not give.
+  An answer you send is final, and AskStage never returns an answer you did not give.
 - The agent works through five tools: `ask`, `update`, `collect`, `fetch` and `snapshot`.
 
 ### The board
@@ -44,7 +44,7 @@ each question's interface as a web page, and gets your answers back as JSON whil
 
 ### The agent's side
 
-- A skill that teaches the agent when to use Askstage, how to write a page against the page
+- A skill that teaches the agent when to use AskStage, how to write a page against the page
   contract, how to collect answers, reply in the chat, rewrite a page on request and close with a
   reason.
 - Four example pages to copy from: a choice with a chart, related settings with what-if sliders, a
@@ -60,7 +60,7 @@ each question's interface as a web page, and gets your answers back as JSON whil
   three CDN hosts. The sandbox limits what a page can do, not what its code can send: the
   [threat model](https://github.com/MrBogomips/askstage/blob/main/docs/threat-model.md) says what
   remains open.
-- Askstage's own code calls no model, makes no outbound connection and keeps no telemetry.
+- AskStage's own code calls no model, makes no outbound connection and keeps no telemetry.
 
 ### Requirements
 
