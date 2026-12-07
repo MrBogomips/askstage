@@ -1,0 +1,48 @@
+import { describe, expect, test } from "bun:test";
+import { ICON_NAMES, iconMarkup } from "../src/shell/icons.ts";
+
+// The board's icon set (DESIGN.md, section 1, "Icons"): fixed markup of the shell's own.
+
+describe("the icon set", () => {
+  test("has the states' icons, the controls' icons and the legend's", () => {
+    for (const name of [
+      "sent",
+      "ready",
+      "postponed",
+      "declined",
+      "unanswered",
+      "change",
+      "send",
+      "sliders",
+      "help",
+      "x",
+      "chat",
+      "check",
+      "sun",
+      "moon",
+      "system",
+      "rail",
+      "strip",
+      "auto",
+      "legend",
+    ] as const) {
+      expect(ICON_NAMES).toContain(name);
+    }
+  });
+
+  test("each icon is hidden from a screen reader, classed for the look, and carries no style attribute", () => {
+    for (const name of ICON_NAMES) {
+      const markup = iconMarkup(name);
+      expect(markup).toStartWith('<svg class="as-icon" viewBox="0 0 16 16" aria-hidden="true"');
+      expect(markup).toEndWith("</svg>");
+      // The board's policy admits no inline style attribute, and an icon needs none.
+      expect(markup).not.toMatch(/\sstyle=/);
+      expect(markup).not.toContain("<script");
+    }
+  });
+
+  test("a small icon says so by an attribute the look reads", () => {
+    expect(iconMarkup("check", "s")).toContain('class="as-icon" data-size="s"');
+    expect(iconMarkup("check")).not.toContain("data-size");
+  });
+});
