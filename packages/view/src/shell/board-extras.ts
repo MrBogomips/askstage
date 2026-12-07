@@ -9,12 +9,14 @@ import type { AnswerMarks, BarRow } from "./answers.ts";
 import { Appearance } from "./appearance.ts";
 import { BrandScreens } from "./brand.ts";
 import { BoardChanges } from "./changes.ts";
+import { ChatPanel } from "./chat-panel.ts";
 import { closeQuestion } from "./closing-words.ts";
 import type { Reply, Request } from "./connection.ts";
 import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
 import { formOf } from "./list-form.ts";
 import { lookOf } from "./look-of.ts";
 import { type Board, barRowsOf } from "./model.ts";
+import { mediaQueries, narrowForm } from "./narrow-model.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
 import { Splitters } from "./splitters.ts";
 import { stripView } from "./strip-view.ts";
@@ -49,6 +51,9 @@ export class BoardExtras {
   readonly #appearance = new Appearance(document.documentElement);
   readonly #brand = new BrandScreens(() => this.#appearance.animate);
   readonly #changes = new BoardChanges();
+  /** The window is too narrow for the rail: the list is the strip, whatever is kept (Issue #47). */
+  readonly #narrowList = matchMedia(mediaQueries.listStrip);
+  readonly #chatPanel: ChatPanel;
   readonly #splitters: Splitters;
   #preferences: Preferences = DEFAULT_PREFERENCES;
   #board: Board | undefined;
@@ -61,6 +66,8 @@ export class BoardExtras {
 
   constructor(hooks: ShellHooks) {
     this.#hooks = hooks;
+    this.#chatPanel = new ChatPanel(() => this.#inView());
+    this.#narrowList.addEventListener("change", () => this.#drawList());
     // With no board in a moment (the session is not there, the link is wrong), whatever the shell
     // has to say shows on the default look: the page is never left blank.
     // A tab that was hidden comes back: what a page handed over meanwhile was not seen, so its
@@ -98,9 +105,15 @@ export class BoardExtras {
     this.#start();
   }
 
+  /** "Ask for a change" in a narrow window: the chat shows before the composer takes focus. */
+  showChat(): void {
+    this.#chatPanel.reveal();
+  }
+
   /** The shell drew the board. */
   render(board: Board, active: string, changeAsked: ReadonlySet<string> = new Set()): void {
     this.#board = board;
+    this.#chatPanel.render(board);
     this.#active = active;
     this.#changeAsked = changeAsked;
     this.#changes.paint(allRowsOf(board), performance.now());
@@ -187,7 +200,7 @@ export class BoardExtras {
     const board = this.#board;
     const active = this.#active;
     if (board === undefined || active === undefined) return;
-    const form = formOf(board, this.#preferences.list);
+    const form = narrowForm(formOf(board, this.#preferences.list), this.#narrowList.matches);
     document.documentElement.setAttribute("data-list", form);
     const strip = part("strip");
     strip.hidden = form !== "strip";

@@ -59,8 +59,11 @@ export class ChatColumn {
   #active: string | undefined;
   #chip = "";
 
-  /** `changed` is called when a mark on the list appears: the shell draws the list again. */
-  constructor(connection: ChatRequester, changed: () => void) {
+  /**
+   * `changed` is called when a mark on the list appears: the shell draws the list again. `reveal`
+   * is called before the composer takes focus: in a narrow window the chat is out of view until it is.
+   */
+  constructor(connection: ChatRequester, changed: () => void, reveal: () => void = () => {}) {
     this.#connection = connection;
     this.#changed = changed;
     this.#thread = el("ol", { "data-shell": "thread", class: "as-thread" });
@@ -129,6 +132,7 @@ export class ChatColumn {
     this.#askChange.addEventListener("click", () => {
       if (this.#active === undefined) return;
       this.#bind({ questionId: this.#active, change: true });
+      reveal();
       this.#text.focus();
     });
   }
