@@ -124,8 +124,16 @@ const isPlainName = (name: string): boolean =>
 export const checkLan = ({ address, name }: LanAccess): LanCheck => {
   const found = addressOf(address);
   if ("why" in found) return refusedAddress(found.why);
-  if (name === undefined)
+  if (name === undefined) {
+    // A page frame's policy names the board's origin, and Chromium takes no IPv6 literal there:
+    // every page would be blocked. The link must name a host name instead.
+    if (found.host.startsWith("[")) {
+      return refusedAddress(
+        "is an IPv6 literal with no name: give a name for it, as browsers cannot load the board's pages at an IPv6 literal",
+      );
+    }
     return { ok: true, lan: { address: found.address, hosts: [found.host], link: found.host } };
+  }
   if (!isPlainName(name)) {
     return {
       ok: false,

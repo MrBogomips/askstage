@@ -29,8 +29,8 @@ describe("lan from the user file", () => {
   });
 
   test("an address alone is enough", async () => {
-    const { settings } = await read({ version: v, lan: { address: "fd00::1" } }, undefined);
-    expect(settings.values.lan).toEqual({ address: "fd00::1" });
+    const { settings } = await read({ version: v, lan: { address: "10.0.0.5" } }, undefined);
+    expect(settings.values.lan).toEqual({ address: "10.0.0.5" });
   });
 
   test("a loopback literal is accepted", async () => {
@@ -97,6 +97,11 @@ describe("a lan value that cannot be one listening address", () => {
     ["a host name as the address", { address: "askstage.lan" }, "the address is not an IPv4"],
     ["a malformed literal", { address: "192.168.1" }, "the address is not an IPv4"],
     ["a bracketed address", { address: "[fd00::1]" }, "the address is not an IPv4"],
+    [
+      "an IPv6 address with no name",
+      { address: "fd00::1" },
+      "the address is an IPv6 literal with no name",
+    ],
     [
       "a name with a port",
       { address: "10.0.0.5", name: "box.lan:47300" },

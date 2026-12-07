@@ -25,12 +25,17 @@ describe("a LAN address", () => {
     });
   });
 
-  test("an IPv6 literal gives its canonical form, in brackets where a Host or a link names it", () => {
-    expect(ok({ address: "FD00:0:0:0:0:0:0:ABCD" })).toEqual({
+  test("an IPv6 literal gives its canonical form, in brackets where a Host names it; the link names the name", () => {
+    expect(ok({ address: "FD00:0:0:0:0:0:0:ABCD", name: "box.lan" })).toEqual({
       address: "fd00::abcd",
-      hosts: ["[fd00::abcd]"],
-      link: "[fd00::abcd]",
+      hosts: ["[fd00::abcd]", "box.lan"],
+      link: "box.lan",
     });
+  });
+
+  test("an IPv6 literal with no name is refused: a page frame's policy cannot name an IPv6 host", () => {
+    expect(why({ address: "fd00::20" })).toContain("name");
+    expect(why({ address: "::1" })).toContain("name");
   });
 
   test("the canonical form is the one a browser sends in `Host`", () => {
@@ -47,7 +52,7 @@ describe("a LAN address", () => {
       "1::",
       "0:0:1:0:0:0:0:1",
     ]) {
-      expect({ address, host: ok({ address }).hosts[0] }).toEqual({
+      expect({ address, host: ok({ address, name: "box.lan" }).hosts[0] }).toEqual({
         address,
         host: new URL(`http://[${address}]:1/`).hostname,
       });
@@ -56,7 +61,7 @@ describe("a LAN address", () => {
 
   test("a loopback literal is allowed", () => {
     expect(ok({ address: "127.0.0.1" }).hosts).toEqual(["127.0.0.1"]);
-    expect(ok({ address: "::1" }).hosts).toEqual(["[::1]"]);
+    expect(ok({ address: "::1", name: "box.lan" }).hosts).toEqual(["[::1]", "box.lan"]);
   });
 
   test("a name is lower-cased and goes first in the link, after the address in the hosts", () => {
