@@ -242,33 +242,6 @@ textarea.as-field,
   background: var(--surface);
 }
 
-.as-notice-text {
-  flex: 1 1 320px;
-}
-
-.as-notice-counts {
-  display: block;
-  color: var(--muted);
-}
-
-.as-countdown {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* The countdown before the closing screen, with the two ways out of it. */
-.as-closing-bar {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.as-closing-bar > .as-countdown {
-  margin-right: auto;
-}
-
 /* Page frame */
 
 .as-frame {
@@ -282,11 +255,6 @@ textarea.as-field,
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   background: var(--ground);
-}
-
-.as-frame-readonly {
-  display: none;
-  color: var(--warn);
 }
 
 .as-frame-body {
@@ -691,14 +659,14 @@ pre.as-value {
     max-width: none;
   }
 
-  /* When the agent closes, its notice and the countdown with its two buttons stay in view above
-     the open chat: the user sees that the board is about to give way to the closing screen, and
-     can keep it. Nothing else of the main area comes back with them. */
-  [data-chat="open"] .as-work:has(> .as-main > .as-closing-bar:not([hidden])) {
+  /* When the agent closes, its notice box, with the countdown and its two buttons, stays in view
+     above the open chat: the user sees that the board is about to give way to the closing screen,
+     and can keep it. Nothing else of the main area comes back with it. */
+  [data-chat="open"] .as-work:has(> .as-main > .as-notice-box > .as-closing-bar:not([hidden])) {
     flex-direction: column;
   }
 
-  [data-chat="open"] .as-work > .as-main:has(> .as-closing-bar:not([hidden])) {
+  [data-chat="open"] .as-work > .as-main:has(> .as-notice-box > .as-closing-bar:not([hidden])) {
     display: flex;
     flex: none;
     min-width: 0;
@@ -706,12 +674,15 @@ pre.as-value {
 
   [data-chat="open"]
     .as-work
-    > .as-main:has(> .as-closing-bar:not([hidden]))
-    > :not(.as-notice, .as-closing-bar) {
+    > .as-main:has(> .as-notice-box > .as-closing-bar:not([hidden]))
+    > :not(.as-notice-box) {
     display: none;
   }
 
-  [data-chat="open"] .as-work > .as-main:has(> .as-closing-bar:not([hidden])) > .as-notice {
+  [data-chat="open"]
+    .as-work
+    > .as-main:has(> .as-notice-box > .as-closing-bar:not([hidden]))
+    > .as-notice-box {
     max-height: 30vh;
   }
 }
@@ -805,10 +776,6 @@ pre.as-value {
 /* The agent's page dims; the plain question is the shell's own text and keeps its contrast. */
 :root[data-closed] .as-frame-body > iframe {
   opacity: 0.5;
-}
-
-:root[data-closed] .as-frame-readonly:not([hidden]) {
-  display: inline;
 }
 
 :root[data-closed] :is(.as-composer, .as-actions) {

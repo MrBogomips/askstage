@@ -1,0 +1,114 @@
+/*
+ * The notice of a closed session and the note of an ended board (DESIGN.md, section 6, "Notice";
+ * EXPERIENCE.md, "Closing by the agent"). After the agent closed, one box, bordered in `warn`, holds
+ * the notice (the shell's sentence, the agent's reason in quotes, the counts) and, under a rule, the
+ * countdown with its two ways out. The base of a notice is in board.css.
+ *
+ * The layout rule (threat model, T-4; docs/shell-seams.md, section 2): the box gives way before the
+ * answers' rows. It gives up its text first, down to one line; the countdown and its buttons never
+ * go, so Keep it on screen and Close now stay where a click finds them. The box is a grid of two
+ * rows (the notice, the countdown's), so its least height is what they need, wrapped or not.
+ * In a window under 700 px wide or under 520 px high the reason keeps one line (it is whole in the
+ * chat) and the counts are said short, so that what was discarded is never what scrolls away.
+ */
+
+.as-notice-box {
+  --bar-pad: 10px;
+  display: grid;
+  grid-template-rows: minmax(1lh, auto);
+  row-gap: 10px;
+  /* Not a scroll container, so that the box is never shorter than its rows need: a line of the
+     notice and the countdown's row, wrapped or not. */
+  overflow: clip;
+  min-height: auto;
+}
+
+.as-notice-box > .as-notice-text {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+}
+
+.as-notice-reason {
+  color: var(--text);
+}
+
+.as-notice-long {
+  display: block;
+  color: var(--muted);
+}
+
+.as-notice-short {
+  display: none;
+  color: var(--muted);
+}
+
+/* The countdown before the closing screen, with the two ways out of it, under a rule. */
+.as-closing-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.as-notice-box > .as-closing-bar {
+  justify-content: flex-start;
+  padding-top: var(--bar-pad);
+  border-top: 1px solid var(--line);
+}
+
+/* A mono label by itself (base.css); in the box it is the board's `text`, not the notice's `muted`. */
+.as-countdown {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-notice-box > .as-closing-bar > .as-countdown {
+  margin-right: var(--space-2);
+}
+
+/* A small window: the spacing is fixed, the reason keeps one line and the counts are short. */
+@media (max-width: 699.98px), (max-height: 519.98px) {
+  .as-notice-box {
+    --bar-pad: 6px;
+    row-gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .as-notice-long {
+    display: none;
+  }
+
+  .as-notice-short {
+    display: inline;
+  }
+
+  .as-notice-reason {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .as-notice-box > .as-closing-bar {
+    gap: 6px;
+  }
+
+  .as-notice-box > .as-closing-bar > .as-btn {
+    padding-inline: 10px;
+  }
+}
+
+/* Under 480 px wide the countdown has a row of its own above the two buttons. */
+@media (max-width: 479.98px) {
+  .as-notice-box > .as-closing-bar > .as-countdown {
+    flex: 0 0 100%;
+  }
+}
+
+/* An ended board keeps its title, and its note stands in from the window's edge. */
+.as-ended-note {
+  margin: var(--space-4);
+}

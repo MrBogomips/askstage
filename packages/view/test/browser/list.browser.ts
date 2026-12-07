@@ -407,6 +407,148 @@ describe("the page's head, one row", () => {
   });
 });
 
+describe('the page\'s head once the session is closed (DESIGN.md, section 1, "Read-only")', () => {
+  /** What the head shows: each part's text, whether it is whole inside the head, and its order. */
+  const headOf = (board: Board) =>
+    board.page.evaluate(() => {
+      const head = document.querySelector('[data-shell="page-head"]') as HTMLElement;
+      const inner =
+        head.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(head).paddingRight);
+      const parts = [...head.children].filter((node) => getComputedStyle(node).display !== "none");
+      return {
+        order: parts.map((node) => node.className.split(" ")[0]),
+        readOnly: head.querySelector(".as-frame-readonly")?.textContent ?? null,
+        shown: [".as-fh-label", ".as-frame-sandbox", ".as-frame-readonly", ".as-fh-questions"].map(
+          (selector) => {
+            const node = head.querySelector(selector);
+            return node !== null && getComputedStyle(node).display !== "none";
+          },
+        ),
+        whole: parts.every((node) => node.getBoundingClientRect().right <= inner + 0.5),
+        previous: head.querySelector(".as-frame-readonly")?.previousElementSibling?.className,
+        change: getComputedStyle(document.querySelector('[data-shell="ask-change"]') as Element)
+          .display,
+        colour: getComputedStyle(head.querySelector(".as-frame-readonly") ?? head).color,
+        warn: getComputedStyle(document.documentElement).getPropertyValue("--warn").trim(),
+      };
+    });
+
+  test("an open board says nothing of it; once the agent closed, the head says Read-only after Sandboxed, and Ask for a change is gone", async () => {
+    const source = await Bun.file(new URL("./pages/probe.html", import.meta.url)).text();
+    const file = world.session.writePage("ReadOnly.html", source);
+    const board = await open(
+      [
+        { id: "p1", title: "One", topic: "A" },
+        { id: "p2", title: "Two", topic: "A" },
+      ],
+      1280,
+      800,
+      [{ file, questions: ["p1", "p2"] }],
+    );
+    await board.pageFrame("p1");
+    expect((await headOf(board)).readOnly).toBeNull();
+    await world.session.update(board.ask.askId, [{ action: "close", reason: "Done." }]);
+    await until(async () => (await headOf(board)).readOnly !== null, "Read-only in the head");
+    const found = await headOf(board);
+    expect(found.readOnly).toBe("Read-only");
+    expect(found.previous).toBe("as-frame-sandbox");
+    expect(found.order).toEqual([
+      "as-fh-label",
+      "as-frame-sandbox",
+      "as-frame-readonly",
+      "as-fh-file",
+      "as-fh-meta",
+      "as-fh-meta",
+    ]);
+    expect(found.change).toBe("none");
+    await board.close();
+  });
+
+  for (const width of [1920, 1100, 700, 600, 360]) {
+    test(`it never gives way: at ${width} px wide the label, Sandboxed, Read-only and the question are whole`, async () => {
+      const source = await Bun.file(new URL("./pages/probe.html", import.meta.url)).text();
+      const file = world.session.writePage("ReadOnlyWide.html", source);
+      const board = await open(
+        [
+          { id: "p1", title: "One", topic: "A" },
+          { id: "p2", title: "Two", topic: "A" },
+        ],
+        width,
+        800,
+        [{ file, questions: ["p1", "p2"] }],
+      );
+      await board.pageFrame("p1");
+      await world.session.update(board.ask.askId, [{ action: "close", reason: "Done." }]);
+      await until(async () => (await headOf(board)).readOnly !== null, "Read-only in the head");
+      await board.page.waitForTimeout(80);
+      const found = await headOf(board);
+      const at = `at ${width} px`;
+      expect([at, found.whole]).toEqual([at, true]);
+      expect([at, found.shown]).toEqual([at, [true, true, true, true]]);
+      expect([at, found.colour]).toEqual([at, expect.stringMatching(/^rgb/)]);
+      await board.close();
+    });
+  }
+
+  test("with the splitters at their least the main area is 280 px: the row stays one row, its label and Sandboxed whole, and only its end is cut", async () => {
+    const source = await Bun.file(new URL("./pages/probe.html", import.meta.url)).text();
+    const file = world.session.writePage("ReadOnlyLeast.html", source);
+    const board = await open(
+      [
+        { id: "p1", title: "One", topic: "A" },
+        { id: "p2", title: "Two", topic: "B" },
+      ],
+      700,
+      800,
+      [{ file, questions: ["p1", "p2"] }],
+    );
+    await board.pageFrame("p1");
+    await board.page.evaluate(() => {
+      document.body.style.setProperty("--as-rail-width", "480px");
+      document.body.style.setProperty("--as-chat-width", "560px");
+    });
+    await world.session.update(board.ask.askId, [{ action: "close", reason: "Done." }]);
+    await until(async () => (await headOf(board)).readOnly !== null, "Read-only in the head");
+    await board.page.waitForTimeout(80);
+    const found = await board.page.evaluate(() => {
+      const head = document.querySelector('[data-shell="page-head"]') as HTMLElement;
+      const inner =
+        head.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(head).paddingRight);
+      const whole = (selector: string) => {
+        const node = head.querySelector(selector) as HTMLElement;
+        return node.getBoundingClientRect().right <= inner + 0.5;
+      };
+      return {
+        main: (document.querySelector('[data-shell="main"]') as HTMLElement).getBoundingClientRect()
+          .width,
+        label: whole(".as-fh-label"),
+        sandbox: whole(".as-frame-sandbox"),
+        oneRow:
+          (head.querySelector(".as-frame-readonly") as HTMLElement).getBoundingClientRect().top <
+          (head.querySelector(".as-fh-label") as HTMLElement).getBoundingClientRect().bottom,
+        question:
+          (head.querySelector(".as-fh-questions") as HTMLElement).getBoundingClientRect().right <=
+          inner + 0.5,
+      };
+    });
+    expect(found.main).toBe(280);
+    expect([found.label, found.sandbox, found.oneRow]).toEqual([true, true, true]);
+    await board.close();
+  });
+
+  test("a plain question says it after the label", async () => {
+    const board = await open([plain("p1", "Only one")], 1280, 800);
+    expect((await headOf(board)).readOnly).toBeNull();
+    await world.session.update(board.ask.askId, [{ action: "close", reason: "Done." }]);
+    await until(async () => (await headOf(board)).readOnly !== null, "Read-only in the head");
+    const found = await headOf(board);
+    expect(found.previous).toBe("as-fh-label");
+    expect(found.order).toEqual(["as-fh-label", "as-frame-readonly", "as-fh-meta"]);
+    expect(found.whole).toBe(true);
+    await board.close();
+  });
+});
+
 describe("the plain question", () => {
   test("tags the recommended option and labels the free answer, which the label finds", async () => {
     const board = await open([plain("p1", "Only one")], 1280, 800);

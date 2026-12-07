@@ -40,8 +40,14 @@
 .as-fh-label,
 .as-fh-revision,
 .as-fh-questions,
-.as-frame-sandbox {
+.as-frame-sandbox,
+.as-frame-readonly {
   flex: none;
+}
+
+/* Once the session is closed the head says so, in `warn`; it is no part that gives way. */
+.as-frame-readonly {
+  color: var(--warn);
 }
 
 .as-frame-head > .as-frame-sandbox {
@@ -104,6 +110,48 @@
   }
 
   .as-fh-qshort {
+    display: inline;
+  }
+}
+
+/* Once the session is closed the head holds "Read-only" too, 76 px of the row (the word and its gap):
+   the same ladder, each rung that much higher, so the label, "Sandboxed", "Read-only" and the question
+   stay whole as long as the row allows. "Ask for a change" is gone then, and the row has its room. */
+@container (max-width: 595.98px) {
+  .as-frame-head:has(> .as-frame-readonly) > .as-fh-revision {
+    display: none;
+  }
+}
+
+@container (max-width: 515.98px) {
+  .as-frame-head:has(> .as-frame-readonly) > .as-fh-file {
+    display: none;
+  }
+}
+
+@container (max-width: 415.98px) {
+  .as-frame-head:has(> .as-frame-readonly) .as-fh-long {
+    display: none;
+  }
+
+  .as-frame-head:has(> .as-frame-readonly) .as-fh-short {
+    display: inline;
+  }
+}
+
+@container (max-width: 365.98px) {
+  .as-frame-head:has(> .as-frame-readonly) > .as-fh-questions {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .as-frame-head:has(> .as-frame-readonly) .as-fh-qlong {
+    display: none;
+  }
+
+  .as-frame-head:has(> .as-frame-readonly) .as-fh-qshort {
     display: inline;
   }
 }

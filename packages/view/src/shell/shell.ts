@@ -12,6 +12,7 @@ import {
 import { AnswerMarks } from "./answers.ts";
 import { BoardExtras } from "./board-extras.ts";
 import { ChatColumn } from "./chat.ts";
+import { drawClosedNotice } from "./closed-notice.ts";
 import { BoardConnection, type Reply, type Request } from "./connection.ts";
 import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
 import { Feedback } from "./feedback/index.ts";
@@ -29,7 +30,7 @@ import {
   statusOf,
 } from "./model.ts";
 import { showNetwork } from "./network.ts";
-import { drawPageHead } from "./page-head.ts";
+import { drawPageHead, markReadOnly } from "./page-head.ts";
 import { plainForm, plainKeyOf } from "./plain-form.ts";
 import { OverLongMemory } from "./plain-overlong.ts";
 import { bindPreferences, feedPreferences } from "./preferences.ts";
@@ -54,6 +55,9 @@ const ENDED_TEXT = {
     "This session is over: the agent's session ended or it was left too long. Unsent answers are lost; the agent can ask again.",
   token: "This link does not open a board of the running session. Ask the agent for a new link.",
 } as const;
+
+/** Said after why a board ended: nothing is left on it to do. */
+const ENDED_TAB = "You can close this tab.";
 
 export class Shell {
   readonly #connection: BoardConnection;
@@ -180,6 +184,7 @@ export class Shell {
     const page = pageOf(board, active);
     if (page === undefined) this.#showPlain(board, active);
     else this.#showPage(board, page);
+    markReadOnly(part("page-head"), board.state.closed !== undefined);
     this.#renderBar(board, shownWith(board, active));
     this.#renderClosed(board);
     this.#feedback.heard(board.state.feedback);
@@ -241,6 +246,7 @@ export class Shell {
         file: page.file,
         rev: reply.rev,
         questions: this.#numbersOf(page.questions),
+        readOnly: this.#board?.state.closed !== undefined,
       });
     });
   }
@@ -328,7 +334,10 @@ export class Shell {
       }),
     );
     body.dataset.plain = `${key}:${readOnly}`;
-    drawPageHead(part("page-head"), { kind: "plain" });
+    drawPageHead(part("page-head"), {
+      kind: "plain",
+      readOnly: this.#board?.state.closed !== undefined,
+    });
   }
 
   // ---- The answers bar ----
@@ -379,25 +388,20 @@ export class Shell {
   #renderClosed(board: Board): void {
     const closed = board.state.closed;
     const notice = part("notice");
+    const box = part("notice-box");
     if (closed === undefined) {
       say(notice, undefined);
+      box.hidden = true;
       return;
     }
-    const who = {
-      user: "You closed this session",
-      agent: "The agent closed this session",
-      askstage: "This session closed: the agent that asked has finished",
-    }[closed.by];
-    const dropped =
-      closed.discardedDrafts === 0
-        ? ""
-        : ` ${closed.discardedDrafts} unsent answer${closed.discardedDrafts === 1 ? " was" : "s were"} discarded.`;
-    notice.replaceChildren(
-      who,
-      ...(closed.reason === undefined ? ["."] : [": ", el("bdi", {}, closed.reason)]),
-      `${dropped} The page is read-only.`,
-    );
+    drawClosedNotice(notice, {
+      by: closed.by,
+      ...(closed.reason === undefined ? {} : { reason: closed.reason }),
+      received: board.state.questions.filter((question) => question.status === "answered").length,
+      discarded: closed.discardedDrafts,
+    });
     notice.hidden = false;
+    box.hidden = false;
     if (this.#slot !== undefined) this.#slot.frame.inert = true;
   }
 
@@ -616,7 +620,7 @@ export class Shell {
     part("work").hidden = true;
     // A seam for the brand screens: why the board ended, beside the words that say it.
     part("root").dataset.ended = why;
-    say(part("ended"), ENDED_TEXT[why]);
+    say(part("ended"), `${ENDED_TEXT[why]} ${ENDED_TAB}`);
     this.#extras.ended();
     // Nobody answers in the chat of an ended board: Help says it opens GitHub's form.
     this.#feedback.refresh();

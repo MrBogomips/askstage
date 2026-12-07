@@ -20,11 +20,13 @@ ${HEADER_MARKUP}
   <nav data-shell="list" class="as-rail" aria-label="Questions"></nav>
   <div data-shell="list-splitter" class="as-splitter" data-for="rail" role="separator" aria-orientation="vertical" aria-label="Width of the question list" tabindex="0"></div>
   <main data-shell="main" class="as-main">
-    <p data-shell="notice" class="as-notice" role="status" hidden></p>
-    <div data-shell="closing-bar" class="as-closing-bar" hidden>
-      <span data-shell="closing-countdown" class="as-countdown" role="timer"></span>
-      <button data-shell="closing-keep" class="as-btn" type="button">Keep it on screen</button>
-      <button data-shell="closing-now" class="as-btn" type="button">Close now</button>
+    <div data-shell="notice-box" class="as-notice as-notice-box" hidden>
+      <p data-shell="notice" class="as-notice-text" role="status" hidden></p>
+      <div data-shell="closing-bar" class="as-closing-bar" hidden>
+        <span data-shell="closing-countdown" class="as-countdown" role="timer"></span>
+        <button data-shell="closing-keep" class="as-btn" type="button">Keep it on screen</button>
+        <button data-shell="closing-now" class="as-btn" type="button">Close now</button>
+      </div>
     </div>
     <section data-shell="page" class="as-frame" aria-label="Question">
       <div data-shell="page-bar" class="as-page-bar">
@@ -49,7 +51,7 @@ ${HEADER_MARKUP}
   <div data-shell="chat-splitter" class="as-splitter" data-for="chat" role="separator" aria-orientation="vertical" aria-label="Width of the chat" tabindex="0"></div>
   <aside data-shell="chat" class="as-chat" aria-label="Chat with the agent"></aside>
 </div>
-<div data-shell="ended" class="as-notice" role="alert" hidden></div>
+<div data-shell="ended" class="as-notice as-ended-note" role="alert" hidden></div>
 ${FEEDBACK_MARKUP}
 </div>`;
 

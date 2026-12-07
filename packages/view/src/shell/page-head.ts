@@ -14,8 +14,10 @@ export type PageHead =
       readonly rev: number;
       /** The numbers of the questions the page answers, in the list's order. */
       readonly questions: readonly number[];
+      /** The session is closed: the head says "Read-only". */
+      readonly readOnly?: boolean;
     }
-  | { readonly kind: "plain" };
+  | { readonly kind: "plain"; readonly readOnly?: boolean };
 
 const pair = (
   tag: string,
@@ -29,8 +31,29 @@ const pair = (
     ...[long, short, ...words].map(([cls, text]) => el("span", { class: cls }, text)),
   );
 
+/**
+ * Says "Read-only" in a head already drawn, or takes it away: after "Sandboxed" for a page, after
+ * "Plain question" for the shell's own form. Once the session is closed it is never one of the parts
+ * that give way (DESIGN.md, section 1, "Read-only").
+ */
+export const markReadOnly = (head: HTMLElement, closed: boolean): void => {
+  const mark = head.querySelector(".as-frame-readonly");
+  if (!closed) {
+    mark?.remove();
+    return;
+  }
+  if (mark !== null) return;
+  const after = head.querySelector(".as-frame-sandbox") ?? head.querySelector(".as-fh-label");
+  after?.after(el("span", { class: "as-frame-readonly" }, "Read-only"));
+};
+
 /** Draws the head in `head`, in place of what it held. */
 export const drawPageHead = (head: HTMLElement, spec: PageHead): void => {
+  draw(head, spec);
+  markReadOnly(head, spec.readOnly === true);
+};
+
+const draw = (head: HTMLElement, spec: PageHead): void => {
   if (spec.kind === "plain") {
     head.replaceChildren(
       el("span", { class: "as-fh-label" }, "Plain question"),

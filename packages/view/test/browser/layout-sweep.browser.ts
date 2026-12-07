@@ -154,6 +154,19 @@ function measureStates(wanted: {
       if (!Number.isNaN(line) && inner < line - 0.5) {
         cutNotices.push(`${name} (${Math.round(inner)} of ${Math.round(line)} px)`);
       }
+      // The closing notice is drawn in a box that clips what leaves it: the line the notice keeps
+      // is a line the box shows, above the countdown's row, not one it holds out of view.
+      const box = part("notice-box");
+      if (name === "notice" && box !== null && !Number.isNaN(line)) {
+        const clip = box.getBoundingClientRect();
+        const text = node.getBoundingClientRect();
+        const bottom = clip.bottom - Number.parseFloat(getComputedStyle(box).borderBottomWidth);
+        if (text.top + line > bottom + 0.5) cutNotices.push("notice (its line is outside its box)");
+        const bar = part("closing-bar");
+        if (bar !== null && !bar.hidden && bar.getBoundingClientRect().bottom > bottom + 0.5) {
+          cutNotices.push("closing-bar (outside the notice's box)");
+        }
+      }
     }
     return {
       boxes,
@@ -427,6 +440,12 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
     { width: 760, height: 530 },
     { width: 700, height: 420 },
     { width: 360, height: 420 },
+    // Where the notice says its counts short (Issue #81), and the widths between.
+    { width: 480, height: 420 },
+    { width: 699, height: 700 },
+    { width: 900, height: 420 },
+    { width: 1439, height: 519 },
+    { width: 1280, height: 600 },
   ];
   for (const set of [TOKEN_SETS[0] as TokenSet, TOKEN_SETS[3] as TokenSet]) {
     test(`${set.name}: Keep it on screen and Close now are in the window and take a click, with the connection lost, on this machine and over the network`, async () => {
@@ -450,6 +469,10 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
         for (const [state, now] of Object.entries(states)) {
           if (now.unreachable.length > 0) {
             problems.push(`${size.width}x${size.height}, ${state}: ${now.unreachable.join(", ")}`);
+          }
+          // The notice keeps a line, inside its box, above the countdown's row.
+          if (now.cutNotices.length > 0) {
+            problems.push(`${size.width}x${size.height}, ${state}: ${now.cutNotices.join(", ")}`);
           }
         }
       }

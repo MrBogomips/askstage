@@ -16,6 +16,7 @@ const SHELL_SHEETS = [
   "legend.css",
   "status.css",
   "chat.css",
+  "notice.css",
   "header.css",
 ];
 const GENERATED = { "tokens.css": tokensCss(), "motion.css": motionCss() };
@@ -279,6 +280,34 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     const list = await read("list.css");
     expect(ruleOf(list, ".as-strip")).toContain("max-height: 136px");
     expect(ruleOf(list, ".as-strip")).toContain("overflow-y: auto");
+  });
+
+  test("the closing notice's box is a grid of two rows that is never shorter than they need", async () => {
+    const notice = await read("notice.css");
+    const box = ruleOf(notice, ".as-notice-box");
+    // A line of the notice and the countdown's row, wrapped or not: the box clips what leaves it, but
+    // is not a scroll container, so its own minimum is what its rows need (threat model, T-4).
+    expect(box).toContain("display: grid");
+    expect(box).toContain("grid-template-rows: minmax(1lh, auto)");
+    expect(box).toContain("overflow: clip");
+    expect(box).toContain("min-height: auto");
+    // The notice gives way and scrolls; the countdown's row is whole.
+    expect(ruleOf(notice, ".as-notice-box > .as-notice-text")).toContain("overflow: auto");
+    expect(notice).not.toMatch(/\.as-closing-bar\s*\{[^}]*overflow/);
+    // Of the two counts the look shows one by the window, and a small window keeps the reason on a line.
+    expect(ruleOf(notice, ".as-notice-short")).toContain("display: none");
+    expect(notice).toContain("white-space: nowrap");
+  });
+
+  test("the composer's Send is outlined in edge, beside a field, and has no primary rule", async () => {
+    const chat = await read("chat.css");
+    const send = ruleOf(chat, '.as-composer-foot > [data-shell="composer-send"]');
+    expect(send).toContain("border-color: var(--edge)");
+    expect(send).not.toMatch(/background|--ink-1/);
+    expect(chat).not.toContain('data-variant="primary"');
+    // The hint shows whole or not at all.
+    expect(chat).toContain("@container (max-width: 259.98px)");
+    expect(ruleOf(chat, ".as-composer-hint")).toContain("white-space: nowrap");
   });
 
   test("the page's head is one row that never wraps, and keeps the file's own case", async () => {

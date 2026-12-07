@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 import { SHELL_BODY } from "../src/shell/document.ts";
-import { drawPageHead } from "../src/shell/page-head.ts";
+import { drawPageHead, markReadOnly } from "../src/shell/page-head.ts";
 
 // The page's head, one row (EXPERIENCE.md, section 1, "Page frame"; DESIGN.md, section 6, "Page
 // frame"): what the head holds for a page and for a plain question, and "Ask for a change".
@@ -111,5 +111,50 @@ describe("Ask for a change", () => {
       "page-head",
       "ask-change",
     ]);
+  });
+});
+
+describe("Read-only in the head", () => {
+  test("a page's head holds it after Sandboxed once the session is closed", () => {
+    const root = head();
+    drawPageHead(root, { kind: "page", file: "a.html", rev: 1, questions: [1], readOnly: true });
+    expect([...root.children].map((child) => child.className)).toEqual([
+      "as-fh-label",
+      "as-frame-sandbox",
+      "as-frame-readonly",
+      "as-fh-file",
+      "as-fh-meta as-fh-questions",
+      "as-fh-meta as-fh-revision",
+    ]);
+    expect(found(root, ".as-frame-readonly").textContent).toBe("Read-only");
+  });
+
+  test("a plain question's head holds it after the label", () => {
+    const root = head();
+    drawPageHead(root, { kind: "plain", readOnly: true });
+    expect([...root.children].map((child) => child.className)).toEqual([
+      "as-fh-label",
+      "as-frame-readonly",
+      "as-fh-meta",
+    ]);
+  });
+
+  test("an open session's head has none, and none is drawn by default", () => {
+    const root = head();
+    drawPageHead(root, { kind: "page", file: "a.html", rev: 1, questions: [1] });
+    expect(root.querySelector(".as-frame-readonly")).toBeNull();
+  });
+
+  test("markReadOnly adds it to a head already drawn, once, and takes it away again", () => {
+    const root = head();
+    drawPageHead(root, { kind: "page", file: "a.html", rev: 1, questions: [1] });
+    markReadOnly(root, true);
+    markReadOnly(root, true);
+    expect(root.querySelectorAll(".as-frame-readonly")).toHaveLength(1);
+    expect(found(root, ".as-frame-readonly").previousElementSibling?.className).toBe(
+      "as-frame-sandbox",
+    );
+    markReadOnly(root, false);
+    expect(root.querySelector(".as-frame-readonly")).toBeNull();
   });
 });
