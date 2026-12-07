@@ -87,3 +87,101 @@ describe("the gate", () => {
     expect(gate({ method: "POST", origin: "http://127.0.0.1:47300" })).toBeUndefined();
   });
 });
+
+// LAN access (threat model, T-8): with it on, the configured address and name are added to the
+// loopback names, on any port, and nothing else is: not another name, not another address.
+
+const LAN_HOSTS = ["192.168.1.20", "askstage.lan"];
+const lanGate = (input: Partial<Parameters<typeof gateRefusal>[0]> = {}) =>
+  gateRefusal(
+    { host: "askstage.lan:47300", origin: undefined, method: "GET", upgrade: false, ...input },
+    LAN_HOSTS,
+  );
+
+describe("C3 (LAN half): the gate with LAN access on", () => {
+  test("passes the configured address and the configured name, in any case, on any port", () => {
+    for (const host of [
+      "192.168.1.20",
+      "192.168.1.20:47300",
+      "askstage.lan",
+      "ASKSTAGE.lan:47300",
+      "askstage.lan:9",
+    ]) {
+      expect({ host, refusal: lanGate({ host }) }).toEqual({ host, refusal: undefined });
+    }
+  });
+
+  test("still passes the loopback names", () => {
+    for (const host of ["127.0.0.1:47300", "localhost:47300", "[::1]:47300"]) {
+      expect(lanGate({ host })).toBeUndefined();
+    }
+  });
+
+  test("refuses a name that is not configured: DNS rebinding", () => {
+    for (const host of [
+      "other.lan:47300",
+      "rebind.example",
+      "askstage.lan.evil.example",
+      "evil.askstage.lan",
+      "xaskstage.lan",
+      "askstage.lan.",
+      "192.168.1.21",
+      "192.168.1.2",
+      "192.168.1.200",
+      "192.168.1.20.evil.example",
+      "10.0.0.5:47300",
+      "127.0.0.2:47300",
+      "0.0.0.0:47300",
+      "[::]:47300",
+      "[fd00::1]:47300",
+      "askstage.lan:",
+      "askstage.lan:123456",
+      "user@askstage.lan",
+      " askstage.lan",
+      "",
+      undefined,
+    ]) {
+      expect({ host, refusal: lanGate({ host }) }).toEqual({
+        host,
+        refusal: expect.stringContaining("Host"),
+      });
+    }
+  });
+
+  test("passes an IPv6 address in the form a browser sends, in brackets", () => {
+    const six = (host: string | undefined) =>
+      gateRefusal({ host, origin: undefined, method: "GET", upgrade: false }, ["[fd00::1]"]);
+    expect(six("[fd00::1]:47300")).toBeUndefined();
+    expect(six("[FD00::1]")).toBeUndefined();
+    expect(six("[fd00:0:0:0:0:0:0:1]:47300")).toContain("Host");
+    expect(six("fd00::1")).toContain("Host");
+    expect(six("[fd00::2]:47300")).toContain("Host");
+  });
+
+  test("an Origin must be http:// plus the Host the request named", () => {
+    expect(lanGate({ origin: "http://askstage.lan:47300" })).toBeUndefined();
+    expect(lanGate({ origin: "HTTP://ASKSTAGE.LAN:47300" })).toBeUndefined();
+    expect(lanGate({ origin: "http://127.0.0.1:47300" })).toContain("Origin");
+    expect(lanGate({ origin: "http://192.168.1.20:47300" })).toContain("Origin");
+    expect(lanGate({ origin: "http://other.lan:47300" })).toContain("Origin");
+    expect(lanGate({ origin: "https://askstage.lan:47300" })).toContain("Origin");
+    expect(lanGate({ origin: "null" })).toContain("Origin");
+  });
+
+  test("an upgrade and a state change need that Origin", () => {
+    expect(lanGate({ upgrade: true })).toContain("no Origin");
+    expect(lanGate({ method: "POST" })).toContain("no Origin");
+    expect(lanGate({ upgrade: true, origin: "http://askstage.lan:47300" })).toBeUndefined();
+    expect(lanGate({ method: "POST", origin: "http://askstage.lan:47300" })).toBeUndefined();
+    expect(lanGate({ upgrade: true, origin: "http://127.0.0.1:47300" })).toContain("Origin");
+  });
+
+  test("with LAN access off, neither the address nor the name passes", () => {
+    for (const host of ["192.168.1.20:47300", "askstage.lan:47300"]) {
+      expect(gate({ host })).toContain("Host");
+      expect(gateRefusal({ host, origin: undefined, method: "GET", upgrade: false }, [])).toContain(
+        "Host",
+      );
+    }
+  });
+});

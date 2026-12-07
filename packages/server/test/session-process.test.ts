@@ -230,6 +230,8 @@ describe("the ask lifecycle in the composed session process", () => {
         returned = true;
       });
     const redis = plainValue([], "Redis");
+    // The wait makes the agent waiting, which the board's state says.
+    expect(await board.next()).toMatchObject({ type: "state", agent: "waiting" });
     expect(await answerOnSocket(board, "cache", redis, "Redis")).toMatchObject({
       type: "state",
       state: "partly-answered",

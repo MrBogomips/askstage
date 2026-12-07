@@ -8,6 +8,7 @@ import {
 import {
   ASK_ID,
   answer,
+  asTheAskShows,
   CLOSE,
   created,
   DELIVERY,
@@ -39,7 +40,7 @@ const logOf = (core: AskCore) => {
 
 const sourcesOf = (core: AskCore): SnapshotSources => ({
   epoch: core.epoch,
-  ask: openView(core.board(ASK_ID)),
+  ask: asTheAskShows(core.board(ASK_ID)),
   log: logOf(core),
   takenAt: TAKEN_AT,
 });
@@ -68,7 +69,9 @@ describe("the gathering follows the board", () => {
       step();
       const data = gather(core);
       // The board's view, less what a Snapshot never holds: the drafts and the count of discarded ones.
-      const seen = core.board(ASK_ID) as { status: { closed?: Record<string, unknown> } };
+      const seen = asTheAskShows(core.board(ASK_ID)) as {
+        status: { closed?: Record<string, unknown> };
+      };
       const { discardedDrafts: _count, ...closed } = seen.status.closed ?? {};
       const expected =
         seen.status.closed === undefined ? seen : { ...seen, status: { ...seen.status, closed } };
@@ -106,7 +109,7 @@ describe("what a Snapshot holds", () => {
     expect(SNAPSHOT_DATA_VERSION).toBe("1.0");
     expect(data.epoch).toBe(core.epoch);
     expect(data.takenAt).toBe(TAKEN_AT);
-    expect(data.ask).toEqual(core.board(ASK_ID) as never);
+    expect(data.ask).toEqual(asTheAskShows(core.board(ASK_ID)) as never);
     expect(data.log.map(({ cursor, type }) => [cursor, type])).toEqual([
       [`${core.epoch}.1`, "answer"],
       [`${core.epoch}.2`, "chat"],

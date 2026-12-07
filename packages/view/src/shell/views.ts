@@ -18,6 +18,8 @@ export const listView = (
   board: Board,
   active: string,
   select: (questionId: string) => void,
+  /** The questions the user asked a change for and the agent is still rewriting. */
+  changeAsked: ReadonlySet<string> = new Set(),
 ): readonly HTMLElement[] =>
   topicsOf(board).map((group) => {
     const head = el(
@@ -53,6 +55,16 @@ export const listView = (
         ...(entry.summary === undefined
           ? []
           : [" · ", el("span", { "data-shell": "question-summary" }, theirs(entry.summary))]),
+        ...(changeAsked.has(entry.question.id)
+          ? [
+              " ",
+              el(
+                "span",
+                { "data-shell": "question-change", class: "as-state", "data-state": "change" },
+                "Change asked · being rewritten",
+              ),
+            ]
+          : []),
       );
       button.addEventListener("click", () => select(entry.question.id));
       return el("li", {}, button);

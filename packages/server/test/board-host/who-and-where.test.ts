@@ -158,8 +158,10 @@ describe("on each change", () => {
       await board.nextHeader();
       const end = fixture.core.waitStarted(askId, false);
       expect(await board.nextHeader()).toEqual({ version, type: "agent", status: "waiting" });
+      expect(await board.next()).toMatchObject({ type: "state", agent: "waiting" });
       end();
       expect(await board.nextHeader()).toEqual({ version, type: "agent", status: "working" });
+      expect(await board.next()).toMatchObject({ type: "state", agent: "working" });
       await quiet(board);
     } finally {
       await fixture.host.close();
@@ -210,14 +212,17 @@ describe("on each change", () => {
 });
 
 describe("without the session project", () => {
-  test("a board gets neither message, and an agent status change sends nothing", async () => {
+  test("a board gets neither message, and an agent status change sends only the state, whose agent field says it", async () => {
     const fixture = await hostWith({ projectDir: null });
     try {
       const { port } = await fixture.ask(askId);
       const board = await connect(port);
       const end = fixture.core.waitStarted(askId, false);
+      expect(await board.next()).toMatchObject({ type: "state", agent: "waiting" });
       end();
+      expect(await board.next()).toMatchObject({ type: "state", agent: "working" });
       await quiet(board);
+      expect(board.types).toEqual(["board", "state", "state", "state"]);
       expect(board.socket.readyState).toBe(board.socket.OPEN);
       expect(fixture.reported).toEqual([]);
     } finally {

@@ -259,7 +259,32 @@ describe("the ask result", () => {
     expect(validateAgainst(SCHEMA_IDS.askResult, later).ok).toBe(true);
   });
 
-  test("its board is a loopback link with the ask's token", () => {
+  test("its board is a link on loopback, or on the LAN host when LAN access is on, with the ask's token", () => {
+    const path = "/b/order-db-choice-x7k2?t=pV3xK9qLmT2wR7nB4cYh8A";
+    for (const host of ["askstage.lan", "192.168.1.20", "[fd00::1]", "my-box"]) {
+      const board = `http://${host}:47213${path}`;
+      expect({ board, paths: pathsOf(SCHEMA_IDS.askResult, { ...askResult, board }) }).toEqual({
+        board,
+        paths: [],
+      });
+    }
+    for (const board of [
+      `https://askstage.lan:47213${path}`,
+      `http://askstage.lan${path}`,
+      `http://user@askstage.lan:47213${path}`,
+      `http://askstage.lan:47213@evil.test:1${path}`,
+      `http://ask stage.lan:47213${path}`,
+      `http://[fd00::1:47213${path}`,
+      `http://:47213${path}`,
+    ]) {
+      expect({ board, paths: pathsOf(SCHEMA_IDS.askResult, { ...askResult, board }) }).toEqual({
+        board,
+        paths: ["/board"],
+      });
+    }
+  });
+
+  test("its board is a link with the ask's token, on a host and port", () => {
     const remote = { ...askResult, board: "http://example.com/b/order-db-choice-x7k2?t=x" };
     expect(pathsOf(SCHEMA_IDS.askResult, remote)).toEqual(["/board"]);
     const short = { ...askResult, board: "http://127.0.0.1:47213/b/order-db-choice-x7k2?t=short" };

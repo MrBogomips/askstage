@@ -35,6 +35,14 @@ const writeTokens = (tokens: unknown) => {
 };
 const noTokens = () => rmSync(tokenFile(), { force: true });
 
+/** The preferences are kept by the session process, so a test that needs the defaults asks for them. */
+const defaults = async (board: Board) => {
+  await board.request({
+    type: "preferences",
+    set: { theme: "Neutral", mode: "system", list: "auto", widths: { rail: 280, chat: 330 } },
+  });
+};
+
 const answer = (value: unknown, summary = "Canary first") => ({
   askstage: 1,
   type: "answer",
@@ -218,7 +226,11 @@ describe("the question list's two forms (FR-7)", () => {
       ],
     });
     const board = await Board.open(world, ask);
-    expect(await rootAttribute(board.page, "data-list")).toBe("strip");
+    await defaults(board);
+    await until(
+      async () => (await rootAttribute(board.page, "data-list")) === "strip",
+      "the strip by the shell's own choice",
+    );
     expect(await board.text("list-form")).toBe("Rail");
     await board.close();
   });
@@ -294,19 +306,13 @@ describe("a narrow window (threat model, T-4)", () => {
       expect(await boxes()).toEqual(before);
       // The status, where the seam puts it (in `header-slot`), moves no control at any width: it
       // gives way above 760 px and has a row of its own under it.
+      // The agent's status, in `header-slot`: a long activity line.
       await board.page.evaluate(() => {
-        const status = document.createElement("span");
-        status.className = "as-status";
-        // As the seam builds it: a dot and a text that does not wrap.
-        const dot = document.createElement("span");
-        dot.className = "as-status-dot";
-        const text = document.createElement("span");
-        text.className = "as-status-text";
-        text.textContent = "Agent working: rewriting the page of question 4, and then some";
-        status.append(dot, text);
-        document.querySelector('[data-shell="header-slot"]')?.append(status);
+        const text = document.querySelector('[data-shell="status-text"]');
+        if (text)
+          text.textContent = "Agent working: rewriting the page of question 4, and then some";
       });
-      const status = await board.page.locator(".as-header .as-status").boundingBox();
+      const status = await board.part("status").boundingBox();
       expect(status).not.toBeNull();
       expect((status?.x ?? -1) >= 0 && (status?.x ?? 0) + (status?.width ?? width) <= width).toBe(
         true,
@@ -347,10 +353,47 @@ describe("a window between the header's two widths (threat model, T-4)", () => {
   }
 });
 
+describe("the header of a board reached over the network (threat model, T-4, T-8)", () => {
+  for (const width of [1010, 900, 780, 600]) {
+    test(`at ${width} px wide, the network notice is whole and Close, Help and "Send n answers" are in view`, async () => {
+      const board = await Board.open(world, await newAsk(world, `lan-header-${width}`));
+      await board.page.setViewportSize({ width, height: 720 });
+      // As `network.ts` marks a board whose host is not loopback.
+      await board.page.evaluate(() => {
+        document.querySelector('[data-shell="root"]')?.setAttribute("data-network", "lan");
+        const notice = document.querySelector<HTMLElement>('[data-shell="network"]');
+        if (notice) {
+          notice.hidden = false;
+          notice.textContent = "On the network · unencrypted";
+        }
+        const connection = document.querySelector('[data-shell="connection"]');
+        if (connection) connection.textContent = "Connection lost: trying again…";
+      });
+      const cut = await board.part("network").evaluate((notice) => {
+        const box = notice.getBoundingClientRect();
+        return notice.scrollWidth > notice.clientWidth || box.left < 0 || box.right > innerWidth;
+      });
+      expect(cut).toBe(false);
+      for (const name of ["send-all", "help", "close"]) {
+        const box = await board.part(name).boundingBox();
+        expect(box).not.toBeNull();
+        expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+        expect((box?.x ?? width) + (box?.width ?? width)).toBeLessThanOrEqual(width);
+      }
+      await board.close();
+    });
+  }
+});
+
 describe("resizing (FR-8)", () => {
   test("a splitter moves with the arrow keys, 16 px a press, within its range", async () => {
     const board = await Board.open(world, await newAsk(world, "look-split"));
     await board.page.setViewportSize({ width: 1600, height: 800 });
+    await defaults(board);
+    await until(
+      async () => (await rootAttribute(board.page, "data-list")) === "rail",
+      "the rail of the defaults",
+    );
     const width = async () => Math.round((await board.part("list").boundingBox())?.width ?? 0);
     const before = await width();
     await board.part("list-splitter").focus();

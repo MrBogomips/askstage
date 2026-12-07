@@ -20,7 +20,7 @@ export const LINKS = {
 
 export class BrandScreens {
   readonly #animate: () => boolean;
-  /** When this tab opened the board: the fallback for the session's start. */
+  /** When this tab opened the board: the session's start when its time cannot be read. */
   readonly #opened = Date.now();
   #activated = false;
   #screen: Screen | undefined;
@@ -109,7 +109,7 @@ export class BrandScreens {
     this.#closing = true;
     part("closing-bar").hidden = true;
     this.#screen?.remove();
-    const started = Date.parse((board.state as { startedAt?: string }).startedAt ?? "");
+    const started = Date.parse(board.state.startedAt);
     const root = part("root");
     const raise = (action: "feedback" | "bug") => () =>
       root.dispatchEvent(new CustomEvent(HELP_EVENT, { detail: { action } }));

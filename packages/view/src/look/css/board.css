@@ -110,10 +110,6 @@ textarea.as-field,
   min-width: 0;
 }
 
-.as-header > .as-grow > .as-status {
-  max-width: 100%;
-}
-
 /* The title, the status and the progress give way and are cut with an ellipsis. The header does
    not wrap by what it says: a count that a page's message changes must not move Close (threat
    model, T-4). */
@@ -124,13 +120,14 @@ textarea.as-field,
 
 /* The theme selector is as wide as its longest option, and a token file names themes: it stops at
    a fixed width, so a long name pushes no control out of view. The connection's words give way
-   the same way; under 760 px they have a row of their own. */
+   the same way; under 760 px they have a row of their own. The notice that the board is reached
+   over the network is never cut (threat model, T-8): see the rules for `data-network` below. */
 .as-header > .as-select {
   max-width: 120px;
   text-overflow: ellipsis;
 }
 
-.as-header > .as-net {
+.as-header > .as-net:not([data-shell="network"]) {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -172,6 +169,31 @@ textarea.as-field,
 
   .as-header > .as-grow > .as-status {
     max-width: 100%;
+  }
+}
+
+/* Reached over the network: the notice is whole at every width, so the header gives way and wraps
+   sooner, under 1000 px, in the same way and by the window's width alone. */
+@media (max-width: 1000px) {
+  [data-network="lan"] .as-header > :is(.as-wordmark, .as-session-title, .as-progress) {
+    display: none;
+  }
+
+  [data-network="lan"] .as-header {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-end;
+  }
+
+  [data-network="lan"] .as-header > :is(.as-net, .as-grow, .as-status) {
+    flex: 0 0 100%;
+    order: 9;
+    max-width: none;
+    white-space: normal;
+  }
+
+  [data-network="lan"] .as-header > :is(.as-net, .as-grow):empty {
+    display: none;
   }
 }
 

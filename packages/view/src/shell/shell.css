@@ -54,6 +54,9 @@ body {
 }
 [data-shell="header-slot"] {
   flex: 1;
+  /* The status's text never widens the header: it is clipped inside the slot's share. */
+  min-width: 0;
+  overflow: hidden;
 }
 [data-shell="work"] {
   flex: 1;
@@ -106,6 +109,20 @@ body {
 [data-shell="page-head"] {
   margin: 0;
   font-family: var(--font-mono);
+}
+[data-shell="page-bar"] {
+  flex: none;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+[data-shell="page-bar"] [data-shell="page-head"] {
+  flex: 1;
+  min-width: 0;
+}
+[data-shell="ask-change"] {
+  flex: none;
+  white-space: nowrap;
 }
 [data-shell="page-body"] {
   flex: 1;
@@ -198,6 +215,67 @@ body {
   width: var(--chat-width);
   flex: none;
   border-left: 1px solid var(--line);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+[data-shell="chat-head"] {
+  flex: none;
+  margin: 0;
+  font-size: inherit;
+}
+[data-shell="thread"] {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+[data-shell="msg"] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+[data-shell="composer"] {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+[data-shell="composer"] p {
+  margin: 0;
+}
+[data-shell="composer-text"] {
+  resize: vertical;
+  max-height: 30vh;
+  box-sizing: border-box;
+  width: 100%;
+}
+[data-shell="status"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+[data-shell="status-text"] {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+[data-shell="network"] {
+  flex: none;
+  white-space: nowrap;
+}
+[data-shell="status-dot"]::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
 }
 button,
 input,

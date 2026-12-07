@@ -10,6 +10,8 @@ Change note, 2026-12-07 (Issue #23): when `spike/` was deleted, this document's 
 
 Change note, 2026-12-07 (Issue #19): version 1.1 adds the `update` action `feedback` (section 6.2), which hands the shell a drafted Issue for its feedback dialog. It is an addition: nothing a page sees or sends changed.
 
+Change note, 2026-12-07 (stream S5; Issues #29 and #22): section 6.3 says how the plain form keeps a free answer over the value limit of section 5.2 (the text stays, with a notice, and nothing is sent); the C2 paragraph says what Chromium measured for notifications on an insecure origin; the pointers for C2, C3 and D11 name the S5 tests. These clarify, add no message, field or limit, and the version stays 1.1. A LAN address that is an IPv6 literal needs a host name in Askstage's setting, since the frame's policy cannot name an IPv6 host (`threat-model.md`, T-8).
+
 ## 1. What is frozen, and how it may change
 
 Frozen:
@@ -395,7 +397,7 @@ The input, the waiting and the paging are AskBoard's. Each event has a `cursor` 
 | `chat` | `text`, `questionId?`, `change?` | **The user's side of the chat.** A message of at most 2,000 characters for the whole board; with `questionId` and `change: true` it is a change request for that question, whether a page or the plain form shows it. |
 | `closed` | `by: "user"`, `unanswered` | The user closed the session; `unanswered` lists the questions that return as not answered. |
 
-- **The value of a plain answer** is `{ "options": [ … ], "text": "…" }` and nothing else: `options` holds the IDs of the options the user chose, in the order of the declaration (empty when none; one at most unless `multiple`), and `text` the free answer as typed (empty when there is none, and always when `free` is false). One of the two is not empty. The session process holds the plain form to this shape [E8]. The value of a page's answer is whatever the page handed over (section 5.2).
+- **The value of a plain answer** is `{ "options": [ … ], "text": "…" }` and nothing else: `options` holds the IDs of the options the user chose, in the order of the declaration (empty when none; one at most unless `multiple`), and `text` the free answer as typed (empty when there is none, and always when `free` is false). One of the two is not empty. The session process holds the plain form to this shape [E8]. The value is held to the limit of section 5.2 like any other: the form does not hand over an answer past it, keeps the text as typed with a notice, and the session holds no answer until the text is short enough. The value of a page's answer is whatever the page handed over (section 5.2).
 - `source` has a third value, `terminal`, for an answer the agent recorded with `update` (section 6.2). `collect` never returns it; `fetch` does [E8].
 - When the agent closed, the result has the state `closed` and `closed: { by: "agent" }` and no event.
 - **Nothing a page did without the user reaches the agent**: no draft, no count of drafts, no refused message [D4, D6].
@@ -425,7 +427,7 @@ The tools alone are enough to ask, answer, chat and close. The hooks and the mod
 
 ## 7. Plain HTTP on a LAN
 
-The contract does not depend on a secure context: the ticketed frame, the bridge and the shell's live connection work the same on a LAN address over plain HTTP [C2]. What is missing there, for the shell and for pages alike: `crypto.subtle`, `crypto.randomUUID`, the clipboard API, screen capture (`getDisplayMedia`), service workers, Web Locks, notifications [C1, C2]. `crypto.getRandomValues`, storage, `fetch` and WebSocket remain. The shell's policy follows the address it was asked on. The `Sec-Fetch-*` headers do not reach the server over plain HTTP on a LAN address, so no check may rest on them [C2]. What an eavesdropper gains is in `threat-model.md` (T-8).
+The contract does not depend on a secure context: the ticketed frame, the bridge and the shell's live connection work the same on a LAN host over plain HTTP [C2] (a host name, or an IPv4 address: a frame's policy cannot name an IPv6 literal, so Askstage's link names a host name for one). What is missing there, for the shell and for pages alike: `crypto.subtle`, `crypto.randomUUID`, the clipboard API, screen capture (`getDisplayMedia`), service workers, Web Locks, notifications (Chromium keeps the `Notification` interface and denies the permission) [C1, C2]. `crypto.getRandomValues`, storage, `fetch` and WebSocket remain. The shell's policy follows the address it was asked on. The `Sec-Fetch-*` headers do not reach the server over plain HTTP on a LAN address, so no check may rest on them [C2]. What an eavesdropper gains is in `threat-model.md` (T-8).
 
 ## 8. The six questions of the plan
 
@@ -459,4 +461,4 @@ bun run check          # unit and integration tests, on Bun, and the bundle end 
 bun run test:browser   # the browser claims, in Chromium as Playwright 1.65.2 installs it
 ```
 
-Each test names the claim it holds; `shell-seams.md`, section 6, lists which test holds which claim. CI runs both on Linux, so the Linux branch of the page-file reader runs there; the macOS branch runs on a developer's machine. Not measured: Firefox and WebKit. Claim C2, the LAN half of C3 and the chat half of D11 are held by the tests of the stream that adds LAN access and the chat.
+Each test names the claim it holds; `shell-seams.md`, section 6, lists which test holds which claim. CI runs both on Linux, so the Linux branch of the page-file reader runs there; the macOS branch runs on a developer's machine. Not measured: Firefox and WebKit. Claim C2, the LAN half of C3 and the chat half of D11 are held by the tests of stream S5 (`lan.browser.ts` and `chat.browser.ts`).

@@ -25,7 +25,7 @@ How Askstage works for the user: the layout, the states of a question, and the f
 - **Page frame.** A head in mono labels ("Page by the agent", the file name, the revision, the question numbers it answers, "Sandboxed"), then the agent's page. The label names the mechanism and promises no more: a page can still send out what it sees (threat model, T-3), and the help says so. A question with no page shows the built-in plain renderer here: the text, its options, a free answer (FR-4).
 - **Answers bar.** One line per question of the current page: the shell's marks first (where the answer came from: "Produced by the page" or "Typed in the shell"; "produced by an earlier version of the page"; "changed since you read the value"), then the summary the page returned, and on request the exact value the agent will receive. The mark of origin and the value view are not optional (threat model, T-4). Then Postpone, Decline and "Send these answers" (FR-5).
 - **Chat** (FR-11). Always present at the side: the thread with the agent, newest last, and the composer ("Ask or tell the agent", Send).
-- **Resizing** (FR-8). The splitters between list, main area and chat move with the pointer or with the arrow keys (16 px a press). The rail ranges from 190 to 480 px, the chat from 230 to 560 px; the main area keeps at least 280 px. Widths are kept per user in the browser.
+- **Resizing** (FR-8). The splitters between list, main area and chat move with the pointer or with the arrow keys (16 px a press). The rail ranges from 190 to 480 px, the chat from 230 to 560 px; the main area keeps at least 280 px. Widths are kept per user across sessions (AD-11).
 
 ## 2. The states of a question
 
@@ -52,11 +52,11 @@ The activation screen shows the mark, the wordmark, the band and the prompt "~/a
 1. The user picks a question in the list, or the first open one is selected.
 2. The page loads in the frame; the shell sends it the current state, so a page reopened shows the answers it had.
 3. The user works on the page; each answer the page returns shows in the answers bar and turns its question "Ready to send".
-4. "Send these answers" sends the current page's ready answers; "Send n answers" in the header sends every ready answer of the board. It lists the answers first, each with its mark of origin and its value on request; an answer a page changed a moment ago is left out of that Send and named, and the list does not change while it is open. Postpone and Decline apply to the current page's questions.
+4. "Send these answers" sends the current page's ready answers; "Send n answers" in the header sends every ready answer of the board. It lists the answers first, each with its mark of origin and its value on request; an answer a page changed a moment ago is left out of that Send and named, and the list does not change while it is open. Postpone and Decline apply to the current page's open questions, each at the wording the user sees: when the agent has reworded one meanwhile, the click is refused as a whole, the user is told, and the new wording is shown.
 
 ### Change requests (FR-10)
 
-1. "Ask for a change" opens the composer bound to the current question; the message shows in the chat as "You · on question 4".
+1. "Ask for a change" opens the composer bound to the current question; the message goes with `change` set and shows in the chat as "You · change asked on question 4".
 2. The question turns "Change asked · being rewritten"; the status chip says the agent is rewriting it.
 3. The agent rewrites the page file, and may reply in the chat ("Doing it now…").
 4. The shell reloads the page and sends it the state, so the answers it had come back; the revision in the page head goes up by one.
@@ -117,12 +117,12 @@ The format (FR-22):
 
 | Setting | Default | Where |
 |---|---|---|
-| Theme and Light/Dark | Neutral, as the system prefers | the header; kept in the browser |
-| Rail or strip | chosen by the shell | the header; kept in the browser |
-| Area widths | rail 280 px, chat 330 px | the splitters; kept in the browser |
-| Animation | on | the `animation` token in a token file (`DESIGN.md`, Tokens) |
+| Theme and Light/Dark | Neutral, as the system prefers | the header; kept per user across sessions (AD-11) |
+| Rail or strip | chosen by the shell | the header; kept per user across sessions (AD-11) |
+| Area widths | rail 280 px, chat 330 px | the splitters; kept per user across sessions (AD-11) |
+| Animation | on | a preference kept per user across sessions (AD-11), or the `animation` token in a token file (`DESIGN.md`, Tokens); either one turns it off |
 | Tokens and an own theme | none | the per-user and project token files |
-| LAN access | off (`127.0.0.1` only) | an explicit setting, named in the user notes of the stream that builds it; the docs warn that the board then travels in plain HTTP |
+| LAN access | off (`127.0.0.1` only) | the `lan` key of the per-user configuration file only, never the project's (`docs/user-notes/S5.md`); the docs warn that the board then travels in plain HTTP |
 
 ## 5. Keyboard
 

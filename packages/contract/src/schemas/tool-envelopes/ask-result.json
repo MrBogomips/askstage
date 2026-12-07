@@ -21,9 +21,9 @@
       "$ref": "urn:askstage:output:cursor"
     },
     "board": {
-      "description": "http://127.0.0.1:<port>/b/<askId>?t=<token>",
+      "description": "http://<host>:<port>/b/<askId>?t=<token>: the host is 127.0.0.1, or, when the user's file turns LAN access on, the LAN host name, or the LAN address when it is IPv4 and has no name.",
       "type": "string",
-      "pattern": "^http://127\\.0\\.0\\.1:[1-9][0-9]{0,4}/b/[A-Za-z0-9_-]{1,64}\\?t=[A-Za-z0-9_-]{22,256}$"
+      "pattern": "^http://([A-Za-z0-9.-]+|\\[[0-9A-Fa-f:]+\\]):[1-9][0-9]{0,4}/b/[A-Za-z0-9_-]{1,64}\\?t=[A-Za-z0-9_-]{22,256}$"
     },
     "warnings": {
       "type": "array",

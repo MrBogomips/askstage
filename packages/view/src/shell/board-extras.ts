@@ -53,6 +53,8 @@ export class BoardExtras {
   #preferences: Preferences = DEFAULT_PREFERENCES;
   #board: Board | undefined;
   #active: string | undefined;
+  /** The questions with a change asked and not yet rewritten: the strip marks them as the rail does. */
+  #changeAsked: ReadonlySet<string> = new Set();
   #lookKnown = false;
   #started = false;
   #startTimer: ReturnType<typeof setTimeout> | undefined;
@@ -97,9 +99,10 @@ export class BoardExtras {
   }
 
   /** The shell drew the board. */
-  render(board: Board, active: string): void {
+  render(board: Board, active: string, changeAsked: ReadonlySet<string> = new Set()): void {
     this.#board = board;
     this.#active = active;
+    this.#changeAsked = changeAsked;
     this.#changes.paint(allRowsOf(board), performance.now());
     this.#drawList();
     const ready = allRowsOf(board).length;
@@ -189,7 +192,7 @@ export class BoardExtras {
     const strip = part("strip");
     strip.hidden = form !== "strip";
     strip.replaceChildren(
-      ...(form === "strip" ? stripView(board, active, this.#hooks.select) : []),
+      ...(form === "strip" ? stripView(board, active, this.#hooks.select, this.#changeAsked) : []),
     );
     // One list at a time: the rail's questions are not kept, hidden, beside the strip's.
     if (form === "strip") part("list").replaceChildren();

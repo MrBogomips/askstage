@@ -13,8 +13,8 @@ export type BoardShell = {
 };
 
 /**
- * The shell's policy for a request whose `Host` the gate has passed: a loopback name, so the
- * origin is `http://` plus it. A `Host` the policy would not take frames nothing.
+ * The shell's policy for a request whose `Host` the gate has passed: a loopback name or the
+ * configured LAN address or name, so the origin is `http://` plus it. A `Host` the policy would not take frames nothing.
  */
 export const shellPolicy = (shell: BoardShell, host: string | undefined): string => {
   const digests = { scripts: shell.scripts, styles: shell.styles };

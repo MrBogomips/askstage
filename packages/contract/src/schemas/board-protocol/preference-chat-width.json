@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:preference-chat-width",
+  "title": "Preference: the chat's width",
+  "description": "In pixels.",
+  "type": "integer",
+  "minimum": 230,
+  "maximum": 560
+}

@@ -11,6 +11,7 @@ import {
 } from "@askstage/contract";
 import { AnswerMarks } from "./answers.ts";
 import { BoardExtras } from "./board-extras.ts";
+import { ChatColumn } from "./chat.ts";
 import { BoardConnection, type Reply, type Request } from "./connection.ts";
 import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
 import { Feedback } from "./feedback/index.ts";
@@ -26,7 +27,10 @@ import {
   shownWith,
   statusOf,
 } from "./model.ts";
+import { showNetwork } from "./network.ts";
 import { plainForm, plainKeyOf } from "./plain-form.ts";
+import { OverLongMemory } from "./plain-overlong.ts";
+import { bindPreferences, feedPreferences } from "./preferences.ts";
 import { RefusalTally } from "./refusals.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
@@ -73,6 +77,8 @@ export class Shell {
   /** What the look adds: themes, the list's forms, the header's Send, the brand screens. */
   readonly #extras: BoardExtras;
   readonly #feedback: Feedback;
+  readonly #overLong = new OverLongMemory();
+  readonly #chat: ChatColumn;
 
   constructor(location: Location) {
     const askId = location.pathname.split("/")[2] ?? "";
@@ -88,6 +94,7 @@ export class Shell {
         },
         state: (state) => {
           this.#state = state;
+          feedPreferences(state.preferences);
           this.#render();
         },
         closed: () => this.#render(),
@@ -107,6 +114,10 @@ export class Shell {
       select: (questionId) => this.#select(questionId),
       marks: this.#marks,
     });
+    // Over the network, in plain HTTP: the header says so (threat model, T-8).
+    showNetwork(part("root"), part("network"), location.hostname);
+    bindPreferences(this.#connection);
+    this.#chat = new ChatColumn(this.#connection, () => this.#render());
     addEventListener("message", (event) => this.#heard(event));
     this.#feedback = new Feedback({
       askId,
@@ -153,7 +164,10 @@ export class Shell {
     part("title").replaceChildren(el("bdi", {}, board.document.title));
     document.title = `${board.document.title} · Askstage`;
     this.#renderProgress(board);
-    part("list").replaceChildren(...listView(board, active, (id) => this.#select(id)));
+    this.#chat.render(board, active);
+    part("list").replaceChildren(
+      ...listView(board, active, (id) => this.#select(id), this.#chat.marks.questions),
+    );
     const page = pageOf(board, active);
     if (page === undefined) this.#showPlain(board, active);
     else this.#showPage(board, page);
@@ -161,7 +175,7 @@ export class Shell {
     this.#renderClosed(board);
     this.#feedback.heard(board.state.feedback);
     this.#postState();
-    this.#extras.render(board, active);
+    this.#extras.render(board, active, this.#chat.marks.questions);
   }
 
   #renderProgress(board: Board): void {
@@ -285,6 +299,7 @@ export class Shell {
         question: plainQuestion,
         held,
         readOnly,
+        overLong: this.#overLong,
         changed: (answer, shown) => {
           body.dataset.plain = `${shown}:${readOnly}`;
           this.#produced.add(`${shown}:${readOnly}`);
@@ -295,14 +310,14 @@ export class Shell {
               : { ...draft, value: answer.value, summary: answer.summary };
           void this.#connection.request(request).then((reply) => {
             if (reply.type === "done") return;
-            // The session holds another answer than the form shows: say so, and show what is held.
+            // A refusal for length keeps what was typed: the form is not drawn again over it.
+            const kept = reply.type === "refused" && reply.reason === "too-large";
             say(
               part("send-note"),
-              `Not saved: the session refused that answer (${reasonOf(reply)}). The form shows the answer that is held.`,
+              `Not saved: the session refused that answer (${reasonOf(reply)}). ${kept ? "The form keeps what you typed." : "The form shows the answer that is held."}`,
             );
-            delete body.dataset.plain;
-            this.#produced.clear();
-            this.#render();
+            if (kept) return;
+            this.#redrawPlain();
           });
         },
       }),
@@ -317,6 +332,7 @@ export class Shell {
     const rows = barRowsOf(board, shown);
     const now = performance.now();
     this.#marks.paint(rows, now);
+    this.#overLong.retain(board.document.questions.filter((q) => isOpenToAnswer(board, q.id)));
     this.#marks.forget(
       board.document.questions.filter((q) => !isOpenToAnswer(board, q.id)).map((q) => q.id),
     );
@@ -496,28 +512,56 @@ export class Shell {
   #wireControls(): void {
     part("send").addEventListener("click", () => this.#send());
     // Postpone and Decline apply to the shown page's questions still open to an answer, or to the
-    // plain question shown (EXPERIENCE.md, Answering, step 4).
+    // plain question shown (EXPERIENCE.md, Answering, step 4), each at the wording shown.
     part("postpone").addEventListener("click", () => {
-      for (const questionId of this.#shownOpen()) {
-        void this.#connection
-          .request({ type: "postpone", questionId })
-          .then(this.#tell("postponing"));
-      }
+      void this.#settle("postponing", (questions) => ({ type: "postpone", questions }));
     });
     part("decline").addEventListener("click", () => {
       const input = part<HTMLInputElement>("decline-reason");
       const reason = input.value.trim();
-      for (const questionId of this.#shownOpen()) {
-        void this.#connection
-          .request({ type: "decline", questionId, ...(reason === "" ? {} : { reason }) })
-          .then((reply) => {
-            if (reply.type === "done") input.value = "";
-            this.#tell("declining")(reply);
-          });
-      }
+      void this.#settle("declining", (questions) => ({
+        type: "decline",
+        questions,
+        ...(reason === "" ? {} : { reason }),
+      })).then((done) => {
+        if (done) input.value = "";
+      });
     });
     // Close asks first when answers are ready and not sent (Issue #3).
     part("close").addEventListener("click", () => void this.#extras.close());
+  }
+
+  /**
+   * One request for every open question shown, each with the wording the user sees: the session
+   * refuses it whole when one has been reworded since. True when it was done.
+   */
+  async #settle(
+    what: string,
+    request: (questions: { questionId: string; wording: number }[]) => Request,
+  ): Promise<boolean> {
+    const board = this.#board;
+    const questions = this.#shownOpen().flatMap((questionId) => {
+      const question = board === undefined ? undefined : questionOf(board, questionId);
+      return question === undefined ? [] : [{ questionId, wording: question.wording }];
+    });
+    if (questions.length === 0) return false;
+    const reply = await this.#connection.request(request(questions));
+    if (reply.type === "refused" && reply.reason === "outdated-question") {
+      say(
+        part("send-note"),
+        `Not done: ${what} was refused, the question was reworded as you clicked. Read the new wording, then try again.`,
+      );
+    } else this.#tell(what)(reply);
+    // The session changed what it holds, or refused to: the form shows that, not what it produced.
+    this.#redrawPlain();
+    return reply.type === "done";
+  }
+
+  /** The plain form is drawn again from what the session holds, whatever it produced itself. */
+  #redrawPlain(): void {
+    delete part("page-body").dataset.plain;
+    this.#produced.clear();
+    this.#render();
   }
 
   /** The questions shown with the selected one that are still open to an answer. */

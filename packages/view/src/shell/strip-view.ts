@@ -6,12 +6,17 @@ import { type Board, LIST_STATE_LOOK, LIST_STATE_TEXT, shownWith, topicsOf } fro
 /**
  * The strip: one step per question, in the ask's order. A step is the same part as a question of
  * the rail (`question`), so whatever finds a question finds it in either form. The questions the
- * shown page answers are marked together (`data-shown`); the selected one is `aria-current`.
+ * shown page answers are marked together (`data-shown`); the selected one is `aria-current`. A
+ * question with a change asked shows that in place of its state: a step keeps its two lines.
  */
+/** As the rail says it (`views.ts`). */
+export const CHANGE_ASKED_TEXT = "Change asked · being rewritten";
+
 export const stripView = (
   board: Board,
   active: string,
   select: (questionId: string) => void,
+  changeAsked: ReadonlySet<string> = new Set(),
 ): readonly HTMLElement[] => {
   const shown = shownWith(board, active);
   return topicsOf(board).flatMap((group) =>
@@ -32,15 +37,21 @@ export const stripView = (
           `${entry.number} · `,
           theirs(entry.question.title),
         ),
-        el(
-          "span",
-          {
-            "data-shell": "question-state",
-            class: "as-state",
-            "data-state": LIST_STATE_LOOK[entry.state],
-          },
-          LIST_STATE_TEXT[entry.state],
-        ),
+        changeAsked.has(entry.question.id)
+          ? el(
+              "span",
+              { "data-shell": "question-change", class: "as-state", "data-state": "change" },
+              CHANGE_ASKED_TEXT,
+            )
+          : el(
+              "span",
+              {
+                "data-shell": "question-state",
+                class: "as-state",
+                "data-state": LIST_STATE_LOOK[entry.state],
+              },
+              LIST_STATE_TEXT[entry.state],
+            ),
       );
       button.addEventListener("click", () => select(entry.question.id));
       return button;

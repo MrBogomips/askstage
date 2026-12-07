@@ -312,8 +312,18 @@ describe("the other messages", () => {
     ]);
     const long = { ...notice, title: "x".repeat(257) };
     expect(problemPaths(validateLocalApi("noticeResponse", long))).toEqual(["/title"]);
-    const remote = { ...notice, link: link.replace("127.0.0.1", "example.com") };
-    expect(problemPaths(validateLocalApi("noticeResponse", remote))).toEqual(["/link"]);
+    // With LAN access on, the link names the LAN host: any host of the board link's shape.
+    const lan = { ...notice, link: link.replace("127.0.0.1", "askstage.lan") };
+    expect(validateLocalApi("noticeResponse", lan).ok).toBe(true);
+    for (const bad of [
+      link.replace("http:", "https:"),
+      link.replace("127.0.0.1", "user@example.com"),
+      link.replace("127.0.0.1:", "example.com/"),
+    ]) {
+      expect(problemPaths(validateLocalApi("noticeResponse", { ...notice, link: bad }))).toEqual([
+        "/link",
+      ]);
+    }
   });
 
   test("the hello names the client, and a turn report whether a turn runs", () => {

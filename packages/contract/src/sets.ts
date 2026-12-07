@@ -5,6 +5,7 @@ import { BOARD_PROTOCOL_MESSAGES, boardProtocol } from "./schemas/board-protocol
 import { configurationSet } from "./schemas/configuration/index.ts";
 import { inputFormat } from "./schemas/input/index.ts";
 import { outputFormat } from "./schemas/output/index.ts";
+import { preferencesFileSet } from "./schemas/preferences-file/index.ts";
 import { toolEnvelopes } from "./schemas/tool-envelopes/index.ts";
 import type { SchemaSet } from "./versions.ts";
 
@@ -14,6 +15,7 @@ export const SCHEMA_SETS: readonly SchemaSet[] = [
   toolEnvelopes,
   boardProtocol,
   configurationSet,
+  preferencesFileSet,
 ];
 
 /** The `$id` of each schema that a unit validates against by name. */
@@ -51,4 +53,5 @@ export const SCHEMA_IDS = {
   ...BOARD_PROTOCOL_MESSAGES.toHost,
   ...BOARD_PROTOCOL_MESSAGES.toPage,
   configuration: "urn:askstage:configuration:config",
+  preferencesFile: "urn:askstage:preferences-file:file",
 } as const;

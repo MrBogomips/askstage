@@ -10,6 +10,8 @@ import {
   BOARD_PORT_RANGE,
   BOARD_TOKEN_QUERY,
   boardLink,
+  checkLan,
+  type LanHost,
   type LookMessage,
   launchLink,
   parseBoardRoute,
@@ -17,6 +19,7 @@ import {
 import { type ServerOptions, WebSocketServer } from "ws";
 import type { AskCore, BoardAddress } from "../core/index.ts";
 import { Boards, CLOSE_GRACE_MS, MESSAGE_MAX_BYTES, type SocketLimits } from "./boards.ts";
+import { isLoopbackHost } from "./gate.ts";
 import { handleRequest, handleUpgrade } from "./http.ts";
 import { listen, type PortRange, stop } from "./listener.ts";
 import { PageTickets } from "./page-tickets.ts";
@@ -28,20 +31,34 @@ import { BoardTokens, newToken } from "./tokens.ts";
 
 /**
  * The part of ask-core `board-host` uses: what the board shows, the shell's commands, the pages at
- * their current revisions, the subscription and the board's connections; push delivery's part is optional: `setWorking` hears
- * each board's working signal, and `whoAsked` and `agentStatus` give the context header's data.
+ * their current revisions, the subscription and the board's connections, and the preferences
+ * (read when a board connects, changed by its request); push delivery's part is optional: `setWorking` hears
+ * each board's working signal, and `whoAsked` and `agentStatus` give the context header's data; and
+ * `settings`, read once when the listener starts, says whether LAN access is on (without it, it is off).
  */
 export type HostCore = Pick<
   AskCore,
-  "board" | "shellCommand" | "page" | "subscribe" | "connected" | "disconnected"
+  | "board"
+  | "shellCommand"
+  | "page"
+  | "subscribe"
+  | "connected"
+  | "disconnected"
+  | "loadPreferences"
+  | "setPreferences"
 > &
-  Partial<Pick<AskCore, "setWorking" | "whoAsked" | "agentStatus">>;
+  Partial<Pick<AskCore, "setWorking" | "whoAsked" | "agentStatus" | "settings">>;
 
 export type BoardHostOptions = {
   /** ask-core, read at the first link: ask-core takes this host's address when it is made. */
   readonly core: () => HostCore;
   /** Where a failure no caller can take goes, such as a socket handler that threw. */
   readonly report: (error: unknown) => void;
+  /**
+   * Askstage's own fixed line for standard error, written once when the listener starts with LAN
+   * access on, or asked for and not bound. It never holds a token or a link.
+   */
+  readonly notice?: (line: string) => void;
   /** The shell document the board link serves, made at build time by `@askstage/view`. */
   readonly shell: BoardShell;
   /** A used launch link was presented again, once per link: another program may have used it first. */
@@ -98,7 +115,8 @@ export type BoardHost = {
   /**
    * The launch link for a board's link this host made, with a new single-use ticket that replaces
    * the board's earlier one: what the system opener receives, so the token never reaches a
-   * process's arguments. None for any other link, or while the listener is not running.
+   * process's arguments. It names `127.0.0.1` also when the board link names the LAN host. None for
+   * any other link, or while the listener is not running.
    */
   launch(link: string): string | undefined;
   /** Closes every board socket and the listener; no link is made afterwards. */
@@ -113,7 +131,9 @@ export class BoardHostClosedError extends Error {
 
 type Running = {
   readonly port: number;
-  readonly server: Server;
+  readonly servers: readonly Server[];
+  /** The LAN host the board answers on and links name; undefined unless LAN access is on and served. */
+  readonly lan: LanHost | undefined;
   readonly boards: Boards;
   readonly unsubscribe: () => void;
 };
@@ -130,7 +150,39 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
   const range = options.ports ?? BOARD_PORT_RANGE;
   let running: Promise<Running> | undefined;
   let listening: number | undefined;
+  /** What the `Host` check adds to loopback and what `launch` takes: set once the listener is up. */
+  let lanHosts: readonly string[] = [];
   let closed = false;
+
+  // LAN access as ask-core's settings in effect say, or none: settings that cannot be read, or that
+  // hold a value `checkLan` refuses, leave it off.
+  const lanSetting = async (core: HostCore): Promise<LanHost | undefined> => {
+    if (core.settings === undefined) return undefined;
+    try {
+      const { lan } = (await core.settings()).values;
+      const checked = lan === undefined ? undefined : checkLan(lan);
+      return checked?.ok === true ? checked.lan : undefined;
+    } catch (error) {
+      options.report(error);
+      return undefined;
+    }
+  };
+
+  const lanLine = (lan: LanHost, port: number): string => {
+    const [address = "", name] = [...lan.hosts];
+    const named = name === undefined ? "" : ` (${name})`;
+    // A loopback address in the setting serves nothing beyond this machine: say so, not "besides".
+    if (address === BOARD_HOST) {
+      return `LAN access is on with the address 127.0.0.1${named}: the board listens on 127.0.0.1:${port} only, over plain HTTP, unencrypted.`;
+    }
+    if (isLoopbackHost(address)) {
+      return `LAN access is on with a loopback address: the board listens on 127.0.0.1:${port} and ${address}:${port}${named}, on this machine only, over plain HTTP, unencrypted.`;
+    }
+    return `LAN access is on: besides 127.0.0.1, the board listens on ${address}:${port}${named} over plain HTTP, unencrypted. Use it only on a network you trust.`;
+  };
+
+  const lanFailedLine = (lan: LanHost, code: string): string =>
+    `LAN access is off for this session: the board could not listen on ${lan.hosts[0]} (${/^[A-Z0-9_]{1,32}$/.test(code) ? code : "error"}); it listens on 127.0.0.1 only.`;
 
   const start = async (): Promise<Running> => {
     const core = options.core();
@@ -160,22 +212,34 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       shell: options.shell,
       report: options.report,
       replayed: options.replayed ?? (() => undefined),
+      lanHosts: () => lanHosts,
       closed: () => closed,
       ...(options.pictures === undefined ? {} : { pictures: options.pictures }),
     };
-    const server = createServer((request, response) => handleRequest(deps, request, response));
-    server.on("upgrade", (request, socket, head) =>
-      handleUpgrade(deps, request, socket, (askId) =>
-        sockets.handleUpgrade(request, socket, head, (open) => boards.attach(open, askId, socket)),
-      ),
-    );
-    const port = await listen(server, range);
+    const make = (): Server => {
+      const server = createServer((request, response) => handleRequest(deps, request, response));
+      server.on("upgrade", (request, socket, head) =>
+        handleUpgrade(deps, request, socket, (askId) =>
+          sockets.handleUpgrade(request, socket, head, (open) =>
+            boards.attach(open, askId, socket),
+          ),
+        ),
+      );
+      return server;
+    };
+    const wanted = await lanSetting(core);
+    const opened = await listen(make, range, wanted?.address);
+    const { port, servers } = opened;
     listening = port;
-    // A failure of the listening server, such as on accepting a connection, is reported: with no
+    // A failure of a listening server, such as on accepting a connection, is reported: with no
     // listener it would end the session process.
-    server.on("error", options.report);
+    for (const server of servers) server.on("error", options.report);
+    const lan = opened.lan ? wanted : undefined;
+    lanHosts = lan?.hosts ?? [];
+    if (lan !== undefined) options.notice?.(lanLine(lan, port));
+    else if (wanted !== undefined) options.notice?.(lanFailedLine(wanted, opened.lanFailure ?? ""));
     const unsubscribe = core.subscribe((event) => boards.hear(event));
-    return { port, server, boards, unsubscribe };
+    return { port, servers, lan, boards, unsubscribe };
   };
 
   const address: BoardAddress = {
@@ -186,9 +250,14 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
         running = undefined;
         throw error;
       });
-      const { port } = await running;
+      const { port, lan } = await running;
       if (closed) throw new BoardHostClosedError("the board host is closed");
-      return boardLink({ port, askId, token: tokens.issue(askId) });
+      return boardLink({
+        port,
+        askId,
+        token: tokens.issue(askId),
+        ...(lan === undefined ? {} : { host: lan.link }),
+      });
     },
   };
 
@@ -197,7 +266,11 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
     const url = new URL(link);
     const route = parseBoardRoute(url.pathname);
     const token = url.searchParams.get(BOARD_TOKEN_QUERY);
-    if (url.protocol !== "http:" || url.hostname !== BOARD_HOST) return undefined;
+    // The board's own host: loopback, or the configured LAN address or name (never a userinfo).
+    const named = url.hostname === BOARD_HOST || lanHosts.includes(url.hostname);
+    if (url.protocol !== "http:" || !named || url.username !== "" || url.password !== "") {
+      return undefined;
+    }
     if (url.port !== String(listening) || route?.kind !== "board" || token === null) {
       return undefined;
     }
@@ -211,7 +284,7 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
     if (started === undefined) return;
     started.unsubscribe();
     await started.boards.closeAll();
-    await stop(started.server);
+    await Promise.all(started.servers.map(stop));
   };
 
   return { address, launch, close };

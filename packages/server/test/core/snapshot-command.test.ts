@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { GRACE_PERIOD_MS } from "@askstage/contract";
 import { SNAPSHOT_DATA_VERSION, SnapshotWriteError } from "../../src/core/index.ts";
-import { ASK_ID, answer, askOf, CLOSE, openView } from "./fakes.ts";
+import { ASK_ID, answer, askOf, asTheAskShows, CLOSE, openView } from "./fakes.ts";
 import {
   fakeWriter,
   playedAsk,
@@ -63,10 +63,15 @@ describe("taking a Snapshot", () => {
       version: SNAPSHOT_DATA_VERSION,
       epoch: core.epoch,
       takenAt: "2026-10-31T14:30:00Z",
-      ask: core.board(ASK_ID),
+      ask: asTheAskShows(core.board(ASK_ID)),
       asked: { origin: SHOP_ORIGIN, agentName: "Planner", forUser: "Sara Conti" },
     });
     expect(data?.log).toHaveLength(4);
+    // The preferences are the user's, the agent status is presence, and the start is the board's.
+    const text = JSON.stringify(data);
+    for (const absent of ["preferences", "startedAt", '"agent":"']) {
+      expect(text).not.toContain(absent);
+    }
   });
 
   test("the data is plain JSON: it survives being written and read back", async () => {

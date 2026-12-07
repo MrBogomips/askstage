@@ -58,7 +58,17 @@ export {
   cspHashSource,
   SHA256_HEX_PATTERN,
 } from "./hash.ts";
+export { checkLan, type LanAccess, type LanCheck, type LanHost } from "./lan.ts";
 export * from "./page/index.ts";
+export {
+  applyPreferencePatch,
+  DEFAULT_PREFERENCES,
+  mergePreferenceFile,
+  mergePreferencePatches,
+  PREFERENCE_LIMITS,
+  type PreferencePatch,
+  type Preferences,
+} from "./preferences.ts";
 export {
   BOARD_RESPONSES,
   BOARD_ROUTES,
@@ -101,6 +111,7 @@ export {
   type MovedMessage,
   type PageMessage,
   type PostponeRequest,
+  type PreferencesRequest,
   type QuestionStatusView,
   type RefusalReason,
   type RefusedMessage,
@@ -164,6 +175,10 @@ export {
   type UserClosedEvent,
   type UserEvent,
 } from "./schemas/output/index.ts";
+export {
+  PREFERENCES_FILE_VERSION,
+  preferencesFileSet,
+} from "./schemas/preferences-file/index.ts";
 export {
   type AppliedAction,
   type AskResult,

@@ -60,13 +60,14 @@ describe("schema checks", () => {
     }
   });
 
-  test("the sets are input, output, tool-envelopes, board-protocol and configuration", () => {
+  test("the sets are input, output, tool-envelopes, board-protocol, configuration and preferences-file", () => {
     expect(SCHEMA_SETS.map(({ name }) => name)).toEqual([
       "input",
       "output",
       "tool-envelopes",
       "board-protocol",
       "configuration",
+      "preferences-file",
     ]);
   });
 

@@ -129,6 +129,7 @@ describe("the state shows answers with their receipts and the agent's replies", 
         ...plainView,
         state: "answered",
         status: {
+          ...plainView.status,
           state: "answered",
           questions: [{ id: questionId, status: "answered", answer }],
           thread: [

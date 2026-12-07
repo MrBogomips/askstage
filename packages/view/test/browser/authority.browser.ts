@@ -532,6 +532,93 @@ describe("D11: the plain form keeps what the user did", () => {
     await board.close();
   });
 
+  test("D11: after Postpone the form shows what the session holds, none, and the next click chooses", async () => {
+    const { board } = await openPlain("d11-postpone");
+    for (const [step, held] of [
+      ["choose", true],
+      ["unchoose", false],
+      ["choose again", true],
+    ] as const) {
+      await board.page.click('[data-option="eu"]');
+      await until(() => (board.draftOf("regions") !== undefined) === held, `${step} to be held`);
+    }
+    expect(await chosen(board)).toEqual(["eu"]);
+    await board.part("postpone").click();
+    await until(
+      () =>
+        board.lastState().questions.find((q: { id: string }) => q.id === "regions")?.status ===
+          "postponed" && board.draftOf("regions") === undefined,
+      "the postponement without a draft",
+    );
+    await bar(board).waitFor({ state: "detached" });
+    await until(async () => (await chosen(board)).length === 0, "the form to show no option");
+    // One click chooses; it does not unchoose an option the session no longer holds.
+    await board.page.click('[data-option="eu"]');
+    await until(() => board.draftOf("regions")?.value.options?.[0] === "eu", "eu to be held");
+    expect(await chosen(board)).toEqual(["eu"]);
+    await board.close();
+  });
+
+  test("D11: a free answer over the value limit is kept in the box, said, and never sent", async () => {
+    const { board } = await openPlain("d11-limit");
+    const free = board.part("plain-free");
+    const typed = async (text: string) => {
+      await free.fill(text);
+      await free.blur();
+    };
+    await board.page.click('[data-option="eu"]');
+    await bar(board).waitFor();
+    const paste = "x".repeat(20_000);
+    await typed(paste);
+    await until(async () => board.shown("plain-note"), "the notice that the answer is too long");
+    expect(await board.text("plain-note")).toContain("Too long");
+    // What was typed stays, whatever the session holds: nothing is held, and nothing was refused.
+    await sleep(300);
+    expect(await free.inputValue()).toBe(paste);
+    expect(board.draftOf("regions")).toBeUndefined();
+    expect(await board.shown("send-note")).toBe(false);
+    // No board message of the shell holds the text, and the socket is still open.
+    const drafts = board.up.filter((message) => message.type === "draft");
+    expect(JSON.stringify(drafts)).not.toContain("xxxxxxxxxx");
+    expect(Math.max(...board.up.map((message) => JSON.stringify(message).length))).toBeLessThan(
+      PAGE_LIMITS.valueChars,
+    );
+    // Moving to another question and back does not lose the unsent text: the form shows it again,
+    // with the notice, and the session still holds no answer.
+    await board.page.evaluate(() =>
+      (
+        document.querySelector('[data-shell="question"][data-question="rollout"]') as HTMLElement
+      ).click(),
+    );
+    await board.pageFrame("rollout");
+    await board.page.evaluate(() =>
+      (
+        document.querySelector('[data-shell="question"][data-question="regions"]') as HTMLElement
+      ).click(),
+    );
+    await until(async () => (await free.inputValue()) === paste, "the unsent text to come back");
+    await until(async () => board.shown("plain-note"), "the notice to come back");
+    expect(board.draftOf("regions")).toBeUndefined();
+    // Quotes are two characters in the value: half the limit's worth is already too long.
+    await typed('"'.repeat(7_000));
+    await until(async () => board.shown("plain-note"), "the notice for the escaped text");
+    expect(await free.inputValue()).toBe('"'.repeat(7_000));
+    // Shortened, it is saved and the notice goes.
+    await typed("short");
+    await until(
+      () => board.draftOf("regions")?.value.text === "short",
+      "the short text to be held",
+    );
+    expect(await board.shown("plain-note")).toBe(false);
+    expect(await free.inputValue()).toBe("short");
+    // The limit itself is taken.
+    const room = PAGE_LIMITS.valueChars - JSON.stringify({ options: ["eu"], text: "" }).length;
+    await typed("y".repeat(room));
+    await until(() => board.draftOf("regions")?.value.text?.length === room, "the full text");
+    expect(await board.shown("plain-note")).toBe(false);
+    await board.close();
+  });
+
   test("D11: when the user leaves a page for a plain question, what the page handed over and the shell had not passed on is dropped", async () => {
     const { board } = await openPlain("d11-leave");
     const frame = await board.pageFrame("rollout");

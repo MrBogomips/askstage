@@ -2,15 +2,15 @@
 // folder, a real ask-core whose ports open nothing, and an MCP client linked to the tool server
 // over an in-memory transport.
 
-import type { Json, QuestionState } from "@askstage/contract";
+import { DEFAULT_PREFERENCES, type Json, type QuestionState } from "@askstage/contract";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import {
   AskCore,
   type AskOutcome,
-  type AskView,
   type Binding,
+  type BoardView,
   type CallIdentity,
   type Clock,
   type CoreEvent,
@@ -190,13 +190,13 @@ type FakeCoreOptions = {
   /** What `question` gives; the questions of `questions` at wording 1 unless given, any other missing. */
   readonly question?: (askId: string, questionId: string) => QuestionValue;
   /** What `board` shows; built from `questions`, `states` and `questionStates` unless given. */
-  readonly board?: (askId: string) => AskView | undefined;
+  readonly board?: (askId: string) => BoardView | undefined;
   /** What `snapshot` gives; `discarded` unless given. */
   readonly snapshot?: (askId: string, caller?: Binding) => Promise<SnapshotOutcome>;
 };
 
 // A board of plain questions at wording 1, by the fake's question IDs.
-const fakeView = (options: FakeCoreOptions, askId: string): AskView => {
+const fakeView = (options: FakeCoreOptions, askId: string): BoardView => {
   const state = options.states?.[askId] ?? "waiting";
   if (state === "discarded") return { askId, state };
   const ids = options.questions?.[askId] ?? ["database"];
@@ -218,6 +218,9 @@ const fakeView = (options: FakeCoreOptions, askId: string): AskView => {
       })),
       thread: [],
       activity: "",
+      preferences: DEFAULT_PREFERENCES,
+      agent: "working",
+      startedAt: "2026-10-31T14:00:00Z",
     },
   };
 };

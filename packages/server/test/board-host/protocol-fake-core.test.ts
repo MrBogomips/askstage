@@ -88,6 +88,45 @@ describe("requests reach the core as the page sent them", () => {
     }
   });
 
+  test("a postpone and a decline that name wordings reach the core with them, whole", async () => {
+    const { host, socket, fake } = await fakeHost(APPLIED);
+    try {
+      const questions = [
+        { questionId, wording: 3 },
+        { questionId: "other", wording: 1 },
+      ];
+      for (const request of [
+        shell("postpone", 1, { questions }),
+        shell("decline", 2, { questions, reason: "Not now" }),
+      ]) {
+        await socket.send(request);
+        expect((await answered(socket)).reply).toEqual({ version, type: "done", id: request.id });
+      }
+      expect(fake.commands()).toEqual([
+        { kind: "postpone", questions },
+        { kind: "decline", questions, reason: "Not now" },
+      ]);
+    } finally {
+      await host.close();
+    }
+  });
+
+  test("a preferences request reaches the core as its set, never as a shell command, and the core read the file as the board connected", async () => {
+    const { host, socket, fake } = await fakeHost(APPLIED);
+    try {
+      expect(fake.calls).toContainEqual(["loadPreferences"]);
+      await socket.send(shell("preferences", 5, { set: { mode: "dark", widths: { chat: 360 } } }));
+      expect((await answered(socket)).reply).toEqual({ version, type: "done", id: 5 });
+      expect(fake.calls).toContainEqual([
+        "setPreferences",
+        { mode: "dark", widths: { chat: 360 } },
+      ]);
+      expect(fake.commands()).toEqual([]);
+    } finally {
+      await host.close();
+    }
+  });
+
   test("a Send the core applied is done naming the questions it handed over", async () => {
     const { host, socket } = await fakeHost({ ok: true, groups: [], sent: [questionId] });
     try {

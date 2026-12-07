@@ -23,6 +23,16 @@ import {
   replaceQuestion,
 } from "./body.ts";
 
+/**
+ * What a postpone or a decline applies to: the questions named with the wording each was shown at
+ * (board protocol 1.2), or one question alone with no wording to hold it to, the form of 1.0. The
+ * board protocol's schema holds that exactly one of the two is given.
+ */
+export type Settled = {
+  readonly questions?: readonly { readonly questionId: string; readonly wording: number }[];
+  readonly questionId?: string;
+};
+
 /** A command of the shell, as board-host hands it over after `connect`. */
 export type ShellCommand =
   | {
@@ -38,8 +48,8 @@ export type ShellCommand =
       readonly kind: "send";
       readonly answers: readonly { readonly questionId: string; readonly draft: number }[];
     }
-  | { readonly kind: "postpone"; readonly questionId: string }
-  | { readonly kind: "decline"; readonly questionId: string; readonly reason?: string }
+  | ({ readonly kind: "postpone" } & Settled)
+  | ({ readonly kind: "decline"; readonly reason?: string } & Settled)
   | {
       readonly kind: "chat";
       readonly text: string;
@@ -192,34 +202,56 @@ const send = (
   );
 };
 
+/** The questions a postpone or a decline names, each with the wording it is held to, if any. */
+const namedBy = (command: Settled): readonly { questionId: string; wording?: number }[] =>
+  command.questions ??
+  (command.questionId === undefined ? [] : [{ questionId: command.questionId }]);
+
 const settle = (
   body: Body,
   kind: "postponed" | "declined",
-  questionId: string,
+  command: Settled,
   context: ShellContext,
   reason?: string,
 ): ShellResult => {
-  const question = questionOf(body, questionId);
-  if (question === undefined) return refuse("unknown-question", UNKNOWN);
-  if (isFinal(question)) return refuse("locked", LOCKED);
+  // Every check runs before anything changes: one stale or final question refuses the request.
+  const named = namedBy(command);
+  if (named.length === 0) return refuse("unknown-question", "the command names no question");
+  const seen = new Set<string>();
+  for (const { questionId, wording } of named) {
+    if (seen.has(questionId)) return refuse("repeated", `"${questionId}" is named twice`);
+    seen.add(questionId);
+    const question = questionOf(body, questionId);
+    if (question === undefined) return refuse("unknown-question", UNKNOWN);
+    if (isFinal(question)) return refuse("locked", LOCKED);
+    // The user settles the wording they saw, never one the agent put there a moment before.
+    if (wording !== undefined && wording !== question.wording) {
+      return refuse(
+        "outdated-question",
+        `"${questionId}" is at wording ${question.wording}, not ${wording}`,
+      );
+    }
+  }
   if (reason !== undefined && !isText(reason, PAGE_LIMITS.reasonChars)) {
     return refuse("reason", `a reason is 1 to ${PAGE_LIMITS.reasonChars} characters`);
   }
   const next = copyBody(body);
-  next.drafts.delete(questionId);
-  const head = { questionId, who: context.who, when: context.when };
-  if (kind === "postponed") {
-    replaceQuestion(next, { ...question, status: "postponed" });
-    return applied(next, [[{ type: "postponed", ...head }]]);
+  const groups: Unlogged[][] = [];
+  for (const { questionId } of named) {
+    const question = questionOf(next, questionId) as NonNullable<ReturnType<typeof questionOf>>;
+    next.drafts.delete(questionId);
+    const head = { questionId, who: context.who, when: context.when };
+    if (kind === "postponed") {
+      replaceQuestion(next, { ...question, status: "postponed" });
+      groups.push([{ type: "postponed", ...head }]);
+      continue;
+    }
+    const why = reason === undefined ? {} : { reason };
+    const declined = { when: context.when, seq: context.nextSeq + groups.length, ...why };
+    replaceQuestion(next, { ...question, status: "declined", declined });
+    groups.push([{ type: "declined", ...head, ...why }]);
   }
-  const declined = {
-    when: context.when,
-    seq: context.nextSeq,
-    ...(reason === undefined ? {} : { reason }),
-  };
-  replaceQuestion(next, { ...question, status: "declined", declined });
-  const why = reason === undefined ? {} : { reason };
-  return applied(next, [[{ type: "declined", ...head, ...why }]]);
+  return applied(next, groups);
 };
 
 const chat = (
@@ -278,9 +310,9 @@ export const applyShellCommand = (
     case "send":
       return send(body, command.answers, context);
     case "postpone":
-      return settle(body, "postponed", command.questionId, context);
+      return settle(body, "postponed", command, context);
     case "decline":
-      return settle(body, "declined", command.questionId, context, command.reason);
+      return settle(body, "declined", command, context, command.reason);
     case "chat":
       return chat(body, command, context);
     case "close":

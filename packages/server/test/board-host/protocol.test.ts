@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { BOARD_CLOSE_CODES, PAGE_LIMITS, type RefusalReason } from "@askstage/contract";
+import {
+  BOARD_CLOSE_CODES,
+  DEFAULT_PREFERENCES,
+  PAGE_LIMITS,
+  type RefusalReason,
+} from "@askstage/contract";
 import { MESSAGE_MAX_BYTES } from "../../src/board-host/boards.ts";
 import {
   connectBoard,
@@ -487,6 +492,9 @@ describe("a board that is open", () => {
         questions: [{ id: questionId, status: "open" }],
         thread: [],
         activity: "",
+        preferences: DEFAULT_PREFERENCES,
+        agent: "working",
+        startedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/),
       });
     } finally {
       await fixture.host.close();

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:preferences-file:file",
+  "title": "Preferences file",
+  "description": "preferences.json: its version, and any of the five keys, each checked by itself so that one bad key never drops the others. A key this version does not define is kept.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    }
+  },
+  "required": ["version"],
+  "additionalProperties": true
+}

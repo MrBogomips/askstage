@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:preference-list",
+  "title": "Preference: list form",
+  "description": "The list of questions as a rail, as a strip, or the shell's choice.",
+  "enum": ["rail", "strip", "auto"]
+}

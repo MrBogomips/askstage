@@ -51,9 +51,17 @@ export const boardPath = (askId: string): string => `${BOARD_ROUTES.board}${askI
 export const socketPath = (askId: string): string => `${BOARD_ROUTES.socket}${askId}`;
 export const picturePath = (askId: string): string => `${BOARD_ROUTES.pictures}${askId}`;
 
-/** `http://127.0.0.1:<port>/b/<askId>?t=<token>`, the link the `ask` result returns. */
-export const boardLink = (link: { port: number; askId: string; token: string }): string =>
-  `http://${BOARD_HOST}:${link.port}${boardPath(link.askId)}?${BOARD_TOKEN_QUERY}=${link.token}`;
+/**
+ * `http://127.0.0.1:<port>/b/<askId>?t=<token>`, the link the `ask` result returns; with LAN access
+ * on, `host` is the LAN host (the host name, or an IPv4 address with no name) and the link names it.
+ */
+export const boardLink = (link: {
+  port: number;
+  askId: string;
+  token: string;
+  host?: string;
+}): string =>
+  `http://${link.host ?? BOARD_HOST}:${link.port}${boardPath(link.askId)}?${BOARD_TOKEN_QUERY}=${link.token}`;
 
 /** `http://127.0.0.1:<port>/o/<ticket>`, the link the system opener receives. */
 export const launchLink = (link: { port: number; ticket: string }): string =>

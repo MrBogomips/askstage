@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { DEFAULT_PREFERENCES } from "@askstage/contract";
 import {
   type Board,
   barRowsOf,
@@ -50,6 +51,9 @@ const board = (changes: Partial<Board["state"]> = {}): Board => ({
     ],
     thread: [],
     activity: "",
+    preferences: DEFAULT_PREFERENCES,
+    agent: "working",
+    startedAt: "2026-10-31T14:00:00Z",
     ...changes,
   },
 });

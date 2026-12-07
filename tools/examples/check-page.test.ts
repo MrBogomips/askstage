@@ -237,6 +237,89 @@ describe("a page's side of the messages", () => {
     );
   });
 
+  test("a page with a hidden field or a toggle that answers nothing passes when closed", async () => {
+    const page = CONTRACT_PAGE.replace(
+      `<script>`,
+      `<input type="hidden" name="kind" value="guarantee">
+<button type="button" id="more">Details</button><p id="details" hidden>More about it.</p>
+<script>
+  document.getElementById("more").addEventListener("click", () => {
+    const details = document.getElementById("details");
+    details.hidden = !details.hidden;
+  });`,
+    ).replaceAll(
+      `document.querySelectorAll("button")`,
+      `document.querySelectorAll("button[data-v]")`,
+    );
+    expect(await pageProblems(page, GUARANTEE)).toEqual([]);
+  });
+
+  test("a page that leaves its answer controls enabled on a final question fails", async () => {
+    const page = broken(
+      `button.disabled = readOnly;`,
+      `button.disabled = event.data.closed !== null;`,
+    );
+    expect(await pageProblems(page, GUARANTEE)).toContain(
+      "leaves an answer control enabled on a question that is answered or declined",
+    );
+  });
+
+  test("a field whose text follows the answer is still known as an answer control", async () => {
+    const page = `<!doctype html>
+<meta charset="utf-8">
+<textarea maxlength="50"></textarea>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  const note = document.querySelector("textarea");
+  let closed = false;
+  let final = false;
+  note.addEventListener("input", () => {
+    if (!closed && !final) say({ type: "answer", question: "guarantee", value: note.value, summary: "A note" });
+  });
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1) return;
+    if (event.data.type === "state") {
+      const mine = event.data.questions.find((question) => question.id === "guarantee");
+      closed = event.data.closed !== null;
+      final = mine.status === "answered" || mine.status === "declined";
+      note.textContent = mine.answer?.value ?? "";
+      note.value = mine.answer?.value ?? "";
+      note.disabled = closed;
+    }
+    if (event.data.type === "closed") closed = true;
+  });
+  say({ type: "ready" });
+</script>`;
+    expect(await pageProblems(page, GUARANTEE)).toContain(
+      "leaves an answer control enabled on a question that is answered or declined",
+    );
+  });
+
+  test("a valid page with many controls is driven to the end", async () => {
+    const buttons = Array.from(
+      { length: 210 },
+      (_, index) => `<button data-v="Seat ${index}">Seat ${index}</button>`,
+    ).join("");
+    const page = CONTRACT_PAGE.replace(
+      `<button data-v="At most once">At most once</button>`,
+      `<button data-v="At most once">At most once</button>${buttons}`,
+    );
+    expect(await pageProblems(page, GUARANTEE)).toEqual([]);
+  }, 60_000);
+
+  test("a page that adds a control before the one clicked, on every click, ends with a problem", async () => {
+    const page = broken(
+      `say({ type: "ready" });`,
+      `const add = document.createElement("button");
+  add.textContent = "Add a note";
+  add.addEventListener("click", () => document.body.prepend(document.createElement("button")));
+  document.body.append(add);
+  say({ type: "ready" });`,
+    );
+    const problems = await pageProblems(page, GUARANTEE);
+    expect(problems.some((problem) => problem.includes("keeps adding controls"))).toBe(true);
+  }, 20_000);
+
   test("the longest input is reached as the shell echoes each draft", async () => {
     // Two fields that each fit, and together break the value's limit. The page redraws from
     // `state` on change: without the shell's echo, the first field would be wiped before the second.
@@ -405,6 +488,100 @@ describe("what a page loads", () => {
     expect(staticProblems(`${head}${body}`).some((problem) => problem.includes(expected))).toBe(
       true,
     );
+  });
+
+  test.each([
+    [
+      "a blob: image made from a script",
+      `<img id="i" alt=""><script>document.getElementById("i").src = URL.createObjectURL(new Blob(["x"]));</script>`,
+    ],
+    ["prose that says url(s)", `<p>Paste the url(s) you want.</p>`],
+    ["a data: image in a style", `<style>a{background:url(data:image/png;base64,AAAA)}</style>`],
+    ["a gradient by its fragment", `<style>rect{fill:url(#gradient)}</style>`],
+    [
+      "a data: image in a style attribute",
+      `<div style="background:url('data:image/png;base64,AAAA')"></div>`,
+    ],
+    [
+      "a pinned font from a CDN host",
+      `<style>@font-face{font-family:x;src:url(https://cdn.jsdelivr.net/npm/x@1.0.0/x.woff2)}</style>`,
+    ],
+    [
+      "an image whose address is cleared",
+      `<img id="i" alt=""><script>document.getElementById("i").src = "";</script>`,
+    ],
+    ["a comparison in a script", `<script>const a = 1, b = 2; if (a<b && b>a) {}</script>`],
+    [
+      "a loop bound in a script",
+      `<script>const rows = [1]; const n = 1; for (let i=0;i<n;i++) { const data = rows[i]; }</script>`,
+    ],
+    [
+      "markup that names a blob: address built at run time",
+      `<div id="d"></div><script>const blobUrl = URL.createObjectURL(new Blob(["x"])); document.getElementById("d").innerHTML = '<img alt="" src="' + blobUrl + '">';</script>`,
+    ],
+    ["a JavaScript function named url", `<script>const url = (x) => x; url(1);</script>`],
+    ["prose about url() in a title", `<p title="see url(s)">Paste the url(s).</p>`],
+  ])("%s passes", (_, body) => {
+    expect(staticProblems(`${head}${body}`)).toEqual([]);
+  });
+
+  test.each([
+    [
+      `<div style="background:url(https://evil.test/a.png)"></div>`,
+      'style loads "https://evil.test/a.png"',
+    ],
+    [
+      `<script>el.style.background = "url(https://evil.test/a.png)";</script>`,
+      'style loads "https://evil.test/a.png"',
+    ],
+    [
+      `<style>@font-face{font-family:x;src:url(https://evil.test/x.woff2)}</style>`,
+      'style loads "https://evil.test/x.woff2"',
+    ],
+    [
+      `<style>@font-face{font-family:x;src:url(https://cdn.jsdelivr.net/npm/x/x.woff2)}</style>`,
+      "no exact version",
+    ],
+    [
+      `<script>document.write('<script src="https://unpkg.com/x"></script>');</script>`,
+      "no exact version",
+    ],
+    [
+      `<script>document.body.insertAdjacentHTML("beforeend", '<link rel=stylesheet href="https://unpkg.com/x/y.css">');</script>`,
+      "no exact version",
+    ],
+    [
+      `<template><script src="https://evil.test/x.js"></script></template>`,
+      "not one of the three CDN hosts",
+    ],
+    [
+      `<template><img src="https://evil.test/p.png" alt=""></template>`,
+      'loads "https://evil.test/p.png"',
+    ],
+    [
+      `<svg><rect fill="url(https://evil.test/p.svg#g)"/></svg>`,
+      'style loads "https://evil.test/p.svg#g"',
+    ],
+    [
+      `<svg><rect filter="url(https://evil.test/f.svg#f)"/></svg>`,
+      'style loads "https://evil.test/f.svg#f"',
+    ],
+    [
+      `<button onclick="this.style.background='url(https://evil.test/a.png)'">Go</button>`,
+      'style loads "https://evil.test/a.png"',
+    ],
+    [
+      `<script>el.style.background = "URL(https://evil.test/a.png)";</script>`,
+      'style loads "https://evil.test/a.png"',
+    ],
+    [
+      `<script>el.style.background = "url(HTTPS://evil.test/a.png)";</script>`,
+      'style loads "HTTPS://evil.test/a.png"',
+    ],
+    [`<script>el.style.background = "url(x.png)";</script>`, 'style loads "x.png"'],
+  ])("%s fails", (body, expected) => {
+    const problems = staticProblems(`${head}${body}`);
+    expect(problems.some((problem) => problem.includes(expected))).toBe(true);
   });
 
   test("a page without a doctype, a charset or under 2 MiB fails", () => {

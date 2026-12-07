@@ -10,12 +10,12 @@ import {
   type RefusalReason,
 } from "@askstage/contract";
 import type { Problem } from "@askstage/contract/validate";
-import type { AskView } from "../core/index.ts";
+import type { BoardView } from "../core/index.ts";
 
 const version = BOARD_PROTOCOL_VERSION;
 
 /** What ask-core shows of an ask that is not discarded: its board is told with `discarded`. */
-export type OpenAskView = Exclude<AskView, { readonly state: "discarded" }>;
+export type OpenAskView = Exclude<BoardView, { readonly state: "discarded" }>;
 
 export const boardMessage = (view: OpenAskView): HostMessage => ({
   version,
@@ -25,7 +25,8 @@ export const boardMessage = (view: OpenAskView): HostMessage => ({
 
 /**
  * The ask's state and every question's, each answer with whether the agent has received it, the
- * drafts, the thread's window, the activity line and how the ask closed.
+ * drafts, the thread's window, the activity line and how the ask closed; from minor 1.2 the user's
+ * preferences, the agent's status and when the ask started.
  */
 export const stateMessage = (view: OpenAskView): HostMessage => ({
   version,

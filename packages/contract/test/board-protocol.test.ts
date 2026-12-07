@@ -3,6 +3,7 @@ import {
   BOARD_PROTOCOL_MESSAGES,
   BOARD_PROTOCOL_VERSION,
   boardProtocol,
+  DEFAULT_PREFERENCES,
   PUSH_HOST_MESSAGES,
   THREAD_WINDOW,
 } from "../src/index.ts";
@@ -56,6 +57,9 @@ const state = {
   ],
   thread,
   activity: "Reading the schema",
+  preferences: DEFAULT_PREFERENCES,
+  agent: "working",
+  startedAt: when,
 } as const;
 
 // One valid message of each type, per direction.
@@ -84,6 +88,7 @@ const toHost = {
     change: true,
   },
   close: { version, type: "close", id: 7 },
+  preferences: { version, type: "preferences", id: 8, set: { mode: "dark" } },
 } as const;
 const toPage = {
   board: { version, type: "board", document },
@@ -116,7 +121,7 @@ const hostPaths = (message: unknown) => problemPaths(validateBoardMessage("toHos
 const pagePaths = (message: unknown) => problemPaths(validateBoardMessage("toPage", message));
 
 describe("the board protocol (owner board-host)", () => {
-  test("the message types are the shell's eight requests to the host and the host's eight messages to the page", () => {
+  test("the message types are the shell's nine requests to the host and the host's eight messages to the page", () => {
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toHost)).toEqual([
       "connect",
       "ticket",
@@ -126,6 +131,7 @@ describe("the board protocol (owner board-host)", () => {
       "decline",
       "chat",
       "close",
+      "preferences",
     ]);
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toHost)).toEqual(Object.keys(toHost));
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toPage)).toEqual([
@@ -356,14 +362,46 @@ describe("send", () => {
 });
 
 describe("postpone and decline", () => {
-  test.each(["postpone", "decline"] as const)("%s names the question", (type) => {
-    const { questionId: _, ...bare } = toHost[type];
-    expect(hostPaths(bare)).toEqual(["/questionId"]);
-    expect(hostPaths({ ...toHost[type], questionId: "a b" })).toEqual(["/questionId"]);
-    expect(hostPaths({ ...toHost[type], itemId: "database" })).toEqual(["/itemId"]);
+  const named = [{ questionId: "database", wording: 2 }];
+
+  test.each(["postpone", "decline"] as const)(
+    "%s names its questions, or one question alone (1.0)",
+    (type) => {
+      const { questionId: _, ...bare } = toHost[type];
+      expect(validateBoardMessage("toHost", toHost[type]).ok).toBe(true);
+      expect(validateBoardMessage("toHost", { ...bare, questions: named }).ok).toBe(true);
+      expect(hostPaths(bare)).not.toEqual([]);
+      expect(hostPaths({ ...toHost[type], questionId: "a b" })).toEqual(["/questionId"]);
+      expect(hostPaths({ ...toHost[type], itemId: "database" })).toEqual(["/itemId"]);
+    },
+  );
+
+  test.each(["postpone", "decline"] as const)("%s names one or the other, not both", (type) => {
+    expect(hostPaths({ ...toHost[type], questions: named })).not.toEqual([]);
   });
 
-  test("a postpone carries nothing but its question: no reason", () => {
+  test.each(["postpone", "decline"] as const)(
+    "%s names each question with its wording, 1 to 100",
+    (type) => {
+      const { questionId: _, ...bare } = toHost[type];
+      const at = (questions: unknown) => hostPaths({ ...bare, questions });
+      expect(at([])).not.toEqual([]);
+      expect(at([{ questionId: "database" }])).toEqual(["/questions/0/wording"]);
+      expect(at([{ questionId: "database", wording: 0 }])).toEqual(["/questions/0/wording"]);
+      expect(at([{ questionId: "database", wording: 1.5 }])).toEqual(["/questions/0/wording"]);
+      expect(at([{ wording: 1 }])).toEqual(["/questions/0/questionId"]);
+      expect(at([{ questionId: "a b", wording: 1 }])).toEqual(["/questions/0/questionId"]);
+      expect(at([{ questionId: "database", wording: 1, draft: 1 }])).toEqual([
+        "/questions/0/draft",
+      ]);
+      const many = (count: number) =>
+        Array.from({ length: count }, (_, index) => ({ questionId: `q${index}`, wording: 1 }));
+      expect(at(many(100))).toEqual([]);
+      expect(at(many(101))).not.toEqual([]);
+    },
+  );
+
+  test("a postpone carries nothing but its questions: no reason", () => {
     expect(hostPaths({ ...toHost.postpone, reason: "later" })).toEqual(["/reason"]);
   });
 

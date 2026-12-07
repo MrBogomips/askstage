@@ -40,6 +40,9 @@ const board = (
     questions: topics.map((_, index) => ({ id: `q${index}`, status: statuses[index] ?? "open" })),
     thread: [],
     activity: "",
+    preferences: DEFAULT_PREFERENCES,
+    agent: "waiting",
+    startedAt: "2026-12-07T10:00:00Z",
     ...(closed === undefined ? {} : { closed }),
   } as Board["state"],
 });
@@ -204,21 +207,6 @@ describe("the look a message gives", () => {
     expect(themeNamed(look, "Violet").id).toBe("violet");
     expect(themeNamed(look, "Gone").id).toBe("neutral");
     expect(themeNamed(DEFAULT_LOOK, "Amber").id).toBe("neutral");
-  });
-});
-
-describe("the preferences stand-in (shell-seams.md, section 5)", () => {
-  test("holds the defaults, applies a change at once and tells who listens", async () => {
-    expect(preferenceStore.current).toEqual(DEFAULT_PREFERENCES);
-    const heard: string[] = [];
-    const stop = preferenceStore.subscribe((now) => heard.push(`${now.mode}/${now.widths.chat}`));
-    expect(heard).toEqual(["system/330"]);
-    expect(await preferenceStore.set({ mode: "dark", widths: { chat: 360 } })).toBe("saved");
-    expect(preferenceStore.current?.widths).toEqual({ rail: 280, chat: 360 });
-    expect(heard).toEqual(["system/330", "dark/360"]);
-    stop();
-    await preferenceStore.set({ mode: "system", widths: { chat: 330 } });
-    expect(heard).toHaveLength(2);
   });
 });
 

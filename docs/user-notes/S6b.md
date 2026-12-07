@@ -23,7 +23,9 @@ Stream S6b (Issue #31) puts the look of S6 on the real board. These notes say wh
 | Animation | on | `"animation": "off"` under `tokens` in a token file |
 | Tokens and themes of your own | none | the token files, below |
 
-Until the stream that keeps preferences lands (Issue #2), the header's choices and the widths last as long as the tab: a reload goes back to the defaults.
+The header's choices (theme, mode, the list's form) and the widths are kept for you, per user: they are back after a reload and in the next session, whatever port it listens on (Issue #2). While the connection is lost a change is not kept and the control goes back.
+
+On a board reached over the network, the header shows "On the network · unencrypted" whole at every width: under 1000 px it has a row of its own under the controls.
 
 ## The token files
 

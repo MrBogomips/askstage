@@ -13,6 +13,7 @@ export const SHELL_BODY = `<div data-shell="root">
   <h1 data-shell="title" class="as-session-title"></h1>
   <span data-shell="progress" class="as-progress" role="status"></span>
   <span data-shell="connection" class="as-net" role="status"></span>
+  <span data-shell="network" class="as-net" role="status" hidden></span>
   <span data-shell="header-slot" class="as-grow"></span>
   <select data-shell="theme" class="as-select" aria-label="Theme"></select>
   <button data-shell="mode" class="as-btn" type="button"></button>
@@ -37,7 +38,10 @@ export const SHELL_BODY = `<div data-shell="root">
       <button data-shell="closing-now" class="as-btn" type="button">Close now</button>
     </div>
     <section data-shell="page" class="as-frame" aria-label="Question">
-      <p data-shell="page-head" class="as-frame-head"></p>
+      <div data-shell="page-bar">
+        <p data-shell="page-head" class="as-frame-head"></p>
+        <button data-shell="ask-change" class="as-btn" type="button">Ask for a change</button>
+      </div>
       <div data-shell="page-trouble" class="as-warn" role="alert" hidden></div>
       <div data-shell="page-body" class="as-frame-body"></div>
     </section>

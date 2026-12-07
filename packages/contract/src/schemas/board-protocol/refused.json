@@ -38,7 +38,8 @@
         "text",
         "reason",
         "change-needs-question",
-        "too-many-tickets"
+        "too-many-tickets",
+        "invalid"
       ]
     },
     "detail": {

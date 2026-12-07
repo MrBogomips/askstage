@@ -18,6 +18,25 @@
       "description": "Where snapshots are written, relative to the session project root; ask-core replaces a path that leaves the project.",
       "type": "string",
       "maxLength": 1024
+    },
+    "lan": {
+      "description": "LAN access, off unless the per-user file sets it; the project file's value is ignored with a warning. The address is an IPv4 or IPv6 literal of this machine: the board listens on 127.0.0.1 and on it, never on every interface. The name is a DNS name that reaches it: optional for an IPv4 address, required for an IPv6 one, since a page frame's policy cannot name an IPv6 host. The schema holds the shape only: ask-core refuses, with a warning and LAN left off, an address that is unspecified, multicast, broadcast, IPv4-mapped or not a literal, an IPv6 address with no name, and a name that is not a plain DNS name.",
+      "type": "object",
+      "properties": {
+        "address": {
+          "description": "An IPv4 or IPv6 literal of this machine.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "description": "A DNS name that reaches the address; the board link and the Host check use it.",
+          "type": "string",
+          "maxLength": 253
+        }
+      },
+      "required": ["address"],
+      "additionalProperties": false
     }
   },
   "required": ["version"]
