@@ -159,7 +159,7 @@ Hand over an answer **in the handler of the user's input**, as soon as that inpu
 | `questions[].status` | `open`, `answered` (sent, final), `postponed` or `declined` (final). |
 | `questions[].answer` | Present when the board holds one: `value`, `summary`, and `sent` (false for a draft). |
 | `active` | The question selected in the list, when it is one of this page's; otherwise `null`. |
-| `theme` | `mode` (`dark` or `light`) and the board's colour tokens for the current theme. |
+| `theme` | `mode` (`dark` or `light`) and the board's design tokens for the current theme. |
 | `closed` | `null`, or `{ by: "user" \| "agent", reason? }` once the ask is closed. |
 
 The board sends `state` after `ready` and again whenever something changes: a draft, a send, a postponement, the selection, the theme, the closing. Each one is complete. **Draw everything from the last `state`** and keep no history: a page reloaded or rewritten gets its answers back this way, and an answer the board dropped disappears.
@@ -214,7 +214,7 @@ A `page` action also moves questions: a question it lists is taken from the page
 
 ## <a id="look" />Matching the board's look
 
-A page may follow the board's theme, and need not. To follow it, set the tokens from `state.theme.tokens` as CSS custom properties (`--ground`, `--ink-1`) and write the CSS with them, with dark defaults until the first `state`. `state.theme.tokens` holds the ten colour tokens: `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1` and `on-ink`. Fonts, corner radii and spacing are not sent: a page sets its own.
+A page may follow the board's theme, and need not. To follow it, set the tokens from `state.theme.tokens` as CSS custom properties (`--ground`, `--ink-1`) and write the CSS with them, with dark defaults until the first `state`. `state.theme.tokens` holds the colours (`ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`), the font families (`font-sans`, `font-mono`, `font-brand`), the corner radii (`radius-control`, `radius-panel`) and the spacing steps (`space-1` to `space-6`), with the user's and the project's token files applied.
 
 Make targets at least 44 px high and every control usable from the keyboard. Draw charts as inline SVG: a bar or line chart is a few dozen lines and follows the tokens.
 
