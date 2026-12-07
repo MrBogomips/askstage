@@ -1,8 +1,10 @@
 // `bun tools/release/assemble.ts --out <dir>`: copies, from a built checkout and by an explicit
-// allowlist, the plugin a user installs into an empty folder, and generates its marketplace file and
-// the bundle's notices. The tree holds no `package.json`, lockfile, `bin/` or `agents/` (so Claude
-// Code runs no install on the user's machine), no symbolic link and no source. Every check runs
-// before the first byte is written: a refused assembly leaves no tree.
+// allowlist, the plugin a user installs into an empty folder, and generates the bundle's notices.
+// The tree is a plugin at its root (`.claude-plugin/plugin.json`) and carries no marketplace file:
+// users install it from the owner's marketplace, whose entry reads the `release` branch. The tree
+// holds no `package.json`, lockfile, `bin/` or `agents/` (so Claude Code runs no install on the
+// user's machine), no symbolic link and no source. Every check runs before the first byte is
+// written: a refused assembly leaves no tree.
 //
 // What the tree holds is the four lists below. To ship another file or folder, add its path to the
 // list that says whether the assembly refuses when it is absent (required) or skips it (optional).
@@ -44,9 +46,7 @@ const REQUIRED_FOLDERS: readonly string[] = [];
 /** Folders copied whole, file by file, when the checkout has them. */
 const OPTIONAL_FOLDERS: readonly string[] = ["skills", "examples"];
 
-export const MARKETPLACE_PATH = ".claude-plugin/marketplace.json";
 export const NOTICES_PATH = "THIRD-PARTY-NOTICES.md";
-const MARKETPLACE_NAME = "askstage";
 
 // What would make Claude Code run an install on the user's machine, or load an agent, or that is
 // not part of the plugin: refused wherever it sits in a copied folder.
@@ -92,6 +92,7 @@ const refusedWithin = (path: string, below: string): string | undefined => {
   const parts = path.slice(below.length + 1).split("/");
   const name = parts[parts.length - 1] as string;
   if (name.startsWith(".")) return `${path} is a hidden file`;
+  if (parts.some((part) => part.startsWith("."))) return `${path} is in a hidden folder`;
   if (REFUSED_NAMES.has(name)) return `${path} is a file the tree must not hold (${name})`;
   const folder = parts.slice(0, -1).find((part) => REFUSED_FOLDERS.has(part));
   return folder === undefined
@@ -138,46 +139,26 @@ const inputs = (root: string, problems: string[]): Copy[] => {
   return found;
 };
 
-const readJson = (root: string, path: string): Record<string, unknown> | undefined => {
+/** The name the tree is installed under (`askstage@mrbogomips`) and its skill's prefix. */
+const PLUGIN_NAME = "askstage";
+
+const nameProblem = (root: string): string | undefined => {
+  const path = join(root, PLUGIN_MANIFEST);
+  // A missing manifest is reported as a missing required file.
+  if (!existsSync(path)) return undefined;
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(readFileSync(join(root, path), "utf8"));
-    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : undefined;
+    parsed = JSON.parse(readFileSync(path, "utf8"));
   } catch {
-    return undefined;
+    parsed = undefined;
   }
-};
-
-const HOLDER = /^Copyright \(c\) (?:\d{4}(?:\s*-\s*\d{4})?,?\s+)?(\S.*)$/im;
-
-/** The marketplace file's text, or why it cannot be written. */
-const marketplace = (root: string, problems: string[]): string | undefined => {
-  const plugin = readJson(root, PLUGIN_MANIFEST);
-  const name = plugin?.name;
-  const description = plugin?.description;
-  if (typeof name !== "string" || typeof description !== "string" || description === "") {
-    problems.push(`${PLUGIN_MANIFEST} needs a name and a description for the marketplace entry`);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return `${PLUGIN_MANIFEST} must be a JSON object naming the plugin ${PLUGIN_NAME}`;
   }
-  const licence = existsSync(join(root, "LICENSE"))
-    ? readFileSync(join(root, "LICENSE"), "utf8")
-    : "";
-  const holder = HOLDER.exec(licence)?.[1]?.trim();
-  if (holder === undefined && licence !== "") {
-    problems.push(
-      "LICENSE names no copyright holder (a line `Copyright (c) <year> <holder>`) for the marketplace's owner",
-    );
-  }
-  if (typeof name !== "string" || typeof description !== "string" || holder === undefined) {
-    return undefined;
-  }
-  const file = {
-    name: MARKETPLACE_NAME,
-    owner: { name: holder },
-    metadata: { description },
-    plugins: [{ name, source: "./", description }],
-  };
-  return `${JSON.stringify(file, null, 2)}\n`;
+  const name = (parsed as { name?: unknown }).name;
+  return name === PLUGIN_NAME
+    ? undefined
+    : `${PLUGIN_MANIFEST} must name the plugin ${PLUGIN_NAME}, not ${JSON.stringify(name ?? null)}`;
 };
 
 const outProblem = (out: string): string | undefined => {
@@ -204,9 +185,10 @@ export const assemble = async (
   const refusedOut = outProblem(out);
   if (refusedOut !== undefined) problems.push(refusedOut);
   problems.push(...versionProblems(root));
+  const refusedName = nameProblem(root);
+  if (refusedName !== undefined) problems.push(refusedName);
   const copies = inputs(root, problems);
-  const marketplaceText = marketplace(root, problems);
-  if (problems.length > 0 || marketplaceText === undefined) return fail(problems);
+  if (problems.length > 0) return fail(problems);
   let notices: string;
   try {
     notices = await (ports.notices ?? noticesMarkdown)(root);
@@ -221,8 +203,6 @@ export const assemble = async (
       mkdirSync(dirname(join(out, path)), { recursive: true });
       copyFileSync(join(root, path), join(out, path));
     }
-    mkdirSync(dirname(join(out, MARKETPLACE_PATH)), { recursive: true });
-    writeFileSync(join(out, MARKETPLACE_PATH), marketplaceText);
     writeFileSync(join(out, NOTICES_PATH), notices);
   } catch (error) {
     if (existed)
@@ -231,7 +211,7 @@ export const assemble = async (
     else rmSync(out, { recursive: true, force: true });
     throw error;
   }
-  const files = [...copies.map(({ path }) => path), MARKETPLACE_PATH, NOTICES_PATH].sort();
+  const files = [...copies.map(({ path }) => path), NOTICES_PATH].sort();
   const bytes = files.reduce((sum, path) => sum + statSync(join(out, path)).size, 0);
   return { files, bytes };
 };

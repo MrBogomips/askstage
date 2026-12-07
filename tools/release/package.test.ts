@@ -35,7 +35,6 @@ const CHANGELOG =
 
 const FILES: Record<string, string> = {
   ".claude-plugin/plugin.json": `${JSON.stringify({ name: "askstage", version: "9.8.7" })}\n`,
-  ".claude-plugin/marketplace.json": "{}\n",
   "dist/askstage.mjs": "// the bundle\nexport {};\n",
   "skills/asking/references/a b.md": "# a name with a space\n",
   "scripts/askstage": "#!/bin/sh\nexit 0\n",
