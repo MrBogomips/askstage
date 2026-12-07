@@ -3,6 +3,65 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.0.0
+
+The first release. Your coding agent asks you questions on a local board in your browser, writes
+each question's interface as a web page, and gets your answers back as JSON while it keeps working.
+
+### Asking
+
+- One ask holds a set of questions, each with a title and a topic. A question gets a page the agent
+  writes (one HTML file, which may answer several questions) or a plain form: a text, options and a
+  free answer.
+- Answers reach the agent only when you send them. You can also postpone a question or decline it.
+  An answer you send is final, and Askstage never returns an answer you did not give.
+- The agent works through five tools: `ask`, `update`, `collect`, `fetch` and `snapshot`.
+
+### The board
+
+- The questions are listed as a rail grouped by topic or as a strip of steps. The answers bar shows
+  what is ready, with Send, Postpone and Decline.
+- A chat with the agent sits beside the page, with the agent's state and one line of what it is
+  doing.
+- Ask for a change to a page: the agent rewrites it, and the new revision gets back the answers you
+  had given.
+- Closing, from either side: the agent closes with a reason, shown in a notice and the chat, after a
+  countdown you can stop. You can close at any time, and the questions still open go back as not
+  answered. A closing screen shows what the session came to.
+- Five themes (Neutral, Violet, Blue, Green, Rose), each dark and light. Design tokens can be
+  overridden by a per-user file and a project file. Pages may read the tokens to match the board.
+- The theme, the mode, the list form, the column widths and the animation setting are remembered
+  across sessions, whatever port a board uses.
+- A Help menu: report a bug or give feedback with the agent's help. The agent drafts the Issue, you
+  read and edit it in a dialog, and your browser opens GitHub with it filled in. The draft carries
+  counts of the session, never its content. A Capture button takes a picture of the session for you
+  to attach.
+- LAN access, off by default, opens the board to another device on your network.
+
+### The agent's side
+
+- A skill that teaches the agent when to use Askstage, how to write a page against the page
+  contract, how to collect answers, reply in the chat, rewrite a page on request and close with a
+  reason.
+- Four example pages to copy from: a choice with a chart, related settings with what-if sliders, a
+  ranking, and a document to approve section by section.
+- When no board can be shown (over SSH, in a container, on CI, with no browser opener), `ask` says
+  so and creates nothing, and the agent asks in the terminal.
+
+### Security and privacy
+
+- The board listens on `127.0.0.1` only, unless you turn on LAN access. Every request needs the
+  board's token or a single-use credential made from it, and the `Host` and `Origin` checks apply.
+- A page runs in a sandboxed, opaque-origin frame that holds no token. It can load scripts only from
+  three CDN hosts. The sandbox limits what a page can do, not what its code can send: the threat
+  model says what remains open.
+- Askstage's own code calls no model, makes no outbound connection and keeps no telemetry.
+
+### Requirements
+
+Claude Code, Node.js 24.22.1 or later, macOS or Linux (Windows through WSL), and a browser on the
+same machine.
+
 ## 0.0.0
 
 Unreleased: carried over from the predecessor project (MIT, same owner). The session process, the
