@@ -830,9 +830,20 @@ const clockedBoard = async (label: string, motion: "reduce" | "no-preference") =
   const board = await Board.open({ ...world, context }, await newAsk(world, label), {
     before: (page) => page.clock.install(),
   });
-  // Stopped a moment on: from here the page's time moves only when the test says so.
-  const now = await board.page.evaluate(() => Date.now());
-  await board.page.clock.pauseAt(now + 20);
+  // Stopped a moment on: from here the page's time moves only when the test says so. The moment
+  // must still be ahead when the call lands, which on a slow machine takes longer: try further on.
+  let paused = false;
+  for (const ahead of [20, 100, 400]) {
+    const now = await board.page.evaluate(() => Date.now());
+    try {
+      await board.page.clock.pauseAt(now + ahead);
+      paused = true;
+      break;
+    } catch (error) {
+      if (!String(error).includes("fast-forward to the past")) throw error;
+    }
+  }
+  expect(paused).toBe(true);
   return { board, context };
 };
 

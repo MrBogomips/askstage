@@ -229,10 +229,21 @@ textarea.as-field,
   white-space: nowrap;
 }
 
-/* "Send n answers": its width does not follow its count, so nothing beside it moves. */
+/* "Send n answers": its width does not follow its count, so nothing beside it moves. It is as wide
+   as its widest words, laid under them with no height, in whatever face shows: a width in `ch`
+   alone is too narrow in a face whose digits are narrower than its letters. */
 .as-header > .as-btn[data-variant="primary"] {
+  flex-direction: column;
+  gap: 0;
   min-width: 17ch;
   font-variant-numeric: tabular-nums;
+}
+
+.as-header > .as-btn[data-variant="primary"]::after {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  content: "Send 888 answers";
 }
 
 /* Reached over the network, unencrypted (threat model, T-8): words in `warn`, boxed. */

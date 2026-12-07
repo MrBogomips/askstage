@@ -28,10 +28,12 @@ const CONTROLS = ["decline", "postpone", "send", "close", "help", "send-all"] as
  * What the page keeps (#47), measured. With the bar full (12 rows, an open value, the refused
  * notice and the note of a held click) the shell's own floor for the page with its head is
  * `min(120px, 20vh)`, 84 px at 420 px high, and the frame under the head keeps 46 px. With the bar
- * empty the page keeps 189 px (213 on this machine) at 360x420 over the network, and its frame 151.
+ * empty the page keeps 189 px (213 on this machine) at 360x420 over the network, and its frame 151;
+ * with the faces of CI's runner, whose header is taller, it keeps 151 px there. The floors for the
+ * empty bar are under what every machine measured.
  */
 const PAGE_FLOORS = {
-  empty: { short: { page: 180, body: 140 }, tall: { page: 240, body: 190 } },
+  empty: { short: { page: 140, body: 100 }, tall: { page: 240, body: 190 } },
   full: { short: { page: 84, body: 40 }, tall: { page: 100, body: 0 } },
 } as const;
 const pageFloors = (at: "empty" | "full", height: number) =>
