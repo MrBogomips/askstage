@@ -100,11 +100,13 @@ describe("the rows", () => {
 
 describe("the dialog", () => {
   let closed: boolean;
+  let overlays: number;
   let legend: Legend;
   beforeEach(() => {
     doc.body.innerHTML = '<button data-shell="help" type="button">Help</button>';
     closed = false;
-    legend = new Legend({ closed: () => closed });
+    overlays = 0;
+    legend = new Legend({ closed: () => closed, overlayClosed: () => void overlays++ });
   });
 
   test("is made when needed, once, and opens as a modal", () => {
@@ -118,6 +120,16 @@ describe("the dialog", () => {
     expect(title.getAttribute("class")).toBe("as-dialog-title");
     legend.open();
     expect(doc.querySelectorAll('[data-shell="legend"]')).toHaveLength(1);
+  });
+
+  test("tells the board when it closes, by Close or by the dialog's own close, so the holds start again", () => {
+    legend.open();
+    expect(overlays).toBe(0);
+    (part("legend-close") as HTMLElement).click();
+    expect(overlays).toBe(1);
+    legend.open();
+    (part("legend") as HTMLDialogElement).close();
+    expect(overlays).toBe(2);
   });
 
   test("holds the table's heads, its rows, the foot line and Close", () => {

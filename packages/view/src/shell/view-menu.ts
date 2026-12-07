@@ -27,6 +27,8 @@ export type ViewDeps = {
   readonly group: MenuGroup;
   /** Applies a choice at once and keeps it. */
   readonly set: (patch: PreferencePatch) => void;
+  /** Called after the menu closed, whatever closed it. */
+  readonly closed: () => void;
 };
 
 const all = <T extends HTMLElement>(selector: string): T[] => [
@@ -50,6 +52,7 @@ export class ViewMenu {
       button: part("view"),
       menu: part("view-menu"),
       group: deps.group,
+      closed: deps.closed,
     });
     part("view-menu").addEventListener("click", (event) => this.#chose(event));
   }

@@ -16,6 +16,8 @@ import { DraftState, handOver } from "./hand-over.ts";
 export type DialogDeps = {
   readonly askId: string;
   readonly token: string;
+  /** Called after the dialog closed, whatever closed it: it may have covered the answers bar. */
+  readonly overlayClosed: () => void;
 };
 
 const SAVED_PATH = new RegExp(`^${MEDIA_FOLDER.replaceAll(".", "\\.")}/[\\w.-]+\\.png$`);
@@ -65,6 +67,7 @@ export class FeedbackDialog {
       if (newer !== undefined) this.#fill(newer);
     });
     part("feedback-close").addEventListener("click", () => this.#dialog.close());
+    this.#dialog.addEventListener("close", () => deps.overlayClosed());
     part("feedback-continue").addEventListener("click", () => this.#continue());
     part("capture").addEventListener("click", () => void this.#capture());
     part("shot-remove").addEventListener("click", () => this.#keepPicture(false));

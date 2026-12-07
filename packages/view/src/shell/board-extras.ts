@@ -30,6 +30,8 @@ export type ShellHooks = {
   readonly select: (questionId: string) => void;
   /** The bar's record of what the user read: the lists share it. */
   readonly marks: AnswerMarks;
+  /** Draws the answers bar again, so its hold and its marks show what the holds now say. */
+  readonly redrawBar: () => void;
 };
 
 /** How long the board waits for the token files' look before it shows with the defaults. */
@@ -76,6 +78,7 @@ export class BoardExtras {
     this.#view = new ViewMenu({
       group: boardMenus,
       set: (patch) => void preferenceStore.set(patch),
+      closed: () => this.overlayClosed(),
     });
     this.#drawView();
     this.#narrowList.addEventListener("change", () => this.#drawList());
@@ -202,6 +205,19 @@ export class BoardExtras {
     this.#hooks.marks.shown(now);
     this.#changes.shown(now);
     if (this.#active !== undefined) this.#hooks.select(this.#active);
+  }
+
+  /**
+   * Something the shell drew over the board at the user's request (a menu, the legend, the
+   * feedback dialog) closed. It may have covered the answers bar and "Send", so the hold of every
+   * unsent answer of a page starts again, and the bar shows it. The lists keep their place: a press
+   * that closed a menu may be the first half of a click on one of them (threat model, T-4).
+   */
+  overlayClosed(): void {
+    const now = performance.now();
+    this.#hooks.marks.shown(now);
+    this.#changes.shown(now);
+    this.#hooks.redrawBar();
   }
 
   // ---- The list ----

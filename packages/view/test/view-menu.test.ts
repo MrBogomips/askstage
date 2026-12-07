@@ -46,10 +46,16 @@ const state = (
 
 let sets: PreferencePatch[];
 let menu: ViewMenu;
+let overlays: number;
 beforeEach(() => {
   doc.body.innerHTML = `<div data-shell="root">${HEADER_MARKUP}</div>`;
   sets = [];
-  menu = new ViewMenu({ group: new MenuGroup(), set: (patch) => void sets.push(patch) });
+  overlays = 0;
+  menu = new ViewMenu({
+    group: new MenuGroup(),
+    set: (patch) => void sets.push(patch),
+    closed: () => void overlays++,
+  });
   menu.draw(state());
 });
 
@@ -201,5 +207,19 @@ describe("a choice", () => {
 
   test("the markup carries no style attribute: a dot's colour is set through the CSSOM, whatever the page then holds", () => {
     expect(HEADER_MARKUP).not.toMatch(/\sstyle=/);
+  });
+});
+
+describe("what the menu covered", () => {
+  test("tells the board each time the menu closes, so the holds start again", () => {
+    part("view").click();
+    expect(overlays).toBe(0);
+    part("view").click();
+    expect(overlays).toBe(1);
+    part("view").click();
+    part("view-menu").dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    expect(overlays).toBe(2);
   });
 });

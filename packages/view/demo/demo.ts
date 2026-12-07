@@ -55,7 +55,13 @@ const select = (questionId: string): void => {
   active = questionId;
   render();
 };
-const extras = new BoardExtras({ request: session.request, select, marks });
+const extras = new BoardExtras({
+  request: session.request,
+  select,
+  marks,
+  // The demo's page hands nothing over, so no hold runs and no bar waits to be drawn again.
+  redrawBar: () => undefined,
+});
 const chat = new ChatColumn(
   session,
   () => render(),
@@ -211,7 +217,10 @@ const help = new Menu({
   menu: part("help-menu"),
   group: boardMenus,
 });
-const legend = new Legend({ closed: () => session.board.state.closed !== undefined });
+const legend = new Legend({
+  closed: () => session.board.state.closed !== undefined,
+  overlayClosed: () => undefined,
+});
 part("help-menu")
   .querySelector('[data-help="legend"]')
   ?.addEventListener("click", () => {

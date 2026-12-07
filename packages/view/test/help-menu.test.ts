@@ -34,6 +34,7 @@ let reply: string | undefined;
 let opened: string[];
 let legends: number;
 let drafts: number;
+let overlays: number;
 let menu: HelpMenu;
 
 beforeEach(() => {
@@ -44,6 +45,7 @@ beforeEach(() => {
   opened = [];
   legends = 0;
   drafts = 0;
+  overlays = 0;
   (window as unknown as { open: unknown }).open = (address: string) => void opened.push(address);
   menu = new HelpMenu({
     chat: async (text) => {
@@ -53,6 +55,7 @@ beforeEach(() => {
     closed: () => closed,
     openDraft: () => void drafts++,
     openLegend: () => void legends++,
+    overlayClosed: () => void overlays++,
   });
 });
 
@@ -205,5 +208,24 @@ describe("what the items do", () => {
     );
     await settle();
     expect(sent).toEqual(["I want to give feedback on AskStage."]);
+  });
+});
+
+describe("what the menu covered", () => {
+  test("tells the board each time the menu closes, so the holds start again, and not when it was shut", () => {
+    part("help").click();
+    expect(overlays).toBe(0);
+    part("help").click();
+    expect(overlays).toBe(1);
+    part("help").click();
+    part("help-menu").dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    expect(overlays).toBe(2);
+    // Choosing "What the marks mean" closes the menu, then opens the legend.
+    part("help").click();
+    (part("help-menu").querySelector('[data-help="legend"]') as HTMLElement).click();
+    expect(overlays).toBe(3);
+    expect(legends).toBe(1);
   });
 });

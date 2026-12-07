@@ -100,6 +100,8 @@ export const legendRows = (closed: boolean): HTMLTableRowElement[] =>
 export type LegendDeps = {
   /** Whether the session is closed: its Open question is then Not answered. */
   readonly closed: () => boolean;
+  /** Called after the dialog closed, whatever closed it: it may have covered the answers bar. */
+  readonly overlayClosed: () => void;
 };
 
 export class Legend {
@@ -162,7 +164,10 @@ export class Legend {
     );
     close.addEventListener("click", () => dialog.close());
     // Escape or Close: the focus goes back to the button that opened it.
-    dialog.addEventListener("close", () => part("help").focus());
+    dialog.addEventListener("close", () => {
+      part("help").focus();
+      this.#deps.overlayClosed();
+    });
     document.body.append(dialog);
     this.#dialog = dialog;
     this.#rows = rows;

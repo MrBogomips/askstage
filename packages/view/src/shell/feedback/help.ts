@@ -30,6 +30,8 @@ export type HelpDeps = {
   readonly openDraft: () => void;
   /** Opens the legend of the marks. */
   readonly openLegend: () => void;
+  /** Called after the menu closed: it may have covered the answers bar. */
+  readonly overlayClosed: () => void;
 };
 
 /** GitHub's new-Issue page with the kind's empty format. */
@@ -50,7 +52,10 @@ export class HelpMenu {
       menu: part("help-menu"),
       group: boardMenus,
       // What the menu said of a message sent is said once.
-      closed: () => say(part("help-note"), undefined),
+      closed: () => {
+        say(part("help-note"), undefined);
+        this.#deps.overlayClosed();
+      },
     });
     for (const kind of ["bug", "feedback"] as const) {
       this.#item(kind).addEventListener("click", () => this.ask(kind));

@@ -17,6 +17,8 @@ export type FeedbackDeps = {
   readonly closed: () => boolean;
   /** Whether the session is closed, which is what the legend's Open question turns on. */
   readonly sessionClosed: () => boolean;
+  /** Called when the Help menu, the legend or the dialog closes: each may have covered the answers bar. */
+  readonly overlayClosed: () => void;
 };
 
 export class Feedback {
@@ -24,11 +26,19 @@ export class Feedback {
   readonly #help: HelpMenu;
 
   constructor(deps: FeedbackDeps) {
-    this.#dialog = new FeedbackDialog({ askId: deps.askId, token: deps.token });
-    const legend = new Legend({ closed: deps.sessionClosed });
+    this.#dialog = new FeedbackDialog({
+      askId: deps.askId,
+      token: deps.token,
+      overlayClosed: deps.overlayClosed,
+    });
+    const legend = new Legend({
+      closed: deps.sessionClosed,
+      overlayClosed: deps.overlayClosed,
+    });
     this.#help = new HelpMenu({
       chat: deps.chat,
       closed: deps.closed,
+      overlayClosed: deps.overlayClosed,
       openDraft: () => this.#dialog.open(),
       openLegend: () => legend.open(),
     });

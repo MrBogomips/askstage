@@ -121,6 +121,7 @@ export class Shell {
       request: (request) => this.#connection.request(request),
       select: (questionId) => this.#select(questionId),
       marks: this.#marks,
+      redrawBar: () => this.#redrawBar(),
     });
     // Over the network, in plain HTTP: the header says so (threat model, T-8).
     showNetwork(part("root"), part("network"), location.hostname);
@@ -141,6 +142,7 @@ export class Shell {
       // A board ended in this tab has no agent to answer either: Help goes to GitHub at once.
       closed: () => this.#ended || this.#state?.closed !== undefined,
       sessionClosed: () => this.#state?.closed !== undefined,
+      overlayClosed: () => this.#extras.overlayClosed(),
     });
     this.#wireControls();
     this.#watchTheme();
@@ -190,6 +192,13 @@ export class Shell {
     this.#feedback.heard(board.state.feedback);
     this.#postState();
     this.#extras.render(board, active, this.#chat.marks.questions);
+  }
+
+  /** The holds started again (an overlay closed): the bar shows them, nothing else is drawn. */
+  #redrawBar(): void {
+    const board = this.#board;
+    if (board === undefined || this.#active === undefined || this.#ended) return;
+    this.#renderBar(board, shownWith(board, this.#active));
   }
 
   #select(questionId: string): void {
