@@ -195,6 +195,7 @@ Named here so that their first change is reviewed against a rule; each stream fi
   - **Left open (R-9):** the picture sits in the project's `.askstage/media/`, where any process of the user can read it (T-11). Askstage's `.gitignore` keeps it out of version control unless the user commits it. A picture the user attaches on GitHub is public.
   - **Paths:** the `feedback` action and its checks (`contract/src/feedback.ts`, `contract/src/requests.ts`); the shell's feedback dialog and its checks (`view/src/shell/feedback/dialog.ts`, `hand-over.ts`); the capture (`view/src/shell/feedback/capture.ts`); the picture route (`server/src/board-host/pictures.ts`); the picture writer (`server/src/snapshot/pictures.ts`).
 - **Dependencies and the release workflow**: exact pins; a workflow that writes to the `release` branch runs nothing from a pull request.
+- **The documentation site and its Pages workflow** (`site/`, `.github/workflows/pages.yml`): the site's dependencies are pinned exactly and installed from its frozen lockfile with no install script allowed; the workflow has no `pull_request` trigger; its build job only reads, and holds the package token only in its install step; its deploy job runs no repository code. A new trigger, permission or step is a change for the security review.
 
 ### T-15 The board link on a command line
 

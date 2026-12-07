@@ -1,7 +1,7 @@
-ignoredBuiltDependencies:
-  - esbuild
-  - sharp
-onlyBuiltDependencies: "['sharp','esbuild']"
+# No dependency runs an install script: both ship prebuilt binaries.
+allowBuilds:
+  esbuild: false
+  sharp: false
 minimumReleaseAgeExclude:
   - '@astrojs/starlight@0.43.2'
   - '@mrbogomips/components@0.6.1'
