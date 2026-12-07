@@ -10,7 +10,7 @@ Reply in the chat (`update`, `reply`) with the few questions you still need, one
 - feedback: what they would change, and why;
 - their browser and its version, and whether they opened the board on this machine or over the local network.
 
-Fill in yourself what you can find: the Askstage version (`version` in `.claude-plugin/plugin.json`, two folders above this skill's base directory), your harness and its version, and the operating system.
+Fill in yourself what you can find: the Askstage version (`version` in `.claude-plugin/plugin.json`, two folders above this skill's base directory: read it with your file-reading tool), your harness and its version, and the operating system.
 
 ## Hand it over
 
