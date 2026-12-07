@@ -5,26 +5,11 @@
 // unit: it runs only pages committed under examples/, whose script it evaluates in-process.
 
 import { Window } from "happy-dom";
+import { staticProblems } from "./check-static.ts";
+import { LIMITS } from "./limits.ts";
 
-export const LIMITS = {
-  pageBytes: 2 * 1024 * 1024,
-  fileChars: 255,
-  idChars: 64,
-  titleChars: 200,
-  topicChars: 80,
-  agentNameChars: 80,
-  questions: 100,
-  pages: 50,
-  questionChars: 12_000,
-  plainTextChars: 4_000,
-  options: 20,
-  optionLabelChars: 200,
-  valueChars: 12_000,
-  valueDepth: 32,
-  summaryChars: 200,
-} as const;
-
-export const CDN_HOSTS = ["cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com"] as const;
+export { staticProblems } from "./check-static.ts";
+export { CDN_HOSTS, LIMITS } from "./limits.ts";
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const FILE = /^\.askstage\/pages\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+\.html$/;
@@ -217,152 +202,6 @@ export function askProblems(ask: unknown): string[] {
   return problems;
 }
 
-// ---- Section 4: the file and what its document loads ----
-
-// What a page cannot use (section 4.3) or must not rely on (section 4.3, last paragraph).
-const FORBIDDEN: readonly (readonly [RegExp, string])[] = [
-  [/\bfetch\s*\(/, "fetch"],
-  [/\bXMLHttpRequest\b/, "XMLHttpRequest"],
-  [/\bWebSocket\b/, "WebSocket"],
-  [/\bEventSource\b/, "EventSource"],
-  [/\bsendBeacon\b/, "sendBeacon"],
-  [/RTCPeerConnection\b/, "WebRTC"],
-  [
-    /\b(?:top|parent)\.location\b|\blocation\.(?:href\s*=|assign\b|replace\b|reload\b)|\blocation\s*=[^=]/,
-    "navigation: a page never navigates",
-  ],
-  [/\b(?:local|session)Storage\b/, "storage"],
-  [/\bindexedDB\b/, "IndexedDB"],
-  [/\bdocument\.cookie\b/, "cookies"],
-  [/\b(?:alert|confirm|prompt)\s*\(/, "alert, confirm or prompt"],
-  [/\bwindow\.open\s*\(/, "window.open"],
-  [/<form\b/i, "a form"],
-  [/<(?:iframe|object|embed)\b/i, "a nested frame, object or embed"],
-  [/\bnew\s+(?:Shared)?Worker\b/, "a worker"],
-  [
-    /\.(?:src|srcset|href|poster)\s*=\s*["'`](?!data:|blob:|#)|setAttribute\(\s*["'](?:src|srcset|href|xlink:href|poster|data)["']\s*,\s*["'`](?!data:|blob:|#)/,
-    "code that sets an address: images and media only as data: or blob:",
-  ],
-  [
-    /createElement(?:NS)?\([^)]*["'`](?:script|link|iframe|frame|object|embed)["'`]/i,
-    "code that creates a script, a link or a frame: write it in the page, pinned",
-  ],
-];
-
-const VERSIONED: Readonly<Record<string, RegExp>> = {
-  "cdnjs.cloudflare.com": /^\/ajax\/libs\/[^/]+\/\d+\.\d+\.\d+\//,
-  "cdn.jsdelivr.net": /^\/npm\/(?:@[^/@]+\/)?[^/@]+@\d+\.\d+\.\d+\//,
-  "unpkg.com": /^\/(?:@[^/@]+\/)?[^/@]+@\d+\.\d+\.\d+\//,
-};
-
-function addressProblems(address: string, tag: string): string[] {
-  let url: URL;
-  try {
-    url = new URL(address);
-  } catch {
-    return [`${tag} "${address}": not an absolute address`];
-  }
-  const host = url.hostname;
-  if (
-    url.protocol !== "https:" ||
-    url.port !== "" ||
-    !(CDN_HOSTS as readonly string[]).includes(host)
-  ) {
-    return [`${tag} "${address}": not one of the three CDN hosts over https`];
-  }
-  const pinned = VERSIONED[host];
-  return pinned?.test(url.pathname) ? [] : [`${tag} "${address}": no exact version in the address`];
-}
-
-// The attributes through which a tag other than <script> and <link> loads or opens an address.
-const LOADING_ATTRIBUTES = [
-  "src",
-  "srcset",
-  "poster",
-  "data",
-  "href",
-  "xlink:href",
-  "action",
-  "formaction",
-] as const;
-
-// Parses without running anything: script evaluation is off unless a window turns it on.
-let parser: Window | undefined;
-const parse = (html: string) => {
-  parser ??= new Window({
-    settings: { disableJavaScriptFileLoading: true, disableCSSFileLoading: true },
-  });
-  return new parser.DOMParser().parseFromString(html, "text/html");
-};
-
-const LOCAL_ADDRESS = /^\s*(?:data:|blob:|#)/i;
-
-/** What one element of the page loads or opens, from its parsed attributes. */
-function elementProblems(element: {
-  tagName: string;
-  getAttribute(name: string): string | null;
-}): string[] {
-  const tag = element.tagName.toLowerCase();
-  const attribute = (name: string) => element.getAttribute(name) ?? undefined;
-  if (tag === "script" || tag === "link") {
-    const isScript = tag === "script";
-    const address = attribute(isScript ? "src" : "href");
-    if (address === undefined) return [];
-    if (!isScript && !/(?:^|\s)stylesheet(?:\s|$)/i.test(attribute("rel") ?? "")) {
-      return [`link "${address}": only style sheets may be linked`];
-    }
-    const problems = addressProblems(address, isScript ? "script" : "style sheet");
-    if (!/^sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}$/.test(attribute("integrity") ?? "")) {
-      problems.push(`"${address}": no integrity digest`);
-    }
-    if (attribute("crossorigin") !== "anonymous")
-      problems.push(`"${address}": no crossorigin="anonymous"`);
-    return problems;
-  }
-  if (tag === "meta" && /^\s*refresh\s*$/i.test(attribute("http-equiv") ?? "")) {
-    return ["uses navigation: a page never navigates (a refresh)"];
-  }
-  const problems: string[] = [];
-  for (const name of LOADING_ATTRIBUTES) {
-    const address = attribute(name);
-    if (address === undefined || LOCAL_ADDRESS.test(address)) continue;
-    problems.push(
-      tag === "a"
-        ? `links out to "${address}": a page cannot open or navigate`
-        : `loads "${address}": images and media only as data: or blob:`,
-    );
-  }
-  return problems;
-}
-
-/** What section 4 refuses or forbids in a page's file, found without running it. */
-export function staticProblems(html: string): string[] {
-  const problems: string[] = [];
-  const bytes = new TextEncoder().encode(html).length;
-  if (bytes > LIMITS.pageBytes) problems.push(`${bytes} bytes, over 2 MiB`);
-  if (!/^\s*<!doctype html>/i.test(html)) problems.push("no <!doctype html>");
-  if (!/<meta\s+charset\s*=\s*["']?utf-8/i.test(html)) problems.push('no <meta charset="utf-8">');
-  for (const [pattern, name] of FORBIDDEN) if (pattern.test(html)) problems.push(`uses ${name}`);
-  for (const element of parse(html).querySelectorAll("*")) {
-    problems.push(...elementProblems(element));
-  }
-  if (/\bimport\s*(?:\(\s*)?["'`]|\bimport\b[^;\n]*\bfrom\s*["'`]/.test(html)) {
-    problems.push(
-      "imports a module: a module cannot carry an integrity digest; load a pinned script",
-    );
-  }
-  for (const match of html.matchAll(/@import\s+(?:url\()?\s*["']?([^"');\s]+)/gi)) {
-    problems.push(`style loads "${match[1]}": load styles with a <link> and a digest`);
-  }
-  for (const match of html.matchAll(/url\(\s*["']?\s*([^"')\s]+)/gi)) {
-    const address = match[1] ?? "";
-    if (!LOCAL_ADDRESS.test(address)) {
-      problems.push(`style loads "${address}": images and fonts only as data: or blob:`);
-    }
-  }
-  return problems;
-}
-
 // ---- Section 5: the page's side of the messages ----
 
 export type Question = { id: string; title: string; topic?: string };
@@ -391,6 +230,9 @@ const FILLER = "Line one\nline two ‮evil‬ and more. ";
 const SETTLE_MS = 20;
 // The longest a page's timer waits here: under SETTLE_MS, so it fires before the checker moves on.
 const TIMER_CAP_MS = 5;
+// The most clicks or inputs one pass over the page makes: a page that adds a control on every click
+// would otherwise keep the checker clicking for ever.
+const MAX_ACTIONS = 200;
 // Labels of the shell's own controls, which a page must not imitate (section 4.6).
 const SHELL_CONTROL = /^\s*(?:send|postpone|decline|close|chat)\b/i;
 const CONTROLS = "input, select, textarea, button[aria-pressed], [aria-checked], [data-id]";
@@ -517,24 +359,45 @@ class Loaded {
       .filter((message) => isRecord(message.data) && message.data.type === "answer");
   }
 
-  /** What the user can do on the page, at its extremes: every button, every field filled to its cap. */
-  async drive(echo?: (held: Map<string, Held>) => unknown): Promise<string[]> {
+  /**
+   * What the user can do on the page, at its extremes: every button, every field filled to its cap.
+   * Returns what broke, and the controls that handed over an answer: the page's answer controls.
+   */
+  async drive(
+    echo?: (held: Map<string, Held>) => unknown,
+  ): Promise<{ problems: string[]; answering: Set<string> }> {
     const problems: string[] = [];
+    const answering = new Set<string>();
     const start = this.posted.length;
+    let actions = 0;
     // As the shell does: each draft comes back in a `state` before the user's next input.
-    const act = async (action: () => void) => {
+    const act = async (element: unknown, action: () => void) => {
       const before = this.posted.length;
+      actions += 1;
       this.act(action);
+      if (this.answers(before).length > 0) answering.add(controlKey(element));
       if (echo && this.answers(before).length > 0)
         await this.say(echo(lastAnswers(this.answers(start))));
+      // A turn of the event loop: the page's timers, and the test runner's, keep running.
+      await new Promise((resolve) => setTimeout(resolve, 0));
     };
     // By position, queried again each time: a page may draw its controls again on `state`.
     const nth = (selector: string, index: number) =>
       this.document.querySelectorAll(selector)[index];
+    const tooMany = () => {
+      if (actions < MAX_ACTIONS) return false;
+      problems.push(
+        `keeps adding controls as the user acts: ${MAX_ACTIONS} clicks and inputs, and still more`,
+      );
+      return true;
+    };
     for (let index = 0; nth(CLICKABLE, index); index++) {
-      await act(() => (nth(CLICKABLE, index) as unknown as { click(): void }).click());
+      if (tooMany()) return { problems, answering };
+      const element = nth(CLICKABLE, index);
+      await act(element, () => (element as unknown as { click(): void }).click());
     }
     for (let index = 0; nth(FIELDS, index); index++) {
+      if (tooMany()) return { problems, answering };
       const element = nth(FIELDS, index) as unknown as {
         tagName: string;
         type: string;
@@ -549,8 +412,9 @@ class Loaded {
       };
       const tag = element.tagName.toLowerCase();
       const type = tag === "input" ? element.type : tag;
+      if (type === "hidden") continue;
       if (type === "checkbox" || type === "radio") {
-        await act(() => element.click());
+        await act(element, () => element.click());
         continue;
       }
       let value: string;
@@ -577,19 +441,24 @@ class Loaded {
       // Typed in: the field has the focus while its value changes, and loses it before `change`.
       element.focus();
       element.value = value;
-      await act(() => element.dispatchEvent(new this.window.Event("input", { bubbles: true })));
+      await act(element, () =>
+        element.dispatchEvent(new this.window.Event("input", { bubbles: true })),
+      );
       element.blur();
-      await act(() => element.dispatchEvent(new this.window.Event("change", { bubbles: true })));
+      await act(element, () =>
+        element.dispatchEvent(new this.window.Event("change", { bubbles: true })),
+      );
     }
     await this.settle();
-    return problems;
+    return { problems, answering };
   }
 
-  /** The controls the user could still change. */
-  enabledControls(): number {
-    return [...this.document.querySelectorAll(`${FIELDS}, button`)].filter(
-      (node) => !(node as unknown as { disabled: boolean }).disabled,
-    ).length;
+  /** The answer controls, among `answering`, that the user could still change. */
+  enabledAnswerControls(answering: ReadonlySet<string>): number {
+    return [...this.document.querySelectorAll(`${FIELDS}, button`)].filter((node) => {
+      const element = node as unknown as { disabled: boolean; readOnly?: boolean };
+      return !element.disabled && !element.readOnly && answering.has(controlKey(node));
+    }).length;
   }
 
   /** The state of every control, in document order: what restoring from `state` must reproduce. */
@@ -614,6 +483,23 @@ class Loaded {
   async close(): Promise<void> {
     await this.window.happyDOM.close();
   }
+}
+
+/** Names a control the same way on every load: its tag, type, name and label. */
+function controlKey(node: unknown): string {
+  const element = node as {
+    tagName: string;
+    textContent: string | null;
+    getAttribute(name: string): string | null;
+  };
+  const name =
+    element.getAttribute("data-id") ?? element.getAttribute("name") ?? element.getAttribute("id");
+  return [
+    element.tagName,
+    element.getAttribute("type") ?? "",
+    name ?? "",
+    (element.textContent ?? "").trim().slice(0, 80),
+  ].join("|");
 }
 
 /** A page loaded as the shell's frame would load it, its script running. */
@@ -717,7 +603,8 @@ export async function pageProblems(
     const before = first.posted.length;
     const holding = (held: Map<string, Held>) =>
       stateOf(questions, (question) => ({ answer: held.get(question.id) }));
-    for (const problem of await first.drive(holding)) problems.add(problem);
+    const { problems: driving, answering } = await first.drive(holding);
+    for (const problem of driving) problems.add(problem);
     const driven = first.posted.slice(before);
     for (const message of driven)
       for (const problem of messageProblems(message, covered)) problems.add(problem);
@@ -750,8 +637,10 @@ export async function pageProblems(
           : { status: "declined" };
       }),
     );
+    if (finals.enabledAnswerControls(answering) > 0)
+      problems.add("leaves an answer control enabled on a question that is answered or declined");
     const beforeFinal = finals.posted.length;
-    await finals.drive();
+    for (const problem of (await finals.drive()).problems) problems.add(problem);
     if (finals.answers(beforeFinal).length > 0)
       problems.add("answers a question that is answered or declined");
 
@@ -777,11 +666,14 @@ export async function pageProblems(
       problems.add("still answers after closed");
     const closedByState = await open();
     await closedByState.say(stateOf(questions, () => ({}), { by: "user" }));
+    // Read-only shows before the user tries: an answer control is off when state says closed. On
+    // the `closed` message alone, the page refusing every answer is what is checked, as the
+    // contract's own page does.
+    if (closedByState.enabledAnswerControls(answering) > 0)
+      problems.add("leaves a control enabled when the ask is closed");
     await closedByState.drive();
     if (closedByState.answers().length > 0)
       problems.add("still answers when state says the ask is closed");
-    if (closedByState.enabledControls() > 0)
-      problems.add("leaves a control enabled when the ask is closed");
 
     // A postponed question still takes an answer (section 5.3).
     const postponed = await open();
