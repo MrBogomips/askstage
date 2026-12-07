@@ -49,6 +49,7 @@ One line each; the binding text is in the cited IDs.
 | `docs/` (the table above) | Binding documents | Authoritative | committed |
 | `docs/user-notes/` | What a user can do, settings, messages, what can go wrong; one file per stream (`S<n>.md`) or Issue (`issue-<n>.md`); the docsite is written from them | Record | committed |
 | `docs/benchmark.md` | What an ask costs against the terminal, with its method; measured again when the skill or the tools change what an ask takes | Record | committed |
+| `docs/session-process.md` | Where the session process, the tools and the security envelope live in the code; never overrides the binding documents | Record | committed |
 | `docs/harness-history.md` | Why the agents, skills and instruction files are shaped as they are, one row per change | Record | committed |
 | `drafts/` | Decisions log, plans, prototypes, research a later session needs | Draft; never overrides `docs/` | committed |
 | GitHub Issues (`MrBogomips/askstage`) | The backlog | Authoritative | remote |
@@ -85,7 +86,7 @@ bun run build     # the plugin's bundle, which the end-to-end tests and the rele
 
 The documentation site builds apart, from `site/` (`pnpm install`, `pnpm build` and the checks in `site/README.md`). Each session starts with the site kit's check, the session-start hook in `.claude/settings.json`: when the `site-kit` plugin is missing it prints the command that installs it (`pnpm exec mrbogomips-seo site-kit install` in `site/`, once per clone), and it never blocks a session.
 
-The scripts and their steps are in `package.json`; what came from AskBoard is in `docs/carry-over.md`.
+The scripts and their steps are in `package.json`; what the session process, the tools and the security envelope are, and where each lives, is in `docs/session-process.md`.
 
 ## Git and pull requests
 

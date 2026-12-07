@@ -10,7 +10,7 @@ name: Release
 # trusts nothing in the build's artifact beyond the zip it verifies and opens. No `github` context
 # reaches a `run:` script except through `env:`.
 #
-# The build steps call the release tools carried over from AskBoard (tools/release/assemble.ts,
+# The build steps call the release tools (tools/release/assemble.ts,
 # tool-names.ts, smoke.ts, package.ts) and expect the bundle at dist/askstage.mjs inside the tree.
 on:
   push:
