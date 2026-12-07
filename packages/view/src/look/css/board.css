@@ -1065,6 +1065,30 @@ pre.as-value {
     min-width: 0;
     max-width: none;
   }
+
+  /* When the agent closes, its notice and the countdown with its two buttons stay in view above
+     the open chat: the user sees that the board is about to give way to the closing screen, and
+     can keep it. Nothing else of the main area comes back with them. */
+  [data-chat="open"] .as-work:has(> .as-main > .as-closing-bar:not([hidden])) {
+    flex-direction: column;
+  }
+
+  [data-chat="open"] .as-work > .as-main:has(> .as-closing-bar:not([hidden])) {
+    display: flex;
+    flex: none;
+    min-width: 0;
+  }
+
+  [data-chat="open"]
+    .as-work
+    > .as-main:has(> .as-closing-bar:not([hidden]))
+    > :not(.as-notice, .as-closing-bar) {
+    display: none;
+  }
+
+  [data-chat="open"] .as-work > .as-main:has(> .as-closing-bar:not([hidden])) > .as-notice {
+    max-height: 30vh;
+  }
 }
 
 /* Short as well as narrow, the theme and the mode are not shown (the kept choices still apply), and

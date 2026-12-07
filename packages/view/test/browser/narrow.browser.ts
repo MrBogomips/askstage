@@ -168,6 +168,51 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     await board.close();
   });
 
+  for (const size of [
+    { width: 699, height: 420 },
+    { width: 480, height: 420 },
+    { width: 360, height: 420 },
+    { width: 600, height: 720 },
+  ]) {
+    test(`at ${size.width}x${size.height}, the agent closes while the chat covers the main area: the notice, the countdown and its two buttons show above the chat and take a click`, async () => {
+      const ask = await newAsk(world, `narrow-closing-${size.width}x${size.height}`);
+      const board = await Board.open(world, ask);
+      await board.page.setViewportSize(size);
+      await board.part("chat-toggle").click();
+      expect(await rootChat(board)).toBe("open");
+      expect(await board.shown("main")).toBe(false);
+
+      await world.session.update(ask.askId, [{ action: "close", reason: "I have what I need." }]);
+      await until(() => board.shown("closing-bar"), "the countdown, with the chat open");
+      expect(await rootChat(board)).toBe("open");
+      expect(await board.shown("chat")).toBe(true);
+      expect(await board.shown("notice")).toBe(true);
+      // Nothing else of the main area comes back with them.
+      expect(await board.shown("page")).toBe(false);
+      expect(await board.shown("answers")).toBe(false);
+      for (const name of ["closing-countdown", "closing-keep", "closing-now"]) {
+        const reached = await board.part(name).evaluate((node) => {
+          const box = node.getBoundingClientRect();
+          const inWindow =
+            box.width > 0 &&
+            box.left >= 0 &&
+            box.top >= 0 &&
+            box.right <= innerWidth + 0.5 &&
+            box.bottom <= innerHeight + 0.5;
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return inWindow && (hit === node || node.contains(hit));
+        });
+        expect([name, reached]).toEqual([name, true]);
+      }
+      // The chat keeps room for its thread.
+      const thread = await board.part("thread").boundingBox();
+      expect(thread?.height ?? 0).toBeGreaterThanOrEqual(40);
+      await board.part("closing-keep").click();
+      expect(await board.text("closing-countdown")).toBe("Kept on screen");
+      await board.close();
+    });
+  }
+
   test("an answer a page hands over while the chat covers the page is held again when the page comes back (threat model, T-4)", async () => {
     const board = await openAt("narrow-hold", 600);
     const frame = await board.pageFrame("rollout");

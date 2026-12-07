@@ -9,7 +9,7 @@
 import { part } from "./dom.ts";
 import type { Board } from "./model.ts";
 import {
-  agentMessages,
+  agentKeys,
   type ChatEvent,
   type ChatSeen,
   chatOpenAfter,
@@ -21,8 +21,9 @@ export class ChatPanel {
   readonly #narrow = matchMedia(mediaQueries.chat);
   readonly #back: () => void;
   #open = false;
-  #seen: ChatSeen = { seen: undefined, unread: false };
-  #count = 0;
+  #seen: ChatSeen = { keys: undefined, unread: false };
+  // The agent's messages in the board as last drawn; none before the first drawing.
+  #keys: readonly string[] | undefined;
 
   /** `back` is called when the main area comes back into view. */
   constructor(back: () => void) {
@@ -45,7 +46,7 @@ export class ChatPanel {
 
   /** The board drew: the thread may have grown while the chat was out of view. */
   render(board: Board): void {
-    this.#count = agentMessages(board.state.thread);
+    this.#keys = agentKeys(board.state.thread);
     this.#draw();
   }
 
@@ -63,8 +64,10 @@ export class ChatPanel {
 
   #draw(): void {
     // In view: in a column, or in place of the main area.
+    // Before the board is drawn there is no thread to have seen: the first drawing is the baseline.
+    if (this.#keys === undefined) return;
     const inView = !this.#narrow.matches || this.#open;
-    this.#seen = seenAfter(this.#seen, this.#count, inView);
+    this.#seen = seenAfter(this.#seen, this.#keys, inView);
     part("chat-toggle").toggleAttribute("data-unread", this.#seen.unread);
   }
 }

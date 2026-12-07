@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import type { ThreadItem } from "../src/shell/chat-model.ts";
 import {
-  agentMessages,
+  agentKeys,
   CHAT_UNDER_PX,
   type ChatSeen,
   chatOpenAfter,
@@ -83,33 +83,51 @@ describe("whether the chat shows in place of the main area", () => {
 });
 
 describe("what is unread", () => {
-  const start: ChatSeen = { seen: undefined, unread: false };
+  const start: ChatSeen = { keys: undefined, unread: false };
+  const said = (...texts: string[]) => agentKeys(texts.map((text) => message("agent", text)));
 
-  test("only the agent's messages count", () => {
-    expect(agentMessages([message("user"), message("agent"), message("agent")])).toBe(2);
-    expect(agentMessages([])).toBe(0);
+  test("only the agent's messages have a key here, one each, the same while the message is the same", () => {
+    const thread = [message("user", "a"), message("agent", "b"), message("agent", "b")];
+    const keys = agentKeys(thread);
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(2);
+    expect(agentKeys([message("user", "z"), ...thread])).toEqual(keys);
+    expect(agentKeys([])).toEqual([]);
   });
 
   test("the thread as first drawn is the baseline, not news", () => {
-    expect(seenAfter(start, 3, false)).toEqual({ seen: 3, unread: false });
+    expect(seenAfter(start, said("a", "b", "c"), false)).toEqual({
+      keys: said("a", "b", "c"),
+      unread: false,
+    });
+    expect(seenAfter(start, [], false)).toEqual({ keys: [], unread: false });
   });
 
   test("a message that comes while the chat is out of view is unread, and stays so", () => {
-    const first = seenAfter(start, 1, false);
-    const grown = seenAfter(first, 2, false);
-    expect(grown).toEqual({ seen: 1, unread: true });
-    expect(seenAfter(grown, 2, false)).toEqual({ seen: 1, unread: true });
+    const first = seenAfter(start, said("a"), false);
+    const grown = seenAfter(first, said("a", "b"), false);
+    expect(grown.unread).toBe(true);
+    expect(seenAfter(grown, said("a", "b"), false).unread).toBe(true);
   });
 
   test("a message that comes with the chat in view is read, and so is the thread once it opens", () => {
-    const first = seenAfter(start, 1, false);
-    expect(seenAfter(first, 2, true)).toEqual({ seen: 2, unread: false });
-    const grown = seenAfter(first, 2, false);
-    expect(seenAfter(grown, 2, true)).toEqual({ seen: 2, unread: false });
+    const first = seenAfter(start, said("a"), false);
+    expect(seenAfter(first, said("a", "b"), true)).toEqual({ keys: said("a", "b"), unread: false });
+    const grown = seenAfter(first, said("a", "b"), false);
+    expect(seenAfter(grown, said("a", "b"), true)).toEqual({ keys: said("a", "b"), unread: false });
   });
 
-  test("a thread that shrinks is not news", () => {
-    const first = seenAfter(start, 3, false);
-    expect(seenAfter(first, 2, false)).toEqual({ seen: 2, unread: false });
+  test("with the window of 50 full, a message that comes as the oldest leaves is unread", () => {
+    const full = Array.from({ length: 50 }, (_, index) => `m${index}`);
+    const first = seenAfter(start, said(...full), false);
+    const slid = seenAfter(first, said(...full.slice(1), "new"), false);
+    expect(slid.unread).toBe(true);
+  });
+
+  test("messages that leave the window with none coming are not news, nor is what was already there afterwards", () => {
+    const first = seenAfter(start, said("a", "b", "c"), false);
+    const fewer = seenAfter(first, said("b", "c"), false);
+    expect(fewer).toEqual({ keys: said("b", "c"), unread: false });
+    expect(seenAfter(fewer, said("c"), false).unread).toBe(false);
   });
 });

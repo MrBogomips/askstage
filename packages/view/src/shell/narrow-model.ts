@@ -3,7 +3,7 @@
 // the main area, whether the thread holds what the user has not seen, and the list's form. Pure:
 // the DOM-bound part is in `chat-panel.ts` and `board-extras.ts`.
 
-import type { ThreadItem } from "./chat-model.ts";
+import { type ThreadItem, threadKeys } from "./chat-model.ts";
 import type { ListForm } from "./list-form.ts";
 
 /** Under this many px wide the chat is not a column. */
@@ -52,18 +52,25 @@ export const chatOpenAfter = (open: boolean, event: ChatEvent, narrow: boolean):
   }
 };
 
-/** The agent's messages in the thread: the user's own are never news to the user. */
-export const agentMessages = (thread: readonly ThreadItem[]): number =>
-  thread.filter((item) => item.from === "agent").length;
+/**
+ * A key for each of the agent's messages in the thread: the user's own are never news to the user.
+ * The keys are the thread's own (`threadKeys`), so a message keeps its key while the window of 50
+ * slides.
+ */
+export const agentKeys = (thread: readonly ThreadItem[]): readonly string[] =>
+  threadKeys(thread).filter((_, index) => thread[index]?.from === "agent");
 
-/** How many of the agent's messages the user has seen, and whether more came since. */
-export type ChatSeen = { readonly seen: number | undefined; readonly unread: boolean };
+/** The agent's messages the thread held when last drawn, and whether one came unseen since. */
+export type ChatSeen = { readonly keys: readonly string[] | undefined; readonly unread: boolean };
 
 /**
- * What the user has seen of the thread once it holds `count` agent messages. The thread as first
- * drawn is the baseline; what comes while the chat is out of view is unread until it shows.
+ * What the user has seen of the thread once it holds the agent's messages `keys`. The thread as
+ * first drawn is the baseline; a message that comes while the chat is out of view is unread until
+ * the chat shows. A message is told by its key, never by a count: the window slides, and its length
+ * stays the same when one message comes as another leaves.
  */
-export const seenAfter = (was: ChatSeen, count: number, inView: boolean): ChatSeen => {
-  if (was.seen === undefined || inView || count < was.seen) return { seen: count, unread: false };
-  return count > was.seen ? { seen: was.seen, unread: true } : was;
+export const seenAfter = (was: ChatSeen, keys: readonly string[], inView: boolean): ChatSeen => {
+  if (was.keys === undefined || inView) return { keys, unread: false };
+  const had = new Set(was.keys);
+  return { keys, unread: was.unread || keys.some((key) => !had.has(key)) };
 };
