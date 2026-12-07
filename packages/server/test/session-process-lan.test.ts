@@ -48,6 +48,9 @@ describe("C3 (LAN half): the composed session with LAN access", () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).toStartWith("askstage: LAN access is on");
     expect(lines[0]).toContain("unencrypted");
+    // The setting names 127.0.0.1: the line says nothing listens beyond it.
+    expect(lines[0]).toContain(`listens on 127.0.0.1:${port} only`);
+    expect(lines[0]).not.toContain("besides");
     expect(run.stderr.join("\n")).not.toContain(token);
   });
 

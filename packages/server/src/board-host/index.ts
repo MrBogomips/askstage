@@ -162,7 +162,12 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
 
   const lanLine = (lan: LanHost, port: number): string => {
     const [address = "", name] = [...lan.hosts];
-    return `LAN access is on: besides 127.0.0.1, the board listens on ${address}:${port}${name === undefined ? "" : ` (${name})`} over plain HTTP, unencrypted. Use it only on a network you trust.`;
+    const named = name === undefined ? "" : ` (${name})`;
+    // A loopback address in the setting serves nothing beyond this machine: say so, not "besides".
+    if (address === BOARD_HOST) {
+      return `LAN access is on with the address 127.0.0.1${named}: the board listens on 127.0.0.1:${port} only, over plain HTTP, unencrypted.`;
+    }
+    return `LAN access is on: besides 127.0.0.1, the board listens on ${address}:${port}${named} over plain HTTP, unencrypted. Use it only on a network you trust.`;
   };
 
   const lanFailedLine = (lan: LanHost, code: string): string =>
