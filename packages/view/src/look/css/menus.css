@@ -35,8 +35,9 @@
   width: 272px;
 }
 
-/* The items of a labelled group: a group of their own for a screen reader, the same column to the eye. */
-.as-menu-group {
+/* The items of a labelled group of the Help menu: a group of their own for a screen reader, the same
+   column to the eye. */
+.as-help-menu > [role="group"] {
   display: flex;
   flex-direction: column;
   gap: 1px;

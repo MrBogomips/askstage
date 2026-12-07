@@ -28,20 +28,20 @@ export const HELP_MARKUP = `<span data-shell="help-host" class="as-menu-host">
     <button data-shell="help" class="as-btn as-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-help-menu">${iconMarkup("help")}<span class="as-btn-label">Help</span></button>
     <div data-shell="help-menu" id="as-help-menu" class="as-menu as-help-menu" role="menu" aria-label="Help" hidden>
       <p class="as-menu-label" id="as-help-learn">Learn</p>
-      <div class="as-menu-group" role="group" aria-labelledby="as-help-learn">
+      <div role="group" aria-labelledby="as-help-learn">
         ${link("docs", DOCS_URL, "book", 'How <span class="as-name">AskStage</span> works')}
         ${item("legend", "legend", "What the marks mean")}
       </div>
       <p class="as-menu-label" id="as-help-feedback">Feedback</p>
       <p data-shell="help-how" id="as-help-how" class="as-menu-text">${HELP_HOW.open}</p>
-      <div class="as-menu-group" role="group" aria-labelledby="as-help-feedback">
+      <div role="group" aria-labelledby="as-help-feedback">
         ${item("draft", "draft", "Open your drafted Issue", " hidden")}
         ${item("bug", "bug", "Report a bug", DESCRIBED)}
         ${item("feedback", "feedback", "Give feedback", DESCRIBED)}
       </div>
       <p data-shell="help-note" class="as-menu-text as-menu-done" role="status" hidden></p>
       <p class="as-menu-label" id="as-help-about">About</p>
-      <div class="as-menu-group" role="group" aria-labelledby="as-help-about">
+      <div role="group" aria-labelledby="as-help-about">
         ${link("source", SOURCE_URL, "code", "Source on GitHub")}
       </div>
       <p data-shell="help-version" class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> ${VERSION_SLOT}</p>

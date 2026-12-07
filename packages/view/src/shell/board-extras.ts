@@ -332,7 +332,10 @@ export class BoardExtras {
   async #sendAll(): Promise<void> {
     const board = this.#board;
     if (board === undefined) return;
-    if (this.menuClosed()) return say(part("send-note"), MENU_OPEN_NOTE);
+    if (this.menuClosed()) {
+      const held = this.#hooks.marks.held(performance.now());
+      return say(part("send-note"), held ? HELD_NOTE : MENU_OPEN_NOTE);
+    }
     const { included, held } = this.#split(allRowsOf(board));
     const choice = await askWithList({
       title: included.length === 1 ? "Send 1 answer?" : `Send ${included.length} answers?`,

@@ -375,7 +375,7 @@ describe("a menu left open over the answers bar (threat model, T-4, Rules)", () 
       // A click that moves no focus and presses nothing outside: only the handler can tell.
       await board.part("send").evaluate((send) => (send as HTMLElement).click());
       await until(
-        async () => (await board.text("send-note")).includes("Not sent"),
+        async () => (await board.text("send-note")).includes("a moment ago"),
         "the notice of the hold",
       );
       expect(await board.shown(`${menu}-menu`)).toBe(false);
@@ -390,11 +390,61 @@ describe("a menu left open over the answers bar (threat model, T-4, Rules)", () 
       await sleep(1400);
       await board.part("send-all").evaluate((send) => (send as HTMLElement).click());
       await until(
-        async () => (await board.text("send-note")).includes("Not sent"),
+        async () => (await board.text("send-note")).includes("a moment ago"),
         "the notice of the hold",
       );
       expect(await board.shown(`${menu}-menu`)).toBe(false);
       expect(await board.shown("list-dialog")).toBe(false);
+      expect((await world.session.collect(ask)).events).toEqual([]);
+      await board.close();
+    });
+  }
+});
+
+test("a Send that finds a menu open over answers no page handed over is answered with the menu's own notice", async () => {
+  const ask = await newAsk(world, "menu-plain-send");
+  const board = await Board.open(world, ask);
+  await board.page.setViewportSize(VIEWPORT);
+  await board.select("retention");
+  await board.page.click('[data-option="d30"]');
+  await until(async () => !(await board.sendHeld()), "Send to be free");
+  await board.part("view").click();
+  await board.part("send").evaluate((send) => (send as HTMLElement).click());
+  await until(
+    async () => (await board.text("send-note")).includes("a menu was open"),
+    "the notice of the open menu",
+  );
+  expect(await board.shown("view-menu")).toBe(false);
+  expect((await world.session.collect(ask)).events).toEqual([]);
+  await board.close();
+});
+
+describe("a Send or a Close that the session refuses leaves the board open and the answers held", () => {
+  const OPENERS = {
+    "Send n answers": { open: "send-all", send: "list-send" },
+    "the question before closing": { open: "close", send: "list-send" },
+  } as const;
+
+  for (const [name, opener] of Object.entries(OPENERS)) {
+    test(`${name}: an answer swapped under its list makes the session refuse its Send; the bar's Send is then held`, async () => {
+      const { ask, board, frame } = await readyBoard(`list-refused-${slug(name)}`, true);
+      await board.part(opener.open).click();
+      await board.part("list-dialog").waitFor({ state: "visible" });
+      await post(frame, answer("delete"));
+      // The hold runs out under the list: the user cannot have seen the swap.
+      await sleep(1400);
+      await board.part(opener.send).click();
+      await until(
+        async () => (await board.text("send-note")).includes("while the list was open"),
+        "the session's refusal of the list's Send",
+      );
+      // The refusal left the board open, and the close of the list started the holds again.
+      expect(await board.shown("list-dialog")).toBe(false);
+      await board.clickNow("send");
+      await until(
+        async () => (await board.text("send-note")).includes("a moment ago"),
+        "the notice of the hold",
+      );
       expect((await world.session.collect(ask)).events).toEqual([]);
       await board.close();
     });
