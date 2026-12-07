@@ -185,7 +185,7 @@ describe("collecting events", () => {
 });
 
 describe("failures", () => {
-  test("a failure inside Askstage is an error, and stderr names only its class", async () => {
+  test("a failure inside AskStage is an error, and stderr names only its class", async () => {
     const core = fakeCore({
       read: () => {
         throw new Error(`read ${A} failed`);

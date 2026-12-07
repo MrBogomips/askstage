@@ -34,7 +34,7 @@ const ACTIONS = {
     action: "feedback",
     kind: "bug",
     title: "Send hides on a short window",
-    environment: "Askstage 1.0.0 · a harness 2.1 · Firefox 140 · macOS 26 · local",
+    environment: "AskStage 1.0.0 · a harness 2.1 · Firefox 140 · macOS 26 · local",
     happened: "Send moved below the edge.",
     expected: "Send stays in view.",
     steps: "Make the window 400 px high.",
@@ -268,7 +268,7 @@ describe("the feedback action", () => {
     action: "feedback",
     kind: "feedback",
     title: "A key to send",
-    environment: "Askstage 1.0.0 · a harness 2.1 · Chrome 150 · Linux · local",
+    environment: "AskStage 1.0.0 · a harness 2.1 · Chrome 150 · Linux · local",
     change: "A key to send, because I keep my hands on the keyboard.",
   };
 
@@ -348,7 +348,7 @@ describe("the feedback action", () => {
     ],
     [
       "an environment holding joiners outside an emoji",
-      { ...FEEDBACK, environment: "Askstage 1.0.0\u200d\u200c · local" },
+      { ...FEEDBACK, environment: "AskStage 1.0.0\u200d\u200c · local" },
       "environment",
       "a character that does not show",
     ],

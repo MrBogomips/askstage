@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:tool-envelopes:ask-result",
   "title": "Ask result",
-  "description": "What ask returns for a created or resent ask: its state, its first cursor and the board link. A warning no-hooks says the session runs without Askstage's hooks.",
+  "description": "What ask returns for a created or resent ask: its state, its first cursor and the board link. A warning no-hooks says the session runs without AskStage's hooks.",
   "type": "object",
   "properties": {
     "versions": {

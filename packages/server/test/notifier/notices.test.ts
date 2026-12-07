@@ -14,7 +14,7 @@ import {
 
 // The system notification and the notifier commands: the
 // notification's text, and the notifier started with an argument vector, never through a shell,
-// whose script is Askstage's constant text; with `spawn` faked, then for real with recorder
+// whose script is AskStage's constant text; with `spawn` faked, then for real with recorder
 // scripts on `PATH`.
 
 const LINK = "http://127.0.0.1:47213/b/order-db-choice-x7k2?t=pV3xK9qLmT2wR7nB4cYh8A";
@@ -239,7 +239,7 @@ const MAC_SCRIPT = [
 ];
 
 describe("on macOS", () => {
-  test("osascript runs Askstage's constant script, then Askstage, the title and the body", async () => {
+  test("osascript runs AskStage's constant script, then AskStage, the title and the body", async () => {
     const run = setUp({ platform: "darwin", onPath: ["osascript"] });
     run.notices.notify(subagent);
     await until(() => run.spawned.length === 1, "the notification");
@@ -250,7 +250,7 @@ describe("on macOS", () => {
     ]);
     expect(run.spawned[0]).toMatchObject({
       command: "osascript",
-      args: [...MAC_SCRIPT, "Askstage", subagent.title, noticeText(subagent, "shop").body],
+      args: [...MAC_SCRIPT, "AskStage", subagent.title, noticeText(subagent, "shop").body],
       stdout: "ignore",
     });
     expect(run.helps).toEqual([]);
@@ -263,17 +263,17 @@ describe("on macOS", () => {
     run.notices.notify({ ...subagent, title: HOSTILE });
     await until(() => run.spawned.length === 1, "the notification");
     const args = run.spawned[0]?.args ?? [];
-    expect(args.slice(0, 7)).toEqual([...MAC_SCRIPT, "Askstage"]);
+    expect(args.slice(0, 7)).toEqual([...MAC_SCRIPT, "AskStage"]);
     expect(args[7]).toBe(HOSTILE);
     expect(args).toHaveLength(9);
   });
 
-  test("a title starting with - follows Askstage, so osascript reads no option from it", async () => {
+  test("a title starting with - follows AskStage, so osascript reads no option from it", async () => {
     const run = setUp({ platform: "darwin" });
     run.notices.notify({ ...subagent, title: "-e do shell script" });
     await until(() => run.spawned.length === 1, "the notification");
     const args = run.spawned[0]?.args ?? [];
-    expect(args[6]).toBe("Askstage");
+    expect(args[6]).toBe("AskStage");
     expect(args[7]).toBe("-e do shell script");
   });
 
@@ -307,7 +307,7 @@ describe("on Linux", () => {
     const { body } = noticeText(subagent, "shop");
     expect(run.spawned[0]).toMatchObject({
       command: "notify-send",
-      args: ["--app-name=Askstage", "--action=default=Open", "--wait", "--", subagent.title, body],
+      args: ["--app-name=AskStage", "--action=default=Open", "--wait", "--", subagent.title, body],
       stdout: "pipe",
     });
   });
@@ -331,7 +331,7 @@ describe("on Linux", () => {
     run.notices.notify(subagent);
     await until(() => run.spawned.length === 1, "the notification");
     expect(run.spawned[0]).toMatchObject({
-      args: ["--app-name=Askstage", "--", subagent.title, noticeText(subagent, "shop").body],
+      args: ["--app-name=AskStage", "--", subagent.title, noticeText(subagent, "shop").body],
       stdout: "ignore",
     });
   });
@@ -342,7 +342,7 @@ describe("on Linux", () => {
     run.notices.notify(subagent);
     await until(() => run.spawned.length === 1, "the notification");
     expect(run.spawned[0]?.args.slice(0, 3)).toEqual([
-      "--app-name=Askstage",
+      "--app-name=AskStage",
       "--action=default=Open",
       "--wait",
     ]);
@@ -508,7 +508,7 @@ describe("at exit", () => {
     notices.notify(subagent);
     await until(() => started.length === 2, "the notification after the help's bound");
     expect(started[0]?.process.killed).toBe(true);
-    expect(started[1]?.args.slice(0, 2)).toEqual(["--app-name=Askstage", "--"]);
+    expect(started[1]?.args.slice(0, 2)).toEqual(["--app-name=AskStage", "--"]);
     notices.close();
   });
 });
@@ -557,7 +557,7 @@ describe("a real run", () => {
       diagnose: () => undefined,
     });
     notices.notify({ ...subagent, title: HOSTILE });
-    const args = [...MAC_SCRIPT, "Askstage", HOSTILE, noticeText(subagent, "shop").body];
+    const args = [...MAC_SCRIPT, "AskStage", HOSTILE, noticeText(subagent, "shop").body];
     expect(await waitForRecord(record)).toBe(`${args.length}\n${args.join("\n")}\n`);
     expect(existsSync("/tmp/askstage-pwned")).toBe(false);
     await settle();
@@ -580,7 +580,7 @@ describe("a real run", () => {
     notices.notify(subagent);
     const text = await waitForRecord(record);
     expect(text.split("\n").slice(1, 5)).toEqual([
-      "--app-name=Askstage",
+      "--app-name=AskStage",
       "--action=default=Open",
       "--wait",
       "--",
@@ -605,7 +605,7 @@ describe("a real run", () => {
     notices.notify(subagent);
     await until(() => existsSync(record), "the recorder", 2_000);
     expect(readFileSync(record, "utf8").split("\n").slice(1, 4)).toEqual([
-      "--app-name=Askstage",
+      "--app-name=AskStage",
       "--action=default=Open",
       "--wait",
     ]);

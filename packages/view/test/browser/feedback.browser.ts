@@ -79,7 +79,7 @@ const BUG = {
   action: "feedback",
   kind: "bug",
   title: "Send hides on a short window",
-  environment: "Askstage 0.0.0 · a harness 2.1 · Chromium · macOS · local",
+  environment: "AskStage 0.0.0 · a harness 2.1 · Chromium · macOS · local",
   happened: "Send moved below the edge. <b>not markup</b>",
   expected: "Send stays in view.",
   steps: "Make the window 400 px high.",
@@ -115,7 +115,7 @@ describe("the Help menu", () => {
     await board.part("help").click();
     expect(await board.shown("help-menu")).toBe(true);
     expect(await board.part("help").getAttribute("aria-expanded")).toBe("true");
-    expect(await board.text("help-version")).toMatch(/^Askstage \d+\.\d+\.\d+/);
+    expect(await board.text("help-version")).toMatch(/^AskStage \d+\.\d+\.\d+/);
     for (const [help, href] of [
       ["docs", DOCS_URL],
       ["source", SOURCE_URL],
@@ -143,10 +143,10 @@ describe("the Help menu", () => {
       "Your agent will ask you a few questions in the chat.",
     );
     expect(chats(board).map((message) => message.text)).toEqual([
-      "I want to report a bug in Askstage.",
+      "I want to report a bug in AskStage.",
     ]);
     const heard = await world.session.collect(ask);
-    expect(JSON.stringify(heard)).toContain("I want to report a bug in Askstage.");
+    expect(JSON.stringify(heard)).toContain("I want to report a bug in AskStage.");
     await board.page.close();
   });
 
@@ -158,7 +158,7 @@ describe("the Help menu", () => {
         root.dispatchEvent(new CustomEvent("askstage:help", { detail: { action: "feedback" } })),
       );
     await until(() => chats(board).length > 0, "the chat message");
-    expect(chats(board)[0]?.text).toBe("I want to give feedback on Askstage.");
+    expect(chats(board)[0]?.text).toBe("I want to give feedback on AskStage.");
     await board.page.close();
   });
 

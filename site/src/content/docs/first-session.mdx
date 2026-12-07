@@ -1,19 +1,19 @@
 ---
-title: "A first session on the Askstage board"
-description: "Follow one Askstage session end to end: the agent asks, the board opens in your browser, you answer and send, and the agent collects and closes."
+title: "A first session on the AskStage board"
+description: "Follow one AskStage session end to end: the agent asks, the board opens in your browser, you answer and send, and the agent collects and closes."
 ---
 
 At the end of this walkthrough your agent will have asked you questions on a board, you will have sent your answers, and the agent will have them. You need the plugin [installed](/askstage/install/) and a project open in Claude Code.
 
 ## <a id="steps" />Steps
 
-1. **Give the agent something to decide with you.** Ask for a plan, a review or a design choice, or say "ask me on Askstage". The agent writes a page for each question that needs one, then asks. In the terminal it carries on with its work.
+1. **Give the agent something to decide with you.** Ask for a plan, a review or a design choice, or say "ask me on AskStage". The agent writes a page for each question that needs one, then asks. In the terminal it carries on with its work.
 
-2. **The board opens in your browser.** Askstage starts your browser on a one-time launch link, which opens the board once, within a minute. On macOS, and on Linux when `notify-send` is installed, a system notification also names the project and how many questions there are. The agent also has the board's link and can show it to you in the conversation: keep it, it is how you reopen the board.
+2. **The board opens in your browser.** AskStage starts your browser on a one-time launch link, which opens the board once, within a minute. On macOS, and on Linux when `notify-send` is installed, a system notification also names the project and how many questions there are. The agent also has the board's link and can show it to you in the conversation: keep it, it is how you reopen the board.
 
-3. **The opening screen lifts.** For under two seconds the board shows the Askstage mark and a line such as `~/askstage $ 5 questions from your agent`. Press any key or click to lift it at once.
+3. **The opening screen lifts.** For under two seconds the board shows the AskStage mark and a line such as `~/askstage $ 5 questions from your agent`. Press any key or click to lift it at once.
 
-4. **Pick a question.** The first open question is selected. Its page loads in the frame headed "Page by the agent · … · Sandboxed", or, for a question with no page, Askstage draws a plain question with its options and a free answer box.
+4. **Pick a question.** The first open question is selected. Its page loads in the frame headed "Page by the agent · … · Sandboxed", or, for a question with no page, AskStage draws a plain question with its options and a free answer box.
 
 5. **Answer on the page.** Choose, drag, order or comment, as the page asks. Each answer the page hands over appears as a row in the answers bar under the page, and the question turns "Ready to send" in the list. Nothing has reached the agent yet.
 
@@ -34,7 +34,7 @@ You can also close the board yourself with **Close** at any time. Questions you 
 ## <a id="if-it-does-not-open" />If the board does not open
 
 - **No tab opened.** Open the board's link from the conversation. If the agent says that no board can be shown, Claude Code is running over SSH, in a container or in a codespace: see [Troubleshooting](/askstage/install/#troubleshooting).
-- **"This link has been used".** The launch link had passed its minute, a newer launch link replaced it, or it is not a link Askstage issued. Open the board from the link in the conversation.
+- **"This link has been used".** The launch link had passed its minute, a newer launch link replaced it, or it is not a link AskStage issued. Open the board from the link in the conversation.
 - **"This link was already used".** The launch link had already opened the board once: you opened it again, or something else on your computer opened it first. Open the board from the link in the conversation. If the board did not open in another tab of yours a moment ago, tell the agent: it has been told too, and will close that board and ask again.
 - **"This board is open in another tab".** A board lives in one tab at a time: the newest tab takes over. Use the other tab, or close this one.
 

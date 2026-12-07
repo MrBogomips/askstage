@@ -74,7 +74,7 @@ export type LocalApiOptions = {
   readonly rule?: () => AskingRule;
   /** Where a failure no caller can take goes, such as a start that failed. */
   readonly report: (error: unknown) => void;
-  /** Askstage's own fixed text for stderr. */
+  /** AskStage's own fixed text for stderr. */
   readonly diagnose: (text: string) => void;
   /** Makes the session token; 16 random bytes in base64url by default. */
   readonly token?: () => string;
@@ -214,7 +214,7 @@ export const createLocalApi = (options: LocalApiOptions): LocalApi => {
     await stop(server);
     if (closed) return undefined;
     return pullAlone(
-      "another Askstage session process of this Claude Code session holds its session file",
+      "another AskStage session process of this Claude Code session holds its session file",
     );
   };
 

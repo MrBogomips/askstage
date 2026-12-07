@@ -155,7 +155,7 @@ export type ShellCommandOutcome =
 
 /** What the agent is told when its board's launch link was used twice. Fixed text and the ask's ID. */
 export const replayNotice = (askId: string): string =>
-  `Askstage notice: the launch link of the board of ask "${askId}" was used twice. Something other than the user's browser may have opened that board first, and could read and answer it. Tell the user, close the ask with update (action close), and ask again under a new ID if you still need the answers.`;
+  `AskStage notice: the launch link of the board of ask "${askId}" was used twice. Something other than the user's browser may have opened that board first, and could read and answer it. Tell the user, close the ask with update (action close), and ask again under a new ID if you still need the answers.`;
 
 export class AskCore {
   /** The session process's random epoch: ask IDs and cursors are scoped to it. */

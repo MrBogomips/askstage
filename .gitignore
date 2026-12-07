@@ -14,7 +14,7 @@ hooks/askstage-mod.js
 coverage/
 *.tsbuildinfo
 
-# Session folders Askstage writes in a project
+# Session folders AskStage writes in a project
 .askstage/
 
 # Release files the release workflow writes here

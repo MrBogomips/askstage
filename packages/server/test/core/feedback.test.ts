@@ -10,7 +10,7 @@ const BUG: FeedbackAction = {
   action: "feedback",
   kind: "bug",
   title: "Send hides on a short window",
-  environment: "Askstage 1.0.0 · a harness 2.1 · Firefox 140 · macOS 26 · local",
+  environment: "AskStage 1.0.0 · a harness 2.1 · Firefox 140 · macOS 26 · local",
   happened: "Send moved below the edge.",
   expected: "Send stays in view.",
   steps: "Make the window 400 px high.",
@@ -47,7 +47,7 @@ describe("the drafted Issue", () => {
       action: "feedback",
       kind: "feedback",
       title: "A key to send",
-      environment: "Askstage 1.0.0 · local",
+      environment: "AskStage 1.0.0 · local",
       change: "A key to send the ready answers.",
     } as const;
     core.update({ askId, actions: [feedback] });

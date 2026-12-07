@@ -335,10 +335,10 @@ describe("the outcome", () => {
   test("of a handler with output is its JSON on stdout", async () => {
     const outcome = await runHook("SubagentStop", {
       ...options(undefined),
-      handlers: every(async () => ({ output: { decision: "block", reason: "Askstage: …" } })),
+      handlers: every(async () => ({ output: { decision: "block", reason: "AskStage: …" } })),
     });
     expect(outcome).toEqual({
-      stdout: `${JSON.stringify({ decision: "block", reason: "Askstage: …" })}\n`,
+      stdout: `${JSON.stringify({ decision: "block", reason: "AskStage: …" })}\n`,
       stderr: "",
     });
   });
@@ -346,10 +346,10 @@ describe("the outcome", () => {
   test("of a handler with output and a problem holds both", async () => {
     const outcome = await runHook("PostToolUse", {
       ...options(undefined),
-      handlers: every(async () => ({ output: { systemMessage: "Askstage · x" }, problem: "why" })),
+      handlers: every(async () => ({ output: { systemMessage: "AskStage · x" }, problem: "why" })),
     });
     expect(outcome).toEqual({
-      stdout: `${JSON.stringify({ systemMessage: "Askstage · x" })}\n`,
+      stdout: `${JSON.stringify({ systemMessage: "AskStage · x" })}\n`,
       stderr: "askstage hook PostToolUse: why\n",
     });
   });

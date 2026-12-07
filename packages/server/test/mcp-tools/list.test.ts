@@ -43,12 +43,12 @@ describe("the tool list", () => {
     ]);
   });
 
-  test("an unknown tool is an error naming the tools Askstage lists", async () => {
+  test("an unknown tool is an error naming the tools AskStage lists", async () => {
     const { client, close } = await connect(depsWith(fakeCore()).deps);
     const result = await client.callTool({ name: "draw", arguments: {} });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toBe(
-      'Askstage has no tool "draw": it lists ask, update, collect, fetch and snapshot.',
+      'AskStage has no tool "draw": it lists ask, update, collect, fetch and snapshot.',
     );
     await close();
   });
@@ -57,7 +57,7 @@ describe("the tool list", () => {
     const { client, close } = await connect(depsWith(fakeCore()).deps);
     const result = await client.callTool({ name: "constructor", arguments: {} });
     expect(result.isError).toBe(true);
-    expect(textOf(result)).toContain('Askstage has no tool "constructor"');
+    expect(textOf(result)).toContain('AskStage has no tool "constructor"');
     await close();
   });
 

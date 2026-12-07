@@ -1,9 +1,9 @@
 ---
 title: "Chiudere la bacheca e inviare feedback"
-description: "Come finisce una sessione di Askstage, che fine fanno le risposte non inviate, il menu Help e come segnalare bug o dare feedback con una bozza di Issue GitHub."
+description: "Come finisce una sessione di AskStage, che fine fanno le risposte non inviate, il menu Help e come segnalare bug o dare feedback con una bozza di Issue GitHub."
 ---
 
-Una sessione finisce una volta sola, e una sessione chiusa non si riapre mai: se all'agente serve altro, rifà le domande su una nuova bacheca. Alla fine conta soprattutto che cosa succede alle risposte che non hai inviato, quindi questa pagina comincia da lì. Poi tratta il menu Help e come segnalare ai manutentori di Askstage un bug o un'idea.
+Una sessione finisce una volta sola, e una sessione chiusa non si riapre mai: se all'agente serve altro, rifà le domande su una nuova bacheca. Alla fine conta soprattutto che cosa succede alle risposte che non hai inviato, quindi questa pagina comincia da lì. Poi tratta il menu Help e come segnalare ai manutentori di AskStage un bug o un'idea.
 
 ## <a id="closing" />Chiudere la bacheca
 
@@ -27,7 +27,7 @@ Quando l'agente ha ciò che gli serve, chiude la sessione con un motivo di una r
 
 ### <a id="askstage-closes" />Quando l'agente che ha fatto le domande ha finito
 
-Se l'agente che ha fatto le domande finisce il suo lavoro senza chiudere la sessione, la chiude Askstage. La bacheca dice "This session closed: the agent that asked has finished", e la schermata di chiusura dice "The agent that asked has finished: the session is over."
+Se l'agente che ha fatto le domande finisce il suo lavoro senza chiudere la sessione, la chiude AskStage. La bacheca dice "This session closed: the agent that asked has finished", e la schermata di chiusura dice "The agent that asked has finished: the session is over."
 
 ### <a id="unsent" />Che fine fanno le risposte non inviate
 
@@ -45,15 +45,15 @@ La schermata di chiusura dice "That's a wrap.", perché la sessione è finita, e
 - **Give feedback** (dai un feedback);
 - **Documentation ↗**, queste pagine;
 - **Source on GitHub ↗** (codice sorgente su GitHub);
-- la versione di Askstage che stai usando.
+- la versione di AskStage che stai usando.
 
 Mentre l'agente ha una Issue preparata per te, il menu contiene anche **Drafted Issue** (Issue preparata), che la riapre. Esc o un clic fuori dal menu lo chiude.
 
 ## <a id="feedback" />Segnalare un bug o dare un feedback
 
-Askstage di per sé non invia nulla da nessuna parte. Il tuo agente ti aiuta a scrivere la segnalazione, il tuo browser apre GitHub con la segnalazione già compilata, e sei tu a decidere se pubblicarla.
+AskStage di per sé non invia nulla da nessuna parte. Il tuo agente ti aiuta a scrivere la segnalazione, il tuo browser apre GitHub con la segnalazione già compilata, e sei tu a decidere se pubblicarla.
 
-1. Nel menu Help, scegli **Report a bug** o **Give feedback**. L'agente riceve un messaggio di chat con parole fisse, "I want to report a bug in Askstage." o "I want to give feedback on Askstage.", e il menu dice "Your agent will ask you a few questions in the chat."
+1. Nel menu Help, scegli **Report a bug** o **Give feedback**. L'agente riceve un messaggio di chat con parole fisse, "I want to report a bug in AskStage." o "I want to give feedback on AskStage.", e il menu dice "Your agent will ask you a few questions in the chat."
 2. Rispondi alle domande dell'agente in chat: per un bug, che cosa è successo, che cosa ti aspettavi e i passi; per un feedback, che cosa cambieresti e perché; e quale browser usi.
 3. L'agente prepara la bozza della Issue, e si apre la finestra di dialogo "Issue drafted by your agent", con il titolo e il corpo in campi che puoi modificare. Puoi anche chiedere all'agente in chat di cambiarla.
 4. Se vuoi, aggiungi un'[immagine della sessione](#picture).
@@ -69,11 +69,11 @@ Una volta chiusa la sessione, nessuno può rispondere in chat: entrambe le voci 
 |---|---|
 | Title | `[bug]` o `[feedback]` e una riga. |
 | What happened, What I expected, Steps | Per un bug. Un feedback ha invece "What I would change, and why". |
-| Environment | La versione di Askstage, Claude Code e la sua versione, il tuo browser, il tuo sistema, e se hai usato la bacheca in locale o attraverso la tua rete. |
-| Session | Solo conteggi: quante domande, pagine e riscritture. Askstage li ricava da sé. |
+| Environment | La versione di AskStage, Claude Code e la sua versione, il tuo browser, il tuo sistema, e se hai usato la bacheca in locale o attraverso la tua rete. |
+| Session | Solo conteggi: quante domande, pagine e riscritture. AskStage li ricava da sé. |
 | Pictures | Quante immagini hai allegato. |
 
-Non contiene mai le tue domande, le tue risposte, il contenuto di una pagina o la chat. Askstage si rifiuta inoltre di proseguire quando il testo contiene qualcosa che non deve finire in una Issue pubblica, quindi il link della bacheca e il suo token non escono mai per questa strada.
+Non contiene mai le tue domande, le tue risposte, il contenuto di una pagina o la chat. AskStage si rifiuta inoltre di proseguire quando il testo contiene qualcosa che non deve finire in una Issue pubblica, quindi il link della bacheca e il suo token non escono mai per questa strada.
 
 Né le tue modifiche né l'immagine arrivano all'agente.
 
@@ -90,7 +90,7 @@ Viene conservata solo una scheda: una finestra o l'intero schermo mostrerebbero 
 
 Il pulsante **Capture** non c'è quando raggiungi la bacheca attraverso la tua rete, fuori da una pagina sicura, o in un browser senza cattura dello schermo. Un browser che non sa condividere una singola scheda non produce nessuna immagine.
 
-Askstage tiene `.askstage/media/` fuori da git quando crea il file `.askstage/.gitignore` del progetto, e non cancella mai le immagini: cancellale tu una volta pubblicata la Issue.
+AskStage tiene `.askstage/media/` fuori da git quando crea il file `.askstage/.gitignore` del progetto, e non cancella mai le immagini: cancellale tu una volta pubblicata la Issue.
 
 ### <a id="feedback-problems" />Quando GitHub non si apre
 

@@ -11,5 +11,5 @@ export const failure = (what: string, error: unknown): string => {
   return `${PREFIX} ${what}: ${error.name}${suffix}`;
 };
 
-/** `askstage: <text>`, for Askstage's own fixed text. */
+/** `askstage: <text>`, for AskStage's own fixed text. */
 export const note = (text: string): string => `${PREFIX} ${text}`;

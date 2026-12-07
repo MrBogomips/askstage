@@ -1,5 +1,5 @@
 // The release's smoke test, run on the assembled tree on macOS and on Linux: the start script on
-// Node answers `initialize` as Askstage with the tree's version, lists the tools it is expected to,
+// Node answers `initialize` as AskStage with the tree's version, lists the tools it is expected to,
 // ends with its input, and runs the hook mode on `{}`. It runs on plain Node 24 and imports nothing
 // but Node's own modules, so the Linux job needs no workspace, no install and no Bun. Session files
 // and sockets go to a throwaway folder, never to the machine's own session folder.

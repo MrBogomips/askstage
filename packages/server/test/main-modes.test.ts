@@ -79,7 +79,7 @@ describe("hook <event>", () => {
     expect(ran).toEqual({
       code: 0,
       stdout: "",
-      stderr: "askstage hook: Askstage has no hook for the event given\n",
+      stderr: "askstage hook: AskStage has no hook for the event given\n",
     });
   });
 

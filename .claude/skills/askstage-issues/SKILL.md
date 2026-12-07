@@ -3,7 +3,7 @@ name: askstage-issues
 description: Use when opening, searching, labelling, triaging, commenting on, picking up or closing an Issue of MrBogomips/askstage - a defect, a feature, a question for the PO, a review finding to file, or a [bug] or [feedback] Issue posted from the shell - and when deciding which lane a piece of work takes or how an Issue becomes a pull request. Holds the labels, the duplicate search, the lanes, the fixed feedback format and the Issue templates. Not for GitHub work outside this repository.
 ---
 
-# Askstage Issues
+# AskStage Issues
 
 The Issues of `MrBogomips/askstage` are the backlog (`AGENTS.md`, The backlog). Every `gh` command below takes `--repo MrBogomips/askstage`, left out for brevity. Write bodies to a file outside the repository and pass `--body-file`.
 
@@ -77,7 +77,7 @@ Title: [bug] <one line>   |   [feedback] <one line>
 ## What I expected
 ## Steps
 ## Environment
-Askstage <version> · <harness> <version> · <browser> <version> · <system> · local | LAN access
+AskStage <version> · <harness> <version> · <browser> <version> · <system> · local | LAN access
 ## Session
 <n> questions, <n> pages, <n> rewrites. No question, answer or page content.
 ## Pictures

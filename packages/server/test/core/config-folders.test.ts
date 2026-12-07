@@ -46,7 +46,7 @@ describe("the project folders at the first ask", () => {
     expect((await core.ask(askOf())).kind).toBe("created");
     await settled();
     expect(diagnosed()).toEqual([
-      'Askstage: .askstage/ could not be created at "/work/app/.askstage" (EACCES); the ask goes on without it.',
+      'AskStage: .askstage/ could not be created at "/work/app/.askstage" (EACCES); the ask goes on without it.',
     ]);
     expect(reported).toEqual([]);
   });

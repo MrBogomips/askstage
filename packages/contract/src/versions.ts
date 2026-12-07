@@ -5,7 +5,7 @@
 // receiver still on an older minor refuses a newer minor's additions as schema errors, and one on a
 // newer minor refuses what a limit that minor added excludes. A sender therefore uses a minor's
 // additions only once every receiver of the set has that minor, and a receiver applies its limits
-// only once every sender has it; within Askstage both hold, because one session process serves
+// only once every sender has it; within AskStage both hold, because one session process serves
 // both ends.
 
 /** The units that own a schema set. */

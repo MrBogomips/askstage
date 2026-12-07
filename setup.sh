@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sets up an Askstage checkout or worktree, locally and on CI.
+# Sets up an AskStage checkout or worktree, locally and on CI.
 #
 #   ./setup.sh [--ci]
 #   --ci          as CI runs it, also when CI is set: bun install --frozen-lockfile

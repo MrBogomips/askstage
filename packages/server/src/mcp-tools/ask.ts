@@ -18,17 +18,17 @@ import type { ToolHandler } from "./server.ts";
 
 /**
  * An ask that arrived with no agent record is unchecked, which means its session runs without
- * Askstage's hooks: its `ask` result says so. An ask bound to a record does not.
+ * AskStage's hooks: its `ask` result says so. An ask bound to a record does not.
  */
 export const NO_HOOKS_WARNING: Warning = {
   code: "no-hooks",
   message:
-    "This session runs without Askstage's hooks: answers are not pushed to you, ownership is not checked and there is no stop guard. Collect this ask's answers with collect before you finish.",
+    "This session runs without AskStage's hooks: answers are not pushed to you, ownership is not checked and there is no stop guard. Collect this ask's answers with collect before you finish.",
 };
 
 const WHY: Readonly<Record<UnavailableReason, string>> = {
   "remote-host": "Claude Code runs on a remote host",
-  container: "Claude Code runs in a container, where Askstage opens no board",
+  container: "Claude Code runs in a container, where AskStage opens no board",
   ci: "Claude Code runs on a CI runner and BROWSER is not set",
   "no-browser": "no browser opener was found",
 };
@@ -48,11 +48,11 @@ const unavailable = (
 });
 
 const FAILED_INSIDE =
-  "Askstage failed inside and created nothing for this ask. Send it again, or ask through AskUserQuestion.";
+  "AskStage failed inside and created nothing for this ask. Send it again, or ask through AskUserQuestion.";
 
-// Resending cannot help: every ask fails the same way until Askstage is rebuilt or reinstalled.
+// Resending cannot help: every ask fails the same way until AskStage is rebuilt or reinstalled.
 const SETUP_FAILED =
-  "Askstage cannot show boards: its installation is damaged, so nothing was created for this ask. Do not send it again: ask through AskUserQuestion, and tell the user to rebuild or reinstall Askstage.";
+  "AskStage cannot show boards: its installation is damaged, so nothing was created for this ask. Do not send it again: ask through AskUserQuestion, and tell the user to rebuild or reinstall AskStage.";
 
 // The call as its agent record names it: its tool use, the tool and the ask ID
 // the arguments give, read before ask-core validates them.
@@ -86,14 +86,14 @@ export const handleAsk: ToolHandler = async ({ core, diagnostics }, args, contex
       return jsonResult(unavailable(core.epoch, outcome));
     case "ending":
       return errorResult(
-        "The session is ending: Askstage takes no new ask. Ask through AskUserQuestion instead.",
+        "The session is ending: AskStage takes no new ask. Ask through AskUserQuestion instead.",
       );
     case "other-owner":
     case "no-record":
       return errorResult(ownerRefusalText(outcome.kind, outcome.askId, "ask"));
     case "unsupported-version":
       return errorResult(
-        `Askstage needs Claude Code ${outcome.minimum} or later, and this session runs ${outcome.version}: nothing was created. Ask through AskUserQuestion instead, and tell the user to update Claude Code.`,
+        `AskStage needs Claude Code ${outcome.minimum} or later, and this session runs ${outcome.version}: nothing was created. Ask through AskUserQuestion instead, and tell the user to update Claude Code.`,
       );
     default: {
       const unchecked = core.ownerOf(outcome.ask.askId) === undefined;

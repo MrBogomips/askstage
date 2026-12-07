@@ -4,7 +4,7 @@ import { connect, depsWith, EPOCH, fakeCore } from "./helpers.ts";
 // A notice for the agent (Issue #14, a replayed launch link) rides on the next tool result, whatever
 // the tool, as a text block of its own after the result's own content, once.
 
-const NOTICE = 'Askstage notice: the launch link of the board of ask "a" was used twice.';
+const NOTICE = 'AskStage notice: the launch link of the board of ask "a" was used twice.';
 
 const noticingCore = (pending: string[]) => ({
   ...fakeCore(),

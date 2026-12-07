@@ -71,7 +71,7 @@ the board on `127.0.0.1`.
 - **The hooks** (`hooks/hooks.json`: `PreToolUse`, `PostToolUse`, `SubagentStop`) run
   `scripts/askstage hook <event>` and talk to the session process through its local API: the
   session file and a Unix socket with owner-only rights, and their own token (threat model, T-11).
-  `PreToolUse` records each Askstage call and applies the asking rule to `AskUserQuestion`;
+  `PreToolUse` records each AskStage call and applies the asking rule to `AskUserQuestion`;
   `PostToolUse` shows the user the board's link; `SubagentStop` hands a stopping subagent its
   undelivered events (`packages/server/src/hooks/`).
 - **The mod** polls the local API and pushes the board's events (answers, chat, change requests)

@@ -4,8 +4,8 @@ import { validateLocalApi } from "@askstage/contract/validate";
 import { type HookHandler, type HookHandlers, preToolUse, runHook } from "../../src/hooks/index.ts";
 import { chunks, type FakeApi, fakeLocalApi, removeRuntimeFolders, UID } from "./fake-local-api.ts";
 
-// The PreToolUse hooks: a record for every Askstage call,
-// under both tool-name forms, and AskUserQuestion denied only when the rule sends it to Askstage
+// The PreToolUse hooks: a record for every AskStage call,
+// under both tool-name forms, and AskUserQuestion denied only when the rule sends it to AskStage
 // and a board can be shown.
 
 const apis: FakeApi[] = [];
@@ -64,7 +64,7 @@ const recordOf = (api: FakeApi) => {
   return record;
 };
 
-describe("the record of an Askstage call", () => {
+describe("the record of an AskStage call", () => {
   test("of the main conversation's ask has no agent and names the ask", async () => {
     const api = await started();
     const outcome = await run(
@@ -208,7 +208,7 @@ describe("AskUserQuestion", () => {
     return api;
   };
 
-  test("is denied, pointing to Askstage's ask tool, when the rule is always and boards show", async () => {
+  test("is denied, pointing to AskStage's ask tool, when the rule is always and boards show", async () => {
     const api = await ruled("always", true);
     const outcome = await run(api, QUESTION);
     expect(outcome.stderr).toBe("");
@@ -221,7 +221,7 @@ describe("AskUserQuestion", () => {
       },
     });
     const reason: string = output.hookSpecificOutput.permissionDecisionReason;
-    expect(reason).toContain("Askstage");
+    expect(reason).toContain("AskStage");
     expect(reason).toContain("ask tool");
     expect(reason).toContain("AskUserQuestion");
     expect(api.requests.map(({ method, url }) => `${method} ${url}`)).toEqual(["GET /v1/rule"]);
@@ -248,7 +248,7 @@ describe("AskUserQuestion", () => {
     const outcome = await run(api, named);
     expect(outcome.stderr).toBe("");
     const reason: string = JSON.parse(outcome.stdout).hookSpecificOutput.permissionDecisionReason;
-    expect(reason).toContain("Askstage");
+    expect(reason).toContain("AskStage");
   });
 
   test("proceeds under with-references when the question names no file or URL", async () => {
@@ -284,7 +284,7 @@ describe("another tool", () => {
     const outcome = await run(api, inputOf({ tool_name, tool_input: { askId: "db-choice-k3f9" } }));
     expect(outcome).toEqual({
       stdout: "",
-      stderr: "askstage hook PreToolUse: Askstage has no PreToolUse hook for this tool\n",
+      stderr: "askstage hook PreToolUse: AskStage has no PreToolUse hook for this tool\n",
     });
     expect(api.requests).toHaveLength(0);
   });

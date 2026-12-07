@@ -55,7 +55,7 @@ export type BoardHostOptions = {
   /** Where a failure no caller can take goes, such as a socket handler that threw. */
   readonly report: (error: unknown) => void;
   /**
-   * Askstage's own fixed line for standard error, written once when the listener starts with LAN
+   * AskStage's own fixed line for standard error, written once when the listener starts with LAN
    * access on, or asked for and not bound. It never holds a token or a link.
    */
   readonly notice?: (line: string) => void;

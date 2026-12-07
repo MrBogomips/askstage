@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:board-protocol:closed",
   "title": "Closed",
-  "description": "The ask closed: by the user, by the agent with its reason, or by Askstage when the agent that owned it finished. The board stays readable and takes nothing more.",
+  "description": "The ask closed: by the user, by the agent with its reason, or by AskStage when the agent that owned it finished. The board stays readable and takes nothing more.",
   "type": "object",
   "properties": {
     "version": {

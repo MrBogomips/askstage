@@ -60,5 +60,5 @@ const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 /** The menu's version line, for a version the build read from the package manifest. */
 export const versionLine = (version: string): string => {
   if (!VERSION.test(version)) throw new RangeError(`not a version: ${version}`);
-  return `Askstage ${version}`;
+  return `AskStage ${version}`;
 };

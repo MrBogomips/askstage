@@ -1,4 +1,4 @@
-# AGENTS.md: Askstage
+# AGENTS.md: AskStage
 
 The rules for every coding agent in this repository. Claude Code reads this file through `CLAUDE.md`, a symbolic link to it: edit `AGENTS.md`, never the link. Write code, documents, Issues, comments, commits and pull requests in English.
 
@@ -6,7 +6,7 @@ The rules for every coding agent in this repository. Claude Code reads this file
 
 ## Overview
 
-Askstage is a local shell for question pages written by a coding agent. The agent writes each page as one HTML file and asks through Askstage's MCP tools; the shell shows the page in an isolated frame beside the list of questions and a chat with the agent, keeps the answers, and hands them back as JSON. It ships as one Claude Code plugin.
+AskStage is a local shell for question pages written by a coding agent. The agent writes each page as one HTML file and asks through AskStage's MCP tools; the shell shows the page in an isolated frame beside the list of questions and a chat with the agent, keeps the answers, and hands them back as JSON. It ships as one Claude Code plugin.
 
 This file holds rules, never status. Where the state lives:
 
@@ -18,7 +18,7 @@ This file holds rules, never status. Where the state lives:
 
 | Document | Holds | IDs |
 |---|---|---|
-| `docs/prd.md` | What Askstage does: requirements and non-goals | FR-n, NFR-n |
+| `docs/prd.md` | What AskStage does: requirements and non-goals | FR-n, NFR-n |
 | `docs/spine.md` | Architecture decisions every change respects | AD-n |
 | `docs/page-contract.md` | The ask, the page and the message bridge between page and shell | its own |
 | `docs/threat-model.md` | Adversaries, threat areas and the paths each covers | its own |
@@ -38,7 +38,7 @@ One line each; the binding text is in the cited IDs.
 - **Local by default** (NFR-1, NFR-2, AD-6): listen on `127.0.0.1`; a LAN interface only by an explicit setting; a token, or for a page's document and for the launch link a single-use credential minted with it, and `Host` and `Origin` checks on every request.
 - **Pages are isolated** (NFR-3, AD-2): an agent page runs in an opaque-origin frame that holds no token; what it can reach is in the page contract and the threat model.
 - **The shell never edits a page** (AD-8): a change to a page is the agent rewriting its file.
-- **No model call, no telemetry** (NFR-5, NFR-6): Askstage's own code calls no model and makes no outbound connection; feedback leaves through the user's browser.
+- **No model call, no telemetry** (NFR-5, NFR-6): AskStage's own code calls no model and makes no outbound connection; feedback leaves through the user's browser.
 - **Minimal runtime** (NFR-7, AD-14): no served library set, no built-in widgets beyond the plain question, no TLS.
 - **Licence** (NFR-8): MIT; dependencies pinned exactly.
 

@@ -5,11 +5,11 @@
 
 import { FEEDBACK_MARKUP, HELP_MARKUP, versionLine } from "./feedback/markup.ts";
 
-export const SHELL_TITLE = "Askstage";
+export const SHELL_TITLE = "AskStage";
 
 export const SHELL_BODY = `<div data-shell="root">
 <header data-shell="header" class="as-header">
-  <span data-shell="wordmark" class="as-wordmark"><i>Ask</i><b>stage</b></span>
+  <span data-shell="wordmark" class="as-wordmark"><i>Ask</i><b>Stage</b></span>
   <h1 data-shell="title" class="as-session-title"></h1>
   <span data-shell="progress" class="as-progress" role="status"></span>
   <span data-shell="connection" class="as-net" role="status"></span>

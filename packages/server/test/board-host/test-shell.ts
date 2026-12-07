@@ -11,7 +11,7 @@ const SCRIPT = 'document.body.dataset.shell="test";';
 const sha256 = (text: string): string => createHash("sha256").update(text, "utf8").digest("hex");
 
 export const TEST_SHELL: BoardShell = {
-  html: `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>Askstage</title><style>${STYLE}</style></head><body><script>${SCRIPT}</script></body></html>\n`,
+  html: `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>AskStage</title><style>${STYLE}</style></head><body><script>${SCRIPT}</script></body></html>\n`,
   scripts: [sha256(SCRIPT)],
   styles: [sha256(STYLE)],
 };

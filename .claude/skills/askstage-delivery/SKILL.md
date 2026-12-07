@@ -1,9 +1,9 @@
 ---
 name: askstage-delivery
-description: Use when an Askstage Issue is to be implemented, continued, reviewed, fixed after review, or taken to a pull request and merged, in attended or unattended runs - says which project agent does each step at which effort, what each call carries, the review and its one fix round, the checks, the pull request body and the merge rule. Not for answering questions, and not for triage alone (askstage-issues).
+description: Use when an AskStage Issue is to be implemented, continued, reviewed, fixed after review, or taken to a pull request and merged, in attended or unattended runs - says which project agent does each step at which effort, what each call carries, the review and its one fix round, the checks, the pull request body and the merge rule. Not for answering questions, and not for triage alone (askstage-issues).
 ---
 
-# Delivering an Askstage Issue
+# Delivering an AskStage Issue
 
 The session that runs this skill is the coordinator: it holds the Issue, the branch, the SHAs and the findings, delegates the code to the implementer and the judgment to the reviewers, and keeps their conclusions, not their reading. One Issue, one branch, one pull request.
 

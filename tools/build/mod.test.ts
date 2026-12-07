@@ -108,7 +108,7 @@ describe("the build's checks on the module", () => {
 describe("the built module", () => {
   test("holds no import, require or import.meta, and opens with its licence notices", () => {
     expect(modOutputProblems(code)).toEqual([]);
-    expect(code).toStartWith("/*\nAskstage's mod (hooks/askstage-mod.js)");
+    expect(code).toStartWith("/*\nAskStage's mod (hooks/askstage-mod.js)");
     expect(code).toContain("ajv 8.20.0 (MIT)");
     expect(code).not.toContain("packages/contract/src/validate.ts");
   });
@@ -134,9 +134,9 @@ describe("the built module", () => {
 
   test("draws a poll's pending ask in the band above the prompt", () => {
     expect(probe?.validBand).toEqual([
-      "🙋 Askstage · 1 pending",
+      "🙋 AskStage · 1 pending",
       expect.stringMatching(
-        /^🙋 Askstage › \[Which database should the orders service use\?\]\(http/,
+        /^🙋 AskStage › \[Which database should the orders service use\?\]\(http/,
       ),
       "<beneath>",
     ]);

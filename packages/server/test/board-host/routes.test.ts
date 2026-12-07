@@ -169,7 +169,7 @@ describe("any other path", () => {
   test("an absolute-form request target names no route", async () => {
     const answer = await request(port, `http://127.0.0.1:${port}/b/${askId}?t=${token}`);
     expect(answer.status).toBe(BOARD_RESPONSES.notFound.status);
-    expect(answer.body).not.toContain("Askstage board");
+    expect(answer.body).not.toContain("AskStage board");
   });
 });
 

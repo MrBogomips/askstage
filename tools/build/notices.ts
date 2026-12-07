@@ -1,5 +1,5 @@
 // The licence notices of the code a bundle holds: for each package its inputs come from, the
-// package's name, version and licence, and its licence file's text. Askstage's own packages take the
+// package's name, version and licence, and its licence file's text. AskStage's own packages take the
 // repository's `LICENSE`.
 
 import { readdir, readFile } from "node:fs/promises";
@@ -34,7 +34,7 @@ export const chunkInputs = (metafile: Metafile, cwd: string): string[] => {
 
 const LICENCE_FILE = /^(licen[cs]e|copying|notice)([.-].*)?$/i;
 
-// The innermost package folder under node_modules, or the repository for Askstage's own packages.
+// The innermost package folder under node_modules, or the repository for AskStage's own packages.
 const packageOf = (file: string, root: string): string => {
   const parts = file.split(sep);
   const at = parts.lastIndexOf("node_modules");

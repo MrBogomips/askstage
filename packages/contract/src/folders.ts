@@ -1,6 +1,6 @@
 // The `.askstage/` folder under the session project root.
 
-/** Askstage's folder under the session project root. */
+/** AskStage's folder under the session project root. */
 export const ASKSTAGE_FOLDER = ".askstage";
 
 /** The subfolders the session process creates at its first ask, when missing. */

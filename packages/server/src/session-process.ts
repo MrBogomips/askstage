@@ -74,7 +74,7 @@ export type SessionProcessOptions = {
 
 /** Issue #14: the line a replayed launch link writes, in words that say what to do. */
 export const REPLAYED_LINE =
-  "a board's launch link was used twice: something other than the user's browser may have opened the board first. The agent is told in its next Askstage result; close that ask and ask again.";
+  "a board's launch link was used twice: something other than the user's browser may have opened the board first. The agent is told in its next AskStage result; close that ask and ask again.";
 
 export const startSessionProcess = (options: SessionProcessOptions): Session => {
   const diagnostics = { write: options.stderr };

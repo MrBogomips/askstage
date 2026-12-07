@@ -1,6 +1,6 @@
 // The asking rules' predicates: one per rule of the contract's closed set, over an
 // AskUserQuestion input, implemented here once; the skills' texts come from `contract`.
-// true sends the question to Askstage.
+// true sends the question to AskStage.
 
 import { ASKING_RULES, type AskingRule, hasReference } from "@askstage/contract";
 
@@ -43,10 +43,10 @@ const PREDICATES: Readonly<Record<AskingRule, (input: unknown) => boolean>> = {
 };
 
 /**
- * Whether `rule` sends an AskUserQuestion call with this input to Askstage. A rule outside the
+ * Whether `rule` sends an AskUserQuestion call with this input to AskStage. A rule outside the
  * closed set is refused as unknown.
  */
-export const sendsToAskstage = (rule: string, input: unknown): boolean => {
+export const sendsToAskStage = (rule: string, input: unknown): boolean => {
   if (!Object.hasOwn(PREDICATES, rule)) {
     throw new Error(
       `unknown asking rule ${JSON.stringify(rule)}: the rules are ${ASKING_RULES.join(", ")}`,

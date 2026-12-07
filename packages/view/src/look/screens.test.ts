@@ -41,7 +41,11 @@ describe("the activation screen", () => {
       "as-mark-circle",
       "as-mark-quarter",
     ]);
-    expect(screen.one("as-display").text()).toBe("Askstage");
+    expect(screen.one("as-display").text()).toBe("AskStage");
+    expect(screen.one("as-display").children.map((part) => (part as FakeElem).text())).toEqual([
+      "Ask",
+      "Stage",
+    ]);
     expect(screen.one("as-band").children).toHaveLength(3);
     expect(screen.one("as-visually-hidden").text()).toBe(
       "~/askstage $ 5 questions from your agent",
@@ -248,7 +252,7 @@ describe("the closing screen", () => {
       "minutes, start to finish",
     ]);
     expect(screen.one("as-tagline").text()).toBe(
-      "Askstage is the stage where your coding agent asks, and you decide. Local, open source, yours.",
+      "AskStage is the stage where your coding agent asks, and you decide. Local, open source, yours.",
     );
     const links = screen.all("as-brand-link");
     expect(links.map((link) => link.text())).toEqual([

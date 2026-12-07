@@ -1,4 +1,4 @@
-// The contract: Askstage's versioned schema sets, ID rules and constants for every message that
+// The contract: AskStage's versioned schema sets, ID rules and constants for every message that
 // crosses a unit boundary at run time. Validation lives in `@askstage/contract/validate`, so a
 // unit that cannot compile schemas never loads Ajv.
 

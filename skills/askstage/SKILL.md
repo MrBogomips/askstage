@@ -1,23 +1,23 @@
 ---
 name: askstage
-description: Use when the user has to decide or review something a terminal dialog serves badly - several related questions, a choice whose consequences are better seen than read (a chart, a what-if, a ranking, a document to approve), a decision the user may want to discuss first - or when the user asks for Askstage or a page of questions. Load it before you ask, and when a chat message, change request or feedback request arrives from the board.
+description: Use when the user has to decide or review something a terminal dialog serves badly - several related questions, a choice whose consequences are better seen than read (a chart, a what-if, a ranking, a document to approve), a decision the user may want to discuss first - or when the user asks for AskStage or a page of questions. Load it before you ask, and when a chat message, change request or feedback request arrives from the board.
 ---
 
-# Askstage
+# AskStage
 
-Askstage shows your questions to the user in a shell beside a chat with you, and hands the answers back as JSON while you keep working. You write each question's interface as an HTML page; the shell supplies the list of questions, the answers bar with "Send", "Postpone" and "Decline", the chat and the closing. Its tools are `ask`, `update`, `collect`, `fetch` and `snapshot` (your harness may prefix them with the server's name).
+AskStage shows your questions to the user in a shell beside a chat with you, and hands the answers back as JSON while you keep working. You write each question's interface as an HTML page; the shell supplies the list of questions, the answers bar with "Send", "Postpone" and "Decline", the chat and the closing. Its tools are `ask`, `update`, `collect`, `fetch` and `snapshot` (your harness may prefix them with the server's name).
 
 ## When to use it
 
-- Use Askstage when seeing and working on the question helps the user decide: several questions that depend on one another, trade-offs better shown as a chart or a what-if, an order to set, a document to approve with comments.
+- Use AskStage when seeing and working on the question helps the user decide: several questions that depend on one another, trade-offs better shown as a chart or a what-if, an order to set, a document to approve with comments.
 - A simple, self-explanatory choice stays in the terminal (AskUserQuestion) while the user is there: an ask takes about four more turns than a terminal question.
-- A single plain question with no page is worth those turns when the user asked for Askstage, is away from the terminal, wants to answer at their own pace, or may want to discuss it. Several related questions go to Askstage even without a page.
+- A single plain question with no page is worth those turns when the user asked for AskStage, is away from the terminal, wants to answer at their own pace, or may want to discuss it. Several related questions go to AskStage even without a page.
 - Never answer for the user and never open the board yourself: the user gets a notice and a link.
 - The user may set an asking rule, which overrides these choices:
   - `none`: No question is taken from AskUserQuestion: the agent chooses where each question goes, by how complex it is to grasp.
-  - `always`: Every question goes to Askstage, whatever it holds.
-  - `with-references`: An AskUserQuestion call goes to Askstage when a question, header, option label, description or preview holds an http: or https: URL, or a project-file pointer: a relative path ending in a file extension that holds a / (src/retry.ts) or is followed by # and an anchor (README.md#Install) or by : and a line (app.py:12).
-  Without Askstage's hooks a rule is only advisory: follow it yourself.
+  - `always`: Every question goes to AskStage, whatever it holds.
+  - `with-references`: An AskUserQuestion call goes to AskStage when a question, header, option label, description or preview holds an http: or https: URL, or a project-file pointer: a relative path ending in a file extension that holds a / (src/retry.ts) or is followed by # and an anchor (README.md#Install) or by : and a line (app.py:12).
+  Without AskStage's hooks a rule is only advisory: follow it yourself.
 
 ## Run a session
 
@@ -82,4 +82,4 @@ Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `t
 
 ## Feedback and bug reports
 
-When the user asks to report a bug or give feedback about Askstage, read [references/feedback.md](references/feedback.md): ask in the chat, then hand the draft over with the `feedback` action.
+When the user asks to report a bug or give feedback about AskStage, read [references/feedback.md](references/feedback.md): ask in the chat, then hand the draft over with the `feedback` action.

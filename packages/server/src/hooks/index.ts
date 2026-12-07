@@ -3,7 +3,7 @@
 // <route> <body>`. They reach the session process only through its local API, and import `contract`
 // only.
 
-export { sendsToAskstage } from "./asking-rules.ts";
+export { sendsToAskStage } from "./asking-rules.ts";
 export {
   CLIENT_EXIT,
   type ClientOptions,

@@ -68,7 +68,7 @@ describe("push delivery constants", () => {
 
   test("the session token draws at least 128 bits and travels in a header", () => {
     expect(SESSION_TOKEN_BYTES * 8).toBeGreaterThanOrEqual(BOARD_TOKEN_MIN_BITS);
-    expect(SESSION_TOKEN_HEADER).toBe("X-Askstage-Session");
+    expect(SESSION_TOKEN_HEADER).toBe("X-AskStage-Session");
   });
 
   test("Claude Code backgrounds a call after 120 s unless its variable says otherwise", () => {

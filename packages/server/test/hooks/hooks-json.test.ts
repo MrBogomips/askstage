@@ -8,7 +8,7 @@ import {
 } from "../../src/hooks/index.ts";
 
 // The plugin's hooks file: four hooks, each running the built bundle in hook mode with a 5 s
-// timeout, matching Askstage's tools under both name forms, and the mod's module, which
+// timeout, matching AskStage's tools under both name forms, and the mod's module, which
 // `bun run build:mod` writes beside it.
 
 type Command = { type: string; command: string; timeout: number };
@@ -43,7 +43,7 @@ describe("hooks/hooks.json", () => {
     }
   });
 
-  test("records every Askstage tool under both name forms, and nothing else", () => {
+  test("records every AskStage tool under both name forms, and nothing else", () => {
     const [records, rule, ...rest] = file.hooks.PreToolUse ?? [];
     expect(rest).toEqual([]);
     expect(records?.matcher).toBe("mcp__plugin_askstage_askstage__.*|mcp__askstage__.*");

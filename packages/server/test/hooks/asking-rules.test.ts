@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ASKING_RULES } from "@askstage/contract";
-import { sendsToAskstage } from "../../src/hooks/index.ts";
+import { sendsToAskStage } from "../../src/hooks/index.ts";
 
 // An AskUserQuestion input with one question and three options, no pointer to a file or an address.
 const plainChoiceQuestion: unknown = {
@@ -89,26 +89,26 @@ const withoutReferences: [string, unknown][] = [
 ];
 
 describe("the asking rules' predicates", () => {
-  test.each(inputs)("none never sends %s to Askstage", (_case, input) => {
-    expect(sendsToAskstage("none", input)).toBe(false);
+  test.each(inputs)("none never sends %s to AskStage", (_case, input) => {
+    expect(sendsToAskStage("none", input)).toBe(false);
   });
 
-  test.each(inputs)("always sends %s to Askstage", (_case, input) => {
-    expect(sendsToAskstage("always", input)).toBe(true);
+  test.each(inputs)("always sends %s to AskStage", (_case, input) => {
+    expect(sendsToAskStage("always", input)).toBe(true);
   });
 
-  test.each(withReferences)("with-references sends %s to Askstage", (_case, input) => {
-    expect(sendsToAskstage("with-references", input)).toBe(true);
+  test.each(withReferences)("with-references sends %s to AskStage", (_case, input) => {
+    expect(sendsToAskStage("with-references", input)).toBe(true);
   });
 
   test.each(withoutReferences)("with-references lets %s proceed", (_case, input) => {
-    expect(sendsToAskstage("with-references", input)).toBe(false);
+    expect(sendsToAskStage("with-references", input)).toBe(false);
   });
 
   test.each(["sometimes", "", "None", "constructor", "toString"])(
     "the rule %p is refused as unknown",
     (rule) => {
-      expect(() => sendsToAskstage(rule, plainChoiceQuestion)).toThrow(
+      expect(() => sendsToAskStage(rule, plainChoiceQuestion)).toThrow(
         `unknown asking rule ${JSON.stringify(rule)}`,
       );
     },
@@ -116,7 +116,7 @@ describe("the asking rules' predicates", () => {
 
   test("exist for every rule of the contract's closed set", () => {
     for (const rule of ASKING_RULES) {
-      expect(() => sendsToAskstage(rule, plainChoiceQuestion)).not.toThrow("unknown asking rule");
+      expect(() => sendsToAskStage(rule, plainChoiceQuestion)).not.toThrow("unknown asking rule");
     }
   });
 });
