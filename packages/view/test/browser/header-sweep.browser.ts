@@ -8,10 +8,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { BOARD_PROTOCOL_VERSION } from "@askstage/contract";
 import {
   Board,
   newAsk,
   reachedOverNetwork,
+  recordingContext,
   startWorld,
   stopWorld,
   until,
@@ -266,14 +268,20 @@ function sweepHeader(lan: boolean): SweepReport {
   };
 }
 
-/** The controls that show at a size (EXPERIENCE.md, "A narrow or short window"). */
-const controlsShownAt = (width: number): string[] =>
+/** What the board is when the header is measured: open, closed by the agent, or ended in this tab. */
+type BoardState = "open" | "closed" | "ended";
+
+/**
+ * The controls that show at a size (EXPERIENCE.md, "A narrow or short window"). A closed session
+ * has nothing to send or close, and a board that ended has no chat either (threat model, T-4).
+ */
+const controlsShownAt = (width: number, state: BoardState = "open"): string[] =>
   [
     ...(width < 480 ? [] : ["view"]),
-    "send-all",
-    ...(width < 700 ? ["chat-toggle"] : []),
+    ...(state === "open" ? ["send-all"] : []),
+    ...(width < 700 && state !== "ended" ? ["chat-toggle"] : []),
     "help",
-    "close",
+    ...(state === "open" ? ["close"] : []),
   ].sort();
 
 /**
@@ -282,11 +290,53 @@ const controlsShownAt = (width: number): string[] =>
  * under the controls. The network notice has a row of its own over the network. Below 900 px the
  * controls may need a row more, by the window's width.
  */
-const rowsAt = (width: number, height: number, lan: boolean): number | undefined => {
+const rowsAt = (
+  width: number,
+  height: number,
+  lan: boolean,
+  state: BoardState = "open",
+): number | undefined => {
   if (width < 900) return undefined;
-  const wide = width >= 1440 || height < 520 ? 1 : 2;
+  // An ended board shows no facts: the wordmark, the title and the controls are one row.
+  const wide = state === "ended" || width >= 1440 || height < 520 ? 1 : 2;
   return wide + (lan ? 1 : 0);
 };
+
+/** One run of the sweep over every height and width; what failed, by size. */
+async function sweepSizes(
+  board: Board,
+  options: { lan: boolean; checkRows: boolean; state: BoardState },
+): Promise<string[]> {
+  const { lan, checkRows, state } = options;
+  const failures: string[] = [];
+  for (const height of SWEEP_HEIGHTS) {
+    for (const width of SWEEP_WIDTHS) {
+      await board.page.setViewportSize({ width, height });
+      const report = await board.page.evaluate(sweepHeader, lan);
+      const at = `${width}x${height}`;
+      if (report.moved.length > 0) failures.push(`${at} moved: ${report.moved.join(" | ")}`);
+      if (report.out.length > 0) failures.push(`${at} outside: ${report.out.join(" ")}`);
+      if (report.covered.length > 0) failures.push(`${at} covered: ${report.covered.join(" ")}`);
+      if (report.notice !== "") failures.push(`${at} notice: ${report.notice}`);
+      if (report.rowsChanged.length > 0)
+        failures.push(`${at} rows changed: ${report.rowsChanged.join(" | ")}`);
+      const wanted = controlsShownAt(width, state).join(" ");
+      if ([...report.shown].sort().join(" ") !== wanted) {
+        failures.push(`${at} shows ${[...report.shown].sort().join(" ")}, not ${wanted}`);
+      }
+      // Where the window alone decides the rows: one row from 1440 px, and when short and wide;
+      // two between, with the progress whole, the worst there can be, in the second.
+      const rows = rowsAt(width, height, lan, state);
+      if (checkRows && rows !== undefined && report.rows !== rows) {
+        failures.push(`${at} has ${report.rows} rows, not ${rows}`);
+      }
+      if (report.progressCut.length > 0) {
+        failures.push(`${at} progress cut after: ${report.progressCut.join(" ")}`);
+      }
+    }
+  }
+  return failures;
+}
 
 describe("the header at every width (threat model, T-4, T-8)", () => {
   for (const network of ["loopback", "lan"] as const) {
@@ -316,41 +366,94 @@ describe("the header at every width (threat model, T-4, T-8)", () => {
           }
           if (network === "lan") await reachedOverNetwork(board.page);
           await installWorstProgress(board.page);
-          const failures: string[] = [];
-          for (const height of SWEEP_HEIGHTS) {
-            for (const width of SWEEP_WIDTHS) {
-              await board.page.setViewportSize({ width, height });
-              const report = await board.page.evaluate(sweepHeader, network === "lan");
-              const at = `${width}x${height}`;
-              if (report.moved.length > 0)
-                failures.push(`${at} moved: ${report.moved.join(" | ")}`);
-              if (report.out.length > 0) failures.push(`${at} outside: ${report.out.join(" ")}`);
-              if (report.covered.length > 0)
-                failures.push(`${at} covered: ${report.covered.join(" ")}`);
-              if (report.notice !== "") failures.push(`${at} notice: ${report.notice}`);
-              if (report.rowsChanged.length > 0)
-                failures.push(`${at} rows changed: ${report.rowsChanged.join(" | ")}`);
-              const wanted = controlsShownAt(width).join(" ");
-              if ([...report.shown].sort().join(" ") !== wanted) {
-                failures.push(`${at} shows ${[...report.shown].sort().join(" ")}, not ${wanted}`);
-              }
-              // Where the window alone decides the rows: one row from 1440 px, and when short and
-              // wide; two between, with the progress whole, the worst there can be, in the second.
-              const rows = rowsAt(width, height, network === "lan");
-              if (tokens === undefined && rows !== undefined && report.rows !== rows) {
-                failures.push(`${at} has ${report.rows} rows, not ${rows}`);
-              }
-              if (report.progressCut.length > 0) {
-                failures.push(`${at} progress cut after: ${report.progressCut.join(" ")}`);
-              }
-            }
-          }
+          const failures = await sweepSizes(board, {
+            lan: network === "lan",
+            checkRows: tokens === undefined,
+            state: "open",
+          });
           expect(failures).toEqual([]);
           await board.close();
         } finally {
           noTokens();
         }
       });
+    }
+  }
+});
+
+describe("the header of a closed session and of an ended board (threat model, T-4, T-8)", () => {
+  // The agent closed the session: the notice's box and the countdown show, and the header keeps
+  // View, Help and the chat's button where it shows. The countdown is stopped, with the page's own
+  // clock, so that it is still running at the last size of the sweep.
+  const closedBoard = async (label: string) => {
+    const context = await recordingContext(world.browser, "reduce");
+    const ask = await newAsk(world, label);
+    const board = await Board.open({ ...world, context }, ask, {
+      before: (page) => page.clock.install(),
+    });
+    await world.session.update(ask.askId, [
+      { action: "close", reason: "I have what I need. ".repeat(20) },
+    ]);
+    await until(() => board.shown("closing-bar"), "the countdown");
+    let paused = false;
+    for (const ahead of [20, 100, 400]) {
+      const now = await board.page.evaluate(() => Date.now());
+      try {
+        await board.page.clock.pauseAt(now + ahead);
+        paused = true;
+        break;
+      } catch (error) {
+        if (!String(error).includes("fast-forward to the past")) throw error;
+      }
+    }
+    expect(paused).toBe(true);
+    return { board, context };
+  };
+
+  const endedBoard = async (label: string) => {
+    const board = await Board.open(world, await newAsk(world, label));
+    board.tell({ version: BOARD_PROTOCOL_VERSION, type: "discarded", reason: "session-exit" });
+    await until(
+      async () => (await board.part("root").getAttribute("data-ended")) === "discarded",
+      "the board to end",
+    );
+    return { board, context: undefined };
+  };
+
+  for (const network of ["loopback", "lan"] as const) {
+    for (const [name, tokens] of [
+      ["the default tokens", undefined],
+      ["the widest tokens (Verdana, 24 letters in a theme name)", WIDEST],
+    ] as const) {
+      for (const [state, make] of [
+        ["closed", closedBoard],
+        ["ended", endedBoard],
+      ] as const) {
+        test(`on ${network} with ${name}, a ${state} board's header keeps its controls in the window, uncovered and still, and the network notice its row`, async () => {
+          if (tokens !== undefined) writeTokens(tokens);
+          try {
+            const { board, context } = await make(`header-${state}-${network}`);
+            if (network === "lan") await reachedOverNetwork(board.page);
+            await installWorstProgress(board.page);
+            if (state === "closed") expect(await board.shown("closing-bar")).toBe(true);
+            const failures = await sweepSizes(board, {
+              lan: network === "lan",
+              checkRows: tokens === undefined,
+              state,
+            });
+            if (state === "closed") {
+              // The countdown ran under every size: the notice's box is still there.
+              expect(await board.shown("notice-box")).toBe(true);
+              expect(await board.shown("closing-bar")).toBe(true);
+            }
+            expect(failures).toEqual([]);
+            await board.close();
+            await context?.close();
+          } finally {
+            noTokens();
+          }
+        }, 280_000);
+      }
     }
   }
 });
