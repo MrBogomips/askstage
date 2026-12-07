@@ -142,7 +142,7 @@ describe("blanks that would carry hidden text", () => {
     const address = issueAddress({
       kind: "bug",
       title: "Send hides \t ",
-      body: "## What happened\nSend hides. \t \t\u00a0\n\tStep\u2800\n",
+      body: "## What happened\nSend hides. \t \t\u00a0\n\tStep\u2800\ufffc\u{1d159}\n",
     });
     const query = new URL(address).searchParams;
     expect(query.get("title")).toBe("Send hides");
@@ -156,6 +156,25 @@ describe("blanks that would carry hidden text", () => {
     ["a braille blank beside a space", "Send \u2800hides"],
   ])("refuses a run of mixed blanks: %s", (_, text) => {
     expect(hidesCharacters(text)).toBe(true);
+  });
+
+  test.each([
+    ["an em space", "Send\u2003hides"],
+    ["a hair space", "Send\u200ahides"],
+    ["a braille blank", "Send\u2800hides"],
+    ["a Hangul filler", "Send\u3164hides"],
+    ["an object replacement character", "Send\ufffchides"],
+    ["a musical blank", "Send\u{1d159}hides"],
+  ])("refuses a blank of another kind inside a line: %s", (_, text) => {
+    expect(hidesCharacters(text)).toBe(true);
+  });
+
+  test.each([
+    ["a no-break space", "Send\u00a0hides"],
+    ["a narrow no-break space", "10\u202f%"],
+    ["an ideographic space", "\u9001\u4fe1\u3000\u6309\u94ae"],
+  ])("lets through %s inside a line", (_, text) => {
+    expect(hidesCharacters(text)).toBe(false);
   });
 
   test.each([

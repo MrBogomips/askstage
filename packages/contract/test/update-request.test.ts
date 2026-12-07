@@ -341,6 +341,12 @@ describe("the feedback action", () => {
       "a character that does not show",
     ],
     [
+      "a title starting with a no-break space, which the prefix's space would join",
+      { ...FEEDBACK, title: "\u00a0Send hides" },
+      "title",
+      "a character that does not show",
+    ],
+    [
       "an environment holding joiners outside an emoji",
       { ...FEEDBACK, environment: "Askstage 1.0.0\u200d\u200c · local" },
       "environment",

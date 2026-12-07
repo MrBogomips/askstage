@@ -464,7 +464,9 @@ const feedbackProblems = (
   // the joiners pass only inside an emoji.
   for (const field of ["title", "environment", ...own]) {
     const text = action[field];
-    if (typeof text !== "string" || !hidesCharacters(text)) continue;
+    // The title is checked as the Issue shows it, after its prefix and a space.
+    const shown = field === "title" ? `[${String(kind)}] ${String(text)}` : text;
+    if (typeof text !== "string" || !hidesCharacters(shown as string)) continue;
     // A title or an environment that is not one line has its problem already.
     if (field === "title" && !isOneLine(text, F.titleChars)) continue;
     if (field === "environment" && !isOneLine(text, F.environmentChars)) continue;

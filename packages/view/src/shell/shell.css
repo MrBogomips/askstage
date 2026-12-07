@@ -215,10 +215,17 @@ textarea {
   min-width: 0;
 }
 
-/* The session picture at full width, to be read before it is attached (EXPERIENCE.md, Feedback). */
+/* The session picture at its own size, in a box that scrolls, to be read before it is attached
+   (EXPERIENCE.md, Feedback, step 4). Above the look's thumbnail by specificity. */
+[data-shell="shot"]:has(> [data-shell="shot-preview"][data-zoom]) {
+  overflow: auto;
+  max-height: 70vh;
+}
+
 [data-shell="shot-preview"][data-zoom] {
-  flex: 1 1 100%;
-  width: 100%;
+  flex: 0 0 auto;
+  width: auto;
   height: auto;
-  object-fit: contain;
+  max-width: none;
+  object-fit: none;
 }

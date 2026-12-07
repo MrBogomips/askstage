@@ -23,6 +23,8 @@ beforeAll(async () => {
       surface: string;
       frozen: boolean;
       dialogOpen: boolean | undefined;
+      dialogOpenLater: boolean | undefined;
+      slow: boolean;
     };
     const state: Capture = {
       stopped: [],
@@ -30,16 +32,21 @@ beforeAll(async () => {
       surface: "browser",
       frozen: false,
       dialogOpen: undefined,
+      dialogOpenLater: undefined,
+      slow: false,
     };
     (globalThis as unknown as { __capture: Capture }).__capture = state;
     if (navigator.mediaDevices === undefined) return;
     navigator.mediaDevices.getDisplayMedia = async () => {
       const dialog = document.querySelector<HTMLDialogElement>('[data-shell="feedback"]');
       state.dialogOpen = dialog?.open;
+      // A slow picker: the test can act while the browser asks.
+      if (state.slow) await new Promise((resolve) => setTimeout(resolve, 1_000));
+      state.dialogOpenLater = dialog?.open;
       if (state.refuse) throw new DOMException("refused", "NotAllowedError");
       const canvas = document.createElement("canvas");
-      canvas.width = 64;
-      canvas.height = 32;
+      canvas.width = 1200;
+      canvas.height = 700;
       const context = canvas.getContext("2d");
       // A frozen capture never draws, so it never gives a frame.
       const stream = canvas.captureStream(state.frozen ? 0 : 10);
@@ -48,7 +55,7 @@ beforeAll(async () => {
         : setInterval(() => {
             if (context === null) return;
             context.fillStyle = "#3a7";
-            context.fillRect(0, 0, 64, 32);
+            context.fillRect(0, 0, 1200, 700);
           }, 30);
       for (const track of stream.getTracks()) {
         const stop = track.stop.bind(track);
@@ -401,27 +408,55 @@ describe("the session picture", () => {
     await board.page.close();
   });
 
-  test("the preview opens at full size, to be read before it is attached", async () => {
+  test("the preview opens at its own size in a box that scrolls, to be read before it is attached", async () => {
     const { board, ask } = await boardFor("shot-zoom");
     await drafted(board, ask);
     expect(await board.shown("shot-zoom")).toBe(false);
     await board.part("capture").click();
     await until(() => board.shown("shot-preview"), "the preview");
-    const width = async () => (await board.part("shot-preview").boundingBox())?.width ?? 0;
-    const small = await width();
     expect(await board.text("shot-zoom")).toBe("Full size");
     await board.part("shot-zoom").click();
-    expect(await width()).toBeGreaterThan(small * 2);
     expect(await board.text("shot-zoom")).toBe("Smaller");
     expect(await board.part("shot-zoom").getAttribute("aria-pressed")).toBe("true");
+    const zoomed = await board.part("shot-preview").evaluate((canvas) => {
+      const style = getComputedStyle(canvas);
+      const box = getComputedStyle(canvas.parentElement as HTMLElement);
+      return {
+        width: canvas.getBoundingClientRect().width,
+        pixels: (canvas as HTMLCanvasElement).width,
+        fit: style.objectFit,
+        overflow: box.overflow,
+      };
+    });
+    expect(zoomed).toEqual({ width: 1200, pixels: 1200, fit: "none", overflow: "auto" });
     await board.part("shot-zoom").click();
-    expect(await width()).toBe(small);
+    expect(await board.part("shot-preview").getAttribute("data-zoom")).toBeNull();
     await board.part("shot-remove").click();
     expect(await board.shown("shot-zoom")).toBe(false);
     await board.page.close();
   });
 
-  test("a picture replaced while it is being saved is not called the kept one", async () => {
+  test("a new draft while the browser asks to share does not bring the dialog back over the board", async () => {
+    const { board, ask } = await boardFor("shot-busy");
+    await drafted(board, ask);
+    await board.page.evaluate(() => {
+      (globalThis as unknown as { __capture: { slow: boolean } }).__capture.slow = true;
+    });
+    await board.part("capture").click();
+    await sleep(100);
+    await world.session.update(ask.askId, [{ ...BUG, title: "Send hides, take two" }]);
+    await until(() => board.shown("shot-preview"), "the preview");
+    const later = await board.page.evaluate(
+      () =>
+        (globalThis as unknown as { __capture: { dialogOpenLater: boolean | undefined } }).__capture
+          .dialogOpenLater,
+    );
+    expect(later).toBe(false);
+    expect(await board.part("feedback").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+    await board.page.close();
+  });
+
+  test("a picture replaced while it is being saved is saved too, with a note about the first", async () => {
     const { board, ask } = await boardFor("shot-swap");
     await drafted(board, ask);
     await board.part("capture").click();
@@ -433,17 +468,13 @@ describe("the session picture", () => {
     const first = await popupOf(board.page, () => board.part("feedback-continue").click());
     await first.close();
     await board.part("capture").click();
-    const said = await until(async () => {
-      const text = await board.text("feedback-saved");
-      return text.startsWith("The picture you replaced") ? text : undefined;
-    }, "the replaced note");
-    expect(said).toMatch(
-      /^The picture you replaced was saved at \.askstage\/media\/\S+\.png: delete it there if you do not want it\.$/,
-    );
-    await board.page.unroute("**/m/**");
+    await sleep(200);
     const second = await popupOf(board.page, () => board.part("feedback-continue").click());
     await second.close();
     await until(async () => (await board.text("feedback-saved")).startsWith("Drop"), "the save");
+    expect(await board.text("feedback-note")).toMatch(
+      /^The picture you replaced was saved at \.askstage\/media\/\S+\.png: delete it there if you do not want it\.$/,
+    );
     const media = join(world.session.project, MEDIA_FOLDER);
     expect(readdirSync(media).filter((name) => name.startsWith(ask.askId))).toHaveLength(2);
     await board.page.close();

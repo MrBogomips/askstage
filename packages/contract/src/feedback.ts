@@ -111,7 +111,11 @@ export const withPictures = (body: string, pictures: number): string => {
 
 /** The address that opens GitHub's new-Issue page with the kind's template, the title and the body. */
 // Characters that show as a blank: spaces, the tab, and the letters and symbols drawn empty.
-const BLANK_CHARACTER = String.raw`[\p{Zs}\t\u2800\u3164\uffa0\u115f\u1160]`;
+const BLANK_CHARACTER = String.raw`[\p{Zs}\t\u2800\u3164\uffa0\u115f\u1160\ufffc\u{1d159}]`;
+// Blanks a line may hold besides the space and the tab: the no-break spaces typography uses and
+// the ideographic space. Any other blank inside a line could spell bits behind one visible gap.
+const OTHER_BLANK =
+  /(?![ \u00a0\u202f\u3000])[\p{Zs}\u2800\u3164\uffa0\u115f\u1160\ufffc\u{1d159}]/u;
 // Blanks at the end of a line show nothing anywhere: in the dialog, the form or the rendered Issue.
 const LINE_END_BLANKS = new RegExp(`${BLANK_CHARACTER}+$`, "gmu");
 // Two different blanks side by side: a run of them could spell bits behind one visible gap.
@@ -162,6 +166,7 @@ export const hidesCharacters = (text: string): boolean => {
   const shown = withoutLineEndBlanks(text);
   return (
     MIXED_BLANKS.test(shown) ||
+    OTHER_BLANK.test(shown) ||
     HIDDEN.test(shown.replace(EMOJI_JOINS, "").replace(LINE_BREAKS_AND_TABS, ""))
   );
 };

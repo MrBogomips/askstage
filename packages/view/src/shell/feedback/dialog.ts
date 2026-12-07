@@ -47,6 +47,10 @@ export class FeedbackDialog {
   #saving = false;
   /** Counts each picture taken or removed: a save that ends after a change saved another one. */
   #shot = 0;
+  /** Continue came during a save: the picture kept then is saved once that one ends. */
+  #saveAgain = false;
+  /** The browser is asking to share or taking the picture: the dialog stays aside. */
+  #capturing = false;
 
   constructor(deps: DialogDeps) {
     this.#deps = deps;
@@ -89,7 +93,7 @@ export class FeedbackDialog {
 
   /** Shows the dialog with the draft and the edits it holds. */
   open(): void {
-    if (this.#state.shown === undefined || this.#dialog.open) return;
+    if (this.#state.shown === undefined || this.#dialog.open || this.#capturing) return;
     part("capture").hidden = !canCapture(part("root"));
     this.#dialog.showModal();
   }
@@ -121,6 +125,7 @@ export class FeedbackDialog {
     // The dialog steps aside, so that the picture shows the session and not the dialog over it.
     const dialog = this.#dialog;
     dialog.close();
+    this.#capturing = true;
     try {
       await takePicture(part<HTMLCanvasElement>("shot-preview"));
     } catch (error) {
@@ -132,6 +137,7 @@ export class FeedbackDialog {
       );
       return;
     } finally {
+      this.#capturing = false;
       if (!dialog.open) dialog.showModal();
     }
     this.#savedPath = undefined;
@@ -183,7 +189,9 @@ export class FeedbackDialog {
     }
     say(part("feedback-note"), undefined);
     window.open(outcome.address, "_blank", "noopener,noreferrer");
-    if (this.#picture && this.#savedPath === undefined && !this.#saving) void this.#save();
+    if (!this.#picture || this.#savedPath !== undefined) return;
+    if (this.#saving) this.#saveAgain = true;
+    else void this.#save();
   }
 
   async #save(): Promise<void> {
@@ -210,9 +218,10 @@ export class FeedbackDialog {
         // Removed or taken again meanwhile: that file is not the picture the dialog keeps.
         const what = this.#picture ? "replaced" : "removed";
         say(
-          saved,
+          part("feedback-note"),
           `The picture you ${what} was saved at ${path}: delete it there if you do not want it.`,
         );
+        say(saved, undefined);
         return;
       }
       this.#savedPath = path;
@@ -221,6 +230,9 @@ export class FeedbackDialog {
       say(saved, "The picture was not saved: the session could not be reached.");
     } finally {
       this.#saving = false;
+      const again = this.#saveAgain;
+      this.#saveAgain = false;
+      if (again && this.#picture && this.#savedPath === undefined) void this.#save();
     }
   }
 }
