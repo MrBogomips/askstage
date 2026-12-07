@@ -491,7 +491,7 @@ describe("the rule on tool inputs", () => {
 });
 
 describe("D4: an ask carries no delivery mode", () => {
-  test('AskBoard\'s delivery: "immediate" is refused at the field', () => {
+  test('a `delivery` field ("immediate") is refused at the field', () => {
     const request = {
       askId: "immediate-1",
       delivery: "immediate",

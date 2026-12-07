@@ -71,7 +71,7 @@ describe("creating an ask", () => {
     expect(core.board(ASK_ID)).toBeUndefined();
   });
 
-  test("questions with duplicate IDs, and AskBoard's items, are refused", async () => {
+  test("questions with duplicate IDs, and an `items` field, are refused", async () => {
     const { core } = coreWith();
     const first = QUESTIONS[0];
     expect((await core.ask(askOf({ questions: [first, first] }))).kind).toBe("invalid");

@@ -85,7 +85,7 @@ bun run build     # the plugin's bundle, which the end-to-end tests and the rele
 
 The documentation site builds apart, from `site/` (`pnpm install`, `pnpm build` and the checks in `site/README.md`). Each session starts with the site kit's check, the session-start hook in `.claude/settings.json`: when the `site-kit` plugin is missing it prints the command that installs it (`pnpm exec mrbogomips-seo site-kit install` in `site/`, once per clone), and it never blocks a session.
 
-The scripts and their steps are in `package.json`; what came from AskBoard is in `docs/carry-over.md`.
+The scripts and their steps are in `package.json`; what the session process, the tools and the security envelope are, and where each lives, is in `docs/session-process.md`.
 
 ## Git and pull requests
 

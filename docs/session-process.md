@@ -1,0 +1,90 @@
+# The session process, the tools and the security envelope
+
+What runs on the user's machine besides the shell, why it is shaped as it is, and where each part
+lives. The rules are in the binding documents (`docs/spine.md`, `docs/page-contract.md`,
+`docs/threat-model.md`); this note maps them onto the code.
+
+## The packages
+
+| Package | Holds |
+|---|---|
+| `contract` | The schemas of every message, the tool definitions, the routes and the limits: what the agent, the shell and a page may send each other |
+| `server` | The session process: the MCP tools, the event log, the board host, the hooks' local API, the notifier, the configuration and the preferences |
+| `mod` | Push delivery into the agent's conversation, built into one hooks module (`hooks/askstage-mod.js`) |
+| `view` | The shell, built into one bundle and inlined into the session process's bundle (`docs/spine.md`, AD-17) |
+
+`server` and `mod` reach each other only through `contract`; `tools/check-imports.ts` holds the
+boundaries.
+
+## The session process
+
+One local process per agent session (AD-4), started by `scripts/askstage`, which checks the Node
+version first. It speaks MCP to the agent over standard input and output, and HTTP and WebSocket to
+the board on `127.0.0.1`.
+
+- **The event log.** Each ask has an append-only log with epochs and cursors (`packages/server/src/core/`).
+  A tool reads after a cursor; an ask unknown to the current epoch is `discarded`, never "no answer
+  yet" (NFR-4). The `Ask` aggregate (`packages/server/src/core/ask.ts`) holds the questions at
+  wording numbers, the pages at revision numbers, the drafts, the thread and the closing.
+- **The five tools** (`ask`, `update`, `collect`, `fetch`, `snapshot`; FR-6). Their definitions and
+  the server instructions are in `packages/contract/src/tools.ts` and
+  `packages/contract/src/server-instructions.ts`, written neutral on purpose: the plugin's skill
+  teaches how to use them.
+- **The answer.** `packages/contract/src/schemas/output/answer-event.json` holds `value`, `summary`
+  and `source` (`page` or `plain`). The board's requests (`draft`, `send`, `postpone`, `decline`,
+  `chat`, `close`) reach the core as commands; drafts live in the session process, and no tool reads
+  them.
+- **Bounds.** A question's declaration and an answer's value each hold at most 12,000 characters of
+  JSON (`packages/contract/src/page/limits.ts`), so one `fetch` result, holding both, stays under the
+  30,000-character result limit (`RESULT_MAX_CHARS`).
+- **Configuration.** A per-user file and a project file; the keys include `askingRule`,
+  `snapshotFolder` and, in the per-user file only, `lan` (`packages/server/src/core/config/`).
+  No key is reachable from the board or a page (threat model, T-11).
+- **`snapshot`** writes a JSON record of the session under `.askstage/snapshots/` (the questions
+  with their status and the answers sent, the pages by file and revision, the chat thread), without
+  a script, page content or a draft (page contract, 6.5).
+
+## The board host
+
+`packages/server/src/board-host/` serves the shell, the pages and the board's WebSocket.
+
+- **The envelope.** A board token per ask; the `Host` and `Origin` gate (`gate.ts`); the listener on
+  `127.0.0.1` in a port range, or on a LAN interface by the `lan` setting (`listener.ts`); a content
+  security policy on every page the host serves (`boardPagePolicy`, the page policy of the page
+  contract, section 4).
+- **Single-use credentials** (threat model, T-15). `TicketStore` (`ticket-store.ts`) holds launch
+  links and page tickets by digest, each of its kind. The system opener receives a launch link,
+  `/o/<ticket>`, never the board's link, whose token any local account could read in a process's
+  arguments: one live per ask, used once, living `LAUNCH_TICKET_LIFETIME_MS` (60 seconds), redirected
+  once to the board's link. A page's document is served once at `/p/<ticket>`, with up to
+  `PAGE_TICKETS_PER_ASK` (100) live tickets per ask.
+- **The board protocol** (`packages/contract/src/schemas/board-protocol/`). Requests carry an `id`
+  and are answered by `done` or `refused`; the process sends `board`, `state`, `issued`, `closed`,
+  `discarded` and `moved`. One tab holds an ask's socket: a second takes it at once, and the first
+  gets `moved` and close code 4409.
+
+## The hooks and push delivery
+
+- **The hooks** (`hooks/hooks.json`: `PreToolUse`, `PostToolUse`, `SubagentStop`) run
+  `scripts/askstage hook <event>` and talk to the session process through its local API: the
+  session file and a Unix socket with owner-only rights, and their own token (threat model, T-11).
+  They carry the asking rule and push the board's events (answers, chat, change requests) into the
+  agent's conversation; the mod does the same from inside the harness.
+- **Grouping.** The poll and the stop block group an ask's unreceived events by command
+  (`commandsOf` in `packages/server/src/board-host/local-api/poll.ts`). The push schemas' field
+  `openQuestions` counts the ask's open questions.
+
+## Building and checking
+
+- `bun run check` runs the types, Biome, the import boundaries (`tools/check-imports.ts`), the
+  licences of the dependencies (`tools/check-licences.ts`) and the tests with an 80% line-coverage
+  floor (`bunfig.toml`). An end-to-end test (`packages/server/test/e2e/bundle.test.ts`) builds the
+  bundle, starts it through `scripts/askstage`, lists the five tools, creates an ask and checks that
+  the board refuses a request without the token, with a wrong one, or with a foreign `Host` or
+  `Origin`.
+- `bun run build` writes `dist/askstage.mjs` and `hooks/askstage-mod.js`.
+- **The release.** `tools/release/{assemble,tool-names,smoke,package}.ts` build the plugin tree,
+  smoke it on Node and write `askstage-<version>.mjs`, `askstage-<version>.zip` and `SHA256SUMS`, as
+  `.github/workflows/release.yml` calls them on a version tag. `tools/release/assemble.ts` lists what
+  the release ships.
+- The shell's own seams are in `docs/shell-seams.md`.

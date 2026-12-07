@@ -112,7 +112,7 @@ Rules:
 
   The session process is the judge: the categories are those of the Unicode version its runtime carries, and a text is one line when the session process took it [D2, E7]. The shell shows a one-line text beside its own words. The rule takes out what cannot be seen; it cannot make every text read as what it holds: marks drawn over letters, and letters of a right-to-left script placed to reorder a line, pass it (`threat-model.md`, T-10).
 - Everything the agent supplies here is shown by the shell as text, never as markup.
-- AskBoard's `items`, `delivery` and `presentation` are gone: there are no widgets, an answer always waits for the user's "Send", and the shell chooses the form of the list. An ask that carries one of them is invalid [D4].
+- The ask has no `items`, `delivery` or `presentation` fields: there are no widgets, an answer always waits for the user's "Send", and the shell chooses the form of the list. An ask that carries one of them is invalid [D4].
 - A recommended option is only labelled; nothing starts chosen.
 
 ## 4. The page
@@ -121,7 +121,7 @@ Rules:
 
 - A page is one HTML document, UTF-8, at most 2 MiB, with its script and style inline.
 - Its `file` is a relative path that starts with `.askstage/pages/`, ends in `.html`, and whose segments use only `A-Z a-z 0-9 . _ -`, with no `.` or `..` segment.
-- The project root is the one the session process already uses for the agent's files, carried over from AskBoard.
+- The project root is the one the session process already uses for the agent's files.
 - No symbolic link is followed anywhere on the path below the project root. The file is opened in one step that makes the operating system refuse a link at any position, so swapping a name between a check and the open leads nowhere [D5].
 - The opened file must be a regular file with one name. A hard link, a folder, a missing file, an oversized file or bytes that are not UTF-8 are refused, and the `ask` or `update` that named the file changes nothing [D5]. A refusal never depends on what a link points to. How (informative): the reader looks at the opened file, at the name again after the read, and at the file's change time, so that a link added and removed during the read is refused too [D5]; what that rests on is in `threat-model.md` (T-6, R-6).
 - **The file is read once, when `ask` or `update` declares it.** The session process keeps those bytes as the page's revision and serves only them. Editing the file on disk changes nothing until an `update` declares it again [D5]. HTTP never names a path.
@@ -358,11 +358,11 @@ The ask was closed, by the user or by the agent (`reason` is the agent's, and is
 
 ## 6. The tools
 
-The five tools carried over from AskBoard keep their transport, their epochs and cursors, their paging and the outcomes this section does not name. One of those is named here because it is the fail-closed rule (NFR-4): every tool answers `discarded` for an ask the session process does not know, and never `invalid`, which is for an input that is wrong [E7]. The session process's tests run them over MCP (`shell-seams.md`, section 6, group E).
+The five tools, carried from the earlier implementation, keep their transport, their epochs and cursors, their paging and the outcomes this section does not name. One of those is named here because it is the fail-closed rule (NFR-4): every tool answers `discarded` for an ask the session process does not know, and never `invalid`, which is for an input that is wrong [E7]. The session process's tests run them over MCP (`shell-seams.md`, section 6, group E).
 
 ### 6.1 `ask`
 
-Input: section 3. It returns at once with the board's link and the first cursor, as in AskBoard.
+Input: section 3. It returns at once with the board's link and the first cursor.
 
 ### 6.2 `update`
 
@@ -387,7 +387,7 @@ Input: section 3. It returns at once with the board's link and the first cursor,
 
 ### 6.3 `collect`
 
-The input, the waiting and the paging are AskBoard's. Each event has a `cursor` and a `when`; only what the user did is an event:
+The input, the waiting and the paging are unchanged. Each event has a `cursor` and a `when`; only what the user did is an event:
 
 | Event | Fields | When |
 |---|---|---|
@@ -448,9 +448,9 @@ Choices this document makes that no decision fixed. Each can be widened later wi
 - Fonts may come from the three CDN hosts, because their style sheets point to fonts there; media may be `data:` or `blob:` like images. Workers are not allowed [B3].
 - `webrtc 'block'` stays in the policy although no browser enforces it yet.
 - The limits: 2 MiB a page, 255 characters its `file`, 100 questions, 50 pages, 12,000 characters a question's declaration, 200 characters a title, 80 a topic or an agent name, 4,000 a plain question's text or an option's description, 20 options, 200 an option's label, 12,000 characters and 32 levels a value, 200 characters a summary, 50 actions an `update`, 120 characters an activity line, 500 a reason, 2,000 a chat message or a reply, 200 a drafted Issue's title, 500 its environment, 2,000 each of its other sections, 8,000 the address that opens it on GitHub. Informative: 60 seconds a ticket, 64 KiB a request of the shell. A size in characters counts every character of the JSON text, as `JSON.stringify(...).length` gives it.
-- A value and a question's declaration are small on purpose. Each travels whole in one tool result (`collect` returns an answer in one piece, `fetch` a question with its answer), and the code carried from AskBoard holds a result to 30,000 characters and these two to 12,000 each [E6]. A limit can be raised later without breaking a page and can never be lowered, so version 1 starts from what the tools carry today. A page that needs to hand over more hands over a reference to what the agent already has (an ID, a choice, an order), not the content.
+- A value and a question's declaration are small on purpose. Each travels whole in one tool result (`collect` returns an answer in one piece, `fetch` a question with its answer), and the session process holds a result to 30,000 characters and these two to 12,000 each [E6]. A limit can be raised later without breaking a page and can never be lowered, so version 1 starts from what the tools carry today. A page that needs to hand over more hands over a reference to what the agent already has (an ID, a choice, an order), not the content.
 - The pages folder is `.askstage/pages/` and the snapshots folder `.askstage/snapshots/`.
-- A decline is its own event (`declined`), not an answer with a flag as in AskBoard.
+- A decline is its own event (`declined`), not an answer with a flag.
 - The shell may keep drafts in the session process, in a record no tool reads.
 - The hold on "Send" (one second) and the interval in which the shell keeps only a question's last answer (150 ms) are the shell's and may change without a new version.
 
