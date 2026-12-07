@@ -10,7 +10,7 @@ import {
   type RefusedMessage,
 } from "@askstage/contract";
 import { AnswerMarks } from "./answers.ts";
-import { BoardExtras } from "./board-extras.ts";
+import { BoardExtras, HELD_NOTE, MENU_OPEN_NOTE } from "./board-extras.ts";
 import { ChatColumn } from "./chat.ts";
 import { drawClosedNotice } from "./closed-notice.ts";
 import { BoardConnection, type Reply, type Request } from "./connection.ts";
@@ -591,11 +591,13 @@ export class Shell {
   #send(): void {
     const board = this.#board;
     if (board === undefined || this.#shownAnswers.length === 0) return;
+    // A menu still open may cover this bar: it closes, which starts the holds, and nothing is sent.
+    if (this.#extras.menuClosed()) {
+      say(part("send-note"), this.#marks.held(performance.now()) ? HELD_NOTE : MENU_OPEN_NOTE);
+      return;
+    }
     if (this.#marks.held(performance.now())) {
-      say(
-        part("send-note"),
-        "Not sent: an answer changed a moment ago. Read the answers above, then send again.",
-      );
+      say(part("send-note"), HELD_NOTE);
       return;
     }
     void this.#connection.request({ type: "send", answers: this.#shownAnswers }).then((reply) => {

@@ -45,6 +45,14 @@ const SOURCE_TEXT = { user: "Your token file", project: "The project's token fil
 const reasonOf = (reply: Reply): string =>
   reply.type === "refused" ? reply.reason : reply.type === "offline" ? "offline" : "unexpected";
 
+/** What "Send" says inside the hold that follows a page's change. */
+export const HELD_NOTE =
+  "Not sent: an answer changed a moment ago. Read the answers above, then send again.";
+
+/** What "Send" says when it found a menu open over the answers: the menu closed, nothing was sent. */
+export const MENU_OPEN_NOTE =
+  "Not sent: a menu was open over the answers. Read the answers above, then send again.";
+
 /** Every unsent answer of the board, in the ask's order. */
 export const allRowsOf = (board: Board): readonly BarRow[] =>
   barRowsOf(
@@ -113,6 +121,15 @@ export class BoardExtras {
       showCurrentStep(part("strip"));
     });
     part("send-all").addEventListener("click", () => void this.#sendAll());
+  }
+
+  /**
+   * "Send" found a menu open: it may be covering the answers bar, where a page swapped an answer
+   * unseen. The menu closes, which starts the holds again, and true says the Send is not to go
+   * through (threat model, T-4).
+   */
+  menuClosed(): boolean {
+    return boardMenus.closeAll();
   }
 
   /** The token files' look, from the session process. */
@@ -314,6 +331,7 @@ export class BoardExtras {
   async #sendAll(): Promise<void> {
     const board = this.#board;
     if (board === undefined) return;
+    if (this.menuClosed()) return say(part("send-note"), MENU_OPEN_NOTE);
     const { included, held } = this.#split(allRowsOf(board));
     const choice = await askWithList({
       title: included.length === 1 ? "Send 1 answer?" : `Send ${included.length} answers?`,

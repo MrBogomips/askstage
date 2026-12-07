@@ -14,7 +14,10 @@ type Rig = {
   readonly items: (n: 1 | 2) => HTMLElement[];
   readonly press: (target: Element, key: string) => KeyboardEvent;
   readonly pointer: (target: Element) => void;
+  /** The focus leaves `from` for `to` (none: nowhere the page can name): a `focusout`, then the focus. */
+  readonly leave: (from: Element, to: Element | null) => void;
   readonly closed: string[];
+  readonly group: MenuGroup;
 };
 
 const rig = (): Rig => {
@@ -62,7 +65,16 @@ const rig = (): Rig => {
     pointer: (target) => {
       target.dispatchEvent(new window.Event("pointerdown", { bubbles: true }) as unknown as Event);
     },
+    leave: (from, to) => {
+      from.dispatchEvent(
+        new window.FocusEvent("focusout", {
+          bubbles: true,
+          relatedTarget: to as unknown as EventTarget | null,
+        }) as unknown as Event,
+      );
+    },
     closed,
+    group,
   };
 };
 
@@ -98,6 +110,51 @@ describe("opening and closing", () => {
     expect(r.menu(1).hidden).toBe(false);
     r.pointer(r.document.getElementById("after") as Element);
     expect(r.menu(1).hidden).toBe(true);
+  });
+
+  test("the focus leaving the host for something outside it closes the menu, and tells the one who asked", () => {
+    const r = rig();
+    r.first.open("first");
+    r.leave(r.document.activeElement as Element, r.document.getElementById("after"));
+    expect(r.menu(1).hidden).toBe(true);
+    expect(r.button(1).getAttribute("aria-expanded")).toBe("false");
+    expect(r.closed).toEqual(["m1"]);
+  });
+
+  test("the focus moving inside the host, from the button to an item or between items, does not", () => {
+    const r = rig();
+    r.first.open("first");
+    r.leave(r.button(1), r.document.getElementById("a1"));
+    r.leave(r.document.getElementById("a1") as Element, r.document.getElementById("a2"));
+    r.leave(r.document.getElementById("a2") as Element, r.button(1));
+    expect(r.menu(1).hidden).toBe(false);
+    expect(r.closed).toEqual([]);
+  });
+
+  test("a focus that goes nowhere the page can name (a click on a bare part of the menu) closes nothing", () => {
+    const r = rig();
+    r.first.open("first");
+    r.leave(r.document.getElementById("a1") as Element, null);
+    expect(r.menu(1).hidden).toBe(false);
+  });
+
+  test("the window losing the focus, into the page's frame, closes the open menu; a shut one is left alone", () => {
+    const r = rig();
+    r.window.dispatchEvent(new r.window.Event("blur"));
+    expect(r.closed).toEqual([]);
+    r.first.open("first");
+    r.window.dispatchEvent(new r.window.Event("blur"));
+    expect(r.menu(1).hidden).toBe(true);
+    expect(r.closed).toEqual(["m1"]);
+  });
+
+  test("`closeAll` shuts the open menu and says so; with none open it says no and tells nobody", () => {
+    const r = rig();
+    expect(r.group.closeAll()).toBe(false);
+    r.second.open();
+    expect(r.group.closeAll()).toBe(true);
+    expect(r.menu(2).hidden).toBe(true);
+    expect(r.closed).toEqual(["m2"]);
   });
 
   test("`close` tells the one who asked, once, and only when the menu was open", () => {

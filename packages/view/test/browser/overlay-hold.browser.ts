@@ -254,3 +254,126 @@ describe("a menu that closes with nothing to hold", () => {
     await board.close();
   });
 });
+
+type Rect = { x: number; y: number; width: number; height: number };
+
+/** The user's press inside the page's frame, at a point no menu covers: it never reaches the shell's document. */
+async function pressInFrame(board: Board, menu: string): Promise<void> {
+  const frame = (await board.page.locator("iframe").first().boundingBox()) as Rect;
+  const over = (await board.part(menu).boundingBox()) as Rect | null;
+  const covered = (x: number, y: number) =>
+    over !== null &&
+    x >= over.x &&
+    x <= over.x + over.width &&
+    y >= over.y &&
+    y <= over.y + over.height;
+  const points = [
+    [frame.x + frame.width - 12, frame.y + frame.height - 12],
+    [frame.x + 12, frame.y + frame.height - 12],
+    [frame.x + frame.width - 12, frame.y + 12],
+    [frame.x + 12, frame.y + 12],
+  ] as const;
+  const point = points.find(([x, y]) => !covered(x, y));
+  if (point === undefined) throw new Error("a menu covers the whole frame");
+  await board.page.mouse.click(point[0], point[1]);
+}
+
+const focusedPart = (board: Board) =>
+  board.page.evaluate(() => document.activeElement?.getAttribute("data-shell") ?? "");
+
+/** Tab until the focus is on a part of the shell, at most `steps` presses. */
+async function tabTo(board: Board, name: string, steps = 12): Promise<void> {
+  for (let step = 0; step < steps; step++) {
+    await board.page.keyboard.press("Tab");
+    if ((await focusedPart(board)) === name) return;
+  }
+  throw new Error(`Tab did not reach ${name}`);
+}
+
+describe("a menu left open over the answers bar (threat model, T-4, Rules)", () => {
+  test("a press inside the page's frame closes the View menu", async () => {
+    const { board } = await readyBoard("menu-frame-press", false);
+    await board.part("view").click();
+    expect(await board.shown("view-menu")).toBe(true);
+    await pressInFrame(board, "view-menu");
+    await until(async () => !(await board.shown("view-menu")), "the View menu to close");
+    expect(await board.part("view").getAttribute("aria-expanded")).toBe("false");
+    await board.close();
+  });
+
+  test("a press inside the page's frame closes the Help menu", async () => {
+    const { board } = await readyBoard("menu-frame-press-help", false);
+    await board.part("help").click();
+    await pressInFrame(board, "help-menu");
+    await until(async () => !(await board.shown("help-menu")), "the Help menu to close");
+    await board.close();
+  });
+
+  test("the page swaps the answer under the open View menu, a second passes, the user presses in the frame and Tabs to Send: Enter is held, and nothing is sent", async () => {
+    const { ask, board, frame } = await readyBoard("menu-frame-tab", true);
+    await board.part("view").click();
+    await post(frame, answer("delete"));
+    await sleep(1400);
+    expect(await board.shown("view-menu")).toBe(true);
+    await pressInFrame(board, "view-menu");
+    await tabTo(board, "send");
+    await board.page.keyboard.press("Enter");
+    await until(
+      async () => (await board.text("send-note")).includes("Not sent"),
+      "the notice of the hold",
+    );
+    expect((await world.session.collect(ask)).events).toEqual([]);
+    expect(await board.shown("view-menu")).toBe(false);
+    await board.close();
+  });
+
+  test("Send focused by a script and Enter with the View menu open: the menu closes, the answer is held and nothing is sent", async () => {
+    const { ask, board, frame } = await readyBoard("menu-focus-send", true);
+    await board.part("view").click();
+    await post(frame, answer("delete"));
+    await sleep(1400);
+    await board.part("send").evaluate((send) => (send as HTMLElement).focus());
+    await board.page.keyboard.press("Enter");
+    await until(
+      async () => (await board.text("send-note")).includes("Not sent"),
+      "the notice of the hold",
+    );
+    expect((await world.session.collect(ask)).events).toEqual([]);
+    expect(await board.shown("view-menu")).toBe(false);
+    await board.close();
+  });
+
+  for (const menu of ["view", "help"] as const) {
+    test(`a click on Send that finds the ${menu} menu still open closes it and sends nothing`, async () => {
+      const { ask, board, frame } = await readyBoard(`menu-click-send-${menu}`, true);
+      await board.part(menu).click();
+      await post(frame, answer("delete"));
+      await sleep(1400);
+      // A click that moves no focus and presses nothing outside: only the handler can tell.
+      await board.part("send").evaluate((send) => (send as HTMLElement).click());
+      await until(
+        async () => (await board.text("send-note")).includes("Not sent"),
+        "the notice of the hold",
+      );
+      expect(await board.shown(`${menu}-menu`)).toBe(false);
+      expect((await world.session.collect(ask)).events).toEqual([]);
+      await board.close();
+    });
+
+    test(`"Send n answers" in the header that finds the ${menu} menu still open closes it and lists nothing yet`, async () => {
+      const { ask, board, frame } = await readyBoard(`menu-click-all-${menu}`, true);
+      await board.part(menu).click();
+      await post(frame, answer("delete"));
+      await sleep(1400);
+      await board.part("send-all").evaluate((send) => (send as HTMLElement).click());
+      await until(
+        async () => (await board.text("send-note")).includes("Not sent"),
+        "the notice of the hold",
+      );
+      expect(await board.shown(`${menu}-menu`)).toBe(false);
+      expect(await board.shown("list-dialog")).toBe(false);
+      expect((await world.session.collect(ask)).events).toEqual([]);
+      await board.close();
+    });
+  }
+});

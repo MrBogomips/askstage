@@ -3,7 +3,8 @@
 // item and Up on its last; inside, Down and Right go to the next item, Up and Left to the one
 // before, both wrapping, Home and End to the first and the last; Escape closes it and gives the
 // focus back to the button; Tab closes it and lets the focus move on; a press of the pointer
-// outside closes it. One menu of a group is open at a time. A menu opens on a click or a key, never
+// outside closes it, and so does the focus moving out of it, a press inside the page's frame
+// included. One menu of a group is open at a time. A menu opens on a click or a key, never
 // when pointed at. Items are `[role^="menuitem"]` that are not hidden.
 
 const ITEMS = '[role^="menuitem"]:not([hidden])';
@@ -14,6 +15,17 @@ export class MenuGroup {
 
   add(menu: Menu): void {
     this.#menus.add(menu);
+  }
+
+  /** Shuts every open menu; true when one was open, and so may have covered the answers bar. */
+  closeAll(): boolean {
+    let was = false;
+    for (const menu of this.#menus) {
+      if (!menu.isOpen) continue;
+      was = true;
+      menu.close();
+    }
+    return was;
   }
 
   /** Shuts every menu but `keep`. */
@@ -60,6 +72,15 @@ export class Menu {
       } else if (event.key === "Tab") this.close();
       else if (menu.contains(event.target as Node | null)) this.#move(event);
     });
+    // The focus leaving the host for a part of the shell closes the menu (a Tab, a script); so does
+    // the window losing the focus, which is what a press inside the page's frame does: that press
+    // never reaches this document. A focus that goes nowhere nameable (a press on a bare part of the
+    // menu) closes nothing: a press outside has its own listener below.
+    host.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (next !== null && !host.contains(next)) this.close();
+    });
+    button.ownerDocument.defaultView?.addEventListener("blur", () => this.close());
     button.ownerDocument.addEventListener("pointerdown", (event) => {
       const target = event.target as Node | null;
       if (!this.isOpen || (target !== null && host.contains(target))) return;
