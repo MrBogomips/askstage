@@ -137,6 +137,35 @@ describe("what a draft must never hold", () => {
   });
 });
 
+describe("blanks that would carry hidden text", () => {
+  test("the address drops spaces, tabs and other blanks at the end of each line", () => {
+    const address = issueAddress({
+      kind: "bug",
+      title: "Send hides \t ",
+      body: "## What happened\nSend hides. \t \t\u00a0\n\tStep\u2800\n",
+    });
+    const query = new URL(address).searchParams;
+    expect(query.get("title")).toBe("Send hides");
+    expect(query.get("body")).toBe("## What happened\nSend hides.\n\tStep\n");
+  });
+
+  test.each([
+    ["a space then a tab", "Send \thides"],
+    ["a tab then a space", "Send\t hides"],
+    ["a no-break space beside a space", "Send\u00a0 hides"],
+    ["a braille blank beside a space", "Send \u2800hides"],
+  ])("refuses a run of mixed blanks: %s", (_, text) => {
+    expect(hidesCharacters(text)).toBe(true);
+  });
+
+  test.each([
+    ["spaces", "Send    hides"],
+    ["tabs", "\t\tStep"],
+  ])("lets through a run of %s", (_, text) => {
+    expect(hidesCharacters(text)).toBe(false);
+  });
+});
+
 describe("characters that do not show", () => {
   // One bit a character: U+200C for 0, U+200D for 1, a path hidden behind a visible sentence.
   const bits = (text: string): string =>

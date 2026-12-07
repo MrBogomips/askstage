@@ -17,11 +17,25 @@ beforeAll(async () => {
   // A screen capture the test controls: a canvas stream, its tracks recorded so a test can see
   // that the sharing stopped.
   await world.context.addInitScript(() => {
-    type Capture = { stopped: string[]; refuse: boolean; surface: string; frozen: boolean };
-    const state: Capture = { stopped: [], refuse: false, surface: "browser", frozen: false };
+    type Capture = {
+      stopped: string[];
+      refuse: boolean;
+      surface: string;
+      frozen: boolean;
+      dialogOpen: boolean | undefined;
+    };
+    const state: Capture = {
+      stopped: [],
+      refuse: false,
+      surface: "browser",
+      frozen: false,
+      dialogOpen: undefined,
+    };
     (globalThis as unknown as { __capture: Capture }).__capture = state;
     if (navigator.mediaDevices === undefined) return;
     navigator.mediaDevices.getDisplayMedia = async () => {
+      const dialog = document.querySelector<HTMLDialogElement>('[data-shell="feedback"]');
+      state.dialogOpen = dialog?.open;
       if (state.refuse) throw new DOMException("refused", "NotAllowedError");
       const canvas = document.createElement("canvas");
       canvas.width = 64;
@@ -369,6 +383,69 @@ describe("the session picture", () => {
     const media = join(world.session.project, MEDIA_FOLDER);
     expect(readdirSync(media).filter((name) => name.startsWith(ask.askId))).toHaveLength(1);
     for (const popup of popups) await popup.close();
+    await board.page.close();
+  });
+
+  test("the dialog steps aside while the picture is taken, and comes back", async () => {
+    const { board, ask } = await boardFor("shot-aside");
+    await drafted(board, ask);
+    await board.part("capture").click();
+    await until(() => board.shown("shot-preview"), "the preview");
+    const open = await board.page.evaluate(
+      () =>
+        (globalThis as unknown as { __capture: { dialogOpen: boolean | undefined } }).__capture
+          .dialogOpen,
+    );
+    expect(open).toBe(false);
+    expect(await board.part("feedback").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+    await board.page.close();
+  });
+
+  test("the preview opens at full size, to be read before it is attached", async () => {
+    const { board, ask } = await boardFor("shot-zoom");
+    await drafted(board, ask);
+    expect(await board.shown("shot-zoom")).toBe(false);
+    await board.part("capture").click();
+    await until(() => board.shown("shot-preview"), "the preview");
+    const width = async () => (await board.part("shot-preview").boundingBox())?.width ?? 0;
+    const small = await width();
+    expect(await board.text("shot-zoom")).toBe("Full size");
+    await board.part("shot-zoom").click();
+    expect(await width()).toBeGreaterThan(small * 2);
+    expect(await board.text("shot-zoom")).toBe("Smaller");
+    expect(await board.part("shot-zoom").getAttribute("aria-pressed")).toBe("true");
+    await board.part("shot-zoom").click();
+    expect(await width()).toBe(small);
+    await board.part("shot-remove").click();
+    expect(await board.shown("shot-zoom")).toBe(false);
+    await board.page.close();
+  });
+
+  test("a picture replaced while it is being saved is not called the kept one", async () => {
+    const { board, ask } = await boardFor("shot-swap");
+    await drafted(board, ask);
+    await board.part("capture").click();
+    await until(() => board.shown("shot-preview"), "the preview");
+    await board.page.route("**/m/**", async (route) => {
+      await sleep(800);
+      await route.continue();
+    });
+    const first = await popupOf(board.page, () => board.part("feedback-continue").click());
+    await first.close();
+    await board.part("capture").click();
+    const said = await until(async () => {
+      const text = await board.text("feedback-saved");
+      return text.startsWith("The picture you replaced") ? text : undefined;
+    }, "the replaced note");
+    expect(said).toMatch(
+      /^The picture you replaced was saved at \.askstage\/media\/\S+\.png: delete it there if you do not want it\.$/,
+    );
+    await board.page.unroute("**/m/**");
+    const second = await popupOf(board.page, () => board.part("feedback-continue").click());
+    await second.close();
+    await until(async () => (await board.text("feedback-saved")).startsWith("Drop"), "the save");
+    const media = join(world.session.project, MEDIA_FOLDER);
+    expect(readdirSync(media).filter((name) => name.startsWith(ask.askId))).toHaveLength(2);
     await board.page.close();
   });
 

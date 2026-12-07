@@ -470,7 +470,7 @@ const feedbackProblems = (
     if (field === "environment" && !isOneLine(text, F.environmentChars)) continue;
     const segments = [...at, field];
     const message =
-      "{where} is refused: it holds a character that does not show (a control, format, direction or tag character, a lone surrogate, or a joiner outside an emoji); only line breaks and tabs may join what shows";
+      "{where} is refused: it holds a character that does not show (a control, format, direction or tag character, a lone surrogate, a joiner outside an emoji, or a run of mixed blanks); only line breaks and tabs may join what shows";
     problems.push(
       problemAt(UPDATE, request, segments, message, expectedAt(UPDATE, segments, request)),
     );

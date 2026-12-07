@@ -110,12 +110,29 @@ export const withPictures = (body: string, pictures: number): string => {
 };
 
 /** The address that opens GitHub's new-Issue page with the kind's template, the title and the body. */
+// Characters that show as a blank: spaces, the tab, and the letters and symbols drawn empty.
+const BLANK_CHARACTER = String.raw`[\p{Zs}\t\u2800\u3164\uffa0\u115f\u1160]`;
+// Blanks at the end of a line show nothing anywhere: in the dialog, the form or the rendered Issue.
+const LINE_END_BLANKS = new RegExp(`${BLANK_CHARACTER}+$`, "gmu");
+// Two different blanks side by side: a run of them could spell bits behind one visible gap.
+const MIXED_BLANKS = new RegExp(`(${BLANK_CHARACTER})(?!\\1)${BLANK_CHARACTER}`, "u");
+
+/** The text without the blanks at the end of its lines, which would hide text in a public Issue. */
+const withoutLineEndBlanks = (text: string): string => text.replace(LINE_END_BLANKS, "");
+
+/**
+ * The one address that opens the drafted Issue on GitHub, its blanks at line ends dropped: the
+ * session process counts its length, and the shell opens it.
+ */
 export const issueAddress = (issue: {
   readonly kind: IssueKind;
   readonly title: string;
   readonly body: string;
-}): string =>
-  `${ISSUE_NEW_URL}?template=${issue.kind}.md&title=${encodeURIComponent(issue.title)}&body=${encodeURIComponent(issue.body)}`;
+}): string => {
+  const title = encodeURIComponent(withoutLineEndBlanks(issue.title));
+  const body = encodeURIComponent(withoutLineEndBlanks(issue.body));
+  return `${ISSUE_NEW_URL}?template=${issue.kind}.md&title=${title}&body=${body}`;
+};
 
 // A board, launch, page, socket or picture address: with a scheme on any host, or on a host with a port.
 const BOARD_ADDRESS =
@@ -138,11 +155,16 @@ const EMOJI_JOINS = new RegExp(
 /**
  * Whether a draft's text holds a character that does not show, other than a line break, a tab, or
  * the joiner and variation selector inside an emoji: a control, a format, direction or tag
- * character, a lone surrogate, a joiner between letters. GitHub would keep it, hidden, and a lone
+ * character, a lone surrogate, a joiner between letters; or a run of mixed blanks inside a line. GitHub would keep it, hidden, and a lone
  * surrogate cannot go into an address.
  */
-export const hidesCharacters = (text: string): boolean =>
-  HIDDEN.test(text.replace(EMOJI_JOINS, "").replace(LINE_BREAKS_AND_TABS, ""));
+export const hidesCharacters = (text: string): boolean => {
+  const shown = withoutLineEndBlanks(text);
+  return (
+    MIXED_BLANKS.test(shown) ||
+    HIDDEN.test(shown.replace(EMOJI_JOINS, "").replace(LINE_BREAKS_AND_TABS, ""))
+  );
+};
 
 /** What a draft's text holds that must never reach a public Issue, if anything. */
 export const draftLeak = (text: string): string | undefined => {

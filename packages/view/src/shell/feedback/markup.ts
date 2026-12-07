@@ -42,6 +42,7 @@ export const FEEDBACK_MARKUP = `<dialog data-shell="feedback" class="as-dialog" 
       <canvas data-shell="shot-preview" class="as-shot-preview" aria-label="The session picture" hidden></canvas>
       <p data-shell="shot-warning" class="as-warn" hidden>${SHOT_WARNING}</p>
       <button data-shell="capture" class="as-btn" type="button" hidden>Capture</button>
+      <button data-shell="shot-zoom" class="as-btn" type="button" aria-pressed="false" hidden>Full size</button>
       <button data-shell="shot-remove" class="as-btn" type="button" hidden>Remove</button>
     </div>
     <p data-shell="feedback-note" class="as-warn" role="status" hidden></p>

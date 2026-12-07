@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import type { IncomingMessage } from "node:http";
+import { Readable } from "node:stream";
 import {
   BOARD_HOST,
   BOARD_RESPONSES,
@@ -8,7 +10,7 @@ import {
   picturePath,
 } from "@askstage/contract";
 import type { HostPictures } from "../../src/board-host/index.ts";
-import { isLoopbackAddress } from "../../src/board-host/pictures.ts";
+import { isLoopbackAddress, replyToPicture } from "../../src/board-host/pictures.ts";
 import { type Answer, freeRange, PLAIN, request, startHost } from "./helpers.ts";
 
 // The picture route (threat model, T-7 and T-14): the feedback dialog sends the session picture to
@@ -216,5 +218,50 @@ describe("the address a request came to", () => {
     [undefined, false],
   ])("%s is loopback: %p", (address, loopback) => {
     expect(isLoopbackAddress(address)).toBe(loopback);
+  });
+});
+
+describe("the route's own checks, on a request it is handed", () => {
+  // The gate stops a foreign Host before the route; these reach the route as a LAN listener would.
+  const requestTo = (localAddress: string): IncomingMessage =>
+    Object.assign(Readable.from([Buffer.from(PNG)]), {
+      headers: {
+        host: `${BOARD_HOST}:4317`,
+        "content-type": "image/png",
+        "content-length": String(PNG.length),
+        [PICTURE_TOKEN_HEADER.toLowerCase()]: token,
+      },
+      socket: { localAddress },
+    }) as unknown as IncomingMessage;
+  const tokens = { opens: (id: string, given: string) => id === askId && given === token };
+  const depsWith = (state: string) => {
+    const { calls, pictures } = recording();
+    const core = { board: (id: string) => (id === askId ? { state } : undefined) };
+    return {
+      calls,
+      deps: { core, tokens, pictures } as unknown as Parameters<typeof replyToPicture>[0],
+    };
+  };
+
+  test("a picture that came to a loopback address, for a live board, is saved", async () => {
+    const { calls, deps } = depsWith("open");
+    const reply = await replyToPicture(deps, requestTo("127.0.0.1"), askId);
+    expect(reply.answer.status).toBe(BOARD_RESPONSES.pictureSaved.status);
+    expect(calls).toHaveLength(1);
+  });
+
+  test("a picture that came to a LAN address is refused, and nothing is saved", async () => {
+    const { calls, deps } = depsWith("open");
+    const reply = await replyToPicture(deps, requestTo("192.168.1.20"), askId);
+    expect(reply.answer.status).toBe(BOARD_RESPONSES.refused.status);
+    expect(reply.close).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  test("a picture for a discarded board is refused, and nothing is saved", async () => {
+    const { calls, deps } = depsWith("discarded");
+    const reply = await replyToPicture(deps, requestTo("127.0.0.1"), askId);
+    expect(reply.answer.status).toBe(BOARD_RESPONSES.refused.status);
+    expect(calls).toEqual([]);
   });
 });

@@ -45,6 +45,8 @@ export class FeedbackDialog {
   #savedPath: string | undefined;
   /** A save in progress: a second Continue meanwhile starts none. */
   #saving = false;
+  /** Counts each picture taken or removed: a save that ends after a change saved another one. */
+  #shot = 0;
 
   constructor(deps: DialogDeps) {
     this.#deps = deps;
@@ -60,6 +62,7 @@ export class FeedbackDialog {
     part("feedback-continue").addEventListener("click", () => this.#continue());
     part("capture").addEventListener("click", () => void this.#capture());
     part("shot-remove").addEventListener("click", () => this.#keepPicture(false));
+    part("shot-zoom").addEventListener("click", () => this.#zoom(!this.#zoomed));
   }
 
   get hasDraft(): boolean {
@@ -115,6 +118,9 @@ export class FeedbackDialog {
 
   async #capture(): Promise<void> {
     say(part("feedback-note"), undefined);
+    // The dialog steps aside, so that the picture shows the session and not the dialog over it.
+    const dialog = this.#dialog;
+    dialog.close();
     try {
       await takePicture(part<HTMLCanvasElement>("shot-preview"));
     } catch (error) {
@@ -125,16 +131,34 @@ export class FeedbackDialog {
           : "No picture: the browser's sharing was refused or stopped.",
       );
       return;
+    } finally {
+      if (!dialog.open) dialog.showModal();
     }
     this.#savedPath = undefined;
     say(part("feedback-saved"), undefined);
     this.#keepPicture(true);
   }
 
+  get #zoomed(): boolean {
+    return part("shot-preview").hasAttribute("data-zoom");
+  }
+
+  /** The preview at full width, to be read, or back to its thumbnail. */
+  #zoom(on: boolean): void {
+    part("shot-preview").toggleAttribute("data-zoom", on);
+    const button = part("shot-zoom");
+    button.textContent = on ? "Smaller" : "Full size";
+    button.setAttribute("aria-pressed", String(on));
+  }
+
   #keepPicture(keep: boolean): void {
     this.#picture = keep;
+    this.#shot += 1;
     if (!keep) this.#savedPath = undefined;
-    for (const name of ["shot-preview", "shot-warning", "shot-remove"]) part(name).hidden = !keep;
+    if (!keep) this.#zoom(false);
+    for (const name of ["shot-preview", "shot-warning", "shot-remove", "shot-zoom"]) {
+      part(name).hidden = !keep;
+    }
     part("capture").textContent = keep ? "Capture again" : "Capture";
     const body = part<HTMLTextAreaElement>("feedback-body");
     body.value = withPictures(body.value, keep ? 1 : 0);
@@ -166,6 +190,7 @@ export class FeedbackDialog {
     const saved = part("feedback-saved");
     say(saved, "Saving the picture in the project…");
     this.#saving = true;
+    const shot = this.#shot;
     try {
       const response = await fetch(picturePath(this.#deps.askId), {
         method: "POST",
@@ -179,6 +204,15 @@ export class FeedbackDialog {
       if (typeof path !== "string" || !SAVED_PATH.test(path)) {
         const why = SAVE_FAILED[response.status] ?? `the session answered ${response.status}`;
         say(saved, `The picture was not saved: ${why}.`);
+        return;
+      }
+      if (shot !== this.#shot) {
+        // Removed or taken again meanwhile: that file is not the picture the dialog keeps.
+        const what = this.#picture ? "replaced" : "removed";
+        say(
+          saved,
+          `The picture you ${what} was saved at ${path}: delete it there if you do not want it.`,
+        );
         return;
       }
       this.#savedPath = path;
