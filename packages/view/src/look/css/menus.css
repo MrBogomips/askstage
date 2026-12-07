@@ -35,6 +35,13 @@
   width: 272px;
 }
 
+/* The items of a labelled group: a group of their own for a screen reader, the same column to the eye. */
+.as-menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
 .as-menu-label {
   margin: 0;
   padding: 10px 10px 4px;

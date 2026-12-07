@@ -87,6 +87,41 @@ describe("what the menu holds", () => {
     ]);
   });
 
+  test("each group's items are a group of their own, named by the group's label, so a screen reader walking the items hears it", () => {
+    const groups = [...part("help-menu").querySelectorAll('[role="group"]')];
+    expect(groups).toHaveLength(3);
+    const names = groups.map((group) => {
+      const label = doc.getElementById(group.getAttribute("aria-labelledby") ?? "");
+      expect(label?.getAttribute("class")).toBe("as-menu-label");
+      return label?.textContent;
+    });
+    expect(names).toEqual(["Learn", "Feedback", "About"]);
+    expect(
+      groups.map((group) =>
+        [...group.querySelectorAll('[data-shell="help-item"]')].map((each) =>
+          each.getAttribute("data-help"),
+        ),
+      ),
+    ).toEqual([["docs", "legend"], ["draft", "bug", "feedback"], ["source"]]);
+  });
+
+  test("Report a bug and Give feedback are described by the line that says what they do; the others by none", () => {
+    const how = part("help-how");
+    expect(how.id).not.toBe("");
+    for (const help of ["bug", "feedback"]) {
+      expect(item(help).getAttribute("aria-describedby")).toBe(how.id);
+    }
+    for (const help of ["docs", "legend", "draft", "source"]) {
+      expect(item(help).hasAttribute("aria-describedby")).toBe(false);
+    }
+    // The line stays what it says as the session closes: the items point at the element, not the words.
+    closed = true;
+    menu.refresh();
+    expect(
+      doc.getElementById(item("bug").getAttribute("aria-describedby") ?? "")?.textContent,
+    ).toBe(HOW_CLOSED);
+  });
+
   test("each item starts with an icon of the board's set", () => {
     for (const each of part("help-menu").querySelectorAll('[data-shell="help-item"]')) {
       expect(each.firstElementChild?.getAttribute("class")).toBe("as-icon");

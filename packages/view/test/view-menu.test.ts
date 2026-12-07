@@ -59,6 +59,29 @@ beforeEach(() => {
   menu.draw(state());
 });
 
+describe("what a screen reader hears of the menu", () => {
+  test("each group is a group named by its label", () => {
+    for (const name of ["theme", "mode", "list-form"]) {
+      const group = part(name);
+      expect(group.getAttribute("role")).toBe("group");
+      const label = doc.getElementById(group.getAttribute("aria-labelledby") ?? "");
+      expect(label?.getAttribute("class")).toBe("as-menu-label");
+    }
+  });
+
+  test("the Auto item is described by the note that says what Auto does and which form it took now", () => {
+    const note = part("list-note");
+    expect(note.id).not.toBe("");
+    const auto = doc.querySelector('[data-list="auto"]') as HTMLElement;
+    expect(auto.getAttribute("aria-describedby")).toBe(note.id);
+    for (const other of ["rail", "strip"]) {
+      expect(doc.querySelector(`[data-list="${other}"]`)?.hasAttribute("aria-describedby")).toBe(
+        false,
+      );
+    }
+  });
+});
+
 describe("what the menu shows", () => {
   test("the five themes, each a radio with a dot of its ink in the mode shown, the kept one checked", () => {
     const items = all('[data-shell="theme-item"]');

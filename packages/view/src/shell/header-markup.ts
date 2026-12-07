@@ -7,8 +7,15 @@
 import { HELP_MARKUP } from "./feedback/markup.ts";
 import { type IconName, iconMarkup } from "./icons.ts";
 
-const choice = (shell: string, data: string, value: string, icon: IconName, word: string): string =>
-  `<button data-shell="${shell}" data-${data}="${value}" role="menuitemradio" aria-checked="false" type="button">${iconMarkup(icon)}<span>${word}</span></button>`;
+const choice = (
+  shell: string,
+  data: string,
+  value: string,
+  icon: IconName,
+  word: string,
+  describedBy?: string,
+): string =>
+  `<button data-shell="${shell}" data-${data}="${value}" role="menuitemradio" aria-checked="false"${describedBy === undefined ? "" : ` aria-describedby="${describedBy}"`} type="button">${iconMarkup(icon)}<span>${word}</span></button>`;
 
 /** The View menu: the themes (drawn by the script, from the look), the mode, the list and the animation. */
 export const VIEW_MARKUP = `<span data-shell="view-host" class="as-menu-host as-view-host">
@@ -26,9 +33,9 @@ export const VIEW_MARKUP = `<span data-shell="view-host" class="as-menu-host as-
       <div data-shell="list-form" class="as-seg" role="group" aria-labelledby="as-view-list">
         ${choice("list-form-item", "list", "rail", "rail", "Side")}
         ${choice("list-form-item", "list", "strip", "strip", "Top")}
-        ${choice("list-form-item", "list", "auto", "auto", "Auto")}
+        ${choice("list-form-item", "list", "auto", "auto", "Auto", "as-view-list-note")}
       </div>
-      <p data-shell="list-note" class="as-menu-text"></p>
+      <p data-shell="list-note" id="as-view-list-note" class="as-menu-text"></p>
       <div class="as-menu-rule" role="separator"></div>
       <button data-shell="animation" class="as-menu-item as-check-item" role="menuitemcheckbox" aria-checked="true" type="button"><span class="as-box" aria-hidden="true">${iconMarkup("check", "s")}</span><span>Animation</span></button>
     </div>

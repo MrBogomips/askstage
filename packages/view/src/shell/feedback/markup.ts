@@ -8,8 +8,11 @@ import { type IconName, iconMarkup } from "../icons.ts";
 const link = (help: string, href: string, icon: IconName, label: string): string =>
   `<a data-shell="help-item" data-help="${help}" class="as-menu-item" role="menuitem" href="${href}" target="_blank" rel="noopener noreferrer">${iconMarkup(icon)}<span>${label}</span>${iconMarkup("out", "s")}<span class="as-visually-hidden"> (opens a new tab)</span></a>`;
 
-const item = (help: string, icon: IconName, label: string, hidden = ""): string =>
-  `<button data-shell="help-item" data-help="${help}" class="as-menu-item" role="menuitem" type="button"${hidden}>${iconMarkup(icon)}<span>${label}</span></button>`;
+const item = (help: string, icon: IconName, label: string, extra = ""): string =>
+  `<button data-shell="help-item" data-help="${help}" class="as-menu-item" role="menuitem" type="button"${extra}>${iconMarkup(icon)}<span>${label}</span></button>`;
+
+/** The two items that act on what the line `help-how` says: it is their description. */
+const DESCRIBED = ' aria-describedby="as-help-how"';
 
 /** What the Feedback group says its items do: while the agent can answer, and once nobody can. */
 export const HELP_HOW = {
@@ -24,17 +27,23 @@ const VERSION_SLOT = "<span data-version></span>";
 export const HELP_MARKUP = `<span data-shell="help-host" class="as-menu-host">
     <button data-shell="help" class="as-btn as-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-help-menu">${iconMarkup("help")}<span class="as-btn-label">Help</span></button>
     <div data-shell="help-menu" id="as-help-menu" class="as-menu as-help-menu" role="menu" aria-label="Help" hidden>
-      <p class="as-menu-label">Learn</p>
-      ${link("docs", DOCS_URL, "book", 'How <span class="as-name">AskStage</span> works')}
-      ${item("legend", "legend", "What the marks mean")}
-      <p class="as-menu-label">Feedback</p>
-      <p data-shell="help-how" class="as-menu-text">${HELP_HOW.open}</p>
-      ${item("draft", "draft", "Open your drafted Issue", " hidden")}
-      ${item("bug", "bug", "Report a bug")}
-      ${item("feedback", "feedback", "Give feedback")}
+      <p class="as-menu-label" id="as-help-learn">Learn</p>
+      <div class="as-menu-group" role="group" aria-labelledby="as-help-learn">
+        ${link("docs", DOCS_URL, "book", 'How <span class="as-name">AskStage</span> works')}
+        ${item("legend", "legend", "What the marks mean")}
+      </div>
+      <p class="as-menu-label" id="as-help-feedback">Feedback</p>
+      <p data-shell="help-how" id="as-help-how" class="as-menu-text">${HELP_HOW.open}</p>
+      <div class="as-menu-group" role="group" aria-labelledby="as-help-feedback">
+        ${item("draft", "draft", "Open your drafted Issue", " hidden")}
+        ${item("bug", "bug", "Report a bug", DESCRIBED)}
+        ${item("feedback", "feedback", "Give feedback", DESCRIBED)}
+      </div>
       <p data-shell="help-note" class="as-menu-text as-menu-done" role="status" hidden></p>
-      <p class="as-menu-label">About</p>
-      ${link("source", SOURCE_URL, "code", "Source on GitHub")}
+      <p class="as-menu-label" id="as-help-about">About</p>
+      <div class="as-menu-group" role="group" aria-labelledby="as-help-about">
+        ${link("source", SOURCE_URL, "code", "Source on GitHub")}
+      </div>
       <p data-shell="help-version" class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> ${VERSION_SLOT}</p>
     </div>
   </span>`;
