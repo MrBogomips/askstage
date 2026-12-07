@@ -8,6 +8,9 @@ These notes say what a user can do with a small window, and what a wide font or 
 - **The chat in a narrow window.** Under 700 px wide the three areas no longer fit side by side, so the chat leaves the side and the header shows a "Chat" button.
   - "Chat" shows the chat in place of the page and the list. "Chat" again, or Escape, brings the page back. With the Help menu or a dialog open, Escape closes that first.
   - A dot on the button says the agent wrote something while the chat was out of view. Opening the chat clears it. The thread as it is when the board first opens does not count as new.
+  - Opening the chat shows its newest message.
+  - A note about a Send or a Close that the session did not take (for example with the connection lost) brings the page back, so that you read it: it is never said under the chat.
+  - A board that has ended has no "Chat" button.
   - When the agent closes the session while the chat is showing, its notice and the countdown, with "Keep it on screen" and "Close now", show above the chat.
   - "Ask for a change" opens the chat with the box ready and tied to the question.
   - Widening the window to 700 px puts the chat back at the side, and the page back in view.
@@ -20,7 +23,7 @@ These notes say what a user can do with a small window, and what a wide font or 
 
 ## What can go wrong
 
-- With a token file that sets the largest spacing and a font far taller than a text font, in a window 700 px wide or more and between 520 and 540 px high, the topmost notice above the page is cut by up to 17 px. The controls stay in view. Make the window a little taller or shorter.
+- With a token file that sets the largest spacing and a font far taller than a text font, in a window 700 px wide or more and between 520 and 540 px high, the topmost notice above the page is cut by up to 16 px. The controls stay in view. Make the window a little taller or shorter.
 - In a very short window the page keeps little room: about 84 px with its title row, and 46 px for the page itself, at 420 px high. Make the window taller to see more of it.
 - The page stays loaded while the chat covers it, and can still hand over an answer; that answer is held when the page comes back.
 - The notice of refused messages and the note of a refused click keep at least one line at 420 px high, and scroll for the rest; with both showing, the answers' rows show as few as one or two lines (47 px at 360 by 420 px over the network).

@@ -166,7 +166,7 @@ body {
 [data-shell="notice"],
 [data-shell="refused"] {
   flex: 0 1000000 auto;
-  min-height: min(calc(1lh + 2 * var(--space-2) + 2px), 34px);
+  min-height: calc(1lh + var(--space-2) + 2px);
   max-height: 6em;
   overflow: auto;
 }

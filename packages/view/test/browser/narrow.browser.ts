@@ -173,6 +173,76 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     await board.close();
   });
 
+  test("opening the chat shows its newest message, also one that came while it was out of view", async () => {
+    const board = await openAt("narrow-newest", 600, 420);
+    const atFoot = () =>
+      board
+        .part("thread")
+        .evaluate((thread) => thread.scrollHeight - thread.scrollTop - thread.clientHeight);
+    const state = board.lastState();
+    const said = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        from: "agent",
+        text: `Message ${index} of the agent, long enough to take a line of its own.`,
+        when: "2026-12-07T10:00:00Z",
+      }));
+    board.tell({ ...state, thread: said(30) });
+    await until(async () => (await board.part("msg").count()) === 30, "the thread");
+    await board.part("chat-toggle").click();
+    expect(await atFoot()).toBeLessThanOrEqual(1);
+    // Out of view again, and the agent writes.
+    await board.part("chat-toggle").click();
+    board.tell({ ...state, thread: said(33) });
+    await until(async () => (await board.part("msg").count()) === 33, "the new messages");
+    await board.part("chat-toggle").click();
+    expect(await atFoot()).toBeLessThanOrEqual(1);
+    await board.close();
+  });
+
+  test("a note about a Send or a Close the session did not take brings the main area back: it is never said under the chat", async () => {
+    const board = await openAt("narrow-note", 600);
+    await board.part("chat-toggle").click();
+    expect(await board.shown("main")).toBe(false);
+    // The shell says it in `send-note`, as after a Send the session refused.
+    await board.part("send-note").evaluate((note) => {
+      note.textContent =
+        "Not sent: the connection is lost. Read the answers above, then send again.";
+      (note as HTMLElement).hidden = false;
+    });
+    await until(
+      async () => (await rootChat(board)) === null,
+      "the chat to give the main area back",
+    );
+    expect(await board.shown("send-note")).toBe(true);
+    expect(await attribute(board, "chat-toggle", "aria-pressed")).toBe("false");
+    await board.close();
+  });
+
+  test("the button says in words that a message came, and an ended board has no Chat button", async () => {
+    const board = await openAt("narrow-words", 600);
+    expect(await attribute(board, "chat-toggle", "aria-label")).toBeNull();
+    const state = board.lastState();
+    board.tell({
+      ...state,
+      thread: [{ from: "agent", text: "A word.", when: "2026-12-07T10:00:00Z" }],
+    });
+    await until(
+      async () => (await attribute(board, "chat-toggle", "data-unread")) !== null,
+      "the dot",
+    );
+    expect(await attribute(board, "chat-toggle", "aria-label")).toBe("Chat, new message");
+    await board.part("chat-toggle").click();
+    expect(await attribute(board, "chat-toggle", "aria-label")).toBeNull();
+    board.tell({ version: state.version, type: "discarded", reason: "session-exit" });
+    await until(
+      async () => (await attribute(board, "root", "data-ended")) === "discarded",
+      "the board to end",
+    );
+    expect(await rootChat(board)).toBeNull();
+    expect(await board.shown("chat-toggle")).toBe(false);
+    await board.close();
+  });
+
   for (const size of [
     { width: 699, height: 420 },
     { width: 480, height: 420 },

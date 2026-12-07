@@ -4,7 +4,9 @@
 // it; the button, Escape and a window wide enough for the column close it. When the main area comes
 // back, `back` runs: what a page handed over meanwhile was not seen, so its hold starts again (threat
 // model, T-4). The button carries `data-unread` while the agent said something with the chat out of
-// view. The decisions are in `narrow-model.ts`.
+// view, and says so in its name. A note about a Send or a Close the session did not take is in the
+// main area: when one shows, the main area comes back, so it is never said out of view. The
+// decisions are in `narrow-model.ts`.
 
 import { part } from "./dom.ts";
 import type { Board } from "./model.ts";
@@ -17,10 +19,14 @@ import {
   seenAfter,
 } from "./narrow-model.ts";
 
+/** The Chat button's name while the thread holds a message the user has not seen. */
+const UNREAD_LABEL = "Chat, new message";
+
 export class ChatPanel {
   readonly #narrow = matchMedia(mediaQueries.chat);
   readonly #back: () => void;
   #open = false;
+  #ended = false;
   #seen: ChatSeen = { keys: undefined, unread: false };
   // The agent's messages in the board as last drawn; none before the first drawing.
   #keys: readonly string[] | undefined;
@@ -30,8 +36,19 @@ export class ChatPanel {
     this.#back = back;
     part("chat-toggle").addEventListener("click", () => this.#event("toggle"));
     this.#narrow.addEventListener("change", () => this.#event("window"));
+    // What the shell says of a Send or a Close that was not taken (`send-note`) is read at once.
+    new MutationObserver(() => {
+      if (this.#open && !part("send-note").hidden) this.#event("main-speaks");
+    }).observe(part("send-note"), {
+      attributes: true,
+      attributeFilter: ["hidden"],
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
     document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !this.#open) return;
+      // An Escape that ends a composition of text is the input method's, not the chat's.
+      if (event.key !== "Escape" || event.isComposing || !this.#open) return;
       // The Help menu and the dialogs take their own Escape first: one key closes one thing.
       if (!part("help-menu").hidden || document.querySelector("dialog[open]") !== null) return;
       this.#event("escape");
@@ -50,6 +67,16 @@ export class ChatPanel {
     this.#draw();
   }
 
+  /** The board ended: its notice shows alone, and there is no chat to show. */
+  ended(): void {
+    this.#ended = true;
+    this.#event("ended");
+    const toggle = part("chat-toggle");
+    toggle.hidden = true;
+    toggle.removeAttribute("data-unread");
+    toggle.removeAttribute("aria-label");
+  }
+
   #event(event: ChatEvent): void {
     const open = chatOpenAfter(this.#open, event, this.#narrow.matches);
     const wasOpen = this.#open;
@@ -58,16 +85,25 @@ export class ChatPanel {
     if (open) root.dataset.chat = "open";
     else delete root.dataset.chat;
     part("chat-toggle").setAttribute("aria-pressed", String(open));
+    // The thread sticks to its foot only while it is laid out: shown again, it shows its newest.
+    if (open && !wasOpen) {
+      const thread = document.querySelector<HTMLElement>('[data-shell="thread"]');
+      if (thread !== null) thread.scrollTop = thread.scrollHeight;
+    }
     this.#draw();
-    if (wasOpen && !open) this.#back();
+    if (wasOpen && !open && !this.#ended) this.#back();
   }
 
   #draw(): void {
     // In view: in a column, or in place of the main area.
     // Before the board is drawn there is no thread to have seen: the first drawing is the baseline.
-    if (this.#keys === undefined) return;
+    if (this.#keys === undefined || this.#ended) return;
     const inView = !this.#narrow.matches || this.#open;
     this.#seen = seenAfter(this.#seen, this.#keys, inView);
-    part("chat-toggle").toggleAttribute("data-unread", this.#seen.unread);
+    const toggle = part("chat-toggle");
+    toggle.toggleAttribute("data-unread", this.#seen.unread);
+    // The dot is said in words too.
+    if (this.#seen.unread) toggle.setAttribute("aria-label", UNREAD_LABEL);
+    else toggle.removeAttribute("aria-label");
   }
 }

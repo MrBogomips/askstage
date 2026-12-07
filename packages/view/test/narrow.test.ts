@@ -70,6 +70,9 @@ describe("whether the chat shows in place of the main area", () => {
     expect(chatOpenAfter(false, "toggle", true)).toBe(true);
     expect(chatOpenAfter(true, "toggle", true)).toBe(false);
     expect(chatOpenAfter(true, "escape", true)).toBe(false);
+    // A note of the main area that shows, and the board's end, give the main area back.
+    expect(chatOpenAfter(true, "main-speaks", true)).toBe(false);
+    expect(chatOpenAfter(true, "ended", true)).toBe(false);
     expect(chatOpenAfter(false, "escape", true)).toBe(false);
     expect(chatOpenAfter(false, "ask-change", true)).toBe(true);
     expect(chatOpenAfter(true, "ask-change", true)).toBe(true);

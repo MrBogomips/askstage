@@ -32,7 +32,7 @@ export const mediaQueries = {
 /** The form to show: the strip in a window narrower than the list can have, else what is kept. */
 export const narrowForm = (form: ListForm, narrow: boolean): ListForm => (narrow ? "strip" : form);
 
-export type ChatEvent = "toggle" | "escape" | "ask-change" | "window";
+export type ChatEvent = "toggle" | "escape" | "ask-change" | "window" | "main-speaks" | "ended";
 
 /**
  * Whether the chat shows in place of the main area after an event. Only a narrow window has the
@@ -44,6 +44,8 @@ export const chatOpenAfter = (open: boolean, event: ChatEvent, narrow: boolean):
     case "toggle":
       return !open;
     case "escape":
+    case "main-speaks":
+    case "ended":
       return false;
     case "ask-change":
       return true;

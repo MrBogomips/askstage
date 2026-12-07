@@ -78,6 +78,7 @@ type State = {
   readonly mainOverflow: number;
   readonly workOverflow: number;
   readonly page: number;
+  readonly cutNotices: readonly string[];
 };
 type SizeReport = Record<string, State>;
 
@@ -133,9 +134,23 @@ function measureStates(wanted: {
       if (rect.height === 0 && rect.width === 0) continue;
       clipped = Math.max(clipped, frame.top - rect.top, rect.bottom - frame.bottom);
     }
+    // A notice that gave way keeps a line of its text: under its padding above, its box holds one
+    // whole line. The padding below is what it gives up.
+    const cutNotices: string[] = [];
+    for (const name of ["notice", "refused", "send-note"]) {
+      const node = part(name) as HTMLElement | null;
+      if (node === null || node.hidden || node.clientHeight === 0) continue;
+      const style = getComputedStyle(node);
+      const line = Number.parseFloat(style.lineHeight);
+      const inner = node.clientHeight - Number.parseFloat(style.paddingTop);
+      if (!Number.isNaN(line) && inner < line - 0.5) {
+        cutNotices.push(`${name} (${Math.round(inner)} of ${Math.round(line)} px)`);
+      }
+    }
     return {
       boxes,
       unreachable,
+      cutNotices,
       mainOverflow: Math.max(
         Math.round(main.scrollHeight - main.clientHeight),
         Math.round(clipped),
@@ -281,18 +296,21 @@ const same = (a: Box | null, b: Box | null) => JSON.stringify(a) === JSON.string
  * The one limit known (threat model, R-10; Issue #67): with every space token at its largest
  * and a face far taller than any text face, the header is 259 px high at 700 px wide, and in a
  * window 700 px wide or more and from 520 to under 540 px high, where no compact rule applies, the
- * floors of the notices, the answers and the page need up to 17 px more than the window has over
- * the network. The main area then loses that much at its top, above the controls. Only that is
- * excused there: a control out of the window, covered or moved is a failure at every size. The face
+ * floors of the notices, the answers and the page need up to 16 px more than the window has over
+ * the network. The main area then loses that much at its top, above the controls, and the quiet
+ * board's page is 3 px under the height it prefers. Only that is excused there: a control out of the window, covered or moved is a failure at every size. The face
  * is the machine's: where it is missing the set runs in the fallback face and has nothing to excuse.
  */
 const EXCUSED_OVERFLOW_PX = 20;
+/** There the quiet board's page is that much under the height it prefers, and no more. */
+const EXCUSED_PAGE_PX = 4;
 const excused = (set: TokenSet, size: { width: number; height: number }, finding: string) => {
   if (set.name !== "widest spacing with Zapfino") return false;
   if (size.width < 700 || size.height < 520 || size.height >= 540) return false;
   const overflow = /: main overflows by (\d+)$/.exec(finding);
   if (overflow !== null) return Number(overflow[1]) <= EXCUSED_OVERFLOW_PX;
-  return finding.includes(": the page is ");
+  const page = /: the page is (\d+) px, under (\d+)$/.exec(finding);
+  return page !== null && Number(page[2]) - Number(page[1]) <= EXCUSED_PAGE_PX;
 };
 
 const SET_SLUG = (set: TokenSet) => set.name.replaceAll(" ", "-");
@@ -339,6 +357,8 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
           if (now.mainOverflow > 1) found.push(`${state}: main overflows by ${now.mainOverflow}`);
           if (now.workOverflow > 0) found.push(`${state}: work scrolls sideways`);
           if (now.unreachable.length > 0) found.push(`${state}: ${now.unreachable.join(", ")}`);
+          if (now.cutNotices.length > 0)
+            found.push(`${state}: under a line of ${now.cutNotices.join(", ")}`);
           const moved = MOVERS.filter(
             (name) => !same(now.boxes[name] ?? null, quietState.boxes[name] ?? null),
           );
@@ -371,6 +391,66 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
       await worst.board.close();
       expect(problems.slice(0, 12)).toEqual([]);
     }, 280_000);
+  }
+});
+
+describe("T-4: the countdown of the agent's close, with the worst above it", () => {
+  // The notice and the countdown are the first parts of the main area, so they are what an overflow
+  // would cut first: the sizes where the tallest face leaves the main area short (R-10), and the
+  // smallest window.
+  const SIZES_OF_THE_CLOSE = [
+    { width: 700, height: 520 },
+    { width: 760, height: 530 },
+    { width: 700, height: 420 },
+    { width: 360, height: 420 },
+  ];
+  for (const set of [TOKEN_SETS[0] as TokenSet, TOKEN_SETS[3] as TokenSet]) {
+    test(`${set.name}: Keep it on screen and Close now are in the window and take a click, over the network`, async () => {
+      writeTokens(set.tokens);
+      const { ask, board } = await worstBoard(`close-${SET_SLUG(set)}`);
+      rmSync(tokenFile(), { force: true });
+      await reachedOverNetwork(board.page);
+      await world.session.update(ask.askId, [
+        { action: "close", reason: "I have what I need. ".repeat(20) },
+      ]);
+      await until(() => board.shown("closing-bar"), "the countdown");
+      await board.part("closing-keep").click();
+      const problems: string[] = [];
+      for (const size of SIZES_OF_THE_CLOSE) {
+        await board.page.setViewportSize(size);
+        await settle(board);
+        const found = await board.page.evaluate(
+          (names) => {
+            const bad: string[] = [];
+            for (const name of names) {
+              const node = document.querySelector(`[data-shell="${name}"]`);
+              if (node === null) continue;
+              const box = node.getBoundingClientRect();
+              if (
+                box.width === 0 ||
+                box.left < 0 ||
+                box.top < 0 ||
+                box.right > innerWidth + 0.5 ||
+                box.bottom > innerHeight + 0.5
+              ) {
+                bad.push(`${name} (outside the window)`);
+                continue;
+              }
+              const hit = document.elementFromPoint(
+                box.left + box.width / 2,
+                box.top + box.height / 2,
+              );
+              if (hit !== node && !node.contains(hit)) bad.push(`${name} (covered)`);
+            }
+            return bad;
+          },
+          ["closing-countdown", "closing-now", "close"],
+        );
+        if (found.length > 0) problems.push(`${size.width}x${size.height}: ${found.join(", ")}`);
+      }
+      await board.close();
+      expect(problems).toEqual([]);
+    }, 120_000);
   }
 });
 

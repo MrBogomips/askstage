@@ -141,6 +141,7 @@ export class BoardExtras {
     // A list still open would cover the board's last notice, and its Send can reach nobody.
     document.querySelector<HTMLDialogElement>('[data-shell="list-dialog"]')?.close(CANCEL);
     this.#brand.ended();
+    this.#chatPanel.ended();
   }
 
   /** The user clicked Close. With answers ready and not sent, the shell asks first (Issue #3). */
