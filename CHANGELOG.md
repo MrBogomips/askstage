@@ -8,6 +8,18 @@ All notable changes to AskStage are listed here, newest first. Each release has 
 The first release. Your coding agent asks you questions on a local board in your browser, writes
 each question's interface as a web page, and gets your answers back as JSON while it keeps working.
 
+### Install
+
+AskStage is installed from the owner's `mrbogomips` plugin marketplace:
+
+```text
+/plugin marketplace add MrBogomips/claude-plugins
+/plugin install askstage@mrbogomips
+```
+
+From a shell: `claude plugin marketplace add MrBogomips/claude-plugins`, then
+`claude plugin install askstage@mrbogomips`. Restart Claude Code after installing.
+
 ### Asking
 
 - One ask holds a set of questions, each with a title and a topic. A question gets a page the agent
