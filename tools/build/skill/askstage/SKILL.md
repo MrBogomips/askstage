@@ -19,7 +19,7 @@ Askstage shows your questions to the user in a shell beside a chat with you, and
 ## Run a session
 
 1. **Plan one ask** with every question you need now. Choose the IDs: an ask ID is a task slug plus a short random suffix (`checkout-plan-p8r3`); a question ID is 1 to 64 characters of `A-Z a-z 0-9 _ -`, unique in the ask.
-2. **Write the pages** under `.askstage/pages/` in the project (create the folder), one HTML file each; one page may answer several related questions. Read [references/pages.md](references/pages.md) before you write a page. A question that needs only a text and options takes `plain` instead of a page: `text`, `options` (`id`, `label`, `description?`, `recommended?`), `multiple` (several options may be chosen; default false) and `free` (a free answer is offered; default true).
+2. **Write the pages** under `.askstage/pages/` in the project, one HTML file each, with your file-writing tool (not a shell heredoc); one page may answer several related questions. Read [references/pages.md](references/pages.md) before you write a page. A question that needs only a text and options takes `plain` instead of a page: `text`, `options` (`id`, `label`, `description?`, `recommended?`), `multiple` (several options may be chosen; default false) and `free` (a free answer is offered; default true).
 3. **Call `ask`.** Every question is answered in exactly one way: listed by one page, or given `plain`.
 
    ```json
@@ -42,13 +42,14 @@ Askstage shows your questions to the user in a shell beside a chat with you, and
 
 Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `title?`, `topic?`, `plain?`), `delete` (`questionId`), `answer` (`questionId`, `value`, `summary`: an answer the user gave you in the terminal). An update holds 1 to 50 actions, applied all or none. A question the user answered or declined cannot be changed, deleted, re-answered or moved off its plain form.
 
+- `unavailable` means no board can be shown here (over SSH, in a container, on CI without `BROWSER`): nothing was created. Ask in the terminal instead, and say why in one line.
 - `discarded` means the session process no longer knows the ask (it restarted): its unsent answers are lost. Ask again under a new ID if you still need them.
 - `fetch` returns one question as held now, with its answer and its page's file and revision; `snapshot` writes a record of the ask under `.askstage/snapshots/` and returns its path. Neither returns a page's HTML or a draft.
 - `.askstage/` holds the session's pages and records, with the user's answers and chat: keep it out of version control unless the user wants it.
 
 ## Pages in short
 
-- Copy an example and change its data, from the plugin's `examples/` folder (two folders above this skill's base directory), each with the `ask` input that declares it:
+- Copy an example and change its data. The examples are in the plugin's `examples/` folder, two folders above this skill's base directory: open the page and its `.ask.json` (the `ask` input that declares it) with your file-reading tool, by absolute path.
 
   | Example | Shows |
   |---|---|
