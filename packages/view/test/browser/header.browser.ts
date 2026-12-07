@@ -226,6 +226,28 @@ describe("the View menu on the keyboard (EXPERIENCE.md, section 5)", () => {
     await board.close();
   });
 
+  test("each menu opens whole inside the window, at the widths where its button shows", async () => {
+    for (const [width, height, menus] of [
+      [1280, 800, ["view", "help"]],
+      [700, 420, ["view", "help"]],
+      [480, 420, ["view", "help"]],
+      [360, 420, ["help"]],
+    ] as const) {
+      const board = await open(`menu-inside-${width}`, width, height);
+      for (const name of menus) {
+        await board.part(name).click();
+        const box = await board.part(`${name}-menu`).boundingBox();
+        expect([width, name, box !== null && box.x >= 0 && box.x + box.width <= width]).toEqual([
+          width,
+          name,
+          true,
+        ]);
+        await board.part(name).click();
+      }
+      await board.close();
+    }
+  });
+
   test("the Help menu moves with the same keys, and its contents are as they were", async () => {
     const board = await open("help-keys");
     await board.part("help").focus();
