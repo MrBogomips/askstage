@@ -1,4 +1,4 @@
-// Askstage's mod: the push transport inside Claude Code, and the pending asks above the prompt. The
+// AskStage's mod: the push transport inside Claude Code, and the pending asks above the prompt. The
 // mod build bundles this module into `hooks/askstage-mod.js`, the hooks module `hooks/hooks.json`
 // names, which exports `register(on)` alone.
 

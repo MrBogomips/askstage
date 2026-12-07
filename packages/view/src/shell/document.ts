@@ -5,7 +5,7 @@
 
 import { FEEDBACK_MARKUP, HELP_MARKUP, versionLine } from "./feedback/markup.ts";
 
-export const SHELL_TITLE = "Askstage";
+export const SHELL_TITLE = "AskStage";
 
 export const SHELL_BODY = `<div data-shell="root">
 <header data-shell="header" class="as-header">

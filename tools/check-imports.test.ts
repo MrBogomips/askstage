@@ -249,7 +249,7 @@ describe("unit boundaries", () => {
   test.each(INDEXED_FOLDERS)("the package name @askstage/%s is not a package", (folder) => {
     const violations = checkSource(fileOf("mcp-tools"), importOf(`@askstage/${folder}`));
     expect(violations).toHaveLength(1);
-    expect(violations[0]?.rule).toContain("not one of the Askstage packages");
+    expect(violations[0]?.rule).toContain("not one of the AskStage packages");
   });
 
   test.each([
@@ -313,7 +313,7 @@ describe("unit boundaries", () => {
 
   test("a unit that may import nothing says so", () => {
     const [violation] = checkSource("packages/contract/src/a.ts", importOf("@askstage/mod"));
-    expect(violation?.rule).toContain("contract may import no Askstage unit");
+    expect(violation?.rule).toContain("contract may import no AskStage unit");
   });
 });
 
@@ -489,7 +489,7 @@ describe("import forms", () => {
   test("a file outside the three packages fails", () => {
     const violations = checkSource("packages/other/src/a.ts", importOf("@askstage/contract"));
     expect(violations).toHaveLength(1);
-    expect(violations[0]?.rule).toContain("not one of the Askstage packages");
+    expect(violations[0]?.rule).toContain("not one of the AskStage packages");
   });
 });
 

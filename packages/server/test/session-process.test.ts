@@ -362,8 +362,8 @@ describe("a waiting collect and the chat", () => {
       "a change request on another question",
       { text: "Add a third option.", questionId: "cache", change: true },
     ],
-    ["the Help menu's bug report", { text: "I want to report a bug in Askstage." }],
-    ["the Help menu's feedback", { text: "I want to give feedback on Askstage." }],
+    ["the Help menu's bug report", { text: "I want to report a bug in AskStage." }],
+    ["the Help menu's feedback", { text: "I want to give feedback on AskStage." }],
   ])("returns at once on %s", async (_, chat) => {
     const { script } = recorder("chat-wake");
     const run = await start({ BROWSER: script });

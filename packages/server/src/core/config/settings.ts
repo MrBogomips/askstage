@@ -60,7 +60,7 @@ const lanScreened = (
     return {
       values: {},
       lines: [
-        `Askstage: ${at} sets lan, which only the user file may set (a project file can be written by an agent or shipped by a repository): it is ignored.`,
+        `AskStage: ${at} sets lan, which only the user file may set (a project file can be written by an agent or shipped by a repository): it is ignored.`,
       ],
     };
   }
@@ -69,7 +69,7 @@ const lanScreened = (
   const shown = quoteFileText(JSON.stringify(lan));
   return {
     values: {},
-    lines: [`Askstage: ${at} sets lan to ${shown}, but ${checked.why}: LAN access stays off.`],
+    lines: [`AskStage: ${at} sets lan to ${shown}, but ${checked.why}: LAN access stays off.`],
   };
 };
 
@@ -85,12 +85,12 @@ const screened = (
     return {
       values: {},
       lines: [
-        `Askstage: ${at} is not applied: ${problemText(state.problem)}; none of its keys count.`,
+        `AskStage: ${at} is not applied: ${problemText(state.problem)}; none of its keys count.`,
       ],
     };
   }
   const lines = state.unknown.map(
-    (key) => `Askstage: ${at} holds the unknown key ${quoteFileText(key)}, which is ignored.`,
+    (key) => `AskStage: ${at} holds the unknown key ${quoteFileText(key)}, which is ignored.`,
   );
   const { snapshotFolder, lan, ...rest } = state.values;
   const asked = lanScreened(name, at, lan);
@@ -100,7 +100,7 @@ const screened = (
   if (kept !== undefined) {
     return { ...folded, values: { ...folded.values, snapshotFolder: kept } };
   }
-  const replaced = `Askstage: ${at} sets snapshotFolder to ${quoteFileText(snapshotFolder)}, which leaves the project: the default is used instead.`;
+  const replaced = `AskStage: ${at} sets snapshotFolder to ${quoteFileText(snapshotFolder)}, which leaves the project: the default is used instead.`;
   return { ...folded, lines: [...folded.lines, replaced] };
 };
 

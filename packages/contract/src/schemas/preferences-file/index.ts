@@ -1,5 +1,5 @@
 // The preferences file: `preferences.json` in the user's `askstage` folder, written only by
-// Askstage. The schema checks the envelope (an object with a version); each key is checked by
+// AskStage. The schema checks the envelope (an object with a version); each key is checked by
 // itself, by the board protocol's value schemas, so one bad key never drops the others.
 
 import type { SchemaSet } from "../../versions.ts";

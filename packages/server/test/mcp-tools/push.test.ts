@@ -208,7 +208,7 @@ describe("only the owner updates or fetches an owned ask", () => {
       const result = await callTool(core, tool, args);
       expect(result.isError).toBe(true);
       expect(textOf(result)).toBe(
-        `The ask "${ASK_ID}" belongs to an agent, and this call carried no agent record, so Askstage cannot tell that it is yours. Send the ${tool} again.`,
+        `The ask "${ASK_ID}" belongs to an agent, and this call carried no agent record, so AskStage cannot tell that it is yours. Send the ${tool} again.`,
       );
     },
   );

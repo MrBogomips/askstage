@@ -34,7 +34,7 @@ export const pushBoardProtocolSchemas: SchemaSet = {
 
 /** The line before every push message's JSON, whatever the path. */
 export const PUSH_MESSAGE_PREFACE =
-  "Askstage: the user acted on your ask. Skip any event whose seq you have seen.";
+  "AskStage: the user acted on your ask. Skip any event whose seq you have seen.";
 
 /** A stop block's list of the subagent's open asks. */
 export type OpenAsk = { readonly askId: string; readonly state: AskState; readonly cursor: string };

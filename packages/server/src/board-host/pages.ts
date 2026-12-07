@@ -28,7 +28,7 @@ export const INVALID_LINK_PAGES = {
   /** A token that does not open that ask's board, or an ask this session process does not hold. */
   invalid: page(
     "This link opens no board",
-    "Its token does not open a board of this Askstage session, or the ask belongs to a session that has ended. Ask the agent for the board's link again.",
+    "Its token does not open a board of this AskStage session, or the ask belongs to a session that has ended. Ask the agent for the board's link again.",
   ),
   /** A discarded ask's link, with its token. */
   discarded: page("Ask discarded", "This ask was discarded."),

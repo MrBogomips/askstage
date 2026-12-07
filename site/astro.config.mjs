@@ -1,4 +1,4 @@
-// The Askstage user documentation on the MrBogomips site harness. The URL, base path, languages,
+// The AskStage user documentation on the MrBogomips site harness. The URL, base path, languages,
 // mark and inks come from the site's entry ("askstage") in the governed-site registry of
 // @mrbogomips/seo; the site adds its title, sidebar and edit link.
 import { defineSiteConfig } from "@mrbogomips/theme";
@@ -11,7 +11,7 @@ export default defineSiteConfig("askstage", {
     it: "una bacheca locale per le domande del tuo agente",
   },
   starlight: {
-    title: "Askstage",
+    title: "AskStage",
     social: [{ icon: "github", label: "GitHub", href: REPO_URL }],
     editLink: { baseUrl: `${REPO_URL}/edit/main/site/` },
     sidebar: [

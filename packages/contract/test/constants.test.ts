@@ -228,7 +228,7 @@ describe("board routes and the token's place", () => {
     });
     expect(pagePath("Qw8nZ2kLpR5tV7xB3cYh9A")).toBe("/p/Qw8nZ2kLpR5tV7xB3cYh9A");
     expect(picturePath("order-db-choice-x7k2")).toBe("/m/order-db-choice-x7k2");
-    expect(PICTURE_TOKEN_HEADER).toBe("X-Askstage-Token");
+    expect(PICTURE_TOKEN_HEADER).toBe("X-AskStage-Token");
     expect(BOARD_TOKEN_QUERY).toBe("t");
     expect(boardPath("order-db-choice-x7k2")).toBe("/b/order-db-choice-x7k2");
     expect(socketPath("order-db-choice-x7k2")).toBe("/ws/order-db-choice-x7k2");

@@ -1,16 +1,16 @@
 ---
-title: "Scrivere pagine di domande per Askstage"
-description: "Il contratto delle pagine di Askstage: dichiarare una richiesta, il file della pagina, cosa può fare, i messaggi ready, answer, state e closed, e i limiti."
+title: "Scrivere pagine di domande per AskStage"
+description: "Il contratto delle pagine di AskStage: dichiarare una richiesta, il file della pagina, cosa può fare, i messaggi ready, answer, state e closed, e i limiti."
 ---
 
-Questa pagina è per chi scrive pagine di domande: una persona che scrive HTML a mano, o l'agente a cui il plugin di Askstage lo insegna. Spiega il contratto tra una pagina e la bacheca: come si dichiarano domande e pagine, che cosa può fare il documento di una pagina, e i quattro messaggi che una pagina e la bacheca si scambiano. Una pagina scritta secondo questo contratto funziona su ogni bacheca che serve la stessa versione principale.
+Questa pagina è per chi scrive pagine di domande: una persona che scrive HTML a mano, o l'agente a cui il plugin di AskStage lo insegna. Spiega il contratto tra una pagina e la bacheca: come si dichiarano domande e pagine, che cosa può fare il documento di una pagina, e i quattro messaggi che una pagina e la bacheca si scambiano. Una pagina scritta secondo questo contratto funziona su ogni bacheca che serve la stessa versione principale.
 
 Il plugin include una skill che insegna tutto questo all'agente, con [le sue note sulla scrittura di una pagina](https://github.com/MrBogomips/askstage/blob/main/skills/askstage/references/pages.md). Le [pagine di esempio](#examples) sono il modo più rapido per cominciare.
 
 ## <a id="overview" />Come si inserisce una pagina
 
 1. L'agente scrive ogni pagina come un unico file HTML sotto `.askstage/pages/` nel progetto.
-2. Chiama `ask` con le domande e le pagine che rispondono a esse. Askstage legge ogni file di pagina in quel momento e ne conserva i byte.
+2. Chiama `ask` con le domande e le pagine che rispondono a esse. AskStage legge ogni file di pagina in quel momento e ne conserva i byte.
 3. Quando l'utente seleziona una delle sue domande, la bacheca carica la pagina in un riquadro isolato (sandbox).
 4. La pagina dice `ready`. La bacheca risponde con `state`: le domande della pagina, le risposte conservate, il tema, e se la richiesta è chiusa.
 5. L'utente lavora sulla pagina. La pagina consegna ogni risposta alla bacheca con `answer`.
@@ -172,7 +172,7 @@ Mentre l'utente trascina un cursore o scrive in un campo, lascia stare il valore
 { askstage: 1, type: "closed", by: "agent", reason: "I have what I need to write the requirements." }
 ```
 
-La richiesta è stata chiusa dall'utente o dall'agente (`reason` è quello dell'agente). Passa in sola lettura. La bacheca non fa affidamento su questo: rifiuta ogni risposta successiva e rende inerte il riquadro. Quando è Askstage stesso a chiudere la richiesta, perché l'agente che l'ha fatta ha finito, la pagina riceve `by: "agent"`. Una pagina caricata dopo la chiusura lo apprende da `state.closed`. Mostra come definitiva anche una domanda il cui stato è `answered` o `declined`.
+La richiesta è stata chiusa dall'utente o dall'agente (`reason` è quello dell'agente). Passa in sola lettura. La bacheca non fa affidamento su questo: rifiuta ogni risposta successiva e rende inerte il riquadro. Quando è AskStage stesso a chiudere la richiesta, perché l'agente che l'ha fatta ha finito, la pagina riceve `by: "agent"`. Una pagina caricata dopo la chiusura lo apprende da `state.closed`. Mostra come definitiva anche una domanda il cui stato è `answered` o `declined`.
 
 ### <a id="complete-page" />Una pagina completa
 
@@ -225,7 +225,7 @@ Meglio nessuna. Se una pagina ne ha bisogno:
 - caricala da `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` o `unpkg.com`, mai da un altro host;
 - indica una versione esatta nell'indirizzo, mai `@latest` o nessuna versione;
 - aggiungi `integrity` con il digest del file e `crossorigin="anonymous"`;
-- fai in modo che la pagina funzioni anche senza. Askstage può restringere o eliminare gli host consentiti per ragioni di sicurezza, e la pagina deve comunque dire `ready`, mostrare le sue domande e consegnare le risposte.
+- fai in modo che la pagina funzioni anche senza. AskStage può restringere o eliminare gli host consentiti per ragioni di sicurezza, e la pagina deve comunque dire `ready`, mostrare le sue domande e consegnare le risposte.
 
 Una libreria vede tutto ciò che vede la pagina e tutto ciò che l'utente vi scrive dentro.
 

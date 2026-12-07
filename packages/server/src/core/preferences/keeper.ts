@@ -131,7 +131,7 @@ export class PreferenceKeeper {
     }
     for (const key of reading.ignored) {
       this.#say(
-        `Askstage: preferences.json${this.#at(storage)}: "${key}" is not valid and is ignored; the rest applies.`,
+        `AskStage: preferences.json${this.#at(storage)}: "${key}" is not valid and is ignored; the rest applies.`,
       );
     }
     return reading.values;
@@ -139,7 +139,7 @@ export class PreferenceKeeper {
 
   #notApplied(storage: PreferenceStorage, why: string): PreferencePatch {
     this.#say(
-      `Askstage: preferences.json${this.#at(storage)} is not applied (${why}); the defaults apply.`,
+      `AskStage: preferences.json${this.#at(storage)} is not applied (${why}); the defaults apply.`,
     );
     return {};
   }
@@ -227,7 +227,7 @@ export class PreferenceKeeper {
     if (!this.#writeFailed) {
       this.#writeFailed = true;
       this.#emit(
-        `Askstage: the preferences could not be saved (${codeOf(error)}); they stay in memory for this session.`,
+        `AskStage: the preferences could not be saved (${codeOf(error)}); they stay in memory for this session.`,
       );
     }
     this.#schedule();

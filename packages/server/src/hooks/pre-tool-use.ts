@@ -1,19 +1,19 @@
 // The PreToolUse hooks:
-// - on every Askstage tool, the agent record of the call, sent before the call reaches the session
+// - on every AskStage tool, the agent record of the call, sent before the call reaches the session
 //   process; never a decision, so the call proceeds whatever happens;
-// - on AskUserQuestion, a deny pointing to Askstage's ask tool when the effective rule sends the
-//   question to Askstage and a board can be shown; otherwise nothing, so the question proceeds.
+// - on AskUserQuestion, a deny pointing to AskStage's ask tool when the effective rule sends the
+//   question to AskStage and a board can be shown; otherwise nothing, so the question proceeds.
 
 import { type AgentRecord, LOCAL_API_ROUTES, LOCAL_API_VERSION } from "@askstage/contract";
-import { sendsToAskstage } from "./asking-rules.ts";
+import { sendsToAskStage } from "./asking-rules.ts";
 import { HookFailure } from "./failure.ts";
 import type { HookInput } from "./input.ts";
 import type { HookContext, HookHandler, HookResult } from "./runner.ts";
 import { ASK_USER_QUESTION, askstageTool } from "./tool-names.ts";
 
-/** Why AskUserQuestion is refused: the agent asks through Askstage instead. */
+/** Why AskUserQuestion is refused: the agent asks through AskStage instead. */
 export const ASK_USER_QUESTION_DENIED =
-  "The asking rule in effect sends this question to Askstage: ask it with Askstage's ask tool instead of AskUserQuestion, then collect the answer.";
+  "The asking rule in effect sends this question to AskStage: ask it with AskStage's ask tool instead of AskUserQuestion, then collect the answer.";
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -36,7 +36,7 @@ export const askIdsOf = (toolInput: unknown): string[] => {
   return [...own, ...listed];
 };
 
-/** The agent record of an Askstage call, from Claude Code's hook input. */
+/** The agent record of an AskStage call, from Claude Code's hook input. */
 export const recordOf = (input: HookInput, toolName: string, now: Date): AgentRecord => {
   const cwd = text(input.cwd);
   if (cwd === undefined) throw new HookFailure("the hook input has no cwd");
@@ -82,7 +82,7 @@ const applyRule = async ({ input, localApi }: HookContext): Promise<HookResult> 
   if (!showable) return {};
   let sends: boolean;
   try {
-    sends = sendsToAskstage(rule, input.tool_input);
+    sends = sendsToAskStage(rule, input.tool_input);
   } catch {
     return { problem: "the asking rule in effect could not be checked, so the question proceeds" };
   }
@@ -93,5 +93,5 @@ export const preToolUse: HookHandler = async (context) => {
   const { tool_name: toolName } = context.input;
   if (askstageTool(toolName) !== undefined) return sendRecord(context, toolName as string);
   if (toolName === ASK_USER_QUESTION) return applyRule(context);
-  return { problem: "Askstage has no PreToolUse hook for this tool" };
+  return { problem: "AskStage has no PreToolUse hook for this tool" };
 };

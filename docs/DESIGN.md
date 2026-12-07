@@ -1,6 +1,6 @@
-# Askstage: design
+# AskStage: design
 
-How Askstage looks: the neutral board, the themes, the tokens and their override files, the brand screens, and motion. How it behaves is in `EXPERIENCE.md`. It is built as the look module, `packages/view/src/look/`, and shown without the shell by the demo page under `packages/view/demo/`; `drafts/prototype-shell.html` (prototype 3) is where it started. Where the prototype and this document differ, this document wins. Requirements: FR-15 to FR-19 and NFR-10 in `prd.md`; decisions AD-10, AD-11 and AD-15 in `spine.md`.
+How AskStage looks: the neutral board, the themes, the tokens and their override files, the brand screens, and motion. How it behaves is in `EXPERIENCE.md`. It is built as the look module, `packages/view/src/look/`, and shown without the shell by the demo page under `packages/view/demo/`; `drafts/prototype-shell.html` (prototype 3) is where it started. Where the prototype and this document differ, this document wins. Requirements: FR-15 to FR-19 and NFR-10 in `prd.md`; decisions AD-10, AD-11 and AD-15 in `spine.md`.
 
 Two registers, kept apart (Q22):
 
@@ -62,7 +62,7 @@ The shell's look is a set of CSS custom properties (AD-10). The tokens a user or
 
 The shell has more custom properties than these (the type sizes, the easing curve, the durations, the 44 px target, the shadow of menus and dialogs). They are fixed: a file cannot set them, and a page does not receive them.
 
-- **Files.** A per-user file applies to every project; an optional file in the project wins over it. Both hold tokens only: no CSS, no script, no selectors. They are named `tokens.json` and sit beside the configuration files: the per-user file at `$XDG_CONFIG_HOME/askstage/tokens.json` (else `~/.config/askstage/tokens.json`), the project's at `.askstage/tokens.json` in the project folder. The session process reads and checks them each time a board connects, and sends the board the checked values and what it ignored, never a file's text; Askstage never writes them. A file that cannot be read, or that others on the machine can write, is ignored whole and named.
+- **Files.** A per-user file applies to every project; an optional file in the project wins over it. Both hold tokens only: no CSS, no script, no selectors. They are named `tokens.json` and sit beside the configuration files: the per-user file at `$XDG_CONFIG_HOME/askstage/tokens.json` (else `~/.config/askstage/tokens.json`), the project's at `.askstage/tokens.json` in the project folder. The session process reads and checks them each time a board connects, and sends the board the checked values and what it ignored, never a file's text; AskStage never writes them. A file that cannot be read, or that others on the machine can write, is ignored whole and named.
 - **Order.** The shell's defaults, then the per-user file, then the project file. A value that fails validation (an unknown token, a colour that is not a colour) is ignored and named in the shell's diagnostics; the rest still applies.
 - **Shape of a file:**
 
@@ -114,7 +114,7 @@ The screens carry these values themselves and read none of the board's tokens: a
 - **Mark.** Three shapes in a square field of 96 units: a violet square bottom-left, a blue circle top-right, an amber quarter circle bottom-right, each 56 units; the circle and the quarter circle blend over the square with `mix-blend-mode: screen`. It is one drawing that scales: 96 px on the screens.
 - **Ink band.** Three equal 3 px segments in the three inks.
 - **Activation screen.** The mark, the wordmark at display size (44 to 88 px, fluid), the ink band, and a typed prompt: `~/askstage $ <n> questions from your agent` ("1 question" for one).
-- **Closing screen.** The mark; "That's a **wrap**." with the highlighter stroke under "wrap" (the violet at 70% on the ground, #705AB9, so that the headline keeps 4.5:1 where it crosses the stroke); the ink band; one line on why the session ended (agent closed, user closed); three figures counting up (answers sent, pages built, minutes from start to finish; D7); the tagline ("Askstage is the stage where your coding agent asks, and you decide. Local, open source, yours."); four actions: Star it on GitHub (primary), Read the docs, Give feedback, Report a bug; the signed line `~/mrbogomips $ Made with LOVE for the next generation of builders!`.
+- **Closing screen.** The mark; "That's a **wrap**." with the highlighter stroke under "wrap" (the violet at 70% on the ground, #705AB9, so that the headline keeps 4.5:1 where it crosses the stroke); the ink band; one line on why the session ended (agent closed, user closed); three figures counting up (answers sent, pages built, minutes from start to finish; D7); the tagline ("AskStage is the stage where your coding agent asks, and you decide. Local, open source, yours."); four actions: Star it on GitHub (primary), Read the docs, Give feedback, Report a bug; the signed line `~/mrbogomips $ Made with LOVE for the next generation of builders!`.
 
 ## 5. Motion
 
@@ -163,4 +163,4 @@ The brand screens are built by the module itself (`showActivation`, `showClosing
 
 ## 7. Open points
 
-- **Final brand inks, mark and band.** Violet, blue and amber are assumed until Askstage has its number in the web platform's registry; then the mark and band take the registry's inks. The registry number also sets the arrangement of the platform's mark (which shape sits at which corner, and overlaps drawn in the text colour instead of blended), and the platform's band has short gaps in the text colour between its inks: until the number exists, the mark and the band stay as approved in prototype 3.
+- **Final brand inks, mark and band.** Violet, blue and amber are assumed until AskStage has its number in the web platform's registry; then the mark and band take the registry's inks. The registry number also sets the arrangement of the platform's mark (which shape sits at which corner, and overlaps drawn in the text colour instead of blended), and the platform's band has short gaps in the text colour between its inks: until the number exists, the mark and the band stay as approved in prototype 3.

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:local-api:records-request",
   "title": "Agent record",
-  "description": "A PreToolUse hook's record of one Askstage call, sent before the call reaches the session process: who makes it (agent_id and agent_type as Claude Code names them, both absent for the main conversation), its working directory, the call's tool_use_id when Claude Code gives one, the tool's name, the ask IDs the call names and when the hook ran.",
+  "description": "A PreToolUse hook's record of one AskStage call, sent before the call reaches the session process: who makes it (agent_id and agent_type as Claude Code names them, both absent for the main conversation), its working directory, the call's tool_use_id when Claude Code gives one, the tool's name, the ask IDs the call names and when the hook ran.",
   "type": "object",
   "properties": {
     "version": {

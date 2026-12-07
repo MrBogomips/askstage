@@ -19,7 +19,7 @@ describe("snapshot constants", () => {
     expect(SNAPSHOT_NAME_TRIES).toBe(5);
   });
 
-  test("a name Askstage chooses matches the pattern", () => {
+  test("a name AskStage chooses matches the pattern", () => {
     expect(name.test("offer-k3x9-20261031T161205Z-a1b2c3.json")).toBe(true);
     expect(name.test(`${"a".repeat(64)}-20261031T161205Z-zzzzzz.json`)).toBe(true);
   });

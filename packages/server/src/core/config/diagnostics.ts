@@ -6,4 +6,4 @@ import { quoteFileText } from "@askstage/contract";
 import type { FolderResult } from "./ports.ts";
 
 export const foldersFailed = ({ path, code }: Extract<FolderResult, { kind: "failed" }>): string =>
-  `Askstage: .askstage/ could not be created at ${quoteFileText(path)} (${code}); the ask goes on without it.`;
+  `AskStage: .askstage/ could not be created at ${quoteFileText(path)} (${code}); the ask goes on without it.`;

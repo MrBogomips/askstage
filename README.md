@@ -1,15 +1,15 @@
-# Askstage
+# AskStage
 
-Askstage is a local stage on which your coding agent asks you questions, and you decide.
+AskStage is a local stage on which your coding agent asks you questions, and you decide.
 
 A terminal dialog fits a simple choice. It fits badly when the agent has several questions that
 depend on one another, a choice whose consequences are better seen than read, or a decision you
-would like to discuss first. With Askstage the agent writes the question's interface as a web page
-(a chart, a what-if with sliders, a ranking, a document to approve), and Askstage shows it in your
+would like to discuss first. With AskStage the agent writes the question's interface as a web page
+(a chart, a what-if with sliders, a ranking, a document to approve), and AskStage shows it in your
 browser beside the list of questions and a chat with the agent. You answer on the page, send when
 you are ready, and the agent gets your answers back as JSON while it keeps working.
 
-Askstage ships as a Claude Code plugin. It runs on your machine; its own code calls no model and
+AskStage ships as a Claude Code plugin. It runs on your machine; its own code calls no model and
 makes no outbound connection.
 
 ## Requirements
@@ -42,11 +42,11 @@ teaches the agent to write pages and run a session, and four example pages it co
 
 ## A first session
 
-Ask your agent for something worth seeing, and name Askstage the first time:
+Ask your agent for something worth seeing, and name AskStage the first time:
 
 ```text
 Help me choose a hosting plan for staging: Basic (5 EUR a month), Standard (12 EUR) or Pro (30 EUR).
-Ask me on Askstage with a page that compares the yearly cost as a chart.
+Ask me on AskStage with a page that compares the yearly cost as a chart.
 ```
 
 1. The agent writes the page under `.askstage/pages/` in your project and asks. Your browser opens
@@ -72,7 +72,7 @@ The board keeps your theme, dark or light mode, list layout and column widths ac
   it loads, can still send what it sees to those CDN hosts and, through WebRTC, to any host. Treat
   a page as you treat the rest of your agent's code, and read the threat model before you type
   something sensitive into one.
-- Askstage makes no outbound connection and keeps no telemetry. Feedback reaches GitHub only through
+- AskStage makes no outbound connection and keeps no telemetry. Feedback reaches GitHub only through
   your browser, when you post it.
 - `.askstage/` in your project holds the session's pages and records, with your answers and chat.
   Keep it out of version control unless you want it there.

@@ -269,7 +269,7 @@ const shellCommandOf = (
   }
 };
 
-/** Who closed, as the board protocol says it: a subagent's end is Askstage's doing. */
+/** Who closed, as the board protocol says it: a subagent's end is AskStage's doing. */
 const CLOSED_BY: Readonly<Record<ClosedReason, BoardClosing["by"]>> = {
   user: "user",
   agent: "agent",

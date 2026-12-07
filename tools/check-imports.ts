@@ -56,8 +56,8 @@ const SKIPPED_DIRECTORIES = new Set(["node_modules", "dist", "coverage"]);
 const SCOPE = "@askstage/";
 
 const RULE_BUILT_IN = "core and mod use no Node-only or Bun-only API outside their tests";
-const RULE_OUTSIDE = "resolves outside packages/: not an Askstage unit";
-const RULE_UNKNOWN = "not one of the Askstage packages: contract, server, mod, view";
+const RULE_OUTSIDE = "resolves outside packages/: not an AskStage unit";
+const RULE_UNKNOWN = "not one of the AskStage packages: contract, server, mod, view";
 const RULE_UNRESOLVED =
   "the check cannot resolve absolute paths, file URLs or subpath imports: use @askstage/<unit>, or a relative path inside the package";
 const RULE_NODE_MODULES =
@@ -141,7 +141,7 @@ const isTestFile = (file: string): boolean =>
 
 const unitRule = (unit: string): string => {
   const allowed = ALLOWED[unit] ?? [];
-  const may = allowed.length === 0 ? "no Askstage unit" : `only ${allowed.join(", ")}`;
+  const may = allowed.length === 0 ? "no AskStage unit" : `only ${allowed.join(", ")}`;
   const server = SERVER_UNITS.has(unit) ? "; never another server unit" : "";
   const folder = INDEXED_FOLDERS.has(unit)
     ? "; imported from outside its folder only through its index"

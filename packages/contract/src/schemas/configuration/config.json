@@ -11,7 +11,7 @@
       "pattern": "^1\\.(0|[1-9][0-9]*)$"
     },
     "askingRule": {
-      "description": "Which AskUserQuestion calls Askstage takes instead.",
+      "description": "Which AskUserQuestion calls AskStage takes instead.",
       "enum": ["none", "always", "with-references"]
     },
     "snapshotFolder": {

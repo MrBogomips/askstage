@@ -52,7 +52,7 @@ describe("the Snapshot folder stays inside the project", () => {
     expect(settings.values.snapshotFolder).toBe(".askstage/snapshots");
     expect(core.snapshotFolder()).toBe(".askstage/snapshots");
     expect(diagnosed).toEqual([
-      `Askstage: ~/.config/askstage/config.json sets snapshotFolder to ${quoteFileText(folder)}, which leaves the project: the default is used instead.`,
+      `AskStage: ~/.config/askstage/config.json sets snapshotFolder to ${quoteFileText(folder)}, which leaves the project: the default is used instead.`,
     ]);
     expect(settings.diagnostics).toEqual(diagnosed);
   });

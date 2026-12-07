@@ -18,10 +18,10 @@ import type { ToolHandler } from "./server.ts";
 
 const REFUSED = "The snapshot request was refused. Fix these problems and send it again:";
 
-// Calling again cannot help: every Snapshot fails the same way until Askstage is rebuilt or
+// Calling again cannot help: every Snapshot fails the same way until AskStage is rebuilt or
 // reinstalled, as every ask does.
 const SETUP_FAILED =
-  "Askstage cannot take Snapshots: its installation is damaged, so nothing was written. Do not call snapshot again: tell the user to rebuild or reinstall Askstage.";
+  "AskStage cannot take Snapshots: its installation is damaged, so nothing was written. Do not call snapshot again: tell the user to rebuild or reinstall AskStage.";
 
 const notTaken = (askId: string, why: string) =>
   errorResult(`No Snapshot was taken of the ask "${askId}": ${why}`);
@@ -54,7 +54,7 @@ const resultOf = (epoch: string, askId: string, outcome: SnapshotOutcome): ToolR
     case "no-project-root":
       return notTaken(
         askId,
-        `${outcome.variable} is not set in this session, and Askstage saves Snapshots only under the project folder it names. Nothing was written; tell the user, if they asked for the Snapshot.`,
+        `${outcome.variable} is not set in this session, and AskStage saves Snapshots only under the project folder it names. Nothing was written; tell the user, if they asked for the Snapshot.`,
       );
     default:
       return notTaken(

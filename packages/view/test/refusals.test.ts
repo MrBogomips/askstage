@@ -11,7 +11,7 @@ describe("D2, T-5: the tally of refused messages", () => {
     tally.add("not-covered");
     expect(tally.count).toBe(3);
     expect(tally.text()).toBe(
-      "Askstage refused 3 message(s) from the page or another window: not-covered, unknown-type.",
+      "AskStage refused 3 message(s) from the page or another window: not-covered, unknown-type.",
     );
   });
 

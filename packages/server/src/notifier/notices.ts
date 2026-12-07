@@ -1,8 +1,8 @@
 // The `Notices` port: a new ask's system notification. The notifier starts with an argument vector,
-// never through a shell, and any script it runs is Askstage's constant text; agent text reaches it
+// never through a shell, and any script it runs is AskStage's constant text; agent text reaches it
 // only as plain arguments, after one that is not an option.
 //
-// - macOS: `osascript` with the script below, then `Askstage`, the title and the body. Clicking the
+// - macOS: `osascript` with the script below, then `AskStage`, the title and the body. Clicking the
 //   notification opens no board: the terminal link does.
 // - Linux, with `notify-send` on `PATH`: its help is read once; when it lists `--action`, the
 //   notification offers the default action and waits, and a `default` line on its stdout opens the
@@ -29,7 +29,7 @@ export const OSASCRIPT_SCRIPT = [
 /** How long `notify-send --help` may take before it counts as listing no `--action`. */
 export const NOTIFY_SEND_HELP_TIMEOUT_MS = 2_000;
 
-const APP_NAME = "Askstage";
+const APP_NAME = "AskStage";
 const DEFAULT_ACTION = "default";
 const NOTIFY_SEND = "notify-send";
 const MISSING_NOTIFY_SEND = "no system notification: notify-send is not on PATH";
@@ -65,7 +65,7 @@ export type NoticesOptions = {
   readonly open: (link: string) => void;
   /** A notifier that could not start, or failed. */
   readonly report: (error: unknown) => void;
-  /** Askstage's own fixed text, such as a missing notifier. */
+  /** AskStage's own fixed text, such as a missing notifier. */
   readonly diagnose: (text: string) => void;
   readonly onPath?: (command: string) => boolean;
   readonly spawn?: NoticeSpawn;
@@ -95,7 +95,7 @@ type Plan =
   | { readonly kind: "notify-send"; readonly actions: boolean }
   | { readonly kind: "none" };
 
-/** `osascript`'s arguments: the constant script, then `Askstage`, so no later one is an option. */
+/** `osascript`'s arguments: the constant script, then `AskStage`, so no later one is an option. */
 export const osascriptArgs = ({ title, body }: NoticeText): string[] => [
   ...OSASCRIPT_SCRIPT.flatMap((line) => ["-e", line]),
   APP_NAME,

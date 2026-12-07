@@ -20,7 +20,7 @@ export const RECORD_HOLD_MS = 30 * 60 * 1000;
 /** The most unbound agent records held at once; the oldest is dropped first. */
 export const RECORDS_HELD_MAX = 1_000;
 
-/** The oldest Claude Code version Askstage accepts asks from. */
+/** The oldest Claude Code version AskStage accepts asks from. */
 export const CLAUDE_CODE_MINIMUM = "2.1.311";
 
 /**
@@ -48,7 +48,7 @@ export const WORKING_WINDOW_MS = 60_000;
 export const SESSION_TOKEN_BYTES = 16;
 
 /** The request header that holds the session token on every local API request. */
-export const SESSION_TOKEN_HEADER = "X-Askstage-Session";
+export const SESSION_TOKEN_HEADER = "X-AskStage-Session";
 
 /**
  * The longest socket path, in UTF-8 bytes, per platform: `sun_path` holds 104 bytes on macOS and
@@ -71,7 +71,7 @@ export const LOCAL_API_HOST = "askstage";
 
 /** The local API's routes. Every request carries the session token header. */
 export const LOCAL_API_ROUTES = {
-  /** A hook's agent record of an Askstage call. */
+  /** A hook's agent record of an AskStage call. */
   records: { method: "POST", path: "/v1/records" },
   /** The stop guard's decision on a subagent's stop, taken and acted on in one call. */
   stop: { method: "POST", path: "/v1/stop" },

@@ -1,6 +1,6 @@
 ---
-title: "Opening the Askstage board from your network"
-description: "Turn on LAN access to open the Askstage board from another device on your network: the risk, the setting, what it does and what it leaves out."
+title: "Opening the AskStage board from your network"
+description: "Turn on LAN access to open the AskStage board from another device on your network: the risk, the setting, what it does and what it leaves out."
 ---
 
 :::caution[The board travels unencrypted]
@@ -21,22 +21,22 @@ LAN access has one setting, the `lan` key, and only your own configuration file 
    { "version": "1.0", "lan": { "address": "192.168.1.20", "name": "mybox.local" } }
    ```
 
-4. Start a new Claude Code session. Askstage reads the file when a session starts, so a change applies from the next session.
+4. Start a new Claude Code session. AskStage reads the file when a session starts, so a change applies from the next session.
 
 | Field | Required | Value |
 |---|---|---|
 | `address` | yes | An IPv4 or IPv6 address of this machine, written as a plain address: no brackets, no port. |
 | `name` | for an IPv6 address; optional for IPv4 | A host name that reaches that address: letters, digits, `-` and dots, no port. Browsers cannot load the board's pages at an IPv6 address, so an IPv6 address needs a name. |
 
-The project's `.askstage/config.json` cannot turn LAN access on: an agent can write that file and a repository can ship it. If the project file holds `lan`, Askstage ignores it and says so in its [diagnostics](/askstage/install/#diagnostics).
+The project's `.askstage/config.json` cannot turn LAN access on: an agent can write that file and a repository can ship it. If the project file holds `lan`, AskStage ignores it and says so in its [diagnostics](/askstage/install/#diagnostics).
 
 To turn LAN access off, remove the `lan` key and start a new session.
 
 ## <a id="what-it-does" />What it does
 
 - **The board listens on two addresses:** `127.0.0.1` and the address you wrote, on the same port (between 47300 and 47399). It listens on no other interface.
-- **The link names your network address.** The board's link the agent gives you names the host name, or the address when there is no name. Open that link on the other device. The browser Askstage opens on this machine still uses `127.0.0.1`.
-- **The board says it is exposed.** For as long as it is open at an address that is not this machine's own, the header shows "On the network · unencrypted" on a row of its own. At the session's start Askstage also writes a line to its [diagnostics](/askstage/install/#diagnostics) naming the address and that the traffic is unencrypted.
+- **The link names your network address.** The board's link the agent gives you names the host name, or the address when there is no name. Open that link on the other device. The browser AskStage opens on this machine still uses `127.0.0.1`.
+- **The board says it is exposed.** For as long as it is open at an address that is not this machine's own, the header shows "On the network · unencrypted" on a row of its own. At the session's start AskStage also writes a line to its [diagnostics](/askstage/install/#diagnostics) naming the address and that the traffic is unencrypted.
 - **Requests are checked by name.** The board accepts requests addressed to `127.0.0.1`, `localhost`, your address or your name, and nothing else. Another name, even one that leads to this machine, is refused with HTTP status 403. This is what keeps a web page you have open from reaching your board.
 
 Questions, pages, answers and the chat work as on this machine.
@@ -45,7 +45,7 @@ Questions, pages, answers and the chat work as on this machine.
 
 - **It does not encrypt.** There is no HTTPS: the board, its link and its token travel in clear text.
 - **It does not add a password.** Whoever has the link is you, for that board.
-- **It does not open your firewall.** If a firewall on this machine blocks the board's port, Askstage does not change it.
+- **It does not open your firewall.** If a firewall on this machine blocks the board's port, AskStage does not change it.
 - **It does not limit who can reach the address.** Any device that can reach the address you wrote, and has the link, can open the board.
 
 ## <a id="missing" />What is missing over the network

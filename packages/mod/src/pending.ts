@@ -1,22 +1,22 @@
 // The pending asks the user sees beside the chat. Each poll's list is kept for the band above the
 // prompt (`band.ts`), which is redrawn only when the list changes, so an ask answered, closed or
 // discarded leaves it. The engine draws that band on the terminal and desktop alone: while the
-// session also draws on another surface, one status entry of one line reads "🙋 Askstage › <first
+// session also draws on another surface, one status entry of one line reads "🙋 AskStage › <first
 // title> · +<n> more"; it is set only when its text changes. A new ask a subagent owns gets one
-// toast, "Askstage · <title> · <link>", since its own PostToolUse message stays in the subagent's
+// toast, "AskStage · <title> · <link>", since its own PostToolUse message stays in the subagent's
 // transcript.
 //
 // Agent text is the contract's `agentTextPiece`: escapes shown, and a title cut to the notice
-// limit; the toast's link, Askstage's own, is kept whole.
+// limit; the toast's link, AskStage's own, is kept whole.
 
 import { agentTextPiece, NOTICE_TEXT_MAX_CHARS, type PendingAsk } from "@askstage/contract";
 import type { Memory } from "./memory.ts";
 import type { ModApi } from "./mod-api.ts";
 
 export const SEPARATOR = " · ";
-export const HEAD = "Askstage";
+export const HEAD = "AskStage";
 
-/** Askstage's mark, which a terminal draws two columns wide. */
+/** AskStage's mark, which a terminal draws two columns wide. */
 const MARK = "🙋";
 
 /** The surfaces the engine draws the band above the prompt on; any other gets the status entry. */

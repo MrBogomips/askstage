@@ -12,7 +12,7 @@ describe("the owner refusal text", () => {
       `the ask "${ASK_ID}" belongs to another agent: leave it out`,
     );
     expect(ownerRefusalText("no-record", ASK_ID, "collect")).toBe(
-      `the ask "${ASK_ID}" belongs to an agent, and this call carried no agent record, so Askstage cannot tell that it is yours: send the collect again`,
+      `the ask "${ASK_ID}" belongs to an agent, and this call carried no agent record, so AskStage cannot tell that it is yours: send the collect again`,
     );
   });
 
@@ -21,7 +21,7 @@ describe("the owner refusal text", () => {
       `The ask ID "${ASK_ID}" is in use in this session by another agent's ask, which sending this request again cannot get: choose a new ID for your ask and send it with that ID.`,
     );
     expect(ownerRefusalText("no-record", ASK_ID, "ask")).toBe(
-      `The ask "${ASK_ID}" belongs to an agent, and this call carried no agent record, so Askstage cannot tell that it is yours. Send the identical request again.`,
+      `The ask "${ASK_ID}" belongs to an agent, and this call carried no agent record, so AskStage cannot tell that it is yours. Send the identical request again.`,
     );
   });
 
@@ -30,7 +30,7 @@ describe("the owner refusal text", () => {
       `The ask "${ASK_ID}" belongs to another agent, so this update was refused: send update only for asks you sent.`,
     );
     expect(ownerRefusalText("no-record", ASK_ID, "fetch")).toBe(
-      `The ask "${ASK_ID}" belongs to an agent, and this call carried no agent record, so Askstage cannot tell that it is yours. Send the fetch again.`,
+      `The ask "${ASK_ID}" belongs to an agent, and this call carried no agent record, so AskStage cannot tell that it is yours. Send the fetch again.`,
     );
   });
 
@@ -39,7 +39,7 @@ describe("the owner refusal text", () => {
       `The ask "${ASK_ID}" belongs to another agent, so this snapshot was refused: send snapshot only for asks you sent.`,
     );
     expect(ownerRefusalText("no-record", ASK_ID, "snapshot")).toBe(
-      `The ask "${ASK_ID}" belongs to an agent, and this call carried no agent record, so Askstage cannot tell that it is yours. Send the snapshot again.`,
+      `The ask "${ASK_ID}" belongs to an agent, and this call carried no agent record, so AskStage cannot tell that it is yours. Send the snapshot again.`,
     );
   });
 

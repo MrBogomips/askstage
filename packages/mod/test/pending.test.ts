@@ -58,13 +58,13 @@ const pollWith = async (
 };
 
 describe("the band above the prompt", () => {
-  const MAIN_ROW = `🙋 Askstage › [Which database?](${LINK(MAIN_ASK)})`;
-  const SUB_ROW = `🙋 Askstage › [Which retry policy?](${LINK(SUB_ASK)})`;
+  const MAIN_ROW = `🙋 AskStage › [Which database?](${LINK(MAIN_ASK)})`;
+  const SUB_ROW = `🙋 AskStage › [Which retry policy?](${LINK(SUB_ASK)})`;
   test("draws a header, then a row per pending ask whose title links to its board", async () => {
     const { fake, hooks, api } = await setUp();
     await pollWith(fake, api, [main, subagent]);
     expect(await hooks.drawBand()).toEqual([
-      "🙋 Askstage · 2 pending",
+      "🙋 AskStage · 2 pending",
       MAIN_ROW,
       SUB_ROW,
       BENEATH_ROW,
@@ -101,8 +101,8 @@ describe("the band above the prompt", () => {
     }
     expect(fake.calls.invalidate).toEqual(Array(4).fill("ui.render"));
     expect(drawn.slice(2)).toEqual([
-      ["🙋 Askstage · 2 pending", MAIN_ROW, SUB_ROW, BENEATH_ROW],
-      ["🙋 Askstage · 1 pending", SUB_ROW, BENEATH_ROW],
+      ["🙋 AskStage · 2 pending", MAIN_ROW, SUB_ROW, BENEATH_ROW],
+      ["🙋 AskStage · 1 pending", SUB_ROW, BENEATH_ROW],
       undefined,
       undefined,
     ]);
@@ -133,7 +133,7 @@ describe("the band above the prompt", () => {
     api.unreachable.add("/v1/mod/poll");
     await fake.tick();
     expect(fake.calls.invalidate).toHaveLength(1);
-    expect(await hooks.drawBand()).toEqual(["🙋 Askstage · 1 pending", MAIN_ROW, BENEATH_ROW]);
+    expect(await hooks.drawBand()).toEqual(["🙋 AskStage · 1 pending", MAIN_ROW, BENEATH_ROW]);
     expect(folderOf(fake)).toBeString();
   });
 
@@ -141,17 +141,17 @@ describe("the band above the prompt", () => {
     const { fake, hooks, api } = await setUp();
     await pollWith(fake, api, [long, subagent]);
     const [, cut, whole] = (await hooks.drawBand({ bodyColumns: 34 })) ?? [];
-    expect(cut).toBe(`🙋 Askstage › [Retry policy policy…](${LINK(SUB_ASK)})`);
+    expect(cut).toBe(`🙋 AskStage › [Retry policy policy…](${LINK(SUB_ASK)})`);
     expect(whole).toBe(SUB_ROW);
     const [, narrowest] = (await hooks.drawBand({ bodyColumns: 10 })) ?? [];
-    expect(narrowest).toBe(`🙋 Askstage › […](${LINK(SUB_ASK)})`);
+    expect(narrowest).toBe(`🙋 AskStage › […](${LINK(SUB_ASK)})`);
   });
 
   test("shows the agent's controls in a title as escapes", async () => {
     const { fake, hooks, api } = await setUp();
     await pollWith(fake, api, [{ ...subagent, title: "Pick‮ one\n" }]);
     const [, row = ""] = (await hooks.drawBand()) ?? [];
-    expect(row).toStartWith("🙋 Askstage › [Pick\\u202E one\\u000A](");
+    expect(row).toStartWith("🙋 AskStage › [Pick\\u202E one\\u000A](");
   });
 
   // As checked live on Claude Code 2.1.317: a Link inside a Text, or
@@ -161,14 +161,14 @@ describe("the band above the prompt", () => {
     const { fake, hooks, api } = await setUp();
     await pollWith(fake, api, [main]);
     expect(await hooks.drawBand({}, "desktop")).toEqual([
-      "🙋 Askstage · 1 pending",
+      "🙋 AskStage · 1 pending",
       MAIN_ROW,
       BENEATH_ROW,
     ]);
     const [header, row] = (drawnOf(hooks.lastBand()).props.children ?? []) as RenderElement[];
     expect(drawnOf(header as RenderElement)).toEqual({
       type: "Text",
-      props: { color: ACCENT, wrap: "truncate-end", children: "🙋 Askstage · 1 pending" },
+      props: { color: ACCENT, wrap: "truncate-end", children: "🙋 AskStage · 1 pending" },
     });
     expect(drawnOf(row as RenderElement)).toEqual({
       type: "Box",
@@ -177,7 +177,7 @@ describe("the band above the prompt", () => {
     const [prefix, link] = drawnOf(row as RenderElement).props.children as RenderElement[];
     expect(drawnOf(prefix as RenderElement)).toEqual({
       type: "Text",
-      props: { color: ACCENT, children: "🙋 Askstage › " },
+      props: { color: ACCENT, children: "🙋 AskStage › " },
     });
     expect(drawnOf(link as RenderElement)).toEqual({
       type: "Link",
@@ -202,8 +202,8 @@ describe("the status entry, where a surface draws no band", () => {
     await pollWith(fake, api, [subagent]);
     await pollWith(fake, api, []);
     expect(fake.calls.status).toEqual([
-      "🙋 Askstage › Which database? · +1 more",
-      "🙋 Askstage › Which retry policy?",
+      "🙋 AskStage › Which database? · +1 more",
+      "🙋 AskStage › Which retry policy?",
       undefined,
     ]);
   });
@@ -213,7 +213,7 @@ describe("the status entry, where a surface draws no band", () => {
     fake.handlers.surfaces = async () => ["mobile"];
     await pollWith(fake, api, [long, main]);
     const [line = ""] = fake.calls.status;
-    const title = line.slice("🙋 Askstage › ".length, -" · +1 more".length);
+    const title = line.slice("🙋 AskStage › ".length, -" · +1 more".length);
     expect(Array.from(title)).toHaveLength(NOTICE_TEXT_MAX_CHARS);
     expect(title).toEndWith("…");
   });
@@ -242,7 +242,7 @@ describe("the toast", () => {
     const { fake, api } = await setUp();
     await pollWith(fake, api, [main, subagent]);
     await pollWith(fake, api, [main, subagent]);
-    expect(fake.calls.toast).toEqual([`Askstage · Which retry policy? · ${LINK(SUB_ASK)}`]);
+    expect(fake.calls.toast).toEqual([`AskStage · Which retry policy? · ${LINK(SUB_ASK)}`]);
     const second = pendingOf("log-level-p4r1", {
       label: "Subagent general-purpose",
       agent_id: "b7",
@@ -250,7 +250,7 @@ describe("the toast", () => {
     await pollWith(fake, api, [main, subagent, second]);
     expect(fake.calls.toast).toHaveLength(2);
     expect(fake.calls.toast[1]).toBe(
-      `Askstage · Which database should the orders service use? · ${LINK("log-level-p4r1")}`,
+      `AskStage · Which database should the orders service use? · ${LINK("log-level-p4r1")}`,
     );
   });
 
@@ -266,7 +266,7 @@ describe("the toast", () => {
     const [toast = ""] = fake.calls.toast;
     const text = textBefore(toast, LINK(SUB_ASK));
     expect(Array.from(text)).toHaveLength(NOTICE_TEXT_MAX_CHARS);
-    expect(text).toStartWith("Askstage · ttt");
+    expect(text).toStartWith("AskStage · ttt");
     expect(text).toEndWith("t…");
   });
 

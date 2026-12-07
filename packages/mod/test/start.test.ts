@@ -164,7 +164,7 @@ describe("finding the session process", () => {
     for (const { url, init } of fake.calls.fetch) {
       expect(url.startsWith("http://askstage/v1/")).toBe(true);
       expect(init?.socketPath).toBe(api.session.apiAddress);
-      expect(init?.headers?.["X-Askstage-Session"]).toBe(api.session.sessionToken);
+      expect(init?.headers?.["X-AskStage-Session"]).toBe(api.session.sessionToken);
     }
   });
 
@@ -272,7 +272,7 @@ describe("finding the session process", () => {
 
 describe("trusting the session folder and file", () => {
   const NOT_PRIVATE =
-    "Askstage: the session folder or file is not private to this user; push waits for one that is";
+    "AskStage: the session folder or file is not private to this user; push waits for one that is";
 
   const findOf = (path: string, type: "d" | "f", uid: number, perm: string) => [
     "find",

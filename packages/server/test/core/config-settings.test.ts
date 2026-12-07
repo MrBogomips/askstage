@@ -135,7 +135,7 @@ describe("a file that fails its check applies nothing", () => {
     });
     expect(core.snapshotFolder()).toBe(".askstage/snapshots");
     expect(diagnosed).toEqual([
-      `Askstage: ${PROJECT_PATH} is not applied: schema at "/askingRule" (enum); none of its keys count.`,
+      `AskStage: ${PROJECT_PATH} is not applied: schema at "/askingRule" (enum); none of its keys count.`,
     ]);
   });
 
@@ -155,7 +155,7 @@ describe("a file that fails its check applies nothing", () => {
     const { settings, diagnosed } = await read(user as FakeFile, undefined);
     expect(settings.values).toEqual(CONFIGURATION_DEFAULTS);
     expect(diagnosed).toEqual([
-      `Askstage: ${USER_PATH} is not applied: ${problem}; none of its keys count.`,
+      `AskStage: ${USER_PATH} is not applied: ${problem}; none of its keys count.`,
     ]);
   });
 
@@ -173,7 +173,7 @@ describe("a file that fails its check applies nothing", () => {
     const settings = await core.settings();
     expect(settings.values.askingRule).toBe("none");
     expect(fakes.diagnosed).toEqual([
-      `Askstage: ${USER_PATH} is not applied: unreadable (EIO); none of its keys count.`,
+      `AskStage: ${USER_PATH} is not applied: unreadable (EIO); none of its keys count.`,
     ]);
     expect(reported).toEqual([failure]);
   });
@@ -187,7 +187,7 @@ describe("an unknown key", () => {
     );
     expect(settings.values.askingRule).toBe("always");
     expect(diagnosed).toEqual([
-      `Askstage: ${USER_PATH} holds the unknown key "fontSize", which is ignored.`,
+      `AskStage: ${USER_PATH} holds the unknown key "fontSize", which is ignored.`,
     ]);
   });
 
@@ -197,9 +197,9 @@ describe("an unknown key", () => {
       { version: v, theme: "dark" },
     );
     expect(diagnosed).toEqual([
-      `Askstage: ${USER_PATH} holds the unknown key "zeta", which is ignored.`,
-      `Askstage: ${USER_PATH} holds the unknown key "alpha", which is ignored.`,
-      `Askstage: ${PROJECT_PATH} holds the unknown key "theme", which is ignored.`,
+      `AskStage: ${USER_PATH} holds the unknown key "zeta", which is ignored.`,
+      `AskStage: ${USER_PATH} holds the unknown key "alpha", which is ignored.`,
+      `AskStage: ${PROJECT_PATH} holds the unknown key "theme", which is ignored.`,
     ]);
   });
 
@@ -208,7 +208,7 @@ describe("an unknown key", () => {
     const { core } = configCoreWith(fakes);
     await core.settings();
     expect(fakes.diagnosed).toEqual([
-      'Askstage: the user file holds the unknown key "extra", which is ignored.',
+      'AskStage: the user file holds the unknown key "extra", which is ignored.',
     ]);
   });
 
@@ -309,15 +309,15 @@ describe("file text on stderr is escaped", () => {
     await core.settings();
     expect(fakes.diagnosed).toHaveLength(2);
     for (const line of fakes.diagnosed) expect(forbiddenIn(line)).toEqual([]);
-    expect(fakes.diagnosed[0]).toStartWith(`Askstage: ${escapeFileText(path)} holds`);
-    expect(fakes.diagnosed[1]).toStartWith(`Askstage: ${PROJECT_PATH} is not applied`);
+    expect(fakes.diagnosed[0]).toStartWith(`AskStage: ${escapeFileText(path)} holds`);
+    expect(fakes.diagnosed[1]).toStartWith(`AskStage: ${PROJECT_PATH} is not applied`);
   });
 
   test("the project folder's path in the folders line is quoted, whatever it holds", () => {
     const path = `/work/app${HOSTILE}/.askstage`;
     const line = oneCleanLine([foldersFailed({ kind: "failed", path, code: "EACCES" })]);
     expect(line).toBe(
-      `Askstage: .askstage/ could not be created at ${quoteFileText(path)} (EACCES); the ask goes on without it.`,
+      `AskStage: .askstage/ could not be created at ${quoteFileText(path)} (EACCES); the ask goes on without it.`,
     );
     for (const code of [0x1b, 0x0d, 0x0a, 0x85, 0x9b, 0x2028, 0x202e]) {
       const single = `/p${String.fromCodePoint(code)}q`;

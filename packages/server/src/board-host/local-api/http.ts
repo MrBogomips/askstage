@@ -43,7 +43,7 @@ export type Handlers = {
 export type HttpDeps = {
   readonly token: string;
   readonly handlers: Handlers;
-  /** Askstage's own fixed text for stderr: a refused request's route and status. */
+  /** AskStage's own fixed text for stderr: a refused request's route and status. */
   readonly diagnose: (text: string) => void;
   /** A handler that threw: answered 500. */
   readonly report: (error: unknown) => void;

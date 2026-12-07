@@ -244,7 +244,7 @@ describe("validation errors", () => {
     expect(text).not.toContain("send the identical request again");
   });
 
-  test("a failure inside Askstage is an error that creates nothing, and stderr names no content", async () => {
+  test("a failure inside AskStage is an error that creates nothing, and stderr names no content", async () => {
     const core = fakeCore({
       ask: async () => {
         throw Object.assign(new Error(`no free port for ${LINK}`), { code: "EADDRINUSE" });
@@ -271,7 +271,7 @@ describe("a board setup that cannot serve boards", () => {
     expect(result.isError).toBe(true);
     const text = textOf(result);
     expect(text).toContain("installation is damaged");
-    expect(text).toContain("rebuild or reinstall Askstage");
+    expect(text).toContain("rebuild or reinstall AskStage");
     expect(text).toContain("AskUserQuestion");
     expect(text).not.toContain("Send it again");
     expect(text).not.toContain(LINK);

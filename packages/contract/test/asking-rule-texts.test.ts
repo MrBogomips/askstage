@@ -28,8 +28,8 @@ describe("the asking-rule texts", () => {
     expect(ASKING_RULE_TEXTS.none).toContain("how complex it is");
   });
 
-  test("tell the always rule's agent that every question goes to Askstage", () => {
-    expect(ASKING_RULE_TEXTS.always).toContain("Every question goes to Askstage");
+  test("tell the always rule's agent that every question goes to AskStage", () => {
+    expect(ASKING_RULE_TEXTS.always).toContain("Every question goes to AskStage");
   });
 
   test("are frozen", () => {

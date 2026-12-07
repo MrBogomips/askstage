@@ -38,7 +38,7 @@ type Fixture = { readonly root: string; readonly inputs: string[] };
 const fixture = (options: { readonly bare?: boolean } = {}): Fixture => {
   const root = mkdtempSync(join(tmpdir(), "askstage-notices-"));
   folders.push(root);
-  write(root, "LICENSE", "MIT License\n\nCopyright (c) Askstage\n");
+  write(root, "LICENSE", "MIT License\n\nCopyright (c) AskStage\n");
   write(root, BUNDLE_PATH, "// the bundle\n");
   write(root, "package.json", json({ name: "askstage", version: "0.1.0", license: "MIT" }));
   write(
@@ -78,7 +78,7 @@ const built =
   async (): Promise<BuiltBundle> => ({ code, inputs });
 
 describe("bundleNotices on a miniature checkout", () => {
-  test("one notice per third-party package with name, version, licence and text, none for Askstage's own", async () => {
+  test("one notice per third-party package with name, version, licence and text, none for AskStage's own", async () => {
     const { root, inputs } = fixture();
     const notices = await bundleNotices(root, { build: built(inputs) });
     expect(
@@ -293,7 +293,7 @@ describe("the real bundle", () => {
   });
 
   test.skipIf(!here)(
-    "every third-party package among the inputs has one notice, and no Askstage package has",
+    "every third-party package among the inputs has one notice, and no AskStage package has",
     async () => {
       const code = real?.code ?? "";
       const dir = mkdtempSync(join(tmpdir(), "askstage-notices-real-"));

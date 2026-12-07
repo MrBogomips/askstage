@@ -1,8 +1,8 @@
-# Askstage: product requirements
+# AskStage: product requirements
 
-Askstage is a local shell where a coding agent asks the user questions on pages it writes itself, and gets the answers back as typed values while it keeps working. It ships as one Claude Code plugin.
+AskStage is a local shell where a coding agent asks the user questions on pages it writes itself, and gets the answers back as typed values while it keeps working. It ships as one Claude Code plugin.
 
-This document says what Askstage does. How it is built is in `spine.md`; the ask, the page and the messages between them are in `page-contract.md`; how it looks and how it works are in `DESIGN.md` and `EXPERIENCE.md`. Each item cites the decision it comes from in `drafts/decisions-1.0.0.md` (B, Q and D keys), which is provenance only.
+This document says what AskStage does. How it is built is in `spine.md`; the ask, the page and the messages between them are in `page-contract.md`; how it looks and how it works are in `DESIGN.md` and `EXPERIENCE.md`. Each item cites the decision it comes from in `drafts/decisions-1.0.0.md` (B, Q and D keys), which is provenance only.
 
 IDs are stable: an item is amended in place, a new one takes the next number, a dropped one stays marked "Withdrawn" with the reason.
 
@@ -11,7 +11,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 - **User:** a developer working with a coding agent in a terminal, who has to take decisions the agent cannot take alone: choices with trade-offs, priorities, reviews of a plan.
 - **Agent:** the coding agent of the user's session. It writes the question pages, asks through the MCP tools, reads the answers, and rewrites pages on request.
 - **Problem:** a terminal dialog fits a simple choice; it does not fit several related questions, a choice whose consequences are better seen than read, or a question the user wants to discuss before answering.
-- **Approach (B1):** the agent supplies the question's interface as a page; Askstage supplies the shell around it: the list of questions, the frame, the answers, the chat, the closing.
+- **Approach (B1):** the agent supplies the question's interface as a page; AskStage supplies the shell around it: the list of questions, the frame, the answers, the chat, the closing.
 
 ## 2. Functional requirements
 
@@ -30,7 +30,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 - **FR-8 Areas.** The list, the main area and the chat can be resized; the widths are remembered per user, across sessions (AD-11). (Q7, D5; Issue #2)
 - **FR-9 Progress.** The shell shows how many questions are sent and ready, the agent's state and one line of the agent's activity. (B4, Q3)
 - **FR-10 Change requests.** The user can ask for a change to a question's page. The agent rewrites the page; the shell reloads it and gives it back the answers it had. The shell never edits a page itself. (B4, Q3, D5)
-- **FR-11 Chat.** A chat with the session's agent is always present beside the page: one thread for the whole board, carried by the follow-up mechanism. Askstage calls no model. (B4, Q2)
+- **FR-11 Chat.** A chat with the session's agent is always present beside the page: one thread for the whole board, carried by the follow-up mechanism. AskStage calls no model. (B4, Q2)
 
 ### Closing
 
@@ -50,7 +50,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 
 - **FR-20 Help menu.** The shell offers feedback and bug reports, a link to the source, a link to the documentation and the version. (Q15)
 - **FR-21 Agent-drafted Issue.** For feedback or a bug, the agent asks the user what it needs in the chat and drafts an Issue in the fixed format of FR-22, which opens in the shell's dialog (`update`, action `feedback`); the user edits it there, and the browser opens GitHub with the Issue filled in for the user to post. The shell sends nothing, and nothing the user does in the dialog reaches the agent. (Q18, Q18b; Issue #19)
-- **FR-22 Issue format.** Title `[bug]` or `[feedback]` and one line. Sections: What happened, What I expected, Steps, Environment (Askstage version, harness and its version, browser, system, local or LAN access), Session (counts only, never content), Pictures. A feedback Issue merges the first three sections into "What I would change, and why". (Q19)
+- **FR-22 Issue format.** Title `[bug]` or `[feedback]` and one line. Sections: What happened, What I expected, Steps, Environment (AskStage version, harness and its version, browser, system, local or LAN access), Session (counts only, never content), Pictures. A feedback Issue merges the first three sections into "What I would change, and why". (Q19)
 - **FR-23 Session picture.** A Capture button takes a picture of the session after the browser asks permission; the picture is saved in the project's `.askstage/media/` folder and previewed with a warning that it shows questions and answers; the user drops it into the Issue. No Capture button over LAN. (Q20)
 
 ### Access
@@ -62,9 +62,9 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 - **NFR-1 Local by default.** The board listens on `127.0.0.1`. Only an explicit setting listens on a LAN interface. There is no TLS; the risk of plain HTTP on an untrusted network is documented for the user. (Q6, Q6a)
 - **NFR-2 Every request authorised.** Every request carries the board's token or one of two single-use credentials the session process mints: a ticket for a page's document, and a launch link, which is what the session process hands to the browser so that the token never sits on a command line. A WebSocket connection is served nothing until its first message carries the token. The `Host` and `Origin` checks apply, extended to the configured LAN address and host name when LAN access is on. (Q6, Q10)
 - **NFR-3 Pages are isolated.** A page runs in an opaque-origin frame that holds no token. It cannot call the shell's API, act for the user, or see anything of the session but its own questions; its script cannot use `fetch`, navigate, open windows, submit forms or download, and it loads libraries only from the CDN allowlist. Isolation limits what a page can do, not what its code can send: a page can still send what it sees to the CDN hosts and, through WebRTC, to any host. The exact limits and the evidence are in `page-contract.md` (4.3 to 4.5) and `threat-model.md` (T-3, R-1). (Q1, S1-1)
-- **NFR-4 Fail closed.** Askstage never returns an answer the user did not give. An ask unknown to the current epoch is `discarded`, never "no answer yet". (D3)
-- **NFR-5 No telemetry.** Askstage's own code makes no outbound connection. Feedback reaches GitHub only through the user's browser and the user's own action. (Q18)
-- **NFR-6 No model call.** Askstage holds no keys and calls no model; the chat goes through the session's agent. (Q2)
+- **NFR-4 Fail closed.** AskStage never returns an answer the user did not give. An ask unknown to the current epoch is `discarded`, never "no answer yet". (D3)
+- **NFR-5 No telemetry.** AskStage's own code makes no outbound connection. Feedback reaches GitHub only through the user's browser and the user's own action. (Q18)
+- **NFR-6 No model call.** AskStage holds no keys and calls no model; the chat goes through the session's agent. (Q2)
 - **NFR-7 Minimal runtime.** No library set served by the shell, no pre-built widgets beyond the plain question, no infrastructure the four jobs of B4 do not need. (B2, B3)
 - **NFR-8 Licence.** MIT. Dependencies are pinned exactly. (plan, "Defaults taken"; Q10) *Default.*
 - **NFR-9 Platforms.** macOS and Linux; Windows through WSL. In a container, a devcontainer included, the plugin runs but shows no board: an ask returns `unavailable` and the agent asks in the terminal. The browser is the user's own. (Q10) *Default.*

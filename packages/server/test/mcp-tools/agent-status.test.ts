@@ -96,7 +96,7 @@ describe("a waiting collect's report", () => {
     await run.close();
   });
 
-  test("on an unchecked ask, whose owner Askstage does not know, not the main conversation's", async () => {
+  test("on an unchecked ask, whose owner AskStage does not know, not the main conversation's", async () => {
     const run = await started();
     expect(run.waits).toEqual([`start ${ASK} not main`]);
     run.appendAnswer();

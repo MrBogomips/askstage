@@ -19,6 +19,6 @@ export class RefusalTally {
 
   /** What the notice says. */
   text(): string {
-    return `Askstage refused ${this.#count} message(s) from the page or another window: ${[...this.#reasons].join(", ")}.`;
+    return `AskStage refused ${this.#count} message(s) from the page or another window: ${[...this.#reasons].join(", ")}.`;
   }
 }

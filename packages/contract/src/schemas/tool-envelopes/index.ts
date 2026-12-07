@@ -60,7 +60,7 @@ export const RESULT_VERSIONS: ResultVersions = {
 type Head = { readonly versions: ResultVersions; readonly epoch: string; readonly askId: string };
 type Unchecked = { readonly unchecked?: true };
 
-/** A warning the `ask` result carries: the session runs without Askstage's hooks. */
+/** A warning the `ask` result carries: the session runs without AskStage's hooks. */
 export type Warning = { readonly code: "no-hooks"; readonly message: string };
 
 export type AskResult = Head & {

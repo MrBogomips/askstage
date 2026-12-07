@@ -1,5 +1,5 @@
 // The pending asks above the prompt: a `ui.render` hook on `AbovePrompt` draws a header, "🙋
-// Askstage · <n> pending", and one row per pending ask, "🙋 Askstage › <title>", the title being the
+// AskStage · <n> pending", and one row per pending ask, "🙋 AskStage › <title>", the title being the
 // label of the link to its board, the header and the prefix in the accent colour and the title in
 // the terminal's link style. On a narrow band only the title is cut, ending with "…": the prefix
 // stays whole, so an ask always takes one row. With no ask pending, or while a survey holds the
@@ -13,7 +13,7 @@ import type { AbovePromptInput, BandElements, ModApi, RenderElement } from "./mo
 import { headerOf, ROW_PREFIX, ROW_PREFIX_COLUMNS } from "./pending.ts";
 
 /**
- * Askstage's accent in the band: the colour name nearest DESIGN.md's petrol `primary`, which each
+ * AskStage's accent in the band: the colour name nearest DESIGN.md's petrol `primary`, which each
  * terminal draws from its own palette, so it stays legible on light and dark themes.
  */
 export const ACCENT = "cyan";

@@ -1,19 +1,19 @@
 ---
-title: "Una prima sessione sulla bacheca di Askstage"
-description: "Segui una sessione di Askstage dall'inizio alla fine: l'agente chiede, la bacheca si apre nel browser, tu rispondi e invii, l'agente raccoglie e chiude."
+title: "Una prima sessione sulla bacheca di AskStage"
+description: "Segui una sessione di AskStage dall'inizio alla fine: l'agente chiede, la bacheca si apre nel browser, tu rispondi e invii, l'agente raccoglie e chiude."
 ---
 
 Alla fine di questa guida il tuo agente ti avrà fatto delle domande su una bacheca, tu avrai inviato le tue risposte e l'agente le avrà ricevute. Ti servono il plugin [installato](/askstage/it/install/) e un progetto aperto in Claude Code.
 
 ## <a id="steps" />Passi
 
-1. **Dai all'agente qualcosa da decidere insieme a te.** Chiedi un piano, una revisione o una scelta di progettazione, oppure di' "fammi le domande su Askstage". L'agente scrive una pagina per ogni domanda che ne ha bisogno, poi chiede. Nel terminale continua il suo lavoro.
+1. **Dai all'agente qualcosa da decidere insieme a te.** Chiedi un piano, una revisione o una scelta di progettazione, oppure di' "fammi le domande su AskStage". L'agente scrive una pagina per ogni domanda che ne ha bisogno, poi chiede. Nel terminale continua il suo lavoro.
 
-2. **La bacheca si apre nel browser.** Askstage avvia il browser su un link di avvio monouso, che apre la bacheca una volta sola, entro un minuto. Su macOS, e su Linux quando è installato `notify-send`, anche una notifica di sistema indica il progetto e quante sono le domande. L'agente ha anche il link della bacheca e può mostrartelo nella conversazione: conservalo, è il modo per riaprire la bacheca.
+2. **La bacheca si apre nel browser.** AskStage avvia il browser su un link di avvio monouso, che apre la bacheca una volta sola, entro un minuto. Su macOS, e su Linux quando è installato `notify-send`, anche una notifica di sistema indica il progetto e quante sono le domande. L'agente ha anche il link della bacheca e può mostrartelo nella conversazione: conservalo, è il modo per riaprire la bacheca.
 
-3. **La schermata di apertura scompare.** Per meno di due secondi la bacheca mostra il marchio di Askstage e una riga come `~/askstage $ 5 questions from your agent`. Premi un tasto qualsiasi o fai clic per farla scomparire subito.
+3. **La schermata di apertura scompare.** Per meno di due secondi la bacheca mostra il marchio di AskStage e una riga come `~/askstage $ 5 questions from your agent`. Premi un tasto qualsiasi o fai clic per farla scomparire subito.
 
-4. **Scegli una domanda.** È selezionata la prima domanda aperta. La sua pagina si carica nel riquadro intitolato "Page by the agent · … · Sandboxed" oppure, per una domanda senza pagina, Askstage disegna una domanda semplice con le sue opzioni e una casella per la risposta libera.
+4. **Scegli una domanda.** È selezionata la prima domanda aperta. La sua pagina si carica nel riquadro intitolato "Page by the agent · … · Sandboxed" oppure, per una domanda senza pagina, AskStage disegna una domanda semplice con le sue opzioni e una casella per la risposta libera.
 
 5. **Rispondi sulla pagina.** Scegli, trascina, ordina o commenta, secondo ciò che chiede la pagina. Ogni risposta che la pagina consegna compare come riga nella barra delle risposte sotto la pagina, e nell'elenco la domanda diventa "Ready to send" (pronta da inviare). All'agente non è ancora arrivato nulla.
 
@@ -34,7 +34,7 @@ Puoi anche chiudere tu la bacheca, in qualsiasi momento, con **Close**. Le doman
 ## <a id="if-it-does-not-open" />Se la bacheca non si apre
 
 - **Non si è aperta nessuna scheda.** Apri il link della bacheca dalla conversazione. Se l'agente dice che non si può mostrare nessuna bacheca, Claude Code gira via SSH, in un container o in un codespace: vedi [Risoluzione dei problemi](/askstage/it/install/#troubleshooting).
-- **"This link has been used".** Il minuto del link di avvio era passato, un link di avvio più recente l'ha sostituito, oppure non è un link emesso da Askstage. Apri la bacheca dal link nella conversazione.
+- **"This link has been used".** Il minuto del link di avvio era passato, un link di avvio più recente l'ha sostituito, oppure non è un link emesso da AskStage. Apri la bacheca dal link nella conversazione.
 - **"This link was already used".** Il link di avvio aveva già aperto la bacheca una volta: l'hai aperto di nuovo, oppure qualcos'altro sul tuo computer l'ha aperto per primo. Apri la bacheca dal link nella conversazione. Se la bacheca non si è aperta poco prima in un'altra tua scheda, avvisa l'agente: è stato avvisato anche lui, e chiuderà quella bacheca per poi rifare le domande.
 - **"This board is open in another tab".** Una bacheca vive in una sola scheda alla volta: la scheda più recente prende il controllo. Usa l'altra scheda, o chiudi questa.
 

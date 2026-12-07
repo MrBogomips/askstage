@@ -1,4 +1,4 @@
-# Askstage: the shell's seams
+# AskStage: the shell's seams
 
 What later streams build on in the shell (`packages/view/src/shell/`): the names its elements carry, the custom properties its layout reads, the attributes that say its state, and where chat, activity, themes and the brand screens plug in. It also lists which test holds each claim of the page contract. The look's own names are in `DESIGN.md`, section 6; where this file and that section disagree on a name the shell puts on an element, this file wins (DESIGN.md says so).
 
@@ -23,7 +23,7 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `progress` | `span`, `role=status` | `as-progress` | "n of m sent · k ready" |
 | `connection` | `span`, `role=status` | `as-net` | empty while live; "Connection lost: trying again…" |
 | `header-slot` | `span` | `as-grow` | holds `status` (S5) |
-| `status` | `span`, `role=status` | `as-status` | the agent's state and the activity line: `status-dot` (`as-status-dot`) and `status-text` (`as-status-text`), "Agent working: …" (the activity in a `bdi`), "Agent waiting for you", "Agent closed the session", or "Session closed" when the user or Askstage closed; `data-agent` is `working`, `idle` or `closed` (S5) |
+| `status` | `span`, `role=status` | `as-status` | the agent's state and the activity line: `status-dot` (`as-status-dot`) and `status-text` (`as-status-text`), "Agent working: …" (the activity in a `bdi`), "Agent waiting for you", "Agent closed the session", or "Session closed" when the user or AskStage closed; `data-agent` is `working`, `idle` or `closed` (S5) |
 | `network` | `span`, `role=status` | `as-net` | shown only when the board is reached over the network: "On the network · unencrypted" (S5; threat model, T-8) |
 | `theme` | `select` | `as-select` | the themes by name: the five presets, then those a token file adds |
 | `mode` | `button` | `as-btn` | the light/dark switch; its text is the mode a click gives ("Light", "Dark") |
@@ -47,7 +47,7 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `closing-bar` | `div` | `as-closing-bar` | after the agent closed: `closing-countdown` (`as-countdown`, "Closing in n s"), `closing-keep` ("Keep it on screen") and `closing-now` ("Close now"), both `as-btn` |
 | `page` | `section` | `as-frame` | the shown question's page or plain form |
 | `page-bar` | `div` | | the main area's title row: `page-head` and `ask-change` |
-| `page-head` | `p` | `as-frame-head` | "Page by the agent · file · revision · questions · Sandboxed", or "Plain question · drawn by Askstage" |
+| `page-head` | `p` | `as-frame-head` | "Page by the agent · file · revision · questions · Sandboxed", or "Plain question · drawn by AskStage" |
 | `page-trouble` | `div`, `role=alert` | `as-warn` | the page did not start, navigated or could not load, with `reload` |
 | `reload` | `button` | `as-btn` | loads the page again at a new ticket |
 | `page-body` | `div` | `as-frame-body` | the `frame` or the `plain` form |
@@ -122,7 +122,7 @@ The look reads state from attributes and never from text.
 - **The look's wiring.** `shell.ts` makes one `BoardExtras` (`board-extras.ts`) and calls it when it draws the board, when the `look` message comes, when the user clicks Close and when the board ends; everything the look adds hangs from there, in files of its own (`appearance.ts`, `strip-view.ts`, `splitters.ts`, `brand.ts`, `answer-list.ts`). The token files reach the shell as the `look` message (`contract/src/push/look.json`), sent at each connect after `state`: checked values and what was ignored, never a file's text.
 - **Themes and preferences.** The look sets `data-theme` and `data-mode` on `html` and the colour properties of section 4; the shell sends the result to the page with its next `state`. The shell posts `state` again when the system's colour scheme changes or when `data-mode`, `data-theme` or the inline style of `html` changes, so a look that applies a theme there needs no call into the shell. The preferences themselves (theme, mode, list form, widths, animation) are kept by the session process: section 7.
 - **Brand screens.** `brand.ts` shows them over the body: the activation screen once, when the board is first drawn open, and the closing screen once the ask has closed (at once when the user closed; after the countdown of `closing-bar`, or "Close now", when the agent did). While the activation screen shows, and until it is gone, `root` is inert: a click on the lifting screen reaches no control under it. When the board first comes into view (at once without animation, else when the screen is gone) and each time the tab comes back into view (`visibilitychange`), the holds on what a page handed over meanwhile start again (`AnswerMarks.shown`, `BoardChanges.shown`); at the first showing, focus then goes to the current question. `behind` is `root`, which the closing screen makes inert. A list of answers still open when the ask closes is closed, and nothing is sent. A board that ended (`root[data-ended]`) shows its notice and no screen. The closing screen's "Give feedback" and "Report a bug" raise the event `askstage:help` on `root`, with `detail.action` `feedback` or `bug`: the Help menu's stream listens. Its minutes count from `state.startedAt` when the state has one, else from when the tab opened the board.
-- **Feedback (S8).** The Help menu and the feedback dialog are `packages/view/src/shell/feedback/`; `state.feedback` carries the agent's draft with its revision (board protocol 1.1). The picture goes to `POST /m/<askId>` with the token in the `X-Askstage-Token` header, only when the user continues to GitHub. The Help code listens on `root` for `CustomEvent("askstage:help", { detail: { action: "bug" | "feedback" } })`, which the closing screen sends, and does what the menu item does; it reads `data-network="lan"` on `root` to hide Capture.
+- **Feedback (S8).** The Help menu and the feedback dialog are `packages/view/src/shell/feedback/`; `state.feedback` carries the agent's draft with its revision (board protocol 1.1). The picture goes to `POST /m/<askId>` with the token in the `X-AskStage-Token` header, only when the user continues to GitHub. The Help code listens on `root` for `CustomEvent("askstage:help", { detail: { action: "bug" | "feedback" } })`, which the closing screen sends, and does what the menu item does; it reads `data-network="lan"` on `root` to hide Capture.
 - **LAN (S5).** The shell builds its socket address from `location`, so a LAN origin needs no change to the connection. `network.ts` marks the root `data-network="lan"` and shows `network` when `location.hostname` is not `127.0.0.1`, `localhost` or `[::1]`. The shell uses no API of a secure context (`crypto.subtle`, `crypto.randomUUID`, the clipboard, screen capture, service workers, notifications): a later part that needs one must work without it or be left out over LAN (Capture is). The host's checks are in `server/src/board-host/gate.ts`; the board link the agent receives names the LAN host, the launch link stays on `127.0.0.1`.
 
 ## 6. Claims and their tests
@@ -230,7 +230,7 @@ The module also exports `DEFAULT_PREFERENCES` and `PREFERENCE_LIMITS`, the defau
 ### 7.4 The file
 
 - **Where.** `preferences.json` beside the configuration file: `$XDG_CONFIG_HOME/askstage/preferences.json` when `XDG_CONFIG_HOME` is absolute, else `$HOME/.config/askstage/preferences.json`. With neither, preferences live in the session process's memory for that session only.
-- **Who writes it.** Askstage only. It is never the user's `config.json` and never the token file: Askstage does not rewrite a file the user edits by hand. A user may still edit or delete it while no board is open.
+- **Who writes it.** AskStage only. It is never the user's `config.json` and never the token file: AskStage does not rewrite a file the user edits by hand. A user may still edit or delete it while no board is open.
 - **Format.**
   ```json
   { "version": "1.0", "theme": "Violet", "mode": "dark", "list": "rail", "widths": { "rail": 300, "chat": 360 }, "animation": "on" }
@@ -238,7 +238,7 @@ The module also exports `DEFAULT_PREFERENCES` and `PREFERENCE_LIMITS`, the defau
   - Every key but `version` is optional; an absent key takes its default.
   - A value that fails section 7.1 is ignored, key by key, and named once in the session process's diagnostics.
   - A key this version does not define is kept when the file is written again.
-- **How it is written.** Askstage reads the file again, merges the change and writes a temporary file in the same folder, mode `0600`, then renames it over `preferences.json`. The folder is created with mode `0700` if it is missing. Two sessions that write one after the other each keep every key the other did not change; for one key, the last write wins. There is no lock: if two sessions read the file before either renames its own, the later rename drops the other's change.
+- **How it is written.** AskStage reads the file again, merges the change and writes a temporary file in the same folder, mode `0600`, then renames it over `preferences.json`. The folder is created with mode `0700` if it is missing. Two sessions that write one after the other each keep every key the other did not change; for one key, the last write wins. There is no lock: if two sessions read the file before either renames its own, the later rename drops the other's change.
 - **How it is read.** Through one descriptor, opened without following a link and without waiting on a FIFO: a link reads as no file; a folder, a FIFO, a file another account owns or others can write, or one past 1 MiB is unreadable, named in the diagnostics, and replaced by the next write.
 - **When it is read.** When a board connects. A change another session makes shows in this one's next `state` after its board reconnects, not live.
 
