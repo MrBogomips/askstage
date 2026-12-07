@@ -4,10 +4,10 @@ Askstage spends tokens and turns that a question put in the terminal does not. T
 
 ## Short answer
 
-- **Always, while installed:** about **3,100 input tokens on every request** the agent makes, in every session, whether it asks or not. That is the five tool definitions, the server instructions and the skill's description.
-- **Per ask:** about **4 more turns** than a terminal question (load the skill, `ask`, `collect`, `update` to close), which comes to **60,000 to 90,000 more input tokens** for an ask of plain questions and up to about **190,000** when the agent also writes a page. Nearly all of it is cache reads: the same context read again on each turn.
-- **In money**, at the prices the harness reported: a few cents per ask (from 0.04 to 0.17 USD against 0.01 to 0.02 in the terminal).
-- **Worth it** when the page saves the user reading, computing or a round of back-and-forth: dependent questions whose consequences the page computes, a trade-off shown as a chart or a what-if, an order to set, a document to approve with comments, or a user who is away from the terminal. **Not worth it** for a simple choice the user can answer in one line at the terminal: there Askstage costs three to four times the tokens and gives the user nothing more.
+- **Always, while installed:** about **3,200 input tokens on every request** the agent makes, in every session, whether it asks or not. That is the five tool definitions, the server instructions and the skill's description.
+- **Per ask:** about **4 more turns** than a terminal question (load the skill, `ask`, `collect`, `update` to close). In these runs, in an empty project, an ask of plain questions read about **60,000 more input tokens** than the terminal (about 87,000 to 90,000 in all, against 23,000), and an ask with a page about **165,000 more** (about 195,000 in all). Nearly all of it is cache reads: the same context read again on each request, so in a session with a larger context the same turns read more.
+- **In money**, as an order of magnitude only (see the caveat below): a few cents per ask (0.04 to 0.17 USD reported, against 0.01 to 0.02 in the terminal).
+- **Worth it** when the page saves the user reading, computing or a round of back-and-forth: dependent questions whose consequences the page computes, a trade-off shown as a chart or a what-if, an order to set, a document to approve with comments, or a user who is away from the terminal. **Not worth it** for a simple choice the user can answer in one line at the terminal: there Askstage reads nearly four times the input tokens of the terminal without the plugin (three times those of the terminal with it) and gives the user nothing more.
 
 ## Method
 
@@ -26,7 +26,7 @@ The PRD sets no protocol for this measurement; this one is a default taken in st
   - **H and H0:** a one-word prompt with and without the plugin, which measures the always-on cost alone.
 - **Three runs per cell**, medians reported. Every run reached the expected outcome.
 - **Measured:** the harness's own usage report per run (input, cache write, cache read and output tokens, turns, cost), summed over both invocations in T and TP. "Total input" is input plus cache write plus cache read: what the model read.
-- **Not measured:** the user's time. The scripted user answers at once, so the seconds below are the agent's time only.
+- **Not measured:** the user's time: the scripted user answers at once, so the seconds below are the agent's time only. Nor a real session's context: every run started in an empty project with about 14,500 tokens of context, and the per-ask input grows with the context the session already holds.
 
 ## Figures
 
@@ -54,21 +54,21 @@ What the agent did on Askstage:
 
 ## Reading the figures
 
-- **The always-on cost** is the difference between H and H0: 3,107 tokens on each request, and the same difference shows in the first request of T against A (11,389 against 14,520). The five tool definitions are about 6,300 characters, the server instructions about 900, plus the skill's description. In a long session it is read from cache on every turn, so it costs little each time but adds up.
-- **Turns drive the per-ask cost.** Each turn reads the whole context again (14,500 tokens and growing), so 6 turns read about 87,000 tokens where the terminal's 2 read 23,000. The skill itself (about 2,200 tokens for its main file) is a small part; the turns it takes are most of it.
+- **The always-on cost** is the difference between H and H0: 3,107 tokens on each request, and nearly the same difference shows in the first request of T against A (11,389 against 14,520). Measured again on `main` after #58, whose server instructions name the skill, it is 3,173 (14,490 against 11,317). The five tool definitions are about 6,300 characters, the server instructions about 900, plus the skill's description. In a long session it is read from cache on every turn, so it costs little each time but adds up.
+- **Requests drive the per-ask cost.** Each request to the model reads the whole context again, about 14,500 tokens at the start here, so the extra requests of an ask multiply it: a plain ask read about 87,000 tokens where the terminal's exchange read 23,000. The skill itself (about 2,200 tokens for its main file) is a small part; the requests around it are most of it.
 - **A page costs output, not only input:** about 4,000 more output tokens to write it, and twice the turns of a plain ask.
-- **Cost in USD is unreliable at this scale.** The runs shared the provider's prompt cache, six at a time, so a cell that ran first paid the cache write for a prefix the next cell read cheaply: TP costs more than A for the simple task only because of that. Compare the token columns; read the cost as an order of magnitude.
+- **Cost in USD is an order of magnitude only.** The runs shared the provider's prompt cache, six at a time, so how much of a prefix a run wrote to the cache depended on what ran before it, and the cache-write column varies with run order (3,257, 554 and 294 for the three T cells, whose prefix is the same). The reported cost does not follow the token columns alone either: simple TP cost more than simple A while reading fewer tokens, and the cause was not isolated. Compare total input and output.
 
 ## When it is worth it
 
 The extra cost is a few cents and well under a minute of agent time per ask. The user's time is the larger cost, and it is the one Askstage is there to reduce.
 
-- **Use Askstage** when the user would otherwise read or compute: the dependent task's page shows the throughput each combination gives, where the terminal question leaves the user to work it out; when a picture or a control says more than prose; when there are several questions the user may postpone, decline or discuss; and when the user is not at the terminal.
-- **Stay in the terminal** for a simple, self-explanatory choice while the user is there: the simple task cost four times the input tokens on Askstage and gave the user nothing more.
-- **Plain questions alone** sit between the two: the review task asked them on Askstage at three to four times the terminal's tokens. They earn it when the user wants to answer at their own pace or away from the terminal, not otherwise.
+- **Use Askstage** when the user would otherwise read or compute: the dependent task's page shows the throughput each combination gives, where the terminal question leaves the user to work it out; when a picture or a control says more than prose; when there are several related questions, which the user may postpone, decline or discuss in the chat; and when the user is not at the terminal.
+- **Stay in the terminal** for a simple, self-explanatory choice while the user is there: the simple task read nearly four times the input tokens on Askstage and gave the user nothing more.
+- **A single plain question with no page** sits between the two. It earns the extra turns when the user asked for Askstage, is away from the terminal, or wants to answer at their own pace.
 - **The always-on cost** is paid by every session with the plugin installed. A user who rarely needs a page can disable the plugin and enable it for the sessions that do.
 
-The skill's "When to use it" says the same in two lines: a simple, self-explanatory choice stays in the terminal, and plain questions alone go to Askstage only when the user is away or wants to answer at their own pace.
+The skill's "When to use it" says the same in two lines: a simple, self-explanatory choice stays in the terminal, and a single plain question with no page goes to Askstage only when the user asked for it, is away from the terminal, or wants to answer at their own pace.
 
 ## Repeating it
 
