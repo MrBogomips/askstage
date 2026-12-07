@@ -36,6 +36,12 @@ describe("the .askstage folder", () => {
     expect(MEDIA_FOLDER).toBe(`${ASKSTAGE_FOLDER}/${ASKSTAGE_SUBFOLDERS[1]}`);
   });
 
+  test("the server instructions send the agent to the plugin's skill before its first ask (#51)", () => {
+    expect(SERVER_INSTRUCTIONS).toContain(
+      "Load the `askstage` skill (as a plugin skill, `askstage:askstage`) before your first `ask`",
+    );
+  });
+
   test("the server instructions name the tools the agent works with", () => {
     for (const tool of ["ask", "update", "collect", "fetch"]) {
       expect(SERVER_INSTRUCTIONS).toContain(`\`${tool}\``);
