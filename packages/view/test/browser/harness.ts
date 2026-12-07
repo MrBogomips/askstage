@@ -257,9 +257,22 @@ export class Board {
     readonly ask: TestAsk,
   ) {}
 
-  static async open(world: World, ask: TestAsk): Promise<Board> {
+  /**
+   * `held` names the types of reply held back from the first message on (`release` gives them);
+   * `before` runs on the new page before it goes to the board, such as installing a clock.
+   */
+  static async open(
+    world: World,
+    ask: TestAsk,
+    options: {
+      readonly held?: readonly string[];
+      readonly before?: (page: Page) => Promise<void>;
+    } = {},
+  ): Promise<Board> {
     const page = await world.context.newPage();
     const board = new Board(world, page, ask);
+    for (const type of options.held ?? []) board.#held.add(type);
+    await options.before?.(page);
     await page.routeWebSocket(/\/ws\//, (client) => {
       const server = client.connectToServer();
       board.#server = server;

@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { BOARD_PROTOCOL_VERSION } from "@askstage/contract";
 import type { Page } from "playwright";
 import {
   Board,
@@ -818,6 +819,147 @@ describe("the closing screen (FR-13, FR-14)", () => {
     ).toBe("Your agent has what it needs and is back at work.");
     await board.close();
   });
+});
+
+// ---- Paths of the brand screens that end differently (Issue #36) ----
+
+// The page's clock of a board is driven by the test: the countdown of 15 s and the activation screen's
+// 1.4 s are not waited for. A clock is the context's, so each of these boards has a context of its own.
+const clockedBoard = async (label: string, motion: "reduce" | "no-preference") => {
+  const context = await recordingContext(world.browser, motion);
+  const board = await Board.open({ ...world, context }, await newAsk(world, label), {
+    before: (page) => page.clock.install(),
+  });
+  // Stopped a moment on: from here the page's time moves only when the test says so.
+  const now = await board.page.evaluate(() => Date.now());
+  await board.page.clock.pauseAt(now + 20);
+  return { board, context };
+};
+
+/** The board ends in this tab: another tab takes it over (`moved`) or the session discards it. */
+const endBoard = async (board: Board, how: "moved" | "discarded") => {
+  if (how === "discarded") {
+    board.tell({ version: BOARD_PROTOCOL_VERSION, type: "discarded", reason: "session-exit" });
+  } else {
+    const other = await world.context.newPage();
+    await other.goto(board.ask.board);
+    await other.waitForSelector('[data-shell="question"]', { state: "attached" });
+    await other.close();
+  }
+  await until(
+    async () => (await board.part("root").getAttribute("data-ended")) === how,
+    `the board to end as ${how}`,
+  );
+};
+
+const NOTICES = {
+  moved: "This board is open in another tab.",
+  discarded: "This session is over",
+} as const;
+
+describe("the closing countdown reaches zero (FR-13)", () => {
+  test("it counts down by itself and the closing screen shows at zero, with no click", async () => {
+    const { board, context } = await clockedBoard("look-countdown", "reduce");
+    await world.session.update(board.ask.askId, [{ action: "close", reason: "All set." }]);
+    await until(() => board.shown("closing-bar"), "the countdown");
+    expect(await board.text("closing-countdown")).toBe("Closing in 15 s");
+    await board.page.clock.runFor(1_000);
+    expect(await board.text("closing-countdown")).toBe("Closing in 14 s");
+    await board.page.clock.runFor(13_000);
+    expect(await board.text("closing-countdown")).toBe("Closing in 1 s");
+    expect(await screens(board.page, "closing")).toBe(0);
+    await board.page.clock.runFor(1_000);
+    await board.page.locator('.as-brand[data-screen="closing"]').waitFor();
+    expect(await board.shown("closing-bar")).toBe(false);
+    expect(await board.page.locator(".as-reason").textContent()).toBe(
+      "Your agent has what it needs and is back at work.",
+    );
+    // Nobody clicked: the countdown alone did it.
+    expect(board.sent("close")).toBe(0);
+    await context.close();
+  });
+});
+
+describe("a close by askstage itself (FR-13)", () => {
+  test("the agent that asked finishes: the board says so, and the closing screen follows the countdown", async () => {
+    const agent = { agent_id: "c4d1e9a07b3f2685", agent_type: "code-reviewer" };
+    const ask = await world.session.askAsSubagent(
+      {
+        askId: "look-agent-finished-1",
+        title: "A reviewer asks",
+        questions: [
+          { id: "a", title: "First", plain: { text: "One?", free: true } },
+          { id: "b", title: "Second", plain: { text: "Two?", free: true } },
+        ],
+      },
+      agent,
+    );
+    const board = await Board.open(world, ask);
+    await world.session.subagentFinishes(agent);
+    await until(async () => (await board.lastState()).closed !== undefined, "the session closed");
+    expect((await board.lastState()).closed).toMatchObject({ by: "askstage" });
+    // As built, a close the user did not make runs the countdown first, whoever made it.
+    await until(() => board.shown("closing-bar"), "the countdown");
+    expect(await board.text("closing-countdown")).toMatch(/^Closing in 1[45] s$/);
+    expect(await screens(board.page, "closing")).toBe(0);
+    await board.part("closing-now").click();
+    await board.page.locator('.as-brand[data-screen="closing"]').waitFor();
+    expect(await board.page.locator(".as-reason").textContent()).toBe(
+      "The agent that asked has finished: the session is over.",
+    );
+    await board.close();
+  });
+});
+
+describe("a board that ends under a screen or a list (EXPERIENCE.md, Closing)", () => {
+  for (const how of ["moved", "discarded"] as const) {
+    test(`${how} while the activation screen is up: the screen goes and the notice shows alone`, async () => {
+      const { board, context } = await clockedBoard(`look-end-activation-${how}`, "no-preference");
+      expect(await screens(board.page, "activation")).toBe(1);
+      await endBoard(board, how);
+      expect(await screens(board.page, "activation")).toBe(0);
+      expect(await board.page.locator(".as-brand").count()).toBe(0);
+      expect(await board.text("ended")).toContain(NOTICES[how]);
+      expect(await board.shown("ended")).toBe(true);
+      expect(
+        await board.page.evaluate(
+          () => (document.querySelector('[data-shell="root"]') as HTMLElement).inert,
+        ),
+      ).toBe(false);
+      // The screen does not come back when the time it was waiting for passes.
+      await board.page.clock.runFor(3_000);
+      expect(await board.page.locator(".as-brand").count()).toBe(0);
+      expect(board.sent("send")).toBe(0);
+      await context.close();
+    });
+
+    test(`${how} while the closing countdown runs: no countdown, no closing screen, the notice alone`, async () => {
+      const { board, context } = await clockedBoard(`look-end-countdown-${how}`, "reduce");
+      await world.session.update(board.ask.askId, [{ action: "close", reason: "All set." }]);
+      await until(() => board.shown("closing-bar"), "the countdown");
+      await endBoard(board, how);
+      expect(await board.shown("closing-bar")).toBe(false);
+      expect(await board.text("ended")).toContain(NOTICES[how]);
+      await board.page.clock.runFor(20_000);
+      expect(await screens(board.page, "closing")).toBe(0);
+      expect(await board.page.locator(".as-brand").count()).toBe(0);
+      expect(await board.shown("ended")).toBe(true);
+      await context.close();
+    });
+
+    test(`${how} while the list of answers is open: the list is closed and nothing is sent`, async () => {
+      const { board } = await boardWithTwoReady(`look-end-list-${how}`);
+      await board.part("send-all").click();
+      await dialog(board).waitFor();
+      await endBoard(board, how);
+      await until(async () => (await dialog(board).count()) === 0, "the list to go");
+      expect(await board.text("ended")).toContain(NOTICES[how]);
+      expect(await board.page.locator(".as-brand").count()).toBe(0);
+      expect(board.sent("send")).toBe(0);
+      expect(await answered(board)).toBe(0);
+      await board.close();
+    });
+  }
 });
 
 describe("the activation screen and motion (FR-15; Issue #4)", () => {

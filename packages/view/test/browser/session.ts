@@ -7,14 +7,24 @@
 import {
   chmodSync,
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  LOCAL_API_HOST,
+  LOCAL_API_ROUTES,
+  LOCAL_API_VERSION,
+  SESSION_TOKEN_HEADER,
+} from "@askstage/contract";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
@@ -39,6 +49,9 @@ export type TestAsk = {
 /** One question as the agent declares it. */
 export type QuestionDeclaration = Record<string, unknown> & { id: string; title: string };
 
+/** A subagent of the agent, as the hooks name it. */
+export type Subagent = { readonly agent_id: string; readonly agent_type: string };
+
 export type Session = {
   /** The project folder: page files go under `.askstage/pages/`. */
   readonly project: string;
@@ -51,6 +64,16 @@ export type Session = {
   /** What the user did on the ask after `after`, the ask's first cursor unless given. */
   readonly collect: (ask: TestAsk, after?: string) => Promise<ToolResult>;
   readonly fetchQuestion: (askId: string, questionId: string) => Promise<ToolResult>;
+  /**
+   * An ask made as a subagent of the agent would make it: the hook's record is posted to the local
+   * API first, and the call carries the tool use ID that binds it.
+   */
+  readonly askAsSubagent: (args: Record<string, unknown>, agent: Subagent) => Promise<TestAsk>;
+  /**
+   * The subagent finishes, as the stop hook tells the local API: each open ask it owns closes by
+   * `askstage` (the reason `agent-finished`).
+   */
+  readonly subagentFinishes: (agent: Subagent) => Promise<void>;
   /** Writes a page file under `.askstage/pages/`. */
   readonly writePage: (name: string, html: string) => string;
   /** Copies a file in as a page. */
@@ -73,6 +96,60 @@ export type SessionOptions = {
    * `HOME` in the scratch folder holds them, and `stop` removes them.
    */
   readonly configHome?: string;
+};
+
+// The session's local API: its socket and token are in the session file the process writes in the
+// runtime folder at its first request other than discovery.
+const localApi = (runtime: string) => {
+  const sessionFile = (): { apiAddress: string; sessionToken: string } | undefined => {
+    const folders = existsSync(runtime) ? readdirSync(runtime) : [];
+    for (const folder of folders) {
+      const inside = join(runtime, folder);
+      for (const name of readdirSync(inside).filter((entry) => entry.endsWith(".json"))) {
+        try {
+          const found = JSON.parse(readFileSync(join(inside, name), "utf8"));
+          if (typeof found.apiAddress === "string") return found;
+        } catch {}
+      }
+    }
+    return undefined;
+  };
+  const post = async (path: string, body: unknown): Promise<unknown> => {
+    let found = sessionFile();
+    for (let tries = 0; found === undefined && tries < 200; tries += 1) {
+      await new Promise((done) => setTimeout(done, 25));
+      found = sessionFile();
+    }
+    if (found === undefined) throw new Error("the session wrote no session file");
+    const raw = JSON.stringify(body);
+    return new Promise((resolve, reject) => {
+      const sent = httpRequest(
+        {
+          socketPath: found.apiAddress,
+          path,
+          method: "POST",
+          headers: {
+            Host: LOCAL_API_HOST,
+            [SESSION_TOKEN_HEADER]: found.sessionToken,
+            "Content-Length": String(Buffer.byteLength(raw)),
+          },
+        },
+        (response) => {
+          const chunks: Buffer[] = [];
+          response.on("data", (chunk: Buffer) => chunks.push(chunk));
+          response.on("end", () => {
+            const text = Buffer.concat(chunks).toString("utf8");
+            if (response.statusCode !== 200)
+              reject(new Error(`${path}: ${response.statusCode} ${text}`));
+            else resolve(JSON.parse(text));
+          });
+        },
+      );
+      sent.on("error", reject);
+      sent.end(raw);
+    });
+  };
+  return { post };
 };
 
 export async function startSession(options: SessionOptions = {}): Promise<Session> {
@@ -115,8 +192,16 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
     const why = error instanceof Error ? error.message : String(error);
     throw new Error(`the session process did not start: ${why}\n${stderr.join("")}`);
   }
-  const call = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
-    const result = await client.callTool({ name, arguments: args });
+  const call = async (
+    name: string,
+    args: Record<string, unknown>,
+    meta?: Record<string, unknown>,
+  ): Promise<ToolResult> => {
+    const result = await client.callTool({
+      name,
+      arguments: args,
+      ...(meta === undefined ? {} : { _meta: meta }),
+    });
     const [content] = result.content as { text: string }[];
     const text = content?.text ?? "{}";
     try {
@@ -126,8 +211,8 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
       return { isError: result.isError === true, text };
     }
   };
-  const ask = async (args: Record<string, unknown>): Promise<TestAsk> => {
-    const result = await call("ask", args);
+  const ask = async (args: Record<string, unknown>, meta?: Record<string, unknown>) => {
+    const result = await call("ask", args, meta);
     if (typeof result.board !== "string") throw new Error(`ask failed: ${JSON.stringify(result)}`);
     const token = new URL(result.board).searchParams.get("t") ?? "";
     return {
@@ -137,10 +222,36 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
       cursor: String(result.cursor),
     };
   };
+  const api = localApi(runtime);
+  let toolUses = 0;
   return {
     project,
     call,
     ask,
+    askAsSubagent: async (args, agent) => {
+      toolUses += 1;
+      const toolUseId = `toolu_subagent_${toolUses}`;
+      await api.post(LOCAL_API_ROUTES.records.path, {
+        version: LOCAL_API_VERSION,
+        ...agent,
+        cwd: project,
+        tool_use_id: toolUseId,
+        tool_name: "mcp__plugin_askstage_askstage__ask",
+        askIds: [args.askId],
+        timestamp: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+      });
+      return ask(args, { "claudecode/toolUseId": toolUseId });
+    },
+    subagentFinishes: async (agent) => {
+      const answered = (await api.post(LOCAL_API_ROUTES.stop.path, {
+        version: LOCAL_API_VERSION,
+        ...agent,
+        stop_hook_active: false,
+      })) as { decision?: string };
+      if (answered.decision !== "allow") {
+        throw new Error(`the stop was not allowed: ${JSON.stringify(answered)}`);
+      }
+    },
     update: (askId, actions) => call("update", { askId, actions }),
     collect: async (target, after = target.cursor) => {
       const result = await call("collect", { asks: [{ askId: target.askId, after }] });
