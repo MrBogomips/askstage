@@ -248,12 +248,16 @@ describe("the View menu on the keyboard (EXPERIENCE.md, section 5)", () => {
     }
   });
 
-  test("the Help menu moves with the same keys, and its contents are as they were", async () => {
+  test("the Help menu moves with the same keys, and opens on its first item, How AskStage works", async () => {
     const board = await open("help-keys");
     await board.part("help").focus();
     await board.page.keyboard.press("ArrowDown");
     expect(await board.page.evaluate(() => document.activeElement?.getAttribute("data-help"))).toBe(
-      "bug",
+      "docs",
+    );
+    await board.page.keyboard.press("ArrowDown");
+    expect(await board.page.evaluate(() => document.activeElement?.getAttribute("data-help"))).toBe(
+      "legend",
     );
     await board.page.keyboard.press("End");
     expect(await board.page.evaluate(() => document.activeElement?.getAttribute("data-help"))).toBe(

@@ -96,7 +96,11 @@ describe("the lockup (Issue #77)", () => {
     const opacity = await board.page.locator(".as-lockup-name").evaluate((node) => {
       const own = getComputedStyle(node).opacity;
       const screen = getComputedStyle(node.closest(".as-brand") as Element).opacity;
-      return [own, screen, document.getAnimations().length];
+      return [
+        own,
+        screen,
+        (node.closest(".as-brand") as Element).getAnimations({ subtree: true }).length,
+      ];
     });
     expect(opacity).toEqual(["1", "1", 0]);
     await board.close();
@@ -110,11 +114,21 @@ describe("the lockup (Issue #77)", () => {
     await board.page.locator(".as-brand[data-screen='activation']").waitFor({ state: "detached" });
     await board.part("close").click();
     await board.page.locator(`${SCREEN}[data-phase="run"]`).waitFor();
-    const started = Date.now();
-    await board.page.evaluate(() =>
-      Promise.all(document.getAnimations().map((animation) => animation.finished)),
+    // The animations' own timing, not the clock of a loaded machine: each ends inside 2 s.
+    const ends = await board.page.evaluate(() =>
+      (document.querySelector(".as-brand") as Element)
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.effect?.getComputedTiming().endTime),
     );
-    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(ends.length).toBeGreaterThan(0);
+    for (const end of ends) expect(Number(end)).toBeLessThan(2_000);
+    await board.page.evaluate(() =>
+      Promise.all(
+        (document.querySelector(".as-brand") as Element)
+          .getAnimations({ subtree: true })
+          .map((animation) => animation.finished),
+      ),
+    );
     const name = await board.page
       .locator(".as-lockup-name")
       .evaluate((node) => getComputedStyle(node).opacity);
