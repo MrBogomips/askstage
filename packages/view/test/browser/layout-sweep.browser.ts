@@ -208,9 +208,9 @@ function measureStates(wanted: {
   }
   // The worst progress as well: a three-digit count, a dense meter and all five figures.
   if (wanted.lost) {
-    restoreProgress =
-      (globalThis as unknown as { __worstProgress?: () => () => void }).__worstProgress?.() ??
-      (() => {});
+    const probe = (globalThis as unknown as { __worstProgress?: () => () => void }).__worstProgress;
+    if (probe === undefined) throw new Error("the worst-progress probe is not installed");
+    restoreProgress = probe();
   }
   const out: SizeReport = {};
   if (wanted.lost) {

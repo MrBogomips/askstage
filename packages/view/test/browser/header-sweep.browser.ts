@@ -163,8 +163,11 @@ function sweepHeader(lan: boolean): SweepReport {
     title: () => title?.replaceChildren(bdi(LONG)),
     titleShort: () => title?.replaceChildren(bdi("T")),
     // The worst progress, drawn by the probe the test installed in the page.
-    progress: () =>
-      (globalThis as unknown as { __worstProgress?: () => unknown }).__worstProgress?.(),
+    progress: () => {
+      const probe = (globalThis as unknown as { __worstProgress?: () => unknown }).__worstProgress;
+      if (probe === undefined) throw new Error("the worst-progress probe is not installed");
+      return probe();
+    },
     progressShort: () =>
       progress?.replaceChildren(make("span", "as-progress-count", "1 of 1 sent")),
     count: () => {
