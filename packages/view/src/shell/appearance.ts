@@ -24,6 +24,8 @@ export class Appearance {
       this.#preferences = now;
       this.#apply();
     });
+    // Until the session says what is kept, the controls show the defaults: never blank.
+    this.#apply();
   }
 
   /** The token files' look arrived, or changed. */

@@ -6,11 +6,7 @@ import { closeQuestion, closingLine, figuresOf } from "../src/shell/closing-word
 import { chosenForm, formOf, STRIP_MAX_QUESTIONS } from "../src/shell/list-form.ts";
 import { lookOf, themeNamed } from "../src/shell/look-of.ts";
 import type { Board } from "../src/shell/model.ts";
-import {
-  DEFAULT_PREFERENCES,
-  PREFERENCE_LIMITS,
-  preferenceStore,
-} from "../src/shell/preferences.ts";
+import { DEFAULT_PREFERENCES, PREFERENCE_LIMITS } from "../src/shell/preferences.ts";
 import { clampWidth, MAIN_MIN_PX } from "../src/shell/widths.ts";
 
 // What the look's wiring decides without a document: the list's form, the widths, the hold of the

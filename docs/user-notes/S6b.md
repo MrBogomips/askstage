@@ -25,7 +25,7 @@ Stream S6b (Issue #31) puts the look of S6 on the real board. These notes say wh
 
 The header's choices (theme, mode, the list's form) and the widths are kept for you, per user: they are back after a reload and in the next session, whatever port it listens on (Issue #2). While the connection is lost a change is not kept and the control goes back.
 
-On a board reached over the network, the header shows "On the network · unencrypted" whole at every width: under 1000 px it has a row of its own under the controls.
+On a board reached over the network, the header shows "On the network · unencrypted" whole at every width, on a row of its own under the controls.
 
 ## The token files
 
@@ -57,8 +57,8 @@ A file is ignored whole when it is larger than 64 KiB, cannot be read, is not a 
 - **The colours of a file do not apply.** Colours that would make any text of the board too faint are ignored for that mode, whichever file they are in; the list under "Token files" says which pair.
 - **The activation screen does not show.** Animation is off in a token file, or the system asks for reduced motion. The closing screen then shows whole at once.
 - **"Give feedback" and "Report a bug" on the closing screen** do what the Help menu's entries do. The session is closed by then, so they open the Issue form on GitHub directly, with no draft from the agent.
-- **The minutes on the closing screen** count from when this tab opened the board until the session keeps its start time for the board.
-- **A narrow window.** The list and the chat narrow first, then the main area. Under 900 px the header drops the wordmark, the title and the progress; under 760 px it takes a second row. Close and "Send n answers" stay in view.
+- **The minutes on the closing screen** count from when the agent asked.
+- **A narrow window.** The list and the chat narrow first, then the main area. Under 900 px the header drops the wordmark, the title and the progress; under 760 px it takes a second row. Close and "Send n answers" stay in view. On a board reached over the network the header has more rows: the notice, the connection's words and the agent's status each have their own, at every width.
 - **A short window.** Under 520 px high the strip is one compact row that scrolls, the spacing is tighter and fixed, and a notice keeps one line: the answers and their controls stay in view.
 - **A spacing value is ignored.** Each of `space-1` to `space-6` goes from `0px` to one and a half times its default (`6px`, `12px`, `18px`, `24px`, `30px`, `36px`).
 - **A token file that is a link.** The file it points to is read as a token file: the list under "Token files" then names the keys it does not know, never a value.

@@ -353,34 +353,103 @@ describe("a window between the header's two widths (threat model, T-4)", () => {
   }
 });
 
-describe("the header of a board reached over the network (threat model, T-4, T-8)", () => {
-  for (const width of [1010, 900, 780, 600]) {
-    test(`at ${width} px wide, the network notice is whole and Close, Help and "Send n answers" are in view`, async () => {
-      const board = await Board.open(world, await newAsk(world, `lan-header-${width}`));
-      await board.page.setViewportSize({ width, height: 720 });
-      // As `network.ts` marks a board whose host is not loopback.
-      await board.page.evaluate(() => {
-        document.querySelector('[data-shell="root"]')?.setAttribute("data-network", "lan");
-        const notice = document.querySelector<HTMLElement>('[data-shell="network"]');
-        if (notice) {
-          notice.hidden = false;
-          notice.textContent = "On the network · unencrypted";
+const HEADER_CONTROLS = ["send-all", "help", "close"] as const;
+const controlBoxes = async (board: Board) =>
+  Promise.all(HEADER_CONTROLS.map((name) => board.part(name).boundingBox()));
+const expectInView = async (board: Board, width: number) => {
+  for (const box of await controlBoxes(board)) {
+    expect(box).not.toBeNull();
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? width) + (box?.width ?? width)).toBeLessThanOrEqual(width);
+  }
+};
+const sayConnection = (board: Board, text: string) =>
+  board.page.evaluate((words) => {
+    const connection = document.querySelector<HTMLElement>('[data-shell="connection"]');
+    if (connection === null) return;
+    connection.hidden = words === "";
+    connection.textContent = words;
+  }, text);
+// The widest a token file makes the header: the longest theme name, the largest spacing, a wide font.
+const WIDEST = {
+  tokens: {
+    "font-sans": "Verdana",
+    "space-1": "6px",
+    "space-2": "12px",
+    "space-3": "18px",
+    "space-4": "24px",
+  },
+  themes: { ["W".repeat(24)]: { dark: { "ink-1": "#F5B942" } } },
+};
+const NARROWEST = {
+  tokens: { "space-1": "0px", "space-2": "0px", "space-3": "0px", "space-4": "0px" },
+};
+
+describe("the connection's words in a wrapped header (threat model, T-4)", () => {
+  for (const [name, tokens] of [
+    ["the default tokens", undefined],
+    ["no spacing", NARROWEST],
+    ["the widest tokens", WIDEST],
+  ] as const) {
+    test(`under 760 px wide, with ${name}, the words come and go and move no control`, async () => {
+      if (tokens !== undefined) writeTokens(tokens);
+      try {
+        const board = await Board.open(world, await newAsk(world, `net-row-${name.length}`));
+        for (const width of [500, 600, 700, 759]) {
+          await board.page.setViewportSize({ width, height: 720 });
+          await sayConnection(board, "");
+          const before = await controlBoxes(board);
+          await sayConnection(board, "Connection lost: trying again…");
+          expect(await controlBoxes(board)).toEqual(before);
+          await expectInView(board, width);
         }
-        const connection = document.querySelector('[data-shell="connection"]');
-        if (connection) connection.textContent = "Connection lost: trying again…";
-      });
-      const cut = await board.part("network").evaluate((notice) => {
-        const box = notice.getBoundingClientRect();
-        return notice.scrollWidth > notice.clientWidth || box.left < 0 || box.right > innerWidth;
-      });
-      expect(cut).toBe(false);
-      for (const name of ["send-all", "help", "close"]) {
-        const box = await board.part(name).boundingBox();
-        expect(box).not.toBeNull();
-        expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
-        expect((box?.x ?? width) + (box?.width ?? width)).toBeLessThanOrEqual(width);
+        await board.close();
+      } finally {
+        noTokens();
       }
-      await board.close();
+    });
+  }
+});
+
+describe("the header of a board reached over the network (threat model, T-4, T-8)", () => {
+  for (const [name, tokens] of [
+    ["the default tokens", undefined],
+    ["the widest tokens", WIDEST],
+  ] as const) {
+    test(`with ${name}, at every width the network notice is whole and Close, Help and "Send n answers" are in view and do not move with the connection's words`, async () => {
+      if (tokens !== undefined) writeTokens(tokens);
+      try {
+        const board = await Board.open(world, await newAsk(world, `lan-header-${name.length}`));
+        // As `network.ts` marks a board whose host is not loopback.
+        await board.page.evaluate(() => {
+          document.querySelector('[data-shell="root"]')?.setAttribute("data-network", "lan");
+          const notice = document.querySelector<HTMLElement>('[data-shell="network"]');
+          if (notice) {
+            notice.hidden = false;
+            notice.textContent = "On the network · unencrypted";
+          }
+        });
+        const widths = [480, 600, 759, 761, 780, 900];
+        for (let width = 1001; width <= 1300; width += 13) widths.push(width);
+        for (const width of widths) {
+          await board.page.setViewportSize({ width, height: 720 });
+          await sayConnection(board, "");
+          const before = await controlBoxes(board);
+          await sayConnection(board, "Connection lost: trying again…");
+          expect(await controlBoxes(board)).toEqual(before);
+          await expectInView(board, width);
+          const cut = await board.part("network").evaluate((notice) => {
+            const box = notice.getBoundingClientRect();
+            return (
+              notice.scrollWidth > notice.clientWidth || box.left < 0 || box.right > innerWidth
+            );
+          });
+          expect(cut).toBe(false);
+        }
+        await board.close();
+      } finally {
+        noTokens();
+      }
     });
   }
 });

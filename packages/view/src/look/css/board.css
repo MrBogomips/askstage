@@ -127,7 +127,8 @@ textarea.as-field,
   text-overflow: ellipsis;
 }
 
-.as-header > .as-net:not([data-shell="network"]) {
+/* `:where` keeps this rule no stronger than the rules for a narrow window below. */
+.as-header > .as-net:where(:not([data-shell="network"])) {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -172,36 +173,31 @@ textarea.as-field,
   }
 }
 
-/* Reached over the network: the notice is whole at every width, so the header gives way and wraps
-   sooner, under 1000 px, in the same way and by the window's width alone. */
-@media (max-width: 1000px) {
-  [data-network="lan"] .as-header > :is(.as-wordmark, .as-session-title, .as-progress) {
-    display: none;
-  }
-
-  [data-network="lan"] .as-header {
-    flex-wrap: wrap;
-    align-content: flex-start;
-    justify-content: flex-end;
-  }
-
-  [data-network="lan"] .as-header > :is(.as-net, .as-grow, .as-status) {
-    flex: 0 0 100%;
-    order: 9;
-    max-width: none;
-    white-space: normal;
-  }
-
-  [data-network="lan"] .as-header > :is(.as-net, .as-grow):empty {
-    display: none;
-  }
+/* Reached over the network: the notice is whole at every width (threat model, T-8). The header
+   wraps at any width, and nothing that says something can make it wrap: the notice, the
+   connection's words and the status each have a row of their own after the controls, and the title
+   and the progress share what the controls leave, from no width of their own. So where a row
+   breaks depends on the window and the controls alone (T-4). */
+[data-network="lan"] .as-header {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: flex-end;
 }
 
-.as-session-title {
+[data-network="lan"] .as-header > :is(.as-net, .as-grow) {
+  flex: 0 0 100%;
+  order: 9;
+  max-width: none;
+  white-space: normal;
+}
+
+[data-network="lan"] .as-header > :is(.as-net, .as-grow):empty {
+  display: none;
+}
+
+[data-network="lan"] .as-header > :is(.as-session-title, .as-progress) {
+  flex: 1 1 0;
   overflow: hidden;
-  color: var(--muted);
-  font-size: inherit;
-  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
