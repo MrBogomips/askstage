@@ -24,8 +24,14 @@ How Askstage works for the user: the layout, the states of a question, and the f
 - **Main area.** The current page's title and "Ask for a change"; the closing notice when there is one; the page frame; the answers bar.
 - **Page frame.** A head in mono labels ("Page by the agent", the file name, the revision, the question numbers it answers, "Sandboxed"), then the agent's page. The label names the mechanism and promises no more: a page can still send out what it sees (threat model, T-3), and the help says so. A question with no page shows the built-in plain renderer here: the text, its options, a free answer (FR-4).
 - **Answers bar.** One line per question of the current page: the shell's marks first (where the answer came from: "Produced by the page" or "Typed in the shell"; "produced by an earlier version of the page"; "changed since you read the value"), then the summary the page returned, and on request the exact value the agent will receive. The mark of origin and the value view are not optional (threat model, T-4). Then Postpone, Decline and "Send these answers" (FR-5).
-- **Chat** (FR-11). Always present at the side: the thread with the agent, newest last, and the composer ("Ask or tell the agent", Send).
+- **Chat** (FR-11). Always present: at the side, or in a narrow window behind the header's "Chat" button (below). The thread with the agent, newest last, and the composer ("Ask or tell the agent", Send).
 - **Resizing** (FR-8). The splitters between list, main area and chat move with the pointer or with the arrow keys (16 px a press). The rail ranges from 190 to 480 px, the chat from 230 to 560 px; the main area keeps at least 280 px. Widths are kept per user across sessions (AD-11).
+- **A narrow or short window.** The controls that send, postpone, decline and close are inside the window at every size from 360x420 px up; what informs gives way first.
+  - *Under 700 px wide* the three areas no longer fit side by side, so the chat leaves the side. The header gains a "Chat" button: it shows the chat in place of the main area, and "Chat" again (or Escape) brings the page and its answers back. The button carries a dot while the thread holds a message the user has not seen. "Ask for a change" opens the chat with the composer bound to the question. When the answers come back into view, an answer a page handed over meanwhile is held again before it can be sent (threat model, T-4).
+  - *Under 480 px wide* the question list shows as the strip, whatever form is kept; the kept choice is not changed and applies again in a wider window, and the Rail/Strip switch is not shown.
+  - *Under 520 px high* the controls are 36 px high in place of 44, the strip is one compact row and the page's title and "Ask for a change" share one row. In a window that is also under 700 px wide, the theme selector and the Light/Dark switch are not shown: the kept choices still apply.
+  - The header wraps by the window's width alone, at any width: the title, the progress and the status take the room the controls leave, and the connection's words and the network notice each have a row of their own while they show.
+  - The answers' actions are two rows of two: Decline with its reason, then Postpone with "Send these answers".
 
 ## 2. The states of a question
 
@@ -126,7 +132,7 @@ The format (FR-22):
 
 ## 5. Keyboard
 
-Every control is reachable with Tab in reading order: header, strip or rail, main area, answers bar, chat. Enter or Space activates; Escape closes the Help menu and the feedback dialog; the splitters take Left and Right. Focus inside the page frame belongs to the page; Tab leaves it to the answers bar.
+Every control is reachable with Tab in reading order: header, strip or rail, main area, answers bar, chat. Enter or Space activates; Escape closes the Help menu and the feedback dialog, and in a narrow window brings the main area back from the chat; the splitters take Left and Right. Focus inside the page frame belongs to the page; Tab leaves it to the answers bar.
 
 ## 6. Open points
 
