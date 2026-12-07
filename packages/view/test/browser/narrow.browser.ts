@@ -203,6 +203,7 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     const board = await openAt("narrow-note", 600);
     await board.part("chat-toggle").click();
     expect(await board.shown("main")).toBe(false);
+    await board.part("composer-text").focus();
     // The shell says it in `send-note`, as after a Send the session refused.
     await board.part("send-note").evaluate((note) => {
       note.textContent =
@@ -215,6 +216,8 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     );
     expect(await board.shown("send-note")).toBe(true);
     expect(await attribute(board, "chat-toggle", "aria-pressed")).toBe("false");
+    // Focus was in the chat, which is gone: it is on the button, never on nothing.
+    expect(await focused(board)).toBe("chat-toggle");
     await board.close();
   });
 

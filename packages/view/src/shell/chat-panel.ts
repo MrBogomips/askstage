@@ -38,7 +38,11 @@ export class ChatPanel {
     this.#narrow.addEventListener("change", () => this.#event("window"));
     // What the shell says of a Send or a Close that was not taken (`send-note`) is read at once.
     new MutationObserver(() => {
-      if (this.#open && !part("send-note").hidden) this.#event("main-speaks");
+      if (!this.#open || part("send-note").hidden) return;
+      // Focus in the chat would be left on a hidden part: it goes to the button, as with Escape.
+      const inChat = part("chat").contains(document.activeElement);
+      this.#event("main-speaks");
+      if (inChat) part("chat-toggle").focus();
     }).observe(part("send-note"), {
       attributes: true,
       attributeFilter: ["hidden"],

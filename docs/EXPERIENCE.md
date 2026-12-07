@@ -84,7 +84,7 @@ Close ends the session. With answers ready and not sent it asks first, "Send <n>
 1. A notice appears above the page, bordered in `warn`: "**The agent closed this session.** “<reason>”", then the counts: "<n> answers were received. <m> answers were not sent and are discarded: the agent will not see them. The page is read-only."
 2. The chat gets the reason as "Agent · closed the session"; the status chip says "Agent closed the session".
 3. The page and the answers bar turn read-only; the composer and the answer buttons go.
-4. A countdown runs in the notice, "Closing in 15 s", with "Keep it on screen" (stops the countdown; the board stays, read-only) and "Close now". In a window under 700 px wide with the chat showing in place of the main area, the notice and the countdown with its two buttons show above the chat.
+4. A countdown runs in the notice, "Closing in 15 s", with "Keep it on screen" (stops the countdown; the board stays, read-only) and "Close now". In a window under 700 px wide with the chat showing in place of the list and the main area, the notice and the countdown with its two buttons show above the chat.
 5. At zero or on "Close now", the closing screen: "Your agent has what it needs and is back at work."
 
 A closed session is never reopened; a new ask starts a new session.

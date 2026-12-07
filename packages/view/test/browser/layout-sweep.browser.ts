@@ -301,7 +301,7 @@ const same = (a: Box | null, b: Box | null) => JSON.stringify(a) === JSON.string
  * board's page is 3 px under the height it prefers. Only that is excused there: a control out of the window, covered or moved is a failure at every size. The face
  * is the machine's: where it is missing the set runs in the fallback face and has nothing to excuse.
  */
-const EXCUSED_OVERFLOW_PX = 20;
+const EXCUSED_OVERFLOW_PX = 17;
 /** There the quiet board's page is that much under the height it prefers, and no more. */
 const EXCUSED_PAGE_PX = 4;
 const excused = (set: TokenSet, size: { width: number; height: number }, finding: string) => {
@@ -405,49 +405,31 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
     { width: 360, height: 420 },
   ];
   for (const set of [TOKEN_SETS[0] as TokenSet, TOKEN_SETS[3] as TokenSet]) {
-    test(`${set.name}: Keep it on screen and Close now are in the window and take a click, over the network`, async () => {
+    test(`${set.name}: Keep it on screen and Close now are in the window and take a click, with the connection lost, on this machine and over the network`, async () => {
       writeTokens(set.tokens);
       const { ask, board } = await worstBoard(`close-${SET_SLUG(set)}`);
       rmSync(tokenFile(), { force: true });
-      await reachedOverNetwork(board.page);
       await world.session.update(ask.askId, [
         { action: "close", reason: "I have what I need. ".repeat(20) },
       ]);
       await until(() => board.shown("closing-bar"), "the countdown");
-      await board.part("closing-keep").click();
+      // While the countdown runs: both buttons show. The four sizes take far less than its 15 s.
       const problems: string[] = [];
       for (const size of SIZES_OF_THE_CLOSE) {
         await board.page.setViewportSize(size);
         await settle(board);
-        const found = await board.page.evaluate(
-          (names) => {
-            const bad: string[] = [];
-            for (const name of names) {
-              const node = document.querySelector(`[data-shell="${name}"]`);
-              if (node === null) continue;
-              const box = node.getBoundingClientRect();
-              if (
-                box.width === 0 ||
-                box.left < 0 ||
-                box.top < 0 ||
-                box.right > innerWidth + 0.5 ||
-                box.bottom > innerHeight + 0.5
-              ) {
-                bad.push(`${name} (outside the window)`);
-                continue;
-              }
-              const hit = document.elementFromPoint(
-                box.left + box.width / 2,
-                box.top + box.height / 2,
-              );
-              if (hit !== node && !node.contains(hit)) bad.push(`${name} (covered)`);
-            }
-            return bad;
-          },
-          ["closing-countdown", "closing-now", "close"],
-        );
-        if (found.length > 0) problems.push(`${size.width}x${size.height}: ${found.join(", ")}`);
+        const states = await board.page.evaluate(measureStates, {
+          lost: true,
+          open: [false, true],
+          controls: ["closing-keep", "closing-now", "close"],
+        });
+        for (const [state, now] of Object.entries(states)) {
+          if (now.unreachable.length > 0) {
+            problems.push(`${size.width}x${size.height}, ${state}: ${now.unreachable.join(", ")}`);
+          }
+        }
       }
+      expect(await board.shown("closing-keep")).toBe(true);
       await board.close();
       expect(problems).toEqual([]);
     }, 120_000);
