@@ -12,7 +12,6 @@ import {
   Board,
   newAsk,
   post,
-  reachedOverNetwork,
   recordingContext,
   shellSaid,
   sleep,
@@ -44,6 +43,22 @@ const defaults = async (board: Board) => {
     set: { theme: "Neutral", mode: "system", list: "auto", widths: { rail: 280, chat: 330 } },
   });
 };
+
+/** Opens the View menu, if it is shut. */
+const openView = async (board: Board) => {
+  if (!(await board.shown("view-menu"))) await board.part("view").click();
+};
+/** One choice of the View menu: a theme by its name, a mode, a list form. */
+const choose = async (board: Board, kind: "theme" | "mode" | "list", value: string) => {
+  await openView(board);
+  const group = kind === "theme" ? "theme" : kind === "mode" ? "mode" : "list-form";
+  await board.part(group).locator(`[data-${kind}="${value}"]`).click();
+};
+const checkedIn = (board: Board, group: string) =>
+  board
+    .part(group)
+    .locator('[aria-checked="true"]')
+    .evaluateAll((items) => items.map((item) => item.textContent));
 
 const answer = (value: unknown, summary = "Canary first") => ({
   askstage: 1,
@@ -127,18 +142,29 @@ describe("themes and modes (FR-16)", () => {
     const frame = await board.readyFrame("guarantee");
     const options = await board
       .part("theme")
-      .locator("option")
+      .locator('[role="menuitemradio"]')
       .evaluateAll((all) => all.map((option) => option.textContent));
     expect(options).toEqual(["Neutral", "Violet", "Blue", "Green", "Rose"]);
     expect(await rootAttribute(board.page, "data-theme")).toBe("neutral");
     const system = await rootAttribute(board.page, "data-mode");
 
-    await board.part("theme").selectOption("Violet");
+    await choose(board, "theme", "Violet");
     expect(await rootAttribute(board.page, "data-theme")).toBe("violet");
+    expect(await checkedIn(board, "theme")).toEqual(["Violet"]);
+    // The menu stays open: a choice applies at once and the next one can be made.
+    expect(await board.shown("view-menu")).toBe(true);
     const other = system === "dark" ? "light" : "dark";
-    expect(await board.text("mode")).toBe(other === "dark" ? "Dark" : "Light");
-    await board.part("mode").click();
+    await choose(board, "mode", other);
     expect(await rootAttribute(board.page, "data-mode")).toBe(other);
+    expect(await checkedIn(board, "mode")).toEqual([other === "dark" ? "Dark" : "Light"]);
+    expect(await board.part("view").getAttribute("aria-label")).toBe(
+      `View: Violet theme, ${other} mode`,
+    );
+    // System can be chosen again, and is the kept preference; the root shows the system's mode.
+    await choose(board, "mode", "system");
+    expect(await checkedIn(board, "mode")).toEqual(["System"]);
+    expect(await rootAttribute(board.page, "data-mode")).toBe(system);
+    await choose(board, "mode", other);
     const ink = await board.page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue("--ink-1").trim(),
     );
@@ -207,8 +233,8 @@ describe("the token files (FR-17)", () => {
       const ask = await newAsk(world, "look-tokens");
       const board = await Board.open(world, ask);
       await until(
-        async () => (await board.part("theme").locator("option").count()) === 6,
-        "the added theme in the selector",
+        async () => (await board.part("theme").locator('[role="menuitemradio"]').count()) === 6,
+        "the added theme in the menu",
       );
       const radius = () =>
         board.page.evaluate(
@@ -223,7 +249,7 @@ describe("the token files (FR-17)", () => {
       expect(problem).toContain("The project's token file, tokens.radius-panel");
       expect(problem).not.toContain("crimson");
 
-      await board.part("theme").selectOption("Amber");
+      await choose(board, "theme", "Amber");
       await board.page.emulateMedia({ colorScheme: "dark" });
       await until(
         async () =>
@@ -319,12 +345,21 @@ describe("the question list's two forms (FR-7)", () => {
     const board = await Board.open(world, await newAsk(world, "look-list"));
     expect(await rootAttribute(board.page, "data-list")).toBe("rail");
     expect(await board.shown("list")).toBe(true);
-    expect(await board.text("list-form")).toBe("Strip");
+    // Auto is kept: the rail, as the shell chose it, and the note says so.
+    expect(await checkedIn(board, "list-form")).toEqual(["Auto"]);
+    await openView(board);
+    expect(await board.text("list-note")).toBe(
+      "Auto: on top for a short list, at the side for a long one. Now at the side.",
+    );
 
-    await board.part("list-form").click();
+    await choose(board, "list", "strip");
     expect(await rootAttribute(board.page, "data-list")).toBe("strip");
     expect(await board.shown("strip")).toBe(true);
     expect(await board.shown("list")).toBe(false);
+    expect(await checkedIn(board, "list-form")).toEqual(["Top"]);
+    expect(await board.text("list-note")).toBe(
+      "Auto: on top for a short list, at the side for a long one.",
+    );
     expect(await board.part("strip").locator('[data-shell="question"]').count()).toBe(4);
     await board.select("retention");
     expect(await board.text("page-head")).toContain("Plain question");
@@ -332,9 +367,13 @@ describe("the question list's two forms (FR-7)", () => {
       await board.part("strip").locator('[aria-current="true"]').getAttribute("data-question"),
     ).toBe("retention");
 
-    await board.part("list-form").click();
+    await choose(board, "list", "rail");
     expect(await rootAttribute(board.page, "data-list")).toBe("rail");
     expect(await board.part("list").locator('[data-shell="question"]').count()).toBe(4);
+    // Auto gives the choice back to the shell, which keeps the rail for this board.
+    await choose(board, "list", "auto");
+    expect(await checkedIn(board, "list-form")).toEqual(["Auto"]);
+    expect(await rootAttribute(board.page, "data-list")).toBe("rail");
     await board.close();
   });
 
@@ -352,13 +391,16 @@ describe("the question list's two forms (FR-7)", () => {
       async () => (await rootAttribute(board.page, "data-list")) === "strip",
       "the strip by the shell's own choice",
     );
-    expect(await board.text("list-form")).toBe("Rail");
+    await openView(board);
+    expect(await board.text("list-note")).toBe(
+      "Auto: on top for a short list, at the side for a long one. Now on top.",
+    );
     await board.close();
   });
 
   test("the steps of the questions the shown page answers are marked together", async () => {
     const board = await Board.open(world, await newAsk(world, "look-shown"));
-    await board.part("list-form").click();
+    await choose(board, "list", "strip");
     const shown = () =>
       board
         .part("strip")
@@ -399,255 +441,6 @@ describe("the first showing", () => {
     await until(async () => !(await hidden()), "the page to show", 5_000);
     await page.close();
   });
-});
-
-// ---- The header at every width (threat model, T-4, T-8; shell-seams.md, Layout rule) ----
-//
-// One rule for this machine and for a board reached over the network: the header wraps by the
-// window and the controls alone, so no control moves when a text changes and none leaves the window.
-
-// The widest a token file makes the header: the longest theme name, the largest spacing, a wide font.
-const WIDEST = {
-  tokens: {
-    "font-sans": "Verdana",
-    "space-1": "6px",
-    "space-2": "12px",
-    "space-3": "18px",
-    "space-4": "24px",
-  },
-  themes: { ["W".repeat(24)]: { dark: { "ink-1": "#F5B942" } } },
-};
-// A font that is far wider than any text face; where it is missing the face falls back, harmlessly.
-const WIDEST_ZAPFINO = { ...WIDEST, tokens: { ...WIDEST.tokens, "font-sans": '"Zapfino"' } };
-const NARROWEST = {
-  tokens: { "space-1": "0px", "space-2": "0px", "space-3": "0px", "space-4": "0px" },
-};
-
-const SWEEP_WIDTHS = [
-  ...Array.from({ length: 33 }, (_, step) => 320 + step * 40),
-  479,
-  481,
-  699,
-  701,
-  899,
-  901,
-].sort((a, b) => a - b);
-const SWEEP_HEIGHTS = [720, 420];
-
-type SweepReport = {
-  readonly moved: readonly string[];
-  readonly out: readonly string[];
-  readonly shown: readonly string[];
-  readonly notice: string;
-  readonly header: number;
-};
-
-/**
- * One synchronous run in the page at its present size: the header's controls as they are, then
- * again after each text that may change (the connection's words, the status, the title, the
- * progress, the count of ready answers) and after all of them at once. Reports what moved, what is
- * not wholly in the window, and which controls show or not.
- */
-function sweepHeader(lan: boolean): SweepReport {
-  const part = (name: string) => document.querySelector<HTMLElement>(`[data-shell="${name}"]`);
-  const names = ["theme", "mode", "list-form", "send-all", "chat-toggle", "help", "close"];
-  const box = (name: string) => {
-    const rect = part(name)?.getBoundingClientRect();
-    return rect === undefined || rect.width === 0 || rect.height === 0
-      ? null
-      : [rect.x, rect.y, rect.width, rect.height].map((n) => Math.round(n * 10) / 10);
-  };
-  const boxes = () => names.map((name) => JSON.stringify(box(name)));
-  const connection = part("connection");
-  const statusText = part("status-text");
-  const title = part("title");
-  const progress = part("progress");
-  const sendAll = part("send-all");
-  const saved = {
-    connection: connection?.textContent ?? "",
-    hidden: connection?.hidden ?? true,
-    status: statusText?.textContent ?? "",
-    title: [...(title?.childNodes ?? [])].map((node) => node.cloneNode(true)),
-    progress: progress?.textContent ?? "",
-    send: sendAll?.textContent ?? "",
-    unread: part("chat-toggle")?.hasAttribute("data-unread") ?? false,
-  };
-  const LONG = "Long words from the agent ".repeat(8);
-  const bdi = (text: string) => Object.assign(document.createElement("bdi"), { textContent: text });
-  const reset = () => {
-    if (connection) {
-      connection.hidden = saved.hidden;
-      connection.textContent = saved.connection;
-    }
-    if (statusText) statusText.textContent = saved.status;
-    title?.replaceChildren(...saved.title.map((node) => node.cloneNode(true)));
-    if (progress) progress.textContent = saved.progress;
-    if (sendAll) sendAll.textContent = saved.send;
-    part("chat-toggle")?.toggleAttribute("data-unread", saved.unread);
-  };
-  const say = {
-    connection: () => {
-      if (!connection) return;
-      connection.hidden = false;
-      connection.textContent = "Connection lost: trying again…";
-    },
-    status: () => {
-      if (statusText) statusText.textContent = LONG;
-    },
-    statusShort: () => {
-      if (statusText) statusText.textContent = "W";
-    },
-    title: () => title?.replaceChildren(bdi(LONG)),
-    titleShort: () => title?.replaceChildren(bdi("T")),
-    progress: () => {
-      if (progress) progress.textContent = LONG;
-    },
-    count: () => {
-      if (sendAll) sendAll.textContent = "Send 12 answers";
-    },
-    unread: () => part("chat-toggle")?.toggleAttribute("data-unread", true),
-    one: () => {
-      if (sendAll) sendAll.textContent = "Send 1 answer";
-    },
-  };
-  const all = () => {
-    for (const change of [say.connection, say.status, say.title, say.progress, say.count]) change();
-  };
-  const noticeProblem = () => {
-    if (!lan) return "";
-    const notice = part("network");
-    if (notice === null) return "missing";
-    const rect = notice.getBoundingClientRect();
-    const problems: string[] = [];
-    if (rect.width === 0 || rect.height === 0) problems.push("not shown");
-    // Words that spill past the box sideways, or a box that clips them. A face whose glyphs are
-    // taller than its line (Zapfino) overflows the box upwards and downwards, uncut.
-    const clips = getComputedStyle(notice).overflow !== "visible";
-    if (notice.scrollWidth > notice.clientWidth + 0.5) problems.push("cut");
-    if (clips && notice.scrollHeight > notice.clientHeight + 0.5) problems.push("cut");
-    if (rect.left < 0 || rect.right > innerWidth + 0.5 || rect.bottom > innerHeight + 0.5) {
-      problems.push("outside the window");
-    }
-    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-    if (hit !== null && hit !== notice && !notice.contains(hit)) problems.push("covered");
-    return problems.join(", ");
-  };
-
-  reset();
-  const base = boxes();
-  const moved: string[] = [];
-  const out: string[] = [];
-  const problems: string[] = [];
-  const inWindow = () => {
-    for (const name of names) {
-      const at = box(name);
-      if (at === null) continue;
-      const [x = 0, y = 0, width = 0, height = 0] = at;
-      if (x < 0 || y < 0 || x + width > innerWidth + 0.5 || y + height > innerHeight + 0.5) {
-        out.push(name);
-      }
-    }
-  };
-  inWindow();
-  const wrapper = noticeProblem();
-  if (wrapper !== "") problems.push(`base: ${wrapper}`);
-  const runs: [string, () => void][] = [
-    ["connection", say.connection],
-    ["status", say.status],
-    ["statusShort", say.statusShort],
-    ["title", say.title],
-    ["titleShort", say.titleShort],
-    ["progress", say.progress],
-    ["count", say.count],
-    ["one", say.one],
-    ["unread", say.unread],
-    ["all", all],
-  ];
-  for (const [label, change] of runs) {
-    reset();
-    change();
-    const now = boxes();
-    const differing = names.filter((_, index) => now[index] !== base[index]);
-    if (differing.length > 0) moved.push(`${label}: ${differing.join(" ")}`);
-    inWindow();
-    const bad = noticeProblem();
-    if (bad !== "") problems.push(`${label}: ${bad}`);
-  }
-  reset();
-  return {
-    moved,
-    out: [...new Set(out)],
-    shown: names.filter((name) => box(name) !== null),
-    notice: problems.join("; "),
-    header: Math.round(part("header")?.getBoundingClientRect().height ?? 0),
-  };
-}
-
-/** The controls that show at a size (EXPERIENCE.md, "A narrow or short window"). */
-const controlsShownAt = (width: number, height: number): string[] =>
-  [
-    ...(width < 480 || (width < 700 && height < 520) ? [] : ["theme", "mode"]),
-    ...(width < 480 ? [] : ["list-form"]),
-    "send-all",
-    ...(width < 700 ? ["chat-toggle"] : []),
-    "help",
-    "close",
-  ].sort();
-
-describe("the header at every width (threat model, T-4, T-8)", () => {
-  for (const network of ["loopback", "lan"] as const) {
-    for (const [name, tokens] of [
-      ["the default tokens", undefined],
-      ["no spacing", NARROWEST],
-      ["the widest tokens (Verdana, 24 letters in a theme name)", WIDEST],
-      ["the widest tokens with a wider font", WIDEST_ZAPFINO],
-    ] as const) {
-      test(`on ${network} with ${name}, no text moves a control, every control is wholly in the window, and the network notice is whole`, async () => {
-        if (tokens !== undefined) writeTokens(tokens);
-        try {
-          const board = await Board.open(world, await newAsk(world, `header-${network}`));
-          if (tokens !== undefined && "themes" in tokens) {
-            await until(
-              async () => (await board.part("theme").locator("option").count()) === 6,
-              "the added theme in the selector",
-            );
-            await board.part("theme").selectOption("W".repeat(24));
-          }
-          if (network === "lan") await reachedOverNetwork(board.page);
-          const failures: string[] = [];
-          for (const height of SWEEP_HEIGHTS) {
-            for (const width of SWEEP_WIDTHS) {
-              await board.page.setViewportSize({ width, height });
-              const report = await board.page.evaluate(sweepHeader, network === "lan");
-              const at = `${width}x${height}`;
-              if (report.moved.length > 0)
-                failures.push(`${at} moved: ${report.moved.join(" | ")}`);
-              if (report.out.length > 0) failures.push(`${at} outside: ${report.out.join(" ")}`);
-              if (report.notice !== "") failures.push(`${at} notice: ${report.notice}`);
-              const wanted = controlsShownAt(width, height).join(" ");
-              if ([...report.shown].sort().join(" ") !== wanted) {
-                failures.push(`${at} shows ${[...report.shown].sort().join(" ")}, not ${wanted}`);
-              }
-              // A header of one row where the controls fit in one: the title and the progress
-              // do not push the controls down (loopback, default tokens, from 901 px up).
-              if (
-                network === "loopback" &&
-                tokens === undefined &&
-                width >= 1001 &&
-                height === 720
-              ) {
-                if (report.header >= 70) failures.push(`${at} header ${report.header}px high`);
-              }
-            }
-          }
-          expect(failures).toEqual([]);
-          await board.close();
-        } finally {
-          noTokens();
-        }
-      });
-    }
-  }
 });
 
 describe("resizing (FR-8)", () => {
@@ -711,7 +504,7 @@ describe('"Send n answers" in the header (Issue #24; threat model, T-4)', () => 
     expect(await answered(board)).toBe(0);
     await dialog(board).locator('[data-shell="list-send"]').click();
     await until(async () => (await answered(board)) === 2, "both answers sent");
-    expect(await board.text("send-all")).toBe("Send 0 answers");
+    expect(await board.text("send-all")).toBe("Send answers");
     expect(await board.part("send-all").isDisabled()).toBe(true);
     await board.close();
   });

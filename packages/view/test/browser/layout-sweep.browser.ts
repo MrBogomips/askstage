@@ -22,6 +22,7 @@ import {
   until,
   type World,
 } from "./harness.ts";
+import { installWorstProgress } from "./header-probe.ts";
 
 type TokenSet = { readonly name: string; readonly tokens: Record<string, string> };
 
@@ -47,7 +48,8 @@ const TOKEN_SETS: readonly TokenSet[] = [
 ];
 
 const NARROW_WIDTHS = [320, 359, 360, 400, 440, 479, 480, 520, 560, 600, 640, 680, 699];
-const WIDE_WIDTHS = [700, 701, 760, 900, 1280];
+// 1000 is the wide short window (1000x519) and 1439 and 1440 are the two sides of the header's one row.
+const WIDE_WIDTHS = [700, 701, 760, 900, 1000, 1280, 1439, 1440];
 const HEIGHTS = [...Array.from({ length: 18 }, (_, step) => 420 + step * 20), 800];
 const WIDE_HEIGHTS = [420, 500, 519, 520, 530, 540, 560, 600, 800];
 const SIZES = [
@@ -58,9 +60,15 @@ const SIZES = [
 const CLAIMED = { width: 360, height: 420 };
 
 const CONTROLS = ["decline", "postpone", "send", "decline-reason", "close", "help", "send-all"];
+/** The controls to measure at a size: View is not shown under 480 px wide. */
+const controlsAt = (size: { width: number }) => [
+  ...CONTROLS,
+  ...(size.width >= 480 ? ["view"] : []),
+];
 const MOVERS = ["decline", "postpone", "send", "decline-reason"];
 
-const ids = Array.from({ length: 12 }, (_, index) => `q${index}`);
+// More than 16 questions, so that the header's meter is the dense one.
+const ids = Array.from({ length: 18 }, (_, index) => `q${index}`);
 const answerOf = (question: string, value: unknown, summary = "an answer") => ({
   askstage: 1,
   type: "answer",
@@ -171,11 +179,25 @@ function measureStates(wanted: {
   };
   const savedOpen = note.open;
   const statusText = part("status-text");
-  const savedStatus = statusText?.textContent ?? "";
+  const savedStatus = [...(statusText?.childNodes ?? [])].map((node) => node.cloneNode(true));
+  let restoreProgress = () => {};
   if (wanted.lost && statusText !== null) {
-    statusText.textContent = "Agent working: "
-      .concat("rewriting the page of every question ".repeat(6))
-      .slice(0, 200);
+    const activity = "rewriting the page of every question ".repeat(6).slice(0, 200);
+    const state = Object.assign(document.createElement("span"), {
+      className: "as-status-state",
+      textContent: "Agent working",
+    });
+    const line = Object.assign(document.createElement("span"), {
+      className: "as-status-activity",
+      textContent: `: ${activity}`,
+    });
+    statusText.replaceChildren(state, line);
+  }
+  // The worst progress as well: a three-digit count, a dense meter and all five figures.
+  if (wanted.lost) {
+    restoreProgress =
+      (globalThis as unknown as { __worstProgress?: () => () => void }).__worstProgress?.() ??
+      (() => {});
   }
   const out: SizeReport = {};
   if (wanted.lost) {
@@ -194,7 +216,8 @@ function measureStates(wanted: {
     }
   }
   note.open = savedOpen;
-  if (statusText !== null) statusText.textContent = savedStatus;
+  statusText?.replaceChildren(...savedStatus);
+  restoreProgress();
   connection.hidden = savedConnection.hidden;
   connection.textContent = savedConnection.text;
   if (savedConnection.state === undefined) delete root.dataset.connection;
@@ -240,6 +263,7 @@ async function openBoard(label: string) {
   });
   const board = await Board.open(world, ask);
   await board.page.setViewportSize({ width: 1280, height: 800 });
+  await installWorstProgress(board.page);
   return { ask, board, frame: await board.pageFrame("q0") };
 }
 
@@ -343,12 +367,12 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
         const base = await quiet.board.page.evaluate(measureStates, {
           lost: false,
           open: [false],
-          controls: CONTROLS,
+          controls: controlsAt(size),
         });
         const bad = await worst.board.page.evaluate(measureStates, {
           lost: true,
           open: [false, true],
-          controls: CONTROLS,
+          controls: controlsAt(size),
         });
         const at = `${size.width}x${size.height}`;
         const found: string[] = [];
@@ -421,7 +445,7 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
         const states = await board.page.evaluate(measureStates, {
           lost: true,
           open: [false, true],
-          controls: ["closing-keep", "closing-now", "close"],
+          controls: ["closing-keep", "closing-now"],
         });
         for (const [state, now] of Object.entries(states)) {
           if (now.unreachable.length > 0) {
@@ -430,6 +454,8 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
         }
       }
       expect(await board.shown("closing-keep")).toBe(true);
+      // The agent has closed the session: the header's Close is gone (EXPERIENCE.md, section 1).
+      expect(await board.shown("close")).toBe(false);
       await board.close();
       expect(problems).toEqual([]);
     }, 120_000);

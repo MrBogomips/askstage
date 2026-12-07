@@ -105,7 +105,8 @@ describe("Issue #2: preferences kept across sessions", () => {
       first = await startWorld({ configHome });
       const board = await Board.open(first, await newAsk(first, "issue2-look-a"));
       port = new URL(board.page.url()).port;
-      await board.part("theme").selectOption("Rose");
+      await board.part("view").click();
+      await board.part("theme").locator('[data-theme="Rose"]').click();
       const splitter = board.part("list-splitter");
       const before = Number(await splitter.getAttribute("aria-valuenow"));
       await splitter.focus();
@@ -125,7 +126,11 @@ describe("Issue #2: preferences kept across sessions", () => {
         const again = await Board.open(second, await newAsk(second, "issue2-look-b"));
         expect(new URL(again.page.url()).port).not.toBe(port);
         await until(
-          async () => (await again.part("theme").inputValue()) === "Rose",
+          async () =>
+            (await again
+              .part("theme")
+              .locator('[data-theme="Rose"]')
+              .getAttribute("aria-checked")) === "true",
           "the chosen theme on the new board",
         );
         expect(

@@ -333,16 +333,16 @@ describe("the chat in place of the main area, under 700 px wide", () => {
 });
 
 describe("the list under 480 px wide", () => {
-  test("it is the strip whatever is kept, the switch is not shown, and nothing kept changes", async () => {
+  test("it is the strip whatever is kept, View is not shown, and nothing kept changes", async () => {
     const board = await openAt("narrow-strip", 800);
     const list = () =>
       board.page.evaluate(() => document.documentElement.getAttribute("data-list"));
     expect(await list()).toBe("rail");
-    expect(await board.shown("list-form")).toBe(true);
+    expect(await board.shown("view")).toBe(true);
 
     await board.page.setViewportSize({ width: 479, height: 720 });
     await until(async () => (await list()) === "strip", "the strip");
-    expect(await board.shown("list-form")).toBe(false);
+    expect(await board.shown("view")).toBe(false);
     expect(await board.shown("strip")).toBe(true);
     expect(await board.shown("list")).toBe(false);
     await sleep(200);
@@ -350,7 +350,7 @@ describe("the list under 480 px wide", () => {
 
     await board.page.setViewportSize({ width: 480, height: 720 });
     await until(async () => (await list()) === "rail", "the rail");
-    expect(await board.shown("list-form")).toBe(true);
+    expect(await board.shown("view")).toBe(true);
     expect(await board.shown("strip")).toBe(false);
     expect(board.sent("preferences")).toBe(0);
     await board.close();
@@ -371,19 +371,22 @@ describe("a window under 520 px high", () => {
     await board.close();
   });
 
-  test("the theme selector and the mode switch are not shown when the window is narrow as well", async () => {
-    const board = await openAt("short-theme", 700, 420);
-    expect(await board.shown("theme")).toBe(true);
-    expect(await board.shown("mode")).toBe(true);
-    await board.page.setViewportSize({ width: 699, height: 420 });
-    expect(await board.shown("theme")).toBe(false);
-    expect(await board.shown("mode")).toBe(false);
-    // Short alone, or narrow alone, hides nothing: the kept choices are not taken from the user.
+  test("View is not shown under 480 px wide, at any height, and is shown from 480 px wide at any height", async () => {
+    const board = await openAt("short-view", 480, 420);
+    expect(await board.shown("view")).toBe(true);
+    await board.page.setViewportSize({ width: 479, height: 420 });
+    expect(await board.shown("view")).toBe(false);
+    // Narrow alone, or short alone, hides nothing more: the kept choices are not taken from the user.
+    await board.page.setViewportSize({ width: 479, height: 720 });
+    expect(await board.shown("view")).toBe(false);
     await board.page.setViewportSize({ width: 699, height: 720 });
-    expect(await board.shown("theme")).toBe(true);
-    expect(await board.shown("mode")).toBe(true);
+    expect(await board.shown("view")).toBe(true);
     await board.page.setViewportSize({ width: 1000, height: 420 });
-    expect(await board.shown("theme")).toBe(true);
+    expect(await board.shown("view")).toBe(true);
+    // The kept theme still applies where View is not shown.
+    expect(
+      await board.page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+    ).not.toBeNull();
     await board.close();
   });
 

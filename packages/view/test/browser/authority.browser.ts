@@ -319,7 +319,8 @@ describe("E3: the agent closes", () => {
     expect(notice).toContain("1 unsent answer was discarded");
     expect(await board.part("root").getAttribute("data-closed-by")).toBe("agent");
     expect(await board.part("send").isDisabled()).toBe(true);
-    expect(await board.part("close").isDisabled()).toBe(true);
+    // The header holds no Close once the session is closed (EXPERIENCE.md, section 1).
+    expect(await board.shown("close")).toBe(false);
     expect(await board.part("frame").evaluate((node) => node.hasAttribute("inert"))).toBe(true);
 
     const told = await until(async () => {
