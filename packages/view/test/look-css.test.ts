@@ -27,6 +27,12 @@ describe("the look's style sheets, made one for the shell's document", () => {
     expect(css).not.toMatch(/https?:/);
   });
 
+  test("no rule is left for a class the shell no longer emits (DESIGN.md, section 6)", () => {
+    for (const gone of ["as-main-head", "as-title", "as-keep"]) {
+      expect(css).not.toMatch(new RegExp(`\\.${gone}(?![\\w-])`));
+    }
+  });
+
   test("it cannot close the style element it is inlined in", () => {
     expect(css).not.toMatch(/<\/style/i);
   });

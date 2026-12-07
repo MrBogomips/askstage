@@ -130,8 +130,7 @@
 }
 
 /* The product's name keeps its case wherever it is written. */
-.as-name,
-.as-keep {
+.as-name {
   text-transform: none;
 }
 

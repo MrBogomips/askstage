@@ -200,22 +200,6 @@ textarea.as-field,
   overflow: hidden;
 }
 
-.as-main-head {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-}
-
-.as-title {
-  flex: 1 1 12ch;
-  font-size: var(--text-title);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-}
-
 /* A notice gives way before the answers' rows do: what Send sends keeps its room (T-4). The note
    of a refused click, in the answers bar, gives way the same way. */
 .as-main > .as-warn {
