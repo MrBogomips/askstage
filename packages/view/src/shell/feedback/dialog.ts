@@ -50,7 +50,7 @@ export class FeedbackDialog {
   /** Continue came during a save: the picture kept then is saved once that one ends. */
   #saveAgain = false;
   /** Where a picture removed or replaced during its save went: said until the user saves again. */
-  #orphan: string | undefined;
+  #orphans: string[] = [];
   /** The browser is asking to share or taking the picture: the dialog stays aside. */
   #capturing = false;
 
@@ -142,9 +142,29 @@ export class FeedbackDialog {
       this.#capturing = false;
       if (!dialog.open) dialog.showModal();
     }
+    this.#orphaned(this.#savedPath, "replaced");
     this.#savedPath = undefined;
-    say(part("feedback-saved"), this.#orphan);
+    say(part("feedback-saved"), this.#orphanNote());
     this.#keepPicture(true);
+  }
+
+  /** A saved picture the dialog no longer keeps: its file stays, and the dialog says where. */
+  #orphaned(path: string | undefined, what: "removed" | "replaced"): void {
+    if (path === undefined) return;
+    this.#orphans.push(
+      `The picture you ${what} was saved at ${path}: delete it there if you do not want it.`,
+    );
+  }
+
+  /** What the dialog says about those files; undefined when there are none. */
+  #orphanNote(): string | undefined {
+    return this.#orphans.length === 0 ? undefined : this.#orphans.join(" ");
+  }
+
+  /** The same, to follow another sentence. */
+  #orphanTail(): string {
+    const note = this.#orphanNote();
+    return note === undefined ? "" : ` ${note}`;
   }
 
   get #zoomed(): boolean {
@@ -164,7 +184,11 @@ export class FeedbackDialog {
     this.#shot += 1;
     // A Continue asked for the picture it saw, not this one.
     this.#saveAgain = false;
-    if (!keep) this.#savedPath = undefined;
+    if (!keep) {
+      this.#orphaned(this.#savedPath, "removed");
+      this.#savedPath = undefined;
+      say(part("feedback-saved"), this.#orphanNote());
+    }
     if (!keep) this.#zoom(false);
     for (const name of ["shot-preview", "shot-warning", "shot-remove", "shot-zoom"]) {
       part(name).hidden = !keep;
@@ -215,22 +239,24 @@ export class FeedbackDialog {
       const path = response.ok ? ((await response.json()) as { path?: unknown }).path : undefined;
       if (typeof path !== "string" || !SAVED_PATH.test(path)) {
         const why = SAVE_FAILED[response.status] ?? `the session answered ${response.status}`;
-        say(saved, `The picture was not saved: ${why}.`);
+        say(saved, `The picture was not saved: ${why}.${this.#orphanTail()}`);
         return;
       }
       if (shot !== this.#shot) {
         // Removed or taken again meanwhile: that file is not the picture the dialog keeps.
         const what = this.#picture ? "replaced" : "removed";
-        this.#orphan = `The picture you ${what} was saved at ${path}: delete it there if you do not want it.`;
-        say(saved, this.#orphan);
+        this.#orphaned(path, what);
+        say(saved, this.#orphanNote());
         return;
       }
       this.#savedPath = path;
-      const orphan = this.#orphan === undefined ? "" : ` ${this.#orphan}`;
-      this.#orphan = undefined;
-      say(saved, `Drop the picture saved at ${path} into the Issue.${orphan}`);
+      say(saved, `Drop the picture saved at ${path} into the Issue.${this.#orphanTail()}`);
+      this.#orphans = [];
     } catch {
-      say(saved, "The picture was not saved: the session could not be reached.");
+      say(
+        saved,
+        `The picture was not saved: the session could not be reached.${this.#orphanTail()}`,
+      );
     } finally {
       this.#saving = false;
       const again = this.#saveAgain;

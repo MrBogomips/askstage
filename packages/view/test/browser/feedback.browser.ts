@@ -480,6 +480,28 @@ describe("the session picture", () => {
     await board.page.close();
   });
 
+  test("a picture taken again after its save says where the first one went", async () => {
+    const { board, ask } = await boardFor("shot-again");
+    await drafted(board, ask);
+    await board.part("capture").click();
+    await until(() => board.shown("shot-preview"), "the preview");
+    const popup = await popupOf(board.page, () => board.part("feedback-continue").click());
+    await popup.close();
+    const first = await until(async () => {
+      const text = await board.text("feedback-saved");
+      return /saved at (\S+) into the Issue\.$/.exec(text)?.[1];
+    }, "the save");
+    await board.part("capture").click();
+    await until(
+      async () => (await board.text("feedback-saved")).startsWith("The picture you replaced"),
+      "the note",
+    );
+    expect(await board.text("feedback-saved")).toBe(
+      `The picture you replaced was saved at ${first}: delete it there if you do not want it.`,
+    );
+    await board.page.close();
+  });
+
   test("a picture taken after the last Continue is not saved without one", async () => {
     const { board, ask } = await boardFor("shot-after");
     await drafted(board, ask);

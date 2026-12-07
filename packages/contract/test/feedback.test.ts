@@ -180,7 +180,7 @@ describe("blanks that would carry hidden text", () => {
   test.each([
     ["a run of combining marks on one letter", `a${"\u0336\u0335".repeat(40)}`],
     ["the same combining mark twice", "a\u0301\u0301"],
-    ["four combining marks on one letter", "a\u0300\u0301\u0302\u0303"],
+    ["six combining marks on one letter", "a\u0300\u0301\u0302\u0303\u0304\u0305"],
     ["an unassigned code point", "Send \u0378"],
   ])("refuses %s", (_, text) => {
     expect(hidesCharacters(text)).toBe(true);
@@ -190,6 +190,9 @@ describe("blanks that would carry hidden text", () => {
     ["Vietnamese with two marks on a letter", "Vi\u00ea\u0323\u0301t"],
     ["a decomposed accent", "Se\u0301nd"],
     ["Devanagari", "\u0928\u092e\u0938\u094d\u0924\u0947"],
+    ["Burmese with four marks on a letter", "\u1019\u103c\u102d\u102f\u1037"],
+    ["a Tibetan stack", "\u0f62\u0f92\u0fb1\u0f74\u0f83"],
+    ["Hebrew with four points", "\u05e9\u05c1\u05bc\u05b8\u05bd"],
   ])("lets through %s", (_, text) => {
     expect(hidesCharacters(text)).toBe(false);
   });
