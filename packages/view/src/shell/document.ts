@@ -51,9 +51,9 @@ export const SHELL_BODY = `<div data-shell="root">
       <ul data-shell="rows" class="as-answer-list"></ul>
       <p data-shell="send-note" class="as-warn" role="status" hidden></p>
       <div data-shell="actions" class="as-actions">
-        <button data-shell="decline" class="as-btn" type="button">Decline</button>
-        <input data-shell="decline-reason" class="as-field" type="text" maxlength="500" aria-label="Why you decline (optional)" placeholder="Reason (optional)">
         <button data-shell="postpone" class="as-btn" type="button">Postpone</button>
+        <input data-shell="decline-reason" class="as-field" type="text" maxlength="500" aria-label="Why you decline (optional)" placeholder="Reason (optional)">
+        <button data-shell="decline" class="as-btn" type="button">Decline</button>
         <button data-shell="send" class="as-btn" data-variant="primary" type="button">Send these answers</button>
       </div>
     </section>

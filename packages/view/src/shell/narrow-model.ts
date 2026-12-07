@@ -10,7 +10,7 @@ import type { ListForm } from "./list-form.ts";
 export const CHAT_UNDER_PX = 700;
 /** Under this many px wide the list is the strip, whatever is kept. */
 export const LIST_STRIP_UNDER_PX = 480;
-/** Under this many px high the controls are 36 px and the title row is one line. */
+/** Under this many px high, or under `LIST_STRIP_UNDER_PX` wide, the board is compact. */
 export const SHORT_UNDER_PX = 520;
 
 /** A width or height below a size: the size itself belongs to the side that has room. */
@@ -25,6 +25,8 @@ export const mediaQueries = {
   chat: below("width", CHAT_UNDER_PX),
   listStrip: below("width", LIST_STRIP_UNDER_PX),
   short: below("height", SHORT_UNDER_PX),
+  /** Narrow or short: the controls are 36 px, the title row and the strip are one line. */
+  compact: `${below("width", LIST_STRIP_UNDER_PX)}, ${below("height", SHORT_UNDER_PX)}`,
 } as const;
 
 /** The form to show: the strip in a window narrower than the list can have, else what is kept. */

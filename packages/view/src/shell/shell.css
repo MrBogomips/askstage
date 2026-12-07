@@ -58,8 +58,10 @@ body {
   min-width: 0;
   overflow: hidden;
 }
+/* The work area asks for what the main area wants and gives way last of the parts that stack down
+   the window: what stands above it (the token files' note, the strip) gives way before it. */
 [data-shell="work"] {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   display: flex;
 }
@@ -86,10 +88,11 @@ body {
 [data-shell="question"][aria-current="true"] {
   outline: 2px solid var(--ink-1);
 }
-/* The main area never scrolls, and the page always fills what is left, so the controls (`actions`)
-   sit at its foot at every window height. Everything above them can shrink: what grows (the
-   notices, the rows, an open value) takes room from the page, then scrolls within its own box, and
-   never moves a control under the pointer or out of reach (threat model, T-4). */
+/* The main area never scrolls, and the page fills what is left, so the controls (`actions`) sit at
+   its foot at every window height. Everything above them can shrink, in this order: the notices,
+   the rows, the page itself, down to nothing. What grows (a notice, a row, an open value) takes
+   room from the page, then scrolls within its own box, and never moves a control under the
+   pointer or out of reach (threat model, T-4). */
 [data-shell="main"] {
   flex: 1;
   min-width: var(--main-min-width);
@@ -97,12 +100,17 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  /* Below the room its parts need, what overflows goes out at the top: the controls at the foot stay
+     where they are, whatever a page or the agent puts above them (T-4). */
+  justify-content: flex-end;
   gap: var(--space-2);
   padding: var(--space-2);
 }
+/* The page prefers `min(120px, 20vh)` and takes all that is left of it; it gives way last, to
+   nothing when the window has no more room for the controls. */
 [data-shell="page"] {
-  flex: 1 1 0;
-  min-height: min(120px, 20vh);
+  flex: 1 1 min(120px, 20vh);
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
@@ -154,15 +162,16 @@ body {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--warn);
 }
+/* A notice gives way first, to one line, and scrolls for the rest. */
 [data-shell="notice"],
 [data-shell="refused"] {
-  flex: 0 1 auto;
-  min-height: 0;
+  flex: 0 1000000 auto;
+  min-height: calc(1lh + 2 * var(--space-2) + 2px);
   max-height: 6em;
   overflow: auto;
 }
 [data-shell="answers"] {
-  flex: 0 1 auto;
+  flex: 0 10000 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -176,6 +185,10 @@ body {
   padding: 0;
   max-height: 30vh;
   overflow: auto;
+}
+/* The rows give way to 24 px, a mark and the first line, and scroll for the rest. */
+[data-shell="rows"]:not(:empty) {
+  min-height: 24px;
 }
 [data-shell="send-note"],
 [data-shell="actions"] {

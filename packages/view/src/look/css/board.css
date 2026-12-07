@@ -7,6 +7,11 @@
  * root `data-list` and `data-closed`.
  */
 
+/* One line of a notice with its padding and border: what a notice keeps when it gives way. */
+.as-shell {
+  --note-floor: calc(1lh + 2 * var(--space-2) + 2px);
+}
+
 /* Controls */
 
 .as-btn {
@@ -100,7 +105,7 @@ textarea.as-field,
   align-content: flex-start;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2) 14px;
+  gap: min(var(--space-2), 1.5vh) 14px;
   min-height: 56px;
   padding: var(--space-1) var(--space-4);
   border-bottom: 1px solid var(--line);
@@ -251,9 +256,12 @@ textarea.as-field,
   display: none;
 }
 
-/* What the token files got wrong: one line under the header, the list on request. */
+/* What the token files got wrong: one line under the header, the list on request. It gives way
+   before anything else under the header: to its one line, and the list scrolls in its own box, so
+   it never pushes the answers' controls out of the window (threat model, T-4). */
 .as-look-note {
-  flex: none;
+  flex: 0 1000000 auto;
+  min-height: calc(1lh + 2 * var(--space-1) + 1px);
   max-height: 30vh;
   padding: var(--space-1) var(--space-4);
   overflow: auto;
@@ -322,9 +330,12 @@ textarea.as-field,
 
 /* The question list: the rail by topic, or the strip of steps */
 
+/* The work area asks for what its main area wants, so that the parts above it give way when the
+   window is short; they give way before it does (the strip's rule below). The list and the chat
+   ask for no height: their boxes are stretched, and they scroll within them. */
 .as-work {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-x: auto;
 }
@@ -341,6 +352,7 @@ textarea.as-field,
   padding: var(--space-3);
   overflow: auto;
   background: var(--ground);
+  contain: size;
 }
 
 .as-topic {
@@ -414,9 +426,10 @@ textarea.as-field,
    scrolls, so no title an agent writes pushes the answers' controls out of view (T-4). */
 .as-strip {
   display: none;
-  flex: none;
+  flex: 0 1000 auto;
   flex-wrap: wrap;
   gap: var(--space-2);
+  min-height: 40px;
   max-height: 136px;
   padding: var(--space-2) var(--space-4);
   overflow-y: auto;
@@ -501,10 +514,13 @@ textarea.as-field,
   display: flex;
   flex: 1 1 440px;
   flex-direction: column;
-  gap: var(--space-3);
+  /* Below the room its parts need, what overflows goes out at the top: the controls at the foot stay
+     where they are, whatever a page or the agent puts above them (T-4). */
+  justify-content: flex-end;
+  gap: min(var(--space-3), 2vh);
   min-width: 280px;
   min-height: 0;
-  padding: var(--space-4);
+  padding: min(var(--space-4), 3vh) var(--space-4);
   /* The main area never scrolls: its controls stay at its foot (threat model, T-4;
      shell-seams.md, Layout rule). What grows above them scrolls in its own box. */
   overflow: hidden;
@@ -529,20 +545,22 @@ textarea.as-field,
 /* A notice gives way before the answers' rows do: what Send sends keeps its room (T-4). The note
    of a refused click, in the answers bar, gives way the same way. */
 .as-main > .as-warn {
-  flex: 0 100 auto;
-  min-height: 0;
+  flex: 0 1000000 auto;
+  min-height: var(--note-floor);
+  overflow: auto;
 }
 
 .as-answers > .as-warn {
-  flex: 0 100 auto;
-  min-height: 0;
+  flex: 0 1000000 auto;
+  min-height: var(--note-floor);
   overflow: auto;
 }
 
 /* The notice when the agent closes: bordered in `warn`, said in words. */
 .as-notice {
-  flex: 0 100 auto;
-  min-height: 0;
+  flex: 0 1000000 auto;
+  min-height: calc(1lh + 2 * var(--space-3) + 2px);
+  overflow: auto;
   padding: var(--space-3) 14px;
   border: 1px solid var(--warn);
   border-left-width: 3px;
@@ -581,9 +599,11 @@ textarea.as-field,
 
 .as-frame {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 min(120px, 20vh);
   flex-direction: column;
-  /* No minimum height of its own: the shell's is the floor (shell-seams.md, Layout rule). */
+  /* No minimum height: the page prefers `min(120px, 20vh)`, takes what is left, and gives way last,
+     to nothing (shell-seams.md, Layout rule). */
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
@@ -713,18 +733,47 @@ textarea.as-field,
 
 /* Answers bar */
 
-/* A column: the rows, the note, the controls. The rows shrink and scroll in their own box; the
-   controls keep their place at the foot (threat model, T-4). */
+/* A column: the rows, the note, the controls. In the main area it gives way after the notices, to
+   what its controls, its padding and, while they show, one row and a note need, and no less: the
+   rows shrink to 24 px and scroll in their own box, and the controls keep their place at the foot
+   (threat model, T-4). The floor is written from the tokens it is made of. */
 .as-answers {
+  --answers-pad: 10px;
+  --answers-gap: min(var(--space-2), 1.6vh);
+  --actions-gap: min(var(--space-2), 1.6vh);
+  --has-rows: 0px;
+  --has-note: 0px;
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--answers-gap);
   min-height: 0;
-  padding: 10px var(--space-3);
+  padding: var(--answers-pad) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   background: var(--ground);
+}
+
+.as-main > .as-answers {
+  flex: 0 10000 auto;
+  min-height: calc(
+    2px +
+    2 *
+    var(--answers-pad) +
+    2 *
+    var(--target) +
+    var(--actions-gap) +
+    var(--has-rows) +
+    var(--has-note)
+  );
+}
+
+.as-main > .as-answers:has(> .as-answer-list > *) {
+  --has-rows: calc(24px + var(--answers-gap));
+}
+
+.as-main > .as-answers:has(> .as-warn:not([hidden])) {
+  --has-note: calc(var(--note-floor) + var(--answers-gap));
 }
 
 .as-answer-list {
@@ -826,7 +875,7 @@ pre.as-value {
   display: grid;
   flex: none;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-2);
+  gap: var(--actions-gap);
   align-items: center;
   width: min(100%, 56ch);
 }
@@ -841,12 +890,39 @@ pre.as-value {
   font-variant-numeric: tabular-nums;
 }
 
-/* A short window: the controls are 36 px high, the spacing here is fixed, whatever the tokens say,
-   the page's title row is one line, and the strip is one compact row, so the answers' controls
-   keep their place and stay in view (T-4). The queries are the script's too (`narrow-model.ts`). */
-@media (max-height: 519.98px) {
+/* A narrow or short window, under 480 px wide or under 520 px high: the controls are 36 px high
+   and the strip is one compact row, so the answers' controls keep their place and stay in view
+   (T-4). The queries are the script's too (`narrow-model.ts`). */
+@media (max-width: 479.98px), (max-height: 519.98px) {
   .as-shell {
     --target: 36px;
+  }
+
+  .as-strip {
+    min-height: 34px;
+    max-height: 34px;
+    padding-block: 2px;
+  }
+
+  .as-step {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    padding-block: 1px;
+  }
+
+  .as-step > .as-state {
+    flex: none;
+  }
+}
+
+/* A narrow window, under 700 px wide, or a short one: the spacing here is fixed, whatever the tokens
+   say, the page's title row is one line and a notice keeps one line, so the answers' controls keep
+   their place and stay in view (T-4). */
+@media (max-width: 699.98px), (max-height: 519.98px) {
+  .as-shell {
+    --note-floor: calc(1lh + 6px);
   }
 
   .as-header {
@@ -869,41 +945,23 @@ pre.as-value {
     min-height: 56px;
   }
 
-  .as-strip {
-    max-height: 34px;
-    padding-block: 2px;
-  }
-
-  .as-step {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    min-height: 28px;
-    padding-block: 1px;
-  }
-
-  .as-step > .as-state {
-    flex: none;
-  }
-
   .as-main {
     gap: 4px;
     padding: 4px 8px;
   }
 
   .as-answers {
-    gap: 2px;
-    padding: 4px 8px;
-  }
-
-  .as-actions {
-    gap: 4px;
+    --answers-pad: 4px;
+    --answers-gap: 2px;
+    --actions-gap: 4px;
+    padding-inline: 8px;
   }
 
   .as-frame-head {
     padding: 4px 8px;
   }
 
+  /* The page's title row is one line, with the button beside the title. */
   .as-page-bar > .as-frame-head {
     display: block;
     overflow: hidden;
@@ -915,7 +973,7 @@ pre.as-value {
   .as-notice,
   .as-main > .as-warn,
   .as-answers > .as-warn {
-    min-height: 26px;
+    min-height: var(--note-floor);
     padding: 2px 8px;
   }
 }
@@ -931,6 +989,7 @@ pre.as-value {
   max-width: 560px;
   padding: var(--space-3);
   background: var(--ground);
+  contain: size;
 }
 
 .as-chat-head {
@@ -1025,8 +1084,10 @@ pre.as-value {
   }
 }
 
+/* Under 480 px wide, at any height, the list is the strip and the theme and the mode are not shown
+   either: the kept choices still apply. */
 @media (max-width: 479.98px) {
-  .as-header > .as-list-form {
+  .as-header > :is(.as-list-form, .as-select, .as-mode) {
     display: none;
   }
 }

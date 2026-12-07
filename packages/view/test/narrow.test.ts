@@ -26,6 +26,8 @@ describe("the queries the style sheets and the script share", () => {
     expect(mediaQueries.chat).toBe("(max-width: 699.98px)");
     expect(mediaQueries.listStrip).toBe("(max-width: 479.98px)");
     expect(mediaQueries.short).toBe("(max-height: 519.98px)");
+    // Under 480 px wide or under 520 px high: the controls are 36 px and the title row is one line.
+    expect(mediaQueries.compact).toBe("(max-width: 479.98px), (max-height: 519.98px)");
     expect([CHAT_UNDER_PX, LIST_STRIP_UNDER_PX, SHORT_UNDER_PX]).toEqual([700, 480, 520]);
   });
 });
@@ -35,16 +37,18 @@ describe("the style sheet and the script share the numbers", () => {
 
   test("each query of the script is written the same in the sheet, and no other width or height is", async () => {
     const css = await board;
-    for (const query of [mediaQueries.chat, mediaQueries.listStrip, mediaQueries.short]) {
+    for (const query of [mediaQueries.chat, mediaQueries.listStrip, mediaQueries.compact]) {
       expect(css).toContain(`@media ${query}`);
     }
+    // The spacing of a narrow window is pinned under 700 px wide as under 520 px high.
+    expect(css).toContain(`@media ${mediaQueries.chat}, ${mediaQueries.short}`);
     expect(css).toContain(`@media ${mediaQueries.chat} and ${mediaQueries.short}`);
     // The header's own width, 900 px, is the sheet's alone.
     const asked = [...css.matchAll(/@media \(max-(width|height): ([\d.]+)px\)/g)].map(
       (found) => `${found[1]} ${found[2]}`,
     );
     expect([...new Set(asked)].sort()).toEqual(
-      ["height 519.98", "width 479.98", "width 699.98", "width 900"].sort(),
+      ["width 479.98", "width 699.98", "width 900"].sort(),
     );
   });
 });

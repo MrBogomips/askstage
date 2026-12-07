@@ -208,8 +208,12 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
   test("the main area does not scroll and the page has no minimum height of the look's", async () => {
     const board = await read("board.css");
     expect(ruleOf(board, ".as-main")).toContain("overflow: hidden");
-    expect(ruleOf(board, ".as-frame")).not.toContain("min-height");
-    expect(board).not.toMatch(/\.as-main[^{]*\{[^}]*overflow(?:-y)?:\s*(?:auto|scroll)/);
+    // The page prefers the shell's size for it and has no floor of the look's.
+    const frame = ruleOf(board, ".as-frame");
+    expect(frame).toContain("flex: 1 1 min(120px, 20vh)");
+    expect(frame.match(/min-height: [^;]+/g)).toEqual(["min-height: 0"]);
+    // No rule of the main area itself, in any query, makes it scroll; its notices scroll in their own box.
+    expect(board).not.toMatch(/\.as-main\s*\{[^}]*overflow(?:-y)?:\s*(?:auto|scroll)/);
   });
 
   test("no label sizes a control of the answers' controls, and the bar gives way", async () => {
@@ -226,9 +230,10 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(send).toContain("min-width: 0");
     expect(send).not.toMatch(/\d(?:ch|px)/);
     expect(ruleOf(board, ".as-answers")).toContain("flex: 0 1 auto");
-    // A notice gives way before the rows of what Send sends.
-    expect(ruleOf(board, ".as-notice")).toContain("flex: 0 100 auto");
-    expect(ruleOf(board, ".as-main > .as-warn")).toContain("flex: 0 100 auto");
+    // A notice gives way before the rows of what Send sends, and the rows before the page.
+    expect(ruleOf(board, ".as-notice")).toContain("flex: 0 1000000 auto");
+    expect(ruleOf(board, ".as-main > .as-warn")).toContain("flex: 0 1000000 auto");
+    expect(ruleOf(board, ".as-main > .as-answers")).toContain("flex: 0 10000 auto");
     // The strip keeps to two rows of steps and scrolls past them.
     expect(ruleOf(board, ".as-strip")).toContain("max-height: 136px");
     expect(ruleOf(board, ".as-strip")).toContain("overflow-y: auto");

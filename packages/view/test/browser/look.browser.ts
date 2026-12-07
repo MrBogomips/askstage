@@ -467,7 +467,7 @@ function sweepHeader(lan: boolean): SweepReport {
 /** The controls that show at a size (EXPERIENCE.md, "A narrow or short window"). */
 const controlsShownAt = (width: number, height: number): string[] =>
   [
-    ...(width < 700 && height < 520 ? [] : ["theme", "mode"]),
+    ...(width < 480 || (width < 700 && height < 520) ? [] : ["theme", "mode"]),
     ...(width < 480 ? [] : ["list-form"]),
     "send-all",
     ...(width < 700 ? ["chat-toggle"] : []),
