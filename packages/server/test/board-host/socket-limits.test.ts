@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   BOARD_CLOSE_CODES,
+  FEEDBACK_LIMITS,
   NAME_MAX_CHARS,
   originMessage,
   PAGE_LIMITS,
@@ -148,8 +149,10 @@ const ESCAPED = "\u0001";
 type Fixture = ReturnType<typeof startHost>;
 
 /**
- * Fills an ask to every bound: its questions, answer values, summaries, the answerer's name, the
- * thread's window and the activity line, and returns its ID, port and token.
+ * Fills an ask to every bound it can reach at once: its questions, answer values, summaries, the
+ * answerer's name, the thread's window, the activity line and the agent's drafted Issue, and returns
+ * its ID, port and token. It declares no page: a question a page lists has no plain form, so each
+ * page would take a full declaration out of the opening for a file name of at most 255 characters.
  */
 const largestAsk = async (fixture: Fixture) => {
   const questions = Array.from({ length: PAGE_LIMITS.questions }, (_, at) => {
@@ -162,6 +165,7 @@ const largestAsk = async (fixture: Fixture) => {
     const bare = {
       id,
       title: WIDE.repeat(PAGE_LIMITS.titleChars),
+      topic: WIDE.repeat(PAGE_LIMITS.topicChars),
       plain: {
         text: WIDE.repeat(PAGE_LIMITS.plainTextChars),
         options: [option(1, ""), option(2, "")],
@@ -210,14 +214,26 @@ const largestAsk = async (fixture: Fixture) => {
     expect(fixture.core.shellCommand(big, chat).ok).toBe(true);
   }
   const activity = { action: "activity", text: WIDE.repeat(PAGE_LIMITS.activityChars) };
-  expect(fixture.core.update({ askId: big, actions: [activity] }).kind).toBe("updated");
+  // The drafted Issue in letters: under the bound on the address that opens it, one byte of JSON
+  // for each character of the address is the most any character gives.
+  const letters = (n: number) => "a".repeat(n);
+  const issue = {
+    action: "feedback",
+    kind: "bug",
+    title: letters(FEEDBACK_LIMITS.titleChars),
+    environment: letters(FEEDBACK_LIMITS.environmentChars),
+    happened: letters(FEEDBACK_LIMITS.sectionChars),
+    expected: letters(FEEDBACK_LIMITS.sectionChars),
+    steps: letters(FEEDBACK_LIMITS.sectionChars),
+  };
+  expect(fixture.core.update({ askId: big, actions: [activity, issue] }).kind).toBe("updated");
   return { big, port, bigToken };
 };
 
 const bytesOf = (message: unknown): number => Buffer.byteLength(JSON.stringify(message), "utf8");
 
 describe("the largest board", () => {
-  test("its opening's messages, built at every bound, fit the send buffer with a message to spare (#10)", async () => {
+  test("its opening's messages, built at the bounds an ask reaches at once, fit the send buffer with a message to spare (#10)", async () => {
     const projectDir = await mkdtemp(join(tmpdir(), "askstage-largest-"));
     const fixture = startHost({ ports: await freeRange(1), projectDir });
     try {
@@ -242,9 +258,9 @@ describe("the largest board", () => {
       const bytes = opening.reduce((sum, message) => sum + bytesOf(message), 0);
       // Each message is checked against the buffer before it is sent, so the opening, then the
       // look (sent last, counted at the budget's own bound for it) and one more message must fit
-      // while nothing has drained. The budget also counts what no one ask holds
-      // at once (an answer and a draft, a decline's reason and the page files for each question),
-      // so this opening stays well inside it: a budget below what an ask can reach fails here.
+      // while nothing has drained: a budget below what an ask can reach fails here. The budget also
+      // counts what no ask holds at once (for each question an answer and a draft, a decline's
+      // reason, and page files beside a plain form), about 4.3 MB this opening cannot fill.
       expect(bytes + LOOK_OPENING_MAX_BYTES + MESSAGE_MAX_BYTES).toBeLessThanOrEqual(
         SEND_BUFFER_MAX_BYTES,
       );
