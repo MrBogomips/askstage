@@ -154,9 +154,10 @@ export class FeedbackDialog {
   async #capture(): Promise<void> {
     say(part("feedback-note"), undefined);
     // The dialog steps aside, so that the picture shows the session and not the dialog over it.
-    // It is not the user closing it: the board is told when the dialog, shown again, is closed.
+    // The answers bar is uncovered until the dialog shows again, so the board is told now, once:
+    // the close event that follows finds it told.
     const dialog = this.#dialog;
-    this.#told = true;
+    this.#tell();
     dialog.close();
     this.#capturing = true;
     try {

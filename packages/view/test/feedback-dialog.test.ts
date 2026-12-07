@@ -118,11 +118,11 @@ describe("after a Capture the dialog is open again and tells its next close", ()
     expect(told).toBe(before + 1);
   });
 
-  test("the close the Capture itself caused tells nothing: the board is not covered while the browser asks", async () => {
+  test("the close the Capture itself caused tells once: the answers bar is uncovered until the dialog shows again", async () => {
     take = () => new Promise(() => undefined);
     await capture();
     expect(dialog().open).toBe(false);
-    expect(told).toBe(0);
+    expect(told).toBe(1);
   });
 
   test("a close event that arrives after the dialog opened again belongs to the earlier opening and tells nothing", async () => {
