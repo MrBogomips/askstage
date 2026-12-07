@@ -58,7 +58,7 @@ Wave 2 closed on 2026-12-07 (S4 #26, S5 #43, S6 #21, S6b #40, S7 #17, S8 #32). R
 
 - S9 End-to-end pass, benchmark against a plain terminal question, first release, repository public.
 - S10 Docsite on the MrBogomips web platform, written from `docs/user-notes/`, and its entry in the platform's registry.
-- S11 Retirement of AskBoard: notice, Issues on widgets and molecules closed as not planned, references to AXFX removed, repository archived.
+- S11 Retirement of AskBoard: notice, Issues on widgets and molecules closed as not planned, references to unrelated projects removed, repository archived.
 
 ## Backlog after 1.0.0
 

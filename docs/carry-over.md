@@ -64,7 +64,7 @@ summary. Nothing in Askstage knows a widget type.
   into project files, the source view and editor launch, board-side settings writes, drafts.
 - Tooling for the left-behind parts: the view build, chunking, styles, tokens, contrast and font checks, licence
   scans of the view, the skills build and check, the agent check, Playwright runs and the conformance suite.
-- Every reference to AXFX.
+- Every reference to a project outside this repository.
 
 ## What came over, measured
 
