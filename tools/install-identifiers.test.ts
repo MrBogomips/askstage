@@ -8,13 +8,19 @@ import { mentions, repositoryMentions } from "./predecessor-name.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const OLD_ID = ["askstage", "askstage"].join("@");
-const OLD_SOURCE = ["MrBogomips/askstage", "release"].join("#");
-const OLD_INSTALL = new RegExp(`${OLD_ID}|${OLD_SOURCE}`);
+const RELEASE = ["", "release"].join("#");
+// In any case: the plugin's own marketplace identifier, and the repository added with its release
+// branch as a marketplace, by name, with `.git` or as a full address.
+const OLD_INSTALL = new RegExp(`${OLD_ID}|askstage(\\.git)?${RELEASE}`, "i");
 
 describe("the old install identifiers", () => {
   test("are found with their line", () => {
-    const text = `/plugin install askstage@mrbogomips\n/plugin install ${OLD_ID}\nadd ${OLD_SOURCE}\n`;
-    expect(mentions("README.md", text, OLD_INSTALL)).toEqual(["README.md:2", "README.md:3"]);
+    const text = `/plugin install askstage@mrbogomips\n/plugin install ${OLD_ID}\nadd MrBogomips/askstage${RELEASE}\nhttps://github.com/mrbogomips/askstage.git${RELEASE}\nMrBogomips/askstage#main\n`;
+    expect(mentions("README.md", text, OLD_INSTALL)).toEqual([
+      "README.md:2",
+      "README.md:3",
+      "README.md:4",
+    ]);
   });
 
   test("no tracked file outside drafts/ shows them", () => {

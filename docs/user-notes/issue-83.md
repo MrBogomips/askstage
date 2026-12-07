@@ -27,3 +27,8 @@ Restart Claude Code after an install or an update.
 
 - The plugin's release tree carries no marketplace of its own. The marketplace's AskStage entry reads the `release` branch of the AskStage repository, which holds the built plugin, one commit per version.
 - The skill keeps its name, `askstage:askstage`: it is the plugin's name, not the marketplace's.
+
+## What can go wrong
+
+- **The plugin is not found.** The commands work once version 1.0.0 is released and the marketplace lists AskStage. Until then, `/plugin install askstage@mrbogomips` says the plugin is not found.
+- **The install cannot clone the repository.** The marketplace's entry reads the AskStage repository on GitHub: while that repository is private, only an account with access to it can install the plugin.

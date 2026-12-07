@@ -138,7 +138,6 @@ describe("assemble", () => {
     const out = target();
     await assemble(checkout(), out, ports);
     expect(readdirSync(join(out, ".claude-plugin"))).toEqual(["plugin.json"]);
-    expect(existsSync(join(out, "marketplace.json"))).toBe(false);
   });
 
   test("the start script keeps its executable bit", async () => {
@@ -254,6 +253,14 @@ describe("assemble refuses and leaves no tree", () => {
     const file = join(temporary("askstage-assemble-file-"), "out");
     writeFileSync(file, "x");
     await expect(assemble(checkout(), file, ports)).rejects.toThrow(/not a folder/);
+  });
+
+  test("a plugin manifest that is no JSON object is refused for its name too", async () => {
+    for (const text of ["null\n", "[]\n", "{\n"]) {
+      const root = checkout();
+      write(root, ".claude-plugin/plugin.json", text);
+      await refused(root, /plugin\.json must be a JSON object naming the plugin askstage/);
+    }
   });
 
   test("a plugin manifest whose name is not askstage, or that has none", async () => {

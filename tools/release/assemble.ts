@@ -143,14 +143,19 @@ const inputs = (root: string, problems: string[]): Copy[] => {
 const PLUGIN_NAME = "askstage";
 
 const nameProblem = (root: string): string | undefined => {
-  let name: unknown;
+  const path = join(root, PLUGIN_MANIFEST);
+  // A missing manifest is reported as a missing required file.
+  if (!existsSync(path)) return undefined;
+  let parsed: unknown;
   try {
-    name = (JSON.parse(readFileSync(join(root, PLUGIN_MANIFEST), "utf8")) as { name?: unknown })
-      .name;
+    parsed = JSON.parse(readFileSync(path, "utf8"));
   } catch {
-    // A missing manifest is a missing required file; one that is no JSON fails the version check.
-    return undefined;
+    parsed = undefined;
   }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return `${PLUGIN_MANIFEST} must be a JSON object naming the plugin ${PLUGIN_NAME}`;
+  }
+  const name = (parsed as { name?: unknown }).name;
   return name === PLUGIN_NAME
     ? undefined
     : `${PLUGIN_MANIFEST} must name the plugin ${PLUGIN_NAME}, not ${JSON.stringify(name ?? null)}`;
