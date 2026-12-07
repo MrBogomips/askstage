@@ -29,6 +29,8 @@ export class BrandScreens {
   #closing = false;
   #countdown: ReturnType<typeof setInterval> | undefined;
   #counting = false;
+  /** The closed board as last drawn. */
+  #board: Board | undefined;
 
   constructor(animate: () => boolean) {
     this.#animate = animate;
@@ -57,9 +59,11 @@ export class BrandScreens {
   /** The board is drawn again and the ask has closed. */
   closed(board: Board): void {
     this.#activated = true;
+    // The latest drawing is what the closing screen counts, whenever it comes.
+    this.#board = board;
     if (this.#closing || this.#counting) return;
-    if (board.state.closed?.by === "user") this.#close(board);
-    else this.#count(board);
+    if (board.state.closed?.by === "user") this.#close();
+    else this.#count();
   }
 
   /** The board ended (moved, discarded, a wrong link): no screen stays over its notice. */
@@ -69,7 +73,7 @@ export class BrandScreens {
     part("closing-bar").hidden = true;
   }
 
-  #count(board: Board): void {
+  #count(): void {
     this.#counting = true;
     const bar = part("closing-bar");
     const text = part("closing-countdown");
@@ -82,7 +86,7 @@ export class BrandScreens {
     bar.hidden = false;
     this.#countdown = setInterval(() => {
       left -= 1;
-      if (left <= 0) this.#close(board);
+      if (left <= 0) this.#close();
       else show();
     }, 1_000);
     keep.hidden = false;
@@ -91,12 +95,13 @@ export class BrandScreens {
       text.textContent = "Kept on screen";
       keep.hidden = true;
     };
-    part<HTMLButtonElement>("closing-now").onclick = () => this.#close(board);
+    part<HTMLButtonElement>("closing-now").onclick = () => this.#close();
   }
 
-  #close(board: Board): void {
+  #close(): void {
     clearInterval(this.#countdown);
-    if (this.#closing) return;
+    const board = this.#board;
+    if (this.#closing || board === undefined) return;
     this.#closing = true;
     part("closing-bar").hidden = true;
     this.#screen?.remove();
