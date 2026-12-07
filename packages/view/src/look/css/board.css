@@ -9,7 +9,7 @@
 
 /* One line of a notice with its padding and border: what a notice keeps when it gives way. */
 .as-shell {
-  --note-floor: calc(1lh + 2 * var(--space-2) + 2px);
+  --note-floor: min(calc(1lh + 2 * var(--space-2) + 2px), 34px);
 }
 
 /* Controls */
@@ -261,7 +261,7 @@ textarea.as-field,
    it never pushes the answers' controls out of the window (threat model, T-4). */
 .as-look-note {
   flex: 0 1000000 auto;
-  min-height: calc(1lh + 2 * var(--space-1) + 1px);
+  min-height: min(calc(1lh + 2 * var(--space-1) + 1px), 30px);
   max-height: 30vh;
   padding: var(--space-1) var(--space-4);
   overflow: auto;
@@ -559,7 +559,7 @@ textarea.as-field,
 /* The notice when the agent closes: bordered in `warn`, said in words. */
 .as-notice {
   flex: 0 1000000 auto;
-  min-height: calc(1lh + 2 * var(--space-3) + 2px);
+  min-height: min(calc(1lh + 2 * var(--space-3) + 2px), 40px);
   overflow: auto;
   padding: var(--space-3) 14px;
   border: 1px solid var(--warn);
@@ -922,7 +922,7 @@ pre.as-value {
    their place and stay in view (T-4). */
 @media (max-width: 699.98px), (max-height: 519.98px) {
   .as-shell {
-    --note-floor: calc(1lh + 6px);
+    --note-floor: min(calc(1lh + 6px), 34px);
   }
 
   .as-header {

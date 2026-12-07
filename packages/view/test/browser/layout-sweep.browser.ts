@@ -278,19 +278,22 @@ async function worstBoard(label: string) {
 const same = (a: Box | null, b: Box | null) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * The one limit known (the Issue filed from #47's review): with every space token at its largest and
- * a face far taller than any text face, the header is 259 px high at 700 px wide, and in a window
- * 700 px wide or more and from 520 to under 600 px high, where no compact rule applies, the floors
- * of the notices, the answers and the page need up to 46 px more than the window has. The main area
- * then loses that much at its top, above the controls. Only that is excused there: a control out of
- * the window, covered or moved is a failure at every size.
+ * The one limit known (threat model, R-10; Issue #67): with every space token at its largest
+ * and a face far taller than any text face, the header is 259 px high at 700 px wide, and in a
+ * window 700 px wide or more and from 520 to under 540 px high, where no compact rule applies, the
+ * floors of the notices, the answers and the page need up to 17 px more than the window has over
+ * the network. The main area then loses that much at its top, above the controls. Only that is
+ * excused there: a control out of the window, covered or moved is a failure at every size. The face
+ * is the machine's: where it is missing the set runs in the fallback face and has nothing to excuse.
  */
-const excused = (set: TokenSet, size: { width: number; height: number }, finding: string) =>
-  set.name === "widest spacing with Zapfino" &&
-  size.width >= 700 &&
-  size.height >= 520 &&
-  size.height < 600 &&
-  (finding.includes(": main overflows by ") || finding.includes(": the page is "));
+const EXCUSED_OVERFLOW_PX = 20;
+const excused = (set: TokenSet, size: { width: number; height: number }, finding: string) => {
+  if (set.name !== "widest spacing with Zapfino") return false;
+  if (size.width < 700 || size.height < 520 || size.height >= 540) return false;
+  const overflow = /: main overflows by (\d+)$/.exec(finding);
+  if (overflow !== null) return Number(overflow[1]) <= EXCUSED_OVERFLOW_PX;
+  return finding.includes(": the page is ");
+};
 
 const SET_SLUG = (set: TokenSet) => set.name.replaceAll(" ", "-");
 
