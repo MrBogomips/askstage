@@ -5,7 +5,8 @@ import { link, open, realpath, unlink } from "node:fs/promises";
 
 /** What the unit does with an open file; Node's `FileHandle` is one. */
 export type SnapshotFileHandle = {
-  writeFile(data: string, encoding: "utf8"): Promise<void>;
+  /** The encoding applies to text only: bytes are written as they are. */
+  writeFile(data: string | Uint8Array, encoding: "utf8"): Promise<void>;
   sync(): Promise<void>;
   close(): Promise<void>;
 };

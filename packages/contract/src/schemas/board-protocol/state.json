@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:board-protocol:state",
   "title": "State",
-  "description": "Everything the shell shows that the user or the agent changes: the ask's state, each question's status, its sent answer, its draft (the only reader of the draft record), the latest messages of the chat, the activity line and the closing. Sent after connect and after every change; each is complete.",
+  "description": "Everything the shell shows that the user or the agent changes: the ask's state, each question's status, its sent answer, its draft (the only reader of the draft record), the latest messages of the chat, the activity line, the agent's drafted Issue and the closing. Sent after connect and after every change; each is complete.",
   "type": "object",
   "properties": {
     "version": {
@@ -159,6 +159,31 @@
     "activity": {
       "type": "string",
       "maxLength": 120
+    },
+    "feedback": {
+      "description": "The agent's latest drafted Issue, for the feedback dialog: its revision, which goes up with each draft, its kind, its title with the prefix, and its body in the fixed format.",
+      "type": "object",
+      "properties": {
+        "rev": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "enum": ["bug", "feedback"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 211
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        }
+      },
+      "required": ["rev", "kind", "title", "body"],
+      "additionalProperties": false
     },
     "closed": {
       "type": "object",

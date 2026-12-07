@@ -80,4 +80,4 @@ Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `t
 
 ## Feedback and bug reports
 
-When the user asks to report a bug or give feedback about Askstage, read [references/feedback.md](references/feedback.md) and draft the Issue with them in the chat.
+When the user asks to report a bug or give feedback about Askstage, read [references/feedback.md](references/feedback.md): ask in the chat, then hand the draft over with the `feedback` action.

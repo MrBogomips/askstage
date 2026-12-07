@@ -20,6 +20,7 @@ import {
   type BoardClosing,
   type ClosedReason,
   type DiscardReason,
+  FEEDBACK_LIMITS,
   type HostMessage,
   PAGE_LIMITS,
   type PageMessage,
@@ -76,11 +77,15 @@ const PAGES_OPENING_MAX_BYTES =
   PAGE_LIMITS.pages * (6 * PAGE_LIMITS.fileChars + 64) + PAGE_LIMITS.questions * (ID_MAX_BYTES + 8);
 // The thread's window, each message with its cursor, question and the cursor it answers.
 const THREAD_OPENING_MAX_BYTES = THREAD_WINDOW * (6 * PAGE_LIMITS.chatChars + 512);
+// The agent's drafted Issue in the state: its title and body, bounded by the address that opens it.
+const FEEDBACK_OPENING_MAX_BYTES =
+  6 * (FEEDBACK_LIMITS.addressChars + 2 * FEEDBACK_LIMITS.titleChars);
 const OPENING_MAX_BYTES =
   PAGE_LIMITS.questions * QUESTION_OPENING_MAX_BYTES +
   PAGES_OPENING_MAX_BYTES +
   THREAD_OPENING_MAX_BYTES +
   6 * (PAGE_LIMITS.activityChars + PAGE_LIMITS.reasonChars + PAGE_LIMITS.titleChars) +
+  FEEDBACK_OPENING_MAX_BYTES +
   4096;
 
 /**

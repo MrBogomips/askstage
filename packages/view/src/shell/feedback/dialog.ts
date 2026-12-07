@@ -1,0 +1,267 @@
+// The feedback dialog (EXPERIENCE.md, Feedback, steps 3 to 5): the agent's draft in fields the user
+// edits in place, a session picture, and "Continue on GitHub", which opens the prefilled new-Issue
+// page and only then saves the picture in the project. Nothing in the dialog reaches the agent.
+
+import {
+  type BoardFeedback,
+  MEDIA_FOLDER,
+  PICTURE_TOKEN_HEADER,
+  picturePath,
+  withPictures,
+} from "@askstage/contract";
+import { part, say } from "../dom.ts";
+import { canCapture, NotATab, pngOf, takePicture } from "./capture.ts";
+import { DraftState, handOver } from "./hand-over.ts";
+
+export type DialogDeps = {
+  readonly askId: string;
+  readonly token: string;
+};
+
+const SAVED_PATH = new RegExp(`^${MEDIA_FOLDER.replaceAll(".", "\\.")}/[\\w.-]+\\.png$`);
+
+const SAVE_FAILED: Readonly<Record<number, string>> = {
+  413: "it is over 8 MiB",
+  429: "this session saved 20 pictures already",
+  500: "the project folder could not take it",
+};
+
+/** Where this tab keeps the highest draft revision it opened the dialog for. */
+const seenKey = (askId: string): string => `askstage:feedback-seen:${askId}`;
+
+const readSeen = (askId: string): number => {
+  try {
+    return Number(sessionStorage.getItem(seenKey(askId)) ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+};
+
+export class FeedbackDialog {
+  readonly #deps: DialogDeps;
+  readonly #state: DraftState;
+  #picture = false;
+  /** The kept picture's file once saved: Continue again does not save it twice. */
+  #savedPath: string | undefined;
+  /** A save in progress: a second Continue meanwhile starts none. */
+  #saving = false;
+  /** Counts each picture taken or removed: a save that ends after a change saved another one. */
+  #shot = 0;
+  /** Continue came during a save: the picture kept then is saved once that one ends. */
+  #saveAgain = false;
+  /** Where a picture removed or replaced during its save went: said until the user saves again. */
+  #orphans: string[] = [];
+  /** The browser is asking to share or taking the picture: the dialog stays aside. */
+  #capturing = false;
+
+  constructor(deps: DialogDeps) {
+    this.#deps = deps;
+    this.#state = new DraftState(readSeen(deps.askId));
+    for (const name of ["feedback-title", "feedback-body"]) {
+      part(name).addEventListener("input", () => this.#state.edited());
+    }
+    part("feedback-use-newer").addEventListener("click", () => {
+      const newer = this.#state.useNewer();
+      if (newer !== undefined) this.#fill(newer);
+    });
+    part("feedback-close").addEventListener("click", () => this.#dialog.close());
+    part("feedback-continue").addEventListener("click", () => this.#continue());
+    part("capture").addEventListener("click", () => void this.#capture());
+    part("shot-remove").addEventListener("click", () => this.#keepPicture(false));
+    part("shot-zoom").addEventListener("click", () => this.#zoom(!this.#zoomed));
+  }
+
+  get hasDraft(): boolean {
+    return this.#state.shown !== undefined;
+  }
+
+  /** The agent's draft as the latest state carries it. */
+  heard(feedback: BoardFeedback | undefined): void {
+    if (feedback === undefined) return;
+    const heard = this.#state.hear(feedback);
+    if (heard === "none") return;
+    if (heard === "newer") {
+      part("feedback-newer").hidden = false;
+      this.#remember();
+      this.open();
+      return;
+    }
+    this.#fill(feedback);
+    if (heard === "open") {
+      this.#remember();
+      this.open();
+    }
+  }
+
+  /** Shows the dialog with the draft and the edits it holds. */
+  open(): void {
+    if (this.#state.shown === undefined || this.#dialog.open || this.#capturing) return;
+    part("capture").hidden = !canCapture(part("root"));
+    this.#dialog.showModal();
+  }
+
+  get #dialog(): HTMLDialogElement {
+    return part<HTMLDialogElement>("feedback");
+  }
+
+  #fill(feedback: BoardFeedback): void {
+    part<HTMLInputElement>("feedback-title").value = feedback.title;
+    part<HTMLTextAreaElement>("feedback-body").value = withPictures(
+      feedback.body,
+      this.#picture ? 1 : 0,
+    );
+    part("feedback-newer").hidden = true;
+    say(part("feedback-note"), undefined);
+  }
+
+  #remember(): void {
+    try {
+      sessionStorage.setItem(seenKey(this.#deps.askId), String(this.#state.seen));
+    } catch {
+      // Without storage, a reload opens the dialog for the latest draft again: no harm.
+    }
+  }
+
+  async #capture(): Promise<void> {
+    say(part("feedback-note"), undefined);
+    // The dialog steps aside, so that the picture shows the session and not the dialog over it.
+    const dialog = this.#dialog;
+    dialog.close();
+    this.#capturing = true;
+    try {
+      await takePicture(part<HTMLCanvasElement>("shot-preview"));
+    } catch (error) {
+      say(
+        part("feedback-note"),
+        error instanceof NotATab
+          ? "No picture: share this tab, not a window or the screen, which would show the board's address and its token."
+          : "No picture: the browser's sharing was refused or stopped.",
+      );
+      return;
+    } finally {
+      this.#capturing = false;
+      if (!dialog.open) dialog.showModal();
+    }
+    this.#orphaned(this.#savedPath, "replaced");
+    this.#savedPath = undefined;
+    say(part("feedback-saved"), this.#orphanNote());
+    this.#keepPicture(true);
+  }
+
+  /** A saved picture the dialog no longer keeps: its file stays, and the dialog says where. */
+  #orphaned(path: string | undefined, what: "removed" | "replaced"): void {
+    if (path === undefined) return;
+    this.#orphans.push(
+      `The picture you ${what} was saved at ${path}: delete it there if you do not want it.`,
+    );
+  }
+
+  /** What the dialog says about those files; undefined when there are none. */
+  #orphanNote(): string | undefined {
+    return this.#orphans.length === 0 ? undefined : this.#orphans.join(" ");
+  }
+
+  /** The same, to follow another sentence. */
+  #orphanTail(): string {
+    const note = this.#orphanNote();
+    return note === undefined ? "" : ` ${note}`;
+  }
+
+  get #zoomed(): boolean {
+    return part("shot-preview").hasAttribute("data-zoom");
+  }
+
+  /** The preview at its own size in a box that scrolls, to be read, or back to its thumbnail. */
+  #zoom(on: boolean): void {
+    part("shot-preview").toggleAttribute("data-zoom", on);
+    const button = part("shot-zoom");
+    button.textContent = on ? "Smaller" : "Full size";
+    button.setAttribute("aria-pressed", String(on));
+  }
+
+  #keepPicture(keep: boolean): void {
+    this.#picture = keep;
+    this.#shot += 1;
+    // A Continue asked for the picture it saw, not this one.
+    this.#saveAgain = false;
+    if (!keep) {
+      this.#orphaned(this.#savedPath, "removed");
+      this.#savedPath = undefined;
+      say(part("feedback-saved"), this.#orphanNote());
+    }
+    if (!keep) this.#zoom(false);
+    for (const name of ["shot-preview", "shot-warning", "shot-remove", "shot-zoom"]) {
+      part(name).hidden = !keep;
+    }
+    part("capture").textContent = keep ? "Capture again" : "Capture";
+    const body = part<HTMLTextAreaElement>("feedback-body");
+    body.value = withPictures(body.value, keep ? 1 : 0);
+  }
+
+  /** Opens GitHub at once, inside the click, then saves the picture if one is kept. */
+  #continue(): void {
+    const shown = this.#state.shown;
+    if (shown === undefined) return;
+    const outcome = handOver(
+      {
+        kind: shown.kind,
+        title: part<HTMLInputElement>("feedback-title").value,
+        body: part<HTMLTextAreaElement>("feedback-body").value,
+        pictures: this.#picture ? 1 : 0,
+      },
+      { token: this.#deps.token, origin: location.origin },
+    );
+    if (!outcome.ok) {
+      say(part("feedback-note"), outcome.note);
+      return;
+    }
+    say(part("feedback-note"), undefined);
+    window.open(outcome.address, "_blank", "noopener,noreferrer");
+    if (!this.#picture || this.#savedPath !== undefined) return;
+    if (this.#saving) this.#saveAgain = true;
+    else void this.#save();
+  }
+
+  async #save(): Promise<void> {
+    const saved = part("feedback-saved");
+    say(saved, "Saving the picture in the project…");
+    this.#saving = true;
+    const shot = this.#shot;
+    try {
+      const response = await fetch(picturePath(this.#deps.askId), {
+        method: "POST",
+        headers: { "Content-Type": "image/png", [PICTURE_TOKEN_HEADER]: this.#deps.token },
+        body: await pngOf(part<HTMLCanvasElement>("shot-preview")),
+        credentials: "omit",
+        cache: "no-store",
+        referrerPolicy: "no-referrer",
+      });
+      const path = response.ok ? ((await response.json()) as { path?: unknown }).path : undefined;
+      if (typeof path !== "string" || !SAVED_PATH.test(path)) {
+        const why = SAVE_FAILED[response.status] ?? `the session answered ${response.status}`;
+        say(saved, `The picture was not saved: ${why}.${this.#orphanTail()}`);
+        return;
+      }
+      if (shot !== this.#shot) {
+        // Removed or taken again meanwhile: that file is not the picture the dialog keeps.
+        const what = this.#picture ? "replaced" : "removed";
+        this.#orphaned(path, what);
+        say(saved, this.#orphanNote());
+        return;
+      }
+      this.#savedPath = path;
+      say(saved, `Drop the picture saved at ${path} into the Issue.${this.#orphanTail()}`);
+      this.#orphans = [];
+    } catch {
+      say(
+        saved,
+        `The picture was not saved: the session could not be reached.${this.#orphanTail()}`,
+      );
+    } finally {
+      this.#saving = false;
+      const again = this.#saveAgain;
+      this.#saveAgain = false;
+      if (again && this.#picture && this.#savedPath === undefined) void this.#save();
+    }
+  }
+}

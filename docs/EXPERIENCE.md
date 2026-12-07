@@ -87,11 +87,18 @@ A closed session is never reopened; a new ask starts a new session.
 
 ### Feedback and bug reports (FR-20 to FR-23)
 
-1. Help opens a menu: Give feedback, Report a bug, Documentation ↗, Source on GitHub ↗, and the version ("Askstage 1.0.0").
-2. Give feedback or Report a bug starts a chat with the agent: the agent asks what it needs (usually one or two questions).
-3. The agent drafts the Issue in the fixed format and a dialog opens: "Issue drafted by your agent", with the draft editable in place and the note "Edit it here or ask the agent to change it."
-4. **Picture.** Capture asks the browser for permission and takes a picture of the session; the dialog previews it with the warning "It shows your questions and answers. Look at it before you attach it: the repository is public." Remove drops it. Over LAN there is no Capture button.
-5. "Continue on GitHub ↗" opens GitHub's new-Issue page in the browser with the title and the text filled in; the picture is saved in the session's folder for the user to drop into the Issue. The dialog says: "Nothing is sent from here."
+1. Help, in the header, opens a menu: Report a bug, Give feedback, Documentation ↗, Source on GitHub ↗, and the version ("Askstage 1.0.0"). While the agent's draft exists, the menu also has "Drafted Issue", which opens the dialog again. Escape or a click outside closes the menu.
+2. Report a bug or Give feedback sends the agent a chat message in fixed words ("I want to report a bug in Askstage." or "I want to give feedback on Askstage."), and the menu says "Your agent will ask you a few questions in the chat." The agent asks what it needs there, usually one or two questions. Once the session is closed, or the board has ended in this tab, nobody can answer: both items open GitHub's new-Issue page with the empty format, in a new tab.
+3. The agent drafts the Issue in the fixed format, and a dialog opens: "Issue drafted by your agent". It holds the title and the body in fields that can be edited in place, with the note "Edit it here or ask the agent to change it." The Session section holds counts the session process took, never content. When the agent sends a new draft:
+   - if the user has not edited, the new draft replaces the old one;
+   - if the user has edited, the edits stay, and the note "Your agent sent a new draft." comes with "Use the new draft"; a closed dialog opens again to show it.
+
+   Close or Escape hides the dialog, and "Drafted Issue" in the Help menu brings it back with the edits.
+4. **Picture.** Capture asks the browser for permission and takes one picture of a tab, the board's being the one the browser offers first. The dialog steps aside while the picture is taken, so that it shows the board, and comes back after. The browser's sharing stops at once, and a sharing that gives no picture within 5 seconds is stopped too. Only a tab is kept: a window or the screen would show the board's address, so the dialog says "No picture: share this tab, not a window or the screen, which would show the board's address and its token." The dialog previews the picture with the warning "It shows your questions and answers. Look at it before you attach it: the repository is public." "Full size" shows it at its own size in a box that scrolls, to be read, and "Smaller" puts it back. Remove drops it, and Capture again replaces it. While a picture is kept, the Pictures section says "1 picture, attached by the reporter." There is no Capture button over LAN, outside a secure context, or in a browser without screen capture; a browser that cannot share a tab gets no picture.
+5. "Continue on GitHub ↗" opens GitHub's new-Issue page in a new tab, with the title and the body filled in. Then the picture, if one is kept, is saved in the project's `.askstage/media/` folder, and the dialog says where: "Drop the picture saved at .askstage/media/<name>.png into the Issue." The dialog says: "Nothing is sent from here."
+   - Continue refuses, with a note saying why, when the title is empty, when the address would be over 8,000 characters, when the title or the body holds the board's link, its token, its address or a path into the session folder, or when it holds a character that does not show. Blanks at the end of a line are dropped from the address.
+   - A picture removed or taken again while it was being saved is not the kept one: the dialog says "The picture you removed was saved at <path>: delete it there if you do not want it." (or "replaced"), until the next save. A Continue that came after the change saves the kept picture once that save ends; a picture is never saved without a Continue made while it was kept.
+   - Nothing the user does in the dialog reaches the agent: neither the edits nor the picture.
 
 The format (FR-22):
 

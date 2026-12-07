@@ -26,10 +26,30 @@ export {
   TITLE_MAX_CHARS,
   UTC_TIME_PATTERN,
 } from "./constants.ts";
+// The drafted Issue (feedback): its own block, so that the siblings' rebases stay mechanical.
+export {
+  DOCS_URL,
+  draftLeak,
+  FEEDBACK_LIMITS,
+  type FeedbackDraft,
+  hidesCharacters,
+  ISSUE_NEW_URL,
+  ISSUE_SECTIONS,
+  type IssueCounts,
+  type IssueKind,
+  issueAddress,
+  issueBody,
+  issueTitle,
+  picturesLine,
+  SOURCE_URL,
+  sessionLine,
+  withPictures,
+} from "./feedback.ts";
 export {
   ASKSTAGE_FOLDER,
   ASKSTAGE_GITIGNORE,
   ASKSTAGE_SUBFOLDERS,
+  MEDIA_FOLDER,
   SNAPSHOT_FOLDER,
 } from "./folders.ts";
 export {
@@ -49,8 +69,10 @@ export {
   LAUNCH_TICKET_LIFETIME_MS,
   LAUNCH_TICKET_PATTERN,
   launchLink,
+  PICTURE_TOKEN_HEADER,
   pagePath,
   parseBoardRoute,
+  picturePath,
   socketPath,
 } from "./routes.ts";
 export {
@@ -58,6 +80,7 @@ export {
   BOARD_PROTOCOL_VERSION,
   type BoardClosing,
   type BoardDocument,
+  type BoardFeedback,
   type BoardMessage,
   type BoardMessageDirection,
   type BoardPage,
@@ -108,6 +131,7 @@ export {
   type ChangeAction,
   type CloseAction,
   type DeleteAction,
+  type FeedbackAction,
   INPUT_FORMAT_VERSION,
   inputFormat,
   type Json,

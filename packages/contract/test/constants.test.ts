@@ -27,8 +27,10 @@ import {
   launchLink,
   NAME_MAX_CHARS,
   PAGE_LIMITS,
+  PICTURE_TOKEN_HEADER,
   pagePath,
   parseBoardRoute,
+  picturePath,
   REFUSAL_DETAIL_MAX_CHARS,
   RESULT_MAX_CHARS,
   socketPath,
@@ -217,8 +219,16 @@ describe("shared constants", () => {
 
 describe("board routes and the token's place", () => {
   test("the routes and the token's query parameter", () => {
-    expect(BOARD_ROUTES).toEqual({ board: "/b/", socket: "/ws/", launch: "/o/", pages: "/p/" });
+    expect(BOARD_ROUTES).toEqual({
+      board: "/b/",
+      socket: "/ws/",
+      launch: "/o/",
+      pages: "/p/",
+      pictures: "/m/",
+    });
     expect(pagePath("Qw8nZ2kLpR5tV7xB3cYh9A")).toBe("/p/Qw8nZ2kLpR5tV7xB3cYh9A");
+    expect(picturePath("order-db-choice-x7k2")).toBe("/m/order-db-choice-x7k2");
+    expect(PICTURE_TOKEN_HEADER).toBe("X-Askstage-Token");
     expect(BOARD_TOKEN_QUERY).toBe("t");
     expect(boardPath("order-db-choice-x7k2")).toBe("/b/order-db-choice-x7k2");
     expect(socketPath("order-db-choice-x7k2")).toBe("/ws/order-db-choice-x7k2");
@@ -258,7 +268,15 @@ describe("board routes and the token's place", () => {
       kind: "page",
       ticket: "Qw8nZ2kLpR5tV7xB3cYh9A",
     });
+    expect(parseBoardRoute("/m/order-db-choice-x7k2")).toEqual({
+      kind: "picture",
+      askId: "order-db-choice-x7k2",
+    });
     for (const path of [
+      "/m/",
+      "/m/order db",
+      "/m/a/b",
+      "/m/order-db-choice-x7k2/",
       "/p/",
       "/p/short",
       `/p/${"A".repeat(23)}`,
@@ -306,6 +324,17 @@ describe("what each HTTP route answers", () => {
   test("a page ticket serves its revision once; every other ticket gets one refusal", () => {
     expect(BOARD_RESPONSES.page).toEqual({ status: 200, contentType: html });
     expect(BOARD_RESPONSES.spentPage).toEqual({ status: 404, contentType: text });
+  });
+
+  test("a session picture is saved once, as JSON naming its file, or refused for what is wrong", () => {
+    expect(BOARD_RESPONSES.pictureSaved).toEqual({
+      status: 201,
+      contentType: "application/json; charset=utf-8",
+    });
+    expect(BOARD_RESPONSES.pictureRefused).toEqual({ status: 415, contentType: text });
+    expect(BOARD_RESPONSES.pictureTooLarge).toEqual({ status: 413, contentType: text });
+    expect(BOARD_RESPONSES.picturesSpent).toEqual({ status: 429, contentType: text });
+    expect(BOARD_RESPONSES.pictureNotSaved).toEqual({ status: 500, contentType: text });
   });
 
   test("a path that names no route, and a request the Host or Origin check refuses", () => {

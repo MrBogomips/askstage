@@ -22,6 +22,18 @@ import { freeRange, PAGE_FILE, PLAIN, plainValue, startHost, version } from "./h
 const accepted = (message: unknown) => validateBoardMessage("toPage", message).ok;
 
 describe("the state message", () => {
+  test("carries the agent's drafted Issue as ask-core holds it", () => {
+    const feedback = {
+      rev: 2,
+      kind: "feedback",
+      title: "[feedback] A key to send",
+      body: "## What I would change, and why\nA key.\n",
+    } as const;
+    const message = stateMessage({ ...plainView, status: { ...plainView.status, feedback } });
+    expect((message as StateMessage).feedback).toEqual(feedback);
+    expect(accepted(message)).toBe(true);
+  });
+
   test("carries the ask's state, every question's, the thread, the activity and the closing, as ask-core shows them", () => {
     const view: OpenView = {
       ...plainView,

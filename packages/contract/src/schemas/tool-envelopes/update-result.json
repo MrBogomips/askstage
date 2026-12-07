@@ -24,7 +24,17 @@
         "type": "object",
         "properties": {
           "action": {
-            "enum": ["add", "change", "delete", "page", "answer", "reply", "activity", "close"]
+            "enum": [
+              "add",
+              "change",
+              "delete",
+              "page",
+              "answer",
+              "reply",
+              "activity",
+              "close",
+              "feedback"
+            ]
           },
           "questionId": {
             "$ref": "urn:askstage:input:id"

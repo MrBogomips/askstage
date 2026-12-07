@@ -7,7 +7,7 @@ import { connect, type Socket } from "node:net";
 import { BOARD_HOST, BOARD_PROTOCOL_VERSION } from "@askstage/contract";
 import WebSocket from "ws";
 import type { SocketLimits } from "../../src/board-host/boards.ts";
-import { type BoardHost, createBoardHost } from "../../src/board-host/index.ts";
+import { type BoardHost, createBoardHost, type HostPictures } from "../../src/board-host/index.ts";
 import { AskCore, type Clock, type CorePorts } from "../../src/core/index.ts";
 import { type FakePages, fakePages } from "./page-files-fake.ts";
 import { TEST_SHELL } from "./test-shell.ts";
@@ -197,6 +197,8 @@ export const startHost = (
     projectDir?: string;
     /** Push delivery's record table and the context header's ports. */
     push?: Pick<CorePorts, "records" | "header">;
+    /** Where the picture route saves; without it the route names nothing. */
+    pictures?: HostPictures;
   } = {},
 ): TestHost => {
   const reported: unknown[] = [];
@@ -220,6 +222,7 @@ export const startHost = (
     ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
     ...(options.tickets ? { ticket: () => tickets.shift() ?? `r${crypto.randomUUID()}` } : {}),
     ...(options.now ? { now: options.now } : {}),
+    ...(options.pictures ? { pictures: options.pictures } : {}),
   });
   const created = new AskCore({
     address: host.address,
@@ -274,6 +277,8 @@ export const request = (
     method?: string;
     host?: string | null;
     headers?: Readonly<Record<string, string>>;
+    /** The request body, sent as it is. */
+    body?: Uint8Array;
   } = {},
 ): Promise<Answer> =>
   new Promise((resolve, reject) => {
@@ -300,7 +305,7 @@ export const request = (
       },
     );
     sent.on("error", reject);
-    sent.end();
+    sent.end(options.body);
   });
 
 /**

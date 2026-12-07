@@ -12,6 +12,7 @@ import {
 import { AnswerMarks } from "./answers.ts";
 import { BoardConnection, type Reply, type Request } from "./connection.ts";
 import { el, part, say } from "./dom.ts";
+import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
 import {
   type Board,
@@ -68,6 +69,7 @@ export class Shell {
   #ended = false;
   /** The answers the plain form on screen produced itself: none of them draws it again. */
   readonly #produced = new Set<string>();
+  readonly #feedback: Feedback;
 
   constructor(location: Location) {
     const askId = location.pathname.split("/")[2] ?? "";
@@ -97,6 +99,16 @@ export class Shell {
       },
     });
     addEventListener("message", (event) => this.#heard(event));
+    this.#feedback = new Feedback({
+      askId,
+      token,
+      chat: (text) =>
+        this.#connection
+          .request({ type: "chat", text })
+          .then((reply) => (reply.type === "done" ? undefined : reasonOf(reply))),
+      // A board ended in this tab has no agent to answer either: Help goes to GitHub at once.
+      closed: () => this.#ended || this.#state?.closed !== undefined,
+    });
     this.#wireControls();
     this.#watchTheme();
   }
@@ -138,6 +150,7 @@ export class Shell {
     else this.#showPage(board, page);
     this.#renderBar(board, shownWith(board, active));
     this.#renderClosed(board);
+    this.#feedback.heard(board.state.feedback);
     this.#postState();
   }
 

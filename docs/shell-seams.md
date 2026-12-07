@@ -23,6 +23,10 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `progress` | `span`, `role=status` | `as-progress` | "n of m sent · k ready" |
 | `connection` | `span`, `role=status` | `as-net` | empty while live; "Connection lost: trying again…" |
 | `header-slot` | `span` | `as-grow` | empty: the seam for the agent's state and the activity line (section 5) |
+| `help-host` | `span` | `as-menu-host` | `help` and `help-menu` |
+| `help` | `button` | `as-btn` | "Help"; `aria-haspopup="menu"`, `aria-expanded` |
+| `help-menu` | `div`, `role=menu` | `as-menu` | `help-item`s, `help-note` and `help-version` (both `as-menu-note`); `hidden` when shut |
+| `help-item` | `button` or `a`, `role=menuitem` | `as-menu-item` | `data-help`: `bug`, `feedback`, `draft` (hidden while there is no draft), `docs`, `source`; the last two are links that open a new tab |
 | `close` | `button` | `as-btn` | closes the session; disabled once closed |
 | `work` | `div` | `as-work` | list, main area and chat; hidden when the board ends |
 | `list` | `nav` | `as-rail` | the questions, by topic |
@@ -52,6 +56,8 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `actions` | `div` | `as-actions` | `postpone`, `decline-reason` (`as-field`), `decline`, `send` (`data-variant="primary"`), all `as-btn`; the last thing in `main` |
 | `chat` | `aside` | `as-chat` | empty: the seam for the chat (section 5) |
 | `ended` | `div`, `role=alert` | `as-notice` | why the board ended; shown alone |
+| `feedback` | `dialog` | `as-dialog` | "Issue drafted by your agent" (`as-dialog-body`, `as-dialog-title`, `as-dialog-actions`): `feedback-newer` with `feedback-use-newer`, `feedback-title` (`as-field`), `feedback-body` (`textarea`, `as-field as-draft`), `shot`, `feedback-note` (`as-warn`), `feedback-saved`, `feedback-close`, `feedback-continue` (`data-variant="primary"`) |
+| `shot` | `div` | `as-shot` | the picture: `shot-preview` (`canvas`, `as-shot-preview`), `shot-warning`, `capture`, `shot-zoom` and `shot-remove` (`as-btn`); `shot-zoom` ("Full size" or "Smaller", with `aria-pressed`) sets `data-zoom` on `shot-preview`, which the shell's own style shows at the picture's own size in a `shot` box that scrolls; the look's thumbnail must not override that state; `capture` is hidden where the browser cannot capture, outside a secure context or loopback, and when the root has `data-network="lan"`; it reads "Capture again" while a picture is kept |
 
 **Layout rule (threat model, T-4).** `actions` is the last part of `main`, `main` does not scroll, and `page` fills what is left, so `actions` sits at the foot of `main` at every window height. Everything above it can shrink: what grows (the notices, `rows`, an open `value`) takes room from `page`, down to the smaller of 120 px and 20% of the viewport, then scrolls within its own box (`notice` and `refused` up to 6em, `rows` up to 30% of the viewport). A page's message therefore never moves Decline, Postpone or Send under the pointer, nor out of reach. A look keeps this rule: it must not make `main` scroll or give `page` a larger minimum height. (The look's `board.css` does both today, with `.as-main { overflow: auto }` and `.as-frame { min-height: 220px }`; the stream that loads it in the shell fixes that first.)
 
@@ -93,6 +99,7 @@ The look reads state from attributes and never from text.
 - **Activity and the agent's state.** `state` carries the activity line and the agent's state; S4 draws neither. They go in `header-slot`, as the look's `as-status[data-agent]` with `as-status-dot` and `as-status-text`.
 - **Themes and preferences.** The look sets `data-theme` and `data-mode` on `html` and the colour properties of section 4; the shell sends the result to the page with its next `state`. The shell posts `state` again when the system's colour scheme changes or when `data-mode`, `data-theme` or the inline style of `html` changes, so a look that applies a theme there needs no call into the shell. Preferences (AD-11) live in the browser and are not S4's.
 - **Brand screens.** The look builds them (`showActivation`, `showClosing`). The closing screen's host can be `ended` or a new part beside it; `behind` is `header` and `work`, which the screen makes inert. `root[data-ended]` and `root[data-closed-by]` say which screen applies.
+- **Feedback (S8).** The Help menu and the feedback dialog are `packages/view/src/shell/feedback/`; `state.feedback` carries the agent's draft with its revision (board protocol 1.1). The picture goes to `POST /m/<askId>` with the token in the `X-Askstage-Token` header, only when the user continues to GitHub. The Help code listens on `root` for `CustomEvent("askstage:help", { detail: { action: "bug" | "feedback" } })`, which the closing screen sends, and does what the menu item does; it reads `data-network="lan"` on `root` to hide Capture.
 - **LAN (S5).** The shell builds its socket address from `location`, so a LAN origin needs no change in the shell; the host's checks and claim C2 are S5's.
 
 ## 6. Claims and their tests

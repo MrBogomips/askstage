@@ -49,9 +49,9 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 ### Help and feedback
 
 - **FR-20 Help menu.** The shell offers feedback and bug reports, a link to the source, a link to the documentation and the version. (Q15)
-- **FR-21 Agent-drafted Issue.** For feedback or a bug, the agent asks the user what it needs in the chat and drafts an Issue in the fixed format of FR-22; the user edits it, and the browser opens GitHub with the Issue filled in for the user to post. The shell sends nothing. (Q18, Q18b)
+- **FR-21 Agent-drafted Issue.** For feedback or a bug, the agent asks the user what it needs in the chat and drafts an Issue in the fixed format of FR-22, which opens in the shell's dialog (`update`, action `feedback`); the user edits it there, and the browser opens GitHub with the Issue filled in for the user to post. The shell sends nothing, and nothing the user does in the dialog reaches the agent. (Q18, Q18b; Issue #19)
 - **FR-22 Issue format.** Title `[bug]` or `[feedback]` and one line. Sections: What happened, What I expected, Steps, Environment (Askstage version, harness and its version, browser, system, local or LAN access), Session (counts only, never content), Pictures. A feedback Issue merges the first three sections into "What I would change, and why". (Q19)
-- **FR-23 Session picture.** A Capture button takes a picture of the session after the browser asks permission; the picture is saved in the session's local folder and previewed with a warning that it shows questions and answers; the user drops it into the Issue. No Capture button over LAN. (Q20)
+- **FR-23 Session picture.** A Capture button takes a picture of the session after the browser asks permission; the picture is saved in the project's `.askstage/media/` folder and previewed with a warning that it shows questions and answers; the user drops it into the Issue. No Capture button over LAN. (Q20)
 
 ### Access
 
