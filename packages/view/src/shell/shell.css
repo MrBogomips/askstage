@@ -238,6 +238,10 @@ body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+[data-shell="msg-unread"] {
+  display: block;
+  margin-top: 2px;
+}
 [data-shell="composer"] {
   flex: none;
   display: flex;

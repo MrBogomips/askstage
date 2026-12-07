@@ -68,7 +68,7 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `chat` | `aside` | `as-chat` | the chat column (S5) |
 | `chat-head` | `h2` | `as-chat-head` | "Chat with the agent" |
 | `thread` | `ol` | `as-thread` | one `msg` per message, newest last |
-| `msg` | `li` | `as-msg` | `msg-author` (`as-msg-author`: "You", "You · on question n", "You · change asked on question n", "Agent"), then the text in a `bdi`; `data-from`, `data-question`, `data-change`, `data-closing` |
+| `msg` | `li` | `as-msg` | `msg-author` (`as-msg-author`: "You", "You · on question n", "You · change asked on question n", "Agent"), then the text in a `bdi`, then on a message of the user `msg-unread` (`as-label as-msg-unread`: "Not read by the agent yet", hidden once a `collect` returned it); `data-from`, `data-question`, `data-change`, `data-closing` |
 | `composer` | `form` | `as-composer` | `composer-target` ("On question n" in `composer-target-text`, with `composer-clear`, an `as-btn`; shown only while the composer is bound to a question), `composer-text` (`textarea`, `as-field`, "Ask or tell the agent"), `composer-send` (`as-btn[data-variant="primary"]`), `composer-note` (`p`, `as-warn`, `role=status`: why a message was not sent; the text stays in the box) |
 | `ask-change` | `button` | `as-btn` | "Ask for a change" on the shown question, in `page-bar`: binds the composer to it as a change request (FR-10) and moves the focus to `composer-text`; hidden once the board is closed |
 | `ended` | `div`, `role=alert` | `as-notice` | why the board ended; shown alone |

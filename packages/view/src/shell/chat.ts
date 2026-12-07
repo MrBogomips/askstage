@@ -24,6 +24,16 @@ import type { Board } from "./model.ts";
 /** The part of the shell's connection the chat uses. */
 export type ChatRequester = { request(request: Request): Promise<Reply> };
 
+/** What a user's message says while the agent has not read it. */
+export const UNREAD_TEXT = "Not read by the agent yet";
+
+const unreadMark = (): HTMLElement =>
+  el(
+    "span",
+    { "data-shell": "msg-unread", class: "as-label as-msg-unread", hidden: "" },
+    UNREAD_TEXT,
+  );
+
 const reasonOf = (reply: Reply): string =>
   reply.type === "refused" ? reply.reason : reply.type === "offline" ? "offline" : "unexpected";
 
@@ -189,9 +199,13 @@ export class ChatColumn {
           ),
           " ",
           theirs(item.text),
+          ...(item.from === "user" ? [unreadMark()] : []),
         );
         this.#items.set(key, node);
       }
+      // A message of the user says so until a `collect` returns it to the agent (page contract 6.6).
+      const unread = node.querySelector<HTMLElement>('[data-shell="msg-unread"]');
+      if (unread !== null) unread.hidden = item.read !== false;
       // Only what is out of place moves: the items that stay are not touched.
       if (this.#thread.children[index] !== node) {
         this.#thread.insertBefore(node, this.#thread.children[index] ?? null);

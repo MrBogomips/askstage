@@ -54,6 +54,22 @@ describe("the chat", () => {
     await board.close();
   });
 
+  test("a message says it is not read by the agent until a collect returns it (#54)", async () => {
+    const ask = await newAsk(world, "chat-unread");
+    const board = await Board.open(world, ask);
+    await typeInto(board, "Is the second option cheaper?");
+    await until(async () => (await messages(board).count()) === 1, "the message in the thread");
+    const unread = messages(board).first().locator('[data-shell="msg-unread"]');
+    await until(async () => await unread.isVisible(), "the not-read mark");
+    expect(await unread.textContent()).toBe("Not read by the agent yet");
+    await world.session.collect(ask);
+    await until(async () => !(await unread.isVisible()), "the mark gone once the agent read it");
+    await world.session.update(ask.askId, [{ action: "reply", text: "Yes." }]);
+    await until(async () => (await messages(board).count()) === 2, "the reply in the thread");
+    expect(await messages(board).nth(1).locator('[data-shell="msg-unread"]').count()).toBe(0);
+    await board.close();
+  });
+
   test("Shift+Enter is a new line, a blank box sends nothing, and the button waits for the reply", async () => {
     const ask = await newAsk(world, "chat-keys");
     const board = await Board.open(world, ask);
