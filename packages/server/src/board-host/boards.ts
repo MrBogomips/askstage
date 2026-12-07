@@ -86,7 +86,7 @@ const THREAD_OPENING_MAX_BYTES = THREAD_WINDOW * (6 * PAGE_LIMITS.chatChars + 51
 // above, and a theme's twenty colours at under 30 bytes each, with its name and ID; the colours,
 // the three font lists (under 700 characters, a quote escaped to 2 bytes) and the eight sizes, and
 // the envelope, in the rest.
-const LOOK_OPENING_MAX_BYTES =
+export const LOOK_OPENING_MAX_BYTES =
   LOOK_LIMITS.diagnostics * (6 * (LOOK_LIMITS.pathChars + LOOK_LIMITS.messageChars) + 64) +
   LOOK_LIMITS.themes * 1024 +
   8192;

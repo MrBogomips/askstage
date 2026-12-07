@@ -2,8 +2,22 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BOARD_CLOSE_CODES, PAGE_LIMITS, THREAD_WINDOW } from "@askstage/contract";
+import {
+  BOARD_CLOSE_CODES,
+  NAME_MAX_CHARS,
+  originMessage,
+  PAGE_LIMITS,
+  THREAD_WINDOW,
+} from "@askstage/contract";
+import { validateOrigin } from "@askstage/contract/validate";
+import {
+  LOOK_OPENING_MAX_BYTES,
+  MESSAGE_MAX_BYTES,
+  SEND_BUFFER_MAX_BYTES,
+} from "../../src/board-host/boards.ts";
 import { createBoardHost, type HostCore } from "../../src/board-host/index.ts";
+import { boardMessage, stateMessage } from "../../src/board-host/messages.ts";
+import { agentMessage } from "../../src/board-host/who-and-where.ts";
 import { fakeHostCore } from "./fake-core.ts";
 import {
   answerOnBoard,
@@ -126,73 +140,128 @@ describe("a peer that sends without reading", () => {
   });
 });
 
+// The characters that take the most bytes: three-byte ones where a bound counts UTF-16 units or
+// must show, escaped control characters (six bytes) where it counts characters.
+const WIDE = "\u0800";
+const ESCAPED = "\u0001";
+
+type Fixture = ReturnType<typeof startHost>;
+
+/**
+ * Fills an ask to every bound: its questions, answer values, summaries, the answerer's name, the
+ * thread's window and the activity line, and returns its ID, port and token.
+ */
+const largestAsk = async (fixture: Fixture) => {
+  const questions = Array.from({ length: PAGE_LIMITS.questions }, (_, at) => {
+    const id = `question-${String(at).padStart(3, "0")}`;
+    const option = (n: number, description: string) => ({
+      id: `o${n}`,
+      label: WIDE.repeat(PAGE_LIMITS.optionChars),
+      description,
+    });
+    const bare = {
+      id,
+      title: WIDE.repeat(PAGE_LIMITS.titleChars),
+      plain: {
+        text: WIDE.repeat(PAGE_LIMITS.plainTextChars),
+        options: [option(1, ""), option(2, "")],
+      },
+    };
+    const room = PAGE_LIMITS.questionChars - JSON.stringify(bare).length;
+    const first = Math.min(room, PAGE_LIMITS.plainTextChars);
+    return {
+      ...bare,
+      plain: {
+        ...bare.plain,
+        options: [option(1, WIDE.repeat(first)), option(2, WIDE.repeat(room - first))],
+      },
+    };
+  });
+  const big = "largest-board-q4m2";
+  const asked = {
+    askId: big,
+    title: WIDE.repeat(PAGE_LIMITS.titleChars),
+    expectedUser: WIDE.repeat(NAME_MAX_CHARS),
+    questions,
+  };
+  const { port, token: bigToken } = await fixture.ask(big, asked);
+  const text = WIDE.repeat(
+    PAGE_LIMITS.valueChars - JSON.stringify({ options: [], text: "" }).length,
+  );
+  for (const { id } of questions) {
+    const drafted = fixture.core.shellCommand(big, {
+      kind: "draft",
+      questionId: id,
+      wording: 1,
+      value: { options: [], text },
+      summary: WIDE.repeat(PAGE_LIMITS.summaryChars),
+    });
+    expect(drafted.ok).toBe(true);
+  }
+  const view = fixture.core.board(big);
+  const drafts = view?.state === "discarded" ? [] : (view?.status.questions ?? []);
+  const sent = fixture.core.shellCommand(big, {
+    kind: "send",
+    answers: drafts.map(({ id, draft }) => ({ questionId: id, draft: draft?.number ?? 0 })),
+  });
+  expect(sent.ok).toBe(true);
+  for (let at = 0; at < THREAD_WINDOW; at += 1) {
+    const chat = { kind: "chat", text: ESCAPED.repeat(PAGE_LIMITS.chatChars) } as const;
+    expect(fixture.core.shellCommand(big, chat).ok).toBe(true);
+  }
+  const activity = { action: "activity", text: WIDE.repeat(PAGE_LIMITS.activityChars) };
+  expect(fixture.core.update({ askId: big, actions: [activity] }).kind).toBe("updated");
+  return { big, port, bigToken };
+};
+
+const bytesOf = (message: unknown): number => Buffer.byteLength(JSON.stringify(message), "utf8");
+
 describe("the largest board", () => {
-  test("opens whole with the default limits: its document and state fit the send buffer", async () => {
-    // A project folder makes the host send the agent's status after the state, so the buffer is
-    // checked with the whole opening in it.
+  test("its opening's messages, built at every bound, fit the send buffer with a message to spare (#10)", async () => {
     const projectDir = await mkdtemp(join(tmpdir(), "askstage-largest-"));
     const fixture = startHost({ ports: await freeRange(1), projectDir });
     try {
-      // The questions, answer values, summaries and the thread's window at their bounds, in the
-      // characters that take the most bytes: three-byte ones where a bound counts UTF-16 units or
-      // must show, escaped control characters where it counts characters. It fails well below the
-      // budget, not at its exact edge: the kernel takes part of the opening before the next check.
-      const wide = "\u0800";
-      const escaped = "\u0001";
-      const questions = Array.from({ length: PAGE_LIMITS.questions }, (_, at) => {
-        const id = `question-${String(at).padStart(3, "0")}`;
-        const option = (n: number, description: string) => ({
-          id: `o${n}`,
-          label: wide.repeat(PAGE_LIMITS.optionChars),
-          description,
-        });
-        const bare = {
-          id,
-          title: wide.repeat(PAGE_LIMITS.titleChars),
-          plain: {
-            text: wide.repeat(PAGE_LIMITS.plainTextChars),
-            options: [option(1, ""), option(2, "")],
-          },
-        };
-        const room = PAGE_LIMITS.questionChars - JSON.stringify(bare).length;
-        const first = Math.min(room, PAGE_LIMITS.plainTextChars);
-        return {
-          ...bare,
-          plain: {
-            ...bare.plain,
-            options: [option(1, wide.repeat(first)), option(2, wide.repeat(room - first))],
-          },
-        };
-      });
-      const big = "largest-board-q4m2";
-      const asked = { askId: big, title: wide.repeat(PAGE_LIMITS.titleChars), questions };
-      const { port, token: bigToken } = await fixture.ask(big, asked);
-      const text = wide.repeat(
-        PAGE_LIMITS.valueChars - JSON.stringify({ options: [], text: "" }).length,
-      );
-      for (const { id } of questions) {
-        const drafted = fixture.core.shellCommand(big, {
-          kind: "draft",
-          questionId: id,
-          wording: 1,
-          value: { options: [], text },
-          summary: wide.repeat(PAGE_LIMITS.summaryChars),
-        });
-        expect(drafted.ok).toBe(true);
-      }
+      const { big } = await largestAsk(fixture);
       const view = fixture.core.board(big);
-      const drafts = view?.state === "discarded" ? [] : (view?.status.questions ?? []);
-      const sent = fixture.core.shellCommand(big, {
-        kind: "send",
-        answers: drafts.map(({ id, draft }) => ({ questionId: id, draft: draft?.number ?? 0 })),
+      if (view === undefined || view.state === "discarded") throw new Error("no open board");
+      // Who asked and where, every field the origin message bounds at its bound.
+      const origin = originMessage(`/${WIDE.repeat(255)}`, {
+        origin: {
+          label: WIDE.repeat(512),
+          ordinal: Number.MAX_SAFE_INTEGER,
+          directory: WIDE.repeat(4_096),
+          branch: WIDE.repeat(1_024),
+          worktree: WIDE.repeat(255),
+        },
+        // The agent's name at the 80 characters `origin.json` takes.
+        agentName: WIDE.repeat(80),
+        forUser: WIDE.repeat(NAME_MAX_CHARS),
       });
-      expect(sent.ok).toBe(true);
-      for (let at = 0; at < THREAD_WINDOW; at += 1) {
-        const chat = { kind: "chat", text: escaped.repeat(PAGE_LIMITS.chatChars) } as const;
-        expect(fixture.core.shellCommand(big, chat).ok).toBe(true);
-      }
-      const activity = { action: "activity", text: wide.repeat(PAGE_LIMITS.activityChars) };
-      expect(fixture.core.update({ askId: big, actions: [activity] }).kind).toBe("updated");
+      expect(validateOrigin(origin).ok).toBe(true);
+      const opening = [boardMessage(view), stateMessage(view), origin, agentMessage("working")];
+      const bytes = opening.reduce((sum, message) => sum + bytesOf(message), 0);
+      // Each message is checked against the buffer before it is sent, so the opening, then the
+      // look (sent last, counted at the budget's own bound for it) and one more message must fit
+      // while nothing has drained. The budget also counts what no one ask holds
+      // at once (an answer and a draft, a decline's reason and the page files for each question),
+      // so this opening stays well inside it: a budget below what an ask can reach fails here.
+      expect(bytes + LOOK_OPENING_MAX_BYTES + MESSAGE_MAX_BYTES).toBeLessThanOrEqual(
+        SEND_BUFFER_MAX_BYTES,
+      );
+    } finally {
+      await fixture.host.close();
+      await rm(projectDir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("opens whole with the default limits: its document and state fit the send buffer", async () => {
+    // A project folder makes the host send the agent's status after the state, so the buffer is
+    // checked with the whole opening in it. It fails well below the budget, not at its exact edge:
+    // the kernel takes part of the opening before the next check; the test above pins the budget.
+    const projectDir = await mkdtemp(join(tmpdir(), "askstage-largest-"));
+    const fixture = startHost({ ports: await freeRange(1), projectDir });
+    try {
+      const { big, port, bigToken } = await largestAsk(fixture);
       const tab = await openSocket(port, big);
       await tab.send({ version, type: "connect", token: bigToken });
       expect(await tab.next()).toMatchObject({ type: "board" });
