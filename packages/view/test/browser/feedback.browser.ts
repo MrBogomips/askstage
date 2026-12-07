@@ -472,11 +472,38 @@ describe("the session picture", () => {
     const second = await popupOf(board.page, () => board.part("feedback-continue").click());
     await second.close();
     await until(async () => (await board.text("feedback-saved")).startsWith("Drop"), "the save");
-    expect(await board.text("feedback-note")).toMatch(
-      /^The picture you replaced was saved at \.askstage\/media\/\S+\.png: delete it there if you do not want it\.$/,
+    expect(await board.text("feedback-saved")).toMatch(
+      /^Drop the picture saved at \.askstage\/media\/\S+\.png into the Issue\. The picture you replaced was saved at \.askstage\/media\/\S+\.png: delete it there if you do not want it\.$/,
     );
     const media = join(world.session.project, MEDIA_FOLDER);
     expect(readdirSync(media).filter((name) => name.startsWith(ask.askId))).toHaveLength(2);
+    await board.page.close();
+  });
+
+  test("a picture taken after the last Continue is not saved without one", async () => {
+    const { board, ask } = await boardFor("shot-after");
+    await drafted(board, ask);
+    await board.part("capture").click();
+    await until(() => board.shown("shot-preview"), "the preview");
+    await board.page.route("**/m/**", async (route) => {
+      await sleep(800);
+      await route.continue();
+    });
+    const popups: Page[] = [];
+    board.page.context().on("page", (popup) => popups.push(popup));
+    await board.part("feedback-continue").evaluate((button) => {
+      (button as HTMLButtonElement).click();
+      (button as HTMLButtonElement).click();
+    });
+    await board.part("capture").click();
+    await until(
+      async () => (await board.text("feedback-saved")).startsWith("The picture you replaced"),
+      "the note",
+    );
+    await sleep(1_500);
+    const media = join(world.session.project, MEDIA_FOLDER);
+    expect(readdirSync(media).filter((name) => name.startsWith(ask.askId))).toHaveLength(1);
+    for (const popup of popups) await popup.close();
     await board.page.close();
   });
 

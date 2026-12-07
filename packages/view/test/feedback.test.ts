@@ -32,6 +32,7 @@ describe("the address Continue opens", () => {
 
   test.each([
     ["an empty title", { title: "  " }, "Not opened: the title is empty."],
+    ["a title of blanks only", { title: "\u2800\ufffc " }, "Not opened: the title is empty."],
     [
       "the board's address",
       { body: `${BODY}see http://127.0.0.1:4317/b/x-y` },

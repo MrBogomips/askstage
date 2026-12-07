@@ -33,10 +33,14 @@ const refused = (what: string): HandOver => ({
   note: `Not opened: the text holds ${what}. Remove it, then continue.`,
 });
 
+// Blanks a title may hold that GitHub would drop: a title of only these is empty.
+const BLANKS = /[\s\u2800\u3164\uffa0\u115f\u1160\ufffc\u{1d159}]/gu;
+
 /** The address that opens the edited Issue on GitHub, or the note that says why it does not. */
 export const handOver = (issue: EditedIssue, secrets: BoardSecrets): HandOver => {
   const title = issue.title.trim();
-  if (title === "") return { ok: false, note: "Not opened: the title is empty." };
+  if (title.replace(BLANKS, "") === "")
+    return { ok: false, note: "Not opened: the title is empty." };
   const body = withPictures(issue.body, issue.pictures);
   const text = `${title}\n${body}`;
   if (hidesCharacters(text)) {

@@ -49,6 +49,8 @@ export class FeedbackDialog {
   #shot = 0;
   /** Continue came during a save: the picture kept then is saved once that one ends. */
   #saveAgain = false;
+  /** Where a picture removed or replaced during its save went: said until the user saves again. */
+  #orphan: string | undefined;
   /** The browser is asking to share or taking the picture: the dialog stays aside. */
   #capturing = false;
 
@@ -141,7 +143,7 @@ export class FeedbackDialog {
       if (!dialog.open) dialog.showModal();
     }
     this.#savedPath = undefined;
-    say(part("feedback-saved"), undefined);
+    say(part("feedback-saved"), this.#orphan);
     this.#keepPicture(true);
   }
 
@@ -149,7 +151,7 @@ export class FeedbackDialog {
     return part("shot-preview").hasAttribute("data-zoom");
   }
 
-  /** The preview at full width, to be read, or back to its thumbnail. */
+  /** The preview at its own size in a box that scrolls, to be read, or back to its thumbnail. */
   #zoom(on: boolean): void {
     part("shot-preview").toggleAttribute("data-zoom", on);
     const button = part("shot-zoom");
@@ -160,6 +162,8 @@ export class FeedbackDialog {
   #keepPicture(keep: boolean): void {
     this.#picture = keep;
     this.#shot += 1;
+    // A Continue asked for the picture it saw, not this one.
+    this.#saveAgain = false;
     if (!keep) this.#savedPath = undefined;
     if (!keep) this.#zoom(false);
     for (const name of ["shot-preview", "shot-warning", "shot-remove", "shot-zoom"]) {
@@ -217,15 +221,14 @@ export class FeedbackDialog {
       if (shot !== this.#shot) {
         // Removed or taken again meanwhile: that file is not the picture the dialog keeps.
         const what = this.#picture ? "replaced" : "removed";
-        say(
-          part("feedback-note"),
-          `The picture you ${what} was saved at ${path}: delete it there if you do not want it.`,
-        );
-        say(saved, undefined);
+        this.#orphan = `The picture you ${what} was saved at ${path}: delete it there if you do not want it.`;
+        say(saved, this.#orphan);
         return;
       }
       this.#savedPath = path;
-      say(saved, `Drop the picture saved at ${path} into the Issue.`);
+      const orphan = this.#orphan === undefined ? "" : ` ${this.#orphan}`;
+      this.#orphan = undefined;
+      say(saved, `Drop the picture saved at ${path} into the Issue.${orphan}`);
     } catch {
       say(saved, "The picture was not saved: the session could not be reached.");
     } finally {

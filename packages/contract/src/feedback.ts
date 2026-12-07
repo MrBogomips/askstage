@@ -114,6 +114,10 @@ export const withPictures = (body: string, pictures: number): string => {
 const BLANK_CHARACTER = String.raw`[\p{Zs}\t\u2800\u3164\uffa0\u115f\u1160\ufffc\u{1d159}]`;
 // Blanks a line may hold besides the space and the tab: the no-break spaces typography uses and
 // the ideographic space. Any other blank inside a line could spell bits behind one visible gap.
+// Marks stacked on one letter, or one mark twice, draw the same and could spell bits; scripts need
+// at most three. An unassigned code point draws as a box that does not say which one it is.
+const STACKED_MARKS = /\p{M}{4,}|(\p{M})\1/u;
+const UNASSIGNED = /\p{Cn}/u;
 const OTHER_BLANK =
   /(?![ \u00a0\u202f\u3000])[\p{Zs}\u2800\u3164\uffa0\u115f\u1160\ufffc\u{1d159}]/u;
 // Blanks at the end of a line show nothing anywhere: in the dialog, the form or the rendered Issue.
@@ -159,7 +163,8 @@ const EMOJI_JOINS = new RegExp(
 /**
  * Whether a draft's text holds a character that does not show, other than a line break, a tab, or
  * the joiner and variation selector inside an emoji: a control, a format, direction or tag
- * character, a lone surrogate, a joiner between letters; or a run of mixed blanks inside a line. GitHub would keep it, hidden, and a lone
+ * character, a lone surrogate, a joiner between letters, an unassigned code point; a run of mixed
+ * blanks or a blank of another kind inside a line; marks stacked four deep or one mark twice. GitHub would keep it, hidden, and a lone
  * surrogate cannot go into an address.
  */
 export const hidesCharacters = (text: string): boolean => {
@@ -167,6 +172,8 @@ export const hidesCharacters = (text: string): boolean => {
   return (
     MIXED_BLANKS.test(shown) ||
     OTHER_BLANK.test(shown) ||
+    STACKED_MARKS.test(shown) ||
+    UNASSIGNED.test(shown) ||
     HIDDEN.test(shown.replace(EMOJI_JOINS, "").replace(LINE_BREAKS_AND_TABS, ""))
   );
 };
