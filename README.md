@@ -1,0 +1,100 @@
+# Askstage
+
+Askstage is a local stage on which your coding agent asks you questions, and you decide.
+
+A terminal dialog fits a simple choice. It fits badly when the agent has several questions that
+depend on one another, a choice whose consequences are better seen than read, or a decision you
+would like to discuss first. With Askstage the agent writes the question's interface as a web page
+(a chart, a what-if with sliders, a ranking, a document to approve), and Askstage shows it in your
+browser beside the list of questions and a chat with the agent. You answer on the page, send when
+you are ready, and the agent gets your answers back as JSON while it keeps working.
+
+Askstage ships as a Claude Code plugin. It runs on your machine; its own code calls no model and
+makes no outbound connection.
+
+## Requirements
+
+- Claude Code.
+- Node.js 24.22.1 or later on your `PATH`.
+- macOS or Linux; Windows through WSL.
+- A browser on the same machine. Over SSH, in a container (a devcontainer included) or on CI the
+  agent is told that no board can be shown, and asks in the terminal instead.
+
+## Install
+
+In Claude Code:
+
+```text
+/plugin marketplace add MrBogomips/askstage#release
+/plugin install askstage@askstage
+```
+
+The same from a shell:
+
+```sh
+claude plugin marketplace add MrBogomips/askstage#release
+claude plugin install askstage@askstage
+```
+
+Restart Claude Code after installing. The plugin brings the session process (the MCP server
+`askstage` with five tools: `ask`, `update`, `collect`, `fetch` and `snapshot`), the skill that
+teaches the agent to write pages and run a session, and four example pages it copies from.
+
+## A first session
+
+Ask your agent for something worth seeing, and name Askstage the first time:
+
+```text
+Help me choose a hosting plan for staging: Basic (5 EUR a month), Standard (12 EUR) or Pro (30 EUR).
+Ask me on Askstage with a page that compares the yearly cost as a chart.
+```
+
+1. The agent writes the page under `.askstage/pages/` in your project and asks. Your browser opens
+   the board.
+2. Work on the page. Each answer it hands over shows in the answers bar as "Ready to send".
+3. **Send** hands your answers to the agent. **Postpone** keeps a question for later; **Decline**
+   says you will not answer it. Nothing reaches the agent until you send.
+4. Use the chat on the right to ask the agent something, or **Ask for a change** to have it rewrite
+   the page: the new page gets back the answers you had given.
+5. The agent closes the board when it has what it needs, with a line that says why; you can close it
+   yourself at any time, and the questions still open go back as not answered.
+
+The board keeps your theme, dark or light mode, list layout and column widths across sessions.
+
+## What stays local, and what a page can do
+
+- The board listens on `127.0.0.1` only. Every request needs the board's token or a single-use
+  link made from it, and the `Host` and `Origin` checks apply.
+- An agent's page runs in a sandboxed frame that holds no token: it cannot call the board's API,
+  use `fetch`, submit forms, open windows or navigate, and it can load scripts only from three CDN
+  hosts (the agent's skill asks it to pin an exact version with an integrity digest).
+- The sandbox limits what a page can do, not what its code can send: a page's script, or a library
+  it loads, can still send what it sees to those CDN hosts and, through WebRTC, to any host. Treat
+  a page as you treat the rest of your agent's code, and read the threat model before you type
+  something sensitive into one.
+- Askstage makes no outbound connection and keeps no telemetry. Feedback reaches GitHub only through
+  your browser, when you post it.
+- `.askstage/` in your project holds the session's pages and records, with your answers and chat.
+  Keep it out of version control unless you want it there.
+
+You can open the board from another device on your network with an explicit setting. It then
+travels unencrypted: read the documentation before you turn it on.
+
+## Documentation
+
+- The user guide: <https://mrbogomips.github.io/askstage/>
+- How a page talks to the board, for agents and page authors: [docs/page-contract.md](https://github.com/MrBogomips/askstage/blob/main/docs/page-contract.md)
+- The threat model: [docs/threat-model.md](https://github.com/MrBogomips/askstage/blob/main/docs/threat-model.md)
+- What changed in each version: [CHANGELOG.md](CHANGELOG.md)
+
+## Feedback and bugs
+
+Use the **Help** menu on the board: tell the agent in the chat what happened, and it drafts the
+Issue for you to read, edit and post on GitHub. The draft carries counts of the session, never its
+questions or answers. You can also open an Issue on
+[GitHub](https://github.com/MrBogomips/askstage/issues) directly.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE); the licences of bundled dependencies are in `THIRD-PARTY-NOTICES.md`
+in the installed plugin.

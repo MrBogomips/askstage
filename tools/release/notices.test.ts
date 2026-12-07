@@ -7,6 +7,8 @@ import {
   type BuiltBundle,
   buildServerBundle,
   bundleNotices,
+  FONTS_FOLDER,
+  fontNotices,
   main,
   noticesMarkdown,
   renderNotices,
@@ -151,6 +153,82 @@ describe("renderNotices and noticesMarkdown", () => {
   });
 });
 
+describe("the fonts the shell embeds", () => {
+  const FONT_BUNDLE = '// the bundle\nconst css = "url(data:font/woff2;base64,AAAA)";\n';
+  const withFonts = (files: Record<string, string>, code = FONT_BUNDLE): Fixture => {
+    const fixed = fixture();
+    write(fixed.root, BUNDLE_PATH, code);
+    for (const [name, text] of Object.entries(files))
+      write(fixed.root, `${FONTS_FOLDER}/${name}`, text);
+    return fixed;
+  };
+
+  test("each embedded font gets a section with its family and its licence text", async () => {
+    const { root, inputs } = withFonts({
+      "HankenGrotesk-Variable.woff2": "font",
+      "OFL-HankenGrotesk.txt":
+        "Copyright 2021 The Hanken Grotesk Project Authors\nSIL OPEN FONT LICENSE Version 1.1\n",
+    });
+    const markdown = await noticesMarkdown(root, { build: built(inputs, FONT_BUNDLE) });
+    expect(markdown).toContain("## Hanken Grotesk (font, OFL-1.1)");
+    expect(markdown).toContain("Copyright 2021 The Hanken Grotesk Project Authors");
+    expect(markdown).toContain("and the fonts of the shell");
+    expect(markdown.match(/^## /gm)).toHaveLength(3);
+  });
+
+  test("a font without its licence file fails naming both", async () => {
+    const { root, inputs } = withFonts({ "SplineSansMono-Variable.woff2": "font" });
+    const lines: string[] = [];
+    const out = join(root, "n.md");
+    const code = await main(root, ["--out", out], (line) => lines.push(line), {
+      build: built(inputs, FONT_BUNDLE),
+    });
+    expect(code).toBe(1);
+    expect(lines.join("\n")).toContain("SplineSansMono-Variable.woff2");
+    expect(lines.join("\n")).toContain("OFL-SplineSansMono.txt");
+    expect(existsSync(out)).toBe(false);
+  });
+
+  test("a bundle that embeds a font with no fonts folder fails, and writes nothing", async () => {
+    const fixed = fixture();
+    write(fixed.root, BUNDLE_PATH, FONT_BUNDLE);
+    const lines: string[] = [];
+    const out = join(fixed.root, "n.md");
+    const code = await main(fixed.root, ["--out", out], (line) => lines.push(line), {
+      build: built(fixed.inputs, FONT_BUNDLE),
+    });
+    expect(code).toBe(1);
+    expect(lines.join("\n")).toContain("embeds 1 font");
+    expect(lines.join("\n")).toContain(FONTS_FOLDER);
+    expect(existsSync(out)).toBe(false);
+  });
+
+  test("a bundle that embeds more fonts than the folder licenses fails", () => {
+    const twice = `${FONT_BUNDLE}const more = "url(data:font/woff2;base64,BBBB)";\n`;
+    const { root } = withFonts(
+      { "HankenGrotesk-Variable.woff2": "font", "OFL-HankenGrotesk.txt": "OFL" },
+      twice,
+    );
+    expect(() => fontNotices(root, twice)).toThrow(/embeds 2 fonts.*holds 1/);
+  });
+
+  test("an empty licence file fails", () => {
+    const { root } = withFonts({
+      "HankenGrotesk-Variable.woff2": "font",
+      "OFL-HankenGrotesk.txt": "  \n",
+    });
+    expect(() => fontNotices(root, FONT_BUNDLE)).toThrow(/OFL-HankenGrotesk\.txt is empty/);
+  });
+
+  test("a bundle that embeds no font gets no font section", () => {
+    const { root } = withFonts(
+      { "HankenGrotesk-Variable.woff2": "font", "OFL-HankenGrotesk.txt": "OFL" },
+      "// the bundle\n",
+    );
+    expect(fontNotices(root, "// the bundle\n")).toEqual([]);
+  });
+});
+
 describe("main", () => {
   const run = async (root: string, args: string[], build: ReturnType<typeof built>) => {
     const lines: string[] = [];
@@ -207,6 +285,11 @@ describe("the real bundle", () => {
 
   test.skipIf(!onDisk || !here)("the in-memory build equals dist/askstage.mjs", () => {
     expect(real?.code === readFileSync(join(ROOT, BUNDLE_PATH), "utf8")).toBe(true);
+  });
+
+  test.skipIf(!here)("every font the bundle embeds has its licence", () => {
+    const families = fontNotices(ROOT, real?.code ?? "").map((font) => font.family);
+    expect(families).toEqual(["Hanken Grotesk", "Spline Sans Mono"]);
   });
 
   test.skipIf(!here)(
