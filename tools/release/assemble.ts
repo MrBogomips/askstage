@@ -17,6 +17,7 @@ import {
   lstatSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -91,6 +92,7 @@ const refusedWithin = (path: string, below: string): string | undefined => {
   const parts = path.slice(below.length + 1).split("/");
   const name = parts[parts.length - 1] as string;
   if (name.startsWith(".")) return `${path} is a hidden file`;
+  if (parts.some((part) => part.startsWith("."))) return `${path} is in a hidden folder`;
   if (REFUSED_NAMES.has(name)) return `${path} is a file the tree must not hold (${name})`;
   const folder = parts.slice(0, -1).find((part) => REFUSED_FOLDERS.has(part));
   return folder === undefined
@@ -137,6 +139,23 @@ const inputs = (root: string, problems: string[]): Copy[] => {
   return found;
 };
 
+/** The name the tree is installed under (`askstage@mrbogomips`) and its skill's prefix. */
+const PLUGIN_NAME = "askstage";
+
+const nameProblem = (root: string): string | undefined => {
+  let name: unknown;
+  try {
+    name = (JSON.parse(readFileSync(join(root, PLUGIN_MANIFEST), "utf8")) as { name?: unknown })
+      .name;
+  } catch {
+    // A missing manifest is a missing required file; one that is no JSON fails the version check.
+    return undefined;
+  }
+  return name === PLUGIN_NAME
+    ? undefined
+    : `${PLUGIN_MANIFEST} must name the plugin ${PLUGIN_NAME}, not ${JSON.stringify(name ?? null)}`;
+};
+
 const outProblem = (out: string): string | undefined => {
   if (!existsSync(out)) return undefined;
   if (!statSync(out).isDirectory()) return `the output ${out} is not a folder`;
@@ -161,6 +180,8 @@ export const assemble = async (
   const refusedOut = outProblem(out);
   if (refusedOut !== undefined) problems.push(refusedOut);
   problems.push(...versionProblems(root));
+  const refusedName = nameProblem(root);
+  if (refusedName !== undefined) problems.push(refusedName);
   const copies = inputs(root, problems);
   if (problems.length > 0) return fail(problems);
   let notices: string;

@@ -235,6 +235,8 @@ describe("assemble refuses and leaves no tree", () => {
       ["skills/CLAUDE.md", /skills\/CLAUDE\.md/],
       ["skills/asking/AGENTS.md", /skills\/asking\/AGENTS\.md/],
       ["skills/.DS_Store", /skills\/\.DS_Store/],
+      ["skills/.hidden/x.md", /skills\/\.hidden\/x\.md/],
+      ["examples/.claude-plugin/marketplace.json", /examples\/\.claude-plugin/],
       ["skills/bin/tool", /skills\/bin\/tool/],
       ["skills/asking/agents/a.md", /skills\/asking\/agents\/a\.md/],
     ] as const) {
@@ -252,6 +254,14 @@ describe("assemble refuses and leaves no tree", () => {
     const file = join(temporary("askstage-assemble-file-"), "out");
     writeFileSync(file, "x");
     await expect(assemble(checkout(), file, ports)).rejects.toThrow(/not a folder/);
+  });
+
+  test("a plugin manifest whose name is not askstage, or that has none", async () => {
+    for (const name of ["other", undefined]) {
+      const root = checkout();
+      write(root, ".claude-plugin/plugin.json", `${JSON.stringify({ ...PLUGIN, name })}\n`);
+      await refused(root, /plugin\.json.*name.*askstage/);
+    }
   });
 
   test("versions that disagree, naming the file and both versions", async () => {
