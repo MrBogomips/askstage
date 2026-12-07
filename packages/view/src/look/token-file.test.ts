@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { findings } from "./contrast.ts";
 import { type Diagnostic, lookFrom } from "./token-file.ts";
+import { themeNameCheck } from "./token-values.ts";
 import { COLOUR_TOKENS, coloursOf, DEFAULT_LOOK, PRESETS } from "./tokens.ts";
 
 const json = JSON.stringify;
@@ -406,7 +409,7 @@ describe("themes", () => {
   test.each([
     ["A", "x-a"],
     ["a".repeat(24), `x-${"a".repeat(24)}`],
-    ["x_y-z", "x-x_y-z"],
+    ["x-y-z", "x-x-y-z"],
     ["Two  Spaces", "x-two--spaces"],
     ["Blue 2", "x-blue-2"],
     ["Neutral-2", "x-neutral-2"],
@@ -420,7 +423,7 @@ describe("themes", () => {
   const BAD_NAMES = [
     "", "a".repeat(25), " lead", "trail ", "_x", "-x", "9 lives", "7", "a.b", "a/b", "a;b", "<b>",
     "</style><script>", "été", "line\nbreak", "nul\u0000", "__proto__", "constructor",
-    "prototype",
+    "prototype", "My_Theme", "x_y-z", "a_", "a b_c",
   ];
 
   test.each(BAD_NAMES)("the name %p is ignored and not echoed", (name) => {
@@ -428,6 +431,69 @@ describe("themes", () => {
     expect(addedThemes(look)).toEqual([]);
     expect(diagnostics).toEqual([expect.objectContaining({ level: "ignored", path: "themes.#0" })]);
     if (name !== "") never(diagnostics, name);
+  });
+
+  test("a name with _ is ignored and said under Token files, naming what a name may hold", () => {
+    const { look, diagnostics } = user({ themes: { My_Theme: theme({ "ink-1": "#F5B942" }) } });
+    expect(addedThemes(look)).toEqual([]);
+    expect(diagnostics).toEqual([
+      {
+        source: "user",
+        level: "ignored",
+        path: "themes.#0",
+        message:
+          "Expected a theme name of 1 to 24 letters, digits, spaces and - that starts with a letter, so the theme was ignored.",
+      },
+    ]);
+    never(diagnostics, "My_Theme");
+  });
+
+  // The header's selector lists what a file adds, and a choice goes to the session as a preference:
+  // a name the look accepts that the preference refuses would be listed and could not be chosen.
+  test("every name the look accepts is a name the kept preference accepts", () => {
+    const { pattern } = JSON.parse(
+      readFileSync(
+        join(import.meta.dir, "../../../contract/src/schemas/board-protocol/preference-theme.json"),
+        "utf8",
+      ),
+    ) as { pattern: string };
+    const preference = new RegExp(pattern, "u");
+    const characters = [
+      ...Array.from({ length: 0x7f }, (_, code) => String.fromCharCode(code)),
+      "é",
+      "ß",
+      "٣",
+      "\u00a0",
+      "\u2028",
+      "\u200b",
+      "\uff3f",
+      "\u{1d7d8}",
+    ];
+    const names = new Set<string>();
+    for (const c of characters) {
+      for (const name of [c, `A${c}`, `${c}A`, `A${c}A`, `Ab${c}${c}Ab`, `A${c.repeat(22)}A`]) {
+        names.add(name);
+      }
+    }
+    for (let length = 1; length <= 26; length += 1) {
+      names.add("A".repeat(length));
+      names.add(`A${" ".repeat(Math.max(0, length - 2))}${length > 1 ? "A" : ""}`);
+      names.add(`A${"-".repeat(Math.max(0, length - 1))}`);
+    }
+    const accepted = [...names].filter((name) => themeNameCheck(name) === "ok");
+    // Not vacuous: the limits and the edge characters are among the accepted ones.
+    expect(accepted).toContain("A");
+    expect(accepted).toContain("A".repeat(24));
+    expect(accepted).toContain(`A${"-".repeat(23)}`);
+    expect(accepted).toContain("A A");
+    expect(accepted).not.toContain("A".repeat(25));
+    expect(accepted.length).toBeGreaterThan(50);
+    for (const name of accepted) {
+      expect(
+        preference.test(name),
+        `${JSON.stringify(name)} passes the look but not the preference`,
+      ).toBe(true);
+    }
   });
 
   test.each(["Neutral", "violet", "BLUE", "Green", "rOsE"])(

@@ -87,7 +87,7 @@ The shell has more custom properties than these (the type sizes, the easing curv
   | `radius-control`, `radius-panel` | A number of pixels from `0px` to `24px` |
   | `space-1` to `space-6` | A number of pixels from `0px` to one and a half times the token's default (`6px`, `12px`, `18px`, `24px`, `30px`, `36px`): up to there the board keeps the answers' controls and rows in view |
   | `animation` | `on` or `off` |
-  | A theme's name | 1 to 24 letters, digits, spaces, `-` and `_`, starting with a letter and not ending with a space, not the name of a preset; at most 8 themes in all |
+  | A theme's name | 1 to 24 letters, digits, spaces and `-`, starting with a letter and not ending with a space, not the name of a preset; at most 8 themes in all |
 
   A file is a JSON object of at most 64 KiB.
 - **Colours are also checked together** (threat model, T-4 and T-8). The shell's own marks and notices are drawn in these colours, and a project file comes with a repository, not from the user. So the colours a file sets for a mode stand only if every theme then keeps every pair of section 2 at its limit; otherwise the colours of that mode are ignored whole, and the diagnostics name the first pair that would fail, with its ratio. The same holds for the colours of a theme a file adds: a mode that fails shows in the shared greys and ink. Whatever the files hold, every theme of the result meets NFR-10.
