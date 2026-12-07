@@ -31,7 +31,7 @@ How Askstage works for the user: the layout, the states of a question, and the f
   - *Under 480 px wide* the question list shows as the strip, whatever form is kept; the kept choice is not changed and applies again in a wider window, and the Rail/Strip switch is not shown.
   - *Under 520 px high* the controls are 36 px high in place of 44, the strip is one compact row and the page's title and "Ask for a change" share one row. In a window that is also under 700 px wide, the theme selector and the Light/Dark switch are not shown: the kept choices still apply.
   - The header wraps by the window's width alone, at any width: the title, the progress and the status take the room the controls leave, and the connection's words and the network notice each have a row of their own while they show.
-  - The answers' actions are two rows of two: Decline with its reason, then Postpone with "Send these answers".
+  - The answers' actions are two rows of two: Decline with its reason, then Postpone with "Send these answers". Tab reaches them in that order.
 
 ## 2. The states of a question
 
