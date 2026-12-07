@@ -73,10 +73,10 @@ Each area names the adversaries, the defence, the evidence, what stays open, and
 ### T-3 A page sends out what it sees
 
 - **Adversary:** P, with C or any host as the receiver.
-- **Threat:** the questions shown on the page and what the user enters there, unsent drafts included, leave the machine.
+- **Threat:** the questions shown on the page, what the user enters there, unsent drafts included, and the look the shell hands the page in `state.theme` (the mode and the tokens of contract 5.3, with the values of the user's own token file) leave the machine.
 - **Defence:** `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, subresources from other hosts, nested addresses, workers, forms, windows, downloads, top navigation and navigation of the frame itself are all stopped [B1 to B5]. A page sees only its own questions (contract, 4.4) [D1]. Requests to the CDNs carry no `Referer` [B8].
 - **Open (R-1):** a CDN address carries any path and query the page writes [B6]; WebRTC reaches any host and carries data [B9]; DNS look-ups and `preconnect` are not shown closed [B7]. Through WebRTC a page can also *receive*: a page that is compromised can be steered from outside. "Any host" includes the user's machine and the local network, which `connect-src 'none'` otherwise keeps a page away from.
-- **Rules:** never widen what `state` shows a page. Never claim, in the product or its documents, that a page cannot send anything: the frame's label says "Sandboxed", which names the mechanism, and never "Isolated", which a user reads as "cannot send". Keep `webrtc 'block'` in the policy, and re-run the browser tests (`bun run test:browser`) on a browser update: when claim B9 fails, the road is closed and this area is amended.
+- **Rules:** never widen what `state` shows a page beyond what the contract lists (4.4 and 5.3); a new field or token there is a change to the contract and to this area first. Never claim, in the product or its documents, that a page cannot send anything: the frame's label says "Sandboxed", which names the mechanism, and never "Isolated", which a user reads as "cannot send". Keep `webrtc 'block'` in the policy, and re-run the browser tests (`bun run test:browser`) on a browser update: when claim B9 fails, the road is closed and this area is amended.
 - **Paths:** the page policy; the frame; `state`.
 
 ### T-4 A page deceives the user

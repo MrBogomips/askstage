@@ -111,7 +111,8 @@ The look reads state from attributes and never from text.
 
 `shell.css` declares them on `:root` with a dark default; the look sets the same names (`DESIGN.md`, section 3).
 
-- Colours: `--ground`, `--surface`, `--line`, `--edge`, `--text`, `--body`, `--muted`, `--warn`, `--ink-1`, `--on-ink`. - Type: `--font-sans`, `--font-mono`; the look adds `--font-brand`.
+- Colours: `--ground`, `--surface`, `--line`, `--edge`, `--text`, `--body`, `--muted`, `--warn`, `--ink-1`, `--on-ink`.
+- Type: `--font-sans`, `--font-mono`; the look adds `--font-brand`.
 - Space: `--space-1`, `--space-2`, `--space-3`; the look adds `--space-4` to `--space-6` and the radii `--radius-control` and `--radius-panel`.
 - The shell sends the colours, the fonts, the radii and the spaces to the page in `state.theme.tokens` (`shell/tokens.ts`), read from the root's computed style and each checked again, so whatever theme and token files the look applies reach the page; a value that fails is left out.
 - Layout: `--list-width` (the list's width), `--chat-width` (the chat's width), `--main-min-width`. The splitters set `--as-rail-width` and `--list-width` together, and `--as-chat-width` and `--chat-width`, on the body.

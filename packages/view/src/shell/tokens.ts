@@ -1,7 +1,8 @@
 // The design tokens a page receives in `state.theme` (page contract, section 5.3; DESIGN.md, section
-// 3): read from the shell's own CSS custom properties, so whatever theme the look applies reaches the
-// page unchanged. A page gets the colours, the fonts, the radii and the spaces; the type sizes, the
-// easing, the durations, the target, the shadow and `animation` stay the shell's.
+// 3): read from the shell's own CSS custom properties, so whatever theme, mode and token
+// files the look applies reach the page. A page gets the colours, the fonts, the radii and the
+// spaces; the type sizes, the line height, the tracking, the easing, the durations, the target, the
+// shadow and `animation` stay the shell's.
 //
 // Every value is checked by shape before it is sent (threat model, T-14: a value reaches every page
 // through `state`), with the look's own rules where it has one: a colour is `#RGB` or `#RRGGBB`; a

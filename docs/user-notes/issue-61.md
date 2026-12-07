@@ -12,7 +12,7 @@ These notes say what a page author can rely on in `state.theme.tokens`. The docs
 
 ## What a page does not receive
 
-- The type sizes, the line height, the easing, the durations, the target size, the shadow, and `animation`. A page writes its own.
+- The type sizes, the line height, the tracking, the easing, the durations, the target size, the shadow and `animation`. A page writes its own.
 - A font file, a `@font-face` rule or an address. A font token is family names and nothing more.
 
 ## Fonts the page cannot use

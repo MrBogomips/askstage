@@ -36,7 +36,7 @@ describe("the list of tokens a page receives", () => {
     expect(THEME_TOKENS).toContain("radius-panel");
     for (let n = 1; n <= 6; n++) expect(THEME_TOKENS).toContain(`space-${n}`);
     expect(THEME_TOKENS).not.toContain("animation");
-    for (const fixed of Object.keys(FIXED)) expect(THEME_TOKENS).not.toContain(fixed as never);
+    for (const fixed of Object.keys(FIXED)) expect(THEME_TOKENS).not.toContain(fixed);
   });
 });
 
