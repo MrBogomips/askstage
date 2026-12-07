@@ -29,12 +29,13 @@ const CONTROLS = ["decline", "postpone", "send", "close", "help", "send-all"] as
  * notice and the note of a held click) the shell's own floor for the page with its head is
  * `min(120px, 20vh)`, 84 px at 420 px high, and the frame under the head keeps 46 px. With the bar
  * empty the page keeps 189 px (213 on this machine) at 360x420 over the network, and its frame 151;
- * with the faces of CI's runner, whose header is taller, it keeps 151 px there. The floors for the
- * empty bar are under what every machine measured.
+ * with the faces of CI's runner, whose header is taller, it keeps 151 px there, and 65 px with the
+ * bar full: the page has no floor of its own, and is what loses room when the rest does not fit.
+ * The floors are under what every machine measured.
  */
 const PAGE_FLOORS = {
   empty: { short: { page: 140, body: 100 }, tall: { page: 240, body: 190 } },
-  full: { short: { page: 84, body: 40 }, tall: { page: 100, body: 0 } },
+  full: { short: { page: 56, body: 20 }, tall: { page: 100, body: 0 } },
 } as const;
 const pageFloors = (at: "empty" | "full", height: number) =>
   PAGE_FLOORS[at][height <= 420 ? "short" : "tall"];

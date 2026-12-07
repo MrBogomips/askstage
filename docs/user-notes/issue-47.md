@@ -24,6 +24,6 @@ These notes say what a user can do with a small window, and what a wide font or 
 ## What can go wrong
 
 - With a token file that sets the largest spacing and a font far taller than a text font, in a window 700 px wide or more and between 520 and 540 px high, the topmost notice above the page is cut by up to 16 px. The controls stay in view. Make the window a little taller or shorter.
-- In a very short window the page keeps little room: about 84 px with its title row, and 46 px for the page itself, at 420 px high. Make the window taller to see more of it.
+- In a very short window the page keeps little room: about 84 px with its title row, and 46 px for the page itself, at 420 px high, and less (65 px was measured at 360 by 420 px over the network) where the system's fonts make the header taller. Make the window taller to see more of it.
 - The page stays loaded while the chat covers it, and can still hand over an answer; that answer is held when the page comes back.
 - The notice of refused messages and the note of a refused click keep at least one line at 420 px high, and scroll for the rest; with both showing, the answers' rows show as few as one or two lines (47 px at 360 by 420 px over the network).
