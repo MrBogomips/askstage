@@ -36,8 +36,6 @@ claude plugin install askstage@mrbogomips
 
 Then restart Claude Code, so that the plugin's tools load.
 
-If you installed AskStage before 1.0.0 from its own `askstage` marketplace, remove that one first, since an installation cannot move between marketplaces: `claude plugin uninstall askstage@askstage`, then `claude plugin marketplace remove askstage`.
-
 The marketplace lives in the [MrBogomips/claude-plugins](https://github.com/MrBogomips/claude-plugins) repository; its AskStage entry reads the `release` branch of the AskStage repository, which holds the built plugin, one commit per version. Each version also has a GitHub release in the [MrBogomips/askstage](https://github.com/MrBogomips/askstage) repository, with the plugin as a zip, its single-file bundle, and a `SHA256SUMS` file to check both.
 
 ## <a id="what-it-adds" />What the plugin adds
