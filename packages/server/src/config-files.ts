@@ -3,7 +3,8 @@
 // ask-core parses, validates, merges and applies every rule. It reads only the environment it is
 // given, never `process.env`.
 
-import { readFile, realpath, stat } from "node:fs/promises";
+import { constants } from "node:fs";
+import { open, realpath, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
 import { ASKSTAGE_FOLDER } from "@askstage/contract";
 import { errorCode } from "./file-errors.ts";
@@ -95,20 +96,60 @@ export type FileStatus = {
   isDirectory(): boolean;
 };
 
+/**
+ * A file opened once. Everything the read learns about the file, its kind, size, owner and mode,
+ * comes from this descriptor, never from its name: a name can be swapped between a check and the
+ * open.
+ */
+export type OpenedFile = {
+  /** The descriptor's own status (`fstat`). */
+  stat(): Promise<FileStatus>;
+  /** At most `limit` bytes from the start; fewer at the end of the file. */
+  read(limit: number): Promise<Uint8Array>;
+  close(): Promise<void>;
+};
+
 /** The file-system calls the adapter makes, injected in tests. */
 export type ConfigFileSystem = {
-  /** Follows symbolic links. */
+  /** Follows symbolic links. Used for the folders, never for the file read. */
   readonly stat: (path: string) => Promise<FileStatus>;
-  readonly readFile: (path: string) => Promise<string>;
+  /** Opens for reading without ever blocking, so a named pipe or a device cannot stall the process. */
+  readonly open: (path: string) => Promise<OpenedFile>;
   readonly realpath: (path: string) => Promise<string>;
 };
 
 /** The calls to replace, and the user's own ID, which `process.getuid` gives by default. */
 export type ConfigIo = Partial<ConfigFileSystem> & { readonly uid?: number };
 
+const CHUNK_BYTES = 65_536;
+
+/**
+ * Opens `path` read-only and non-blocking: with O_NONBLOCK, opening a FIFO returns at once instead
+ * of waiting for a writer. The caller checks the kind on the descriptor before reading and closes it.
+ */
+export const openConfigFile = async (path: string): Promise<OpenedFile> => {
+  const handle = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
+  return {
+    stat: () => handle.stat(),
+    read: async (limit) => {
+      const chunks: Buffer[] = [];
+      let total = 0;
+      while (total < limit) {
+        const buffer = Buffer.allocUnsafe(Math.min(CHUNK_BYTES, limit - total));
+        const { bytesRead } = await handle.read(buffer, 0, buffer.length, total);
+        if (bytesRead === 0) break;
+        chunks.push(buffer.subarray(0, bytesRead));
+        total += bytesRead;
+      }
+      return Buffer.concat(chunks, total);
+    },
+    close: () => handle.close(),
+  };
+};
+
 const NODE_FILE_SYSTEM: ConfigFileSystem = {
   stat,
-  readFile: (path) => readFile(path, "utf8"),
+  open: openConfigFile,
   realpath,
 };
 
@@ -121,31 +162,40 @@ const WRITABLE_BY_OTHERS = 0o022;
 const fileSystemOf = (io: ConfigIo): ConfigFileSystem => ({ ...NODE_FILE_SYSTEM, ...io });
 
 /**
- * Whether another user can change the file: it or the folder holding it is group- or
- * world-writable, or another user owns either. For a symbolic link, the link's folder counts too.
- * A status that cannot be read counts as writable, so an `editor` from it is ignored (B4).
+ * Whether another user can change the file: it, taken from its opened descriptor, or a folder
+ * holding it is group- or world-writable, or another user owns either. For a symbolic link, the
+ * link's folder and the target's count too. A status that cannot be read counts as writable, so an
+ * `editor` from it is ignored (B4).
  */
 const writableByOthers = async (
   path: string,
+  opened: FileStatus,
   fs: ConfigFileSystem,
   uid: number,
 ): Promise<boolean> => {
+  const others = (status: FileStatus): boolean =>
+    (status.mode & WRITABLE_BY_OTHERS) !== 0 || status.uid !== uid;
+  if (others(opened)) return true;
   try {
     const real = await fs.realpath(path);
-    const checked = [...new Set([real, dirname(real), dirname(path)])];
-    const statuses = await Promise.all(checked.map((each) => fs.stat(each)));
-    return statuses.some(
-      (status) => (status.mode & WRITABLE_BY_OTHERS) !== 0 || status.uid !== uid,
-    );
+    const folders = [...new Set([dirname(real), dirname(path)])];
+    const statuses = await Promise.all(folders.map((each) => fs.stat(each)));
+    return statuses.some(others);
   } catch {
     return true;
   }
 };
 
+const DECODER = new TextDecoder("utf-8", { ignoreBOM: true });
+
 /**
  * Reads one configuration file, following a symbolic link: absent when nothing is there, the text
- * with whether others can write it, or unreadable with the error's code. A directory or any other
- * non-file is unreadable, and is never opened, and neither is one over `maxBytes` (`EFBIG`).
+ * with whether others can write it, or unreadable with the error's code (T-14).
+ * The file is opened once, without blocking, and every check is made on the opened descriptor: a
+ * directory or any other non-file is unreadable (`EISDIR`, `ENOTFILE`) and is never read, and so is
+ * one over `maxBytes` (`EFBIG`), by its size or by a read that finds more than `maxBytes`. At most
+ * `maxBytes + 1` bytes are read, whatever the file becomes meanwhile. The descriptor is always
+ * closed.
  */
 export const readConfigFile = async (
   path: string | undefined,
@@ -155,13 +205,20 @@ export const readConfigFile = async (
   if (path === undefined) return { kind: "absent" };
   const fs = fileSystemOf(io);
   try {
-    const status = await fs.stat(path);
-    if (status.isDirectory()) return { kind: "unreadable", code: "EISDIR" };
-    if (!status.isFile()) return { kind: "unreadable", code: "ENOTFILE" };
-    if (status.size > maxBytes) return { kind: "unreadable", code: "EFBIG" };
-    const text = await fs.readFile(path);
-    const othersCanWrite = await writableByOthers(path, fs, io.uid ?? process.getuid?.() ?? -1);
-    return { kind: "read", text, othersCanWrite };
+    const file = await fs.open(path);
+    try {
+      const status = await file.stat();
+      if (status.isDirectory()) return { kind: "unreadable", code: "EISDIR" };
+      if (!status.isFile()) return { kind: "unreadable", code: "ENOTFILE" };
+      if (status.size > maxBytes) return { kind: "unreadable", code: "EFBIG" };
+      const bytes = await file.read(maxBytes + 1);
+      if (bytes.length > maxBytes) return { kind: "unreadable", code: "EFBIG" };
+      const uid = io.uid ?? process.getuid?.() ?? -1;
+      const othersCanWrite = await writableByOthers(path, status, fs, uid);
+      return { kind: "read", text: DECODER.decode(bytes), othersCanWrite };
+    } finally {
+      await file.close().catch(() => undefined);
+    }
   } catch (error) {
     const code = errorCode(error);
     return code === "ENOENT" ? { kind: "absent" } : { kind: "unreadable", code };

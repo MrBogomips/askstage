@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { openConfigFile } from "../src/config-files.ts";
 import {
   MAX_TOKEN_FILE_BYTES,
   readTokenFiles,
@@ -115,10 +116,13 @@ describe("a token file", () => {
     const result = await readTokenFiles(
       { project: large },
       {
-        readFile: async () => {
-          reads += 1;
-          return "";
-        },
+        open: async (path) => ({
+          ...(await openConfigFile(path)),
+          read: async () => {
+            reads += 1;
+            return new Uint8Array();
+          },
+        }),
       },
     );
     expect(reads).toBe(0);
@@ -233,7 +237,7 @@ describe("a token file", () => {
     const throwing = async (): Promise<never> => {
       throw "not even an error";
     };
-    for (const io of [{ stat: throwing }, { readFile: throwing }, { realpath: throwing }]) {
+    for (const io of [{ stat: throwing }, { open: throwing }, { realpath: throwing }]) {
       const result = await readTokenFiles({ user: file, project: file }, io);
       expect(result.user).toBeUndefined();
       expect(result.problems.length).toBeGreaterThan(0);

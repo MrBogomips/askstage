@@ -11,7 +11,13 @@ import {
 import { stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { configFiles, type FileStatus, readConfigFile } from "../src/config-files.ts";
+import {
+  configFiles,
+  type FileStatus,
+  type OpenedFile,
+  openConfigFile,
+  readConfigFile,
+} from "../src/config-files.ts";
 
 // Reading the configuration files, on real temporary folders: the text, absent, unreadable, and
 // whether another user can write the file or its folder. Every test passes its own environment,
@@ -93,15 +99,189 @@ describe("a configuration file", () => {
 
   test("a read that fails with no code is unreadable as EIO", async () => {
     const { file } = folderWith(TEXT);
-    const readFile = async (): Promise<string> => {
-      throw new Error("the disk went away");
-    };
-    expect(await readConfigFile(file, { readFile })).toEqual({ kind: "unreadable", code: "EIO" });
+    const open = async (path: string): Promise<OpenedFile> => ({
+      ...(await openConfigFile(path)),
+      read: async () => {
+        throw new Error("the disk went away");
+      },
+    });
+    expect(await readConfigFile(file, { open })).toEqual({ kind: "unreadable", code: "EIO" });
   });
 
   test("a file larger than a configuration can be is unreadable, and never read", async () => {
     const { file } = folderWith(" ".repeat(1_048_577));
     expect(await readConfigFile(file)).toEqual({ kind: "unreadable", code: "EFBIG" });
+  });
+
+  test("a file of exactly the limit is read; one byte more is too large", async () => {
+    expect(await readConfigFile(folderWith("0123456789").file, {}, 10)).toMatchObject({
+      kind: "read",
+      text: "0123456789",
+    });
+    expect(await readConfigFile(folderWith("0123456789!").file, {}, 10)).toEqual({
+      kind: "unreadable",
+      code: "EFBIG",
+    });
+  });
+
+  test("a byte-order mark is kept, as a read of the file gives it", async () => {
+    const { file } = folderWith("\uFEFF{}");
+    expect(await readConfigFile(file)).toMatchObject({ kind: "read", text: "\uFEFF{}" });
+  });
+});
+
+/** What the descriptor's `fstat` says, whatever a name said before it was opened. */
+type Spy = { reads: number[]; closed: number; opened: number };
+const opening =
+  (
+    spy: Spy,
+    over: { status?: (real: FileStatus) => FileStatus; read?: (limit: number) => Uint8Array },
+  ) =>
+  async (path: string): Promise<OpenedFile> => {
+    const real = await openConfigFile(path);
+    spy.opened += 1;
+    return {
+      stat: async () => (over.status ? over.status(await real.stat()) : real.stat()),
+      read: async (limit) => {
+        spy.reads.push(limit);
+        return over.read ? over.read(limit) : real.read(limit);
+      },
+      close: async () => {
+        spy.closed += 1;
+        await real.close();
+      },
+    };
+  };
+const spyOn = (): Spy => ({ reads: [], closed: 0, opened: 0 });
+const statusOf = (real: FileStatus, over: Partial<FileStatus>): FileStatus => ({
+  mode: over.mode ?? real.mode,
+  uid: over.uid ?? real.uid,
+  size: over.size ?? real.size,
+  isFile: over.isFile ?? (() => real.isFile()),
+  isDirectory: over.isDirectory ?? (() => real.isDirectory()),
+});
+
+/** Settles within a second, or fails the test instead of hanging it. */
+const settles = <T>(work: Promise<T>): Promise<T> =>
+  Promise.race([
+    work,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("never settled")), 1500)),
+  ]);
+
+describe("the checks are made on the opened file (T-14)", () => {
+  test("a name that was a small file and opens as a non-file is unreadable, and never read", async () => {
+    const { file } = folderWith(TEXT);
+    const spy = spyOn();
+    const open = opening(spy, {
+      status: (real) => statusOf(real, { isFile: () => false, size: 0 }),
+    });
+    expect(await settles(readConfigFile(file, { open }))).toEqual({
+      kind: "unreadable",
+      code: "ENOTFILE",
+    });
+    expect(spy.reads).toEqual([]);
+    expect(spy.closed).toBe(1);
+  });
+
+  test("a name that opens as a directory is unreadable as EISDIR", async () => {
+    const { file } = folderWith(TEXT);
+    const spy = spyOn();
+    const open = opening(spy, { status: (real) => statusOf(real, { isDirectory: () => true }) });
+    expect(await readConfigFile(file, { open })).toEqual({ kind: "unreadable", code: "EISDIR" });
+    expect(spy.reads).toEqual([]);
+    expect(spy.closed).toBe(1);
+  });
+
+  test("an opened file larger than the limit is EFBIG, whatever an earlier stat said", async () => {
+    const { file } = folderWith(TEXT);
+    const spy = spyOn();
+    const open = opening(spy, { status: (real) => statusOf(real, { size: 5_000_000 }) });
+    const small = async (path: string) => statusOf(await stat(path), { size: 1 });
+    expect(await readConfigFile(file, { open, stat: small })).toEqual({
+      kind: "unreadable",
+      code: "EFBIG",
+    });
+    expect(spy.reads).toEqual([]);
+    expect(spy.closed).toBe(1);
+  });
+
+  test("a file that grew after the status is read for no more than the limit and a byte", async () => {
+    const { file } = folderWith(TEXT);
+    const spy = spyOn();
+    const open = opening(spy, {
+      status: (real) => statusOf(real, { size: 1 }),
+      read: (limit) => new Uint8Array(limit).fill(32),
+    });
+    expect(await readConfigFile(file, { open }, 100)).toEqual({
+      kind: "unreadable",
+      code: "EFBIG",
+    });
+    expect(spy.reads).toEqual([101]);
+    expect(spy.closed).toBe(1);
+  });
+
+  test("the descriptor is closed after a read, and after a read that fails", async () => {
+    const { file } = folderWith(TEXT);
+    const ok = spyOn();
+    await readConfigFile(file, { open: opening(ok, {}) });
+    expect(ok.closed).toBe(1);
+    const failing = spyOn();
+    await readConfigFile(file, {
+      open: opening(failing, {
+        read: () => {
+          throw Object.assign(new Error("gone"), { code: "EIO" });
+        },
+      }),
+    });
+    expect(failing.closed).toBe(1);
+  });
+
+  test("a failed open is reported with its code, and nothing is left to close", async () => {
+    const { file } = folderWith(TEXT);
+    const open = async (): Promise<OpenedFile> => {
+      throw Object.assign(new Error("no"), { code: "EMFILE" });
+    };
+    expect(await readConfigFile(file, { open })).toEqual({ kind: "unreadable", code: "EMFILE" });
+  });
+
+  test("the owner and mode come from the opened file, not from its name", async () => {
+    const { file } = folderWith(TEXT);
+    const spy = spyOn();
+    const mine = process.getuid?.() ?? 0;
+    const open = opening(spy, { status: (real) => statusOf(real, { mode: 0o100666 }) });
+    expect(await readConfigFile(file, { open })).toMatchObject({ othersCanWrite: true });
+    const other = opening(spy, { status: (real) => statusOf(real, { uid: mine + 1 }) });
+    expect(await readConfigFile(file, { open: other })).toMatchObject({ othersCanWrite: true });
+  });
+
+  const hasMkfifo = Bun.spawnSync(["which", "mkfifo"]).exitCode === 0;
+
+  test.skipIf(!hasMkfifo)(
+    "a named pipe swapped in after the stat settles as unreadable and never blocks",
+    async () => {
+      const { file } = folderWith();
+      expect(Bun.spawnSync(["mkfifo", file]).exitCode).toBe(0);
+      const small = folderWith(TEXT).file;
+      const lying = async (path: string): Promise<FileStatus> => stat(path === file ? small : path);
+      expect(await settles(readConfigFile(file, { stat: lying }))).toEqual({
+        kind: "unreadable",
+        code: "ENOTFILE",
+      });
+    },
+  );
+
+  test.skipIf(!hasMkfifo)("a named pipe with a writer settles as unreadable too", async () => {
+    const { file } = folderWith();
+    expect(Bun.spawnSync(["mkfifo", file]).exitCode).toBe(0);
+    const writer = Bun.spawn(["sh", "-c", `exec 3<>"${file}"; sleep 3`]);
+    try {
+      expect(await settles(readConfigFile(file))).toEqual({
+        kind: "unreadable",
+        code: "ENOTFILE",
+      });
+    } finally {
+      writer.kill();
+    }
   });
 });
 
@@ -149,7 +329,25 @@ describe("others can write it", () => {
           isDirectory: () => status.isDirectory(),
         };
       };
-    for (const held of [file, folder]) {
+    const fileOfSomeoneElse = async (path: string): Promise<OpenedFile> => {
+      const real = await openConfigFile(path);
+      return {
+        ...real,
+        stat: async () => {
+          const status = await real.stat();
+          return {
+            mode: status.mode,
+            size: status.size,
+            uid: status.uid + 1,
+            isFile: () => status.isFile(),
+            isDirectory: () => status.isDirectory(),
+          };
+        },
+      };
+    };
+    const held1 = await readConfigFile(file, { open: fileOfSomeoneElse });
+    expect(held1).toEqual({ kind: "read", text: TEXT, othersCanWrite: true });
+    for (const held of [folder]) {
       const read = await readConfigFile(file, { stat: someoneElse(held) });
       expect({ held, read }).toEqual({
         held,
@@ -211,9 +409,9 @@ describe("the adapter's reads", () => {
     const files = configFiles({
       env: { HOME: root, CLAUDE_PROJECT_DIR: root },
       fs: {
-        stat: async (path) => {
+        open: async (path) => {
           calls.push(path);
-          return stat(path);
+          return openConfigFile(path);
         },
       },
     });
