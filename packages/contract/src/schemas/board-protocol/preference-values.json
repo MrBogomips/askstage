@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:preference-values",
+  "title": "Preference values",
+  "description": "The user's five board preferences, complete: what every state carries.",
+  "type": "object",
+  "properties": {
+    "theme": {
+      "$ref": "urn:askstage:board-protocol:preference-theme"
+    },
+    "mode": {
+      "$ref": "urn:askstage:board-protocol:preference-mode"
+    },
+    "list": {
+      "$ref": "urn:askstage:board-protocol:preference-list"
+    },
+    "widths": {
+      "type": "object",
+      "properties": {
+        "rail": {
+          "$ref": "urn:askstage:board-protocol:preference-rail-width"
+        },
+        "chat": {
+          "$ref": "urn:askstage:board-protocol:preference-chat-width"
+        }
+      },
+      "required": ["rail", "chat"],
+      "additionalProperties": false
+    },
+    "animation": {
+      "$ref": "urn:askstage:board-protocol:preference-animation"
+    }
+  },
+  "required": ["theme", "mode", "list", "widths", "animation"],
+  "additionalProperties": false
+}

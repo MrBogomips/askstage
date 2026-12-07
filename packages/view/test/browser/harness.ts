@@ -16,7 +16,13 @@ import {
   type Page,
   type WebSocketRoute,
 } from "playwright";
-import { PAGES_FOLDER, type Session, startSession, type TestAsk } from "./session.ts";
+import {
+  PAGES_FOLDER,
+  type Session,
+  type SessionOptions,
+  startSession,
+  type TestAsk,
+} from "./session.ts";
 import { type Sink, startSink } from "./sink.ts";
 
 export const HOSTILE = "evil.test";
@@ -99,8 +105,16 @@ export async function recordingContext(browser: Browser): Promise<BrowserContext
   return context;
 }
 
-export async function launchBrowser(sink: Sink): Promise<Browser> {
-  const rules = [`MAP *:80 127.0.0.1:${sink.httpPort}`, `MAP *:443 127.0.0.1:${sink.httpsPort}`];
+/**
+ * `mapped` names hosts that resolve to 127.0.0.1 on any other port, as a LAN name would on a real
+ * network: the board is reached by them without a real interface (claims C2 and C3).
+ */
+export async function launchBrowser(sink: Sink, mapped: readonly string[] = []): Promise<Browser> {
+  const rules = [
+    `MAP *:80 127.0.0.1:${sink.httpPort}`,
+    `MAP *:443 127.0.0.1:${sink.httpsPort}`,
+    ...mapped.map((host) => `MAP ${host} 127.0.0.1`),
+  ];
   return chromium.launch({
     channel: "chromium",
     headless: true,
@@ -109,13 +123,15 @@ export async function launchBrowser(sink: Sink): Promise<Browser> {
 }
 
 /** The session, the sink and the browser, with the two fixture pages in the project. */
-export async function startWorld(): Promise<World> {
-  const session = await startSession();
+export async function startWorld(
+  options: SessionOptions & { readonly mapped?: readonly string[] } = {},
+): Promise<World> {
+  const session = await startSession(options);
   session.copyPage("delivery.html", join(FIXTURES, "delivery.html"));
   session.copyPage("probe.html", join(FIXTURES, "probe.html"));
   session.writePage("silent.html", "<!doctype html><title>silent</title><p>Never says ready.</p>");
   const sink = await startSink();
-  const browser = await launchBrowser(sink);
+  const browser = await launchBrowser(sink, options.mapped);
   const context = await recordingContext(browser);
   const consoleLines: string[] = [];
   const requested: string[] = [];

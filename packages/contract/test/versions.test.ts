@@ -5,6 +5,7 @@ import {
   inputFormat,
   majorOf,
   outputFormat,
+  preferencesFileSet,
   SCHEMA_SET_OWNERS,
   toolEnvelopes,
   unsupportedVersion,
@@ -64,16 +65,19 @@ describe("unsupportedVersion", () => {
 describe("the schema sets' versions and owners", () => {
   test("every set is at its version, and owned as the table says", () => {
     // 1.1: the update action `feedback` (input, tool envelopes) and the state's draft (board protocol).
+    // 1.2: the preferences, the agent's status, startedAt, `invalid` and the worded postpone and decline (board protocol).
     for (const [set, version] of [
       [inputFormat, "1.1"],
       [outputFormat, "1.0"],
       [toolEnvelopes, "1.1"],
-      [boardProtocol, "1.1"],
+      [boardProtocol, "1.2"],
       [configurationSet, "1.0"],
     ] as const) {
       expect({ name: set.name, version: set.version }).toEqual({ name: set.name, version });
       expect(SCHEMA_SET_OWNERS[set.name]).toBe(set.owner);
     }
+    expect(preferencesFileSet.version).toBe("1.0");
+    expect(SCHEMA_SET_OWNERS[preferencesFileSet.name]).toBe(preferencesFileSet.owner);
   });
 
   test("the owners' table lists the standalone push sets too", () => {

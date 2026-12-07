@@ -261,6 +261,7 @@ describe("who asked, and the agent status", () => {
     await record(session, "collect", "toolu_wait", SUBAGENT);
     const waiting = run.call("collect", waitingCollect(asked.cursor), meta("toolu_wait"));
     expect(await board.nextHeader()).toEqual({ version, type: "agent", status: "waiting" });
+    expect(await board.next()).toMatchObject({ type: "state", agent: "waiting" });
     await answerOnSocket(board, "database");
     expect(await board.nextHeader()).toEqual({ version, type: "agent", status: "working" });
     expect((await waiting).asks[0]).toMatchObject({ state: "answered" });
@@ -300,7 +301,9 @@ describe("who asked, and the agent status", () => {
     const waiting = run.call("collect", waitingCollect(asked.cursor), meta("toolu_main_wait"));
     const started = Date.now();
     expect(await board.nextHeader()).toMatchObject({ status: "waiting" });
+    expect(await board.next()).toMatchObject({ type: "state", agent: "waiting" });
     expect(await board.nextHeader()).toMatchObject({ status: "working" });
+    expect(await board.next()).toMatchObject({ type: "state", agent: "working" });
     expect(Date.now() - started).toBeGreaterThanOrEqual(150);
     await answerOnSocket(board, "database");
     await waiting;

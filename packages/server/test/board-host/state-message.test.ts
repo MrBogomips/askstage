@@ -40,6 +40,7 @@ describe("the state message", () => {
       state: "closed",
       closed: "agent",
       status: {
+        ...plainView.status,
         state: "closed",
         questions: [
           {

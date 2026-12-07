@@ -130,7 +130,7 @@ One easing curve, `cubic-bezier(.2,.8,.2,1)`, for every timed movement.
 | Hover | Borders, backgrounds and the primary button's ring | 0.15 s |
 
 - **Limits.** The activation, lift included, and the closing screen's entrance stay under 2 s, as approved in prototype 3 (Q17); every other animation stays under 1 s (D6). The timings are one table in the module, which its style sheet and its tests are both made from. The figures count up in a fixed 0.8 s whatever their value. No animation delays keyboard use: any key or click on the activation screen lifts it at once, the screen takes no key and no click while it lifts, and the board takes focus as soon as it is there.
-- **The setting.** Animation on is the default; the `animation` token in a token file turns it off. Off means no transition and no keyframe anywhere: the activation screen is not shown and the board shows directly; the closing screen appears at once, whole, with the figures at their final values.
+- **The setting.** Animation on is the default; the user's animation preference (`shell-seams.md`, section 7) or the `animation` token in a token file turns it off, either one. Off means no transition and no keyframe anywhere: the activation screen is not shown and the board shows directly; the closing screen appears at once, whole, with the figures at their final values.
 - **Reduced motion** (#4). When the system asks for reduced motion, the shell behaves as with animation off, whatever the setting says. This differs from the MrBogomips web platform, which keeps its motion: the shell is a working tool opened many times a day.
 
 ## 6. What the shell puts on its elements

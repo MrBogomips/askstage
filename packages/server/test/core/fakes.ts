@@ -14,6 +14,7 @@ import type {
 import {
   AskCore,
   type AskView,
+  type BoardView,
   type Clock,
   type CoreEvent,
   type CorePorts,
@@ -262,6 +263,23 @@ export const openView = (view: AskView | undefined) => {
     throw new Error(`no open view: ${JSON.stringify(view)}`);
   }
   return view;
+};
+
+/**
+ * What a Snapshot's ask holds of the board's view: the ask's own, without what the state adds from
+ * board protocol 1.2 (the user's preferences, the agent's status and the start), none of which a
+ * Snapshot holds.
+ */
+export const asTheAskShows = (view: AskView | BoardView | undefined) => {
+  const open = openView(view as AskView | undefined);
+  const {
+    preferences: _p,
+    agent: _a,
+    startedAt: _s,
+    ...status
+  } = open.status as typeof open.status &
+    Partial<Record<"preferences" | "agent" | "startedAt", unknown>>;
+  return { ...open, status } as typeof open;
 };
 
 /** What an answer of the fixtures holds unless a test gives its own value. */

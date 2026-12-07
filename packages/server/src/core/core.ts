@@ -10,6 +10,8 @@ import {
   type DiscardReason,
   GRACE_PERIOD_MS,
   type OutputEvent,
+  type PreferencePatch,
+  type Preferences,
   SNAPSHOT_FOLDER,
   type UnavailableReason,
 } from "@askstage/contract";
@@ -22,7 +24,7 @@ import {
   Ask,
   type AskSummary,
   type AskUpdateOutcome,
-  type AskView,
+  type BoardView,
   type PageServed,
   type QuestionValue,
   type ShellCommand,
@@ -35,6 +37,7 @@ import { type Body, newPage, newQuestion } from "./lifecycle/body.ts";
 import { pageReadDetail } from "./lifecycle/updates.ts";
 import { AgentNotices } from "./notices.ts";
 import type { CorePorts } from "./ports.ts";
+import { PreferenceKeeper } from "./preferences/keeper.ts";
 import { AgentStatuses } from "./push/agent-status.ts";
 import { expectedAnswerer } from "./push/answerer.ts";
 import { PushDelivery } from "./push/delivery.ts";
@@ -168,6 +171,7 @@ export class AskCore {
   readonly #push: PushDelivery;
   readonly #statuses: AgentStatuses;
   readonly #configuration: Configuration;
+  readonly #preferences: PreferenceKeeper;
   readonly #notices = new AgentNotices();
 
   constructor(ports: CorePorts) {
@@ -182,6 +186,7 @@ export class AskCore {
       this.#publish({ type: "agent", askId, status }),
     );
     this.#configuration = new Configuration(ports);
+    this.#preferences = new PreferenceKeeper(ports);
   }
 
   /**
@@ -305,9 +310,58 @@ export class AskCore {
     return discarded;
   }
 
-  /** What the ask's board shows, or undefined for an ask this epoch does not hold. */
-  board(askId: string): AskView | undefined {
-    return this.#asks.get(askId)?.view;
+  /**
+   * What the ask's board shows, or undefined for an ask this epoch does not hold: the ask's view
+   * with the user's preferences, the agent's status (`working` when the core has none) and the
+   * ask's start in its state.
+   */
+  board(askId: string): BoardView | undefined {
+    const ask = this.#asks.get(askId);
+    const view = ask?.view;
+    if (ask === undefined || view === undefined) return undefined;
+    if (view.state === "discarded") return view;
+    const agent = this.#statuses.statusOf(askId) ?? "working";
+    return {
+      ...view,
+      status: {
+        ...view.status,
+        preferences: this.#preferences.current,
+        agent,
+        startedAt: ask.startedAt,
+      },
+    };
+  }
+
+  // Preferences (AD-11).
+
+  /** The user's preferences as this session holds them. */
+  get preferences(): Preferences {
+    return this.#preferences.current;
+  }
+
+  /**
+   * Reads the preferences file, which `board-host` does when a board connects, so that a change
+   * another session made shows in this one's next state. Never throws.
+   */
+  loadPreferences(): void {
+    this.#preferences.load();
+  }
+
+  /** Writes the preferences still waiting for their write, before the session exits. */
+  flushPreferences(): Promise<void> {
+    return this.#preferences.flush();
+  }
+
+  /**
+   * The user's change of the preferences, already checked by the contract: applied in memory at
+   * once, written within the coalescing window, and told to every board of an ask that is not
+   * discarded as a `state`.
+   */
+  setPreferences(patch: PreferencePatch): void {
+    this.#preferences.set(patch);
+    for (const [askId, ask] of this.#asks) {
+      if (ask.state !== "discarded") this.#publish({ type: "state", askId });
+    }
   }
 
   /** Hears every event, `received` raise and discard; returns the unsubscribe. */
@@ -589,6 +643,7 @@ export class AskCore {
       epoch: this.epoch,
       askId,
       request,
+      startedAt: timeOf(this.#ports.clock.now()),
       title: input.title ?? askId,
       agentName: input.agentName ?? "Agent",
       body,

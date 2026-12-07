@@ -66,7 +66,16 @@ const stub = (path: string): void => {
   chmodSync(path, 0o755);
 };
 
-export async function startSession(): Promise<Session> {
+export type SessionOptions = {
+  /**
+   * The user's configuration folder (`XDG_CONFIG_HOME`), kept by the test: a session that starts
+   * with the same folder finds the preferences an earlier one wrote. Without it, the session's
+   * `HOME` in the scratch folder holds them, and `stop` removes them.
+   */
+  readonly configHome?: string;
+};
+
+export async function startSession(options: SessionOptions = {}): Promise<Session> {
   // A short runtime folder: the session's socket paths must fit the platform's limit.
   const scratch = realpathSync(mkdtempSync(join(tmpdir(), "askstage-browser-")));
   const project = join(scratch, "project");
@@ -91,6 +100,7 @@ export async function startSession(): Promise<Session> {
       XDG_RUNTIME_DIR: runtime,
       CLAUDE_PROJECT_DIR: project,
       BROWSER: join(stubs, "browser"),
+      ...(options.configHome === undefined ? {} : { XDG_CONFIG_HOME: options.configHome }),
     },
     stderr: "pipe",
   });

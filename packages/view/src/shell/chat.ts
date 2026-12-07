@@ -1,0 +1,248 @@
+// The chat column and the agent's status chip (EXPERIENCE.md, sections 1 and 3; docs/shell-seams.md,
+// section 2). Built once and patched on each state: a state arrives several times a second while a
+// page floods the shell, and a column drawn again would lose the text in the box and its focus.
+// Everything the agent or the user wrote goes in as text, in a `bdi` (threat model, T-10).
+
+import {
+  atBottom,
+  authorOf,
+  baselineOf,
+  CHAT_MAX,
+  ChangeMarks,
+  chatRefusalText,
+  chatRequestOf,
+  chipOf,
+  type Target,
+  textToSend,
+  threadDiff,
+  threadKeys,
+} from "./chat-model.ts";
+import type { Reply, Request } from "./connection.ts";
+import { el, part, say, theirs } from "./dom.ts";
+import type { Board } from "./model.ts";
+
+/** The part of the shell's connection the chat uses. */
+export type ChatRequester = { request(request: Request): Promise<Reply> };
+
+const reasonOf = (reply: Reply): string =>
+  reply.type === "refused" ? reply.reason : reply.type === "offline" ? "offline" : "unexpected";
+
+export class ChatColumn {
+  readonly #connection: ChatRequester;
+  readonly #changed: () => void;
+  readonly marks = new ChangeMarks();
+  readonly #thread: HTMLElement;
+  readonly #composer: HTMLFormElement;
+  readonly #target: HTMLElement;
+  readonly #targetText: HTMLElement;
+  readonly #text: HTMLTextAreaElement;
+  readonly #send: HTMLButtonElement;
+  readonly #note: HTMLElement;
+  readonly #askChange: HTMLButtonElement;
+  readonly #status: HTMLElement;
+  readonly #statusText: HTMLElement;
+  readonly #items = new Map<string, HTMLElement>();
+  #keys: readonly string[] = [];
+  #bound: Target | undefined;
+  #sending = false;
+  #board: Board | undefined;
+  #active: string | undefined;
+  #chip = "";
+
+  /** `changed` is called when a mark on the list appears: the shell draws the list again. */
+  constructor(connection: ChatRequester, changed: () => void) {
+    this.#connection = connection;
+    this.#changed = changed;
+    this.#thread = el("ol", { "data-shell": "thread", class: "as-thread" });
+    this.#targetText = el("span", { "data-shell": "composer-target-text" });
+    const clear = el(
+      "button",
+      { type: "button", "data-shell": "composer-clear", class: "as-btn" },
+      "Clear",
+    );
+    clear.addEventListener("click", () => this.#bind(undefined));
+    this.#target = el("p", { "data-shell": "composer-target" }, this.#targetText, " ", clear);
+    this.#target.hidden = true;
+    this.#text = el("textarea", {
+      "data-shell": "composer-text",
+      class: "as-field",
+      placeholder: "Ask or tell the agent",
+      "aria-label": "Message to the agent",
+      maxlength: String(CHAT_MAX),
+      rows: "3",
+    });
+    this.#send = el(
+      "button",
+      { type: "submit", "data-shell": "composer-send", class: "as-btn", "data-variant": "primary" },
+      "Send",
+    );
+    this.#note = el("p", {
+      "data-shell": "composer-note",
+      class: "as-warn",
+      role: "status",
+    });
+    this.#note.hidden = true;
+    this.#composer = el(
+      "form",
+      { "data-shell": "composer", class: "as-composer" },
+      this.#target,
+      this.#text,
+      this.#send,
+      this.#note,
+    );
+    this.#composer.addEventListener("submit", (event) => {
+      event.preventDefault();
+      this.#submit();
+    });
+    this.#text.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+      event.preventDefault();
+      this.#submit();
+    });
+    part("chat").replaceChildren(
+      el("h2", { "data-shell": "chat-head", class: "as-chat-head" }, "Chat with the agent"),
+      this.#thread,
+      this.#composer,
+    );
+
+    this.#statusText = el("span", { "data-shell": "status-text", class: "as-status-text" });
+    this.#status = el(
+      "span",
+      { "data-shell": "status", class: "as-status", role: "status" },
+      el("span", { "data-shell": "status-dot", class: "as-status-dot", "aria-hidden": "true" }),
+      " ",
+      this.#statusText,
+    );
+    part("header-slot").replaceChildren(this.#status);
+
+    this.#askChange = part<HTMLButtonElement>("ask-change");
+    this.#askChange.addEventListener("click", () => {
+      if (this.#active === undefined) return;
+      this.#bind({ questionId: this.#active, change: true });
+      this.#text.focus();
+    });
+  }
+
+  /** Draws what the board says now; `active` is the question the main area shows. */
+  render(board: Board, active: string): void {
+    this.#board = board;
+    this.#active = active;
+    this.marks.sync(board);
+    this.#drawChip(board);
+    this.#drawThread(board);
+    const closed = board.state.closed !== undefined;
+    this.#askChange.hidden = closed;
+    if (closed) {
+      // The composer goes with the session: nothing can be said to a closed board.
+      this.#composer.remove();
+      return;
+    }
+    if (this.#bound !== undefined && baselineOf(board, this.#bound.questionId) === undefined) {
+      this.#bound = undefined;
+    }
+    this.#drawTarget(board);
+  }
+
+  #drawChip(board: Board): void {
+    const chip = chipOf(board.state);
+    this.#status.dataset.agent = chip.agent;
+    const signature = `${chip.agent}|${chip.label}|${chip.activity ?? ""}`;
+    if (signature === this.#chip) return;
+    this.#chip = signature;
+    this.#statusText.replaceChildren(
+      chip.label,
+      ...(chip.activity === undefined ? [] : [theirs(chip.activity)]),
+    );
+  }
+
+  #drawThread(board: Board): void {
+    const thread = board.state.thread;
+    const keys = threadKeys(thread);
+    const stuck = this.#keys.length === 0 || atBottom(this.#thread);
+    const { remove } = threadDiff(this.#keys, keys);
+    for (const key of remove) {
+      this.#items.get(key)?.remove();
+      this.#items.delete(key);
+    }
+    const numberOf = (id: string) => {
+      const index = board.document.questions.findIndex((question) => question.id === id);
+      return index < 0 ? undefined : index + 1;
+    };
+    thread.forEach((item, index) => {
+      const key = keys[index] ?? "";
+      let node = this.#items.get(key);
+      if (node === undefined) {
+        node = el(
+          "li",
+          {
+            "data-shell": "msg",
+            class: "as-msg",
+            "data-from": item.from,
+            "data-question": item.questionId,
+            ...(item.change === true ? { "data-change": "" } : {}),
+            ...(item.closing === true ? { "data-closing": "" } : {}),
+          },
+          el(
+            "span",
+            { "data-shell": "msg-author", class: "as-msg-author" },
+            authorOf(item, numberOf),
+          ),
+          " ",
+          theirs(item.text),
+        );
+        this.#items.set(key, node);
+      }
+      // Only what is out of place moves: the items that stay are not touched.
+      if (this.#thread.children[index] !== node) {
+        this.#thread.insertBefore(node, this.#thread.children[index] ?? null);
+      }
+    });
+    this.#keys = keys;
+    if (stuck) this.#thread.scrollTop = this.#thread.scrollHeight;
+  }
+
+  #drawTarget(board: Board): void {
+    const target = this.#bound;
+    this.#target.hidden = target === undefined;
+    if (target === undefined) return;
+    const index = board.document.questions.findIndex((q) => q.id === target.questionId);
+    this.#targetText.textContent = `On question ${index + 1}`;
+  }
+
+  #bind(target: Target | undefined): void {
+    this.#bound = target;
+    if (this.#board !== undefined) this.#drawTarget(this.#board);
+    else this.#target.hidden = target === undefined;
+  }
+
+  #submit(): void {
+    const text = textToSend(this.#text.value);
+    if (text === undefined || this.#sending) return;
+    const board = this.#board;
+    const target = this.#bound;
+    const baseline =
+      target === undefined || board === undefined
+        ? undefined
+        : baselineOf(board, target.questionId);
+    const shown = this.#text.value;
+    this.#sending = true;
+    this.#send.disabled = true;
+    void this.#connection.request(chatRequestOf(text, target)).then((reply) => {
+      this.#sending = false;
+      this.#send.disabled = false;
+      if (reply.type !== "done") {
+        say(this.#note, chatRefusalText(reasonOf(reply)));
+        return;
+      }
+      say(this.#note, undefined);
+      // Words typed while the message was on its way are the user's next message: they stay.
+      if (this.#text.value === shown) this.#text.value = "";
+      if (this.#bound === target) this.#bind(undefined);
+      this.#thread.scrollTop = this.#thread.scrollHeight;
+      if (target?.change === true && baseline !== undefined) {
+        this.marks.asked(target.questionId, baseline);
+        this.#changed();
+      }
+    });
+  }
+}

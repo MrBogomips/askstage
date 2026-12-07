@@ -3,6 +3,7 @@
 
 import type { UnavailableReason } from "@askstage/contract";
 import type { Config } from "./config/ports.ts";
+import type { PreferenceStorage } from "./preferences/keeper.ts";
 import type { AgentRecords, Diagnose, HeaderPorts, Notices } from "./push/ports.ts";
 import type { SnapshotPorts } from "./snapshot/writer.ts";
 
@@ -120,4 +121,6 @@ export type CorePorts = {
   readonly snapshots?: SnapshotPorts;
   /** The configuration files; without it every key takes its default. */
   readonly config?: Config;
+  /** The preferences file; without it the preferences live in memory for the session. */
+  readonly preferences?: PreferenceStorage;
 };

@@ -4,8 +4,10 @@
 import {
   CONFIGURATION_DEFAULTS,
   type ConfigurationValues,
+  checkLan,
   escapeFileText,
   type FileProblem,
+  type LanAccess,
   quoteFileText,
 } from "@askstage/contract";
 import type { FileState } from "./file.ts";
@@ -45,6 +47,32 @@ const problemText = ({ code, pointer, keyword, error }: FileProblem): string =>
     .filter(Boolean)
     .join(" ");
 
+// LAN access is the user's alone: a project file can be written by an agent or shipped by a
+// repository, so its `lan` never counts. A user value that cannot be one listening address leaves
+// LAN access off, and the line names it, quoted.
+const lanScreened = (
+  name: FileName,
+  at: string,
+  lan: LanAccess | undefined,
+): { readonly values: { readonly lan?: LanAccess }; readonly lines: readonly string[] } => {
+  if (lan === undefined) return { values: {}, lines: [] };
+  if (name === "project") {
+    return {
+      values: {},
+      lines: [
+        `Askstage: ${at} sets lan, which only the user file may set (a project file can be written by an agent or shipped by a repository): it is ignored.`,
+      ],
+    };
+  }
+  const checked = checkLan(lan);
+  if (checked.ok) return { values: { lan }, lines: [] };
+  const shown = quoteFileText(JSON.stringify(lan));
+  return {
+    values: {},
+    lines: [`Askstage: ${at} sets lan to ${shown}, but ${checked.why}: LAN access stays off.`],
+  };
+};
+
 // One file's values with the rule applied, and what it says.
 const screened = (
   name: FileName,
@@ -64,12 +92,16 @@ const screened = (
   const lines = state.unknown.map(
     (key) => `Askstage: ${at} holds the unknown key ${quoteFileText(key)}, which is ignored.`,
   );
-  const { snapshotFolder, ...rest } = state.values;
-  if (snapshotFolder === undefined) return { values: rest, lines };
+  const { snapshotFolder, lan, ...rest } = state.values;
+  const asked = lanScreened(name, at, lan);
+  const folded = { values: { ...rest, ...asked.values }, lines: [...lines, ...asked.lines] };
+  if (snapshotFolder === undefined) return folded;
   const kept = keptFolder(snapshotFolder);
-  if (kept !== undefined) return { values: { ...rest, snapshotFolder: kept }, lines };
+  if (kept !== undefined) {
+    return { ...folded, values: { ...folded.values, snapshotFolder: kept } };
+  }
   const replaced = `Askstage: ${at} sets snapshotFolder to ${quoteFileText(snapshotFolder)}, which leaves the project: the default is used instead.`;
-  return { values: rest, lines: [...lines, replaced] };
+  return { ...folded, lines: [...folded.lines, replaced] };
 };
 
 /** The settings in effect from both files' states. */

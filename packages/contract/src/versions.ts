@@ -20,6 +20,7 @@ export const SCHEMA_SET_OWNERS: Readonly<Record<string, SchemaOwner>> = {
   "local-api": "board-host",
   "session-file": "board-host",
   configuration: "ask-core",
+  "preferences-file": "ask-core",
 };
 
 export type SchemaSet = {
