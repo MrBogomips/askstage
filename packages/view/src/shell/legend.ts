@@ -162,8 +162,14 @@ export class Legend {
         el("div", { class: "as-dialog-actions" }, close),
       ),
     );
-    close.addEventListener("click", () => dialog.close());
-    // Escape or Close: the focus goes back to the button that opened it.
+    // The board hears of the close in the same task as the click or the key, not at the dialog's
+    // `close` event, which the browser queues: Send must be held from the moment the legend goes.
+    close.addEventListener("click", () => {
+      dialog.close();
+      this.#deps.overlayClosed();
+    });
+    dialog.addEventListener("cancel", () => this.#deps.overlayClosed());
+    // Escape, Close or a close from the shell: the focus goes back to the button that opened it.
     dialog.addEventListener("close", () => {
       part("help").focus();
       this.#deps.overlayClosed();

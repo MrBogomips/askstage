@@ -66,7 +66,13 @@ export class FeedbackDialog {
       const newer = this.#state.useNewer();
       if (newer !== undefined) this.#fill(newer);
     });
-    part("feedback-close").addEventListener("click", () => this.#dialog.close());
+    // The board hears of the close in the same task as the click or the key, not at the dialog's
+    // `close` event, which the browser queues: Send must be held from the moment the dialog goes.
+    part("feedback-close").addEventListener("click", () => {
+      this.#dialog.close();
+      deps.overlayClosed();
+    });
+    this.#dialog.addEventListener("cancel", () => deps.overlayClosed());
     this.#dialog.addEventListener("close", () => deps.overlayClosed());
     part("feedback-continue").addEventListener("click", () => this.#continue());
     part("capture").addEventListener("click", () => void this.#capture());

@@ -94,13 +94,6 @@ async function readyBoard(label: string, read: boolean) {
   return { ask, board, frame, row };
 }
 
-/** The browser has drawn what a close left: a dialog's `close` event is heard by the next frame. */
-const settled = (board: Board) =>
-  board.page.evaluate(
-    () =>
-      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
-  );
-
 const marksOf = async (board: Board) =>
   (await board.row("rollout").locator('[data-shell="marks"]').textContent()) ?? "";
 
@@ -114,7 +107,6 @@ for (const [name, overlay] of Object.entries(OVERLAYS)) {
       // The hold runs out while the overlay stays open: the user cannot have seen the swap.
       await sleep(1400);
       await (close as (board: Board) => Promise<unknown>)(board);
-      await settled(board);
       expect(await overlay.isOpen(board)).toBe(false);
       await board.clickNow("send");
       await until(
@@ -133,7 +125,6 @@ for (const [name, overlay] of Object.entries(OVERLAYS)) {
     await post(frame, answer("delete"));
     await sleep(1400);
     await board.page.keyboard.press("Escape");
-    await settled(board);
     expect(await overlay.isOpen(board)).toBe(false);
     await board.clickNow("send-all");
     await board.part("list-dialog").waitFor({ state: "visible" });
@@ -164,6 +155,28 @@ test("T-4: an answer that changed under the View menu carries its fresh mark whe
   );
   expect(await board.sendHeld()).toBe(true);
   await board.close();
+});
+
+describe("a press that closes a menu is still a click", () => {
+  test("a press on a row's value while the View menu is open closes the menu and opens the value in one click", async () => {
+    const { board, row } = await readyBoard("overlay-click", false);
+    await board.page.setViewportSize({ width: 1280, height: 800 });
+    await board.part("view").click();
+    await row.locator("summary").click();
+    expect(await board.shown("view-menu")).toBe(false);
+    await until(
+      () =>
+        row.locator('[data-shell="value"]').evaluate((node) => (node as HTMLDetailsElement).open),
+      "the value to open",
+    );
+    // The bar was drawn again once the press was over, and the hold shows.
+    await until(
+      async () =>
+        (await row.locator('[data-mark="fresh"]').count()) === 1 || (await board.sendHeld()),
+      "the bar drawn again",
+    );
+    await board.close();
+  });
 });
 
 describe("a menu that closes with nothing to hold", () => {

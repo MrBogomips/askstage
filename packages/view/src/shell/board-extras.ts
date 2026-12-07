@@ -68,6 +68,9 @@ export class BoardExtras {
   #active: string | undefined;
   /** The questions with a change asked and not yet rewritten: the strip marks them as the rail does. */
   #changeAsked: ReadonlySet<string> = new Set();
+  /** A pointer button is down in the shell's document: a drawing that replaces elements waits. */
+  #pointerDown = false;
+  #redrawAfterPointer = false;
   #lookKnown = false;
   #started = false;
   #startTimer: ReturnType<typeof setTimeout> | undefined;
@@ -81,6 +84,10 @@ export class BoardExtras {
       closed: () => this.overlayClosed(),
     });
     this.#drawView();
+    document.addEventListener("pointerdown", () => (this.#pointerDown = true), { capture: true });
+    for (const end of ["pointerup", "pointercancel"]) {
+      document.addEventListener(end, () => (this.#pointerDown = false), { capture: true });
+    }
     this.#narrowList.addEventListener("change", () => this.#drawList());
     // With no board in a moment (the session is not there, the link is wrong), whatever the shell
     // has to say shows on the default look: the page is never left blank.
@@ -210,13 +217,32 @@ export class BoardExtras {
   /**
    * Something the shell drew over the board at the user's request (a menu, the legend, the
    * feedback dialog) closed. It may have covered the answers bar and "Send", so the hold of every
-   * unsent answer of a page starts again, and the bar shows it. The lists keep their place: a press
-   * that closed a menu may be the first half of a click on one of them (threat model, T-4).
+   * unsent answer of a page starts again at once: both "Send"s check it when they are clicked. The
+   * bar is drawn again to show it, and only the bar: while a pointer button is down (a press
+   * outside a menu closed it) the drawing waits until it is up, since a press and a release on
+   * elements that were replaced between them make no click (threat model, T-4).
    */
   overlayClosed(): void {
     const now = performance.now();
     this.#hooks.marks.shown(now);
     this.#changes.shown(now);
+    if (this.#pointerDown) {
+      if (!this.#redrawAfterPointer) {
+        this.#redrawAfterPointer = true;
+        // The click, if there is one, is dispatched before this timer runs.
+        document.addEventListener("pointerup", () => setTimeout(() => this.#redraw(), 0), {
+          once: true,
+          capture: true,
+        });
+        // A release outside the window may never reach the document: the bar is drawn by then.
+        setTimeout(() => this.#redraw(), 600);
+      }
+    } else this.#hooks.redrawBar();
+  }
+
+  #redraw(): void {
+    if (!this.#redrawAfterPointer) return;
+    this.#redrawAfterPointer = false;
     this.#hooks.redrawBar();
   }
 
