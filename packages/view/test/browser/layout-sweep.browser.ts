@@ -407,8 +407,8 @@ describe("T-4: a click aimed at Postpone never declines, whatever the page sends
   }
 });
 
-describe("the answers' controls: Postpone and the reason above, Decline and Send below", () => {
-  test("the markup and Tab order are Postpone, the reason, Decline, Send, and the grid puts Postpone above Decline and the reason above Send", async () => {
+describe("the answers' controls: Decline and its reason above, Postpone and Send below", () => {
+  test("the markup and Tab order are Decline, the reason, Postpone, Send, and the grid puts the reason beside Decline", async () => {
     const { board } = await openBoard("order");
     await board.page.setViewportSize({ width: 700, height: 800 });
     await settle(board);
@@ -417,9 +417,9 @@ describe("the answers' controls: Postpone and the reason above, Decline and Send
         child.getAttribute("data-shell"),
       ),
     );
-    expect(order).toEqual(["postpone", "decline-reason", "decline", "send"]);
+    expect(order).toEqual(["decline", "decline-reason", "postpone", "send"]);
     // Tab walks them in that order.
-    await board.part("postpone").focus();
+    await board.part("decline").focus();
     const walked: string[] = [];
     for (let step = 0; step < 2; step++) {
       await board.page.keyboard.press("Tab");
@@ -428,18 +428,18 @@ describe("the answers' controls: Postpone and the reason above, Decline and Send
       );
     }
     // (Send is disabled while no answer is ready, and Tab passes it.)
-    expect(walked).toEqual(["decline-reason", "decline"]);
+    expect(walked).toEqual(["decline-reason", "postpone"]);
     const at = async (name: string) => (await board.part(name).boundingBox()) as Box2;
-    const [postpone, reason, decline, send] = [
-      await at("postpone"),
-      await at("decline-reason"),
+    const [decline, reason, postpone, send] = [
       await at("decline"),
+      await at("decline-reason"),
+      await at("postpone"),
       await at("send"),
     ];
-    expect(reason.y).toBe(postpone.y);
-    expect(send.y).toBe(decline.y);
-    expect(decline.y).toBeGreaterThan(postpone.y + postpone.height - 1);
-    expect(decline.x).toBe(postpone.x);
+    expect(reason.y).toBe(decline.y);
+    expect(send.y).toBe(postpone.y);
+    expect(postpone.y).toBeGreaterThan(decline.y + decline.height - 1);
+    expect(postpone.x).toBe(decline.x);
     expect(send.x).toBe(reason.x);
     await board.close();
   });
