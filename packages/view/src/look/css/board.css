@@ -185,6 +185,27 @@ textarea.as-field,
   font-size: var(--text-small);
 }
 
+/* What the token files got wrong: one line under the header, the list on request. */
+.as-look-note {
+  flex: none;
+  max-height: 30vh;
+  padding: var(--space-1) var(--space-4);
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+  color: var(--warn);
+  font-size: var(--text-small);
+}
+
+.as-look-note > summary {
+  cursor: pointer;
+}
+
+.as-look-note > ul {
+  margin: var(--space-1) 0;
+  padding-left: var(--space-4);
+  color: var(--body);
+}
+
 /* Menus */
 
 .as-menu-host {
@@ -244,8 +265,9 @@ textarea.as-field,
 
 .as-rail {
   display: flex;
-  /* The main area gives way first, down to 280 px; then the list and the chat, down to theirs. */
-  flex: 0 1 var(--as-rail-width, 280px);
+  /* In a narrow window the list and the chat give way first, down to their minimum, so the main
+     area keeps room for its controls; then the main area, down to 280 px. */
+  flex: 0 1000 var(--as-rail-width, 280px);
   flex-direction: column;
   gap: var(--space-1);
   min-width: 190px;
@@ -337,6 +359,11 @@ textarea.as-field,
   border-color: var(--line);
 }
 
+/* The questions the shown page answers are marked together; the selected one is the current. */
+.as-step[data-shown] {
+  border-left-color: var(--ink-1);
+}
+
 :root[data-list="strip"] .as-strip:not([hidden]) {
   display: flex;
 }
@@ -389,7 +416,7 @@ textarea.as-field,
 
 .as-main {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 440px;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 280px;
@@ -443,6 +470,19 @@ textarea.as-field,
 .as-countdown {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* The countdown before the closing screen, with the two ways out of it. */
+.as-closing-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.as-closing-bar > .as-countdown {
+  margin-right: auto;
 }
 
 /* Page frame */
@@ -686,30 +726,50 @@ pre.as-value {
   white-space: pre-wrap;
 }
 
-/* One row that never wraps: no control in it moves when a page's message changes a label
-   (threat model, T-4). The field gives way to the window, never to a label. */
+/* The controls' row. Every control in it has a width that no label changes: Send is as wide as
+   its longest label. So the row wraps by the window's width alone, and a page's message moves no
+   control in it (threat model, T-4). */
 .as-actions {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
 .as-actions > .as-field {
-  flex: 0 1 28ch;
+  flex: 0 0 24ch;
+  max-width: 100%;
 }
 
-/* Wide enough for its longest label, so its width, and with it the field's, never follows a count. */
 .as-actions > .as-btn[data-variant="primary"] {
-  min-width: 25ch;
+  flex: 0 0 23ch;
+  max-width: 100%;
   font-variant-numeric: tabular-nums;
+}
+
+/* A short window: less air, so that the least each part needs still fits above the controls. */
+@media (max-height: 520px) {
+  .as-main {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .as-answers {
+    gap: var(--space-1);
+    padding: 6px var(--space-2);
+  }
+
+  .as-frame-head {
+    padding: var(--space-1) var(--space-2);
+  }
 }
 
 /* Chat */
 
 .as-chat {
   display: flex;
-  flex: 0 1 var(--as-chat-width, 330px);
+  flex: 0 1000 var(--as-chat-width, 330px);
   flex-direction: column;
   gap: 10px;
   min-width: 230px;

@@ -12,12 +12,27 @@ export const SHELL_BODY = `<div data-shell="root">
   <span data-shell="progress" class="as-progress" role="status"></span>
   <span data-shell="connection" class="as-net" role="status"></span>
   <span data-shell="header-slot" class="as-grow"></span>
+  <select data-shell="theme" class="as-select" aria-label="Theme"></select>
+  <button data-shell="mode" class="as-btn" type="button"></button>
+  <button data-shell="list-form" class="as-btn" type="button"></button>
+  <button data-shell="send-all" class="as-btn" data-variant="primary" type="button" disabled>Send 0 answers</button>
   <button data-shell="close" class="as-btn" type="button">Close</button>
 </header>
+<details data-shell="look-note" class="as-look-note" hidden>
+  <summary data-shell="look-note-summary"></summary>
+  <ul data-shell="look-note-list"></ul>
+</details>
+<nav data-shell="strip" class="as-strip" aria-label="Questions" hidden></nav>
 <div data-shell="work" class="as-work">
   <nav data-shell="list" class="as-rail" aria-label="Questions"></nav>
+  <div data-shell="list-splitter" class="as-splitter" data-for="rail" role="separator" aria-orientation="vertical" aria-label="Width of the question list" tabindex="0"></div>
   <main data-shell="main" class="as-main">
     <p data-shell="notice" class="as-notice" role="status" hidden></p>
+    <div data-shell="closing-bar" class="as-closing-bar" hidden>
+      <span data-shell="closing-countdown" class="as-countdown" role="timer"></span>
+      <button data-shell="closing-keep" class="as-btn" type="button">Keep it on screen</button>
+      <button data-shell="closing-now" class="as-btn" type="button">Close now</button>
+    </div>
     <section data-shell="page" class="as-frame" aria-label="Question">
       <p data-shell="page-head" class="as-frame-head"></p>
       <div data-shell="page-trouble" class="as-warn" role="alert" hidden></div>
@@ -35,6 +50,7 @@ export const SHELL_BODY = `<div data-shell="root">
       </div>
     </section>
   </main>
+  <div data-shell="chat-splitter" class="as-splitter" data-for="chat" role="separator" aria-orientation="vertical" aria-label="Width of the chat" tabindex="0"></div>
   <aside data-shell="chat" class="as-chat" aria-label="Chat with the agent"></aside>
 </div>
 <div data-shell="ended" class="as-notice" role="alert" hidden></div>
@@ -51,7 +67,7 @@ export const shellDocument = (styles: readonly string[], script: string): string
     `<title>${SHELL_TITLE}</title>`,
     ...styles.map((style) => `<style>${style}</style>`),
     "</head>",
-    '<body class="as-shell">',
+    '<body class="as-shell" data-starting>',
     SHELL_BODY,
     `<script>${script}</script>`,
     "</body>",

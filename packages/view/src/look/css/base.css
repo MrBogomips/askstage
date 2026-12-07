@@ -36,6 +36,12 @@
   margin: 0;
 }
 
+/* Until the shell knows the look and whether to show the activation screen, the board is not
+   shown: no flash of another theme. The shell lifts this at its first drawing, or when it ends. */
+.as-shell[data-starting] > [data-shell="root"] {
+  visibility: hidden;
+}
+
 /* `hidden` hides, whatever display a rule below gives the element. */
 .as-shell [hidden] {
   display: none;

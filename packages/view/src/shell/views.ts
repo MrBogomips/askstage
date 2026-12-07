@@ -68,7 +68,7 @@ export const listView = (
 export type BarOptions = {
   readonly board: Board;
   readonly rows: readonly BarRow[];
-  readonly marks: AnswerMarks;
+  readonly marks: Pick<AnswerMarks, "marksOf">;
   readonly now: number;
   /** The questions whose value view the user left open. */
   readonly open: ReadonlySet<string>;

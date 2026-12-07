@@ -51,6 +51,12 @@ export class AnswerMarks {
     this.#read.set(questionId, number);
   }
 
+  /** Whether the user read the value of another answer to this question than draft `number`. */
+  readAnother(questionId: string, number: number): boolean {
+    const read = this.#read.get(questionId);
+    return read !== undefined && read !== number;
+  }
+
   /** Forgets what the user read of questions that are no longer open to an answer. */
   forget(questionIds: Iterable<string>): void {
     for (const id of questionIds) this.#read.delete(id);

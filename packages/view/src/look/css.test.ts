@@ -212,11 +212,13 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(board).not.toMatch(/\.as-main[^{]*\{[^}]*overflow(?:-y)?:\s*(?:auto|scroll)/);
   });
 
-  test("neither the header nor the controls' row wraps, and the bar is not fixed in height", async () => {
+  test("the header does not wrap, no label sizes a control of the row, and the bar gives way", async () => {
     const board = await read("board.css");
     expect(ruleOf(board, ".as-header")).not.toContain("flex-wrap");
-    expect(ruleOf(board, ".as-actions")).not.toContain("flex-wrap");
+    // The controls' row may wrap, by the window's width alone: every width in it is fixed.
     expect(ruleOf(board, ".as-actions")).not.toContain("margin-left");
+    expect(ruleOf(board, ".as-actions > .as-field")).toContain("flex: 0 0 ");
+    expect(ruleOf(board, '.as-actions > .as-btn[data-variant="primary"]')).toContain("flex: 0 0 ");
     expect(ruleOf(board, ".as-answers")).toContain("flex: 0 1 auto");
     expect(ruleOf(board, ".as-notice")).toContain("flex: 0 1 auto");
     expect(board).not.toMatch(/@media[^{]*\{\s*\.as-header\s*\{[^}]*flex-wrap/);

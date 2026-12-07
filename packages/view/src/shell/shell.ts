@@ -10,6 +10,7 @@ import {
   type RefusedMessage,
 } from "@askstage/contract";
 import { AnswerMarks } from "./answers.ts";
+import { BoardExtras } from "./board-extras.ts";
 import { BoardConnection, type Reply, type Request } from "./connection.ts";
 import { el, part, say } from "./dom.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
@@ -68,6 +69,8 @@ export class Shell {
   #ended = false;
   /** The answers the plain form on screen produced itself: none of them draws it again. */
   readonly #produced = new Set<string>();
+  /** What the look adds: themes, the list's forms, the header's Send, the brand screens. */
+  readonly #extras: BoardExtras;
 
   constructor(location: Location) {
     const askId = location.pathname.split("/")[2] ?? "";
@@ -89,12 +92,18 @@ export class Shell {
         discarded: () => this.#end("discarded"),
         moved: () => this.#end("moved"),
         refused: (message) => this.#refusedOutright(message),
+        look: (message) => this.#extras.look(message),
         live: (live) => {
           // A seam for the look: the connection's state, beside the words that say it.
           part("root").dataset.connection = live ? "live" : "lost";
           say(part("connection"), live ? undefined : "Connection lost: trying again…");
         },
       },
+    });
+    this.#extras = new BoardExtras({
+      request: (request) => this.#connection.request(request),
+      select: (questionId) => this.#select(questionId),
+      marks: this.#marks,
     });
     addEventListener("message", (event) => this.#heard(event));
     this.#wireControls();
@@ -139,6 +148,7 @@ export class Shell {
     this.#renderBar(board, shownWith(board, active));
     this.#renderClosed(board);
     this.#postState();
+    this.#extras.render(board, active);
   }
 
   #renderProgress(board: Board): void {
@@ -493,9 +503,8 @@ export class Shell {
           });
       }
     });
-    part("close").addEventListener("click", () => {
-      void this.#connection.request({ type: "close" }).then(this.#tell("closing"));
-    });
+    // Close asks first when answers are ready and not sent (Issue #3).
+    part("close").addEventListener("click", () => void this.#extras.close());
   }
 
   /** The questions shown with the selected one that are still open to an answer. */
@@ -545,6 +554,7 @@ export class Shell {
     // A seam for the brand screens: why the board ended, beside the words that say it.
     part("root").dataset.ended = why;
     say(part("ended"), ENDED_TEXT[why]);
+    this.#extras.ended();
   }
 }
 
