@@ -126,7 +126,7 @@ export class ChatColumn {
     this.#askChange = part<HTMLButtonElement>("ask-change");
     this.#askChange.addEventListener("click", () => {
       if (this.#active === undefined) return;
-      this.#bind({ questionId: this.#active, change: true });
+      this.#bind({ questionId: this.#active });
       reveal();
       this.#text.focus();
     });
@@ -218,7 +218,7 @@ export class ChatColumn {
         ? -1
         : board.document.questions.findIndex((q) => q.id === target.questionId);
     const number = index < 0 ? undefined : index + 1;
-    if (target !== undefined && number !== undefined) this.#target.say(targetWords(target, number));
+    if (target !== undefined && number !== undefined) this.#target.say(targetWords(number));
     this.#text.placeholder = placeholderOf(target, number);
   }
 
@@ -255,7 +255,7 @@ export class ChatColumn {
       if (this.#text.value === shown) this.#text.value = "";
       if (this.#bound === target) this.#bind(undefined);
       this.#thread.scrollTop = this.#thread.scrollHeight;
-      if (target?.change === true && baseline !== undefined) {
+      if (target !== undefined && baseline !== undefined) {
         this.marks.asked(target.questionId, baseline);
         this.#changed();
       }

@@ -68,6 +68,9 @@ describe("the thread", () => {
     expect(threadDiff(["a"], ["a"])).toEqual({ remove: [], add: [] });
   });
 
+  // The board protocol lets a message of the user name a question and ask for no change (the chat
+  // request's `questionId` stands alone; `docs/shell-seams.md`, `msg`): the thread can hold one,
+  // though this shell's composer never makes it.
   test("the author line says who, on which question and whether a change was asked", () => {
     const number = (id: string) => (id === "q2" ? 2 : undefined);
     expect(authorOf(msg(), number)).toBe("You");
@@ -137,14 +140,9 @@ describe("the composer", () => {
     expect(textToSend("x".repeat(CHAT_MAX + 5))?.length).toBe(CHAT_MAX);
   });
 
-  test("a request names the question, and a change only when it asks for one", () => {
+  test("a request names the question and asks for a change only when the box is bound: a binding is always a change request", () => {
     expect(chatRequestOf("hi", undefined)).toEqual({ type: "chat", text: "hi" });
-    expect(chatRequestOf("hi", { questionId: "q1", change: false })).toEqual({
-      type: "chat",
-      text: "hi",
-      questionId: "q1",
-    });
-    expect(chatRequestOf("hi", { questionId: "q1", change: true })).toEqual({
+    expect(chatRequestOf("hi", { questionId: "q1" })).toEqual({
       type: "chat",
       text: "hi",
       questionId: "q1",
@@ -162,15 +160,8 @@ describe("the composer", () => {
 
 describe("the composer bound to a question", () => {
   test("a change request is named above the box, and the box asks what should change", () => {
-    const change = { questionId: "q2", change: true };
-    expect(targetWords(change, 2)).toBe("Change to question 2");
-    expect(placeholderOf(change, 2)).toBe("What should change on question 2?");
-  });
-
-  test("a binding that asks for no change keeps its own words", () => {
-    const only = { questionId: "q2", change: false };
-    expect(targetWords(only, 2)).toBe("On question 2");
-    expect(placeholderOf(only, 2)).toBe("Ask or tell the agent");
+    expect(targetWords(2)).toBe("Change to question 2");
+    expect(placeholderOf({ questionId: "q2" }, 2)).toBe("What should change on question 2?");
   });
 
   test("unbound, the box asks to be told or asked", () => {
