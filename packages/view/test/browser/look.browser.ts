@@ -694,10 +694,7 @@ describe("the closing screen (FR-13, FR-14)", () => {
     );
     expect(
       await screen.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
-    ).toEqual([
-      "https://github.com/MrBogomips/askstage",
-      "https://github.com/MrBogomips/askstage#readme",
-    ]);
+    ).toEqual(["https://github.com/MrBogomips/askstage", "https://mrbogomips.github.io/askstage/"]);
     expect(
       await board.page.evaluate(
         () => (document.querySelector('[data-shell="root"]') as HTMLElement).inert,

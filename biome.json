@@ -13,7 +13,8 @@
       "!docs",
       "!drafts",
       "!bun.lock",
-      "!packages/view/test/browser/pages"
+      "!packages/view/test/browser/pages",
+      "!site"
     ]
   },
   "formatter": {
