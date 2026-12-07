@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BOARD_PROTOCOL_VERSION } from "@askstage/contract";
-import type { Page } from "playwright";
+import type { Frame, Page } from "playwright";
 import {
   Board,
   newAsk,
@@ -52,6 +52,12 @@ const answer = (value: unknown, summary = "Canary first") => ({
   value,
   summary,
 });
+
+/** The tokens the last `state` the page was sent carries. */
+const pageTokens = async (frame: Frame): Promise<Record<string, string>> => {
+  const last = (await shellSaid(frame)).filter((message) => message.type === "state").at(-1);
+  return (last?.theme as { tokens: Record<string, string> } | undefined)?.tokens ?? {};
+};
 
 const rootAttribute = (page: Page, name: string) =>
   page.evaluate((attribute) => document.documentElement.getAttribute(attribute), name);
@@ -144,6 +150,51 @@ describe("themes and modes (FR-16)", () => {
     expect(await board.violations()).toEqual([]);
     await board.close();
   });
+
+  test("the page is told the fonts, the radii and the spaces with the colours, and nothing the shell keeps fixed (Issue #61)", async () => {
+    noTokens();
+    const board = await Board.open(world, await newAsk(world, "look-tokens-default"));
+    const frame = await board.readyFrame("guarantee");
+    const tokens = await pageTokens(frame);
+    expect(Object.keys(tokens).sort()).toEqual(
+      [
+        ...[
+          "ground",
+          "surface",
+          "line",
+          "edge",
+          "text",
+          "body",
+          "muted",
+          "warn",
+          "ink-1",
+          "on-ink",
+        ],
+        ...["font-sans", "font-mono", "font-brand", "radius-control", "radius-panel"],
+        ...["space-1", "space-2", "space-3", "space-4", "space-5", "space-6"],
+      ].sort(),
+    );
+    expect(tokens["font-sans"]).toBe('"Inter", system-ui, -apple-system, "Segoe UI", sans-serif');
+    expect(tokens["font-mono"]).toBe(
+      '"Spline Sans Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace',
+    );
+    expect(tokens["font-brand"]).toBe('"Hanken Grotesk", system-ui, sans-serif');
+    expect(tokens["radius-control"]).toBe("6px");
+    expect(tokens["radius-panel"]).toBe("8px");
+    expect([1, 2, 3, 4, 5, 6].map((n) => tokens[`space-${n}`])).toEqual([
+      "4px",
+      "8px",
+      "12px",
+      "16px",
+      "20px",
+      "24px",
+    ]);
+    // The font names, nothing that loads: no address, no file, no rule.
+    for (const name of ["font-sans", "font-mono", "font-brand"]) {
+      expect(tokens[name]).not.toMatch(/[(){};:@/\\]/);
+    }
+    await board.close();
+  });
 });
 
 describe("the token files (FR-17)", () => {
@@ -192,6 +243,74 @@ describe("the token files (FR-17)", () => {
     } finally {
       noTokens();
     }
+  });
+
+  test("a project file's fonts, radii and spaces reach the page, checked; a value that fails does not (Issue #61)", async () => {
+    writeTokens({
+      tokens: {
+        "radius-control": "4px",
+        "space-2": "12px",
+        "font-sans": "Verdana",
+        "space-3": "40px",
+        "font-mono": "Courier New; color: red",
+      },
+    });
+    try {
+      const board = await Board.open(world, await newAsk(world, "look-tokens-page"));
+      const frame = await board.readyFrame("guarantee");
+      await until(
+        async () => (await pageTokens(frame))["radius-control"] === "4px",
+        "the file's radius",
+      );
+      const tokens = await pageTokens(frame);
+      expect(tokens["space-2"]).toBe("12px");
+      expect(tokens["font-sans"]).toBe('"Verdana"');
+      // What the file got wrong never reached the shell's root, so the page has the default.
+      expect(tokens["space-3"]).toBe("12px");
+      expect(tokens["font-mono"]).toBe(
+        '"Spline Sans Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace',
+      );
+      expect(tokens["radius-panel"]).toBe("8px");
+      expect(await board.violations()).toEqual([]);
+
+      // The file goes and the board loads again: the page has the defaults.
+      noTokens();
+      await board.page.reload();
+      await board.page.waitForSelector('[data-shell="question"]');
+      const fresh = await board.readyFrame("guarantee");
+      await until(
+        async () => (await pageTokens(fresh))["radius-control"] === "6px",
+        "the default radius back in the page",
+      );
+      expect((await pageTokens(fresh))["font-sans"]).toBe(
+        '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
+      );
+      await board.close();
+    } finally {
+      noTokens();
+    }
+  });
+
+  test("the page is told again when a token changes on the root, with no other change (Issue #61)", async () => {
+    noTokens();
+    const board = await Board.open(world, await newAsk(world, "look-tokens-change"));
+    const frame = await board.readyFrame("guarantee");
+    await board.page.evaluate(() => {
+      document.documentElement.style.setProperty("--radius-panel", "14px");
+      document.documentElement.style.setProperty("--space-5", "22px");
+      document.documentElement.style.setProperty("--font-brand", "Georgia, serif");
+      // A value no file could set: the page is not told it.
+      document.documentElement.style.setProperty("--space-6", "99px");
+    });
+    await until(
+      async () => (await pageTokens(frame))["radius-panel"] === "14px",
+      "the page to be told the new radius",
+    );
+    const tokens = await pageTokens(frame);
+    expect(tokens["space-5"]).toBe("22px");
+    expect(tokens["font-brand"]).toBe('"Georgia", serif');
+    expect(tokens).not.toHaveProperty("space-6");
+    await board.close();
   });
 });
 

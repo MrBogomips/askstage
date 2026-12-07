@@ -214,8 +214,8 @@ Not shown closed: DNS look-ups through `<link rel="dns-prefetch">` or a WebRTC s
 
 What this means, and what it does not:
 
-- What can leak is what the page sees: questions the agent wrote itself, and what the user enters into that page, including drafts the user never sends. Nothing else of the session.
-- The agent that wrote the page already has all of it except the unsent drafts, and usually has a shell on the same machine. The new exposure is code the agent did not write: a library from a CDN, or a page written by an agent that was itself misled by something it read.
+- What can leak is what the page sees: questions the agent wrote itself, what the user enters into that page, including drafts the user never sends, and the look the shell hands it in `state.theme` (5.3): the mode, the colours, the font family names, the radii and the spacing steps, which may come from the user's own token file and so be the same in every project. Nothing else of the session.
+- The agent that wrote the page already has all of it except the unsent drafts and the user's look, and usually has a shell on the same machine. The new exposure is code the agent did not write: a library from a CDN, or a page written by an agent that was itself misled by something it read.
 - No design in this contract's scope closes road 3, and closing road 2 means dropping the CDNs (decision Q1 discarded that). It is a residual the product owner accepts, listed in `threat-model.md` (R-1).
 
 ### 4.6 What a page author must do
@@ -291,7 +291,7 @@ The shell refuses a message, tells the user that it did, and tells the agent not
     { id: "retries", title: "Retry policy", topic: "Delivery", status: "open" }
   ],
   active: "guarantee",
-  theme: { mode: "dark", tokens: { "ground": "#09090B", "ink-1": "#FAFAFA" } },
+  theme: { mode: "dark", tokens: { "ground": "#09090B", "ink-1": "#FAFAFA", "font-sans": "\"Inter\", system-ui, sans-serif", "radius-control": "6px", "space-2": "8px" /* … */ } },
   closed: null }
 ```
 
@@ -302,7 +302,7 @@ The shell refuses a message, tells the user that it did, and tells the agent not
 | `questions[].answer` | Present when the shell holds one: the `value` and `summary` as the page gave them, and `sent` (false for a draft, true once sent). |
 | `active` | The ID of the question selected in the list when it is one of this page's; otherwise `null` [D1]. |
 | `theme.mode` | `dark` or `light`. |
-| `theme.tokens` | The shell's design tokens by name, as `DESIGN.md` lists them, with their values for the current theme and mode. A page may set them as CSS custom properties (`--ground`, `--ink-1`) to match the shell, and need not. |
+| `theme.tokens` | The shell's design tokens by name, as `DESIGN.md` section 3 lists them, with their values for the current theme and mode and the token files applied: the colours (`ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`), the fonts (`font-sans`, `font-mono`, `font-brand`), the radii (`radius-control`, `radius-panel`) and the spaces (`space-1` to `space-6`). A font is a list of family **names** only, never a font file, a rule or an address, and the shell's own font files are inline in the shell's document and not available inside the page's frame: a page that names `font-brand` or `font-mono` gets the fallback families of its list, and ends each font stack with a generic family of its own, outside the `var()`. A radius and a space are a number of pixels. The type sizes, the line height, the tracking, the easing, the durations, the target size, the shadow and `animation` are the shell's own and are not sent. Each value is checked by shape before it is sent, and one that fails is left out (threat model, T-14), so a page keeps a fallback for any token. A page may set them as CSS custom properties (`--ground`, `--space-2`) to match the shell, and need not. |
 | `closed` | `null`, or `{ by: "user" | "agent", reason?: string }` once the ask is closed. |
 
 The shell sends `state` after each `ready`, again whenever something in it changes (a draft, a sending, a postponement, the selection, the theme, the closing), and after it refused a message of the page (section 5.2). Every `state` is complete: a page rebuilds from the last one and keeps no history.

@@ -60,7 +60,7 @@ The shell's look is a set of CSS custom properties (AD-10). The tokens a user or
 | Spacing | `space-1` to `space-6` (4, 8, 12, 16, 20, 24 px) |
 | Motion | `animation` (on or off) |
 
-The shell has more custom properties than these (the type sizes, the easing curve, the durations, the target of 44 px, or 36 px in a small window, the shadow of menus and dialogs). They are fixed: a file cannot set them, and a page does not receive them.
+The shell has more custom properties than these (the type sizes, the line height, the tracking, the easing curve, the durations, the target of 44 px, or 36 px in a small window, the shadow of menus and dialogs). They are fixed: a file cannot set them, and a page does not receive them.
 
 - **Files.** A per-user file applies to every project; an optional file in the project wins over it. Both hold tokens only: no CSS, no script, no selectors. They are named `tokens.json` and sit beside the configuration files: the per-user file at `$XDG_CONFIG_HOME/askstage/tokens.json` (else `~/.config/askstage/tokens.json`), the project's at `.askstage/tokens.json` in the project folder. The session process reads and checks them each time a board connects, and sends the board the checked values and what it ignored, never a file's text; AskStage never writes them. A file that cannot be read, or that others on the machine can write, is ignored whole and named.
 - **Order.** The shell's defaults, then the per-user file, then the project file. A value that fails validation (an unknown token, a colour that is not a colour) is ignored and named in the shell's diagnostics; the rest still applies.
@@ -92,7 +92,7 @@ The shell has more custom properties than these (the type sizes, the easing curv
   A file is a JSON object of at most 64 KiB.
 - **Colours are also checked together** (threat model, T-4 and T-8). The shell's own marks and notices are drawn in these colours, and a project file comes with a repository, not from the user. So the colours a file sets for a mode stand only if every theme then keeps every pair of section 2 at its limit; otherwise the colours of that mode are ignored whole, and the diagnostics name the first pair that would fail, with its ratio. The same holds for the colours of a theme a file adds: a mode that fails shows in the shared greys and ink. Whatever the files hold, every theme of the result meets NFR-10.
 - **How they are applied.** The presets are a fixed style sheet. Values from a file are set one by one as custom properties on the root element, after validation; no style sheet is ever written from a file's text.
-- **Pages.** A page may read the shell's tokens to match it (FR-18). The values reach the page as described in `page-contract.md`; a page that ignores them is valid.
+- **Pages.** A page may read the shell's tokens to match it (FR-18): the colours, the fonts, the radii and the spaces of the table above, not the fixed properties and not `animation`. The values reach the page as described in `page-contract.md`, each checked by shape again before it is sent. A font reaches a page as family names only: the shell's own two font files are inline in the shell's document and are not available in the page's frame, so a page that names `font-brand` or `font-mono` gets the fallback families of the list. A page that ignores the tokens is valid.
 - The agent passes no tokens (Q14).
 
 ## 4. The brand screens
