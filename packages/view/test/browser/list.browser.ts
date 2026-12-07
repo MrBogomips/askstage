@@ -197,13 +197,30 @@ const placesOf = async (board: Board) =>
 const pick = (board: Board, id: string) =>
   item(board, id).evaluate((node) => (node as HTMLElement).click());
 
-const insideStrip = async (board: Board, id: string) => {
-  const strip = await box(board.part("strip"));
-  const step = await box(item(board, id));
-  return step.y >= strip.y - 0.5 && step.y + step.height <= strip.y + strip.height + 0.5
-    ? step.x >= strip.x - 0.5 && step.x + step.width <= strip.x + strip.width + 0.5
-    : false;
-};
+/**
+ * Whether the step is inside the strip's box, read in one turn of the page on the live DOM. The shell
+ * draws the strip again when the window crosses 480 px, which replaces its steps: a step that a
+ * locator resolved before that is detached when its box is asked for (no box), so the two boxes are
+ * never taken through Playwright's round trips. A step that is not there yet is "not inside".
+ */
+const insideStrip = (board: Board, id: string) =>
+  board.page.evaluate((question) => {
+    const strip = document
+      .querySelector<HTMLElement>('[data-shell="strip"]')
+      ?.getBoundingClientRect();
+    const step = document
+      .querySelector<HTMLElement>(`[data-shell="strip"] [data-question="${question}"]`)
+      ?.getBoundingClientRect();
+    if (strip === undefined || step === undefined || strip.width === 0 || step.width === 0) {
+      return false;
+    }
+    return (
+      step.top >= strip.top - 0.5 &&
+      step.bottom <= strip.bottom + 0.5 &&
+      step.left >= strip.left - 0.5 &&
+      step.right <= strip.right + 0.5
+    );
+  }, id);
 
 describe("the strip shows the step of the page in view", () => {
   test("selecting the fifth question of a board of several rows brings its step into the strip's box and moves nothing else", async () => {
