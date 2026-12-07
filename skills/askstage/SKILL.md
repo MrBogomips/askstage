@@ -44,7 +44,7 @@ Askstage shows your questions to the user in a shell beside a chat with you, and
 
 Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `title?`, `topic?`, `plain?`), `delete` (`questionId`), `answer` (`questionId`, `value`, `summary`: an answer the user gave you in the terminal). An update holds 1 to 50 actions, applied all or none. A question the user answered or declined cannot be changed, deleted, re-answered or moved off its plain form.
 
-- `unavailable` means no board can be shown here (over SSH, in a container, on CI without `BROWSER`): nothing was created. Ask in the terminal instead, and say why in one line.
+- `unavailable` means no board can be shown here, and its `message` says why (a remote host, a container, CI, no browser opener). Nothing was created. Ask through AskUserQuestion instead and tell the user why in one line; a subagent ends its turn and returns the question to its caller.
 - `discarded` means the session process no longer knows the ask (it restarted): its unsent answers are lost. Ask again under a new ID if you still need them.
 - `fetch` returns one question as held now, with its answer and its page's file and revision; `snapshot` writes a record of the ask under `.askstage/snapshots/` and returns its path. Neither returns a page's HTML or a draft.
 - `.askstage/` holds the session's pages and records, with the user's answers and chat: keep it out of version control unless the user wants it.
