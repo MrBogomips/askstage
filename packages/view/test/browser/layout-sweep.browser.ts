@@ -21,6 +21,7 @@ import {
   stopWorld,
   until,
   type World,
+  zapfinoRuns,
 } from "./harness.ts";
 import { installWorstProgress } from "./header-probe.ts";
 
@@ -87,6 +88,8 @@ type State = {
   readonly workOverflow: number;
   readonly page: number;
   readonly cutNotices: readonly string[];
+  /** The notices whose top is above the main area's top: cut there by its clip. */
+  readonly aboveMain: readonly string[];
 };
 type SizeReport = Record<string, State>;
 
@@ -145,9 +148,13 @@ function measureStates(wanted: {
     // A notice that gave way keeps a line of its text: under its padding above, its box holds one
     // whole line. The padding below is what it gives up.
     const cutNotices: string[] = [];
+    const aboveMain: string[] = [];
     for (const name of ["notice", "refused", "send-note"]) {
       const node = part(name) as HTMLElement | null;
       if (node === null || node.hidden || node.clientHeight === 0) continue;
+      // The top of a notice is never above the main area's top, where the clip would cut it.
+      const above = frame.top - node.getBoundingClientRect().top;
+      if (above > 0.5) aboveMain.push(`${name} (${Math.round(above)} px above the main area)`);
       const style = getComputedStyle(node);
       const line = Number.parseFloat(style.lineHeight);
       const inner = node.clientHeight - Number.parseFloat(style.paddingTop);
@@ -172,6 +179,7 @@ function measureStates(wanted: {
       boxes,
       unreachable,
       cutNotices,
+      aboveMain,
       mainOverflow: Math.max(
         Math.round(main.scrollHeight - main.clientHeight),
         Math.round(clipped),
@@ -334,6 +342,7 @@ const SET_SLUG = (set: TokenSet) => set.name.replaceAll(" ", "-");
 describe("T-4: the answers' controls at every size, with the worst above them", () => {
   for (const set of TOKEN_SETS) {
     test(`${set.name}: in the window, hit-testable and in the places the quiet board has them, from ${CLAIMED.width}x${CLAIMED.height} up`, async () => {
+      if (set.name.includes("Zapfino") && !(await zapfinoRuns(world))) return;
       writeTokens(set.tokens);
       const quiet = await quietBoard(SET_SLUG(set));
       const worst = await worstBoard(SET_SLUG(set));
@@ -375,6 +384,7 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
           if (now.unreachable.length > 0) found.push(`${state}: ${now.unreachable.join(", ")}`);
           if (now.cutNotices.length > 0)
             found.push(`${state}: under a line of ${now.cutNotices.join(", ")}`);
+          if (now.aboveMain.length > 0) found.push(`${state}: ${now.aboveMain.join(", ")}`);
           const moved = MOVERS.filter(
             (name) => !same(now.boxes[name] ?? null, quietState.boxes[name] ?? null),
           );
@@ -427,6 +437,7 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
   ];
   for (const set of [TOKEN_SETS[0] as TokenSet, TOKEN_SETS[3] as TokenSet]) {
     test(`${set.name}: Keep it on screen and Close now are in the window and take a click, with the connection lost, on this machine and over the network`, async () => {
+      if (set.name.includes("Zapfino") && !(await zapfinoRuns(world))) return;
       writeTokens(set.tokens);
       const { ask, board } = await worstBoard(`close-${SET_SLUG(set)}`);
       rmSync(tokenFile(), { force: true });
