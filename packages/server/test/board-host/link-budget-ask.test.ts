@@ -118,6 +118,25 @@ describe("the count of linked-file requests is the ask's", () => {
     }
   });
 
+  test("a closed ask keeps its count as it stands: link requests are still counted, and a reconnect does not refill it", async () => {
+    const { fake, host, open, reason, spend } = await setup();
+    try {
+      const board = await open();
+      for (let at = 0; at < 50; at += 1) expect(await reason(board)).toBe("unknown-link");
+      fake.emit({ type: "closed", askId: ONE, reason: "user" });
+      expect(((await board.next()) as { type: string }).type).toBe("closed");
+      // The ask is closed and still answers link requests: they draw on the same count.
+      for (let at = 0; at < LINK_BUDGET_CAPACITY - 50; at += 1) {
+        expect(await reason(board)).toBe("unknown-link");
+      }
+      expect(await reason(board)).toBe("link-busy");
+      const again = await open();
+      expect(await reason(again)).toBe("link-busy");
+    } finally {
+      await host.close();
+    }
+  });
+
   test("the count is gone when the ask is discarded: the ask's name starts again with a full one", async () => {
     const { fake, host, open, reason, spend } = await setup();
     try {

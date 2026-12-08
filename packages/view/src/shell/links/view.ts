@@ -27,7 +27,7 @@ import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
 import { Hold, type HoldClock, systemHoldClock } from "./hold.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
-import { fillPictures } from "./pictures.ts";
+import { fillPictures, isBusy, LINK_BUSY_RETRIES, LINK_BUSY_WAIT_MS } from "./pictures.ts";
 import type { Headings } from "./slug.ts";
 import { viewParts } from "./view-parts.ts";
 import {
@@ -234,11 +234,28 @@ export class MarkdownView {
     if (this.#reload !== undefined) this.#reload.disabled = true;
     body.replaceChildren(el("p", { class: "as-doc-trouble", role: "status" }, READING));
     const via = viaOf(this.#way);
-    void this.#deps.read(link.key, via).then((reply) => {
+    void this.#readAsked(link.key, via, mine).then((reply) => {
       if (mine !== this.#reads) return;
       if (this.#reload !== undefined) this.#reload.disabled = false;
       this.#show(reply, link.key, via, mine, at);
     });
+  }
+
+  /**
+   * The read, asked again after about a second, a bounded number of times, while the session
+   * refuses it as `link-busy` (the count of the ask's requests for linked files, which the pictures
+   * of a document draw on too); "Reading…" stays meanwhile. A read left behind is not asked again.
+   */
+  async #readAsked(key: number, via: readonly string[] | undefined, mine: number): Promise<Reply> {
+    let reply = await this.#deps.read(key, via);
+    for (let retry = 0; retry < LINK_BUSY_RETRIES && isBusy(reply); retry += 1) {
+      await new Promise<void>((done) =>
+        (this.#deps.clock ?? systemHoldClock).after(LINK_BUSY_WAIT_MS, done),
+      );
+      if (mine !== this.#reads) return reply;
+      reply = await this.#deps.read(key, via);
+    }
+    return reply;
   }
 
   #show(

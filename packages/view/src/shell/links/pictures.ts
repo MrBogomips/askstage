@@ -10,7 +10,7 @@
 // document that changed (Back, a follow, Reload, Close) stops the asking, and a late answer is
 // dropped. The target goes without its `#` part. A picture the session refused as `link-busy` (the
 // connection asked faster than the session reads: board protocol 1.4) is asked for again after about
-// a second, up to `PICTURE_BUSY_RETRIES` times, and then keeps its words; no other refusal is asked
+// a second, up to `LINK_BUSY_RETRIES` times, and then keeps its words; no other refusal is asked
 // for again.
 
 import {
@@ -31,11 +31,11 @@ export const base64Bytes = (data: string): number => {
   return Math.max(0, (data.length / 4) * 3 - padding);
 };
 
-/** How long a picture refused as `link-busy` waits before it is asked for again. */
-export const PICTURE_BUSY_WAIT_MS = 1000;
+/** How long a request refused as `link-busy` waits before it is asked for again (a picture or a read). */
+export const LINK_BUSY_WAIT_MS = 1000;
 
-/** How many times a picture refused as `link-busy` is asked for again before it keeps its words. */
-export const PICTURE_BUSY_RETRIES = 3;
+/** How many times a request refused as `link-busy` is asked for again before it gives up. */
+export const LINK_BUSY_RETRIES = 3;
 
 /** Waits `ms` on the system's clock. */
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
@@ -50,7 +50,8 @@ const pixelsOf = (reply: Reply): number | undefined => {
   return isSide(width) && isSide(height) ? width * height : undefined;
 };
 
-const isBusy = (reply: Reply): boolean => reply.type === "refused" && reply.reason === "link-busy";
+export const isBusy = (reply: Reply): boolean =>
+  reply.type === "refused" && reply.reason === "link-busy";
 
 /**
  * Asks for the pictures of `slots` through `ask`, one after the other, and puts each `img` in the
@@ -71,8 +72,8 @@ export const fillPictures = async (
     if (!current()) return;
     let reply = await ask(targetWithoutFragment(slot.target));
     if (!current()) return;
-    for (let retry = 0; retry < PICTURE_BUSY_RETRIES && isBusy(reply); retry += 1) {
-      await pause(PICTURE_BUSY_WAIT_MS);
+    for (let retry = 0; retry < LINK_BUSY_RETRIES && isBusy(reply); retry += 1) {
+      await pause(LINK_BUSY_WAIT_MS);
       if (!current()) return;
       reply = await ask(targetWithoutFragment(slot.target));
       if (!current()) return;

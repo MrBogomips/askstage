@@ -11,8 +11,8 @@ import { pictureImage } from "../src/shell/links/picture.ts";
 import {
   base64Bytes,
   fillPictures,
-  PICTURE_BUSY_RETRIES,
-  PICTURE_BUSY_WAIT_MS,
+  LINK_BUSY_RETRIES,
+  LINK_BUSY_WAIT_MS,
 } from "../src/shell/links/pictures.ts";
 
 // The pictures of a document (EXPERIENCE.md, "Links", 5; threat model, T-16, F9): the view asks for
@@ -360,7 +360,7 @@ describe("a picture the session refused as link-busy", () => {
     const list = slots(1);
     const { asked, ask } = asking();
     const { waited, pause } = pauses();
-    expect(PICTURE_BUSY_WAIT_MS).toBe(1000);
+    expect(LINK_BUSY_WAIT_MS).toBe(1000);
     const done = fillPictures(list, KEY, ask, () => true, undefined, pause);
     asked[0]?.settle(refused("link-busy"));
     await later();
@@ -377,17 +377,17 @@ describe("a picture the session refused as link-busy", () => {
     const { asked, ask } = asking();
     const { waited, pause } = pauses();
     const done = fillPictures(list, KEY, ask, () => true, undefined, pause);
-    for (let at = 0; at <= PICTURE_BUSY_RETRIES; at += 1) {
+    for (let at = 0; at <= LINK_BUSY_RETRIES; at += 1) {
       await later();
       asked[at]?.settle(refused("link-busy"));
     }
     await later();
     expect(asked.map((entry) => entry.target)).toEqual([
-      ...Array.from({ length: PICTURE_BUSY_RETRIES + 1 }, () => "p0.png"),
+      ...Array.from({ length: LINK_BUSY_RETRIES + 1 }, () => "p0.png"),
       "p1.png",
     ]);
-    expect(waited).toHaveLength(PICTURE_BUSY_RETRIES);
-    asked[PICTURE_BUSY_RETRIES + 1]?.settle(picture("AAAA"));
+    expect(waited).toHaveLength(LINK_BUSY_RETRIES);
+    asked[LINK_BUSY_RETRIES + 1]?.settle(picture("AAAA"));
     await done;
     expect(doc.querySelectorAll("span")).toHaveLength(1);
     expect(doc.querySelectorAll("img")).toHaveLength(1);
