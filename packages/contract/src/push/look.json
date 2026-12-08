@@ -90,7 +90,7 @@
         "id": {
           "description": "The data-theme value: x- and the lower-cased name with its spaces as hyphens.",
           "type": "string",
-          "pattern": "^x-[a-z0-9_-]{1,24}$"
+          "pattern": "^x-[a-z0-9-]{1,24}$"
         },
         "name": {
           "type": "string",

@@ -544,6 +544,19 @@ describe("themes", () => {
         themeNameCheck(name) !== "form",
       );
     }
+    // The data-theme value is x- and the name lower-cased with its spaces as hyphens: no _ either.
+    const id = new RegExp(
+      (
+        read("../../../contract/src/push/look.json") as {
+          $defs: { theme: { properties: { id: { pattern: string } } } };
+        }
+      ).$defs.theme.properties.id.pattern,
+      "u",
+    );
+    for (const name of names.filter((each) => schema.test(each))) {
+      expect(id.test(`x-${name.toLowerCase().replaceAll(" ", "-")}`), name).toBe(true);
+    }
+    expect(id.test("x-a_b")).toBe(false);
   });
 
   test.each(["Neutral", "violet", "BLUE", "Green", "rOsE"])(
