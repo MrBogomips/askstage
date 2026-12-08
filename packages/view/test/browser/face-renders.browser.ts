@@ -20,10 +20,9 @@ afterAll(async () => {
 });
 
 describe("faceRenders", () => {
-  test("a face that does not exist does not render, though the browser's font check says it does", async () => {
+  // `document.fonts.check` cannot tell: in Chromium it answers true for a face that does not exist.
+  test("a face that does not exist does not render", async () => {
     expect(await faceRenders(page, "NoSuchFace123")).toBe(false);
-    // `document.fonts.check` answers true for a face that does not exist: it cannot tell.
-    expect(await page.evaluate(() => document.fonts.check('16px "NoSuchFace123"'))).toBe(true);
   });
 
   test("a generic family is not a face either: it falls back to itself", async () => {
