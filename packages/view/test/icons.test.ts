@@ -25,6 +25,10 @@ describe("the icon set", () => {
       "strip",
       "auto",
       "legend",
+      "link",
+      "globe",
+      "page-lines",
+      "page-fold",
     ] as const) {
       expect(ICON_NAMES).toContain(name);
     }
@@ -39,6 +43,14 @@ describe("the icon set", () => {
       expect(markup).not.toMatch(/\sstyle=/);
       expect(markup).not.toContain("<script");
     }
+  });
+
+  test("the links' icons are four drawings of their own: the head's chain, and one for each kind", () => {
+    const drawn = new Set(
+      (["link", "globe", "page-lines", "page-fold"] as const).map((name) => iconMarkup(name)),
+    );
+    expect(drawn.size).toBe(4);
+    for (const markup of drawn) expect(markup).toContain("<path");
   });
 
   test("a small icon says so by an attribute the look reads", () => {
