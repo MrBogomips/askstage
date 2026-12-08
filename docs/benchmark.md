@@ -70,6 +70,14 @@ The extra cost is a few cents and well under a minute of agent time per ask. The
 
 The skill's "When to use it" says the same in two lines: a simple, self-explanatory choice stays in the terminal, and a single plain question with no page goes to AskStage when the user asked for it, is away from the terminal, wants to answer at their own pace, or may want to discuss it.
 
+## Since the measurement
+
+- **2026-12-08, named links (Issue #82).** Not measured again with a model: the turns an ask takes did not change, and a link adds none. What grew is text, counted in characters and estimated at four characters a token, as `bun tools/build/skill.ts --size` does:
+  - the tool definitions went from 5,888 to 6,982 characters as JSON, about 270 tokens more on every request while the plugin is installed (the always-on cost above becomes about 3,500);
+  - the skill went from 9,048 to 10,225 characters, about 300 tokens more in an ask that loads it, and its page reference by 130 characters.
+
+  A link can also save tokens: the agent names a file where it would otherwise have copied the file's text into a page. That was not measured either.
+
 ## Repeating it
 
 The runner, the scripted user and the prompts are not part of the repository: they drive a real harness session with a real model, which CI cannot. To repeat it, run each arm three times on the same harness version and model with connectors and other MCP servers off, read the usage report the headless mode prints at the end of each run, and compare medians of total input and turns.
