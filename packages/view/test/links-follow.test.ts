@@ -631,7 +631,7 @@ describe("what the document does not write as an address is not asked for", () =
 });
 
 describe("a read refused as link-busy, in the view", () => {
-  const BUSY = "The session refused to read it (link-busy).";
+  const BUSY = "The session is busy reading linked files. Reload in a moment.";
 
   test("keeps saying Reading… and asks again after a second on the view's clock, then shows the document", async () => {
     shown.open(note);

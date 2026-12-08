@@ -138,6 +138,8 @@ export const readRefusal = (reason: string, network: boolean): string => {
     case "link-not-named":
     case "link-target":
       return NOT_NAMED;
+    case "link-busy":
+      return "The session is busy reading linked files. Reload in a moment.";
     default:
       return `The session refused to read it (${reason}).`;
   }
