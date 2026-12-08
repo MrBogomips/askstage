@@ -113,6 +113,11 @@ describe("links.css", () => {
       expect(["ground", "surface", "ink-1"]).toContain(colour);
   });
 
+  test("a picture of the project is never wider than the document, and keeps its proportions", () => {
+    expect(SHEET).toMatch(/\.as-doc-img\s*{[^}]*max-width:\s*100%/);
+    expect(SHEET).toMatch(/\.as-doc-img\s*{[^}]*height:\s*auto/);
+  });
+
   test("the head's rungs name the bar and the number of digits is allowed for", () => {
     expect(SHEET).toContain("@container bar");
     expect(SHEET).toContain(".as-links-word");

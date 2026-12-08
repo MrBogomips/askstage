@@ -449,6 +449,14 @@
   overflow-wrap: anywhere;
 }
 
+/* A picture of the project, drawn from the data the session process answered: never wider than the
+   document, in proportion, and in the line it was written in. */
+.as-doc-img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+
 /* A task's box, drawn as the menu's check box (menus.css, `as-box`) and never a control; the tick is
    drawn here, so the document holds no picture. */
 .as-doc-task {
