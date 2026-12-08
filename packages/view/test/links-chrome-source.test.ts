@@ -65,10 +65,25 @@ describe("the files of links/", () => {
 
   test("set no style or event attribute", () => {
     for (const { name, text } of sources) {
-      expect({ name, found: /["'`](style|on[a-z]+)["'`]\s*:/.exec(code(text))?.[0] }).toEqual({
-        name,
-        found: undefined,
-      });
+      // The key may be quoted or not: the code writes them bare (`el("p", { style: "…" })`).
+      expect({ name, found: /["'`]?\b(style|on[a-z]+)\b["'`]?\s*:/.exec(code(text))?.[0] }).toEqual(
+        {
+          name,
+          found: undefined,
+        },
+      );
+    }
+  });
+
+  test("make no img, by new Image or createElement, outside picture.ts: every file of the folder is read", () => {
+    const makes =
+      /\bnew\s+Image\b|\bImage\s*\(|createElement(NS)?\s*\([^)]*["'`]img["'`]|\bel\(\s*["'`]img["'`]/i;
+    const everyFile = readdirSync(FOLDER)
+      .filter((name) => name !== IMAGE)
+      .map(read);
+    expect(everyFile.map((file) => file.name).sort()).toEqual([...CHROME, ...BUILDER].sort());
+    for (const { name, text } of everyFile) {
+      expect({ name, found: makes.exec(code(text))?.[0] }).toEqual({ name, found: undefined });
     }
   });
 });
