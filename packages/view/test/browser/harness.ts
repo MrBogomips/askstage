@@ -138,6 +138,44 @@ export async function launchBrowser(sink: Sink, mapped: readonly string[] = []):
   });
 }
 
+/**
+ * Whether the named face draws in this browser: the width of a fixed string in `"<name>", monospace`
+ * differs from `monospace` alone, and in `"<name>", serif` from `serif` alone. A face that is not
+ * installed falls back to the family after it, so it matches in at least one of the two.
+ * `document.fonts.check` answers true for a face that does not exist and cannot be used.
+ */
+export const faceRenders = (page: Page, name: string): Promise<boolean> =>
+  page.evaluate((face) => {
+    const text = "Hamburgefonstiv 0123456789 Zapfino";
+    const width = (family: string) => {
+      const context = document.createElement("canvas").getContext("2d");
+      if (context === null) throw new Error("no canvas to measure a face with");
+      context.font = `32px ${family}`;
+      return context.measureText(text).width;
+    };
+    const quoted = JSON.stringify(face);
+    return (
+      width(`${quoted}, monospace`) !== width("monospace") &&
+      width(`${quoted}, serif`) !== width("serif")
+    );
+  }, name);
+
+/**
+ * Whether Zapfino, the tallest face the sweeps name, is on this machine. Where it is not (CI's
+ * runner), a set that names it runs in the fallback face and proves nothing: the caller returns at
+ * once, and this says so, so that a skipped run is never read as a pass.
+ */
+export async function zapfinoRuns(world: World): Promise<boolean> {
+  const page = await world.context.newPage();
+  try {
+    if (await faceRenders(page, "Zapfino")) return true;
+  } finally {
+    await page.close();
+  }
+  console.log("[sweep] Zapfino is not on this machine: the set was not run");
+  return false;
+}
+
 /** The session, the sink and the browser, with the two fixture pages in the project. */
 export async function startWorld(
   options: SessionOptions & { readonly mapped?: readonly string[] } = {},
