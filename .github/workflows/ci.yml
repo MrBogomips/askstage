@@ -1,7 +1,8 @@
 name: CI
 
-# The repository is private, so runner minutes are billed: pull requests and pushes to main run on
-# Linux only. Every change runs the same one job, so its status name never changes.
+# Pull requests and pushes to main run on Linux only, the platform the release is built and smoked
+# on; GitHub's standard runners cost nothing for a public repository, so another platform would be
+# a choice, not a cost. Every change runs the same one job, so its status name never changes.
 on:
   pull_request:
   push:

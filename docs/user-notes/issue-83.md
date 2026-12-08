@@ -31,4 +31,4 @@ Restart Claude Code after an install or an update.
 ## What can go wrong
 
 - **The plugin is not found.** The commands work once version 1.0.0 is released and the marketplace lists AskStage. Until then, `/plugin install askstage@mrbogomips` says the plugin is not found.
-- **The install cannot clone the repository.** The marketplace's entry reads the AskStage repository on GitHub: while that repository is private, only an account with access to it can install the plugin.
+- **The install cannot clone the repository.** The marketplace's entry reads the AskStage repository on GitHub, which is public: the install needs no GitHub account or access of its own, only a connection to GitHub. A clone that fails is usually a network or proxy problem between the machine and GitHub.
