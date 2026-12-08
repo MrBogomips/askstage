@@ -81,6 +81,8 @@ export type DocumentOpenerOptions = {
   readonly locate?: DocumentDetectionInput["locate"];
   /** The project's folder: no program inside it, a symbolic link into it included, is the opener. */
   readonly projectRoot?: string;
+  /** The kernel's release (`os.release()`): WSL's names Microsoft. None reads as not WSL's. */
+  readonly release?: string;
   readonly spawn?: DocumentSpawn;
 };
 
@@ -141,6 +143,7 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
       env: options.env,
       exists: options.exists ?? fileExists,
       locate: options.locate ?? locateOnPath(options.env, options.projectRoot),
+      ...(options.release === undefined ? {} : { release: options.release }),
     });
 
   // One opening, watched for two seconds. It settles once: a late exit of an opener that was
@@ -185,7 +188,10 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
       const found = detection();
       if (!found.showable) return "no-opener";
       // Under WSL `xdg-open` too may hand the name to a Windows program.
-      if ((found.kind === "wslview" || isWsl(options.env)) && !WSLVIEW_PATH.test(path)) {
+      if (
+        (found.kind === "wslview" || isWsl(options.env, options.platform, options.release)) &&
+        !WSLVIEW_PATH.test(path)
+      ) {
         return "link-name";
       }
       if (busy || clock.now() < free) return "busy";

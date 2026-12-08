@@ -658,6 +658,58 @@ describe("F5: the opener's child has the session's environment without BROWSER",
   });
 });
 
+describe("X-5: WSL is also named by the kernel's release", () => {
+  const under = (release: string | undefined, command: string, env: Record<string, string>) => {
+    const rec = recorder({ kind: "exits", code: 0 });
+    const opener = createDocumentOpener({
+      platform: "linux",
+      env,
+      exists: () => false,
+      locate: located(command),
+      spawn: rec.spawn,
+      report: () => undefined,
+      clock: handClock(),
+      ...(release === undefined ? {} : { release }),
+    });
+    return { ...rec, opener };
+  };
+  const WSL2 = "5.15.167.4-microsoft-standard-WSL2";
+
+  test("with no WSL variable, xdg-open under a Microsoft kernel is handed only a plain path", async () => {
+    const wsl = under(WSL2, "xdg-open", { DISPLAY: ":0" });
+    expect(await wsl.opener.open("/home/ada/p/$HOME.pdf")).toBe("link-name");
+    expect(await wsl.opener.open("/home/ada/p/a;b.pdf")).toBe("link-name");
+    expect(wsl.spawned).toEqual([]);
+    expect(await wsl.opener.open("/home/ada/p/a.pdf")).toBe("asked");
+  });
+
+  test("an ordinary kernel, or none given, opens the same dollar path", async () => {
+    for (const release of ["6.8.0-45-generic", undefined]) {
+      const linux = under(release, "xdg-open", { DISPLAY: ":0" });
+      expect(await linux.opener.open("/home/ada/p/$HOME.pdf")).toBe("asked");
+    }
+  });
+
+  test("with no WSL variable, wslview is the opener under a Microsoft kernel", async () => {
+    const found = detectDocumentOpener({
+      platform: "linux",
+      env: { DISPLAY: ":0" },
+      exists: () => false,
+      locate: located("wslview", "xdg-open"),
+      release: WSL2,
+    });
+    expect(found).toMatchObject({ showable: true, kind: "wslview" });
+    const plain = detectDocumentOpener({
+      platform: "linux",
+      env: { DISPLAY: ":0" },
+      exists: () => false,
+      locate: located("wslview", "xdg-open"),
+      release: "6.8.0-45-generic",
+    });
+    expect(plain).toMatchObject({ showable: true, kind: "xdg-open" });
+  });
+});
+
 describe("F5: under wslview a path is handed over only when it is plain", () => {
   const wsl = () => {
     const rec = recorder({ kind: "exits", code: 0 });

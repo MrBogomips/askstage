@@ -69,6 +69,8 @@ export type NotifierOptions = {
   readonly launch: (link: string) => string | undefined;
   readonly exists?: (path: string) => boolean;
   readonly onPath?: (command: string) => boolean;
+  /** The kernel's release (`os.release()`): WSL's names Microsoft. None reads as not WSL's. */
+  readonly release?: string;
   readonly spawn?: Spawn;
 };
 
@@ -106,6 +108,7 @@ export const createNotifier = (options: NotifierOptions): BoardShowing => {
       env: options.env,
       exists: options.exists ?? fileExists,
       onPath: options.onPath ?? onPathOf(options.env),
+      ...(options.release === undefined ? {} : { release: options.release }),
     });
   return {
     check: async () => {

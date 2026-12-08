@@ -17,6 +17,8 @@ export type DetectionInput = {
   readonly exists: (path: string) => boolean;
   /** Whether a command is found on `PATH`. */
   readonly onPath: (command: string) => boolean;
+  /** The kernel's release (`os.release()`), read for Microsoft's mark; none reads as not WSL's. */
+  readonly release?: string;
 };
 
 export type Detection =
@@ -34,8 +36,17 @@ const WSL_OPENERS = ["wslview", "explorer.exe"] as const;
 // An empty variable counts as unset.
 const isSet = (env: Environment, name: string) => (env[name] ?? "") !== "";
 
-/** Whether the environment is WSL's, where Linux runs under Windows. */
-export const isWsl = (env: Environment): boolean => WSL_VARIABLES.some((name) => isSet(env, name));
+// The mark WSL's kernel puts in its release (`5.15.167.4-microsoft-standard-WSL2`), whatever the case.
+const WSL_KERNEL = /microsoft/i;
+
+/**
+ * Whether the machine is WSL's, where Linux runs under Windows: one of WSL's variables is set, or
+ * on Linux the kernel's release names Microsoft. The kernel does not depend on the environment, so a
+ * session started with a cleaned environment is still known (threat model, T-16).
+ */
+export const isWsl = (env: Environment, platform: string, release = ""): boolean =>
+  WSL_VARIABLES.some((name) => isSet(env, name)) ||
+  (platform === "linux" && WSL_KERNEL.test(release));
 
 type Unshowable = Extract<Detection, { readonly showable: false }>;
 
@@ -46,7 +57,7 @@ const unshowable = (reason: UnavailableReason, detail: string): Unshowable => ({
 });
 
 /** Whether a board can be shown, and with which opener. */
-export const detect = ({ platform, env, exists, onPath }: DetectionInput): Detection => {
+export const detect = ({ platform, env, exists, onPath, release }: DetectionInput): Detection => {
   const set = (name: string) => isSet(env, name);
   const remote = REMOTE_VARIABLES.find(set);
   if (remote !== undefined) return unshowable("remote-host", `${remote} is set`);
@@ -69,7 +80,7 @@ export const detect = ({ platform, env, exists, onPath }: DetectionInput): Detec
   if (platform !== "linux") {
     return unshowable("no-browser", `BROWSER is not set and ${platform} has no opener`);
   }
-  if (isWsl(env)) {
+  if (isWsl(env, platform, release)) {
     const wsl = WSL_OPENERS.find(onPath);
     if (wsl !== undefined) return { showable: true, opener: wsl };
   }
@@ -93,6 +104,8 @@ export type DocumentDetectionInput = {
   readonly exists: (path: string) => boolean;
   /** The absolute executable file of a command on `PATH`'s absolute folders, or undefined. */
   readonly locate: (command: string) => string | undefined;
+  /** The kernel's release (`os.release()`), read for Microsoft's mark; none reads as not WSL's. */
+  readonly release?: string;
 };
 
 /** The opener the platform has: the program that starts the application for a file. */
@@ -120,6 +133,7 @@ export const detectDocumentOpener = ({
   env,
   exists,
   locate,
+  release,
 }: DocumentDetectionInput): DocumentDetection => {
   const set = (name: string) => isSet(env, name);
   const remote = REMOTE_VARIABLES.find(set);
@@ -138,7 +152,7 @@ export const detectDocumentOpener = ({
     return found("open", exists(MACOS_OPENER) ? MACOS_OPENER : locate("open"));
   }
   if (platform !== "linux") return unshowable("no-browser", `${platform} has no opener`);
-  const wslview = isWsl(env) ? locate("wslview") : undefined;
+  const wslview = isWsl(env, platform, release) ? locate("wslview") : undefined;
   if (wslview !== undefined) return found("wslview", wslview);
   if (!DISPLAY_VARIABLES.some(set)) {
     return unshowable(

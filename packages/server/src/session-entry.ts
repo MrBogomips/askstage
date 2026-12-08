@@ -4,6 +4,7 @@
 // strings (docs/spine.md). The look's own check of the token files, `lookFrom`, is a plain import:
 // it joins the Node bundle as ordinary code and reaches the session process as an option.
 
+import { release } from "node:os";
 import { lookFrom } from "@askstage/view/look";
 import { shellAssets } from "@askstage/view/shell-bundle" with { type: "macro" };
 import serverPackage from "../package.json" with { type: "json" };
@@ -16,6 +17,7 @@ export const startEntryPoint = (): void => {
   startSessionProcess({
     env: process.env,
     platform: process.platform,
+    release: release(),
     cwd: callerFolder(process.env, process.cwd()),
     version: serverPackage.version,
     process: processOf(process),

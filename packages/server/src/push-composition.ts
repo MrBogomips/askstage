@@ -25,6 +25,8 @@ export type PushOptions = {
   readonly env: Environment;
   /** `process.platform`. */
   readonly platform: string;
+  /** `os.release()`: WSL's kernel names Microsoft, which is how WSL is known with no variable set. */
+  readonly release?: string;
   /** The working folder, which names the project when `CLAUDE_PROJECT_DIR` is not set. */
   readonly cwd: string;
   /** This process's PID, which the session file names. */
@@ -101,12 +103,14 @@ export const composePush = (
   const showing = createNotifier({
     platform,
     env,
+    ...(options.release === undefined ? {} : { release: options.release }),
     report: reportAs("opening the board failed"),
     launch: context.launch,
   });
   const notices = createNotices({
     platform,
     env,
+    ...(options.release === undefined ? {} : { release: options.release }),
     project: basename(projectDir),
     open: showing.open,
     report: reportAs("the system notification failed"),

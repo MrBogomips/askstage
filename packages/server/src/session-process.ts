@@ -44,6 +44,8 @@ export type SessionProcessOptions = {
   readonly env: Environment;
   /** `process.platform`. */
   readonly platform: string;
+  /** `os.release()`: WSL's kernel names Microsoft, which is how WSL is known with no variable set. */
+  readonly release?: string;
   /** The working folder, the project when `CLAUDE_PROJECT_DIR` is not set. */
   readonly cwd: string;
   readonly version: string;
@@ -133,6 +135,7 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
         report: reportAs("opening a linked file failed"),
         clock,
         projectRoot: projectDir,
+        ...(options.release === undefined ? {} : { release: options.release }),
       }),
   });
   core = new AskCore({
@@ -140,6 +143,7 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
     showing: createNotifier({
       platform: options.platform,
       env: options.env,
+      ...(options.release === undefined ? {} : { release: options.release }),
       report: reportAs("opening the board failed"),
       launch: host.launch,
     }),

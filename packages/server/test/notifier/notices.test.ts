@@ -209,9 +209,10 @@ type Setup = FakeSpawnOptions & {
   platform: string;
   env?: Readonly<Record<string, string>>;
   onPath?: readonly string[];
+  release?: string;
 };
 
-const setUp = ({ platform, env = {}, onPath = [], ...spawnOptions }: Setup) => {
+const setUp = ({ platform, env = {}, onPath = [], release, ...spawnOptions }: Setup) => {
   const fake = fakeSpawn(spawnOptions);
   const opened: string[] = [];
   const reported: unknown[] = [];
@@ -225,6 +226,7 @@ const setUp = ({ platform, env = {}, onPath = [], ...spawnOptions }: Setup) => {
     diagnose: (text) => diagnosed.push(text),
     onPath: (command) => onPath.includes(command),
     spawn: fake.spawn,
+    ...(release === undefined ? {} : { release }),
   });
   return { ...fake, notices, opened, reported, diagnosed };
 };
@@ -403,6 +405,17 @@ describe("on Linux", () => {
       expect(run.diagnosed).toEqual([]);
       expect(run.reported).toEqual([]);
     }
+  });
+
+  test("under WSL named only by the kernel's release no notification runs either", async () => {
+    const run = setUp({ ...linux, env: {}, release: "5.15.167.4-microsoft-standard-WSL2" });
+    run.notices.notify(subagent);
+    await settle();
+    expect(run.spawned).toEqual([]);
+    expect(run.helps).toEqual([]);
+    const ordinary = setUp({ ...linux, env: {}, release: "6.8.0-45-generic" });
+    ordinary.notices.notify(subagent);
+    await until(() => ordinary.helps.length === 1, "the notifier's help run");
   });
 
   test("on another platform no notification runs", async () => {
