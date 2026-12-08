@@ -41,7 +41,7 @@ La vista mostra testo formattato: titoli, paragrafi, enfasi, elenchi e liste di 
 Mostra testo, e nient'altro:
 
 - **Il markup scritto nel file si vede come testo.** Nulla del file viene eseguito.
-- **Nessuna immagine viene caricata.** Al suo posto la vista dice "Picture not shown: " seguito dalle parole dell'immagine e, tra parentesi, dal suo indirizzo.
+- **Nessuna immagine viene caricata.** Al suo posto la vista dice "Picture not shown: " seguito dalle parole dell'immagine e, tra parentesi, dal suo indirizzo, oppure "Picture not shown" e il solo indirizzo quando l'immagine non ha parole.
 - **Un link nel documento non apre nulla da solo.** È sottolineato. Premerlo mostra una barra in fondo alla vista: "This link goes to " e l'indirizzo, con "Open in a new tab ↗" e **Dismiss**. Per qualsiasi altra cosa (un altro file, un indirizzo di posta) la barra dice "Not opened from here: " e la destinazione, poi "AskStage opens web addresses only." La vista non segue un link verso un altro file.
 - **Un link a un titolo dello stesso documento scorre fin lì.** Non legge nessun file. I titoli prendono il nome che dà loro GitHub; quando il documento non ha quel titolo, la barra dice "This document has no heading for " e la destinazione.
 
@@ -52,7 +52,7 @@ Quando il file non si può mostrare, la vista dice perché al posto del document
 | Messaggio | Significato |
 |---|---|
 | "This file is no longer there, or is no longer a plain file of the project." | Il file è stato cancellato, o sostituito da una cartella o da un collegamento. |
-| "This file is larger than the 512 KiB the view reads. Open it in its application." | La vista legge file fino a 512 KiB. |
+| "This file is larger than the 512 KiB the view reads. Open it in its application." | La vista legge file fino a 512 KiB. Attraverso la rete il messaggio si ferma alla prima frase. |
 | "This file is not UTF-8 text." | La vista mostra solo testo UTF-8. |
 | "This link is no longer one of the session's links. Close to see the current ones." | L'agente ha sostituito i link mentre la vista era aperta. |
 | "The board lost its connection to the session." | La connessione si è chiusa. **Reload** legge di nuovo. |

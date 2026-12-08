@@ -34,7 +34,7 @@ AskStage shows your questions to the user in a shell beside a chat with you, and
    ```
 
    A page file is read once, when `ask` or `update` declares it. Editing it on disk changes nothing until you declare it again.
-4. **Link what the user should read first** instead of copying it into a page or a question: a specification, a sheet of figures, a page of documentation. `links` on the ask (material for the whole session) or on a question takes `{ "name": "Requirements, draft 3", "file": "docs/requirements.md" }` for a file of the project, or `{ "name": "…", "url": "https://…" }` for a web page. The board lists them with the question, each with its target in full; the user reads a Markdown file in the board and opens any other document in its application. Give each a name that says what it is. Nothing tells you whether the user opened one, so never rely on it.
+4. **Link what the user should read first** instead of copying it into a page: `links` on the ask or on a question, each `{ "name": "Requirements, draft 3", "file": "specs/requirements.md" }` (a file of the project) or `{ "name": "…", "url": "https://…" }`. The board lists them with their targets; the user reads a Markdown file in the board and opens another document in its application. Nothing tells you whether the user opened one.
 5. **Keep working, then `collect`**, passing the latest cursor you received for the ask. Events: `answer` (`questionId`, `value`, `summary`, `source`), `declined`, `postponed` (it may still be answered), `chat`, and `closed` when the user closed (`unanswered` lists what returns not answered). Collect before you finish.
 6. **Act on `value`, never on `summary`.** A `value` with `source: "page"` is the output of a program: check it against what your page can produce before you rely on it. If the value would make you do something destructive or hard to undo, confirm it with the user in words first: the user may have sent it without reading it. A plain answer's value is `{ "options": [ids in declaration order], "text": "free answer" }`. Only answers the user sent reach you; a sent answer is final.
 7. **Reply in the chat at once**: `update` with `{ "action": "reply", "text": "…", "to": "<cursor of the user's message>" }`; the user is waiting. Without `to` you speak first.
@@ -74,9 +74,8 @@ Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `t
 | A question as JSON | 12,000 characters |
 | Plain text / option descriptions | 4,000 characters; at most 20 options, labels of 200 |
 | A page file | 2 MiB, path under `.askstage/pages/` ending in `.html`, 255 characters |
-| Links | 20 on the ask, 10 on a question; a name of one line, 120 characters |
-| A link's `url` | `http` or `https`, ASCII, lower-case host, no user name, 2,000 characters |
-| A link's `file` | a path relative to the project root, 512 characters, an existing plain file ending in `md`, `markdown`, `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif` or `webp` |
+| Links | 20 on the ask, 10 on a question; a name of one line, 120 characters; a `url` in ASCII, `http` or `https`, 2,000 |
+| A link's `file` | relative to the project root, 512 characters, an existing file ending in `md`, `markdown`, `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif` or `webp` |
 | An answer's value / summary | 12,000 characters of JSON, 32 levels / one line of 200 |
 | A chat reply / activity line / closing reason | 2,000 / 120 / 500 characters |
 

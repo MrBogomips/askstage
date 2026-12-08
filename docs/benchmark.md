@@ -74,7 +74,7 @@ The skill's "When to use it" says the same in two lines: a simple, self-explanat
 
 - **2026-12-08, named links (Issue #82).** Not measured again with a model: the turns an ask takes did not change, and a link adds none. What grew is text, counted in characters and estimated at four characters a token, as `bun tools/build/skill.ts --size` does:
   - the tool definitions went from 5,888 to 6,982 characters as JSON, about 270 tokens more on every request while the plugin is installed (the always-on cost above becomes about 3,500);
-  - the skill went from 9,048 to 10,225 characters, about 300 tokens more in an ask that loads it, and its page reference by 130 characters.
+  - the skill went from 9,041 to 9,944 characters, about 230 tokens more in an ask that loads it, which leaves it just under the 2,500 estimated tokens its test allows; its page reference grew by 140 characters.
 
   A link can also save tokens: the agent names a file where it would otherwise have copied the file's text into a page. That was not measured either.
 

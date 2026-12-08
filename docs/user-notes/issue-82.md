@@ -15,7 +15,7 @@ What a user gets: the agent can attach named links to an ask or to a question, m
 - **Open a file in its application.** "Open in its application" asks the session process to open the file with the application the system has for it. The session process checks the file again first (still there, still a plain file of the project, no symbolic link on its path) and starts the platform's own opener with that one path. One opening runs at a time, and the next waits a second. Under the row the dialog says "Asked your system to open it."
 - **Read a Markdown file here.** "Read here" opens the Markdown view, a dialog as large as the window allows. Its title is the link's name, the file's path is under it, then come "Reload", "Open in its application" (not over the network) and Close, and under them the document, which scrolls.
   - The document shows formatted: headings, paragraphs, emphasis, lists and task lists, quotations, code in the mono font, tables, rules. A block of settings at the head of the file (front matter) shows as code.
-  - Markup written in the file shows as text. A picture is not loaded: it shows as "Picture not shown: <its words> (<its address>)".
+  - Markup written in the file shows as text. A picture is not loaded: it shows as "Picture not shown: <its words> (<its address>)", or "Picture not shown (<its address>)" when it has no words.
   - A link in the document is underlined. Pressing it opens nothing: a bar at the foot of the view says "This link goes to <address>", with "Open in a new tab ↗" and Dismiss. For anything else (another file, a mail address) the bar says "Not opened from here: <target>. AskStage opens web addresses only." Links to other files are not followed.
   - A link to a heading of the same document (its target starts with `#`) scrolls the view to that heading and moves the focus there; it reads no file. Headings are named as GitHub names them. When no heading matches, the bar says "This document has no heading for <target>."
   - A file nested deeper than 32 levels shows what lies deeper as its text, and a file the view cannot format at all shows its text unformatted under "This file could not be formatted. Here is its text."
@@ -44,14 +44,14 @@ Over the network, above the links: "Files open in an application only on the mac
 
 In the Markdown view:
 
-- **"Picture not shown: <its words> (<its address>)"** in place of a picture.
+- **"Picture not shown: <its words> (<its address>)"** in place of a picture; **"Picture not shown (<its address>)"** for a picture with no words.
 - **"This link goes to <address>"**, with "Open in a new tab ↗" and Dismiss, when a link of the document is pressed.
 - **"Not opened from here: <target>. AskStage opens web addresses only."** The link is not an `http` or `https` address the shell can open.
 - **"This document has no heading for <target>."** A link to a heading that the document does not have.
 - **"Reading…"** while the file's text is on its way, and **"This file could not be formatted. Here is its text."** above a file shown unformatted.
 - In place of the document, when the file cannot be shown:
   - "This file is no longer there, or is no longer a plain file of the project."
-  - "This file is larger than the 512 KiB the view reads. Open it in its application."
+  - "This file is larger than the 512 KiB the view reads. Open it in its application." Over the network the message ends after the first sentence: there is no application to open it in.
   - "This file is not UTF-8 text."
   - "This link is no longer one of the session's links. Close to see the current ones." The agent replaced the links while the view was open.
   - "The board lost its connection to the session." Reload reads again.
