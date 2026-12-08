@@ -107,9 +107,8 @@ describe("read with via, on real files", () => {
       file: "docs/more/deep.md",
       text: DEEP,
     });
-    expect(await ask(board, { via: ["more/deep.md", "../plan.md"] })).toMatchObject({
-      file: "docs/plan.md",
-    });
+    // A way never passes the same file twice: back to the declared file is refused (Y-2).
+    expect(await reasonOf(board, { via: ["more/deep.md", "../plan.md"] })).toBe("link-target");
   });
 
   test("F9: a target that is a symbolic link, a name with a second name, or reached through a linked folder is refused as link-missing", async () => {

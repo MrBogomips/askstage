@@ -4,7 +4,12 @@ import { Window } from "happy-dom";
 import type { Reply } from "../src/shell/connection.ts";
 import { type PictureSlot, renderMarkdown } from "../src/shell/links/markdown.ts";
 import { pictureImage } from "../src/shell/links/picture.ts";
-import { base64Bytes, fillPictures } from "../src/shell/links/pictures.ts";
+import {
+  base64Bytes,
+  fillPictures,
+  PICTURE_BUSY_RETRIES,
+  PICTURE_BUSY_WAIT_MS,
+} from "../src/shell/links/pictures.ts";
 
 // The pictures of a document (EXPERIENCE.md, "Links", 5; threat model, T-16, F9): the view asks for
 // the places the builder listed, one at a time, in the document's order, the first 32 and until the
@@ -337,5 +342,83 @@ describe("a hostile document, its pictures drawn", () => {
     expect(box.textContent).toContain("Picture not shown: web (http://sink.test/p.png)");
     expect(box.textContent).toContain("<img src=x onerror=alert(1)>");
     expect(box.querySelectorAll("img[src^='http'], img[onerror]")).toHaveLength(0);
+  });
+});
+
+describe("a picture the session refused as link-busy (Y-2)", () => {
+  const pauses = () => {
+    const waited: number[] = [];
+    return { waited, pause: (ms: number) => Promise.resolve(void waited.push(ms)) };
+  };
+
+  test("is asked for again after about a second, and filled once the session answers", async () => {
+    doc.body.innerHTML = "";
+    const list = slots(1);
+    const { asked, ask } = asking();
+    const { waited, pause } = pauses();
+    expect(PICTURE_BUSY_WAIT_MS).toBe(1000);
+    const done = fillPictures(list, KEY, ask, () => true, undefined, pause);
+    asked[0]?.settle(refused("link-busy"));
+    await later();
+    expect(waited).toEqual([1000]);
+    expect(asked.map((entry) => entry.target)).toEqual(["p0.png", "p0.png"]);
+    asked[1]?.settle(picture("AAAA"));
+    await done;
+    expect(doc.querySelectorAll("img")).toHaveLength(1);
+  });
+
+  test("is asked for a bounded number of times, then the words stay, and the next picture is asked for", async () => {
+    doc.body.innerHTML = "";
+    const list = slots(2);
+    const { asked, ask } = asking();
+    const { waited, pause } = pauses();
+    const done = fillPictures(list, KEY, ask, () => true, undefined, pause);
+    for (let at = 0; at <= PICTURE_BUSY_RETRIES; at += 1) {
+      await later();
+      asked[at]?.settle(refused("link-busy"));
+    }
+    await later();
+    expect(asked.map((entry) => entry.target)).toEqual([
+      ...Array.from({ length: PICTURE_BUSY_RETRIES + 1 }, () => "p0.png"),
+      "p1.png",
+    ]);
+    expect(waited).toHaveLength(PICTURE_BUSY_RETRIES);
+    asked[PICTURE_BUSY_RETRIES + 1]?.settle(picture("AAAA"));
+    await done;
+    expect(doc.querySelectorAll("span")).toHaveLength(1);
+    expect(doc.querySelectorAll("img")).toHaveLength(1);
+  });
+
+  test("no other refusal is asked for again", async () => {
+    doc.body.innerHTML = "";
+    const list = slots(1);
+    const { asked, ask } = asking();
+    const { waited, pause } = pauses();
+    const done = fillPictures(list, KEY, ask, () => true, undefined, pause);
+    asked[0]?.settle(refused("link-picture"));
+    await done;
+    expect(asked).toHaveLength(1);
+    expect(waited).toEqual([]);
+  });
+
+  test("a document that changed while it waited is not asked for again", async () => {
+    doc.body.innerHTML = "";
+    const list = slots(1);
+    const { asked, ask } = asking();
+    let shown = true;
+    const done = fillPictures(
+      list,
+      KEY,
+      ask,
+      () => shown,
+      undefined,
+      () => {
+        shown = false;
+        return Promise.resolve();
+      },
+    );
+    asked[0]?.settle(refused("link-busy"));
+    await done;
+    expect(asked).toHaveLength(1);
   });
 });

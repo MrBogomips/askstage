@@ -24,7 +24,7 @@ import type { BoardLink } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
 import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
-import { Hold, type HoldClock } from "./hold.ts";
+import { Hold, type HoldClock, systemHoldClock } from "./hold.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
 import { fillPictures } from "./pictures.ts";
@@ -259,6 +259,7 @@ export class MarkdownView {
         (target) => this.#deps.picture(key, via, target),
         () => mine === this.#reads,
         (img) => img.addEventListener("load", () => this.#holdPlace(mine)),
+        (ms) => new Promise((done) => (this.#deps.clock ?? systemHoldClock).after(ms, done)),
       );
       return;
     }

@@ -93,6 +93,16 @@ const named = (
   return { file: link.file };
 };
 
+/** The refusal of a request for a linked file when its connection has no token left (`link-budget.ts`). */
+export const busyRefusal = (request: { readonly id: number }): HostMessage =>
+  refused(request, [
+    "link-busy",
+    "linked files were asked for faster than they are read: try again in a moment",
+  ]);
+
+/** What a request read, in bytes, for the connection's count (`link-budget.ts`). */
+export type Spend = (bytes: number) => void;
+
 type Reached = { readonly file: string; readonly text: string };
 
 // The document at the project path `file`, read now, or the refusal of the request.
@@ -100,9 +110,12 @@ const documentAt = (
   serving: LinkServing,
   request: { readonly id: number },
   file: string,
+  spend: Spend,
 ): Reached | HostMessage => {
   const read = serving.links?.read(file) ?? { ok: false, reason: "not-found" as const };
-  return read.ok ? { file, text: read.text } : refused(request, readRefusals[read.reason]);
+  if (!read.ok) return refused(request, readRefusals[read.reason]);
+  spend(read.text.length);
+  return { file, text: read.text };
 };
 
 // The document at the end of the way, read now: the link's own file when there is no `via`, or the
@@ -111,23 +124,27 @@ const walked = (
   serving: LinkServing,
   askId: string,
   request: ReadRequest | PictureRequest,
+  spend: Spend,
 ): Reached | HostMessage => {
   const link = named(serving, askId, request, ["markdown"]);
   if ("type" in link) return link;
   let file = link.file;
+  // A way never passes a file twice: the declared one and each one reached are on it.
+  const onTheWay = new Set([file]);
   for (const target of request.via ?? []) {
-    const document = documentAt(serving, request, file);
+    const document = documentAt(serving, request, file, spend);
     if ("type" in document) return document;
     if (!documentWritesTarget(document.text, target)) {
       return refused(request, ["link-not-named", NOT_NAMED]);
     }
     const next = resolveLinkTarget(file, target);
-    if (!next.ok || next.kind !== "markdown") {
+    if (!next.ok || next.kind !== "markdown" || onTheWay.has(next.file)) {
       return refused(request, ["link-target", NOT_FOLLOWED]);
     }
+    onTheWay.add(next.file);
     file = next.file;
   }
-  return documentAt(serving, request, file);
+  return documentAt(serving, request, file, spend);
 };
 
 /**
@@ -138,8 +155,9 @@ export const readLink = (
   serving: LinkServing,
   askId: string,
   request: ReadRequest,
+  spend: Spend = () => undefined,
 ): HostMessage => {
-  const reached = walked(serving, askId, request);
+  const reached = walked(serving, askId, request, spend);
   if ("type" in reached) return reached;
   return documentMessage(
     request.id,
@@ -158,8 +176,9 @@ export const pictureLink = (
   serving: LinkServing,
   askId: string,
   request: PictureRequest,
+  spend: Spend = () => undefined,
 ): HostMessage => {
-  const document = walked(serving, askId, request);
+  const document = walked(serving, askId, request, spend);
   if ("type" in document) return document;
   if (!documentWritesTarget(document.text, request.target)) {
     return refused(request, ["link-not-named", NOT_NAMED]);
@@ -173,6 +192,7 @@ export const pictureLink = (
     reason: "not-found" as const,
   };
   if (!read.ok) return refused(request, readRefusals[read.reason]);
+  spend(read.bytes.length);
   const extension = (linkFileExtension(target.file) ?? "") as keyof typeof LINK_PICTURE_TYPES;
   if (!checkPicture(extension, read.bytes).ok) {
     return refused(request, ["link-picture", NOT_A_PICTURE]);

@@ -206,6 +206,7 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       ...(options.look ? { look: options.look } : {}),
       ...(options.links === undefined ? {} : { links: options.links }),
       ...(options.opener === undefined ? {} : { opener: options.opener }),
+      now: store.now,
     });
     // A live board's largest message; before `connect`, `Boards` holds a socket to far less. A close
     // handshake the peer does not finish ends the socket after `CLOSE_GRACE_MS`, not ws's 30 s:

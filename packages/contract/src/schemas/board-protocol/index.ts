@@ -52,7 +52,7 @@ import version from "./version.json" with { type: "json" };
 // `advance` preference (Issue #91) and links (Issue #82): the board document's links, the requests
 // `read` and `open`, the message `document` and the refusals of a link. 1.4: what a document names
 // (Issue #124): `read` takes `via`, `document` names its `file`, the request `picture` and the message
-// `picture`, and the refusals `link-not-named`, `link-target` and `link-picture`.
+// `picture`, and the refusals `link-not-named`, `link-target`, `link-picture` and `link-busy`.
 export const BOARD_PROTOCOL_VERSION = "1.4";
 
 /** The latest chat messages a `state` message carries. */
@@ -442,12 +442,14 @@ export type RefusalReason =
   | "open-busy"
   // The file's path holds a character this system's opener cannot be handed.
   | "link-name"
-  // Minor 1.4: a document on the way does not hold the target as written, as it is now.
+  // Minor 1.4: a document on the way does not write the target as an address, as it is now.
   | "link-not-named"
   // Minor 1.4: a target does not resolve to a file of the project of the kind asked for.
   | "link-target"
   // Minor 1.4: the file is not a picture of its type, or declares more pixels than the view shows.
-  | "link-picture";
+  | "link-picture"
+  // Minor 1.4: the connection asked for linked files faster than the session process answers them.
+  | "link-busy";
 
 export type RefusedMessage = Versioned & {
   readonly type: "refused";

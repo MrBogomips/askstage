@@ -1007,6 +1007,7 @@ describe("refused", () => {
     "link-not-named",
     "link-target",
     "link-picture",
+    "link-busy",
   ];
 
   test.each(reasons)("a refusal for the reason %s validates", (reason) => {

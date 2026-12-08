@@ -560,6 +560,49 @@ describe("the ninth file in a row", () => {
   });
 });
 
+describe("a picture refused as link-busy, in the view (Y-2)", () => {
+  test("is asked for again after a second on the view's clock, and drawn once answered", async () => {
+    await showing("![chart](a.png)");
+    expect(pictures.map((entry) => entry.target)).toEqual(["a.png"]);
+    pictures[0]?.settle(refused("link-busy"));
+    await later();
+    expect(pictures).toHaveLength(1);
+    expect(body().querySelector("img")).toBeNull();
+    time.advance(999);
+    await later();
+    expect(pictures).toHaveLength(1);
+    time.advance(1);
+    await later();
+    expect(pictures.map((entry) => entry.target)).toEqual(["a.png", "a.png"]);
+    pictures[1]?.settle(picture());
+    await later();
+    expect(body().querySelector("img")).not.toBeNull();
+  });
+
+  test("keeps its words after the retries, and a document left meanwhile is not asked for again", async () => {
+    await showing("![chart](a.png)");
+    for (let at = 0; at < 4; at += 1) {
+      pictures[at]?.settle(refused("link-busy"));
+      await later();
+      time.advance(1000);
+      await later();
+    }
+    expect(pictures).toHaveLength(4);
+    expect(body().querySelector("img")).toBeNull();
+    expect(body().textContent).toContain("chart");
+  });
+
+  test("a document left while it waits is not asked for again", async () => {
+    await showing("![chart](a.png)");
+    pictures[0]?.settle(refused("link-busy"));
+    await later();
+    one<HTMLButtonElement>('[data-shell="links-doc-close"]').click();
+    time.advance(1000);
+    await later();
+    expect(pictures).toHaveLength(1);
+  });
+});
+
 describe("a refusal of a followed read", () => {
   const cases: [string, string][] = [
     ["link-missing", "This file is no longer there, or is no longer a plain file of the project."],
@@ -568,6 +611,7 @@ describe("a refusal of a followed read", () => {
       "This file is larger than the 512 KiB the view reads. Open it in its application.",
     ],
     ["link-not-text", "This file is not UTF-8 text."],
+    ["link-busy", "The session refused to read it (link-busy)."],
     [
       "unknown-link",
       "This link is no longer one of the session's links. Close to see the current ones.",
@@ -590,6 +634,19 @@ describe("a refusal of a followed read", () => {
       expect(body().querySelector("h1")?.textContent).toBe("Own");
     });
   }
+
+  test("link-busy on a followed file shows the general words, and Reload reads it again with the same way", async () => {
+    await showing("[a](a.md)");
+    follow("a");
+    reads[1]?.settle(refused("link-busy"));
+    await later();
+    expect(body().textContent).toBe("The session refused to read it (link-busy).");
+    (head("reload") as HTMLButtonElement).click();
+    expect(reads[2]?.via).toEqual(["a.md"]);
+    reads[2]?.settle(document_("# A", "docs/a.md"));
+    await later();
+    expect(body().querySelector("h1")?.textContent).toBe("A");
+  });
 
   test("a lost connection says so, and Reload reads the same file with the same way", async () => {
     await showing("[a](a.md)");

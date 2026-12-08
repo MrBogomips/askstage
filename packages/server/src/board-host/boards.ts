@@ -43,7 +43,8 @@ import { type Problem, validateBoardMessage, validateLook } from "@askstage/cont
 import { type RawData, WebSocket } from "ws";
 import type { CoreEvent, ShellCommand, ShellCommandOutcome } from "../core/index.ts";
 import type { HostCore } from "./index.ts";
-import { type LinkServing, openLink, pictureLink, readLink } from "./link-requests.ts";
+import { LinkBudget } from "./link-budget.ts";
+import { busyRefusal, type LinkServing, openLink, pictureLink, readLink } from "./link-requests.ts";
 import {
   boardMessage,
   closedMessage,
@@ -193,6 +194,8 @@ type Connection = {
   stopTimer: () => void;
   /** Stops counting what the socket sends before its `connect` is accepted. */
   stopCounting: () => void;
+  /** The count of this connection's requests for linked files. */
+  readonly linkBudget: LinkBudget;
 };
 
 const parse = (data: RawData, binary: boolean): unknown => {
@@ -330,6 +333,8 @@ export type BoardsDeps = {
   /** The link files and the opener the shell's `read` and `open` requests use. */
   readonly links?: LinkServing["links"];
   readonly opener?: LinkServing["opener"];
+  /** Milliseconds, for the count of a connection's requests for linked files; the runtime's by default. */
+  readonly now?: () => number;
 };
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -351,6 +356,7 @@ export class Boards {
   readonly #projectDir: string | undefined;
   readonly #look: (() => Promise<LookMessage | undefined>) | undefined;
   readonly #serving: LinkServing;
+  readonly #now: () => number;
   // Set when the host starts closing: no socket is accepted or heard from then.
   #closing = false;
 
@@ -368,6 +374,7 @@ export class Boards {
     this.#projectDir = deps.projectDir;
     this.#look = deps.look;
     this.#serving = { core: deps.core, links: deps.links, opener: deps.opener };
+    this.#now = deps.now ?? Date.now;
   }
 
   /**
@@ -384,6 +391,7 @@ export class Boards {
       working: false,
       stopTimer: () => undefined,
       stopCounting: () => undefined,
+      linkBudget: new LinkBudget(this.#now),
     };
     this.#sockets.add(socket);
     this.#countBeforeConnect(connection, stream);
@@ -637,15 +645,28 @@ export class Boards {
     if (!("id" in request) || request.type === "refused") this.#send(connection, request);
     else if (request.type === "ticket") this.#ticket(connection, request);
     else if (request.type === "preferences") this.#preferences(connection, request);
-    else if (request.type === "read") {
-      this.#send(connection, readLink(this.#serving, connection.askId, request));
-    } else if (request.type === "picture") {
-      this.#send(
-        connection,
-        pictureLink(this.#serving, connection.askId, request as PictureRequest),
-      );
+    else if (request.type === "read" || request.type === "picture") {
+      this.#linkRequest(connection, request as ReadRequest | PictureRequest);
     } else if (request.type === "open") this.#openFile(connection, request);
     else this.#shell(connection, request as ShellCommandRequest);
+  }
+
+  // A `read` or a `picture`: counted for the connection before anything is read, and refused as
+  // `link-busy` when the connection has asked faster than the count fills (`link-budget.ts`); what
+  // the request then reads is taken from the count after it.
+  #linkRequest(connection: Connection, request: ReadRequest | PictureRequest): void {
+    const budget = connection.linkBudget;
+    if (!budget.take()) {
+      this.#send(connection, busyRefusal(request));
+      return;
+    }
+    const spend = (bytes: number) => budget.spend(bytes);
+    this.#send(
+      connection,
+      request.type === "read"
+        ? readLink(this.#serving, connection.askId, request, spend)
+        : pictureLink(this.#serving, connection.askId, request, spend),
+    );
   }
 
   // An `open` request: the opener answers after a moment (up to two seconds), so the reply goes out

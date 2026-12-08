@@ -52,7 +52,8 @@
         "link-name",
         "link-not-named",
         "link-target",
-        "link-picture"
+        "link-picture",
+        "link-busy"
       ]
     },
     "detail": {

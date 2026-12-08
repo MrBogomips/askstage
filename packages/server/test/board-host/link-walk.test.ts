@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { LINK_FOLLOW_DEPTH } from "@askstage/contract";
+import {
+  LINK_BUDGET_BYTES_PER_TOKEN,
+  LINK_BUDGET_CAPACITY,
+} from "../../src/board-host/link-budget.ts";
 import { PLAIN, version } from "./helpers.ts";
 import { expectHostMessage, nextState, shell } from "./protocol-requests.ts";
 import { refusedFor, withWalk } from "./walk-board.ts";
@@ -10,8 +14,9 @@ import { refusedFor, withWalk } from "./walk-board.ts";
 
 const FILES = {
   "plan.md": "# Plan\n\nSee [the risks](risks.md) and [the notes](docs/notes.md).",
-  "risks.md": "# Risks\n\nBack to [the plan](plan.md#top), or on to [more](deep/more.md).",
-  "docs/notes.md": "# Notes\n\nUp: [the plan](../plan.md).",
+  "risks.md": "# Risks\n\nBack to [the plan](plan.md#top), or on to [more](deep/more.md#last).",
+  "docs/notes.md": "# Notes\n\nNext: [the sibling](sibling.md), or up: [the risks](../risks.md).",
+  "docs/sibling.md": "# Sibling",
   "deep/more.md": "# More\n\nThe last one.",
   "figures.xlsx": "not read",
 };
@@ -39,15 +44,19 @@ describe("read with via", () => {
         text: FILES["deep/more.md"],
         file: "deep/more.md",
       });
-      await board.send(shell("read", 2, { key: keys.Plan, via: ["docs/notes.md", "../plan.md"] }));
-      expect(await board.next()).toMatchObject({ text: FILES["plan.md"], file: "plan.md" });
+      await board.send(shell("read", 2, { key: keys.Plan, via: ["docs/notes.md", "sibling.md"] }));
+      expect(await board.next()).toMatchObject({ text: "# Sibling", file: "docs/sibling.md" });
+      await board.send(shell("read", 3, { key: keys.Plan, via: ["docs/notes.md", "../risks.md"] }));
+      expect(await board.next()).toMatchObject({ file: "risks.md" });
     });
   });
 
   test("a file the document names with a heading: the fragment is the shell's, the file is read", async () => {
     await withWalk(FILES, async ({ board, keys }) => {
-      await board.send(shell("read", 1, { key: keys.Plan, via: ["risks.md", "plan.md#top"] }));
-      expect(await board.next()).toMatchObject({ file: "plan.md" });
+      await board.send(
+        shell("read", 1, { key: keys.Plan, via: ["risks.md", "deep/more.md#last"] }),
+      );
+      expect(await board.next()).toMatchObject({ file: "deep/more.md" });
     });
   });
 
@@ -145,6 +154,174 @@ describe("the target the document must hold", () => {
       await board.send(shell("read", 1, { key: keys.Plan, via: ["risks.md", "deep/more.md"] }));
       await refusedFor(board, 1, "link-not-named");
     });
+  });
+});
+
+describe("a way never passes the same file twice (Y-2)", () => {
+  const LOOP = {
+    "plan.md": "[a](a.md) [self](plan.md)",
+    "a.md": "[b](b.md) [plan](plan.md) [self](a.md)",
+    "b.md": "[a](a.md) [end](end.md)",
+    "end.md": "# End",
+  };
+
+  test("a target that resolves to the declared file, to the file it is in or to one already on the way is link-target", async () => {
+    await withWalk(LOOP, async ({ board, keys }) => {
+      const refused = [
+        ["a.md", "plan.md"],
+        ["plan.md"],
+        ["a.md", "a.md"],
+        ["a.md", "b.md", "a.md"],
+        ["a.md", "b.md", "a.md", "b.md", "end.md"],
+      ];
+      for (const [at, via] of refused.entries()) {
+        await board.send(shell("read", at + 1, { key: keys.Plan, via }));
+        await refusedFor(board, at + 1, "link-target");
+      }
+      await board.send(shell("read", 9, { key: keys.Plan, via: ["a.md", "b.md", "end.md"] }));
+      expect(await board.next()).toMatchObject({ type: "document", file: "end.md" });
+    });
+  });
+
+  test("a picture asked through such a way is refused as link-target too", async () => {
+    await withWalk({ ...LOOP, "b.png": "x" }, async ({ board, keys }) => {
+      await board.send(
+        shell("picture", 1, { key: keys.Plan, via: ["a.md", "b.md", "a.md"], target: "b.png" }),
+      );
+      await refusedFor(board, 1, "link-target");
+    });
+  });
+
+  test("the refusal is made before the later documents are read", async () => {
+    await withWalk(LOOP, async ({ host, board, keys }) => {
+      await board.send(shell("read", 1, { key: keys.Plan, via: ["a.md", "plan.md", "a.md"] }));
+      await refusedFor(board, 1, "link-target");
+      expect(host.linkFiles.looks.filter((look) => look.startsWith("read "))).toEqual([
+        "read plan.md",
+        "read a.md",
+      ]);
+    });
+  });
+});
+
+describe("requests for linked files are counted for each connection (Y-2)", () => {
+  const SMALL = { "plan.md": "[r](risks.md)", "risks.md": "# R", "p.png": "x" };
+  const clock = () => {
+    let now = Date.parse("2026-12-08T10:00:00Z");
+    return {
+      now: () => now,
+      advance: (ms: number) => {
+        now += ms;
+      },
+    };
+  };
+  const reads = (host: { linkFiles: { looks: string[] } }) =>
+    host.linkFiles.looks.filter((look) => look.startsWith("read ")).length;
+
+  test("a request beyond the capacity is link-busy, with no word of a file, and nothing is read for it", async () => {
+    const time = clock();
+    await withWalk(
+      SMALL,
+      async ({ host, board, keys }) => {
+        for (let at = 1; at <= LINK_BUDGET_CAPACITY; at += 1) {
+          await board.send(shell("read", at, { key: keys.Plan }));
+          expect(await board.next()).toMatchObject({ type: "document" });
+        }
+        const before = host.linkFiles.looks.length;
+        await board.send(shell("read", 100, { key: keys.Plan, via: ["risks.md"] }));
+        const detail = await refusedFor(board, 100, "link-busy");
+        expect(detail).not.toContain("plan");
+        expect(detail).not.toContain("risks");
+        await board.send(shell("picture", 101, { key: keys.Plan, target: "p.png" }));
+        await refusedFor(board, 101, "link-busy");
+        expect(host.linkFiles.looks.length).toBe(before);
+      },
+      { now: time.now },
+    );
+  });
+
+  test("it fills with time: 32 a second, on the host's clock", async () => {
+    const time = clock();
+    await withWalk(
+      SMALL,
+      async ({ host, board, keys }) => {
+        for (let at = 1; at <= LINK_BUDGET_CAPACITY; at += 1) {
+          await board.send(shell("read", at, { key: keys.Plan }));
+          await board.next();
+        }
+        await board.send(shell("read", 100, { key: keys.Plan }));
+        await refusedFor(board, 100, "link-busy");
+        time.advance(1_000);
+        const before = reads(host);
+        for (let at = 0; at < 32; at += 1) {
+          await board.send(shell("read", 200 + at, { key: keys.Plan }));
+          expect(await board.next()).toMatchObject({ type: "document" });
+        }
+        await board.send(shell("read", 300, { key: keys.Plan }));
+        await refusedFor(board, 300, "link-busy");
+        expect(reads(host) - before).toBe(32);
+      },
+      { now: time.now },
+    );
+  });
+
+  test("a refusal that costs nothing to make still takes its token: an unknown key, a wrong kind", async () => {
+    const time = clock();
+    await withWalk(
+      SMALL,
+      async ({ board, keys }) => {
+        for (let at = 1; at <= LINK_BUDGET_CAPACITY; at += 1) {
+          await board.send(shell("read", at, { key: at % 2 === 0 ? 9_999 : keys.Reference }));
+          expect(await board.next()).toMatchObject({ type: "refused" });
+        }
+        await board.send(shell("read", 100, { key: keys.Plan }));
+        await refusedFor(board, 100, "link-busy");
+      },
+      { now: time.now },
+    );
+  });
+
+  test("what a request read costs more, in proportion: a few big documents empty it sooner", async () => {
+    const time = clock();
+    const big = `[r](risks.md)${" ".repeat(512 * 1024 - 13)}`;
+    await withWalk(
+      { "plan.md": big, "risks.md": "# R" },
+      async ({ board, keys }) => {
+        let answered = 0;
+        for (;;) {
+          await board.send(shell("read", answered + 1, { key: keys.Plan }));
+          const reply = (await board.next()) as { type: string };
+          if (reply.type === "refused") break;
+          answered += 1;
+          expect(answered).toBeLessThan(LINK_BUDGET_CAPACITY);
+        }
+        // A token and two for the 512 KiB it read: 64 / 3, rounded down, and no more.
+        const each = 1 + (512 * 1024) / LINK_BUDGET_BYTES_PER_TOKEN;
+        expect(answered).toBe(
+          Math.floor(LINK_BUDGET_CAPACITY / each) + (LINK_BUDGET_CAPACITY % each > 0 ? 1 : 0),
+        );
+      },
+      { now: time.now },
+    );
+  });
+
+  test("each connection has its own count, and open is not counted", async () => {
+    const time = clock();
+    await withWalk(
+      SMALL,
+      async ({ host, board, keys }) => {
+        for (let at = 1; at <= LINK_BUDGET_CAPACITY; at += 1) {
+          await board.send(shell("read", at, { key: keys.Plan }));
+          await board.next();
+        }
+        await board.send(shell("read", 100, { key: keys.Plan }));
+        await refusedFor(board, 100, "link-busy");
+        await board.send(shell("open", 101, { key: keys.Plan }));
+        expect(await board.next()).not.toMatchObject({ reason: "link-busy" });
+        expect(host.reported).toEqual([]);
+      },
+      { now: time.now },
+    );
   });
 });
 

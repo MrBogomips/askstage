@@ -83,7 +83,9 @@ the board on `127.0.0.1`.
   text as written and resolved from its folder); `picture` answers the bytes of a picture such a
   document names, as base64 data; `open` asks the system's opener to open a
   file, and is refused unless the connection came to a loopback address with a loopback `Host`
-  (`isLocalConnection`, `http.ts`). Both name a link by its number, look at the ask's links as they
+  (`isLocalConnection`, `http.ts`). `read` and `picture` are counted for each connection
+  (`board-host/link-budget.ts`, on the host's clock) and refused `link-busy` beyond the count
+  before any file is read. Both name a link by its number, look at the ask's links as they
   are now and work on a closed ask. The opener is `packages/server/src/notifier/document-open.ts`:
   the platform's own (`detect.ts`, never `$BROWSER`), started by an absolute file (`/usr/bin/open`
   on macOS when it exists, else a file found in an absolute folder of `PATH`; a relative folder is
