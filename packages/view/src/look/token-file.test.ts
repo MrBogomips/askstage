@@ -496,6 +496,56 @@ describe("themes", () => {
     }
   });
 
+  // The look message's schema is the third copy of the rule (Issue #68): what it admits is what the
+  // preference admits, and it agrees with the view's check on the same names.
+  test("the look message's schema admits a theme name only where the preference and the look do", () => {
+    const read = (path: string) => JSON.parse(readFileSync(join(import.meta.dir, path), "utf8"));
+    const preference = new RegExp(
+      (
+        read("../../../contract/src/schemas/board-protocol/preference-theme.json") as {
+          pattern: string;
+        }
+      ).pattern,
+      "u",
+    );
+    const schema = new RegExp(
+      (
+        read("../../../contract/src/push/look.json") as {
+          $defs: { theme: { properties: { name: { pattern: string } } } };
+        }
+      ).$defs.theme.properties.name.pattern,
+      "u",
+    );
+    const names = [
+      "A",
+      "A_",
+      "_A",
+      "A_B",
+      "My_Theme",
+      "A-B",
+      "A B",
+      "A ",
+      "A-",
+      "1A",
+      "É",
+      "A".repeat(24),
+      "A".repeat(25),
+      `A${"_".repeat(22)}A`,
+      `A${" ".repeat(22)}A`,
+    ];
+    for (const name of names) {
+      if (schema.test(name)) {
+        expect(
+          preference.test(name),
+          `${JSON.stringify(name)} passes the schema but not the preference`,
+        ).toBe(true);
+      }
+      expect(schema.test(name), `${JSON.stringify(name)} differs from the look's check`).toBe(
+        themeNameCheck(name) !== "form",
+      );
+    }
+  });
+
   test.each(["Neutral", "violet", "BLUE", "Green", "rOsE"])(
     "the preset name %p is ignored",
     (name) => {

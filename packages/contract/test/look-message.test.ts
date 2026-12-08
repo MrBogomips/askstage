@@ -40,7 +40,7 @@ const full = {
       dark: { "ink-1": "#F5B942", "on-ink": "#0B0D14" },
       light: { "ink-1": "#8A5A00", "on-ink": "#FFF" },
     },
-    { id: "x-sea-green_2", name: "Sea Green_2", dark: {}, light: {} },
+    { id: "x-sea-green-2", name: "Sea Green-2", dark: {}, light: {} },
   ],
   colours: { dark: colours, light: { "ink-1": "#B45309" } },
   scalars: {
