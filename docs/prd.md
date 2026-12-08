@@ -17,7 +17,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 
 ### Asking and answering
 
-- **FR-1 Ask.** The agent opens a set of questions with one ask: each question has an ID, a title and a topic; each page names its file and the question IDs it answers. A page may answer several related questions at once. (Q12, Q7b)
+- **FR-1 Ask.** The agent opens a set of questions with one ask: each question has an ID and a title, and may have a topic, which the rail groups by; each page names its file and the question IDs it answers. A page may answer several related questions at once. (Q12, Q7b; Issue #87)
 - **FR-2 Pages.** A page is one HTML document with inline script, written by the agent to a file under `.askstage/pages/` that the ask points to; the file is read when the agent declares it. It may load libraries from the allowed CDNs. The shell shows it as it is. (Q1, D1)
 - **FR-3 Answers from a page.** A page reports that it is ready and hands each answer to the shell: the question ID, a JSON value and one line of summary. The shell tells the page the current state. The exact messages are in `page-contract.md`. (Q12, D2)
 - **FR-4 Plain questions.** A question with no page is shown by one built-in renderer: a text, options, a free answer. (Q5)
@@ -26,7 +26,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 
 ### The shell
 
-- **FR-7 Question list.** The questions are listed in one of two forms: a rail grouped by topic, or a strip of steps. The shell chooses the strip for one topic and up to six questions, the rail otherwise; the user can choose either form in the View menu, or give the choice back to the shell, and the choice is kept. In a window under 480 px wide the list is the strip and the View menu is not shown; the kept choice applies again in a wider window (*Default*, Issue #48). (Q7, Q11)
+- **FR-7 Question list.** The questions are listed in one of two forms: a rail grouped by topic, or a strip of steps. The shell chooses the strip for one topic and up to six questions, the rail otherwise; the questions without a topic form one group, headed "Questions", which counts as a topic in that choice (Issue #87); the user can choose either form in the View menu, or give the choice back to the shell, and the choice is kept. In a window under 480 px wide the list is the strip and the View menu is not shown; the kept choice applies again in a wider window (*Default*, Issue #48). (Q7, Q11)
 - **FR-8 Areas.** The list, the main area and the chat can be resized; the widths are remembered per user, across sessions (AD-11). (Q7, D5; Issue #2)
 - **FR-9 Progress.** The shell shows how many questions are sent and ready, the agent's state and one line of the agent's activity. In a window under 480 px wide the state is shown without the activity line (*Default*, Issue #75). A click on a segment of the progress meter selects that question, as the list does (Issue #91). (B4, Q3)
 - **FR-25 Next question after Send.** A switch in the View menu, off by default and kept per user, makes the shell select the next question still to answer after a Send that covers the page shown, in the list's order and wrapping to the first, when the question shown is no longer open to answer; "Send and close" moves nothing. (Issue #91)
