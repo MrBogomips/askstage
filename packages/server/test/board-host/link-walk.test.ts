@@ -305,6 +305,31 @@ describe("requests for linked files are counted for each connection (Y-2)", () =
     );
   });
 
+  test("what a request read is charged in bytes: a document of 3-byte characters costs what the same bytes of ASCII do", async () => {
+    const answeredFor = async (text: string) => {
+      const time = clock();
+      let answered = 0;
+      await withWalk(
+        { "plan.md": text, "risks.md": "# R" },
+        async ({ board, keys }) => {
+          for (;;) {
+            await board.send(shell("read", answered + 1, { key: keys.Plan }));
+            if (((await board.next()) as { type: string }).type === "refused") break;
+            answered += 1;
+          }
+        },
+        { now: time.now },
+      );
+      return answered;
+    };
+    const ascii = `[r](risks.md)${" ".repeat(512 * 1024 - 13)}`;
+    // 13 characters, a space, and 174,758 of three bytes: 512 KiB exactly, a third of that in characters.
+    const cjk = `[r](risks.md) ${"あ".repeat(174_758)}`;
+    expect(Buffer.byteLength(cjk)).toBe(512 * 1024);
+    expect(cjk.length).toBeLessThan(200_000);
+    expect(await answeredFor(cjk)).toBe(await answeredFor(ascii));
+  });
+
   test("each connection has its own count, and open is not counted", async () => {
     const time = clock();
     await withWalk(

@@ -121,9 +121,12 @@ export type LinkChecks = {
 /** Why the text of a linked file cannot be read: the check's reasons, and the two of its size and type. */
 export type LinkReadRefusal = LinkFileRefusal | "too-large" | "not-text";
 
-/** The file's text as it is now, read through the same open as the check, or why not. */
+/**
+ * The file's text as it is now, read through the same open as the check, and the bytes it took, or
+ * why not.
+ */
 export type LinkFileRead =
-  | { readonly ok: true; readonly text: string }
+  | { readonly ok: true; readonly text: string; readonly bytes: number }
   | { readonly ok: false; readonly reason: LinkReadRefusal };
 
 /** The bytes of a linked file as they are now, for a picture; no check that they are text. */

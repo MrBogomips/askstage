@@ -114,7 +114,7 @@ const documentAt = (
 ): Reached | HostMessage => {
   const read = serving.links?.read(file) ?? { ok: false, reason: "not-found" as const };
   if (!read.ok) return refused(request, readRefusals[read.reason]);
-  spend(read.text.length);
+  spend(read.bytes);
   return { file, text: read.text };
 };
 

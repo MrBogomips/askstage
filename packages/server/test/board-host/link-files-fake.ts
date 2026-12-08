@@ -35,9 +35,15 @@ export const fakeLinkFiles = (initial: Readonly<Record<string, string | Uint8Arr
     return REFUSALS.includes(held as LinkReadRefusal) ? (held as LinkReadRefusal) : undefined;
   };
   const textOf = (held: string | Uint8Array): LinkFileRead => {
-    if (typeof held === "string") return { ok: true, text: held };
+    if (typeof held === "string") {
+      return { ok: true, text: held, bytes: Buffer.byteLength(held) };
+    }
     try {
-      return { ok: true, text: new TextDecoder("utf-8", { fatal: true }).decode(held) };
+      return {
+        ok: true,
+        text: new TextDecoder("utf-8", { fatal: true }).decode(held),
+        bytes: held.length,
+      };
     } catch {
       return { ok: false, reason: "not-text" };
     }

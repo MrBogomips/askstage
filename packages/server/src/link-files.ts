@@ -98,7 +98,11 @@ export const linkFilesOf = (
             reason: result.reason === "invalid-path" ? "not-a-file" : result.reason,
           };
         // Decoded again for its text: the reader has held it to UTF-8 already.
-        return { ok: true, text: new TextDecoder("utf-8", { fatal: true }).decode(result.bytes) };
+        return {
+          ok: true,
+          text: new TextDecoder("utf-8", { fatal: true }).decode(result.bytes),
+          bytes: result.bytes.length,
+        };
       },
       NOT_A_FILE,
     );
