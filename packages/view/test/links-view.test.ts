@@ -109,6 +109,17 @@ describe("opening", () => {
     expect(action("reload").disabled).toBe(false);
   });
 
+  test("the control is made again for an opening on a board that is not over the network", () => {
+    lan = true;
+    shown.open(note);
+    close().click();
+    lan = false;
+    shown.open(note);
+    expect(
+      [...doc.querySelectorAll(".as-doc-actions button")].map((node) => node.textContent),
+    ).toEqual(["Reload", "Open in its application", "Close"]);
+  });
+
   test("a second opening while open does nothing", () => {
     shown.open(note);
     shown.open(note);
@@ -116,10 +127,10 @@ describe("opening", () => {
     expect(doc.querySelectorAll('[data-shell="links-doc"]')).toHaveLength(1);
   });
 
-  test("hides Open in its application over the network, and the bar and the outcome start empty", () => {
+  test("makes no Open in its application over the network, and the bar and the outcome start empty", () => {
     lan = true;
     shown.open(note);
-    expect(action("open").hidden).toBe(true);
+    expect(action("open")).toBeNull();
     expect(bar().hidden).toBe(true);
     expect(one(".as-doc-head .as-link-outcome").textContent).toBe("");
   });

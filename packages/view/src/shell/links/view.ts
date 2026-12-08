@@ -44,6 +44,7 @@ export class MarkdownView {
   #outcome: HTMLElement | undefined;
   #reload: HTMLButtonElement | undefined;
   #openApp: HTMLButtonElement | undefined;
+  #close: HTMLButtonElement | undefined;
   #headings: Headings | undefined;
   /** The link of the document that raised the bar: Dismiss gives the focus back to it. */
   #pressed: Element | null = null;
@@ -70,9 +71,11 @@ export class MarkdownView {
     this.#backed = false;
     this.#title?.replaceChildren(el("bdi", {}, link.name));
     this.#file?.replaceChildren(el("bdi", {}, link.file ?? ""));
-    if (this.#openApp !== undefined) {
-      this.#openApp.hidden = this.#deps.network();
+    // Over the network no control for it is made at all.
+    if (this.#openApp !== undefined && this.#close !== undefined) {
       this.#openApp.disabled = false;
+      if (this.#deps.network()) this.#openApp.remove();
+      else this.#close.before(this.#openApp);
     }
     if (this.#outcome !== undefined) clear(this.#outcome);
     if (this.#bar !== undefined) hideBar(this.#bar);
@@ -265,6 +268,7 @@ export class MarkdownView {
     this.#outcome = outcome;
     this.#reload = reload;
     this.#openApp = openApp;
+    this.#close = close;
     return dialog;
   }
 }
