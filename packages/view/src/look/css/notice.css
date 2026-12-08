@@ -7,7 +7,8 @@
  * The layout rule (threat model, T-4; docs/shell-seams.md, section 2): the box gives way before the
  * answers' rows. It gives up its text first, down to one line; the countdown and its buttons never
  * go, so Keep it on screen and Close now stay where a click finds them. The box is a grid of two
- * rows (the notice, the countdown's), so its least height is what they need, wrapped or not.
+ * rows (the notice, the countdown's) and its least height is what they need, wrapped or not, which
+ * the shell measures and sets as --notice-floor.
  * The reason keeps at most three lines, cut with an ellipsis (it is whole in the chat); in a window
  * under 700 px wide or under 520 px high it keeps one line and the counts are said short, so that
  * what was discarded is never what scrolls away.
@@ -18,10 +19,23 @@
   display: grid;
   grid-template-rows: minmax(1lh, auto);
   row-gap: 10px;
-  /* Not a scroll container, so that the box is never shorter than its rows need: a line of the
-     notice and the countdown's row, wrapped or not. */
+  /* Not a scroll container. A browser's own minimum for a grid is its whole height, so the box could
+     never give way and a short window cut the notice at the main area's top: the shell measures
+     what the box keeps, its frame, a line of the notice and the countdown's row, wrapped or not,
+     and sets it as --notice-floor (notice-floor.ts). Unmeasured, the box keeps the whole. */
   overflow: clip;
-  min-height: auto;
+  min-height: var(--notice-floor, auto);
+  /* The page gives up its room first, as it did when the box could not shrink; only then does the
+     box give up its text, down to its floor: the box shrinks by 1, and the page, while the box
+     shows, by 100000 (below). */
+  flex: 0 1 auto;
+}
+
+/* The page gives way before the box does, and after the notice of refused messages (1000000). Weights
+   below one would not do: a flex container shrinks by the sum of the factors of what is left to it
+   when that is under one. */
+.as-main:has(> .as-notice-box:not([hidden])) > .as-frame {
+  flex-shrink: 100000;
 }
 
 .as-notice-box > .as-notice-text {

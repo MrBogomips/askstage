@@ -90,6 +90,20 @@ type State = {
   readonly cutNotices: readonly string[];
   /** The notices whose top is above the main area's top: cut there by its clip. */
   readonly aboveMain: readonly string[];
+  /** What the box of the closing notice measures: the floor the shell set and the parts of it. */
+  readonly closing?: Closing;
+};
+type Closing = {
+  readonly floor: number;
+  readonly box: number;
+  readonly frame: number;
+  readonly line: number;
+  /** How much of the notice's text its box does not show: what it scrolls for. */
+  readonly hidden: number;
+  readonly gap: number;
+  readonly bar: number;
+  readonly barInside: boolean;
+  readonly buttonsWhole: boolean;
 };
 type SizeReport = Record<string, State>;
 
@@ -175,11 +189,45 @@ function measureStates(wanted: {
         }
       }
     }
+    // The box of the closing notice: the floor the shell measured for it, and what it holds.
+    let closing: Closing | undefined;
+    const boxNode = part("notice-box");
+    const noticeNode = part("notice");
+    if (boxNode !== null && !boxNode.hidden && noticeNode !== null && !noticeNode.hidden) {
+      const boxRect = boxNode.getBoundingClientRect();
+      const boxStyle = getComputedStyle(boxNode);
+      const clipBottom = boxRect.bottom - Number.parseFloat(boxStyle.borderBottomWidth);
+      const bar = part("closing-bar");
+      const barRect = bar?.getBoundingClientRect();
+      const buttons = ["closing-keep", "closing-now"].map((name) =>
+        part(name)?.getBoundingClientRect(),
+      );
+      closing = {
+        floor: Number.parseFloat(boxNode.style.getPropertyValue("--notice-floor")),
+        box: boxRect.height,
+        frame: [
+          boxStyle.borderTopWidth,
+          boxStyle.borderBottomWidth,
+          boxStyle.paddingTop,
+          boxStyle.paddingBottom,
+        ].reduce((sum, value) => sum + Number.parseFloat(value), 0),
+        line: Number.parseFloat(getComputedStyle(noticeNode).lineHeight),
+        hidden: Math.max(0, noticeNode.scrollHeight - noticeNode.clientHeight),
+        gap: Number.parseFloat(boxStyle.rowGap) || 0,
+        bar: barRect?.height ?? 0,
+        barInside: barRect !== undefined && barRect.bottom <= clipBottom + 0.5,
+        buttonsWhole: buttons.every(
+          (rect) =>
+            rect !== undefined && rect.top >= boxRect.top - 0.5 && rect.bottom <= clipBottom + 0.5,
+        ),
+      };
+    }
     return {
       boxes,
       unreachable,
       cutNotices,
       aboveMain,
+      ...(closing === undefined ? {} : { closing }),
       mainOverflow: Math.max(
         Math.round(main.scrollHeight - main.clientHeight),
         Math.round(clipped),
@@ -421,48 +469,54 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
 
 describe("T-4: the countdown of the agent's close, with the worst above it", () => {
   // The notice and the countdown are the first parts of the main area, so they are what an overflow
-  // would cut first: the sizes where the tallest face leaves the main area short, and the
-  // smallest window.
-  const SIZES_OF_THE_CLOSE = [
-    { width: 700, height: 520 },
-    { width: 760, height: 530 },
-    { width: 700, height: 420 },
-    { width: 360, height: 420 },
-    // Where the notice says its counts short (Issue #81), and the widths between.
-    { width: 480, height: 420 },
-    { width: 699, height: 700 },
-    { width: 900, height: 420 },
-    { width: 1439, height: 519 },
-    { width: 1280, height: 600 },
-  ];
+  // would cut first. Every size of the sweep from 360 px wide: the sizes where the tallest face
+  // leaves the main area short, where the counts are said short (Issue #81), where the countdown's
+  // row wraps differently, and the smallest window.
+  const SIZES_OF_THE_CLOSE = SIZES.filter((size) => size.width >= CLAIMED.width);
+
+  /** The board with the worst above the controls, which the agent has closed, its countdown running. */
+  const closedWorstBoard = async (label: string, tokens: Record<string, string>) => {
+    writeTokens(tokens);
+    const { ask, board } = await worstBoard(label);
+    rmSync(tokenFile(), { force: true });
+    await world.session.update(ask.askId, [
+      { action: "close", reason: "I have what I need. ".repeat(20) },
+    ]);
+    await until(() => board.shown("closing-bar"), "the countdown");
+    return board;
+  };
+  const closing = { lost: true, open: [false, true], controls: ["closing-keep", "closing-now"] };
+  /** What the box must hold: its frame, a line of the notice, the gap and the countdown's row. */
+  const floorOf = (box: Closing) => box.frame + box.line + box.gap + box.bar;
+
   // The widest spacing runs in Verdana too, so a machine without Zapfino (CI) still checks it.
-  for (const set of [TOKEN_SETS[0], TOKEN_SETS[2], TOKEN_SETS[3]] as TokenSet[]) {
+  for (const set of TOKEN_SETS) {
     test(`${set.name}: Keep it on screen and Close now are in the window and take a click, with the connection lost, on this machine and over the network`, async () => {
       if (set.name.includes("Zapfino") && !(await zapfinoRuns(world))) return;
-      writeTokens(set.tokens);
-      const { ask, board } = await worstBoard(`close-${SET_SLUG(set)}`);
-      rmSync(tokenFile(), { force: true });
-      await world.session.update(ask.askId, [
-        { action: "close", reason: "I have what I need. ".repeat(20) },
-      ]);
-      await until(() => board.shown("closing-bar"), "the countdown");
+      const board = await closedWorstBoard(`close-${SET_SLUG(set)}`, set.tokens);
       // While the countdown runs: both buttons show. The sizes take far less than its 15 s.
       const problems: string[] = [];
       for (const size of SIZES_OF_THE_CLOSE) {
         await board.page.setViewportSize(size);
         await settle(board);
-        const states = await board.page.evaluate(measureStates, {
-          lost: true,
-          open: [false, true],
-          controls: ["closing-keep", "closing-now"],
-        });
+        const states = await board.page.evaluate(measureStates, closing);
         for (const [state, now] of Object.entries(states)) {
-          if (now.unreachable.length > 0) {
-            problems.push(`${size.width}x${size.height}, ${state}: ${now.unreachable.join(", ")}`);
-          }
+          const at = `${size.width}x${size.height}, ${state}`;
+          if (now.unreachable.length > 0) problems.push(`${at}: ${now.unreachable.join(", ")}`);
           // The notice keeps a line, inside its box, above the countdown's row.
-          if (now.cutNotices.length > 0) {
-            problems.push(`${size.width}x${size.height}, ${state}: ${now.cutNotices.join(", ")}`);
+          if (now.cutNotices.length > 0) problems.push(`${at}: ${now.cutNotices.join(", ")}`);
+          // The notice's first line is in view, and what is above the controls fits the main area
+          // (Issue #116): the clip at the main area's top cuts nothing of it.
+          if (now.aboveMain.length > 0) problems.push(`${at}: ${now.aboveMain.join(", ")}`);
+          if (now.mainOverflow > 1) problems.push(`${at}: main overflows by ${now.mainOverflow}`);
+          // The shell's floor for the box is what the box keeps, and the box holds it whole.
+          const box = now.closing;
+          if (box === undefined) problems.push(`${at}: no box for the notice`);
+          else {
+            if (Math.abs(box.floor - floorOf(box)) > 0.6) {
+              problems.push(`${at}: floor ${box.floor} px, measured ${floorOf(box)} px`);
+            }
+            if (!box.barInside || !box.buttonsWhole) problems.push(`${at}: the countdown is cut`);
           }
         }
       }
@@ -471,8 +525,97 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
       expect(await board.shown("close")).toBe(false);
       await board.close();
       expect(problems).toEqual([]);
-    }, 120_000);
+    }, 180_000);
   }
+
+  test("a box held to its floor keeps the countdown whole, and the floor is what the box keeps", async () => {
+    const board = await closedWorstBoard("close-floor", {});
+    // More above the box than the window has room for: the main area's padding stands for it.
+    await board.page.evaluate(() => {
+      (document.querySelector('[data-shell="main"]') as HTMLElement).style.paddingTop = "400px";
+    });
+    const problems: string[] = [];
+    for (const size of [
+      { width: 700, height: 520 },
+      { width: 760, height: 530 },
+      { width: 1280, height: 600 },
+      { width: 900, height: 700 },
+    ]) {
+      await board.page.setViewportSize(size);
+      await settle(board);
+      const states = await board.page.evaluate(measureStates, closing);
+      for (const [state, now] of Object.entries(states)) {
+        const at = `${size.width}x${size.height}, ${state}`;
+        const box = now.closing;
+        if (box === undefined) problems.push(`${at}: no box for the notice`);
+        else {
+          if (Math.abs(box.box - box.floor) > 0.6) {
+            problems.push(`${at}: the box is ${box.box} px, its floor ${box.floor} px`);
+          }
+          if (Math.abs(box.floor - floorOf(box)) > 0.6) {
+            problems.push(`${at}: floor ${box.floor} px, measured ${floorOf(box)} px`);
+          }
+          if (!box.barInside || !box.buttonsWhole) problems.push(`${at}: the countdown is cut`);
+          if (box.hidden < box.line) problems.push(`${at}: the notice gave up no text`);
+        }
+        if (now.unreachable.length > 0) problems.push(`${at}: ${now.unreachable.join(", ")}`);
+      }
+    }
+    await board.close();
+    expect(problems).toEqual([]);
+  }, 60_000);
+
+  test("while the page has room to give, the box keeps its whole notice and the page gives way", async () => {
+    // Sizes where the notice fits whole beside a page smaller than it prefers: were the box to give
+    // way first, its text would scroll while the page kept its room.
+    const board = await closedWorstBoard("close-page-first", {});
+    const problems: string[] = [];
+    for (const size of [
+      { width: 760, height: 600 },
+      { width: 900, height: 600 },
+      { width: 1280, height: 520 },
+      { width: 1280, height: 600 },
+    ]) {
+      await board.page.setViewportSize(size);
+      await settle(board);
+      const states = await board.page.evaluate(measureStates, closing);
+      for (const [state, now] of Object.entries(states)) {
+        const at = `${size.width}x${size.height}, ${state}`;
+        if ((now.closing?.hidden ?? 1) > 1) {
+          problems.push(
+            `${at}: the notice scrolls (${now.closing?.hidden} px) with the page at ${now.page} px`,
+          );
+        }
+        if (now.page < 20) problems.push(`${at}: the page is ${now.page} px`);
+      }
+    }
+    await board.close();
+    expect(problems).toEqual([]);
+  }, 60_000);
+
+  test("a look that arrives after the close measures the floor again", async () => {
+    const board = await closedWorstBoard("close-look", {});
+    await board.page.setViewportSize({ width: 1280, height: 600 });
+    await settle(board);
+    const floor = () =>
+      board.page.evaluate(() =>
+        Number.parseFloat(
+          (
+            document.querySelector('[data-shell="notice-box"]') as HTMLElement
+          ).style.getPropertyValue("--notice-floor"),
+        ),
+      );
+    const before = await floor();
+    // The session process sends the look at every connect; this one changes only the spacing that
+    // pads the box (12 px to 18 px, above and below).
+    const look = board.down.findLast((message) => message.type === "look") as unknown as {
+      scalars: Record<string, string>;
+    };
+    expect(look).toBeDefined();
+    board.tell({ ...look, scalars: { ...look.scalars, "space-3": "18px" } } as never);
+    await until(async () => Math.abs((await floor()) - (before + 12)) < 0.6, "the floor again");
+    await board.close();
+  }, 60_000);
 });
 
 describe("T-4: a click aimed at Postpone never declines, whatever the page sends meanwhile", () => {

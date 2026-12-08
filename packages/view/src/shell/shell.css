@@ -172,14 +172,20 @@ body {
 /* After the agent closed the notice's box holds the notice and the countdown, as the rows of a grid:
    the first row, the notice, takes what the box has and gives way, down to one line, and scrolls for
    the rest; the second, the countdown with its two buttons, is as tall as it is, wrapped or not, so
-   the box never gives up a button. `overflow: clip` keeps what is left of the box's own minimum:
-   it is not a scroll container, so the box's height is no less than its rows need. */
+   the box never gives up a button. The box is not a scroll container, and its least height is the
+   floor the shell measures (`notice-floor.ts`): a frame, a line of the notice and the whole of the
+   countdown's row. With none measured it keeps its own minimum, the whole notice. */
 [data-shell="notice-box"] {
-  flex: 0 1000000 auto;
+  flex: 0 1 auto;
   display: grid;
   grid-template-rows: minmax(1lh, auto);
   row-gap: var(--space-2);
   overflow: clip;
+  min-height: var(--notice-floor, auto);
+}
+/* While the box shows, the page gives way before it, and after the notice of refused messages. */
+[data-shell="main"]:has(> [data-shell="notice-box"]:not([hidden])) > [data-shell="page"] {
+  flex-shrink: 100000;
 }
 [data-shell="notice"] {
   min-height: 0;
