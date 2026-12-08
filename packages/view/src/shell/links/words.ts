@@ -97,6 +97,10 @@ export const BAR_FILE_AFTER = ", a file of your project.";
 /** The bar, when the way already holds eight files after the link's own. */
 export const BAR_NOT_FOLLOWED =
   "Not followed: this would be the ninth file in a row from the session's link. Go back, or open the file from a link of its own.";
+/** The bar, when the document writes a link's address in a form the session process cannot find. */
+export const BAR_UNREAD_BEFORE = "Not followed: this document writes the address of ";
+export const BAR_UNREAD_AFTER =
+  " in a form AskStage does not read. Write it plainly, with no backslash and no character reference.";
 export const BAR_NO_HEADING_BEFORE = "This document has no heading for ";
 export const BAR_NO_HEADING_AFTER = ".";
 

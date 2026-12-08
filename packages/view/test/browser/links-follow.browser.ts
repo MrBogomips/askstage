@@ -90,7 +90,7 @@ const prepare = (target: World): void => {
   write("my plan.md", "# My plan\n");
   write(
     "forms.md",
-    '# Forms\n\n[Reference link][r] and [Spaced](<my plan.md>)\n\n![With title](img/b.jpg "A caption")\n\n[r]: plan.md\n',
+    '# Forms\n\n[Reference link][r] and [Spaced](<my plan.md>)\n\n![With title](img/b.jpg "A caption")\n\n![Escaped picture](img/a\\_b.png)\n\n[Escaped](a\\_b.md) and [Entity](a&amp;b.md)\n\n[r]: plan.md\n',
   );
   write("gone.md", "# Gone\n");
   write("swap.md", "# Swap\n");
@@ -485,6 +485,34 @@ describe("F9: a link to another Markdown file of the project", () => {
     expect(sent(board, "read").at(-1)?.via).toEqual(["my plan.md"]);
     expect(await bodyOf(board).locator("h1").textContent()).toBe("My plan");
     expect(await path(board)).toBe("follow/my plan.md");
+    await board.close();
+  });
+
+  test("an address written with a backslash escape is not asked for, and the bar says so; a character reference is a plain target the session finds missing", async () => {
+    const board = await Board.open(world, await askOf(world, "follow-escapes"));
+    await openView(board, "Forms");
+    await until(async () => (await bodyOf(board).locator("img").count()) === 1, "its picture");
+    await sleep(300);
+    // The escaped picture is never asked for, and keeps its words.
+    expect(sent(board, "picture").map((message) => message.target)).toEqual(["img/b.jpg"]);
+    expect(await bodyOf(board).locator(".as-doc-picture").allTextContents()).toEqual([
+      "Picture not shown: Escaped picture (img/a_b.png)",
+    ]);
+    const reads = sent(board, "read").length;
+    await linkIn(board, "Escaped").click();
+    expect(await barOf(board).locator("p").textContent()).toBe(
+      "Not followed: this document writes the address of follow/a_b.md in a form AskStage does not read. Write it plainly, with no backslash and no character reference.",
+    );
+    expect(await barOf(board).getByRole("button").allTextContents()).toEqual(["Dismiss"]);
+    await barOf(board).getByRole("button", { name: "Dismiss" }).click();
+    expect(sent(board, "read")).toHaveLength(reads);
+    // A character reference is not decoded: the literal name is the target, which the session
+    // finds missing, and says so.
+    await followAndRead(board, "Entity");
+    expect(sent(board, "read").at(-1)?.via).toEqual(["a&amp;b.md"]);
+    expect(await bodyOf(board).textContent()).toBe(
+      "This file is no longer there, or is no longer a plain file of the project.",
+    );
     await board.close();
   });
 

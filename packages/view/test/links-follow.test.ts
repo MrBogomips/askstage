@@ -573,6 +573,63 @@ describe("the ninth file in a row", () => {
   });
 });
 
+describe("what the document does not write as an address is not asked for", () => {
+  const UNREAD =
+    " in a form AskStage does not read. Write it plainly, with no backslash and no character reference.";
+
+  test("a link written with a backslash escape raises Not followed, in words of its own, with Dismiss only, and nothing is sent", async () => {
+    await showing("[a](a\\_b.md) and [plain](a_c.md)");
+    press("a");
+    expect(barText()).toBe(
+      `Not followed: this document writes the address of docs/a_b.md${UNREAD}`,
+    );
+    expect(bar().querySelector(".as-doc-address")?.textContent).toBe("docs/a_b.md");
+    expect(barButtons()).toEqual(["Dismiss"]);
+    expect(doc.activeElement?.textContent).toBe("Dismiss");
+    time.advance(LINK_HOLD_MS);
+    expect(reads).toHaveLength(1);
+    // A link the text writes plainly is offered as ever.
+    press("plain");
+    expect(barButtons()).toEqual(["Read here", "Dismiss"]);
+  });
+
+  test("a character reference is a plain target the text writes: it is offered, followed, and the session says the file is missing", async () => {
+    await showing("[a](a&amp;b.md)");
+    press("a");
+    expect(barButtons()).toEqual(["Read here", "Dismiss"]);
+    expect(bar().querySelector(".as-doc-address")?.textContent).toBe("docs/a&amp;b.md");
+    time.advance(LINK_HOLD_MS);
+    barButton("Read here")?.click();
+    expect(reads[1]?.via).toEqual(["a&amp;b.md"]);
+    reads[1]?.settle(refused("link-missing"));
+    await later();
+    expect(body().textContent).toBe(
+      "This file is no longer there, or is no longer a plain file of the project.",
+    );
+  });
+
+  test("a link back to a file already on the way needs no check: nothing is sent for it", async () => {
+    await showing("[a](a.md)");
+    await went("a", "[again](a.md\\_x) [first](../notes.md)", "docs/a.md");
+    press("first");
+    expect(barButtons()).toEqual(["Read here", "Dismiss"]);
+  });
+
+  test("a picture the text does not write as an address is not asked for, and its words stay; the others are asked for", async () => {
+    await showing("![one](img/a\\_b.png) ![two](img/c.png) ![three](img/d&amp;e.png)");
+    expect(pictures.map((entry) => entry.target)).toEqual(["img/c.png"]);
+    pictures[0]?.settle(picture());
+    await later();
+    expect(pictures.map((entry) => entry.target)).toEqual(["img/c.png", "img/d&amp;e.png"]);
+    pictures[1]?.settle(refused("link-missing"));
+    await later();
+    expect([...body().querySelectorAll(".as-doc-picture")].map((node) => node.textContent)).toEqual(
+      ["Picture not shown: one (img/a_b.png)", "Picture not shown: three (img/d&amp;e.png)"],
+    );
+    expect(body().querySelectorAll("img")).toHaveLength(1);
+  });
+});
+
 describe("a read refused as link-busy, in the view", () => {
   const BUSY = "The session refused to read it (link-busy).";
 

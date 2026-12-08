@@ -22,6 +22,8 @@ import {
   BAR_NO_HEADING_BEFORE,
   BAR_NOT_FOLLOWED,
   BAR_NOT_OPENED,
+  BAR_UNREAD_AFTER,
+  BAR_UNREAD_BEFORE,
   BAR_WEB_ONLY,
   DISMISS,
   READ_HERE,
@@ -32,6 +34,7 @@ export type BarSaying =
   | { readonly kind: "goes"; readonly address: string }
   | { readonly kind: "follow"; readonly path: string }
   | { readonly kind: "deep" }
+  | { readonly kind: "unread"; readonly path: string }
   | { readonly kind: "not-opened"; readonly target: string }
   | { readonly kind: "no-heading"; readonly target: string };
 
@@ -60,6 +63,14 @@ const words = (saying: BarSaying): HTMLElement => {
       );
     case "deep":
       return el("p", {}, BAR_NOT_FOLLOWED);
+    case "unread":
+      return el(
+        "p",
+        {},
+        BAR_UNREAD_BEFORE,
+        el("span", { class: "as-doc-address" }, el("bdi", {}, saying.path)),
+        BAR_UNREAD_AFTER,
+      );
     case "not-opened":
       return el("p", {}, BAR_NOT_OPENED, el("bdi", {}, saying.target), BAR_WEB_ONLY);
     case "no-heading":

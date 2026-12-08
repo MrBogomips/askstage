@@ -20,7 +20,7 @@
 // from the view's opening, as the rows and the bar are (`hold.ts`): the view rises where "Read
 // here" was pressed, and a second click of a double click lands on it.
 
-import type { BoardLink } from "@askstage/contract";
+import { type BoardLink, documentWritesTarget } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
 import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
@@ -41,6 +41,7 @@ import {
   leaving,
   nameOf,
   startWay,
+  targetWithoutFragment,
   viaOf,
   type Way,
 } from "./way.ts";
@@ -99,6 +100,8 @@ export class MarkdownView {
   #holdAt: number | undefined;
   /** The heading a followed link names, kept in view the same way while the pictures above it load. */
   #holdHeading: HTMLElement | undefined;
+  /** The text of the document shown: what the session process will look for a target in. */
+  #text = "";
   /** The link of the document that raised the bar: Dismiss gives the focus back to it. */
   #pressed: Element | null = null;
   /**
@@ -201,6 +204,7 @@ export class MarkdownView {
    * what it holds in memory), its headings, the place to keep and the link that raised the bar.
    */
   #empty(): void {
+    this.#text = "";
     this.#body?.replaceChildren();
     this.#headings = undefined;
     this.#release();
@@ -273,6 +277,7 @@ export class MarkdownView {
         this.#way = arrived(this.#way, reply.file);
         this.#drawHead();
       }
+      this.#text = reply.text;
       const rendered = renderMarkdown(
         reply.text,
         (target) => this.#linkPressed(target),
@@ -287,8 +292,14 @@ export class MarkdownView {
         this.#toHeading(`#${at.fragment}`);
         this.#holdHeading = this.#headings?.find(`#${at.fragment}`);
       } else if (at.keep > 0) this.#holdAt = at.keep;
+      // The shell's own look at what the session process will look for, as a courtesy: a picture the
+      // text does not write as an address would be refused there, so it is not asked for. The
+      // session's check is the enforcement.
+      const askable = rendered.pictures.filter((slot) =>
+        documentWritesTarget(reply.text, targetWithoutFragment(slot.target)),
+      );
       void fillPictures(
-        rendered.pictures,
+        askable,
         key,
         (target) => this.#deps.picture(key, via, target),
         () => mine === this.#reads,
@@ -372,6 +383,11 @@ export class MarkdownView {
     // The way is known when the link is pressed: the ninth file is refused at once, with no
     // "Read here" to hold for a second first.
     if (choice.kind === "deep") return { kind: "deep" };
+    // A courtesy, not the enforcement (the session process checks too): a target the text does not
+    // write as an address would be refused there with words that are not true of it.
+    if (choice.kind === "follow" && !documentWritesTarget(this.#text, choice.target)) {
+      return { kind: "unread", path: choice.file };
+    }
     return choice.kind === "refused" ? saying : { kind: "follow", path: choice.file };
   }
 
