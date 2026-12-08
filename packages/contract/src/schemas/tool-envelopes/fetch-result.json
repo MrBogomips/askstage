@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:tool-envelopes:fetch-result",
   "title": "Fetch result",
-  "description": "One question as the session process holds it now: its declaration and wording number, its status, the answer held with its source (page, plain or terminal), and its page as file, revision and questions. Never a page's HTML, never a draft.",
+  "description": "One question as the session process holds it now: its declaration (its links as declared) and wording number, its status, the answer held with its source (page, plain or terminal), and its page as file, revision and questions. Never a page's HTML, never a draft.",
   "type": "object",
   "properties": {
     "versions": {
@@ -39,6 +39,13 @@
         },
         "plain": {
           "$ref": "urn:askstage:input:plain"
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "urn:askstage:input:link"
+          }
         },
         "status": {
           "$ref": "urn:askstage:output:question-state"

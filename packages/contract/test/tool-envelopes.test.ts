@@ -612,6 +612,54 @@ describe("the fetch result", () => {
   });
 });
 
+describe("links in the tool results (Issue #82)", () => {
+  const link = { name: "Delivery figures", file: "docs/delivery figures.xlsx" };
+  const web = { name: "At-least-once", url: "https://example.com/a" };
+  const fetchedWith = (links: unknown) => ({
+    ...head,
+    state: "waiting",
+    question: {
+      id: "cache",
+      wording: 1,
+      title: "Cache",
+      plain: plainQuestion,
+      status: "open",
+      links,
+    },
+    unchecked: true,
+  });
+
+  test("the envelopes are at 1.2", () => {
+    expect(TOOL_ENVELOPES_VERSION).toBe("1.2");
+  });
+
+  test("F6: fetch returns the question's links as declared: the name and the url or the file", () => {
+    expect(validateAgainst(SCHEMA_IDS.fetchResult, fetchedWith([link, web])).ok).toBe(true);
+    expect(validateAgainst(SCHEMA_IDS.fetchResult, fetchedWith([])).ok).toBe(true);
+  });
+
+  test("F6: a link of a fetch result carries nothing the agent did not declare: no key, no kind", () => {
+    for (const extra of [{ key: 1 }, { kind: "web" }, { opened: true }]) {
+      expect(pathsOf(SCHEMA_IDS.fetchResult, fetchedWith([{ ...link, ...extra }]))).toEqual([
+        `/question/links/0/${Object.keys(extra)[0]}`,
+      ]);
+    }
+    expect(pathsOf(SCHEMA_IDS.fetchResult, fetchedWith(Array(11).fill(link)))).toEqual([
+      "/question/links",
+    ]);
+  });
+
+  test("an applied action links names the question when it was a question's", () => {
+    const result = {
+      ...head,
+      state: "waiting",
+      applied: [{ action: "links" }, { action: "links", questionId: "cache" }],
+      unchecked: true,
+    };
+    expect(validateAgainst(SCHEMA_IDS.updateResult, result).ok).toBe(true);
+  });
+});
+
 describe("the update and snapshot results", () => {
   const applied = [
     { action: "add", questionId: "q4", wording: 1 },

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:read",
+  "title": "Read request",
+  "description": "The shell asks for the text of the Markdown file a link names, by the link's number. Answered with document or refused.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "read"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "key": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": ["version", "type", "id", "key"],
+  "additionalProperties": false
+}

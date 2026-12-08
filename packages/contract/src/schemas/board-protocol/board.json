@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:board-protocol:board",
   "title": "Board",
-  "description": "The ask's declaration as the shell shows it: title, agent name, the questions in order at their wording, and the pages by file and revision. Sent after connect and whenever the agent changes it.",
+  "description": "The ask's declaration as the shell shows it: title, agent name, the links of the ask, the questions in order at their wording with their links, and the pages by file and revision. Sent after connect and whenever the agent changes it.",
   "type": "object",
   "properties": {
     "version": {
@@ -53,10 +53,24 @@
               },
               "plain": {
                 "$ref": "urn:askstage:input:plain"
+              },
+              "links": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "$ref": "urn:askstage:board-protocol:link"
+                }
               }
             },
             "required": ["id", "wording", "title"],
             "additionalProperties": false
+          }
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "urn:askstage:board-protocol:link"
           }
         },
         "pages": {

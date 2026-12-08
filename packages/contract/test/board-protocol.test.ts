@@ -89,6 +89,9 @@ const toHost = {
   },
   close: { version, type: "close", id: 7 },
   preferences: { version, type: "preferences", id: 8, set: { mode: "dark" } },
+  // Minor 1.3: a linked Markdown file's text, and a file opened in its application (Issue #82).
+  read: { version, type: "read", id: 11, key: 3 },
+  open: { version, type: "open", id: 12, key: 4 },
 } as const;
 const toPage = {
   board: { version, type: "board", document },
@@ -112,6 +115,8 @@ const toPage = {
   closed: { version, type: "closed", by: "agent", reason: "Done for today." },
   discarded: { version, type: "discarded", reason: "session-exit" },
   moved: { version, type: "moved" },
+  // Minor 1.3: the text of the file a `read` named.
+  document: { version, type: "document", id: 11, key: 3, text: "# Requirements\n\nDraft 3.\n" },
 } as const;
 
 const problemPaths = (result: Checked<unknown>) =>
@@ -121,7 +126,7 @@ const hostPaths = (message: unknown) => problemPaths(validateBoardMessage("toHos
 const pagePaths = (message: unknown) => problemPaths(validateBoardMessage("toPage", message));
 
 describe("the board protocol (owner board-host)", () => {
-  test("the message types are the shell's nine requests to the host and the host's eight messages to the page", () => {
+  test("the message types are the shell's eleven requests to the host and the host's nine messages to the page", () => {
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toHost)).toEqual([
       "connect",
       "ticket",
@@ -132,6 +137,8 @@ describe("the board protocol (owner board-host)", () => {
       "chat",
       "close",
       "preferences",
+      "read",
+      "open",
     ]);
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toHost)).toEqual(Object.keys(toHost));
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toPage)).toEqual([
@@ -143,6 +150,7 @@ describe("the board protocol (owner board-host)", () => {
       "closed",
       "discarded",
       "moved",
+      "document",
     ]);
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toPage)).toEqual(Object.keys(toPage));
   });
@@ -962,6 +970,18 @@ describe("refused", () => {
     "reason",
     "change-needs-question",
     "too-many-tickets",
+    // Minor 1.2.
+    "invalid",
+    // Minor 1.3: links (Issue #82).
+    "unknown-link",
+    "link-missing",
+    "link-too-large",
+    "link-not-text",
+    "link-kind",
+    "not-local",
+    "no-opener",
+    "open-failed",
+    "open-busy",
   ];
 
   test.each(reasons)("a refusal for the reason %s validates", (reason) => {
@@ -1156,5 +1176,97 @@ describe("minor versions of the board protocol", () => {
         version: { $ref: "urn:askstage:board-protocol:version" },
       });
     }
+  });
+});
+
+describe("links (minor 1.3)", () => {
+  const web = { key: 1, name: "At-least-once delivery", kind: "web", url: "https://example.com/a" };
+  const md = { key: 2, name: "Requirements", kind: "markdown", file: "docs/requirements.md" };
+  const doc = { key: 3, name: "Figures", kind: "document", file: "docs/figures.xlsx" };
+  const board = (links: unknown, questionLinks?: unknown) => ({
+    ...toPage.board,
+    document: {
+      ...toPage.board.document,
+      ...(links === undefined ? {} : { links }),
+      questions: [
+        {
+          ...toPage.board.document.questions[0],
+          ...(questionLinks === undefined ? {} : { links: questionLinks }),
+        },
+        ...toPage.board.document.questions.slice(1),
+      ],
+    },
+  });
+
+  test("the protocol is at 1.3", () => {
+    expect(BOARD_PROTOCOL_VERSION).toBe("1.3");
+  });
+
+  test("F1: the board's document carries the links of the ask and of each question, each with its key, kind and target", () => {
+    expect(validateBoardMessage("toPage", board([md, web], [doc, web]) as never).ok).toBe(true);
+    expect(validateBoardMessage("toPage", board([]) as never).ok).toBe(true);
+    expect(validateBoardMessage("toPage", board(undefined) as never).ok).toBe(true);
+  });
+
+  test.each([
+    ["a link with no key", { ...web, key: undefined }, "/document/links/0/key"],
+    ["a key of 0", { ...web, key: 0 }, "/document/links/0/key"],
+    ["a key that is a fraction", { ...web, key: 1.5 }, "/document/links/0/key"],
+    ["a link with no kind", { ...web, kind: undefined }, "/document/links/0/kind"],
+    ["a kind the protocol does not define", { ...web, kind: "video" }, "/document/links/0/kind"],
+    ["a link with no name", { ...web, name: undefined }, "/document/links/0/name"],
+    ["a name of 121 characters", { ...web, name: "n".repeat(121) }, "/document/links/0/name"],
+    ["an address of 2,001 characters", { ...web, url: "h".repeat(2_001) }, "/document/links/0/url"],
+    ["a path of 513 characters", { ...md, file: "f".repeat(513) }, "/document/links/0/file"],
+    ["a field it does not define", { ...web, title: "x" }, "/document/links/0/title"],
+  ])("F1: %s is refused, naming the field", (_case, link, path) => {
+    expect(problemPaths(validateBoardMessage("toPage", board([link]) as never))).toEqual([path]);
+  });
+
+  test("F1: at most 20 links on the ask and 10 on a question", () => {
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, at) => ({ ...web, key: at + 1 }));
+    expect(validateBoardMessage("toPage", board(many(20), many(10)) as never).ok).toBe(true);
+    expect(problemPaths(validateBoardMessage("toPage", board(many(21)) as never))).toEqual([
+      "/document/links",
+    ]);
+    expect(
+      problemPaths(validateBoardMessage("toPage", board(undefined, many(11)) as never)),
+    ).toEqual(["/document/questions/0/links"]);
+  });
+
+  test("the read and open requests name a link by its key, never a path or an address", () => {
+    for (const type of ["read", "open"] as const) {
+      const request = toHost[type];
+      expect(validateBoardMessage("toHost", request).ok).toBe(true);
+      expect(hostPaths({ ...request, key: 0 })).toEqual(["/key"]);
+      expect(hostPaths({ ...request, key: "3" })).toEqual(["/key"]);
+      expect(hostPaths({ ...request, key: MAX_ID + 1 })).toEqual(["/key"]);
+      expect(validateBoardMessage("toHost", { ...request, key: MAX_ID }).ok).toBe(true);
+      const { key: _, ...bare } = request;
+      expect(hostPaths(bare)).toEqual(["/key"]);
+      expect(hostPaths({ ...request, file: "docs/a.md" })).toEqual(["/file"]);
+      expect(hostPaths({ ...request, url: "https://example.com/" })).toEqual(["/url"]);
+      expect(hostPaths({ ...request, path: "/etc/hosts" })).toEqual(["/path"]);
+    }
+  });
+
+  test("the document message carries the text and the key of the request it answers", () => {
+    expect(validateBoardMessage("toPage", toPage.document).ok).toBe(true);
+    expect(validateBoardMessage("toPage", { ...toPage.document, text: "" }).ok).toBe(true);
+    expect(pagePaths({ ...toPage.document, text: 3 })).toEqual(["/text"]);
+    const { text: _t, ...noText } = toPage.document;
+    expect(pagePaths(noText)).toEqual(["/text"]);
+    const { key: _k, ...noKey } = toPage.document;
+    expect(pagePaths(noKey)).toEqual(["/key"]);
+    const { id: _i, ...noId } = toPage.document;
+    expect(pagePaths(noId)).toEqual(["/id"]);
+    expect(pagePaths({ ...toPage.document, path: "docs/a.md" })).toEqual(["/path"]);
+  });
+
+  test("the text of a file of 512 KiB fits the message: 524,288 characters, and no more", () => {
+    const text = "a".repeat(512 * 1024);
+    expect(validateBoardMessage("toPage", { ...toPage.document, text }).ok).toBe(true);
+    expect(pagePaths({ ...toPage.document, text: `${text}a` })).toEqual(["/text"]);
   });
 });

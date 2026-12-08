@@ -1,5 +1,6 @@
 // The tool envelopes: the five tools' requests and results.
 
+import type { LinkInput } from "../../page/links.ts";
 import type { PlainQuestion } from "../../page/plain.ts";
 import type { SchemaSet } from "../../versions.ts";
 import type { Json } from "../input/index.ts";
@@ -25,7 +26,9 @@ import updateOutcome from "./update-outcome.json" with { type: "json" };
 import updateResult from "./update-result.json" with { type: "json" };
 import versions from "./versions.json" with { type: "json" };
 
-export const TOOL_ENVELOPES_VERSION = "1.1";
+// 1.1: the applied action `feedback`. 1.2: a fetched question's links and the applied action
+// `links` (Issue #82).
+export const TOOL_ENVELOPES_VERSION = "1.2";
 
 export const toolEnvelopes: SchemaSet = {
   name: "tool-envelopes",
@@ -108,6 +111,8 @@ export type FetchQuestion = {
   readonly title: string;
   readonly topic?: string;
   readonly plain?: PlainQuestion;
+  /** The links as declared (added in 1.2): never a key, a kind or a trace of an opening. */
+  readonly links?: readonly LinkInput[];
   readonly status: QuestionState;
   readonly answer?: {
     readonly value: Json;
@@ -138,6 +143,7 @@ export type AppliedAction = {
     | "change"
     | "delete"
     | "page"
+    | "links"
     | "answer"
     | "reply"
     | "activity"

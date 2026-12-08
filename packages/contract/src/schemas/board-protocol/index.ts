@@ -2,6 +2,7 @@
 // delivery's presence, origin and agent messages join it from `push/`. Every request of the shell
 // carries an `id`, which `done`, `issued` or `refused` names.
 
+import type { LinkKind } from "../../page/links.ts";
 import type { PlainQuestion } from "../../page/plain.ts";
 import type { PreferencePatch, Preferences } from "../../preferences.ts";
 import type { AgentStatus } from "../../push/messages.ts";
@@ -21,10 +22,13 @@ import closed from "./closed.json" with { type: "json" };
 import connect from "./connect.json" with { type: "json" };
 import decline from "./decline.json" with { type: "json" };
 import discarded from "./discarded.json" with { type: "json" };
+import document from "./document.json" with { type: "json" };
 import done from "./done.json" with { type: "json" };
 import draft from "./draft.json" with { type: "json" };
 import issued from "./issued.json" with { type: "json" };
+import link from "./link.json" with { type: "json" };
 import moved from "./moved.json" with { type: "json" };
+import open from "./open.json" with { type: "json" };
 import postpone from "./postpone.json" with { type: "json" };
 import preferenceAdvance from "./preference-advance.json" with { type: "json" };
 import preferenceAnimation from "./preference-animation.json" with { type: "json" };
@@ -35,12 +39,16 @@ import preferenceRailWidth from "./preference-rail-width.json" with { type: "jso
 import preferenceTheme from "./preference-theme.json" with { type: "json" };
 import preferenceValues from "./preference-values.json" with { type: "json" };
 import preferences from "./preferences.json" with { type: "json" };
+import read from "./read.json" with { type: "json" };
 import refused from "./refused.json" with { type: "json" };
 import send from "./send.json" with { type: "json" };
 import state from "./state.json" with { type: "json" };
 import ticket from "./ticket.json" with { type: "json" };
 import version from "./version.json" with { type: "json" };
 
+// 1.1: the state's draft. 1.2: the preferences, the agent's status, `startedAt`, `invalid`. 1.3: the
+// `advance` preference (Issue #91) and links (Issue #82): the board document's links, the requests
+// `read` and `open`, the message `document` and the refusals of a link.
 export const BOARD_PROTOCOL_VERSION = "1.3";
 
 /** The latest chat messages a `state` message carries. */
@@ -80,6 +88,11 @@ export const boardProtocol: SchemaSet = {
     preferenceAnimation,
     // Minor 1.3: the `advance` preference (Issue #91).
     preferenceAdvance,
+    // Minor 1.3: links (Issue #82).
+    link,
+    read,
+    open,
+    document,
   ],
 };
 
@@ -107,6 +120,9 @@ export const BOARD_PROTOCOL_MESSAGES = {
     close: "urn:askstage:board-protocol:close",
     // Minor 1.2.
     preferences: "urn:askstage:board-protocol:preferences",
+    // Minor 1.3.
+    read: "urn:askstage:board-protocol:read",
+    open: "urn:askstage:board-protocol:open",
   },
   toPage: {
     board: "urn:askstage:board-protocol:board",
@@ -117,6 +133,8 @@ export const BOARD_PROTOCOL_MESSAGES = {
     closed: "urn:askstage:board-protocol:closed",
     discarded: "urn:askstage:board-protocol:discarded",
     moved: "urn:askstage:board-protocol:moved",
+    // Minor 1.3.
+    document: "urn:askstage:board-protocol:document",
   },
 } as const;
 
@@ -167,6 +185,11 @@ export type PreferencesRequest = Request & {
   readonly set: PreferencePatch;
 };
 
+/** Minor 1.3: the text of the Markdown file the link `key` names, read now. */
+export type ReadRequest = Request & { readonly type: "read"; readonly key: number };
+/** Minor 1.3: the file the link `key` names, opened in the system's application. */
+export type OpenRequest = Request & { readonly type: "open"; readonly key: number };
+
 /** A request of the shell, after `connect`. */
 export type ShellRequest =
   | TicketRequest
@@ -176,9 +199,23 @@ export type ShellRequest =
   | DeclineRequest
   | ChatRequest
   | CloseRequest
-  | PreferencesRequest;
+  | PreferencesRequest
+  | ReadRequest
+  | OpenRequest;
 
 export type PageMessage = ConnectMessage | ShellRequest;
+
+/**
+ * A link as the shell shows it (minor 1.3): `key` is the number the session process gave it, never
+ * used twice in an ask, by which the shell names it; `kind` comes from the target.
+ */
+export type BoardLink = {
+  readonly key: number;
+  readonly name: string;
+  readonly kind: LinkKind;
+  readonly url?: string;
+  readonly file?: string;
+};
 
 /** A question as the shell shows it: its declaration at its wording. */
 export type BoardQuestion = {
@@ -187,6 +224,8 @@ export type BoardQuestion = {
   readonly title: string;
   readonly topic?: string;
   readonly plain?: PlainQuestion;
+  /** Minor 1.3: left out when the question has none. */
+  readonly links?: readonly BoardLink[];
 };
 
 /** A page as the shell shows it. */
@@ -199,6 +238,8 @@ export type BoardDocument = {
   readonly agentName: string;
   readonly questions: readonly BoardQuestion[];
   readonly pages: readonly BoardPage[];
+  /** Minor 1.3: the ask's own links; left out when it has none. */
+  readonly links?: readonly BoardLink[];
 };
 
 export type BoardMessage = Versioned & { readonly type: "board"; readonly document: BoardDocument };
@@ -293,6 +334,14 @@ export type IssuedMessage = Versioned & {
   readonly path: string;
 };
 
+/** Minor 1.3: the text of the file a `read` named, as the file is now. */
+export type DocumentMessage = Versioned & {
+  readonly type: "document";
+  readonly id: number;
+  readonly key: number;
+  readonly text: string;
+};
+
 export type DoneMessage = Versioned & {
   readonly type: "done";
   readonly id: number;
@@ -322,7 +371,27 @@ export type RefusalReason =
   | "reason"
   | "change-needs-question"
   | "too-many-tickets"
-  | "invalid";
+  | "invalid"
+  // Minor 1.3: a link's requests. The number is not one of the ask's links now (the agent replaced
+  // them, or it never was).
+  | "unknown-link"
+  // The file is no longer there, or no longer a plain file of the project with one name and no
+  // symbolic link on its path.
+  | "link-missing"
+  // The file is over what the view reads.
+  | "link-too-large"
+  // The file is not UTF-8 text.
+  | "link-not-text"
+  // The link is not of the kind the request needs: a read of what is not Markdown, an open of an address.
+  | "link-kind"
+  // An open request on a connection that did not come to a loopback address.
+  | "not-local"
+  // Nothing on this machine can open files for AskStage.
+  | "no-opener"
+  // The system's opener could not start an application for the file.
+  | "open-failed"
+  // Another opening is in progress, or came less than a second ago.
+  | "open-busy";
 
 export type RefusedMessage = Versioned & {
   readonly type: "refused";
@@ -350,4 +419,5 @@ export type HostMessage =
   | RefusedMessage
   | ClosedMessage
   | DiscardedMessage
-  | MovedMessage;
+  | MovedMessage
+  | DocumentMessage;
