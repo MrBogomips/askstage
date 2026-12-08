@@ -12,6 +12,8 @@ Change note, 2026-12-07 (Issue #19): version 1.1 adds the `update` action `feedb
 
 Change note, 2026-12-07 (stream S5; Issues #29 and #22): section 6.3 says how the plain form keeps a free answer over the value limit of section 5.2 (the text stays, with a notice, and nothing is sent); the C2 paragraph says what Chromium measured for notifications on an insecure origin; the pointers for C2, C3 and D11 name the S5 tests. These clarify, add no message, field or limit, and the version stays 1.1. A LAN address that is an IPv6 literal needs a host name in AskStage's setting, since the frame's policy cannot name an IPv6 host (`threat-model.md`, T-8).
 
+Change note, 2026-12-08 (Issue #87): the glossary row "Question" says the topic is optional, as section 3 already did. No message, field or limit changed, and the version stays 1.1.
+
 ## 1. What is frozen, and how it may change
 
 Frozen:
