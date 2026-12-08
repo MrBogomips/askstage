@@ -13,6 +13,7 @@ import {
   MARKDOWN_EXTENSIONS,
   PAGE_LIMITS,
 } from "../../src/page/index.ts";
+import { BLANK_ONE } from "../../src/page/text.ts";
 
 describe("the limits", () => {
   test("F1: 20 links an ask, 10 a question, 120 characters a name, 2,000 an address, 512 a path", () => {
@@ -279,6 +280,66 @@ describe("a project file", () => {
       );
     });
     expect(accepted.map((point) => point.toString(16))).toEqual([]);
+  });
+
+  test("X-3: a segment refuses a letter or symbol that shows nothing, an unassigned code point, a noncharacter and a private-use one", () => {
+    for (const [what, character] of [
+      ["U+1D159, a musical symbol null notehead", "\u{1d159}"],
+      ["U+16FE4, the Khitan small script filler", "\u{16fe4}"],
+      ["U+0378, unassigned", "\u0378"],
+      ["U+FFFF, a noncharacter", "\uffff"],
+      ["U+FDD0, a noncharacter", "\ufdd0"],
+      ["U+10FFFF, a noncharacter", "\u{10ffff}"],
+      ["U+E000, private use", "\ue000"],
+      ["U+F0000, private use of plane 15", "\u{f0000}"],
+    ] as const) {
+      for (const file of [
+        `docs/plan${character}.md`,
+        `docs/${character}plan.md`,
+        `${character}/a.md`,
+      ]) {
+        expect({ what, file, fault: linkFileFault(file) === undefined }).toEqual({
+          what,
+          file,
+          fault: false,
+        });
+      }
+    }
+    expect(linkFileFault("docs/plan\u{1d159}.md")).toContain("segment 2");
+    expect(linkFileFault("docs/plan\u{1d159}.md")).toContain("does not show");
+  });
+
+  test("X-3: no code point that shows nothing by the contract's own lists, or is unassigned or private use, is taken in a segment", () => {
+    const accepted: string[] = [];
+    for (let point = 0; point <= 0x10ffff; point += 1) {
+      if (point >= 0xd800 && point <= 0xdfff) continue;
+      const character = String.fromCodePoint(point);
+      if (!/^[\p{Cn}\p{Co}]$/u.test(character) && !BLANK_ONE.test(character) && point !== 0x16fe4) {
+        continue;
+      }
+      if (linkFileFault(`docs/a${character}b.md`) === undefined) accepted.push(point.toString(16));
+    }
+    expect(accepted).toEqual([]);
+  });
+
+  test("X-3: names in several scripts, with marks and without joiners, are still taken", () => {
+    for (const file of [
+      "docs/Zürich café ñandú.md",
+      "docs/e\u0301cole.md",
+      "docs/Ελληνικά κείμενο.md",
+      "docs/Русский текст.md",
+      "docs/中文 文档 需求.docx",
+      "docs/日本語のメモ.md",
+      "docs/한국어 문서.md",
+      "docs/نص عربي.md",
+      "docs/עברית.md",
+      "docs/हिन्दी पाठ.md",
+      "docs/ไทย.md",
+      "docs/\u{1f600}.md",
+      "docs/\u{20000}\u{2a6df}.md",
+    ]) {
+      expect({ file, fault: linkFileFault(file) }).toEqual({ file, fault: undefined });
+    }
   });
 
   test("K-2: letters, marks, digits, emoji without a selector and a plain space are still taken", () => {

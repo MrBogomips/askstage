@@ -20,6 +20,12 @@ const NEEDED = /\u200c|\u200d|\ufe0f/g;
 /** Letters or symbols by category that show nothing. */
 const BLANK = /[ᅟᅠ⠀ㅤﾠ￼\u{1d159}]/gu;
 
+/**
+ * The same characters as a pattern with no state, to test one text against: `BLANK` is global, so
+ * its `test` remembers where it stopped. Built from `BLANK`'s own source, so there is one list.
+ */
+export const BLANK_ONE = new RegExp(BLANK.source, "u");
+
 /** Something to see: a letter, a number, a punctuation mark or a symbol. */
 const SHOWS = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
