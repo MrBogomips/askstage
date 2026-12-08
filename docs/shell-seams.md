@@ -293,6 +293,8 @@ A link is material the agent names for the user: a web page, or a file of the pr
 
 ### 8.1 On the board protocol (minor 1.3)
 
+Minor 1.3 holds two additions made before any release carried it: these links and the `advance` preference of section 7.2 (Issue #91).
+
 - **The links in `board`.** The document carries `links` (up to 20) and each question `links` (up to 10), left out when there are none. A link is `{ key, name, kind, url?, file? }`: `key` is an integer from 1 the session process gives when the link is declared, never used twice in an ask, `kind` is `web`, `markdown` or `document`, and exactly one of `url` and `file` is given. A replaced list has new keys, so a key the shell holds is no longer one of the ask's links. `state` carries no link.
 - **`read`**, `{ "version": "1.3", "type": "read", "id": 9, "key": 2 }`: asks for the text of a Markdown link's file as it is now. The answer is `{ "type": "document", "id": 9, "key": 2, "text": "…" }`, the text of at most `LINK_VIEW_BYTES` (512 KiB) read as UTF-8, possibly empty. It works on a board reached over the network: the text travels like the rest of the board.
 - **`open`**, `{ "version": "1.3", "type": "open", "id": 10, "key": 3 }`: asks the system to open a Markdown or document link's file in its application. The answer is `done`, once the system's opener was asked, which can take two seconds, so the answer is not in step with other requests. A web link is never opened by the session process.
