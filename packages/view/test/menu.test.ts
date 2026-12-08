@@ -131,14 +131,21 @@ describe("opening and closing", () => {
     expect(r.closed).toEqual([]);
   });
 
-  test("a focus that goes nowhere the page can name closes nothing and goes back to the menu, so the keys are still heard", () => {
+  test("a focus that goes nowhere this document can name closes nothing and is not taken back: it may be going into the page's frame", () => {
     const r = rig();
     r.first.open("first");
     (r.document.activeElement as HTMLElement).blur();
     r.leave(r.document.getElementById("a1") as Element, null);
     expect(r.menu(1).hidden).toBe(false);
+    expect(focused(r)).not.toBe("m1");
+  });
+
+  test("the keys are heard on the menu itself, where a press on a bare part puts the focus", () => {
+    const r = rig();
+    r.first.open("first");
+    r.menu(1).focus();
     expect(focused(r)).toBe("m1");
-    r.press(r.document.activeElement as Element, "Escape");
+    r.press(r.menu(1), "Escape");
     expect(r.menu(1).hidden).toBe(true);
     expect(focused(r)).toBe("b1");
   });

@@ -1,19 +1,25 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 import { Legend, legendRows } from "../src/shell/legend.ts";
+import { queueDialogClose } from "./queued-close.ts";
 
 // The legend (EXPERIENCE.md, "Help and the legend"): for each state its segment in the meter, its
 // icon in the list, its name and one line on what it means; one dialog, opened from Help.
 
 const window = new Window();
 const globals = globalThis as unknown as { document?: unknown };
+// A browser queues the dialog's `close` event: only a tell at the click or the key passes.
+let restoreClose = (): void => undefined;
 beforeAll(() => {
+  restoreClose = queueDialogClose(window);
   globals.document = window.document;
 });
 afterAll(() => {
+  restoreClose();
   delete globals.document;
 });
 const doc = window.document as unknown as Document;
+const later = () => new Promise<void>((done) => setTimeout(done, 0));
 const part = (name: string) => doc.querySelector(`[data-shell="${name}"]`) as HTMLElement;
 
 const cells = (row: HTMLElement) => {
@@ -122,13 +128,16 @@ describe("the dialog", () => {
     expect(doc.querySelectorAll('[data-shell="legend"]')).toHaveLength(1);
   });
 
-  test("tells the board when it closes, by Close or by the dialog's own close, so the holds start again", () => {
+  test("tells the board at the click on Close, once, and at the close event when the shell closes it", async () => {
     legend.open();
     expect(overlays).toBe(0);
     (part("legend-close") as HTMLElement).click();
     expect(overlays).toBe(1);
+    await later();
+    expect(overlays).toBe(1);
     legend.open();
     (part("legend") as HTMLDialogElement).close();
+    await later();
     expect(overlays).toBe(2);
   });
 
@@ -157,10 +166,11 @@ describe("the dialog", () => {
     expect(part("legend").querySelectorAll("tbody tr")).toHaveLength(6);
   });
 
-  test("Close shuts it and the focus goes back to Help", () => {
+  test("Close shuts it and the focus goes back to Help", async () => {
     legend.open();
     part("legend-close").click();
     expect((part("legend") as HTMLDialogElement).open).toBe(false);
+    await later();
     expect(doc.activeElement).toBe(part("help"));
   });
 
