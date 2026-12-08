@@ -118,6 +118,31 @@ export type LinkChecks = {
   check(file: string): LinkFileCheck;
 };
 
+/** Why the text of a linked file cannot be read: the check's reasons, and the two of its size and type. */
+export type LinkReadRefusal = LinkFileRefusal | "too-large" | "not-text";
+
+/** The file's text as it is now, read through the same open as the check, or why not. */
+export type LinkFileRead =
+  | { readonly ok: true; readonly text: string }
+  | { readonly ok: false; readonly reason: LinkReadRefusal };
+
+/** The absolute path the system's opener is given, after the check made again, or why not. */
+export type LinkFilePath =
+  | { readonly ok: true; readonly path: string }
+  | { readonly ok: false; readonly reason: LinkFileRefusal };
+
+/**
+ * What the board host asks of the link files when the user acts on a link: the text for the
+ * Markdown view and the path for the opener. Both look at the file again at that moment.
+ */
+export type LinkFileAccess = {
+  read(file: string): LinkFileRead;
+  absolutePath(file: string): LinkFilePath;
+};
+
+/** All three: what the entry point makes, and hands to ask-core and to board-host in their parts. */
+export type LinkFiles = LinkChecks & LinkFileAccess;
+
 export type CorePorts = {
   readonly address: BoardAddress;
   /** The page files' reader. */
