@@ -27,7 +27,7 @@ pnpm exec mrbogomips-seo check:previews dist --site askstage
 
 ## Publishing
 
-`.github/workflows/pages.yml` builds the site, runs the gates and deploys `site/dist/` to GitHub Pages. It runs only when started by hand from the Actions tab, so nothing is published while the repository is private.
+`.github/workflows/pages.yml` builds the site, runs the gates and deploys `site/dist/` to GitHub Pages. It runs on every push to `main` that changes `site/**` or the workflow, and can be started by hand from the Actions tab. A pull request does not run it: what is published is what is merged.
 
 ## Writing a page
 

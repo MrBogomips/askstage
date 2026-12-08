@@ -16,5 +16,5 @@ These notes say what the Help menu offers and how it asks the agent for a report
 ## What can go wrong
 
 - **"Not sent to the agent (…)."** The session refused the chat message. Try again, or write to the agent in the terminal.
-- **"How AskStage works" leads nowhere.** The documentation site is published by hand: until it is, its address answers 404 (`S10.md`).
+- **"How AskStage works" answers 404.** The documentation site is missing when its last Pages run failed or none has deployed it yet; it is published from `main` (`S10.md`).
 - **"Open your drafted Issue" is not there.** The agent has not sent a draft yet, or the board has ended. Ask the agent in the chat to draft it, or choose "Report a bug" or "Give feedback" to start.
