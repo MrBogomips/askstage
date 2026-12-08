@@ -206,7 +206,8 @@ export class BoardExtras {
     if (choice === "close") return this.#closeNow();
     if (choice !== "send") return;
     // A Send the session refuses closes nothing: the user reads the answers again first.
-    if (await this.#send(included)) await this.#closeNow();
+    // The session closes next: nothing is left to move to (FR-25).
+    if (await this.#send(included, false)) await this.#closeNow();
   }
 
   // ---- The first showing ----
@@ -363,7 +364,8 @@ export class BoardExtras {
     if (choice === "send") await this.#send(included);
   }
 
-  async #send(rows: readonly BarRow[]): Promise<boolean> {
+  /** Sends the rows; `moveOn` lets Next question after Send select the next question (FR-25). */
+  async #send(rows: readonly BarRow[], moveOn = true): Promise<boolean> {
     if (rows.length === 0) return false;
     const reply = await this.#hooks.request({
       type: "send",
@@ -371,7 +373,7 @@ export class BoardExtras {
     });
     if (reply.type === "done") {
       say(part("send-note"), undefined);
-      this.#hooks.sent();
+      if (moveOn) this.#hooks.sent();
       return true;
     }
     if (reply.type === "offline") {

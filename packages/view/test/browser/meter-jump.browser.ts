@@ -273,6 +273,20 @@ describe("Next question after Send", () => {
     await board.close();
   });
 
+  test("on: Send and close keeps the question just sent selected", async () => {
+    const board = await open(["a", "b", "c"]);
+    await turnOn(board);
+    await board.select("a");
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => board.draftOf("a") !== undefined, "the draft of a");
+    await board.part("close").click();
+    await board.page.locator('[data-shell="list-send"]').click();
+    await until(async () => (await board.lastState()).closed !== undefined, "the session closed");
+    await board.page.waitForTimeout(300);
+    expect(await current(board)).toBe("a");
+    await board.close();
+  });
+
   test("is kept: a reload finds the switch on, and a Send still moves", async () => {
     const board = await open(["a", "b", "c"]);
     await turnOn(board);
