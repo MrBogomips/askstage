@@ -106,6 +106,14 @@ const prepare = (target: World): void => {
     "moving.md",
     "# Moving\n\n![A moving gif](img/moving.gif) ![An animated png](img/moving.png) ![A moving webp](img/moving.webp)\n\n![A still jpeg](img/b.jpg)\n",
   );
+  // The widest and the tallest picture the bounds allow (8,192 on a side, 16 million pixels), each
+  // a link to the plan, so that a press on it raises the bar.
+  write("img/giant-wide.png", pngOf(8192, 1953));
+  write("img/giant-tall.png", pngOf(1953, 8192));
+  write(
+    "giant.md",
+    "# Giant\n\n[![A wide picture](img/giant-wide.png)](plan.md)\n\nBetween them.\n\n[![A tall picture](img/giant-tall.png)](plan.md)\n\nThe end.\n",
+  );
   write("img/b.jpg", JPEG_3X2);
   write("img/c.gif", GIF_3X2);
   write("img/d.webp", WEBP_3X2);
@@ -145,6 +153,7 @@ const askOf = (target: World, label: string, links: object[] = []): Promise<Test
           { name: "Tall", file: "follow/tall.md" },
           { name: "Forms", file: "follow/forms.md" },
           { name: "Moving", file: "follow/moving.md" },
+          { name: "Giant", file: "follow/giant.md" },
           { name: "Chain", file: "follow/chain1.md" },
           ...links,
         ],
@@ -697,6 +706,100 @@ describe("W-1: a picture that moves is not shown, and the view empties itself", 
     expect(await held()).toEqual({ images: 0, nodes: 0, text: "" });
     await board.close();
   });
+});
+
+describe("W-3: a picture of any size never covers the view's head or bar", () => {
+  for (const [width, height] of [
+    [360, 420],
+    [1440, 900],
+  ] as const) {
+    test(`at ${width} x ${height}: the widest and the tallest picture the bounds allow, each a link, stay under the head and the bar; a press on one raises the real bar with the path`, async () => {
+      const board = await Board.open(world, await askOf(world, `follow-giant-${width}`));
+      await board.page.setViewportSize({ width, height });
+      await openView(board, "Giant");
+      await until(
+        async () => (await bodyOf(board).locator("img").count()) === 2,
+        "the two pictures",
+      );
+      const natural = await bodyOf(board)
+        .locator("img")
+        .evaluateAll((nodes) =>
+          nodes.map((node) => [
+            (node as HTMLImageElement).naturalWidth,
+            (node as HTMLImageElement).naturalHeight,
+          ]),
+        );
+      expect(natural).toEqual([
+        [8192, 1953],
+        [1953, 8192],
+      ]);
+      for (const alt of ["A wide picture", "A tall picture"]) {
+        await bodyOf(board).locator(`img[alt="${alt}"]`).scrollIntoViewIfNeeded();
+        await bodyOf(board)
+          .locator(`img[alt="${alt}"]`)
+          .click({ position: { x: 5, y: 5 } });
+        await barOf(board).waitFor({ state: "visible" });
+        expect(await barOf(board).locator(".as-doc-address").textContent()).toBe("follow/plan.md");
+        const findings = await viewOf(board).evaluate((node) => {
+          const root = node as HTMLElement;
+          const body = root.querySelector(".as-doc-body") as HTMLElement;
+          const head = root.querySelector(".as-doc-head") as HTMLElement;
+          const bar = root.querySelector(".as-doc-bar") as HTMLElement;
+          const covered: string[] = [];
+          const points = (box: DOMRect) => {
+            const inset = 3;
+            return [
+              [box.left + box.width / 2, box.top + box.height / 2],
+              [box.left + inset, box.top + inset],
+              [box.right - inset, box.top + inset],
+              [box.left + inset, box.bottom - inset],
+              [box.right - inset, box.bottom - inset],
+            ] as const;
+          };
+          const stops = [0, 0.25, 0.5, 0.75, 1].map((part) =>
+            Math.round(part * (body.scrollHeight - body.clientHeight)),
+          );
+          for (const top of stops) {
+            body.scrollTop = top;
+            for (const [name, part] of [
+              ["head", head],
+              ["bar", bar],
+            ] as const) {
+              for (const [x, y] of points(part.getBoundingClientRect())) {
+                const found = document.elementFromPoint(x, y);
+                if (found === null || !part.contains(found)) {
+                  covered.push(`${name} at scroll ${top}: ${found?.tagName ?? "nothing"}`);
+                }
+              }
+            }
+          }
+          const headBox = head.getBoundingClientRect();
+          const bodyBox = body.getBoundingClientRect();
+          const barBox = bar.getBoundingClientRect();
+          return {
+            covered,
+            headOutsideBody: !body.contains(head) && !body.contains(bar),
+            bodyScrolls: getComputedStyle(body).overflowY,
+            headAboveBody: headBox.bottom <= bodyBox.top + 1,
+            // The part of each picture that shows is inside the body's own box.
+            barInsideDialog: barBox.bottom <= innerHeight && barBox.top >= 0,
+            tallest: Array.from(body.querySelectorAll("img")).map(
+              (img) => img.getBoundingClientRect().height,
+            ),
+            scrolls: body.scrollHeight > body.clientHeight,
+          };
+        });
+        expect(findings.covered).toEqual([]);
+        expect(findings.headOutsideBody).toBe(true);
+        expect(["auto", "scroll"]).toContain(findings.bodyScrolls);
+        expect(findings.headAboveBody).toBe(true);
+        expect(findings.barInsideDialog).toBe(true);
+        expect(findings.scrolls).toBe(true);
+        await barOf(board).getByRole("button", { name: "Dismiss" }).click();
+      }
+      await board.close();
+    });
+  }
 });
 
 describe("F8: what a page hands over under a followed document", () => {
