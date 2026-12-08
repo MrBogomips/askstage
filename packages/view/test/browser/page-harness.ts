@@ -13,6 +13,7 @@
 //   await harness.stop();
 
 import type { Frame } from "playwright";
+import { DRAFT_GAP_MS } from "../../src/shell/trickle.ts";
 import {
   Board,
   type Message,
@@ -143,6 +144,9 @@ export class PageRun {
 
   async report(): Promise<PageReport> {
     const frame = this.#frame;
+    // The shell writes its counts of refusals when a burst ends, one gap after the last message:
+    // read them only once a burst still pending has ended.
+    await new Promise((resolve) => setTimeout(resolve, DRAFT_GAP_MS * 3));
     const received = frame === undefined ? [] : await shellSaid(frame).catch(() => []);
     return {
       ready: received.some((message) => message.type === "state"),
