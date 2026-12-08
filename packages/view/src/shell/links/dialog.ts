@@ -7,11 +7,11 @@
 //
 // It asks the session process for nothing but `open`, by a link's number, through the one function
 // it is given; "Read here" goes to a function the Markdown view hands in. A reply that comes after
-// the rows were drawn again is dropped: a number that is no longer on screen is never acted on. Rows
-// drawn again because the agent changed the links, or because the Markdown view that covered the
-// dialog closed, are held for a second (`hold.ts`): a click aimed at a row that was there, or the
-// second click of a double click on the view's Close, must not land on the row that is there now
-// (T-16, F7).
+// the rows were drawn again is dropped: a number that is no longer on screen is never acted on. The
+// rows are held for a second (`hold.ts`) from every drawing: when the dialog opens (the second click
+// of a double click on the head's "Links"), when the agent changed the links (a click aimed at a row
+// that was there) and when the Markdown view that covered the dialog closed (the second click of a
+// double click on the view's Close) must not land on the row that is there now (T-16, F7).
 
 import type { BoardLink } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
@@ -92,7 +92,7 @@ export class LinksDialog {
     if (linkCount(groups) === 0) this.#closeEmpty();
     else if (linkSignature(groups) !== this.#drawn) {
       this.#unseen = true;
-      this.#draw(true, true);
+      this.#draw(true);
     }
   }
 
@@ -102,7 +102,7 @@ export class LinksDialog {
     const dialog = this.#dialog ?? this.#make();
     if (dialog.open) return;
     this.#unseen = false;
-    this.#draw(false, false);
+    this.#draw(false);
     this.#told = false;
     dialog.showModal();
     // The modal's own focus would land on a control, and scroll a small window to it.
@@ -122,7 +122,7 @@ export class LinksDialog {
     }
     // The second click of a double click on the view's Close lands on a row, changed or not. The
     // line shows when the links changed under the view, once: this return is the first look.
-    this.#draw(this.#unseen || linkSignature(this.#groups) !== this.#drawn, true);
+    this.#draw(this.#unseen || linkSignature(this.#groups) !== this.#drawn);
     this.#unseen = false;
     const read = this.#body?.querySelector<HTMLElement>(`[data-key="${key}"] [data-action="read"]`);
     (read ?? this.#title)?.focus({ preventScroll: true });
@@ -142,11 +142,12 @@ export class LinksDialog {
   // ---- Drawing ----
 
   /**
-   * Draws the rows from the current links. `changed` shows the notice that they changed; `held`
-   * holds the rows' controls for a second, since the screen under the pointer changed by itself
-   * (the links did, or the view that covered the dialog went).
+   * Draws the rows from the current links. `changed` shows the notice that they changed. The rows'
+   * controls are held for a second from every drawing: the screen under the pointer changed by
+   * itself (the links did, the view that covered the dialog went) or by the user's own click that
+   * opened the dialog, whose double click would put its second click on the control that rose there.
    */
-  #draw(changed: boolean, held: boolean): void {
+  #draw(changed: boolean): void {
     const body = this.#body;
     if (body === undefined || this.#changed === undefined) return;
     const focused = body.contains(document.activeElement);
@@ -163,8 +164,7 @@ export class LinksDialog {
       ),
     );
     this.#drawn = linkSignature(this.#groups);
-    if (held) this.#hold.start([...body.querySelectorAll<HTMLElement>(".as-link-actions > *")]);
-    else this.#hold.clear();
+    this.#hold.start([...body.querySelectorAll<HTMLElement>(".as-link-actions > *")]);
     if (focused) this.#title?.focus({ preventScroll: true });
   }
 
@@ -250,7 +250,7 @@ export class LinksDialog {
     const reply = await this.#deps.open(link.key);
     // The agent replaced the links: the dialog is drawn again from the current ones.
     if (reply.type === "refused" && reply.reason === "unknown-link") {
-      if (this.isOpen) this.#draw(true, true);
+      if (this.isOpen) this.#draw(true);
       return;
     }
     // A row drawn again since is another row: an answer for the old one is not shown on the new.

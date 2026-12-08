@@ -507,6 +507,42 @@ describe("F7: links the agent replaces", () => {
     await board.close();
   });
 
+  test("F2: the second click of a double click on Links lands on a row's control as the dialog opens, and does nothing; a second later it works", async () => {
+    const board = await Board.open(world, await askOf(world, "open-held"));
+    await board.select("guarantee");
+    await until(() => board.part("links-open").isVisible(), "the control");
+    await openLinks(board);
+    // Where a row's control stands: the layout is the same at every opening.
+    const control = rowFor(board, "Design notes").getByRole("button", {
+      name: "Open in its application",
+    });
+    const box = await control.boundingBox();
+    expect(box).not.toBeNull();
+    const at = {
+      x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+      y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
+    };
+    await dialogOf(board).getByRole("button", { name: "Close" }).click();
+    await dialogOf(board).waitFor({ state: "hidden" });
+    const tabs: Page[] = [];
+    world.context.on("page", (page) => tabs.push(page));
+    // The first click opens the dialog; the second, a moment later, is where the control stands now.
+    await board.part("links-open").focus();
+    await board.page.keyboard.press("Enter");
+    await dialogOf(board).waitFor({ state: "visible" });
+    await board.page.mouse.click(at.x, at.y);
+    await sleep(300);
+    expect(opensSent(board)).toEqual([]);
+    expect(tabs).toHaveLength(0);
+    expect(await control.getAttribute("aria-disabled")).toBe("true");
+    // A second after the opening the control is live.
+    await sleep(900);
+    expect(await control.getAttribute("aria-disabled")).toBeNull();
+    await control.click();
+    await until(() => opensSent(board).length === 1, "the open request after the hold");
+    await board.close();
+  });
+
   test("F7: a press on a row the agent just replaced is refused, the dialog says so, and the new rows take over", async () => {
     const ask = await askOf(world, "replace-held");
     const board = await Board.open(world, ask);

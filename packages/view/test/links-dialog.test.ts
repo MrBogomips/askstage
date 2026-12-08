@@ -58,6 +58,16 @@ let reads: BoardLink[];
 let lan: boolean;
 let dialog: LinksDialog;
 
+// The tests outside the hold's own describe act on rows at once: their clock has no hold running.
+// The hold itself is tested below with a clock moved by hand.
+const spent: HoldClock = {
+  now: () => 0,
+  after: (_ms, run) => {
+    run();
+    return () => undefined;
+  },
+};
+
 const done: Reply = { type: "done", version: "1.3", id: 1 } as Reply;
 const refused = (reason: string): Reply =>
   ({ type: "refused", version: "1.3", id: 1, reason, detail: "" }) as Reply;
@@ -74,6 +84,7 @@ beforeEach(() => {
     overlayClosed: () => void overlays++,
     network: () => lan,
     readHere: (link) => void reads.push(link),
+    clock: spent,
   });
 });
 
@@ -389,10 +400,9 @@ describe("Open in its application", () => {
     dialog.update(groups([WHOLE_SESSION, [note(2)]]));
     expect(action(rowOf(2), "open")).not.toBeNull();
     expect(doc.querySelector('.as-link[data-key="1"]')).toBeNull();
-    // The rows are new, so they are held (T-2): a press aimed at the old row sends nothing, and the
-    // old number is never sent.
+    // A press on the new row sends the new number, and the old number is never sent.
     (action(rowOf(2), "open") as HTMLElement).click();
-    expect(opens).toEqual([]);
+    expect(opens.map((o) => o.key)).toEqual([2]);
   });
 });
 
@@ -574,14 +584,27 @@ describe("T-2: the controls of rows drawn again by the agent's update are held f
     return event.defaultPrevented;
   };
 
-  test("the first drawing holds nothing: a press works at once", () => {
+  test("F2: the first drawing holds the rows' controls too, for a second from the opening: a press does nothing", () => {
     held.update(mixed(1));
     held.open();
+    const controls = all(".as-link-actions > *");
+    expect(controls).toHaveLength(4);
+    for (const control of controls) expect(control.getAttribute("aria-disabled")).toBe("true");
+    press(action(rowOf(2), "read"));
+    press(action(rowOf(3), "open"));
+    expect(press(action(rowOf(1), "web"))).toBe(true);
+    expect(reads).toEqual([]);
+    expect(opens).toEqual([]);
+    time.advance(LINK_HOLD_MS - 1);
+    press(action(rowOf(2), "read"));
+    expect(reads).toEqual([]);
+    time.advance(1);
     expect(all('[aria-disabled="true"]')).toEqual([]);
     press(action(rowOf(2), "read"));
     expect(reads.map((link) => link.key)).toEqual([2]);
     press(action(rowOf(3), "open"));
     expect(opens.map((o) => o.key)).toEqual([3]);
+    expect(press(action(rowOf(1), "web"))).toBe(false);
   });
 
   test("after a redraw from changed links every control of a row is held in how it reads, and a press does nothing", () => {
@@ -661,6 +684,7 @@ describe("T-2: the controls of rows drawn again by the agent's update are held f
     for (const changed of [false, true]) {
       held.update(groups([WHOLE_SESSION, [note(1), sheet(2), web(3)]]));
       held.open();
+      time.advance(LINK_HOLD_MS);
       expect(all('[aria-disabled="true"]')).toEqual([]);
       if (changed) held.update(groups([WHOLE_SESSION, [note(1), sheet(2), web(3), sheet(4)]]));
       held.backFromView(1);
@@ -740,13 +764,18 @@ describe("T-2: the controls of rows drawn again by the agent's update are held f
     expect(changedLine()).toBe(true);
   });
 
-  test("a hold that was running when the dialog closed is not there when it opens again", async () => {
+  test("each opening holds the rows for a whole second of its own, whatever hold ran before", async () => {
     held.update(mixed(1));
     held.open();
     held.update(mixed(11));
     part("links-close").click();
     await later();
+    time.advance(LINK_HOLD_MS - 100);
     held.open();
+    // The opening holds the rows for a whole second of its own, not what is left of the old hold.
+    press(action(rowOf(12), "read"));
+    expect(reads).toEqual([]);
+    time.advance(LINK_HOLD_MS);
     expect(all('[aria-disabled="true"]')).toEqual([]);
     press(action(rowOf(12), "read"));
     expect(reads.map((link) => link.key)).toEqual([12]);
