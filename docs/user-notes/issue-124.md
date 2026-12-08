@@ -37,6 +37,7 @@ In the bar at the foot of the view:
 - **"This link goes to <path>, a file of your project."**, with "Read here" and Dismiss: a Markdown file of the project.
 - **"This document has no heading for #risks."**, or "<target>" for another heading, with Dismiss only: the followed file, or the document, has no such heading.
 - **"Not followed: this would be the ninth file in a row from the session's link. Go back, or open the file from a link of its own."** with Dismiss only.
+- **"Not followed: this document writes the address of <path> in a form AskStage does not read. Write it plainly, with no backslash and no character reference."** with Dismiss only: the document writes the address with a backslash escape or in another form the session process does not find.
 - **"Not opened from here: <target>. AskStage opens web addresses and the project's Markdown files only."** with Dismiss only.
 
 In place of the document, when a followed file cannot be shown (with "Back" in the head):
@@ -47,6 +48,7 @@ In place of the document, when a followed file cannot be shown (with "Back" in t
 - "The document no longer links to this file." The document the user came from was changed, so it no longer writes that address.
 - "This link is no longer one of the session's links. Close to see the current ones." The agent replaced the links.
 - "The board lost its connection to the session." Reload reads again.
+- "The session is busy reading linked files. Reload in a moment." The ask's requests for linked files came faster than the session process answers them, and the board's three tries were refused.
 - "The session refused to read it (<reason>)." Any other refusal.
 
 ## What the agent's side can do
@@ -60,9 +62,9 @@ Nothing to declare: no field and no tool is added. The links and the pictures ar
 ## What can go wrong
 
 - **A link in the document is not followed.** The bar says "Not opened from here: …". The target is of another type than `md` or `markdown`, leaves the project, or is not a path (a mail address, `javascript:`). Open the file in its application from a link of its own.
-- **"Read here" answers "The document no longer links to this file." though the document was not changed.** The address is written in a form the session process does not find (a backslash escape, a character reference): ask the agent to write it plainly.
+- **The bar says "Not followed: this document writes the address of … in a form AskStage does not read."** The address is written with a backslash escape or in another form the session process does not find: ask the agent to write it plainly. A picture written so keeps its words, and is not asked for.
 - **A picture stays as its words.** It is from the web, outside the project, of another type (an SVG, say), over 2 MiB, over 8,192 pixels on a side or 16 million pixels in all, animated, not of the type its name says, a symbolic link or gone, past the first 32 of the document, or past 16 MiB or 64 million pixels in all. Or the document was changed after the view drew it and no longer writes its address.
 - **A followed file shows "The document no longer links to this file."** The document changed meanwhile. Press "Back"; "Reload" reads the document again.
 - **The ninth file.** The way is too long: go back, or open the file from a link of its own.
-- **A picture or a file is slow to come.** The session process counts the requests for linked files of each ask and refuses for a moment those that come faster than a reader would ask. The board asks again after a second, three times at most, and shows no message for it: a picture keeps its words meanwhile, and a file says "Reading…". A file still refused after that shows "The session refused to read it (link-busy).", and "Reload" reads it again. A document with many large pictures at the end of a long way of large documents fills in at about a picture a second.
+- **A picture or a file is slow to come.** The session process counts the requests for linked files of each ask and refuses for a moment those that come faster than a reader would ask. The board asks again after a second, three times at most, and shows no message for it: a picture keeps its words meanwhile, and a file says "Reading…". A file still refused after that shows "The session is busy reading linked files. Reload in a moment.", and "Reload" reads it again. A document with many large pictures at the end of a long way of large documents fills in at about a picture a second.
 - **The view is slow or the tab is busy.** As in `issue-82.md`: each followed file and each picture is read and formatted by the same bounds, and a file built for it can keep the tab busy up to the view's size limit.

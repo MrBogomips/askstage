@@ -79,7 +79,7 @@ A link that also names a heading, as in `plan.md#risks`, scrolls there once the 
 - **Open in its application** is offered only for the link's own file, never for a file you reached through a document.
 - **Two documents that link to each other** never add up: a file already on your way is gone back to, not read as a further one, and is read again from its top or at the heading the link names.
 - **Eight files in a row** is the limit. For the ninth the bar says "Not followed: this would be the ninth file in a row from the session's link. Go back, or open the file from a link of its own." with **Dismiss** only.
-- **A document must write the link plainly.** AskStage follows an address written right after the `(` of a link or a picture, or after the `]:` of a reference, ended by `)`, `>`, `#`, a blank or the end of the line. An address written with a backslash escape or a character reference is not followed.
+- **A document must write the link plainly.** AskStage follows an address written right after the `(` of a link or a picture, or after the `]:` of a reference, ended by `)`, `>`, `#`, a blank or the end of the line. For an address written with a backslash escape, the bar says "Not followed: this document writes the address of " and the path, then " in a form AskStage does not read. Write it plainly, with no backslash and no character reference.", with **Dismiss** only, and a picture written so stays as its words.
 
 If the session cannot read a file you follow, the view says so in place of the document, in the words below or "The document no longer links to this file.", and **Back** returns.
 
@@ -92,6 +92,7 @@ When the file cannot be shown, the view says why in place of the document:
 | "This file is not UTF-8 text." | The view shows only UTF-8 text. |
 | "This link is no longer one of the session's links. Close to see the current ones." | The agent replaced the links while the view was open. |
 | "The board lost its connection to the session." | The connection closed. **Reload** reads again. |
+| "The session is busy reading linked files. Reload in a moment." | Files and pictures were asked for faster than AskStage reads them, and the board's own tries were refused. **Reload** reads again. |
 | "The session refused to read it (…)." | Any other refusal, with the session's reason in the brackets. |
 | "The document no longer links to this file." | You followed a link, and the document you came from was changed meanwhile: it no longer writes that address. **Back** returns. |
 

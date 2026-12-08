@@ -79,7 +79,7 @@ Un link che nomina anche un titolo, come in `plan.md#risks`, scorre fin lì quan
 - **Open in its application** è offerto solo per il file del link stesso, mai per un file raggiunto attraverso un documento.
 - **Due documenti che rimandano l'uno all'altro** non si sommano: un file già sul tuo percorso viene ripreso, non letto come un file in più, e viene letto di nuovo dall'inizio o al titolo che il link nomina.
 - **Otto file di seguito** sono il limite. Per il nono la barra dice "Not followed: this would be the ninth file in a row from the session's link. Go back, or open the file from a link of its own." con il solo **Dismiss**.
-- **Il documento deve scrivere il link in modo semplice.** AskStage segue un indirizzo scritto subito dopo la `(` di un link o di un'immagine, o dopo il `]:` di un riferimento, e chiuso da `)`, `>`, `#`, uno spazio o la fine della riga. Un indirizzo scritto con una barra rovesciata di escape o con un riferimento a carattere non viene seguito.
+- **Il documento deve scrivere il link in modo semplice.** AskStage segue un indirizzo scritto subito dopo la `(` di un link o di un'immagine, o dopo il `]:` di un riferimento, e chiuso da `)`, `>`, `#`, uno spazio o la fine della riga. Per un indirizzo scritto con una barra rovesciata di escape, la barra dice "Not followed: this document writes the address of " e il percorso, poi " in a form AskStage does not read. Write it plainly, with no backslash and no character reference.", con il solo **Dismiss**, e un'immagine scritta così resta le sue parole.
 
 Se la sessione non riesce a leggere un file che segui, la vista lo dice al posto del documento, con le parole qui sotto o con "The document no longer links to this file.", e **Back** riporta indietro.
 
@@ -92,6 +92,7 @@ Quando il file non si può mostrare, la vista dice perché al posto del document
 | "This file is not UTF-8 text." | La vista mostra solo testo UTF-8. |
 | "This link is no longer one of the session's links. Close to see the current ones." | L'agente ha sostituito i link mentre la vista era aperta. |
 | "The board lost its connection to the session." | La connessione si è chiusa. **Reload** legge di nuovo. |
+| "The session is busy reading linked files. Reload in a moment." | File e immagini sono stati chiesti più in fretta di quanto AskStage li legga, e i tentativi della bacheca sono stati rifiutati. **Reload** legge di nuovo. |
 | "The session refused to read it (…)." | Qualsiasi altro rifiuto, con il motivo della sessione tra parentesi. |
 | "The document no longer links to this file." | Hai seguito un link, e il documento da cui venivi è cambiato nel frattempo: non scrive più quell'indirizzo. **Back** riporta indietro. |
 
