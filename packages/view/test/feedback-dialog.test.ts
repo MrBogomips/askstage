@@ -12,6 +12,8 @@ import { queueDialogClose } from "./queued-close.ts";
 
 const window = new Window();
 const globals = globalThis as unknown as Record<string, unknown>;
+// The process's own fetch: the tests replace it, and the suites that run after need it back.
+const realFetch = globals.fetch;
 let restoreClose: () => void;
 beforeAll(() => {
   // A browser queues the dialog's `close` event: only a tell at the click or the key passes.
@@ -23,16 +25,10 @@ beforeAll(() => {
 });
 afterAll(() => {
   restoreClose();
-  for (const name of [
-    "document",
-    "window",
-    "isSecureContext",
-    "location",
-    "fetch",
-    "sessionStorage",
-  ]) {
+  for (const name of ["document", "window", "isSecureContext", "location", "sessionStorage"]) {
     delete globals[name];
   }
+  globals.fetch = realFetch;
 });
 
 const doc = window.document as unknown as Document;
