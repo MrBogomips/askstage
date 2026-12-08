@@ -90,11 +90,11 @@
         "id": {
           "description": "The data-theme value: x- and the lower-cased name with its spaces as hyphens.",
           "type": "string",
-          "pattern": "^x-[a-z0-9_-]{1,24}$"
+          "pattern": "^x-[a-z0-9-]{1,24}$"
         },
         "name": {
           "type": "string",
-          "pattern": "^[A-Za-z](?:[A-Za-z0-9 _-]{0,22}[A-Za-z0-9_-])?$"
+          "pattern": "^[A-Za-z](?:[A-Za-z0-9 -]{0,22}[A-Za-z0-9-])?$"
         },
         "dark": {
           "$ref": "#/$defs/colours"

@@ -40,7 +40,7 @@ const full = {
       dark: { "ink-1": "#F5B942", "on-ink": "#0B0D14" },
       light: { "ink-1": "#8A5A00", "on-ink": "#FFF" },
     },
-    { id: "x-sea-green_2", name: "Sea Green_2", dark: {}, light: {} },
+    { id: "x-sea-green-2", name: "Sea Green-2", dark: {}, light: {} },
   ],
   colours: { dark: colours, light: { "ink-1": "#B45309" } },
   scalars: {
@@ -130,6 +130,8 @@ describe("the look message", () => {
       (m: Loose) => (m.themes[0].name = "1 up"),
       "/themes/0/name",
     ],
+    ["a theme ID with an underscore", (m: Loose) => (m.themes[0].id = "x-a_b"), "/themes/0/id"],
+    ["a theme name with an underscore", (m: Loose) => (m.themes[0].name = "A_B"), "/themes/0/name"],
     [
       "a colour written as a word",
       (m: Loose) => (m.colours.dark.text = "red"),
