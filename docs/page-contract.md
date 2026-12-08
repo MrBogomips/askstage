@@ -113,7 +113,7 @@ The agent declares everything in the input of `ask`. Unknown fields are refused,
 | `pages` | Optional. At most 50 pages. |
 | `pages[].file` | Required. A path under the pages folder (section 4.1), 255 characters at most. A page is identified by its `file`. |
 | `pages[].questions` | Required. At least one question ID of this ask, none twice. |
-| `links` | Optional (added in 1.2). At most 20 links for the whole ask (section 3.1). |
+| `links` | Optional (added in 1.2). The ask's own links, 20 at most; each question's are counted apart (section 3.1). |
 | `questions[].links` | Optional (added in 1.2). At most 10 links for that question; they count inside the question's 12,000 characters. A question shown by a page and a plain question may both have them. |
 | `links[].name` | Required. One line, 120 characters at most. |
 | `links[].url` | A web address, 2,000 characters at most (section 3.1). |
@@ -516,7 +516,7 @@ Choices this document makes that no decision fixed. Each can be widened later wi
 - A value and a question's declaration are small on purpose. Each travels whole in one tool result (`collect` returns an answer in one piece, `fetch` a question with its answer), and the session process holds a result to 30,000 characters and these two to 12,000 each [E6]. A limit can be raised later without breaking a page and can never be lowered, so version 1 starts from what the tools carry today. A page that needs to hand over more hands over a reference to what the agent already has (an ID, a choice, an order), not the content.
 - The pages folder is `.askstage/pages/` and the snapshots folder `.askstage/snapshots/`.
 - A decline is its own event (`declined`), not an answer with a flag.
-- Links (1.2): a link belongs to the ask or to one question, and its kind comes from its target. A file is refused through any symbolic link and with a second name, as a page file is, although its text reaches only the user: one rule for every file the session process opens for the agent. The extensions a file may have are a short list that can grow. The built-in view shows no image and follows no link to another file: it reads only the file a link names. Its 512 KiB are the shell's and may change without a new version.
+- Links (1.2): a link belongs to the ask or to one question, and its kind comes from its target. A file is refused through any symbolic link and with a second name, as a page file is, although its text reaches only the user: one rule for every file the session process opens for the agent. The extensions a file may have are a short list, and no setting widens it (the PO's answer on #98, 2026-12-08); a type is added by a new minor of this contract, after the security review has said what each system's opener does with it. The built-in view shows no image and follows no link to another file: it reads only the file a link names. Its 512 KiB are the shell's and may change without a new version.
 - The shell may keep drafts in the session process, in a record no tool reads.
 - The hold on "Send" (one second) and the interval in which the shell keeps only a question's last answer (150 ms) are the shell's and may change without a new version.
 
