@@ -46,7 +46,7 @@ Rules of change:
 |---|---|
 | Ask | One set of questions opened by one `ask` call: one board, one chat thread. |
 | Session | The agent's session: one session process and one session folder, for any number of asks. Where the shell speaks to the user ("this session", "the agent closed the session") it means the ask on screen. |
-| Question | One thing to decide, with an ID, a title and a topic. |
+| Question | One thing to decide, with an ID and a title, and optionally a topic. |
 | Page | One HTML file the agent wrote, which answers one or more questions of the ask. |
 | Plain question | A question with no page, shown by the shell's built-in renderer. |
 | Revision | A page's content as the session process read it. It starts at 1 and goes up by one each time the agent declares the file again, also after the page was removed: a file's number is never used twice in an ask. Two files can be at the same number, so a page is told apart by its file and its revision together [D5, D10]. |

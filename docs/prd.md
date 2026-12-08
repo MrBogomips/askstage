@@ -17,7 +17,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 
 ### Asking and answering
 
-- **FR-1 Ask.** The agent opens a set of questions with one ask: each question has an ID, a title and a topic; each page names its file and the question IDs it answers. A page may answer several related questions at once. (Q12, Q7b)
+- **FR-1 Ask.** The agent opens a set of questions with one ask: each question has an ID and a title, and may have a topic, which the rail groups by (Issue #87); each page names its file and the question IDs it answers. A page may answer several related questions at once. (Q12, Q7b)
 - **FR-2 Pages.** A page is one HTML document with inline script, written by the agent to a file under `.askstage/pages/` that the ask points to; the file is read when the agent declares it. It may load libraries from the allowed CDNs. The shell shows it as it is. (Q1, D1)
 - **FR-3 Answers from a page.** A page reports that it is ready and hands each answer to the shell: the question ID, a JSON value and one line of summary. The shell tells the page the current state. The exact messages are in `page-contract.md`. (Q12, D2)
 - **FR-4 Plain questions.** A question with no page is shown by one built-in renderer: a text, options, a free answer. (Q5)
