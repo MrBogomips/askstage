@@ -301,8 +301,17 @@ Minor 1.3 holds two additions made before any release carried it: these links an
 - **What both do.** They name a link by its key, never a path. They look at the ask's links as they are when the request arrives, and at the file again at that moment; they work on a closed ask; they change nothing in the ask and send no state. A refusal leaves the board open.
 - **The reasons** (a `refused` with the request's `id`; the detail names no path):
 
+Minor 1.4 (Issue #124) lets a request name what the document open in the view links to:
+
+- **`read` with `via`**, `{ "version": "1.4", "type": "read", "id": 11, "key": 2, "via": ["plan.md", "../notes/risks.md"] }`: `via` is the way from the link's own file to the file asked for, 1 to 8 targets (`LINK_FOLLOW_DEPTH`), each of 1 to 1,024 characters (`LINK_TARGET_CHARS`) exactly as the document before it writes it, without its `#` part. The session process starts from the declared link, and for each target reads the document it stands in as it is then, refuses the request when that text does not hold the target (`link-not-named`), resolves the target from the document's folder with the contract's `resolveLinkTarget` (the same function the shell shows the path with), refuses what does not resolve to a Markdown file of the project (`link-target`), and goes on from there. The answer is the `document` of the last file, with `file`, its path from the project's root. Without `via` nothing changed.
+- **`picture`**, `{ "version": "1.4", "type": "picture", "id": 12, "key": 2, "via": ["plan.md"], "target": "img/flow.png" }`: asks for a picture the document at the end of `via` (the link's own file without it) names. The same walk, then the same check and resolution of `target`, which must reach a file of the project ending in `png`, `jpg`, `jpeg`, `gif` or `webp`. The answer is `{ "type": "picture", "id": 12, "key": 2, "mime": "image/png", "data": "…" }`, the file's bytes in base64, of at most `LINK_PICTURE_BYTES` (2 MiB), read by the link file's rules. It is refused as `link-picture` when the bytes do not start as the type's do, or when the size its header declares is over 8,192 pixels on a side or 16 million pixels in all, and as `link-too-large` over the byte limit. The shell asks for the pictures of a document one at a time, in the document's order, for the first 32 and until they add up to 16 MiB.
+- Both work on a board reached over the network; `open` takes no `via`: the opener is asked for a declared link's own file only.
+
 | Reason | When |
 |---|---|
+| `link-not-named` | `read` with `via`, `picture`: a document on the way does not hold the target as written, as it is now. |
+| `link-target` | `read` with `via`, `picture`: a target does not resolve to a file of the project of the kind asked for (it leaves the project, is no path, fails the grammar of a link's file, or is of another type). |
+| `link-picture` | `picture` only: the file is not a picture of its type, or declares more pixels than the view shows. |
 | `unknown-link` | The key is not one of the ask's links now: the agent replaced them, or it never was [F7]. |
 | `link-kind` | `read` of anything but a Markdown file, `open` of a web address. |
 | `link-missing` | The file is no longer there, or no longer a plain file of the project with one name and no symbolic link on its path [F2]. Also the answer when the session has no project root. |
