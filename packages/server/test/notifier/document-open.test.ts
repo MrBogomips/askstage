@@ -568,7 +568,10 @@ describe("K-1: under WSL the name is checked whatever opener was found", () => {
   };
 
   test("WSL with xdg-open as the opener refuses a path with a dollar as link-name, and nothing starts", async () => {
-    for (const marker of [{ WSL_DISTRO_NAME: "Ubuntu" }, { WSL_INTEROP: "/run/WSL/1_interop" }]) {
+    for (const marker of [
+      { WSL_DISTRO_NAME: "Ubuntu" },
+      { WSL_INTEROP: "/run/WSL/1_interop" },
+    ] as Record<string, string>[]) {
       const { opener, spawned } = under(
         { ...marker, DISPLAY: ":0", WAYLAND_DISPLAY: "wayland-0" },
         "xdg-open",
