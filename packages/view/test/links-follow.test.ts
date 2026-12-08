@@ -62,7 +62,9 @@ type Read = { key: number; via: readonly string[] | undefined; settle: (reply: R
 type Picture = Read & { target: string };
 let reads: Read[];
 let pictures: Picture[];
-let opens: { key: number }[];
+let opens: { key: number; settle: (reply: Reply) => void }[];
+/** Whether an `open` waits for the test to answer it. */
+let holdOpen = false;
 let overlays: number;
 let lan: boolean;
 let shown: MarkdownView;
@@ -98,6 +100,7 @@ beforeEach(() => {
   opens = [];
   overlays = 0;
   lan = false;
+  holdOpen = false;
   scrolled.length = 0;
   time = handClock();
   shown = new MarkdownView({
@@ -106,8 +109,8 @@ beforeEach(() => {
       new Promise((settle) => pictures.push({ key, via, target, settle })),
     open: (key) =>
       new Promise((settle) => {
-        opens.push({ key });
-        settle({ type: "done", version: "1.4", id: 1 } as Reply);
+        opens.push({ key, settle });
+        if (!holdOpen) settle({ type: "done", version: "1.4", id: 1 } as Reply);
       }),
     overlayClosed: () => void overlays++,
     network: () => lan,
@@ -333,7 +336,7 @@ describe("Back", () => {
     time.advance(LINK_HOLD_MS);
     open.click();
     await later();
-    expect(opens).toEqual([{ key: 7 }]);
+    expect(opens.map((entry) => entry.key)).toEqual([7]);
     expect(doc.activeElement).toBe(one(".as-doc-title"));
   });
 
@@ -352,6 +355,26 @@ describe("Back", () => {
     await went("a", "x", "docs/a.md");
     await later();
     expect(one(".as-link-outcome").textContent).toBe("");
+  });
+
+  test("an Open in its application still waiting for its answer when the user went to a file and came back to the link's own is live again", async () => {
+    holdOpen = true;
+    await showing("[a](a.md) [me](notes.md)");
+    time.advance(LINK_HOLD_MS);
+    (head("open") as HTMLButtonElement).click();
+    expect((head("open") as HTMLButtonElement).disabled).toBe(true);
+    // The way goes to the link's own file again, with the answer still out: that answer is dropped.
+    follow("me");
+    reads[1]?.settle(document_("[a](a.md)"));
+    await later();
+    const open = head("open") as HTMLButtonElement;
+    expect(open.disabled).toBe(false);
+    opens[0]?.settle({ type: "done", version: "1.4", id: 1 } as Reply);
+    await later();
+    expect(one(".as-link-outcome").textContent).toBe("");
+    time.advance(LINK_HOLD_MS);
+    open.click();
+    expect(opens).toHaveLength(2);
   });
 
   test("works while a file is still being read, and the late answer is dropped", async () => {
@@ -376,6 +399,91 @@ describe("Back", () => {
     expect(reads[reads.length - 1]?.via).toBeUndefined();
     expect(heads()).toEqual(["Reload", "Open in its application", "Close"]);
     expect(one(".as-doc-title").textContent).toBe("Design notes");
+  });
+});
+
+describe("the place left, in a document with pictures", () => {
+  // A picture that arrives above the place left changes the height of what lies above it: the offset
+  // is set again as each one is drawn, until the user scrolls.
+  const withPictures = "![a](a.png) ![b](b.png)\n\n[go](go.md)";
+  const arrive = async (count: number): Promise<HTMLImageElement[]> => {
+    for (let index = 0; index < count; index += 1) {
+      await later();
+      pictures[index]?.settle(picture());
+    }
+    await later();
+    return [...body().querySelectorAll("img")];
+  };
+  const comeBack = async (): Promise<void> => {
+    body().scrollTop = 400;
+    await went("go", "x", "docs/go.md");
+    (head("back") as HTMLButtonElement).click();
+    reads[reads.length - 1]?.settle(document_(withPictures));
+    await later();
+  };
+
+  test("is set again when a picture has loaded, until the user scrolls", async () => {
+    await showing(withPictures);
+    pictures.length = 0;
+    await comeBack();
+    expect(body().scrollTop).toBe(400);
+    const [first, second] = await arrive(2);
+    body().scrollTop = 970;
+    first?.dispatchEvent(new window.Event("load") as unknown as Event);
+    expect(body().scrollTop).toBe(400);
+    body().scrollTop = 810;
+    second?.dispatchEvent(new window.Event("load") as unknown as Event);
+    expect(body().scrollTop).toBe(400);
+  });
+
+  test("stops when the user scrolls with the wheel, a key, a touch or the pointer", async () => {
+    for (const type of ["wheel", "keydown", "touchstart", "pointerdown"]) {
+      doc.body.innerHTML = "";
+      shown = new MarkdownView({
+        read: (key, via) => new Promise((settle) => reads.push({ key, via, settle })),
+        picture: (key, via, target) =>
+          new Promise((settle) => pictures.push({ key, via, target, settle })),
+        open: () => new Promise(() => undefined),
+        overlayClosed: () => undefined,
+        network: () => false,
+        back: () => undefined,
+        clock: time.clock,
+      });
+      reads = [];
+      pictures = [];
+      await showing(withPictures);
+      pictures.length = 0;
+      await comeBack();
+      const [first] = await arrive(1);
+      body().dispatchEvent(new window.Event(type, { bubbles: true }) as unknown as Event);
+      body().scrollTop = 123;
+      first?.dispatchEvent(new window.Event("load") as unknown as Event);
+      expect({ type, at: body().scrollTop }).toEqual({ type, at: 123 });
+    }
+  });
+
+  test("is not held for a document read from its top, or for a read that came after", async () => {
+    await showing(withPictures);
+    pictures.length = 0;
+    await comeBack();
+    const [first] = await arrive(1);
+    (head("reload") as HTMLButtonElement).click();
+    body().scrollTop = 55;
+    first?.dispatchEvent(new window.Event("load") as unknown as Event);
+    expect(body().scrollTop).toBe(55);
+  });
+
+  test("Reload keeps the place the same way", async () => {
+    await showing(withPictures);
+    pictures.length = 0;
+    body().scrollTop = 300;
+    (head("reload") as HTMLButtonElement).click();
+    reads[reads.length - 1]?.settle(document_(withPictures));
+    await later();
+    const [first] = await arrive(1);
+    body().scrollTop = 800;
+    first?.dispatchEvent(new window.Event("load") as unknown as Event);
+    expect(body().scrollTop).toBe(300);
   });
 });
 

@@ -226,6 +226,28 @@ describe("asking for the pictures", () => {
     expect(doc.querySelectorAll("img")).toHaveLength(0);
   });
 
+  test("tells the caller of each img it drew, in its place, and of none that it did not", async () => {
+    doc.body.innerHTML = "";
+    const drawn: Element[] = [];
+    const { asked, ask } = asking();
+    const done = fillPictures(
+      slots(3),
+      KEY,
+      ask,
+      () => true,
+      (img) => void drawn.push(img),
+    );
+    asked[0]?.settle(picture("AAAA"));
+    await later();
+    asked[1]?.settle(refused("link-missing"));
+    await later();
+    asked[2]?.settle(picture("AAAA", "image/gif"));
+    await done;
+    expect(drawn).toHaveLength(2);
+    expect(drawn.map((img) => img.isConnected)).toEqual([true, true]);
+    expect(drawn.map((img) => img.tagName)).toEqual(["IMG", "IMG"]);
+  });
+
   test("does not ask at all for a document that has changed already", async () => {
     doc.body.innerHTML = "";
     const { asked, ask } = asking();

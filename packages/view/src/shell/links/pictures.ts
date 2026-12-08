@@ -22,14 +22,15 @@ export const base64Bytes = (data: string): number => {
 
 /**
  * Asks for the pictures of `slots` through `ask`, one after the other, and puts each `img` in the
- * place of its words. `key` is the declared link the pictures are asked for by. Settles once there is
- * nothing more to ask.
+ * place of its words; `drawn` is told of each, once it is in its place. `key` is the declared link
+ * the pictures are asked for by. Settles once there is nothing more to ask.
  */
 export const fillPictures = async (
   slots: readonly PictureSlot[],
   key: number,
   ask: (target: string) => Promise<Reply>,
   current: () => boolean,
+  drawn: (img: HTMLImageElement) => void = () => undefined,
 ): Promise<void> => {
   let received = 0;
   for (const slot of slots.slice(0, LINK_PICTURES_PER_DOCUMENT)) {
@@ -41,7 +42,10 @@ export const fillPictures = async (
       received += base64Bytes(reply.data);
     }
     const img = pictureImage(reply, slot.words, key);
-    if (img !== undefined) slot.place.replaceWith(img);
+    if (img !== undefined) {
+      slot.place.replaceWith(img);
+      drawn(img);
+    }
     if (received >= LINK_PICTURES_BYTES) return;
   }
 };

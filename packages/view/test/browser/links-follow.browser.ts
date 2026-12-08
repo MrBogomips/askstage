@@ -81,6 +81,11 @@ const prepare = (target: World): void => {
   write("gone.md", "# Gone\n");
   write("swap.md", "# Swap\n");
   write("img/wide.png", pngOf(3000, 16));
+  write("img/tall.png", pngOf(200, 1200));
+  write(
+    "tall.md",
+    `![a](img/tall.png)\n\n![b](img/tall.png)\n\n![c](img/tall.png)\n\n${FILLER}\n\n[Plan](plan.md)\n\n${FILLER}\n\n${FILLER}\n`,
+  );
   write("img/b.jpg", JPEG_3X2);
   write("img/c.gif", GIF_3X2);
   write("img/d.webp", WEBP_3X2);
@@ -117,6 +122,7 @@ const askOf = (target: World, label: string, links: object[] = []): Promise<Test
         links: [
           { name: "Index", file: "follow/index.md" },
           { name: "Long", file: "follow/long.md" },
+          { name: "Tall", file: "follow/tall.md" },
           { name: "Chain", file: "follow/chain1.md" },
           ...links,
         ],
@@ -375,6 +381,34 @@ describe("F9: a link to another Markdown file of the project", () => {
     await sleep(1_100);
     await viewOf(board).getByRole("button", { name: "Open in its application" }).click();
     await until(() => sent(board, "open").length === 1, "the open request");
+    await board.close();
+  });
+
+  test("Back returns to the place left in a document with pictures above it, though they arrive after the text", async () => {
+    const board = await Board.open(world, await askOf(world, "follow-tall"));
+    await openView(board, "Tall");
+    await until(async () => (await bodyOf(board).locator("img").count()) === 3, "three pictures");
+    await sleep(300);
+    const link = linkIn(board, "Plan");
+    await link.scrollIntoViewIfNeeded();
+    const where = () =>
+      bodyOf(board).evaluate((node) => {
+        const at = node.querySelector("button.as-doc-link") as HTMLElement;
+        return {
+          scrolled: node.scrollTop,
+          link: Math.round(at.getBoundingClientRect().top - node.getBoundingClientRect().top),
+        };
+      });
+    const left = await where();
+    expect(left.scrolled).toBeGreaterThan(2_000);
+    await followAndRead(board, "Plan");
+    await viewOf(board).getByRole("button", { name: "Back" }).click();
+    await settled(board);
+    await until(async () => (await bodyOf(board).locator("img").count()) === 3, "three pictures");
+    await sleep(500);
+    const back = await where();
+    expect(Math.abs(back.scrolled - left.scrolled)).toBeLessThanOrEqual(1);
+    expect(Math.abs(back.link - left.link)).toBeLessThanOrEqual(1);
     await board.close();
   });
 

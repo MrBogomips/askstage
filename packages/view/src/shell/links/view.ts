@@ -91,6 +91,12 @@ export class MarkdownView {
   #openApp: HTMLButtonElement | undefined;
   #close: HTMLButtonElement | undefined;
   #headings: Headings | undefined;
+  /**
+   * The offset a document drawn again (Back, Reload) is held at while its pictures arrive: each
+   * changes the height of what lies above the place the user left, so it is set again as each loads,
+   * until the user scrolls or another document is read.
+   */
+  #holdAt: number | undefined;
   /** The link of the document that raised the bar: Dismiss gives the focus back to it. */
   #pressed: Element | null = null;
   /**
@@ -156,8 +162,9 @@ export class MarkdownView {
     const openApp = this.#openApp;
     if (openApp === undefined) return;
     if (own && !this.#deps.network()) {
+      // An answer still out for an earlier screen is dropped (`#shown`): the control is given back.
+      openApp.disabled = false;
       if (!openApp.isConnected) {
-        openApp.disabled = false;
         this.#close.before(openApp);
         this.#hold.start([openApp]);
       }
@@ -206,6 +213,7 @@ export class MarkdownView {
     this.#reads += 1;
     const mine = this.#reads;
     this.#headings = undefined;
+    this.#holdAt = undefined;
     this.#pressed = null;
     if (this.#bar !== undefined) hideBar(this.#bar);
     if (this.#reload !== undefined) this.#reload.disabled = true;
@@ -244,11 +252,13 @@ export class MarkdownView {
       body.replaceChildren(...rendered.nodes);
       body.scrollTop = at.keep;
       if (at.fragment !== undefined) this.#toHeading(`#${at.fragment}`);
+      else if (at.keep > 0) this.#holdAt = at.keep;
       void fillPictures(
         rendered.pictures,
         key,
         (target) => this.#deps.picture(key, via, target),
         () => mine === this.#reads,
+        (img) => img.addEventListener("load", () => this.#holdPlace(mine)),
       );
       return;
     }
@@ -257,6 +267,13 @@ export class MarkdownView {
         ? READ_OFFLINE
         : readRefusal(reply.type === "refused" ? reply.reason : "unexpected", this.#deps.network());
     body.replaceChildren(el("p", { class: "as-doc-trouble", role: "status" }, why));
+  }
+
+  /** A picture has loaded: the place the user left is set again, if they have not scrolled since. */
+  #holdPlace(mine: number): void {
+    if (mine === this.#reads && this.#holdAt !== undefined && this.#body !== undefined) {
+      this.#body.scrollTop = this.#holdAt;
+    }
   }
 
   /** The way changed: what is shown is another file, and an answer for the one before is dropped. */
@@ -383,6 +400,10 @@ export class MarkdownView {
       if (!reload.disabled) this.#read({ keep: body.scrollTop });
     });
     stepBack.addEventListener("click", () => this.#goBack());
+    // The user takes the scroll over: the place left is no longer held.
+    for (const type of ["wheel", "keydown", "touchstart", "pointerdown"]) {
+      body.addEventListener(type, () => void (this.#holdAt = undefined), { passive: true });
+    }
     openApp.addEventListener("click", (event) => {
       if (!this.#hold.blocks(event)) void this.#openFile();
     });
