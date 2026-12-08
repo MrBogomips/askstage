@@ -265,7 +265,8 @@ describe("F4: a link of the document opens nothing", () => {
     expect(await barOf(board).locator(".as-doc-address").textContent()).toBe(
       "http://links.test/vendor?x=1#top",
     );
-    await sleep(400);
+    // The control is held for a second after the bar rises (T-3); nothing opens meanwhile.
+    await sleep(1_100);
     expect(tabs).toHaveLength(0);
     expect(world.sink.seen("links.test")).toEqual([]);
     const control = barOf(board).locator("a");
@@ -285,6 +286,67 @@ describe("F4: a link of the document opens nothing", () => {
     await barOf(board).getByRole("button", { name: "Dismiss" }).click();
     expect(await barOf(board).isHidden()).toBe(true);
     expect(await board.page.evaluate(() => document.activeElement?.textContent)).toBe("the vendor");
+    await board.close();
+  });
+
+  test("T-3: a double-click on a link at the last visible line opens no tab: the bar rises under the second click and its control is held for a second", async () => {
+    const path = join(world.session.project, "docs", `last-line-${counter + 1}.md`);
+    // The last block is one link whose words wrap over many lines, so its box is as wide as the
+    // document wherever the bar's control turns out to stand.
+    const wide = Array.from({ length: 80 }, () => "wide").join(" ");
+    writeFileSync(path, `${FILLER}\n\n[${wide}](http://links.test/last)\n`);
+    const board = await Board.open(
+      world,
+      await askOf(world, "t3-last-line", [
+        { name: "Last line", file: `docs/${path.split("/").pop()}` },
+      ]),
+    );
+    await board.page.setViewportSize({ width: 600, height: 560 });
+    await board.select("guarantee");
+    await openView(board, "Last line");
+    const link = bodyOf(board).getByRole("button").last();
+    // Where the bar's control stands once it has risen for this address.
+    await link.scrollIntoViewIfNeeded();
+    await link.click();
+    const stood = await barOf(board).locator("a").boundingBox();
+    expect(stood).not.toBeNull();
+    await barOf(board).getByRole("button", { name: "Dismiss" }).click();
+    await bodyOf(board).evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    const at = {
+      x: (stood?.x ?? 0) + (stood?.width ?? 0) / 2,
+      y: (stood?.y ?? 0) + (stood?.height ?? 0) / 2,
+    };
+    // Before the bar rises, the pointer is on the link; after, on the control.
+    expect(
+      await board.page.evaluate(
+        ({ x, y }) => document.elementFromPoint(x, y)?.closest(".as-doc-body button") !== null,
+        at,
+      ),
+    ).toBe(true);
+    const tabs: Page[] = [];
+    world.context.on("page", (page) => tabs.push(page));
+    await board.page.mouse.dblclick(at.x, at.y);
+    expect(await barOf(board).isVisible()).toBe(true);
+    expect(
+      await board.page.evaluate(
+        ({ x, y }) => document.elementFromPoint(x, y)?.closest(".as-doc-bar a") !== null,
+        at,
+      ),
+    ).toBe(true);
+    await sleep(400);
+    expect(tabs).toHaveLength(0);
+    expect(world.sink.hits.filter((hit) => hit.url.startsWith("/last"))).toEqual([]);
+    expect(await barOf(board).locator("a").getAttribute("aria-disabled")).toBe("true");
+    // Dismiss is live at once, and after the second the control opens the tab.
+    await sleep(900);
+    expect(await barOf(board).locator("a").getAttribute("aria-disabled")).toBeNull();
+    const [popup] = await Promise.all([
+      board.page.waitForEvent("popup"),
+      barOf(board).locator("a").click(),
+    ]);
+    await popup.close();
     await board.close();
   });
 

@@ -13,6 +13,7 @@ import type { BoardLink } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
 import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
+import type { HoldClock } from "./hold.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
 import type { Headings } from "./slug.ts";
@@ -29,6 +30,8 @@ export type MarkdownViewDeps = {
   readonly network: () => boolean;
   /** The view closed over the Links dialog: that dialog is drawn again, the focus on this link. */
   readonly back: (key: number) => void;
+  /** The time the hold on the bar's control reads; the system's by default. */
+  readonly clock?: HoldClock;
 };
 
 const TITLE_ID = "as-doc-title";
@@ -169,7 +172,9 @@ export class MarkdownView {
 
   #raiseBar(saying: BarSaying): void {
     if (this.#bar === undefined) return;
-    showBar(this.#bar, saying, () => this.#dismissed()).focus({ preventScroll: true });
+    showBar(this.#bar, saying, () => this.#dismissed(), this.#deps.clock).focus({
+      preventScroll: true,
+    });
   }
 
   #dismissed(): void {

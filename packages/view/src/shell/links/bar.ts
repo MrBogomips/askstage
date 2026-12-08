@@ -3,8 +3,12 @@
 // "This link goes to <address>", with the address whole and, for the user's own click, the one
 // control the shell makes for a web address; any other target is said not to open from here. The
 // target is the document's own text: it is shown apart, in a `bdi`, and never becomes an attribute.
+// The control that opens the address is held for a second after the bar shows or changes its
+// address (`hold.ts`): the bar rises at the foot, where the link may have been, and the second click
+// of a double-click must not land on it (threat model, T-16, F3). Dismiss is never held.
 
 import { el } from "../dom.ts";
+import { Hold, type HoldClock } from "./hold.ts";
 import { webAddressOf, webControl } from "./web-control.ts";
 import {
   BAR_GOES_TO,
@@ -45,13 +49,21 @@ const words = (saying: BarSaying): HTMLElement => {
 
 /**
  * Draws `saying` in `bar` and shows it; returns Dismiss, which the caller focuses. The control that
- * opens a web address is made from the very string the bar shows.
+ * opens a web address is made from the very string the bar shows, and is held for a second.
  */
 export const showBar = (
   bar: HTMLElement,
   saying: BarSaying,
   dismissed: () => void,
+  clock?: HoldClock,
 ): HTMLButtonElement => {
+  const control = saying.kind === "goes" ? webControl(saying.address) : undefined;
+  if (control !== undefined) {
+    const hold = new Hold(clock);
+    // The browser opens the tab on this click: the hold cancels it.
+    control.addEventListener("click", (event) => void hold.blocks(event));
+    hold.start([control]);
+  }
   const dismiss = el(
     "button",
     { type: "button", class: "as-btn", "data-action": "dismiss" },
@@ -63,7 +75,7 @@ export const showBar = (
     el(
       "div",
       { class: "as-doc-bar-actions" },
-      ...(saying.kind === "goes" ? [webControl(saying.address)] : []),
+      ...(control === undefined ? [] : [control]),
       dismiss,
     ),
   );

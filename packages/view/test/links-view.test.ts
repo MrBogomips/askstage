@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:tes
 import type { BoardLink } from "@askstage/contract";
 import { Window } from "happy-dom";
 import type { Reply } from "../src/shell/connection.ts";
+import { type HoldClock, LINK_HOLD_MS } from "../src/shell/links/hold.ts";
 import { MarkdownView } from "../src/shell/links/view.ts";
 import { queueDialogClose } from "./queued-close.ts";
 
@@ -394,6 +395,95 @@ describe("a link of the document", () => {
     expect(barText()).toBe(
       "Not opened from here: docs/&lt;img src=x&gt;.md. AskStage opens web addresses only.",
     );
+  });
+});
+
+describe("T-3: the bar's Open in a new tab is held for a second after the bar shows or changes its address", () => {
+  let now = 0;
+  let due: { at: number; run: () => void }[] = [];
+  const clock: HoldClock = {
+    now: () => now,
+    after: (ms, run) => {
+      const timer = { at: now + ms, run };
+      due.push(timer);
+      return () => {
+        due = due.filter((entry) => entry !== timer);
+      };
+    },
+  };
+  const advance = (ms: number) => {
+    now += ms;
+    for (const timer of due.filter((entry) => entry.at <= now)) {
+      due = due.filter((entry) => entry !== timer);
+      timer.run();
+    }
+  };
+  beforeEach(() => {
+    now = 0;
+    due = [];
+    shown = new MarkdownView({
+      read: request(reads),
+      open: request(opens),
+      overlayClosed: () => void overlays++,
+      network: () => lan,
+      back: (key) => void backs.push(key),
+      clock,
+    });
+  });
+  const press = (words: string): void => {
+    const button = [...body().querySelectorAll("button")].find((n) => n.textContent === words);
+    button?.focus();
+    button?.click();
+  };
+  const control = () => bar().querySelector("a") as HTMLAnchorElement;
+  const click = (target: HTMLElement) => {
+    const event = new window.MouseEvent("click", { bubbles: true, cancelable: true });
+    target.dispatchEvent(event as unknown as Event);
+    return event.defaultPrevented;
+  };
+
+  test("the control reads as unavailable and a click on it is cancelled; Dismiss is live at once", async () => {
+    await showing("[words](http://example.com/a) tail");
+    press("words");
+    expect(control().getAttribute("aria-disabled")).toBe("true");
+    expect(click(control())).toBe(true);
+    const dismiss = bar().querySelector("button") as HTMLButtonElement;
+    expect(dismiss.getAttribute("aria-disabled")).toBeNull();
+    expect(dismiss.disabled).toBe(false);
+    dismiss.click();
+    expect(bar().hidden).toBe(true);
+  });
+
+  test("after the second it is live: the look is lifted and a click goes through", async () => {
+    await showing("[words](http://example.com/a) tail");
+    press("words");
+    advance(LINK_HOLD_MS - 1);
+    expect(click(control())).toBe(true);
+    advance(1);
+    expect(control().getAttribute("aria-disabled")).toBeNull();
+    expect(click(control())).toBe(false);
+  });
+
+  test("a press on another link, or the same one again, holds the control for a whole second again", async () => {
+    await showing("[one](http://example.com/a) and [two](http://example.com/b)");
+    press("one");
+    advance(800);
+    press("two");
+    expect(control().getAttribute("href")).toBe("http://example.com/b");
+    expect(control().getAttribute("aria-disabled")).toBe("true");
+    advance(800);
+    expect(click(control())).toBe(true);
+    advance(200);
+    expect(click(control())).toBe(false);
+    press("two");
+    expect(click(control())).toBe(true);
+  });
+
+  test("a bar with no address has no control to hold", async () => {
+    await showing("[odd](docs/other.md)");
+    press("odd");
+    expect(bar().querySelector("a")).toBeNull();
+    expect(bar().querySelectorAll("[aria-disabled]")).toHaveLength(0);
   });
 });
 
