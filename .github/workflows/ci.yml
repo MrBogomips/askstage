@@ -1,7 +1,7 @@
 name: CI
 
-# The repository is private, so runner minutes are billed: pull requests and pushes to main run on
-# Linux only. Every change runs the same one job, so its status name never changes.
+# Pull requests and pushes to main run on Linux only. Every change runs the same one job, so its
+# status name never changes.
 on:
   pull_request:
   push:
