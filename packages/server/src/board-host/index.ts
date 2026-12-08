@@ -17,10 +17,11 @@ import {
   parseBoardRoute,
 } from "@askstage/contract";
 import { type ServerOptions, WebSocketServer } from "ws";
-import type { AskCore, BoardAddress } from "../core/index.ts";
+import type { AskCore, BoardAddress, LinkFileAccess } from "../core/index.ts";
 import { Boards, CLOSE_GRACE_MS, MESSAGE_MAX_BYTES, type SocketLimits } from "./boards.ts";
 import { isLoopbackHost } from "./gate.ts";
 import { handleRequest, handleUpgrade } from "./http.ts";
+import type { LinkOpener } from "./link-requests.ts";
 import { listen, type PortRange, stop } from "./listener.ts";
 import { PageTickets } from "./page-tickets.ts";
 import type { HostPictures } from "./pictures.ts";
@@ -39,6 +40,7 @@ import { BoardTokens, newToken } from "./tokens.ts";
 export type HostCore = Pick<
   AskCore,
   | "board"
+  | "link"
   | "shellCommand"
   | "page"
   | "subscribe"
@@ -90,8 +92,16 @@ export type BoardHostOptions = {
    * Without it, `POST /m/<askId>` names no route.
    */
   readonly pictures?: HostPictures;
+  /**
+   * The project's link files, for the shell's `read` and `open` requests. Without them, every file
+   * of a link is refused as missing.
+   */
+  readonly links?: LinkFileAccess;
+  /** What opens a linked file in the system's application. Without it, `open` is refused as `no-opener`. */
+  readonly opener?: LinkOpener;
 };
 
+export type { LinkOpener, LinkOpening } from "./link-requests.ts";
 export {
   createLocalApi,
   createOrigins,
@@ -194,6 +204,8 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       ...(options.limits ? { limits: options.limits } : {}),
       ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
       ...(options.look ? { look: options.look } : {}),
+      ...(options.links === undefined ? {} : { links: options.links }),
+      ...(options.opener === undefined ? {} : { opener: options.opener }),
     });
     // A live board's largest message; before `connect`, `Boards` holds a socket to far less. A close
     // handshake the peer does not finish ends the socket after `CLOSE_GRACE_MS`, not ws's 30 s:
@@ -219,9 +231,9 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
     const make = (): Server => {
       const server = createServer((request, response) => handleRequest(deps, request, response));
       server.on("upgrade", (request, socket, head) =>
-        handleUpgrade(deps, request, socket, (askId) =>
+        handleUpgrade(deps, request, socket, (askId, local) =>
           sockets.handleUpgrade(request, socket, head, (open) =>
-            boards.attach(open, askId, socket),
+            boards.attach(open, askId, socket, local),
           ),
         ),
       );

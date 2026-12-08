@@ -89,6 +89,8 @@ export const fakeHostCore = (
     commands: () => calls.flatMap((call) => (call[0] === "shellCommand" ? [call[2]] : [])),
     core: {
       board: (askId) => (askId === fake.view.askId ? fake.view : undefined),
+      // The fake ask has no links: the host's link requests are tested against the real ask-core.
+      link: () => ({ kind: "unknown" }),
       shellCommand: (askId, command) => {
         calls.push(["shellCommand", askId, command]);
         const { command: outcome } = options;

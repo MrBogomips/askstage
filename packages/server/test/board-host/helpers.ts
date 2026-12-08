@@ -7,8 +7,14 @@ import { connect, type Socket } from "node:net";
 import { BOARD_HOST, BOARD_PROTOCOL_VERSION, type LookMessage } from "@askstage/contract";
 import WebSocket from "ws";
 import type { SocketLimits } from "../../src/board-host/boards.ts";
-import { type BoardHost, createBoardHost, type HostPictures } from "../../src/board-host/index.ts";
+import {
+  type BoardHost,
+  createBoardHost,
+  type HostPictures,
+  type LinkOpener,
+} from "../../src/board-host/index.ts";
 import { AskCore, type Clock, type CorePorts } from "../../src/core/index.ts";
+import { type FakeLinkFiles, fakeLinkFiles } from "./link-files-fake.ts";
 import { type FakePages, fakePages } from "./page-files-fake.ts";
 import { TEST_SHELL } from "./test-shell.ts";
 
@@ -167,6 +173,8 @@ export type TestHost = {
   readonly replayed: string[];
   /** The page files ask-core reads, in memory: a test may write or refuse one. */
   readonly pages: FakePages;
+  /** The link files ask-core checks and the host reads, in memory: a test may write or refuse one. */
+  readonly linkFiles: FakeLinkFiles;
   /**
    * Creates an ask, with the plain-choice question unless `request` gives another ask, and the
    * call identity `call` when given, and returns its link's port, ID and token.
@@ -215,6 +223,12 @@ export const startHost = (
     projectFile?: string;
     /** `settings`, which the host reads at its start, in place of ask-core's. */
     settings?: () => Promise<unknown>;
+    /** The project files a link may name, with their text; none by default. */
+    linkFiles?: Readonly<Record<string, string>>;
+    /** What opens a linked file; without it the host has none. */
+    opener?: LinkOpener;
+    /** The host is given no link files, as a session with no project root has none. */
+    noHostLinks?: boolean;
   } = {},
 ): TestHost => {
   const reported: unknown[] = [];
@@ -224,6 +238,7 @@ export const startHost = (
   const tokens = [...(options.tokens ?? [])];
   const tickets = [...(options.tickets ?? [])];
   const pages = fakePages(options.pages ?? PAGE_FILES);
+  const linkFiles = fakeLinkFiles(options.linkFiles);
   let core: AskCore | undefined;
   const host = createBoardHost({
     shell: TEST_SHELL,
@@ -251,10 +266,13 @@ export const startHost = (
     ...(options.tickets ? { ticket: () => tickets.shift() ?? `r${crypto.randomUUID()}` } : {}),
     ...(options.now ? { now: options.now } : {}),
     ...(options.pictures ? { pictures: options.pictures } : {}),
+    ...(options.noHostLinks ? {} : { links: linkFiles.port }),
+    ...(options.opener ? { opener: options.opener } : {}),
   });
   const created = new AskCore({
     address: host.address,
     pages: pages.port,
+    links: linkFiles.port,
     showing: { check: async () => ({ showable: true }), open: (link) => opened.push(link) },
     identity: { gitUserName: async () => "Paola Greco", loginName: async () => "paola" },
     randomness: { bytes: (count) => crypto.getRandomValues(new Uint8Array(count)) },
@@ -296,6 +314,7 @@ export const startHost = (
     opened,
     replayed,
     pages,
+    linkFiles,
     ask: async (askId, request, call) => {
       const outcome = await created.ask(request ?? plainChoiceAsk(askId), call);
       if (outcome.kind !== "created") throw new Error(`ask not created: ${outcome.kind}`);
@@ -406,11 +425,13 @@ const waitFor = async <T>(probe: () => T | undefined, what: string): Promise<T> 
 export const openSocket = async (
   port: number,
   askId: string,
-  options: { origin?: string | null; host?: string } = {},
+  options: { origin?: string | null; host?: string; to?: string } = {},
 ): Promise<BoardSocket> => {
   const host = options.host ?? `${BOARD_HOST}:${port}`;
   const origin = options.origin === undefined ? `http://${host}` : options.origin;
-  const socket = new WebSocket(`ws://${BOARD_HOST}:${port}/ws/${askId}`, {
+  // `to` is the address the socket connects to, 127.0.0.1 unless a test reaches another interface.
+  const target = options.to?.includes(":") ? `[${options.to}]` : (options.to ?? BOARD_HOST);
+  const socket = new WebSocket(`ws://${target}:${port}/ws/${askId}`, {
     headers: { Host: host },
     ...(origin === null ? {} : { origin }),
   });
@@ -553,7 +574,7 @@ export const connectBoard = async (
   port: number,
   askId: string,
   token: string,
-  options: { host?: string } = {},
+  options: { host?: string; to?: string } = {},
 ): Promise<BoardSocket> => {
   const board = await openSocket(port, askId, options);
   await board.send({ version, type: "connect", token });

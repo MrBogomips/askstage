@@ -74,6 +74,15 @@ export const doneMessage = (id: number, sent?: readonly string[]): HostMessage =
   ...(sent === undefined || sent.length === 0 ? {} : { sent }),
 });
 
+/** A linked Markdown file's text, as it is now, for the request that named the link. */
+export const documentMessage = (id: number, key: number, text: string): HostMessage => ({
+  version,
+  type: "document",
+  id,
+  key,
+  text,
+});
+
 /** Text cut to the contract's limit on a refusal's detail, in code points as the schema counts. */
 export const cutDetail = (text: string): string => {
   const points = Array.from(text);

@@ -23,6 +23,7 @@ import {
   type DiscardReason,
   FEEDBACK_LIMITS,
   type HostMessage,
+  LINK_VIEW_BYTES,
   LOOK_LIMITS,
   type LookMessage,
   type OpenRequest,
@@ -40,6 +41,7 @@ import { type Problem, validateBoardMessage, validateLook } from "@askstage/cont
 import { type RawData, WebSocket } from "ws";
 import type { CoreEvent, ShellCommand, ShellCommandOutcome } from "../core/index.ts";
 import type { HostCore } from "./index.ts";
+import { type LinkServing, openLink, readLink } from "./link-requests.ts";
 import {
   boardMessage,
   closedMessage,
@@ -95,7 +97,15 @@ export const LOOK_OPENING_MAX_BYTES =
 // The agent's drafted Issue in the state: its title and body, bounded by the address that opens it.
 const FEEDBACK_OPENING_MAX_BYTES =
   6 * (FEEDBACK_LIMITS.addressChars + 2 * FEEDBACK_LIMITS.titleChars);
+// The ask's own links in the board document: a name in characters and an address or a path in
+// characters, as above, and each link's number, kind and field names in the rest. A question's links
+// are part of its declaration, which `QUESTION_OPENING_MAX_BYTES` bounds.
+const ASK_LINKS_OPENING_MAX_BYTES =
+  PAGE_LIMITS.askLinks *
+  (6 * (PAGE_LIMITS.linkNameChars + Math.max(PAGE_LIMITS.linkUrlChars, PAGE_LIMITS.linkFileChars)) +
+    128);
 const OPENING_MAX_BYTES =
+  ASK_LINKS_OPENING_MAX_BYTES +
   PAGE_LIMITS.questions * QUESTION_OPENING_MAX_BYTES +
   LOOK_OPENING_MAX_BYTES +
   PAGES_OPENING_MAX_BYTES +
@@ -105,12 +115,19 @@ const OPENING_MAX_BYTES =
   4096;
 
 /**
+ * What a `document` message weighs at most: the file's text read up to `LINK_VIEW_BYTES`, each byte
+ * a control character that JSON escapes to six, and the envelope.
+ */
+export const LINK_TEXT_MESSAGE_MAX_BYTES = 6 * LINK_VIEW_BYTES + 1024;
+
+/**
  * The most a board's socket may hold unsent: a peer that keeps sending without reading the replies
  * is ended at this point, rather than growing the session process's memory. It holds the largest
  * opening an ask can have, its document and its state, so a board within the contract's bounds
  * always opens.
  */
-export const SEND_BUFFER_MAX_BYTES = OPENING_MAX_BYTES + MESSAGE_MAX_BYTES;
+export const SEND_BUFFER_MAX_BYTES =
+  OPENING_MAX_BYTES + MESSAGE_MAX_BYTES + LINK_TEXT_MESSAGE_MAX_BYTES;
 
 /**
  * How long a socket may wait before its first message. The board page sends `connect` as soon as
@@ -155,6 +172,8 @@ const CONNECTED = "the board is already connected";
 type Connection = {
   readonly socket: WebSocket;
   readonly askId: string;
+  /** Whether it came to a loopback address with a loopback `Host`: only then a file is opened. */
+  readonly local: boolean;
   phase: "waiting" | "live" | "closed";
   /** Whether its last presence message says the user works on it, as ask-core last heard. */
   working: boolean;
@@ -296,6 +315,9 @@ export type BoardsDeps = {
   readonly projectDir?: string;
   /** What a connect asks for as the look message; without it, none is sent. */
   readonly look?: () => Promise<LookMessage | undefined>;
+  /** The link files and the opener the shell's `read` and `open` requests use. */
+  readonly links?: LinkServing["links"];
+  readonly opener?: LinkServing["opener"];
 };
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -316,6 +338,7 @@ export class Boards {
   #acting: Connection | undefined;
   readonly #projectDir: string | undefined;
   readonly #look: (() => Promise<LookMessage | undefined>) | undefined;
+  readonly #serving: LinkServing;
   // Set when the host starts closing: no socket is accepted or heard from then.
   #closing = false;
 
@@ -332,17 +355,19 @@ export class Boards {
     };
     this.#projectDir = deps.projectDir;
     this.#look = deps.look;
+    this.#serving = { core: deps.core, links: deps.links, opener: deps.opener };
   }
 
   /**
    * Takes a socket opened at `/ws/<askId>` over the upgraded `stream`; it waits for its `connect`
    * within the connect timeout. Over the cap on waiting sockets, it is closed at once with "try
-   * again later".
+   * again later". `local` is whether it came to a loopback address with a loopback `Host`.
    */
-  attach(socket: WebSocket, askId: string, stream: Duplex): void {
+  attach(socket: WebSocket, askId: string, stream: Duplex, local = false): void {
     const connection: Connection = {
       socket,
       askId,
+      local,
       phase: "waiting",
       working: false,
       stopTimer: () => undefined,
@@ -600,9 +625,25 @@ export class Boards {
     if (!("id" in request) || request.type === "refused") this.#send(connection, request);
     else if (request.type === "ticket") this.#ticket(connection, request);
     else if (request.type === "preferences") this.#preferences(connection, request);
-    else if (request.type === "read" || request.type === "open") {
-      this.#send(connection, refusedMessage("invalid", "links are not served yet", request.id));
-    } else this.#shell(connection, request as ShellCommandRequest);
+    else if (request.type === "read") {
+      this.#send(connection, readLink(this.#serving, connection.askId, request));
+    } else if (request.type === "open") this.#openFile(connection, request);
+    else this.#shell(connection, request as ShellCommandRequest);
+  }
+
+  // An `open` request: the opener answers after a moment (up to two seconds), so the reply goes out
+  // when it is known, and only if this socket is still the ask's live board: one that closed or
+  // moved meanwhile gets nothing, and a failure is reported, never thrown.
+  #openFile(connection: Connection, request: OpenRequest): void {
+    const run = async () => {
+      try {
+        const reply = await openLink(this.#serving, connection.askId, request, connection.local);
+        if (connection.phase === "live" && !this.#closing) this.#send(connection, reply);
+      } catch (error) {
+        this.#report(error);
+      }
+    };
+    void run();
   }
 
   // A page ticket for the page's current revision: the frame's address, or a refusal.

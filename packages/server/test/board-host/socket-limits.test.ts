@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   BOARD_CLOSE_CODES,
   FEEDBACK_LIMITS,
+  LINK_VIEW_BYTES,
   NAME_MAX_CHARS,
   originMessage,
   PAGE_LIMITS,
@@ -12,12 +13,13 @@ import {
 } from "@askstage/contract";
 import { validateOrigin } from "@askstage/contract/validate";
 import {
+  LINK_TEXT_MESSAGE_MAX_BYTES,
   LOOK_OPENING_MAX_BYTES,
   MESSAGE_MAX_BYTES,
   SEND_BUFFER_MAX_BYTES,
 } from "../../src/board-host/boards.ts";
 import { createBoardHost, type HostCore } from "../../src/board-host/index.ts";
-import { boardMessage, stateMessage } from "../../src/board-host/messages.ts";
+import { boardMessage, documentMessage, stateMessage } from "../../src/board-host/messages.ts";
 import { agentMessage } from "../../src/board-host/who-and-where.ts";
 import { fakeHostCore } from "./fake-core.ts";
 import {
@@ -186,6 +188,12 @@ const largestAsk = async (fixture: Fixture) => {
     askId: big,
     title: WIDE.repeat(PAGE_LIMITS.titleChars),
     expectedUser: WIDE.repeat(NAME_MAX_CHARS),
+    // The ask's links at their bounds: a name of three-byte characters (a name holds no control character), the
+    // longest address. A question's links are inside its declaration, which the 12,000 characters bound.
+    links: Array.from({ length: PAGE_LIMITS.askLinks }, (_, at) => ({
+      name: WIDE.repeat(PAGE_LIMITS.linkNameChars),
+      url: `https://example.com/${String(at).padStart(3, "0")}${"a".repeat(PAGE_LIMITS.linkUrlChars - 23)}`,
+    })),
     questions,
   };
   const { port, token: bigToken } = await fixture.ask(big, asked);
@@ -261,7 +269,11 @@ describe("the largest board", () => {
       // while nothing has drained: a budget below what an ask can reach fails here. The budget also
       // counts what no ask holds at once (for each question an answer and a draft, a decline's
       // reason, and page files beside a plain form), about 4.3 MB this opening cannot fill.
-      expect(bytes + LOOK_OPENING_MAX_BYTES + MESSAGE_MAX_BYTES).toBeLessThanOrEqual(
+      // A Markdown file read at the largest size the view reads, every byte a control character
+      // that JSON escapes to six, can follow the opening before the peer has read any of it.
+      const document = bytesOf(documentMessage(1, 1, "\u0001".repeat(LINK_VIEW_BYTES)));
+      expect(document).toBeLessThanOrEqual(LINK_TEXT_MESSAGE_MAX_BYTES);
+      expect(bytes + LOOK_OPENING_MAX_BYTES + MESSAGE_MAX_BYTES + document).toBeLessThanOrEqual(
         SEND_BUFFER_MAX_BYTES,
       );
     } finally {
