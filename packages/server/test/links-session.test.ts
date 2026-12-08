@@ -1,5 +1,16 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createDocumentOpener, type DocumentSpawn } from "../src/notifier/index.ts";
 import { connectBoard, runtimeClock, version } from "./board-host/helpers.ts";
@@ -42,6 +53,17 @@ const recordingOpener = () => {
   });
   return { opener, spawned };
 };
+
+/** A folder outside the project, for a program of the machine. */
+const outside: string[] = [];
+const runtimeSystem = (): string => {
+  const folder = mkdtempSync(join(tmpdir(), "askstage-system-"));
+  outside.push(folder);
+  return folder;
+};
+afterAll(() => {
+  for (const folder of outside) rmSync(folder, { recursive: true, force: true });
+});
 
 const linked = (askId: string) =>
   composedAsk(askId, {
@@ -115,6 +137,48 @@ describe("F5: the link files and the opener, as the entry point composes them", 
     const { board } = await open("links-none-x7k2", run);
     await board.send({ version, type: "open", id: 1, key: 2 });
     expect(await board.next()).toMatchObject({ type: "refused", id: 1, reason: "no-opener" });
+  });
+});
+
+describe("T-1: the session's own opener is never a program of the project", () => {
+  // The session as the entry point composes it, with no opener given: `PATH` begins with a folder
+  // of the project, as an activated environment leaves it, and an executable `xdg-open` there
+  // writes a marker. A copy outside the project does the same, as the control.
+  const marked = (folder: string, marker: string) => {
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "xdg-open"), `#!/bin/sh\n: > '${marker}'\n`);
+    chmodSync(join(folder, "xdg-open"), 0o755);
+  };
+  const root = realpathSync(project);
+  const env = (path: string) => ({ PATH: path, DISPLAY: ":0" });
+  const linux = { platform: "linux" } as const;
+
+  test("T-1: a project folder on PATH holding xdg-open is not run: the answer is no-opener and nothing starts", async () => {
+    const venv = join(root, ".venv-t1", "bin");
+    const planted = join(root, "planted-t1");
+    marked(venv, planted);
+    const run = await start(env(venv), undefined, undefined, undefined, linux);
+    const { board } = await open("links-t1-none-x7k2", run);
+    await board.send({ version, type: "open", id: 1, key: 2 });
+    expect(await board.next()).toMatchObject({ type: "refused", id: 1, reason: "no-opener" });
+    await new Promise((done) => setTimeout(done, 200));
+    expect(existsSync(planted)).toBe(false);
+  });
+
+  test("T-1: the next folder of PATH outside the project is used, and its xdg-open runs", async () => {
+    const venv = join(root, ".venv-t1b", "bin");
+    const away = runtimeSystem();
+    const system = join(away, "bin");
+    const planted = join(root, "planted-t1b");
+    const ran = join(away, "ran");
+    marked(venv, planted);
+    marked(system, ran);
+    const run = await start(env(`${venv}:${system}`), undefined, undefined, undefined, linux);
+    const { board } = await open("links-t1-next-x7k2", run);
+    await board.send({ version, type: "open", id: 1, key: 2 });
+    expect(await board.next()).toMatchObject({ type: "done", id: 1 });
+    expect(existsSync(ran)).toBe(true);
+    expect(existsSync(planted)).toBe(false);
   });
 });
 
