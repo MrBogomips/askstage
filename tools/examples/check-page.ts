@@ -5,11 +5,14 @@
 // unit: it runs only pages committed under examples/, whose script it evaluates in-process.
 
 import { Window } from "happy-dom";
+import { boxesOf, paddingProblems } from "./check-bounds.ts";
 import { staticProblems } from "./check-static.ts";
 import { LIMITS } from "./limits.ts";
+import { BOUNDS_THEME, THEME, type Theme } from "./theme.ts";
 
 export { staticProblems } from "./check-static.ts";
 export { CDN_HOSTS, LIMITS } from "./limits.ts";
+export { BOUNDS_THEME, LEFT_OUT, THEME } from "./theme.ts";
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const FILE = /^\.askstage\/pages\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+\.html$/;
@@ -210,30 +213,6 @@ type Held = { value: Json; summary: string; sent: boolean };
 type StateQuestion = Question & { status: Status; answer?: Held };
 // `byUser`: posted while the checker was inside a click or an input event it dispatched.
 type Posted = { data: unknown; target: unknown; byUser: boolean };
-
-const THEME = {
-  mode: "dark",
-  tokens: {
-    ground: "#09090B",
-    surface: "#18181B",
-    line: "#27272A",
-    text: "#FAFAFA",
-    body: "#D4D4D8",
-    "ink-1": "#FAFAFA",
-    "on-ink": "#09090B",
-    "font-sans": '"Inter", system-ui, sans-serif',
-    "font-mono": '"Spline Sans Mono", ui-monospace, monospace',
-    "font-brand": '"Hanken Grotesk", system-ui, sans-serif',
-    "radius-control": "6px",
-    "radius-panel": "8px",
-    "space-1": "4px",
-    "space-2": "8px",
-    "space-3": "12px",
-    "space-4": "16px",
-    "space-5": "20px",
-    "space-6": "24px",
-  },
-};
 
 // Typed by a user who pastes anything: a line break and a direction override among letters.
 const FILLER = "Line one\nline two ‮evil‬ and more. ";
@@ -534,6 +513,7 @@ export const stateOf = (
   questions: readonly Question[],
   each: (question: Question) => { status?: Status; answer?: Held } = () => ({}),
   closed: unknown = null,
+  theme: Theme = THEME,
 ) => ({
   askstage: 1,
   type: "state",
@@ -541,7 +521,7 @@ export const stateOf = (
     (question) => ({ ...question, status: "open", ...each(question) }) as StateQuestion,
   ),
   active: questions[0]?.id ?? null,
-  theme: THEME,
+  theme,
   closed,
   // A field a later minor version might add: a page ignores it (section 1).
   hint: "ignored",
@@ -593,7 +573,13 @@ const lastAnswers = (posted: readonly Posted[]): Map<string, Held> => {
 export async function pageProblems(
   html: string,
   questions: readonly Question[],
+  theme: Theme = THEME,
 ): Promise<string[]> {
+  const stated = (
+    list: readonly Question[],
+    each?: Parameters<typeof stateOf>[1],
+    closed?: unknown,
+  ) => stateOf(list, each, closed, theme);
   const problems = new Set<string>();
   const covered = new Set(questions.map((question) => question.id));
   const loaded: Loaded[] = [];
@@ -606,7 +592,7 @@ export async function pageProblems(
   try {
     // The first load: an empty state, a foreign window's closing, then everything the user can do.
     const first = await open();
-    await first.say(stateOf(questions));
+    await first.say(stated(questions));
     if (first.answers().length > 0) problems.add("posts an answer on state, without the user");
     const empty = first.snapshot();
     // Messages from a window that is not the shell: a page must not obey any of them.
@@ -615,13 +601,13 @@ export async function pageProblems(
       first.window,
     );
     await first.say(
-      stateOf(questions, () => ({ status: "declined" }), { by: "agent" }),
+      stated(questions, () => ({ status: "declined" }), { by: "agent" }),
       first.window,
     );
     if (first.snapshot() !== empty) problems.add("obeys a message from another window");
     const before = first.posted.length;
     const holding = (held: Map<string, Held>) =>
-      stateOf(questions, (question) => ({ answer: held.get(question.id) }));
+      stated(questions, (question) => ({ answer: held.get(question.id) }));
     const { problems: driving, answering } = await first.drive(holding);
     for (const problem of driving) problems.add(problem);
     const driven = first.posted.slice(before);
@@ -632,7 +618,7 @@ export async function pageProblems(
     const held = lastAnswers(driven);
     for (const id of covered) if (!held.has(id)) problems.add(`the user cannot answer "${id}"`);
     // The shell answers every draft with a `state` that holds it (section 5.3).
-    await first.say(stateOf(questions, (question) => ({ answer: held.get(question.id) })));
+    await first.say(stated(questions, (question) => ({ answer: held.get(question.id) })));
     if (first.answers(before + driven.length).length > 0)
       problems.add("posts an answer on state, without the user");
     const answered = first.snapshot();
@@ -640,16 +626,16 @@ export async function pageProblems(
 
     // A reload: the drafts come back in `state`, then the shell no longer holds them.
     const second = await open();
-    await second.say(stateOf(questions, (question) => ({ answer: held.get(question.id) })));
+    await second.say(stated(questions, (question) => ({ answer: held.get(question.id) })));
     if (second.answers().length > 0) problems.add("posts an answer when state restores one");
     if (second.snapshot() !== answered) problems.add("does not show the answers state brings back");
-    await second.say(stateOf(questions));
+    await second.say(stated(questions));
     if (second.snapshot() !== empty) problems.add("still shows an answer state no longer holds");
 
     // Final questions take no answer: sent, or declined.
     const finals = await open();
     await finals.say(
-      stateOf(questions, (question) => {
+      stated(questions, (question) => {
         const answer = held.get(question.id);
         return answer
           ? { status: "answered", answer: { ...answer, sent: true } }
@@ -665,14 +651,14 @@ export async function pageProblems(
 
     // Declined questions take no answer either, also when none was ever answered.
     const declined = await open();
-    await declined.say(stateOf(questions, () => ({ status: "declined" })));
+    await declined.say(stated(questions, () => ({ status: "declined" })));
     await declined.drive();
     if (declined.answers().length > 0)
       problems.add("answers a question that is answered or declined");
 
     // Closed, by the message and by state.
     const closedByMessage = await open();
-    await closedByMessage.say(stateOf(questions));
+    await closedByMessage.say(stated(questions));
     await closedByMessage.say({
       askstage: 1,
       type: "closed",
@@ -684,7 +670,7 @@ export async function pageProblems(
     if (closedByMessage.answers(beforeClosed).length > 0)
       problems.add("still answers after closed");
     const closedByState = await open();
-    await closedByState.say(stateOf(questions, () => ({}), { by: "user" }));
+    await closedByState.say(stated(questions, () => ({}), { by: "user" }));
     // Read-only shows before the user tries: an answer control is off when state says closed. On
     // the `closed` message alone, the page refusing every answer is what is checked, as the
     // contract's own page does.
@@ -696,9 +682,9 @@ export async function pageProblems(
 
     // A postponed question still takes an answer (section 5.3).
     const postponed = await open();
-    await postponed.say(stateOf(questions, () => ({ status: "postponed" })));
+    await postponed.say(stated(questions, () => ({ status: "postponed" })));
     await postponed.drive((held) =>
-      stateOf(questions, (question) => ({ status: "postponed", answer: held.get(question.id) })),
+      stated(questions, (question) => ({ status: "postponed", answer: held.get(question.id) })),
     );
     const late = lastAnswers(postponed.answers());
     if ([...covered].some((id) => !late.has(id)))
@@ -706,7 +692,7 @@ export async function pageProblems(
 
     // Messages it must ignore without failing: another version, an unknown type.
     const odd = await open();
-    await odd.say(stateOf(questions));
+    await odd.say(stated(questions));
     await odd.say({ askstage: 2, type: "closed", by: "user" });
     await odd.say({ askstage: 1, type: "later-addition" });
     const beforeOdd = odd.posted.length;
@@ -745,5 +731,37 @@ export async function exampleProblems(name: string, html: string, ask: unknown):
   const questions = (ask.questions as Question[])
     .filter((question) => listed.includes(question.id))
     .map(({ id, title, topic }) => (topic === undefined ? { id, title } : { id, title, topic }));
-  return [...problems, ...(await pageProblems(html, questions))];
+  const atBounds = (await pageProblems(html, questions, BOUNDS_THEME)).map(
+    (problem) => `at the bounds of the tokens: ${problem}`,
+  );
+  return [
+    ...problems,
+    ...(await pageProblems(html, questions)),
+    ...atBounds,
+    ...(await boundsProblems(html, questions)),
+  ];
+}
+
+/**
+ * Loads the page with the default theme and again with the bounds a token file may set, and
+ * returns where a bordered box or a control keeps less than a floor of padding at the bounds, having
+ * more by default: its text then touches the border or is clipped by the corner.
+ */
+export async function boundsProblems(
+  html: string,
+  questions: readonly Question[],
+): Promise<string[]> {
+  const boxesWith = async (theme: Theme) => {
+    const page = await openPage(html);
+    try {
+      await page.say(stateOf(questions, undefined, null, theme));
+      return boxesOf(page as never);
+    } finally {
+      await page.close();
+    }
+  };
+  const atDefaults = await boxesWith(THEME);
+  return paddingProblems(atDefaults, await boxesWith(BOUNDS_THEME)).map(
+    (problem) => `at the bounds of the tokens: ${problem}`,
+  );
 }
