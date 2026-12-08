@@ -104,13 +104,26 @@ describe("Ask for a change", () => {
     expect(ask.querySelector(".as-ask-short")?.textContent).toBe("Change");
   });
 
-  test("stands with the head in the page's bar, after it", () => {
+  test("stands with the head in the page's bar, after it and after Links", () => {
     const bar = button().parentElement as HTMLElement;
     expect(bar.getAttribute("data-shell")).toBe("page-bar");
     expect([...bar.children].map((child) => child.getAttribute("data-shell"))).toEqual([
       "page-head",
+      "links-open",
       "ask-change",
     ]);
+  });
+
+  test("Links is a quiet button with a link's icon, the word and the number, hidden until there are links", () => {
+    const box = window.document.createElement("div");
+    box.innerHTML = SHELL_BODY;
+    const links = box.querySelector('[data-shell="links-open"]') as unknown as HTMLElement;
+    expect(links.className).toBe("as-btn as-quiet as-links-open");
+    expect(links.hidden).toBe(true);
+    expect(links.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(links.firstElementChild?.getAttribute("class")).toBe("as-icon");
+    expect(links.querySelector(".as-links-word")?.textContent).toBe("Links");
+    expect(links.querySelector(".as-links-count")).not.toBeNull();
   });
 });
 

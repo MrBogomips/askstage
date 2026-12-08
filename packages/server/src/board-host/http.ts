@@ -14,7 +14,7 @@ import {
   PAGE_HEADERS,
   parseBoardRoute,
 } from "@askstage/contract";
-import { gateRefusal } from "./gate.ts";
+import { gateRefusal, isLoopbackHost } from "./gate.ts";
 import type { HostCore } from "./index.ts";
 import type { PageTickets } from "./page-tickets.ts";
 import {
@@ -23,7 +23,12 @@ import {
   REPLAYED_LAUNCH_PAGE,
   SPENT_LAUNCH_PAGE,
 } from "./pages.ts";
-import { type HostPictures, type PictureReply, replyToPicture } from "./pictures.ts";
+import {
+  type HostPictures,
+  isLoopbackAddress,
+  type PictureReply,
+  replyToPicture,
+} from "./pictures.ts";
 import { type BoardShell, shellPolicy } from "./shell.ts";
 import type { LaunchTickets } from "./tickets.ts";
 import type { BoardTokens } from "./tokens.ts";
@@ -250,6 +255,15 @@ const refuseUpgrade = (socket: Duplex, status: number): void => {
 };
 
 /**
+ * Whether the connection came to the machine's own loopback interface with a loopback `Host`: the
+ * only one whose user sits at the machine that runs the session, so the only one that may have a
+ * file opened in its application (threat model, T-16). Both must hold: a LAN address named in
+ * `Host` is not enough, and neither is a loopback `Host` that came in over the LAN interface.
+ */
+export const isLocalConnection = (request: IncomingMessage): boolean =>
+  isLoopbackHost(request.headers.host) && isLoopbackAddress(request.socket.localAddress);
+
+/**
  * Passes a WebSocket upgrade at `/ws/<askId>` that clears the gate to `accept`; refuses any other.
  * The socket is accepted for any well-formed ask ID: its first message must carry the token.
  */
@@ -257,7 +271,7 @@ export const handleUpgrade = (
   deps: HttpDeps,
   request: IncomingMessage,
   socket: Duplex,
-  accept: (askId: string) => void,
+  accept: (askId: string, local: boolean) => void,
 ): void => {
   socket.on("error", (error) => deps.report(error));
   try {
@@ -269,7 +283,7 @@ export const handleUpgrade = (
     if (target?.kind !== "socket" || deps.closed()) {
       refuseUpgrade(socket, BOARD_RESPONSES.notFound.status);
     } else {
-      accept(target.askId);
+      accept(target.askId, isLocalConnection(request));
     }
   } catch (error) {
     // A throw here would escape the listener's event and end the session process.

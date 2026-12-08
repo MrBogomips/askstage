@@ -5,17 +5,18 @@
 import {
   type AppliedAction,
   type ChangeAction,
+  type LinksAction,
   PAGE_LIMITS,
   type PageAction,
   readJsonValue,
   type UpdateAction,
 } from "@askstage/contract";
-import type { PageFiles } from "../ports.ts";
+import type { LinkChecks, PageFiles } from "../ports.ts";
 import {
   type Body,
   copyBody,
   coverageProblem,
-  declarationOf,
+  declarationSize,
   isFinal,
   newPage,
   newQuestion,
@@ -27,6 +28,7 @@ import {
   takeOff,
 } from "./body.ts";
 import { draftIssue } from "./feedback.ts";
+import { firstFileProblem, mintLinks } from "./links.ts";
 
 /** Which notifications an applied update owes the subscribers. */
 export type UpdateEffects = {
@@ -56,6 +58,8 @@ export type AppliedUpdate =
 
 export type UpdateContext = {
   readonly pages: PageFiles;
+  /** The link files' check; none when the session has no project root. */
+  readonly links?: LinkChecks;
   /** The core's time, which a recorded answer and a reply carry. */
   readonly when: string;
   /** Whether a cursor is that of a user's chat message of this ask. */
@@ -92,11 +96,17 @@ const missing = (body: Body, id: string): Step =>
     id,
   );
 
-const add = (body: Body, action: Extract<UpdateAction, { action: "add" }>): Step => {
+const add = (
+  body: Body,
+  action: Extract<UpdateAction, { action: "add" }>,
+  context: UpdateContext,
+): Step => {
   const { question, after } = action;
   if (questionOf(body, question.id) !== undefined) {
     return refused(`the ask already holds a question "${question.id}"`, question.id);
   }
+  const unlinked = firstFileProblem(context.links, question.links);
+  if (unlinked !== undefined) return refused(`${unlinked.field}: ${unlinked.detail}`, question.id);
   const at =
     after === undefined
       ? body.questions.length
@@ -120,7 +130,7 @@ const change = (body: Body, action: ChangeAction): Step => {
     ...(action.topic === undefined ? {} : { topic: action.topic }),
     ...(action.plain === undefined ? {} : { plain: action.plain }),
   };
-  const size = JSON.stringify(declarationOf(next)).length;
+  const size = declarationSize(next);
   if (size > PAGE_LIMITS.questionChars) {
     return refused(
       `the changed question takes ${size} characters as JSON text, more than the ${PAGE_LIMITS.questionChars} allowed`,
@@ -174,6 +184,35 @@ const page = (body: Body, action: PageAction, paged: Set<string>, context: Updat
     ? body.pages.map((each) => (each.file === action.file ? record : each))
     : [...body.pages, record];
   return done({ action: "page", file: record.file, rev: record.rev }, true);
+};
+
+// The links action: the whole list of the ask, or of one question, replaced by new links with new
+// numbers. It is no new wording: the question keeps its wording number and its draft.
+const links = (body: Body, action: LinksAction, context: UpdateContext): Step => {
+  const { questionId } = action;
+  const question = questionId === undefined ? undefined : questionOf(body, questionId);
+  if (questionId !== undefined && question === undefined) return missing(body, questionId);
+  if (question !== undefined && isFinal(question)) {
+    return refused(`its links cannot be replaced: ${FINAL}`, question.id);
+  }
+  const unlinked = firstFileProblem(context.links, action.links);
+  if (unlinked !== undefined) return refused(`${unlinked.field}: ${unlinked.detail}`, questionId);
+  const minted = mintLinks(body, action.links);
+  if (question === undefined) {
+    body.links = [...minted];
+    return done({ action: "links" }, true);
+  }
+  const { links: _, ...bare } = question;
+  const next = minted.length === 0 ? bare : { ...bare, links: minted };
+  const size = declarationSize(next);
+  if (size > PAGE_LIMITS.questionChars) {
+    return refused(
+      `the question with these links takes ${size} characters as JSON text, more than the ${PAGE_LIMITS.questionChars} allowed`,
+      question.id,
+    );
+  }
+  replaceQuestion(body, next);
+  return done({ action: "links", questionId: question.id }, true);
 };
 
 const answer = (
@@ -232,13 +271,15 @@ const step = (
 ): Step => {
   switch (action.action) {
     case "add":
-      return add(body, action);
+      return add(body, action, context);
     case "change":
       return change(body, action);
     case "delete":
       return remove(body, action.questionId);
     case "page":
       return page(body, action, paged, context);
+    case "links":
+      return links(body, action, context);
     case "answer":
       return answer(body, action, context.when);
     case "reply":

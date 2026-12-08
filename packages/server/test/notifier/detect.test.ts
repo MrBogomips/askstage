@@ -11,6 +11,8 @@ type Row = {
   readonly env?: Readonly<Record<string, string>>;
   readonly files?: readonly string[];
   readonly path?: readonly string[];
+  /** The kernel's release; none when the row does not say. */
+  readonly release?: string;
   readonly expected: Detection;
 };
 
@@ -146,6 +148,46 @@ const ROWS: readonly (Omit<Row, "expected"> & {
     path: ["xdg-open"],
     expected: opener("xdg-open"),
   },
+  // WSL by the kernel's release, when the variables are not there (a session started with a cleaned
+  // environment).
+  {
+    what: "wslview under WSL named by the kernel's release alone",
+    platform: "linux",
+    env: { DISPLAY: ":0" },
+    release: "5.15.167.4-microsoft-standard-WSL2",
+    path: ["wslview", "xdg-open"],
+    expected: opener("wslview"),
+  },
+  {
+    what: "the kernel's release names Microsoft in any case",
+    platform: "linux",
+    env: {},
+    release: "4.4.0-19041-Microsoft",
+    path: ["explorer.exe"],
+    expected: opener("explorer.exe"),
+  },
+  {
+    what: "an ordinary kernel release is not WSL: xdg-open, though wslview is there",
+    platform: "linux",
+    env: { DISPLAY: ":0" },
+    release: "6.8.0-45-generic",
+    path: ["wslview", "xdg-open"],
+    expected: opener("xdg-open"),
+  },
+  {
+    what: "no kernel release is not WSL either",
+    platform: "linux",
+    env: { DISPLAY: ":0" },
+    path: ["wslview", "xdg-open"],
+    expected: opener("xdg-open"),
+  },
+  {
+    what: "a release that names Microsoft is no WSL off Linux",
+    platform: "darwin",
+    release: "5.15.167.4-microsoft-standard-WSL2",
+    path: ["open"],
+    expected: opener("open"),
+  },
   {
     what: "Linux with xdg-open but no display",
     platform: "linux",
@@ -182,6 +224,7 @@ describe("the detection rule", () => {
           return (row.files ?? []).includes(file);
         },
         onPath: (command) => (row.path ?? []).includes(command),
+        ...(row.release === undefined ? {} : { release: row.release }),
       });
       if ("detail" in row.expected && row.expected.detail instanceof RegExp) {
         expect(detection.showable).toBe(false);

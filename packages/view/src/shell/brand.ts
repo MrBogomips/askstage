@@ -118,8 +118,11 @@ export class BrandScreens {
     if (this.#closing || board === undefined) return;
     this.#closing = true;
     part("closing-bar").hidden = true;
-    // The legend, if it is open, would stay over a screen that covers the board it explains.
-    document.querySelector<HTMLDialogElement>('[data-shell="legend"]')?.close();
+    // The legend, the Links dialog and the Markdown view over it, if open, would stay over a screen
+    // that covers the board they explain: a dialog is in the top layer, above the closing screen.
+    for (const name of ["legend", "links", "links-doc"]) {
+      document.querySelector<HTMLDialogElement>(`[data-shell="${name}"]`)?.close();
+    }
     this.#screen?.remove();
     const started = Date.parse(board.state.startedAt);
     const root = part("root");

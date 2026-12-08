@@ -306,6 +306,48 @@ describe("unit boundaries", () => {
     expect(checkSource("packages/server/src/core/a.ts", importOf("@scope/lib/sub"))).toEqual([]);
   });
 
+  test("the Markdown parser is imported only from the shell's links folder, and from the view's tests", () => {
+    const links = "packages/view/src/shell/links/view.ts";
+    expect(checkSource(links, importOf("marked"))).toEqual([]);
+    expect(checkSource("packages/view/test/links.test.ts", importOf("marked"))).toEqual([]);
+    for (const file of [
+      "packages/view/src/shell/shell.ts",
+      "packages/view/src/shell/links-view.ts",
+      "packages/view/src/look/css.ts",
+      "packages/server/src/board-host/shell.ts",
+      "packages/contract/src/index.ts",
+      "packages/mod/src/a.ts",
+    ]) {
+      const [violation] = checkSource(file, importOf("marked"));
+      expect(violation?.rule).toContain("marked");
+      expect(violation?.rule).toContain("packages/view/src/shell/links/");
+    }
+    // Any way of naming the package counts: a subpath, and the type-only form.
+    expect(
+      checkSource("packages/view/src/shell/shell.ts", importOf("marked/lib/x.js")),
+    ).toHaveLength(1);
+    expect(
+      checkSource("packages/view/src/shell/shell.ts", 'import type { Token } from "marked";\n'),
+    ).toHaveLength(1);
+  });
+
+  test("the look reaches nothing of the shell, so the server's plain import of it holds no parser", () => {
+    const look = "packages/view/src/look/a.ts";
+    expect(checkSource(look, importOf("../shell/links/view.ts"))).toHaveLength(1);
+    expect(checkSource(look, importOf("../shell/dom.ts"))).toHaveLength(1);
+    expect(checkSource(look, importOf("./tokens.ts"))).toEqual([]);
+    expect(
+      checkSource("packages/view/src/look/css/a.ts", importOf("../../shell/dom.ts")),
+    ).toHaveLength(1);
+    // Its own tests may use the shell's helpers; the shell may use the look.
+    expect(checkSource("packages/view/src/look/a.test.ts", importOf("../shell/dom.ts"))).toEqual(
+      [],
+    );
+    expect(checkSource("packages/view/src/shell/a.ts", importOf("../look/index.ts"))).toEqual([]);
+    const [violation] = checkSource(look, importOf("../shell/dom.ts"));
+    expect(violation?.rule).toContain("look");
+  });
+
   test("the rule names the importing unit and what it may import", () => {
     const [violation] = checkSource(fileOf("snapshot"), importOf("@askstage/mod"));
     expect(violation?.rule).toContain("snapshot may import only core, contract");

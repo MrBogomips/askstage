@@ -189,6 +189,16 @@ describe("the connection", () => {
     expect(await second).toMatchObject({ type: "issued", id: 2 });
   });
 
+  test("a read is settled by the document that names it, with the key and the text", async () => {
+    const { connection, at, open, receive, names } = wired();
+    open();
+    const reply = connection.request({ type: "read", key: 2 });
+    expect(at(0).sent.slice(1)).toEqual([{ version, id: 1, type: "read", key: 2 }]);
+    receive({ version, type: "document", id: 1, key: 2, text: "# Hi" });
+    expect(await reply).toMatchObject({ type: "document", key: 2, text: "# Hi" });
+    expect(names()).toEqual(["live"]);
+  });
+
   test("a refusal that names a waiting request settles it and is no event", async () => {
     const { connection, open, receive, names } = wired();
     open();

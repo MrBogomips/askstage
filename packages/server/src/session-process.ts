@@ -19,6 +19,7 @@ import { systemClock } from "./clock.ts";
 import { configFiles } from "./config-files.ts";
 import { AskCore, type Clock } from "./core/index.ts";
 import { systemIdentity } from "./identity.ts";
+import { linkFilesOf } from "./link-files.ts";
 import {
   failure,
   note,
@@ -27,7 +28,12 @@ import {
   serveSession,
   systemTimers,
 } from "./mcp-tools/index.ts";
-import { createNotifier, type Environment } from "./notifier/index.ts";
+import {
+  createDocumentOpener,
+  createNotifier,
+  type DocumentOpener,
+  type Environment,
+} from "./notifier/index.ts";
 import { pageFilesOf } from "./page-files.ts";
 import { preferenceStorage } from "./preferences-file.ts";
 import { composePush } from "./push-composition.ts";
@@ -38,6 +44,8 @@ export type SessionProcessOptions = {
   readonly env: Environment;
   /** `process.platform`. */
   readonly platform: string;
+  /** `os.release()`: WSL's kernel names Microsoft, which is how WSL is known with no variable set. */
+  readonly release?: string;
   /** The working folder, the project when `CLAUDE_PROJECT_DIR` is not set. */
   readonly cwd: string;
   readonly version: string;
@@ -70,6 +78,11 @@ export type SessionProcessOptions = {
    * give another; the entry point gives none.
    */
   readonly parentArgv?: ParentArgv;
+  /**
+   * What opens a linked file in the system's application: the platform's own by default. Only tests
+   * give another; the entry point gives none.
+   */
+  readonly documentOpener?: DocumentOpener;
 };
 
 /** Issue #14: the line a replayed launch link writes, in words that say what to do. */
@@ -94,6 +107,9 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
     rule: () => coreOf().askingRule(),
   });
   const projectDir = options.env.CLAUDE_PROJECT_DIR || options.cwd;
+  const clock = options.clock ?? systemClock;
+  // Linked files: looked at when a link is declared, read and opened only on the user's request.
+  const links = linkFilesOf(projectDir);
   const preferences = preferenceStorage({ env: options.env });
   const snapshots = composeSnapshots(options, () => coreOf().snapshotFolder());
   const host = createBoardHost({
@@ -110,21 +126,34 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
     projectDir: push.projectDir,
     ...(options.checkTokens ? { look: tokenLook(options.env, options.checkTokens) } : {}),
     pictures: composePictures(options),
+    links,
+    opener:
+      options.documentOpener ??
+      createDocumentOpener({
+        platform: options.platform,
+        env: options.env,
+        report: reportAs("opening a linked file failed"),
+        clock,
+        projectRoot: projectDir,
+        ...(options.release === undefined ? {} : { release: options.release }),
+      }),
   });
   core = new AskCore({
     address: host.address,
     showing: createNotifier({
       platform: options.platform,
       env: options.env,
+      ...(options.release === undefined ? {} : { release: options.release }),
       report: reportAs("opening the board failed"),
       launch: host.launch,
     }),
     identity: systemIdentity({ projectDir, env: options.env }),
     // Page files are read once, when `ask` or `update` declares them, under the project's pages folder.
     pages: pageFilesOf(projectDir),
+    links,
     randomness: { bytes: (count) => randomBytes(count) },
     report: reportAs("ask-core failed"),
-    clock: options.clock ?? systemClock,
+    clock,
     ...push.ports,
     config: configFiles({ env: options.env }),
     // The user's board preferences: a file beside the configuration file, or memory with no folder.

@@ -96,10 +96,59 @@ export type PageFiles = {
   read(file: string): PageFileRead;
 };
 
+/**
+ * Why the file a link names cannot be taken, for the declaration or for a request of the shell. A
+ * refusal says nothing about what a symbolic link on the path points to: a link, a folder, a second
+ * name and anything the open refuses are all `not-a-file`.
+ */
+export type LinkFileRefusal = "invalid-path" | "not-found" | "not-a-file";
+
+/** What the declaration's look at a link's file saw: nothing of it is read. */
+export type LinkFileCheck =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: LinkFileRefusal };
+
+/**
+ * The link files' check, which ask-core runs when an `ask` or an `update` declares a link to a file:
+ * the project's file, opened with no symbolic link followed at any position, a regular file with
+ * one name. Synchronous, as `PageFiles` is, so that an update checks and applies with nothing in
+ * between. The session entry point implements it; ask-core never touches a file.
+ */
+export type LinkChecks = {
+  check(file: string): LinkFileCheck;
+};
+
+/** Why the text of a linked file cannot be read: the check's reasons, and the two of its size and type. */
+export type LinkReadRefusal = LinkFileRefusal | "too-large" | "not-text";
+
+/** The file's text as it is now, read through the same open as the check, or why not. */
+export type LinkFileRead =
+  | { readonly ok: true; readonly text: string }
+  | { readonly ok: false; readonly reason: LinkReadRefusal };
+
+/** The absolute path the system's opener is given, after the check made again, or why not. */
+export type LinkFilePath =
+  | { readonly ok: true; readonly path: string }
+  | { readonly ok: false; readonly reason: LinkFileRefusal };
+
+/**
+ * What the board host asks of the link files when the user acts on a link: the text for the
+ * Markdown view and the path for the opener. Both look at the file again at that moment.
+ */
+export type LinkFileAccess = {
+  read(file: string): LinkFileRead;
+  absolutePath(file: string): LinkFilePath;
+};
+
+/** All three: what the entry point makes, and hands to ask-core and to board-host in their parts. */
+export type LinkFiles = LinkChecks & LinkFileAccess;
+
 export type CorePorts = {
   readonly address: BoardAddress;
   /** The page files' reader. */
   readonly pages: PageFiles;
+  /** The link files' check; without it (no project root), a link to a file is refused. */
+  readonly links?: LinkChecks;
   readonly showing: BoardShowing;
   readonly identity: Identity;
   readonly randomness: Randomness;

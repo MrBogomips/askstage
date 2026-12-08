@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { shellDocument } from "../src/shell/document.ts";
 import { lookCss } from "./look-css.ts";
+import { SHELL_BUILD_FLAGS, SHELL_ENTRY } from "./shell-build.ts";
 
 /** The shell's document and the SHA-256 digests, in lowercase hex, its policy admits it by. */
 export type ShellAssets = {
@@ -26,11 +27,10 @@ const sha256 = (text: string): string => createHash("sha256").update(text, "utf8
  * deadlocks, so a child `bun build` makes the bundle.
  */
 export function shellAssets(): ShellAssets {
-  const script = execFileSync(
-    process.execPath,
-    ["build", at("../src/shell/index.ts"), "--target=browser", "--minify"],
-    { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
-  );
+  const script = execFileSync(process.execPath, ["build", SHELL_ENTRY, ...SHELL_BUILD_FLAGS], {
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  });
   const style = readFileSync(at("../src/shell/shell.css"), "utf8");
   // The view's manifest carries the release's version, as every package's does.
   const { version } = JSON.parse(readFileSync(at("../package.json"), "utf8")) as {

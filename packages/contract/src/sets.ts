@@ -23,6 +23,7 @@ export const SCHEMA_IDS = {
   id: "urn:askstage:input:id",
   question: "urn:askstage:input:question",
   plain: "urn:askstage:input:plain",
+  link: "urn:askstage:input:link",
   page: "urn:askstage:input:page",
   ask: "urn:askstage:input:ask",
   update: "urn:askstage:input:update",

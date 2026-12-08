@@ -1,0 +1,127 @@
+// The words of the Links dialog (EXPERIENCE.md, "Links"): the shell's own, one place. A file's path
+// in a message is the link's own text and is shown apart, isolated for direction: a message is a
+// list of strings and `{ file }` parts, and the dialog draws a part as text in a `bdi`.
+
+import type { LinkKind } from "@askstage/contract";
+
+/** A message: its words, and the link's file where one is named. */
+export type Words = readonly (string | { readonly file: string })[];
+
+/** A kind's label, in the mono box of a row. */
+export const KIND_WORDS: Readonly<Record<LinkKind, string>> = {
+  web: "Web page",
+  markdown: "Markdown file",
+  document: "Document",
+};
+
+/** The control's words. */
+export const OPEN_IN_APP = "Open in its application";
+export const READ_HERE = "Read here";
+
+export const OPEN_ASKED = "Asked your system to open it.";
+
+/** The agent replaced the links while the dialog was open: it is drawn again. */
+export const LINKS_CHANGED = "These links changed. Here are the current ones.";
+
+/** Said once above the links on a board reached over the network, and under a row the session refused. */
+export const NETWORK_NOTE =
+  "Files open in an application only on the machine that runs the session. This board is reached over the network.";
+
+/** The socket closed before the session answered. */
+export const OPEN_OFFLINE = "Not opened: the board lost its connection to the session.";
+
+/** A web address the browser reads as another host than the one written: no control is made. */
+export const OTHER_HOST = "Not opened from here: your browser reads this address as another host.";
+
+/** A web address the contract's check refuses: shown, never opened. */
+export const NOT_A_WEB_ADDRESS = "Not opened from here: AskStage opens web addresses only.";
+
+/** Why an `open` was refused, by the session's reason; `file` is the link's path. */
+export const openRefusal = (reason: string, file: string): Words => {
+  switch (reason) {
+    case "link-missing":
+      return [
+        "Not opened: the file is no longer there, or is no longer a plain file of the project.",
+      ];
+    case "no-opener":
+      return [
+        "Not opened: nothing on this machine can open files for AskStage. The file is ",
+        { file },
+        ", in your project.",
+      ];
+    case "open-failed":
+      return [
+        "Not opened: the system could not start an application for it. The file is ",
+        { file },
+        ", in your project.",
+      ];
+    case "link-name":
+      return [
+        "Not opened: on this system AskStage opens only files whose path is made of letters, digits, spaces, dots, hyphens and underscores. The file is ",
+        { file },
+        ", in your project.",
+      ];
+    case "open-busy":
+      return ["Not opened: another file is being opened. Try again in a moment."];
+    case "not-local":
+      return [NETWORK_NOTE];
+    case "unknown-link":
+      return [UNKNOWN_LINK];
+    default:
+      return [`Not opened: the session refused it (${reason}).`];
+  }
+};
+
+// ---- The Markdown view ----
+
+/** In place of the document while its text is on its way. */
+export const READING = "Reading…";
+export const RELOAD = "Reload";
+export const DISMISS = "Dismiss";
+
+/** In place of the document when the builder threw (a lexer that ran out of stack, for one). */
+export const FORMAT_FAILED = "This file could not be formatted. Here is its text.";
+
+/** Above the document when some of its text was left as written because formatting it would take too long. */
+export const PARTLY_UNFORMATTED =
+  "Part of this file is shown unformatted: it would take too long to format.";
+
+/** The bar at the foot of the view. The target is the document's own text, shown apart in a `bdi`. */
+export const BAR_GOES_TO = "This link goes to ";
+export const BAR_NOT_OPENED = "Not opened from here: ";
+export const BAR_WEB_ONLY = ". AskStage opens web addresses only.";
+export const BAR_NO_HEADING_BEFORE = "This document has no heading for ";
+export const BAR_NO_HEADING_AFTER = ".";
+
+/** A picture is never fetched: this stands for it. */
+export const PICTURE_NOT_SHOWN = "Picture not shown";
+
+/** A task item's box, for a screen reader. */
+export const TASK_DONE = "Done";
+export const TASK_OPEN = "Not done";
+
+/** The link is no longer one of the session's links: the agent replaced them. */
+export const UNKNOWN_LINK =
+  "This link is no longer one of the session's links. Close to see the current ones.";
+
+/** The socket closed before the session sent the text. */
+export const READ_OFFLINE = "The board lost its connection to the session.";
+
+/** What the view says in place of a document the session did not give, by its reason. */
+export const readRefusal = (reason: string, network: boolean): string => {
+  switch (reason) {
+    case "link-missing":
+      return "This file is no longer there, or is no longer a plain file of the project.";
+    case "link-too-large":
+      // Over the network there is no application to open it in: the line says no more than is so.
+      return network
+        ? "This file is larger than the 512 KiB the view reads."
+        : "This file is larger than the 512 KiB the view reads. Open it in its application.";
+    case "link-not-text":
+      return "This file is not UTF-8 text.";
+    case "unknown-link":
+      return UNKNOWN_LINK;
+    default:
+      return `The session refused to read it (${reason}).`;
+  }
+};

@@ -67,6 +67,18 @@ const RULE_REFERENCE =
 const RULE_INDEX =
   "core and hooks are reached from outside their folder only through its index: import ../<folder>/index.ts, never a file inside it";
 const RULE_LINK = "a symbolic link under packages/, which the check does not follow";
+const RULE_LOOK =
+  "the look reaches nothing of the shell: the session process imports the look as plain code, so what the look imports would reach it, and the shell's parser with it (threat model, T-16)";
+
+// Third-party packages that only one folder may import, with the folder (repository-relative, with
+// the trailing slash). The view's own tests may import them too. The Markdown parser runs in the
+// board's page with the token in reach: it stays in the shell's links folder, where the builder that
+// uses only its token list lives, and out of every page, server unit and the look (threat model, T-16).
+const RESTRICTED_PACKAGES: Readonly<Record<string, string>> = {
+  marked: "packages/view/src/shell/links/",
+};
+const LOOK_FOLDER = "packages/view/src/look/";
+const SHELL_FOLDER = "packages/view/src/shell";
 
 type Target =
   | { kind: "unit"; unit: string }
@@ -190,11 +202,41 @@ const specifiersOf = (file: string, source: string): string[] => {
   return [...new Set([...scanned, ...queried])];
 };
 
+// The package a bare specifier names: `marked/lib/x.js` is `marked`, `@scope/lib/sub` is `@scope/lib`.
+const packageOfSpecifier = (specifier: string): string => {
+  const parts = specifier.split("/");
+  return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : (parts[0] ?? specifier);
+};
+
+const restrictedViolation = (
+  file: string,
+  unit: string,
+  specifier: string,
+): Violation | undefined => {
+  const name = packageOfSpecifier(specifier);
+  const folder = RESTRICTED_PACKAGES[name];
+  if (folder === undefined || file.startsWith(folder)) return undefined;
+  if (unit === "view" && isTestFile(file)) return undefined;
+  const rule = `${name} may be imported only under ${folder} (and by the view's tests)`;
+  return { file, specifier, target: name, rule };
+};
+
+const lookViolation = (file: string, specifier: string): Violation | undefined => {
+  if (!specifier.startsWith(".") || !file.startsWith(LOOK_FOLDER) || isTestFile(file)) {
+    return undefined;
+  }
+  const resolved = posix.normalize(posix.join(posix.dirname(file), specifier));
+  const inShell = resolved === SHELL_FOLDER || resolved.startsWith(`${SHELL_FOLDER}/`);
+  return inShell ? { file, specifier, target: "shell", rule: RULE_LOOK } : undefined;
+};
+
 const violationOf = (file: string, unit: string, specifier: string): Violation | undefined => {
   const target = targetOf(file, specifier);
+  const rule = lookViolation(file, specifier);
+  if (rule !== undefined) return rule;
   switch (target.kind) {
     case "third-party":
-      return undefined;
+      return restrictedViolation(file, unit, specifier);
     case "outside":
       return { file, specifier, target: "outside packages/", rule: RULE_OUTSIDE };
     case "unknown":

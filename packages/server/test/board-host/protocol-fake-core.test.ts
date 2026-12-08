@@ -204,6 +204,19 @@ describe("requests reach the core as the page sent them", () => {
     }
   });
 
+  test("F7: a read and an open of a link the core does not hold are refused as unknown-link, and are no command of the ask", async () => {
+    const { host, socket, fake } = await fakeHost(APPLIED);
+    try {
+      await socket.send(shell("read", 4, { key: 1 }));
+      expect(await socket.next()).toMatchObject({ type: "refused", id: 4, reason: "unknown-link" });
+      await socket.send(shell("open", 5, { key: 1 }));
+      expect(await socket.next()).toMatchObject({ type: "refused", id: 5, reason: "unknown-link" });
+      expect(fake.commands()).toEqual([]);
+    } finally {
+      await host.close();
+    }
+  });
+
   test("an applied request is answered by done, the state and, for a close, closed: once each, though the core announced them while applying it", async () => {
     const { host, socket, fake } = await fakeHost(APPLIED);
     try {

@@ -89,6 +89,7 @@ The page's policy and sandbox block these: plan without them.
 - Cookies, `localStorage`, `sessionStorage`, IndexedDB: nothing survives a reload except what `state` brings back.
 - Forms, `alert`, `confirm`, `prompt`, new windows or tabs, downloads, nested frames, workers, camera, microphone, location, full screen.
 - Controls named "Send", "Postpone", "Decline", "Close" or a chat: the user is told to trust only the shell's.
+- Open a link, or see one: the ask's `links` are the shell's to show. Refer to one by its name, in words ("see Requirements, under Links").
 
 ## Libraries
 

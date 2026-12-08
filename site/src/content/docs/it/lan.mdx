@@ -39,7 +39,7 @@ Per disattivare l'accesso LAN, togli la chiave `lan` e avvia una nuova sessione.
 - **La bacheca dice di essere esposta.** Per tutto il tempo in cui è aperta a un indirizzo che non è quello di questo computer, l'intestazione mostra "On the network · unencrypted" su una riga a sé. All'inizio della sessione AskStage scrive anche una riga nella sua [diagnostica](/askstage/it/install/#diagnostics) che indica l'indirizzo e che il traffico non è cifrato.
 - **Le richieste vengono controllate per nome.** La bacheca accetta le richieste indirizzate a `127.0.0.1`, `localhost`, al tuo indirizzo o al tuo nome, e a nient'altro. Un altro nome, anche uno che porta a questo computer, viene rifiutato con lo stato HTTP 403. È questo che impedisce a una pagina web che hai aperto di raggiungere la tua bacheca.
 
-Domande, pagine, risposte e chat funzionano come su questo computer.
+Domande, pagine, risposte e chat funzionano come su questo computer. Funzionano anche i [link](/askstage/it/links/) che l'agente allega, con una differenza: vedi [I link attraverso la rete](#links).
 
 ## <a id="what-it-does-not" />Che cosa non fa
 
@@ -54,6 +54,15 @@ I browser concedono alcune funzioni solo alle pagine cifrate, quindi una bacheca
 
 - niente pulsante **Capture** per le immagini della sessione nella finestra di dialogo del feedback;
 - le pagine non possono usare `crypto.subtle`, `crypto.randomUUID`, gli appunti, i Web Locks, i service worker o le notifiche, quindi una pagina che ne dipende potrebbe non funzionare lì.
+
+## <a id="links" />I link attraverso la rete
+
+La finestra Links funziona, tranne che per un comando:
+
+- **Open in its application non viene offerto.** L'applicazione partirebbe sul computer che esegue la sessione, dove non la vedresti. La finestra lo dice sopra i link.
+- **Read here e le pagine web funzionano.** Il testo di un file Markdown che leggi viaggia senza cifratura, come il resto della bacheca.
+
+Vedi [Link a documenti e pagine web](/askstage/it/links/#lan).
 
 ## <a id="problems" />Quando non funziona
 

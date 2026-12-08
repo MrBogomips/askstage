@@ -13,6 +13,7 @@ import {
   type QuestionInput,
   type QuestionState,
 } from "@askstage/contract";
+import { declaredLinks, type LinkRecord, mintLinks } from "./links.ts";
 
 /** An answer the session holds: sent by the user, or recorded by the agent (`terminal`). */
 export type HeldAnswer = {
@@ -32,6 +33,8 @@ export type QuestionRecord = {
   readonly title: string;
   readonly topic?: string;
   readonly plain?: PlainQuestion;
+  /** The question's links, with the numbers the ask's counter gave them. */
+  readonly links?: readonly LinkRecord[];
   readonly status: QuestionState;
   readonly answer?: HeldAnswer;
   readonly declined?: { readonly reason?: string; readonly when: string; readonly seq: number };
@@ -76,6 +79,10 @@ export type Closing = {
 };
 
 export type Body = {
+  /** The ask's own links. */
+  links: LinkRecord[];
+  /** The last number given to a link of the ask or of its questions: never given twice. */
+  linkCount: number;
   questions: QuestionRecord[];
   pages: PageRecord[];
   /** The last wording number given to each question ID, kept after a delete: never given twice. */
@@ -99,6 +106,7 @@ export const THREAD_KEPT = 1_000;
 /** A copy whose lists and maps are its own; records are shared, since they are never changed. */
 export const copyBody = (body: Body): Body => ({
   ...body,
+  links: [...body.links],
   questions: [...body.questions],
   pages: [...body.pages],
   wordings: new Map(body.wordings),
@@ -113,12 +121,14 @@ export const newQuestion = (body: Body, input: QuestionInput): QuestionRecord =>
   const wording = (body.wordings.get(input.id) ?? 0) + 1;
   body.wordings.set(input.id, wording);
   body.deleted.delete(input.id);
+  const links = mintLinks(body, input.links);
   return {
     id: input.id,
     wording,
     title: input.title,
     ...(input.topic === undefined ? {} : { topic: input.topic }),
     ...(input.plain === undefined ? {} : { plain: input.plain }),
+    ...(links.length === 0 ? {} : { links }),
     status: "open",
   };
 };
@@ -170,13 +180,18 @@ export const pushThread = (body: Body, entry: ThreadRecord): void => {
   body.thread = [...body.thread, entry].slice(-THREAD_KEPT);
 };
 
-/** A question's declaration as JSON text, as its size is counted. */
+/** A question's declaration as JSON text, as its size is counted: its links as declared inside it. */
 export const declarationOf = (question: QuestionRecord): QuestionInput => ({
   id: question.id,
   title: question.title,
   ...(question.topic === undefined ? {} : { topic: question.topic }),
   ...(question.plain === undefined ? {} : { plain: question.plain }),
+  ...declaredLinks(question.links),
 });
+
+/** What a question's declaration takes, in characters of JSON text. */
+export const declarationSize = (question: QuestionRecord): number =>
+  JSON.stringify(declarationOf(question)).length;
 
 /**
  * Every question answered in exactly one way: listed by exactly one page, or with a plain form.

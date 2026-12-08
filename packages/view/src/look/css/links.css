@@ -1,0 +1,555 @@
+/*
+ * Links (DESIGN.md, section 1, "Links"; section 6, "Links"): the control in the page's head and the
+ * Links dialog. Tokens only, no colour of its own: the rows follow the theme and the mode like the
+ * rest of the board. A name is `text`, the kind a mono label in a 1 px box, the target mono, small,
+ * wrapped and never cut; the controls are the board's ordinary buttons. An outcome under a row is
+ * `muted` when the system was asked and `warn` when nothing opened. The Markdown view (`as-doc`) is
+ * at the foot of this sheet: a dialog that takes the window, the document in the board's own type, and
+ * the bar for a link of the document. A file brings no style: nothing here reads one.
+ */
+
+/* The head's control: the link's icon, "Links" and the number. It is a quiet button beside "Ask for
+   a change" (page-head.css) and gives way with it, by the bar's own width: the word goes first, then
+   only the icon and the number are left, each with its name for a screen reader. */
+.as-links-open {
+  flex: none;
+  white-space: nowrap;
+}
+
+.as-links-count {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-links-open:hover .as-links-count {
+  color: var(--text);
+}
+
+/* With Links in the bar, "Ask for a change" gives way a Links' width (105 px) sooner than it does
+   alone (page-head.css): "Change" below 615 px (the head's long words need 340 px, the long button
+   169 and Links 105), and last the two buttons keep their icons alone, Links with its number, below
+   480 px, where the plain question's head ("Plain question", "drawn by the shell": 256 px) would
+   otherwise be cut. The number is up to four digits, 27 px more than one. The head's own words give
+   way by the head's width, so they follow without a rule here. */
+@container bar (max-width: 614.98px) {
+  .as-page-bar:has(> .as-links-open:not([hidden])) .as-ask-long {
+    display: none;
+  }
+
+  .as-page-bar:has(> .as-links-open:not([hidden])) .as-ask-short {
+    display: inline;
+  }
+}
+
+@container bar (max-width: 479.98px) {
+  .as-page-bar:has(> .as-links-open:not([hidden])) > .as-btn > :is(.as-ask-long, .as-ask-short),
+  .as-page-bar > .as-links-open:not([hidden]) .as-links-word {
+    display: none;
+  }
+
+  /* Icon and number alone, closer: the pencil beside it is as narrow as a button gets. */
+  .as-page-bar > .as-links-open:not([hidden]) {
+    gap: var(--space-1);
+    padding-inline: 6px;
+  }
+}
+
+/* The dialog */
+
+.as-links {
+  width: min(560px, calc(100% - 32px));
+}
+
+.as-links-changed,
+.as-links-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--body);
+  font-size: var(--text-small);
+}
+
+.as-links-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.as-links-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.as-links-group > h3 {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+
+.as-links-group > ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row: the name and its kind on the first line, the whole target under them, then the controls and
+   what came of the last press. */
+.as-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.as-link-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.as-link-name > .as-icon {
+  align-self: center;
+}
+
+.as-link-kind {
+  align-self: start;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.as-link-target,
+.as-link-actions,
+.as-link-outcome {
+  grid-column: 1 / -1;
+}
+
+.as-link-target {
+  margin: 0;
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.as-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.as-link-actions:empty {
+  display: none;
+}
+
+.as-link-actions > a.as-btn {
+  text-decoration: none;
+}
+
+.as-link-outcome {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+/* The line is there for a screen reader before it has words: with none it takes no room. */
+.as-link-outcome:empty {
+  margin-top: calc(-1 * var(--space-1));
+}
+
+.as-link-outcome[data-outcome="refused"] {
+  color: var(--warn);
+}
+
+/* The Markdown view (DESIGN.md, section 1, "The Markdown view"): the window but for a 24 px margin, at
+   most 920 px wide. The head and the bar keep their size; the body is the one thing that scrolls. */
+
+.as-doc {
+  width: min(920px, calc(100% - 48px));
+  height: calc(100dvh - 48px);
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.as-doc[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.as-doc-head {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title actions"
+    "file actions"
+    "outcome outcome";
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.as-doc-head > .as-doc-title {
+  grid-area: title;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.as-doc-file {
+  grid-area: file;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.as-doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: actions;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.as-doc-head > .as-link-outcome {
+  grid-area: outcome;
+}
+
+.as-doc-head > .as-link-outcome:empty {
+  margin-top: calc(-1 * var(--space-1));
+}
+
+@media (max-width: 599.98px) {
+  .as-doc-head {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "title"
+      "file"
+      "actions"
+      "outcome";
+  }
+
+  .as-doc-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* The document: the board's own type on the ground, in a column of at most 72 characters. */
+.as-doc-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: auto;
+  background: var(--ground);
+  color: var(--body);
+}
+
+.as-doc-body > * {
+  max-width: 72ch;
+  margin-inline: auto;
+}
+
+.as-doc-body :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: 1.4em 0.5em;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.as-doc-body > :first-child {
+  margin-top: 0;
+}
+
+.as-doc-body h1 {
+  font-size: 22px;
+}
+
+.as-doc-body h2 {
+  font-size: 20px;
+}
+
+.as-doc-body h3 {
+  font-size: 18px;
+}
+
+.as-doc-body h4 {
+  font-size: 16px;
+}
+
+.as-doc-body :is(h5, h6) {
+  font-size: var(--text-body);
+}
+
+.as-doc-body :is(h1, h2) {
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.as-doc-body p {
+  margin-block: 0 var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.as-doc-body :is(ul, ol) {
+  margin-block: 0 var(--space-3);
+  padding-inline-start: 1.6em;
+}
+
+.as-doc-body li {
+  overflow-wrap: anywhere;
+}
+
+.as-doc-body li + li {
+  margin-top: var(--space-1);
+}
+
+.as-doc-body li > :is(ul, ol) {
+  margin-top: var(--space-1);
+  margin-bottom: 0;
+}
+
+.as-doc-body li:has(> .as-doc-task) {
+  list-style: none;
+  margin-inline-start: -1.4em;
+}
+
+.as-doc-body blockquote {
+  margin: 0 auto var(--space-3);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--line);
+  color: var(--muted);
+}
+
+.as-doc-body blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.as-doc-body hr {
+  height: 0;
+  margin-block: var(--space-4);
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* Code: the mono font on `surface`; a block with the panel radius, scrolling sideways, never wrapped. */
+.as-doc-body code {
+  padding: 1px 5px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.as-doc-body pre {
+  margin-block: 0 var(--space-3);
+  padding: var(--space-3);
+  overflow-x: auto;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  white-space: pre;
+}
+
+.as-doc-body pre > code {
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+/* A table scrolls sideways when it is wider than the column. */
+.as-doc-body table {
+  display: block;
+  margin-block: 0 var(--space-3);
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.as-doc-body :is(th, td) {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  text-align: start;
+}
+
+.as-doc-body th {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.as-doc-body :is(th, td)[data-align="center"] {
+  text-align: center;
+}
+
+.as-doc-body :is(th, td)[data-align="right"] {
+  text-align: end;
+}
+
+.as-doc-body :is(th, td)[data-align="left"] {
+  text-align: start;
+}
+
+/* A link of the document opens nothing: it is a button that looks like a link, in `text`, underlined. */
+.as-doc-link {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+/* What stands for a picture: small, `muted`, in a dashed box. */
+.as-doc-picture {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 6px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+/* A task's box, drawn as the menu's check box (menus.css, `as-box`) and never a control; the tick is
+   drawn here, so the document holds no picture. */
+.as-doc-task {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-inline-end: var(--space-2);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  vertical-align: -3px;
+}
+
+.as-doc-task[data-checked="true"] {
+  border-color: var(--ink-1);
+  background: var(--ink-1);
+}
+
+.as-doc-task[data-checked="true"]::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 4px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--on-ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* The view could not show the document: why, in place of it, in a 1 px box like the dialog's notes. */
+.as-doc-body > .as-doc-trouble {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--body);
+  font-size: var(--text-small);
+}
+
+/* The bar at the foot: on `surface`, with a `line` rule above it; an address in the mono font,
+   wrapped and never cut. `hidden` is its only state. */
+.as-doc-bar {
+  flex: none;
+  max-height: 40%;
+  padding: var(--space-3) var(--space-5);
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--body);
+}
+
+.as-doc-bar:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.as-doc-bar > p {
+  flex: 1 1 16em;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.as-doc-address {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  word-break: break-all;
+}
+
+.as-doc-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.as-doc-bar-actions > a.as-btn {
+  text-decoration: none;
+}
+
+/* A small window: the margins and the spacing close up so that the document keeps the room. */
+@media (max-width: 479.98px), (max-height: 519.98px) {
+  .as-doc {
+    width: calc(100% - 24px);
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .as-doc-head {
+    padding: var(--space-3) var(--space-3) var(--space-2);
+  }
+
+  .as-doc-body {
+    padding: var(--space-3);
+  }
+
+  .as-doc-bar {
+    padding: var(--space-2) var(--space-3);
+  }
+}

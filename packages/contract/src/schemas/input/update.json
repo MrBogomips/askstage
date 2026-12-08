@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:input:update",
   "title": "Update",
-  "description": "The agent's changes to an open ask, 1 to 50 actions applied in order, all or none: add, change or delete a question; declare a page (again); record an answer given in the terminal; reply in the board's chat; set the activity line; hand the shell a drafted Issue for its feedback dialog; close the ask with a reason. After them every question is still answered in exactly one way.",
+  "description": "The agent's changes to an open ask, 1 to 50 actions applied in order, all or none: add, change or delete a question; declare a page (again); replace the links of the ask or of a question; record an answer given in the terminal; reply in the board's chat; set the activity line; hand the shell a drafted Issue for its feedback dialog; close the ask with a reason. After them every question is still answered in exactly one way.",
   "type": "object",
   "properties": {
     "askId": {
@@ -95,6 +95,26 @@
               }
             },
             "required": ["action", "file", "questions"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "links"
+              },
+              "links": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "$ref": "urn:askstage:input:link"
+                }
+              },
+              "questionId": {
+                "$ref": "urn:askstage:input:id"
+              }
+            },
+            "required": ["action", "links"],
             "additionalProperties": false
           },
           {

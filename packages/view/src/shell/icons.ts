@@ -35,6 +35,12 @@ const PATHS = {
   clock: '<circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.2 1.5"/>',
   legend:
     '<rect x="2.25" y="2.75" width="3.5" height="3.5" rx=".75"/><rect x="2.25" y="9.75" width="3.5" height="3.5" rx=".75"/><path d="M8.5 4.5h5.25M8.5 11.5h5.25"/>',
+  link: '<path d="M6.9 9.1a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7l-.9.9"/><path d="M9.1 6.9a2.6 2.6 0 0 0-3.7 0L3 9.3A2.6 2.6 0 0 0 6.7 13l.9-.9"/>',
+  globe:
+    '<circle cx="8" cy="8" r="6.25"/><path d="M1.75 8h12.5"/><path d="M8 1.75c1.7 1.7 2.5 3.8 2.5 6.25S9.7 12.55 8 14.25C6.3 12.55 5.5 10.45 5.5 8S6.3 3.45 8 1.75z"/>',
+  "page-lines":
+    '<rect x="3" y="2.25" width="10" height="11.5" rx="1.25"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3"/>',
+  "page-fold": '<path d="M4 2.25h5l3 3v8.5H4z"/><path d="M9 2.25v3h3"/>',
 } as const;
 
 export type IconName = keyof typeof PATHS;

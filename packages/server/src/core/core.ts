@@ -25,6 +25,7 @@ import {
   type AskSummary,
   type AskUpdateOutcome,
   type BoardView,
+  type LinkLookup,
   type PageServed,
   type QuestionValue,
   type ShellCommand,
@@ -34,6 +35,7 @@ import { canonicalize } from "./canonical.ts";
 import { Configuration } from "./config/configuration.ts";
 import type { SettingsInEffect } from "./config/settings.ts";
 import { type Body, newPage, newQuestion } from "./lifecycle/body.ts";
+import { firstFileProblem, mintLinks } from "./lifecycle/links.ts";
 import { pageReadDetail } from "./lifecycle/updates.ts";
 import { AgentNotices } from "./notices.ts";
 import type { CorePorts } from "./ports.ts";
@@ -383,7 +385,11 @@ export class AskCore {
     if (ask === undefined || ask.state === "discarded") return { kind: "discarded", askId };
     if (ask.state === "closed") return { kind: "closed", askId };
     const when = timeOf(this.#ports.clock.now());
-    const { outcome, effects } = ask.update(actions, this.#ports.pages, when);
+    const { outcome, effects } = ask.update(
+      actions,
+      { pages: this.#ports.pages, ...(this.#ports.links ? { links: this.#ports.links } : {}) },
+      when,
+    );
     if (effects?.document) this.#publish({ type: "document", askId });
     if (effects?.state) this.#publish({ type: "state", askId });
     if (effects?.closed) this.#publish({ type: "closed", askId, reason: "agent" });
@@ -408,6 +414,14 @@ export class AskCore {
         if (this.#asks.get(askId)?.graceEnded() === true) this.#discard(askId, "board-closed");
       }),
     );
+  }
+
+  /**
+   * The link of the ask the shell names by `key`, for its requests to read or open the file: none
+   * for a number the agent replaced, one never given, or an ask this epoch does not hold.
+   */
+  link(askId: string, key: number): LinkLookup {
+    return this.#asks.get(askId)?.linkNumbered(key) ?? { kind: "unknown" };
   }
 
   /** A question for `fetch`; an ask this epoch does not hold is discarded. */
@@ -662,6 +676,8 @@ export class AskCore {
     input: AskInput,
   ): Body | { readonly kind: "invalid"; readonly problems: readonly RequestProblem[] } {
     const body: Body = {
+      links: [],
+      linkCount: 0,
       questions: [],
       pages: [],
       wordings: new Map(),
@@ -672,8 +688,9 @@ export class AskCore {
       thread: [],
       activity: "",
     };
+    const problems = this.#linkProblems(input);
+    body.links = [...mintLinks(body, input.links)];
     body.questions = input.questions.map((question) => newQuestion(body, question));
-    const problems: RequestProblem[] = [];
     (input.pages ?? []).forEach(({ file, questions }, index) => {
       const read = this.#ports.pages.read(file);
       if (read.ok) {
@@ -690,6 +707,30 @@ export class AskCore {
       });
     });
     return problems.length === 0 ? body : { kind: "invalid", problems };
+  }
+
+  // The files the ask's links name, looked at now: the ask's own and each question's. A refusal
+  // names the link and says the same whatever stands in the way.
+  #linkProblems(input: AskInput): RequestProblem[] {
+    const problems: RequestProblem[] = [];
+    const expected = "a file of the project that is there, a regular file with one name";
+    const look = (links: AskInput["links"], at: string, questionId?: string) => {
+      const refused = firstFileProblem(this.#ports.links, links);
+      if (refused === undefined) return;
+      const where = questionId === undefined ? "" : `question "${questionId}", `;
+      problems.push({
+        path: `${at}/links/${refused.index}/file`,
+        ...(questionId === undefined ? {} : { questionId }),
+        field: refused.field,
+        expected,
+        message: `${where}${refused.field}: ${refused.detail}`,
+      });
+    };
+    look(input.links, "");
+    input.questions.forEach((question, index) => {
+      look(question.links, `/questions/${index}`, question.id);
+    });
+    return problems;
   }
 
   // Appends the ask's final `discarded` event and tells the subscribers; false when it was closed

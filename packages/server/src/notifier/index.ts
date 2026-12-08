@@ -10,7 +10,27 @@ import type { BoardShowing } from "../core/index.ts";
 import { type Detection, detect, type Environment } from "./detect.ts";
 import { onPathOf } from "./on-path.ts";
 
-export { type Detection, type DetectionInput, detect, type Environment } from "./detect.ts";
+export {
+  type Detection,
+  type DetectionInput,
+  type DocumentDetection,
+  type DocumentDetectionInput,
+  type DocumentOpenerKind,
+  detect,
+  detectDocumentOpener,
+  type Environment,
+  MACOS_OPENER,
+} from "./detect.ts";
+export {
+  createDocumentOpener,
+  type DocumentOpener,
+  type DocumentOpenerOptions,
+  type DocumentOpening,
+  type DocumentSpawn,
+  type DocumentStarted,
+  OPENER_WATCH_MS,
+  OPENING_GAP_MS,
+} from "./document-open.ts";
 export { type NoticeText, noticeText } from "./notice-text.ts";
 export {
   createNotices,
@@ -20,7 +40,7 @@ export {
   OSASCRIPT_SCRIPT,
   type SystemNotices,
 } from "./notices.ts";
-export { onPathOf } from "./on-path.ts";
+export { findOnPath, locateOnPath, onPathOf } from "./on-path.ts";
 
 /** The part of a started process the opener uses. */
 export type Started = {
@@ -49,6 +69,8 @@ export type NotifierOptions = {
   readonly launch: (link: string) => string | undefined;
   readonly exists?: (path: string) => boolean;
   readonly onPath?: (command: string) => boolean;
+  /** The kernel's release (`os.release()`): WSL's names Microsoft. None reads as not WSL's. */
+  readonly release?: string;
   readonly spawn?: Spawn;
 };
 
@@ -86,6 +108,7 @@ export const createNotifier = (options: NotifierOptions): BoardShowing => {
       env: options.env,
       exists: options.exists ?? fileExists,
       onPath: options.onPath ?? onPathOf(options.env),
+      ...(options.release === undefined ? {} : { release: options.release }),
     });
   return {
     check: async () => {

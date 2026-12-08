@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:input:link",
+  "title": "Link",
+  "description": "A name and exactly one target, for the user to look at: a web address (url, http or https) or a file of the project (file, a relative path). Its kind comes from the target. Exactly one of url and file, the one-line name and the grammar of each target are checked beyond this schema.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "url": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "file": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    }
+  },
+  "required": ["name"],
+  "additionalProperties": false
+}

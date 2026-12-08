@@ -59,6 +59,34 @@ A ogni domanda si risponde in un solo modo: elencata da esattamente una pagina, 
 
 "Una riga" significa nessun a capo e nessun carattere invisibile o di controllo della direzione, con almeno un carattere visibile. Tutto ciò che l'agente dichiara viene mostrato come testo, mai come markup.
 
+### <a id="links" />Dichiarare i link
+
+L'agente può allegare link con nome a tutta la richiesta, o a una domanda, perché l'utente possa leggere una fonte prima di rispondere. Un link ha un `name` (una riga, al massimo 120 caratteri) ed esattamente una destinazione: `url`, un indirizzo web, oppure `file`, un percorso del progetto.
+
+```json
+{
+  "askId": "notif-req-k3f9",
+  "links": [
+    { "name": "Requirements, draft 3", "file": "docs/requirements.md" }
+  ],
+  "questions": [
+    { "id": "guarantee", "title": "Delivery guarantee", "topic": "Delivery",
+      "links": [ { "name": "Delivery figures", "file": "docs/delivery figures.xlsx" },
+                 { "name": "At-least-once delivery", "url": "https://example.com/delivery#at-least-once" } ] }
+  ],
+  "pages": [
+    { "file": ".askstage/pages/delivery.html", "questions": ["guarantee"] }
+  ]
+}
+```
+
+- Fino a 20 link per la richiesta e 10 per una domanda; i link di una domanda rientrano nei suoi 12.000 caratteri.
+- Un `url` è un indirizzo `http` o `https` in ASCII, scritto come deve essere aperto, senza nome utente né password.
+- Un `file` è un percorso relativo dentro il progetto, senza `.` né `..`, che finisce con un tipo che la bacheca ammette. Deve essere un file regolare quando il link viene dichiarato, senza collegamenti simbolici sul suo percorso. Un file di un altro tipo, come HTML, uno script o un file office con macro, rende non valido l'`ask`.
+- `update` con l'azione `links` sostituisce l'intero elenco della richiesta, o con `questionId` quello di una domanda; un elenco vuoto li toglie. La domanda conserva la sua formulazione e la sua bozza. L'azione è rifiutata per una domanda a cui l'utente ha già risposto o che ha declinato.
+
+La bacheca mostra ogni link con il suo nome, il suo tipo e la sua destinazione intera, e ne apre uno solo quando l'utente preme il suo comando. **A una pagina non viene detto nulla dei link e non può aprirne uno:** `state` non ne contiene e nessun messaggio ne nomina uno. Per rimandare l'utente a un link, una pagina lo nomina a parole ("vedi 'Delivery figures' sotto Links"). Nulla di ciò che l'utente fa con un link torna all'agente. Ciò che l'utente vede è descritto in [Link a documenti e pagine web](/askstage/it/links/).
+
 ## <a id="page-file" />Il file della pagina
 
 - Un unico documento HTML, in UTF-8, di al massimo 2 MiB, con script e stile in linea.
@@ -244,6 +272,8 @@ Una libreria vede tutto ciò che vede la pagina e tutto ciò che l'utente vi scr
 | Il valore di una risposta | 12.000 caratteri di JSON, 32 livelli |
 | Il riepilogo di una risposta | una riga, 200 caratteri |
 | Risposta in chat dell'agente / riga di attività / motivo della chiusura | 2.000 / 120 / 500 caratteri |
+| Link in una richiesta / su una domanda | 20 / 10 |
+| Nome / indirizzo web / percorso di file di un link | una riga di 120 caratteri / 2.000 caratteri / 512 caratteri |
 | Azioni in un singolo `update` | da 1 a 50, applicate tutte o nessuna |
 
 ## <a id="plain" />La domanda semplice

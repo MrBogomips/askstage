@@ -1,5 +1,6 @@
-// The agent's side of a browser test: a real session process (`packages/server/src/main.ts`, run by
-// Bun, the shell it serves built by the macro) over stdio, an MCP client that speaks as the agent
+// The agent's side of a browser test: a real session process (the real entry point with a stand-in
+// document opener that starts nothing, `packages/server/test/browser-session-main.ts`, run by Bun,
+// the shell it serves built by the macro) over stdio, an MCP client that speaks as the agent
 // does (ask, update, collect, fetch), and a throwaway project holding the page files. The process is
 // started as a child because `view` may import only `contract` (docs/spine.md, AD-17): the browser
 // tests of the shell sit in `view` and reach the server through the process the user's agent starts.
@@ -29,7 +30,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const ROOT = join(import.meta.dir, "..", "..", "..", "..");
-const ENTRY = join(ROOT, "packages", "server", "src", "main.ts");
+const ENTRY = join(ROOT, "packages", "server", "test", "browser-session-main.ts");
 
 /** The folder the agent's page files live in, under the project. */
 export const PAGES_FOLDER = ".askstage/pages";
@@ -74,6 +75,8 @@ export type Session = {
    * `askstage` (the reason `agent-finished`).
    */
   readonly subagentFinishes: (agent: Subagent) => Promise<void>;
+  /** The files the session's stand-in document opener was asked to open, in order. */
+  readonly opened: () => string[];
   /** Writes a page file under `.askstage/pages/`. */
   readonly writePage: (name: string, html: string) => string;
   /** Copies a file in as a page. */
@@ -158,6 +161,7 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
   const project = join(scratch, "project");
   const home = join(scratch, "home");
   const stubs = join(scratch, "stubs");
+  const openedLog = join(scratch, "opened.log");
   const runtime = mkdtempSync("/tmp/abs-");
   for (const folder of [join(project, PAGES_FOLDER), home, stubs]) {
     mkdirSync(folder, { recursive: true });
@@ -177,6 +181,7 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
       XDG_RUNTIME_DIR: runtime,
       CLAUDE_PROJECT_DIR: project,
       BROWSER: join(stubs, "browser"),
+      ASKSTAGE_TEST_OPENED: openedLog,
       ...(options.configHome === undefined ? {} : { XDG_CONFIG_HOME: options.configHome }),
     },
     stderr: "pipe",
@@ -258,6 +263,8 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
       return result.asks[0];
     },
     fetchQuestion: (askId, questionId) => call("fetch", { askId, questionId }),
+    opened: () =>
+      existsSync(openedLog) ? readFileSync(openedLog, "utf8").split("\n").filter(Boolean) : [],
     writePage: (name, html) => {
       const path = join(project, PAGES_FOLDER, name);
       mkdirSync(join(path, ".."), { recursive: true });

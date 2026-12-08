@@ -40,6 +40,14 @@ the board on `127.0.0.1`.
 - **Configuration.** A per-user file and a project file; the keys include `askingRule`,
   `snapshotFolder` and, in the per-user file only, `lan` (`packages/server/src/core/config/`).
   No key is reachable from the board or a page (threat model, T-11).
+- **Links** (page contract, 3.1; threat model, T-16). The checks of a link and the lists of its
+  extensions are `packages/contract/src/page/links.ts`; ask-core numbers each link when the ask
+  or an `update` declares it and keeps the numbers (`core/lifecycle/links.ts`), and checks a file's
+  look through the `LinkChecks` port. The port's adapter is `packages/server/src/link-files.ts`:
+  it opens a file the way the page-file reader does (`page-files.ts`) and gives the check, the text
+  for the view (up to `LINK_VIEW_BYTES`, UTF-8) and the absolute path for the opener, each time from
+  a fresh look. Nothing about a link is told to the agent or a page; `snapshot` lists links by name
+  and target.
 - **`snapshot`** writes a JSON record of the session under `.askstage/snapshots/`, or the folder the
   `snapshotFolder` key names: the questions with their status and the answers sent, the pages by
   file and revision, the chat thread. It holds no script, page content or draft (page contract,
@@ -65,6 +73,24 @@ the board on `127.0.0.1`.
   `issued` (for `ticket`) or `refused`. The process also sends, among others, `board`, `state`,
   `closed`, `discarded`, `moved`, `presence` and `agent` (`index.ts` lists them all). One tab holds an ask's socket: a second takes it at once, and the first
   gets `moved` and close code 4409.
+- **A link's two requests** (board protocol 1.3; `board-host/link-requests.ts`). `read` answers
+  `document` with a Markdown file's text as it is now; `open` asks the system's opener to open a
+  file, and is refused unless the connection came to a loopback address with a loopback `Host`
+  (`isLocalConnection`, `http.ts`). Both name a link by its number, look at the ask's links as they
+  are now and work on a closed ask. The opener is `packages/server/src/notifier/document-open.ts`:
+  the platform's own (`detect.ts`, never `$BROWSER`), started by an absolute file (`/usr/bin/open`
+  on macOS when it exists, else a file found in an absolute folder of `PATH`; a relative folder is
+  never looked in, nor a folder whose real path is the project's root or lies under it, nor a file
+  whose own real path does, looked at again at every opening, so a program of the project is never
+  the opener; `on-path.ts`), one absolute path as its only argument, no shell, the session's
+  environment without `BROWSER` and with a `PATH` of only the session's absolute folders outside
+  the project (the rule of the opener's own search, `childPathOf`; `/usr/bin:/bin` when none is
+  left), started in `/` and not in the project, since `xdg-open` and `wslview` are scripts that start
+  helpers by bare name; WSL is known by `WSL_DISTRO_NAME`, `WSL_INTEROP` or, on Linux, a kernel
+  release that names Microsoft (`os.release()`, which the entry point gives); under WSL, whichever opener was found, a path with a character other than a letter, mark,
+  digit, space, `.`, `_`, `-` or `/` is refused as `link-name` before anything starts (`wslview`
+  gives the name to PowerShell, and `xdg-open` there may hand it to a Windows program); one opening at a time and a second between two. The entry point gives the host both
+  (`session-process.ts`).
 
 ## The hooks and push delivery
 

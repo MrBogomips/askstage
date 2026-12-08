@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { SHELL_BODY, shellDocument } from "../src/shell/document.ts";
-import { isLoopbackName, NETWORK_TEXT, showNetwork } from "../src/shell/network.ts";
+import { isLoopbackName, NETWORK_TEXT, overNetwork, showNetwork } from "../src/shell/network.ts";
 
 // The shell says when it is reached over the network, in plain HTTP (threat model, T-8; claim C2):
 // `data-network="lan"` on the root and "On the network · unencrypted" in the header, for as long as
@@ -78,5 +78,16 @@ describe("the document", () => {
     expect(html).toContain('<span data-shell="network" class="as-net" role="status" hidden>');
     expect(html).toContain("<style>p{}</style>");
     expect(html).toContain("<script>run()</script>");
+  });
+});
+
+describe("overNetwork", () => {
+  test("is true once the root is marked, and not on this machine", () => {
+    const { root, notice } = parts();
+    expect(overNetwork(root as never)).toBe(false);
+    showNetwork(root as never, notice as never, "127.0.0.1");
+    expect(overNetwork(root as never)).toBe(false);
+    showNetwork(root as never, notice as never, "askstage.lan");
+    expect(overNetwork(root as never)).toBe(true);
   });
 });

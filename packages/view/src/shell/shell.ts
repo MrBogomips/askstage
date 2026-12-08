@@ -17,6 +17,7 @@ import { BoardConnection, type Reply, type Request } from "./connection.ts";
 import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
 import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
+import { Links } from "./links/index.ts";
 import { listView } from "./list-view.ts";
 import {
   type Board,
@@ -29,7 +30,7 @@ import {
   shownWith,
   statusOf,
 } from "./model.ts";
-import { showNetwork } from "./network.ts";
+import { overNetwork, showNetwork } from "./network.ts";
 import { nextQuestionAfterSend } from "./next-question.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
 import { plainForm, plainKeyOf } from "./plain-form.ts";
@@ -98,6 +99,7 @@ export class Shell {
   readonly #feedback: Feedback;
   readonly #overLong = new OverLongMemory();
   readonly #chat: ChatColumn;
+  readonly #links: Links;
 
   constructor(location: Location) {
     const askId = location.pathname.split("/")[2] ?? "";
@@ -157,6 +159,12 @@ export class Shell {
       sessionClosed: () => this.#state?.closed !== undefined,
       overlayClosed: () => this.#extras.overlayClosed(),
     });
+    this.#links = new Links({
+      open: (key) => this.#connection.request({ type: "open", key }),
+      overlayClosed: () => this.#extras.overlayClosed(),
+      network: () => overNetwork(part("root")),
+      read: (key) => this.#connection.request({ type: "read", key }),
+    });
     this.#wireControls();
     this.#watchTheme();
   }
@@ -212,6 +220,7 @@ export class Shell {
     this.#renderBar(board, shownWith(board, active));
     this.#renderClosed(board);
     this.#feedback.heard(board.state.feedback);
+    this.#links.render(board.document, shownWith(board, active));
     this.#postState();
     this.#extras.render(board, active, this.#chat.marks.questions);
     this.#showSelected(active);
@@ -731,6 +740,7 @@ export class Shell {
     part("root").dataset.ended = why;
     say(part("ended"), `${ENDED_TEXT[why]} ${ENDED_TAB}`);
     this.#extras.ended();
+    this.#links.ended();
     // Nobody answers in the chat of an ended board: Help says it opens GitHub's form.
     this.#feedback.refresh();
   }

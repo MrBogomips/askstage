@@ -39,7 +39,17 @@
         "reason",
         "change-needs-question",
         "too-many-tickets",
-        "invalid"
+        "invalid",
+        "unknown-link",
+        "link-missing",
+        "link-too-large",
+        "link-not-text",
+        "link-kind",
+        "not-local",
+        "no-opener",
+        "open-failed",
+        "open-busy",
+        "link-name"
       ]
     },
     "detail": {

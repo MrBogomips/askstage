@@ -68,6 +68,8 @@ export type NoticesOptions = {
   /** AskStage's own fixed text, such as a missing notifier. */
   readonly diagnose: (text: string) => void;
   readonly onPath?: (command: string) => boolean;
+  /** The kernel's release (`os.release()`): WSL's names Microsoft. None reads as not WSL's. */
+  readonly release?: string;
   readonly spawn?: NoticeSpawn;
   /** `NOTIFY_SEND_HELP_TIMEOUT_MS` unless given. */
   readonly helpTimeoutMs?: number;
@@ -222,7 +224,7 @@ export const createNotices = (options: NoticesOptions): SystemNotices => {
 
   const resolvePlan = async (): Promise<Plan> => {
     if (platform === "darwin") return { kind: "osascript" };
-    if (platform !== "linux" || isWsl(env)) return { kind: "none" };
+    if (platform !== "linux" || isWsl(env, platform, options.release)) return { kind: "none" };
     if (!onPath(NOTIFY_SEND)) {
       diagnose(MISSING_NOTIFY_SEND);
       return { kind: "none" };

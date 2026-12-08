@@ -10,6 +10,7 @@ import { draftLeak, FEEDBACK_LIMITS as F, hidesCharacters, ISSUE_SECTIONS } from
 import { isPagePath } from "./page/files.ts";
 import { readJsonValue } from "./page/json-value.ts";
 import { PAGE_LIMITS, PAGES_FOLDER } from "./page/limits.ts";
+import { checkLink, LINK_EXTENSIONS } from "./page/links.ts";
 import { isOneLine } from "./page/text.ts";
 import {
   expectedAt,
@@ -50,7 +51,10 @@ const L = PAGE_LIMITS;
 const ID_SHAPE = "an ID of 1 to 64 characters from A-Z, a-z, 0-9, _ and -";
 const ONE_LINE = (max: number) =>
   `one line of 1 to ${max} characters that shows something, with no control, format or invisible character`;
-const QUESTION_SHAPE = `a question {id, title, topic?, plain?} of at most ${L.questionChars} characters as JSON text`;
+const QUESTION_SHAPE = `a question {id, title, topic?, plain?, links?} of at most ${L.questionChars} characters as JSON text`;
+const LINK_SHAPE = `a link {name, url or file}: a one-line name of 1 to ${L.linkNameChars} characters and exactly one of url and file`;
+const URL_SHAPE = `a web address of 1 to ${L.linkUrlChars} ASCII characters, written as the browser is to open it: http:// or https:// in lower case, a host of lower-case letters, digits, - and ., an optional port (1 to 65535, with no leading zero), then an optional path, query and fragment, with no user name or password and no blank, backslash or character outside ASCII (percent-encode those)`;
+const LINK_FILE_SHAPE = `a path relative to the project root, of 1 to ${L.linkFileChars} characters, with / between its segments, no empty, . or .. segment, no backslash, each segment one line with no character that does not show (not even U+200C, U+200D or U+FE0F) and no blank but the plain space, neither starting nor ending with a space, ending in one of ${LINK_EXTENSIONS.join(", ")}`;
 const PLAIN_SHAPE = `a plain form {text, options?, multiple?, free?}: a text of 1 to ${L.plainTextChars} characters and at most ${L.options} options`;
 const FILE_SHAPE = `a path under ${PAGES_FOLDER}/ ending in .html, of at most ${L.fileChars} characters, whose segments use A-Z, a-z, 0-9, ., _ and - with no . or .. segment`;
 const CURSOR = new RegExp(CURSOR_PATTERN);
@@ -62,6 +66,22 @@ const questionWords = (at: string): Record<string, string> => ({
   [`${at}.title`]: ONE_LINE(L.titleChars),
   [`${at}.topic`]: ONE_LINE(L.topicChars),
   ...plainWords(`${at}.plain`),
+  ...linkWords(`${at}.links`, L.questionLinks),
+});
+
+// The links of the ask, of a question or of a `links` action, worded under a prefix.
+function linkWords(at: string, max: number): Record<string, string> {
+  return {
+    [at]: `a list of at most ${max} links {name, url or file}`,
+    [`${at}[]`]: LINK_SHAPE,
+    [`${at}[].name`]: ONE_LINE(L.linkNameChars),
+    [`${at}[].url`]: URL_SHAPE,
+    [`${at}[].file`]: LINK_FILE_SHAPE,
+  };
+}
+
+const linkFields = (at: string): Record<string, string> => ({
+  [`${at}[]`]: "a link takes only name, url and file",
 });
 
 const plainWords = (at: string): Record<string, string> => ({
@@ -99,7 +119,7 @@ const askQuestionOf = (value: unknown, segments: Segments): QuestionPath | undef
 const ASK: Wording = {
   root: "(the request)",
   expected: {
-    "": "an ask: an object {askId, title?, agentName?, questions, pages?}",
+    "": "an ask: an object {askId, title?, agentName?, questions, pages?, links?}",
     askId: ID_SHAPE,
     title: ONE_LINE(L.titleChars),
     agentName: ONE_LINE(L.topicChars),
@@ -114,11 +134,14 @@ const ASK: Wording = {
     "pages[].file": FILE_SHAPE,
     "pages[].questions": "a list of at least one question ID of this ask, none twice",
     "pages[].questions[]": "the ID of a question of this ask",
+    ...linkWords("links", L.askLinks),
   },
   fields: {
-    "": "an ask takes only askId, title, agentName, expectedUser, questions and pages",
-    "questions[]": "a question takes only id, title, topic and plain",
+    "": "an ask takes only askId, title, agentName, expectedUser, questions, pages and links",
+    "questions[]": "a question takes only id, title, topic, plain and links",
     "pages[]": "a page takes only file and questions",
+    ...linkFields("links"),
+    ...linkFields("questions[].links"),
     ...plainFields("questions[].plain"),
     ...plainFields("plain"),
   },
@@ -178,7 +201,29 @@ const plainProblems = (
   });
 };
 
-/** A question's one-line texts, its plain form and its size as JSON text. */
+/**
+ * A list of links: each link's own rules, worded at the field that breaks one (the link itself for
+ * both targets or neither). The schema has checked the count, the types and the fields.
+ */
+const linksProblems = (
+  wording: Wording,
+  request: unknown,
+  links: unknown,
+  at: Segments,
+  problems: Problems,
+): void => {
+  if (!Array.isArray(links)) return;
+  links.forEach((link, index) => {
+    const fault = checkLink(link);
+    if (fault === undefined) return;
+    const segments =
+      fault.field === "link" ? [...at, String(index)] : [...at, String(index), fault.field];
+    const expected = expectedAt(wording, segments, request);
+    problems.push(problemAt(wording, request, segments, `{where} ${fault.reason}`, expected));
+  });
+};
+
+/** A question's one-line texts, its plain form, its links and its size as JSON text. */
 const questionProblems = (
   wording: Wording,
   request: unknown,
@@ -190,6 +235,7 @@ const questionProblems = (
   oneLine(wording, request, [...at, "title"], question.title, L.titleChars, problems);
   oneLine(wording, request, [...at, "topic"], question.topic, L.topicChars, problems);
   plainProblems(wording, request, question.plain, [...at, "plain"], problems);
+  linksProblems(wording, request, question.links, [...at, "links"], problems);
   const size = JSON.stringify(question).length;
   if (size > L.questionChars) {
     const message = `{where} is refused: it takes ${size} characters as JSON text, more than the ${L.questionChars} allowed`;
@@ -285,6 +331,7 @@ export const validateAskRequest = (value: unknown): CheckedRequest<AskInput> => 
   if (isRecord(value)) {
     oneLine(ASK, value, ["title"], value.title, L.titleChars, problems);
     oneLine(ASK, value, ["agentName"], value.agentName, L.topicChars, problems);
+    linksProblems(ASK, value, value.links, ["links"], problems);
   }
   listOf(value, "questions").forEach((question, index) => {
     questionProblems(ASK, value, question, ["questions", String(index)], problems);
@@ -312,9 +359,9 @@ const UPDATE: Wording = {
     askId: ID_SHAPE,
     actions: `a list of 1 to ${L.actions} actions`,
     "actions[]":
-      "an action: {action: add, question, after?}, {action: change, questionId, title?, topic?, plain?}, {action: delete, questionId}, {action: page, file, questions}, {action: answer, questionId, value, summary}, {action: reply, text, questionId?, to?}, {action: activity, text}, {action: close, reason} or {action: feedback, kind, title, environment, and happened, expected and steps for a bug or change for a feedback}",
+      "an action: {action: add, question, after?}, {action: change, questionId, title?, topic?, plain?}, {action: delete, questionId}, {action: page, file, questions}, {action: links, links, questionId?}, {action: answer, questionId, value, summary}, {action: reply, text, questionId?, to?}, {action: activity, text}, {action: close, reason} or {action: feedback, kind, title, environment, and happened, expected and steps for a bug or change for a feedback}",
     "actions[].action":
-      '"add", "change", "delete", "page", "answer", "reply", "activity", "close" or "feedback"',
+      '"add", "change", "delete", "page", "links", "answer", "reply", "activity", "close" or "feedback"',
     "actions[].kind": '"bug" or "feedback"',
     "actions[].environment": ONE_LINE(F.environmentChars),
     "actions[].happened": `a text of 1 to ${F.sectionChars} characters`,
@@ -327,6 +374,7 @@ const UPDATE: Wording = {
     "actions[].file": FILE_SHAPE,
     "actions[].questions": "a list of at least one question ID of this ask, none twice",
     "actions[].questions[]": "the ID of a question of this ask",
+    ...linkWords("actions[].links", L.askLinks),
     "actions[].value": `a JSON value of at most ${L.valueChars} characters as JSON text, nested at most ${L.valueDepth} levels`,
     "actions[].summary": ONE_LINE(L.summaryChars),
     "actions[].to": "the cursor of the user's chat message you answer",
@@ -344,7 +392,9 @@ const UPDATE: Wording = {
   fields: {
     "": "an update takes only askId and actions",
     "actions[]": "each action takes only the fields its kind names",
-    "actions[].question": "a question takes only id, title, topic and plain",
+    "actions[].question": "a question takes only id, title, topic, plain and links",
+    ...linkFields("actions[].links"),
+    ...linkFields("actions[].question.links"),
     ...plainFields("actions[].question.plain"),
     ...plainFields("actions[].plain"),
     ...plainFields("plain"),
@@ -383,6 +433,9 @@ const actionProblems = (request: unknown, problems: Problems): void => {
         return;
       case "page":
         fileProblem(UPDATE, request, [...at, "file"], action.file, problems);
+        return;
+      case "links":
+        linksActionProblems(request, action, at, problems);
         return;
       case "answer": {
         oneLine(UPDATE, request, [...at, "summary"], action.summary, L.summaryChars, problems);
@@ -425,6 +478,24 @@ const actionProblems = (request: unknown, problems: Problems): void => {
         return;
     }
   });
+};
+
+// The links action: each link's rules, and the question's lower limit when it names a question.
+const linksActionProblems = (
+  request: unknown,
+  action: Readonly<Record<string, unknown>>,
+  at: readonly string[],
+  problems: Problems,
+): void => {
+  const segments = [...at, "links"];
+  linksProblems(UPDATE, request, action.links, segments, problems);
+  const count = Array.isArray(action.links) ? action.links.length : 0;
+  if (action.questionId !== undefined && count > L.questionLinks) {
+    const message = `{where} holds ${count} links, but a question takes at most ${L.questionLinks}; the ask itself takes up to ${L.askLinks}`;
+    problems.push(
+      problemAt(UPDATE, request, segments, message, `a list of at most ${L.questionLinks} links`),
+    );
+  }
 };
 
 // A drafted Issue: the sections its kind needs and no other, one-line title and environment, and

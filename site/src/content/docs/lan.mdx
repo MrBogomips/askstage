@@ -39,7 +39,7 @@ To turn LAN access off, remove the `lan` key and start a new session.
 - **The board says it is exposed.** For as long as it is open at an address that is not this machine's own, the header shows "On the network · unencrypted" on a row of its own. At the session's start AskStage also writes a line to its [diagnostics](/askstage/install/#diagnostics) naming the address and that the traffic is unencrypted.
 - **Requests are checked by name.** The board accepts requests addressed to `127.0.0.1`, `localhost`, your address or your name, and nothing else. Another name, even one that leads to this machine, is refused with HTTP status 403. This is what keeps a web page you have open from reaching your board.
 
-Questions, pages, answers and the chat work as on this machine.
+Questions, pages, answers and the chat work as on this machine. So do the [links](/askstage/links/) the agent attaches, with one difference: see [Links over the network](#links).
 
 ## <a id="what-it-does-not" />What it does not do
 
@@ -54,6 +54,15 @@ Browsers give some features only to encrypted pages, so a board opened over the 
 
 - no **Capture** button for session pictures in the feedback dialog;
 - pages cannot use `crypto.subtle`, `crypto.randomUUID`, the clipboard, Web Locks, service workers or notifications, so a page that relies on them may not work there.
+
+## <a id="links" />Links over the network
+
+The Links dialog works, except for one control:
+
+- **Open in its application is not offered.** The application would start on the machine that runs the session, where you would not see it. The dialog says so above the links.
+- **Read here and web pages work.** The text of a Markdown file you read travels unencrypted, like the rest of the board.
+
+See [Links to documents and web pages](/askstage/links/#lan).
 
 ## <a id="problems" />When it does not work
 

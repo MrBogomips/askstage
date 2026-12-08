@@ -18,6 +18,8 @@ import {
   type Clock,
   type CoreEvent,
   type CorePorts,
+  type LinkChecks,
+  type LinkFileCheck,
   type PageFileRead,
   type PageFileRefusal,
   type PageFiles,
@@ -37,6 +39,8 @@ export type FakeOptions = {
   readonly clock?: FakeClock;
   /** The page files the pages port holds at the start, by file, as text. */
   readonly pages?: Readonly<Record<string, string>>;
+  /** The project files a link may name; `LINKED_FILES` by default. */
+  readonly linkFiles?: readonly string[];
 };
 
 let seed = 0;
@@ -117,6 +121,40 @@ export const fakePages = (initial: Readonly<Record<string, string>> = {}) => {
 
 export type FakePages = ReturnType<typeof fakePages>;
 
+/** The project files a link may name in the tests, which the link files' port holds by default. */
+export const LINKED_FILES = [
+  "docs/requirements.md",
+  "docs/delivery figures.xlsx",
+  "docs/spec.pdf",
+  "docs/notes.md",
+] as const;
+
+/**
+ * The link files' check over an in-memory project: a file it does not hold is `not-found`, and one
+ * made to fail is refused with its reason. Every check is logged.
+ */
+export const fakeLinkChecks = (initial: readonly string[] = LINKED_FILES) => {
+  const files = new Map<string, Exclude<LinkFileCheck, { ok: true }>["reason"] | undefined>(
+    initial.map((file) => [file, undefined]),
+  );
+  const checked: string[] = [];
+  const port: LinkChecks = {
+    check: (file): LinkFileCheck => {
+      checked.push(file);
+      if (!files.has(file)) return { ok: false, reason: "not-found" };
+      const reason = files.get(file);
+      return reason === undefined ? { ok: true } : { ok: false, reason };
+    },
+  };
+  return {
+    port,
+    checked,
+    add: (file: string) => files.set(file, undefined),
+    refuse: (file: string, reason: "not-found" | "not-a-file" | "invalid-path") =>
+      files.set(file, reason),
+  };
+};
+
 export const LINK = (askId: string) => `http://127.0.0.1:47313/b/${askId}?t=pV3xK9qLmT2wR7nB4cYh8A`;
 
 export const fakePorts = (options: FakeOptions = {}) => {
@@ -128,6 +166,7 @@ export const fakePorts = (options: FakeOptions = {}) => {
   let position = 0;
   const clock = options.clock ?? fakeClock();
   const pageFiles = fakePages({ ...PAGE_FILES, ...options.pages });
+  const linkChecks = fakeLinkChecks(options.linkFiles);
   const ports: CorePorts = {
     randomness: {
       bytes: (count) => {
@@ -163,10 +202,11 @@ export const fakePorts = (options: FakeOptions = {}) => {
       },
     },
     pages: pageFiles.port,
+    links: linkChecks.port,
     report: (error) => reported.push(error),
     clock,
   };
-  return { ports, calls, opened, reported, clock, pageFiles };
+  return { ports, calls, opened, reported, clock, pageFiles, linkChecks };
 };
 
 export const coreWith = (options: FakeOptions = {}) => {

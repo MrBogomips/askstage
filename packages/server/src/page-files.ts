@@ -26,6 +26,13 @@ export type ConfinedOpen =
   | { readonly ok: true; readonly fd: number; readonly path: string }
   | { readonly ok: false; readonly reason: "not-found" | "not-a-file" | "exists" };
 
+/** The open that `readOpened` and `namedNow` look a name up with: `openConfined`, or a test's walk. */
+export type ConfinedOpener = (
+  projectRoot: string,
+  segments: readonly string[],
+  flags: number,
+) => ConfinedOpen;
+
 const refused = (reason: PageFileRefusal): PageFileRead => ({ ok: false, reason });
 
 /** darwin: fail with ELOOP when any component of the path is a symbolic link. */
@@ -189,8 +196,12 @@ export function pageFilesOf(projectRoot: string | undefined): PageFiles {
  * What the name leads to at this moment, through real folders only; null when it leads nowhere or
  * through a link. A failed look throws, and readPageFile refuses the file.
  */
-function namedNow(projectRoot: string, segments: readonly string[]): BigIntStats | null {
-  const again = openConfined(projectRoot, segments, constants.O_RDONLY);
+export function namedNow(
+  projectRoot: string,
+  segments: readonly string[],
+  open: ConfinedOpener = openConfined,
+): BigIntStats | null {
+  const again = open(projectRoot, segments, constants.O_RDONLY);
   if (!again.ok) return null;
   try {
     return fstatSync(again.fd, { bigint: true });
@@ -199,20 +210,29 @@ function namedNow(projectRoot: string, segments: readonly string[]): BigIntStats
   }
 }
 
-function readOpened(fd: number, namedNowOf: () => BigIntStats | null): PageFileRead {
+/**
+ * The three looks and the read, on a file already opened by `openConfined`: the rules of a page file,
+ * at `limit` bytes (a page's by default, a linked Markdown file's for the view). Used by the link
+ * files too, so that one reader holds every file the session process opens for the agent.
+ */
+export function readOpened(
+  fd: number,
+  namedNowOf: () => BigIntStats | null,
+  limit: number = PAGE_LIMITS.pageBytes,
+): PageFileRead {
   const first = fstatSync(fd, { bigint: true });
   // A folder, a FIFO or a device is refused here, on the descriptor; a second name means a hard
   // link, which could be a file from anywhere on the same file system.
   if (!first.isFile() || first.nlink !== 1n) return refused("not-a-file");
-  if (first.size > BigInt(PAGE_LIMITS.pageBytes)) return refused("too-large");
+  if (first.size > BigInt(limit)) return refused("too-large");
   // The size can grow after the look: the read stops one byte past the limit whatever it said.
-  const buffer = Buffer.alloc(PAGE_LIMITS.pageBytes + 1);
+  const buffer = Buffer.alloc(limit + 1);
   let length = 0;
   for (;;) {
     const read = readSync(fd, buffer, length, buffer.length - length, null);
     if (read === 0) break;
     length += read;
-    if (length > PAGE_LIMITS.pageBytes) return refused("too-large");
+    if (length > limit) return refused("too-large");
   }
   const named = namedNowOf();
   const last = fstatSync(fd, { bigint: true });

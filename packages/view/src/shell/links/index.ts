@@ -1,0 +1,76 @@
+// The links of the ask, in the shell: the control in the page's head and the Links dialog it opens
+// (EXPERIENCE.md, section 1, "Page frame", and "Links"). The shell hands in the board's document and
+// the questions in view each time it draws; this shows the control with the number of links the
+// dialog will list, and keeps the dialog in step with them.
+
+import type { BoardDocument } from "@askstage/contract";
+import type { Reply } from "../connection.ts";
+import { part } from "../dom.ts";
+import { LinksDialog } from "./dialog.ts";
+import { drawLinksControl, hideLinksControl } from "./head.ts";
+import type { HoldClock } from "./hold.ts";
+import { linkCount, linkGroupsOf } from "./model.ts";
+import { MarkdownView } from "./view.ts";
+
+export type LinksDeps = {
+  /** Asks the session process to open the file the link `key` names (the board request `open`). */
+  readonly open: (key: number) => Promise<Reply>;
+  /** Called after the dialog or the Markdown view closed, whatever closed it (threat model, T-4). */
+  readonly overlayClosed: () => void;
+  /** Whether the board is reached over the network, where no file is opened. */
+  readonly network: () => boolean;
+  /** Asks the session process for the text of the Markdown file the link `key` names (the board request `read`). */
+  readonly read: (key: number) => Promise<Reply>;
+  /** The time the holds on the controls read; the system's by default. */
+  readonly clock?: HoldClock;
+};
+
+export class Links {
+  readonly #dialog: LinksDialog;
+  readonly #view: MarkdownView;
+  readonly #control: HTMLElement;
+  #ended = false;
+
+  constructor(deps: LinksDeps) {
+    // The view draws over the dialog, which stays open under it; when it closes it brings the dialog back.
+    this.#dialog = new LinksDialog({ ...deps, readHere: (link) => this.#view.open(link) });
+    this.#view = new MarkdownView({
+      read: deps.read,
+      open: deps.open,
+      overlayClosed: deps.overlayClosed,
+      network: deps.network,
+      ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+      back: (key) => this.#dialog.backFromView(key),
+    });
+    this.#control = part("links-open");
+    this.#control.addEventListener("click", () => this.#dialog.open());
+  }
+
+  /** The Links dialog. */
+  get dialog(): LinksDialog {
+    return this.#dialog;
+  }
+
+  /** The Markdown view, which "Read here" opens over the dialog. */
+  get view(): MarkdownView {
+    return this.#view;
+  }
+
+  /** Draws the control and the dialog for the ask and the questions in view `shown`. */
+  render(document: BoardDocument, shown: readonly string[]): void {
+    if (this.#ended) return;
+    const groups = linkGroupsOf(document, shown);
+    drawLinksControl(this.#control, linkCount(groups));
+    // With no link left there is nothing to bring back: the view closes with the dialog.
+    if (linkCount(groups) === 0) this.#view.shut();
+    this.#dialog.update(groups);
+  }
+
+  /** The board ended in this tab: an ended board has no links to open. */
+  ended(): void {
+    this.#ended = true;
+    this.#view.shut();
+    this.#dialog.update([]);
+    hideLinksControl(this.#control);
+  }
+}

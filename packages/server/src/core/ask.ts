@@ -26,6 +26,7 @@ import {
 } from "@askstage/contract";
 import { type Body, type Closing, type PageRecord, pageOf } from "./lifecycle/body.ts";
 import { Connections } from "./lifecycle/connections.ts";
+import { declaredLinks, type LinkRecord, shownLinks } from "./lifecycle/links.ts";
 import { type Entry, EventLog, frozenCopy } from "./lifecycle/log.ts";
 import { applyShellCommand, type ShellCommand } from "./lifecycle/shell-commands.ts";
 import { askStateOf } from "./lifecycle/states.ts";
@@ -35,7 +36,7 @@ import {
   type UpdateEffects,
   type UpdateRefusal,
 } from "./lifecycle/updates.ts";
-import type { PageFiles } from "./ports.ts";
+import type { LinkChecks, PageFiles } from "./ports.ts";
 import { cursorOf } from "./text.ts";
 
 export { frozenCopy } from "./lifecycle/log.ts";
@@ -139,6 +140,11 @@ export type AskUpdateOutcome =
       readonly applied: readonly AppliedAction[];
     }
   | ({ readonly kind: "refused"; readonly askId: string } & UpdateRefusal);
+
+/** A link of the ask as the shell names it by its number, or none: replaced, deleted or never given. */
+export type LinkLookup =
+  | { readonly kind: "link"; readonly link: LinkRecord }
+  | { readonly kind: "unknown" };
 
 /** A page at its current revision, for a ticket and for its delivery. */
 export type PageServed = {
@@ -271,14 +277,16 @@ export class Ask {
       askId: this.askId,
       title: this.#title,
       agentName: this.#agentName,
-      questions: body.questions.map(({ id, wording, title, topic, plain }) => ({
+      questions: body.questions.map(({ id, wording, title, topic, plain, links }) => ({
         id,
         wording,
         title,
         ...(topic === undefined ? {} : { topic }),
         ...(plain === undefined ? {} : { plain }),
+        ...shownLinks(links),
       })),
       pages: body.pages.map(({ file, rev, questions }) => ({ file, rev, questions })),
+      ...shownLinks(body.links),
     };
     const closed = this.#closed === undefined ? {} : { closed: this.#closed };
     return frozenCopy({
@@ -300,13 +308,14 @@ export class Ask {
       return { kind: body.deleted.has(questionId) ? "deleted" : "missing", askId, questionId };
     }
     const page = pageOf(body, questionId);
-    const { id, wording, title, topic, plain, status, answer, declined } = record;
+    const { id, wording, title, topic, plain, links, status, answer, declined } = record;
     const question: FetchQuestion = {
       id,
       wording,
       title,
       ...(topic === undefined ? {} : { topic }),
       ...(plain === undefined ? {} : { plain }),
+      ...declaredLinks(links),
       status,
       ...(answer === undefined
         ? {}
@@ -332,6 +341,19 @@ export class Ask {
         : { page: { file: page.file, rev: page.rev, questions: page.questions } }),
     };
     return { kind: "question", askId, state: this.state, question: frozenCopy(question) };
+  }
+
+  /**
+   * The link the shell names by `key`, as the ask holds it now: one of the ask's or of a question's,
+   * also once the ask is closed, whose links can still be read. A number the agent replaced, or that
+   * was never given, and a discarded ask, have none.
+   */
+  linkNumbered(key: number): LinkLookup {
+    const body = this.#body;
+    if (body === undefined) return { kind: "unknown" };
+    const held = [...body.links, ...body.questions.flatMap(({ links }) => links ?? [])];
+    const link = held.find((each) => each.key === key);
+    return link === undefined ? { kind: "unknown" } : { kind: "link", link };
   }
 
   /** A page at its current revision; none for a file the ask does not show, or a tombstone. */
@@ -371,7 +393,7 @@ export class Ask {
    */
   update(
     actions: readonly UpdateAction[],
-    pages: PageFiles,
+    files: { readonly pages: PageFiles; readonly links?: LinkChecks },
     when: string,
   ): { outcome: AskUpdateOutcome; effects?: UpdateEffects } {
     const body = this.#body;
@@ -379,7 +401,8 @@ export class Ask {
       throw new Error(`update: the ask is ${this.state}`);
     }
     const context: UpdateContext = {
-      pages,
+      pages: files.pages,
+      ...(files.links === undefined ? {} : { links: files.links }),
       when,
       isChatCursor: (cursor) => this.#log.isChat(cursor),
     };

@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
   BUNDLE_PATH,
   type BuiltBundle,
   buildServerBundle,
+  buildShellInputs,
   bundleNotices,
   FONTS_FOLDER,
   fontNotices,
@@ -74,8 +76,8 @@ const fixture = (options: { readonly bare?: boolean } = {}): Fixture => {
 };
 
 const built =
-  (inputs: readonly string[], code = "// the bundle\n") =>
-  async (): Promise<BuiltBundle> => ({ code, inputs });
+  (inputs: readonly string[], code = "// the bundle\n", shellInputs: readonly string[] = []) =>
+  async (): Promise<BuiltBundle> => ({ code, inputs, shellInputs });
 
 describe("bundleNotices on a miniature checkout", () => {
   test("one notice per third-party package with name, version, licence and text, none for AskStage's own", async () => {
@@ -120,6 +122,78 @@ describe("bundleNotices on a miniature checkout", () => {
       bundleFile: join(root, "elsewhere.mjs"),
     });
     expect(notices).toHaveLength(2);
+  });
+});
+
+describe("the shell's script, which a child build inlines in the bundle", () => {
+  // The shell's script is built apart from the server's bundle, by a child `bun build` inside a
+  // macro, so a package it holds is not among the server build's inputs: it ships with its licence
+  // from the shell's own build, whose inputs `bundleNotices` takes in as well.
+  test("a package only the shell's script holds has its notice, once, and none for AskStage's own", async () => {
+    const { root, inputs } = fixture();
+    const parser = store("marked", "18.4.0");
+    write(
+      root,
+      `${parser}/package.json`,
+      json({ name: "marked", version: "18.4.0", license: "MIT" }),
+    );
+    write(root, `${parser}/LICENSE`, "MIT License\n\nCopyright (c) Christopher Jeffrey\n");
+    write(root, `${parser}/lib/marked.esm.js`, "");
+    const shellInputs = [
+      join(root, "packages/view/src/shell/index.ts"),
+      join(root, parser, "lib/marked.esm.js"),
+      // A package both builds hold has one notice.
+      inputs[1] as string,
+    ];
+    const notices = await bundleNotices(root, {
+      build: built(inputs, "// the bundle\n", shellInputs),
+    });
+    expect(notices.map(({ notice }) => `${notice.package} ${notice.version}`)).toEqual([
+      "@scope/core 2.4.0",
+      "marked 18.4.0",
+      "react 19.3.1",
+    ]);
+    expect(notices.find(({ notice }) => notice.package === "marked")?.text).toContain(
+      "Christopher Jeffrey",
+    );
+    const markdown = await noticesMarkdown(root, {
+      build: built(inputs, "// the bundle\n", shellInputs),
+    });
+    expect(markdown).toContain("## marked 18.4.0 (MIT)");
+  });
+
+  test("a package of the shell's script without a licence text fails naming it", async () => {
+    const { root, inputs } = fixture({ bare: true });
+    const [bare] = inputs.slice(-1);
+    await expect(
+      bundleNotices(root, {
+        build: built(inputs.slice(0, -1), "// the bundle\n", [bare as string]),
+      }),
+    ).rejects.toThrow(/bare ships no licence file/);
+  });
+
+  test("buildShellInputs builds the entry with a metafile and lists the files it holds", async () => {
+    const root = mkdtempSync(join(tmpdir(), "askstage-notices-shell-"));
+    folders.push(root);
+    write(
+      root,
+      "node_modules/dep/package.json",
+      json({ name: "dep", version: "1.2.3", main: "index.js" }),
+    );
+    write(root, "node_modules/dep/index.js", "export const d = 1;\n");
+    write(root, "src/entry.ts", 'import { d } from "dep";\nconsole.log(d);\n');
+    const inputs = await buildShellInputs(join(root, "src/entry.ts"));
+    expect(inputs).toContain(join(await realpath(root), "node_modules/dep/index.js"));
+    expect(inputs).toContain(join(await realpath(root), "src/entry.ts"));
+  });
+
+  test("a shell script that does not build fails with the build's log", async () => {
+    const root = mkdtempSync(join(tmpdir(), "askstage-notices-shell-"));
+    folders.push(root);
+    write(root, "src/entry.ts", 'import { d } from "not-installed-anywhere";\nconsole.log(d);\n');
+    await expect(buildShellInputs(join(root, "src/entry.ts"))).rejects.toThrow(
+      /the shell's script did not build/,
+    );
   });
 });
 
@@ -306,7 +380,7 @@ describe("the real bundle", () => {
       });
       const names = notices.map(({ notice }) => `${notice.package}@${notice.version}`);
       const expected = new Set(
-        (real?.inputs ?? [])
+        [...(real?.inputs ?? []), ...(real?.shellInputs ?? [])]
           .map((file) =>
             file.match(/node_modules\/\.bun\/[^/]+\/node_modules\/((?:@[^/]+\/)?[^/]+)\//),
           )
@@ -322,6 +396,37 @@ describe("the real bundle", () => {
         expect(notice.version).not.toBe("");
         expect(notice.licence).not.toBe("");
         expect(text.length).toBeGreaterThan(20);
+      }
+    },
+  );
+
+  test.skipIf(!here)(
+    "a third-party package the shell's sources import is among the shell's inputs, so it ships with its notice",
+    async () => {
+      const manifest = JSON.parse(
+        readFileSync(join(ROOT, "packages/view/package.json"), "utf8"),
+      ) as {
+        dependencies: Record<string, string>;
+      };
+      const declared = Object.keys(manifest.dependencies).filter(
+        (name) => !name.startsWith("@askstage/"),
+      );
+      expect(declared.length).toBeGreaterThan(0);
+      const sources = [...new Bun.Glob("**/*.ts").scanSync(join(ROOT, "packages/view/src/shell"))];
+      const text = sources
+        .map((file) => readFileSync(join(ROOT, "packages/view/src/shell", file), "utf8"))
+        .join("\n");
+      // A declared package nothing imports yet is not bundled: only what the sources import counts.
+      const imported = declared.filter((name) => new RegExp(`from "${name}(/[^"]*)?"`).test(text));
+      const held = (real?.shellInputs ?? []).filter((file) => file.includes("node_modules"));
+      for (const name of imported) {
+        expect(held.some((file) => file.includes(`/node_modules/${name}/`))).toBe(true);
+      }
+      // Whatever the shell's script holds is declared by the view: the isolated linker resolves nothing else.
+      for (const file of held) {
+        // The isolated linker keeps a package at `node_modules/.bun/<name>@<version>/node_modules/<name>`: the last segment names it.
+        const name = file.match(/.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1] ?? "";
+        expect(declared).toContain(name);
       }
     },
   );

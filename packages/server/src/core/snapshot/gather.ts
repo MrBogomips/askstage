@@ -4,12 +4,15 @@
 // no page content: the shell's view carries pages by file and revision only, and its drafts are
 // taken out here.
 
-import type { OutputEvent } from "@askstage/contract";
+import type { BoardLink, OutputEvent } from "@askstage/contract";
 import type { AskView } from "../ask.ts";
 import type { WhoAsked } from "../push/ports.ts";
 
-/** The version of the Snapshot data's own shape. */
-export const SNAPSHOT_DATA_VERSION = "1.0";
+/**
+ * The version of the Snapshot data's own shape. 1.1: the links of the ask and of each question,
+ * by name and target (Issue #82).
+ */
+export const SNAPSHOT_DATA_VERSION = "1.1";
 
 /** What ask-core shows of an ask that is not discarded: the only kind a Snapshot is taken of. */
 export type OpenAskView = Exclude<AskView, { readonly state: "discarded" }>;
@@ -36,6 +39,23 @@ export type SnapshotSources = {
   readonly asked?: WhoAsked;
 };
 
+// A link as the record lists it: its name and its target. The number the session gave it and its
+// kind mean nothing outside the session.
+const listed = ({ name, url, file }: BoardLink): Omit<BoardLink, "key" | "kind"> => ({
+  name,
+  ...(url === undefined ? {} : { url }),
+  ...(file === undefined ? {} : { file }),
+});
+
+const withListedLinks = (document: OpenAskView["document"]): OpenAskView["document"] => ({
+  ...document,
+  ...(document.links === undefined ? {} : { links: document.links.map(listed) as never }),
+  questions: document.questions.map(({ links, ...question }) => ({
+    ...question,
+    ...(links === undefined ? {} : { links: links.map(listed) as never }),
+  })),
+});
+
 /**
  * The view without its drafts, which no record of the session holds, nor their count: how many the
  * closing discarded is for the user's eyes only (page contract, section 6.3).
@@ -56,6 +76,7 @@ const withoutDrafts = (
         };
   return {
     ...ask,
+    document: withListedLinks(ask.document),
     status: {
       ...status,
       ...closing,
