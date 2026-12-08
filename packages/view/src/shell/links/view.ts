@@ -402,7 +402,13 @@ export class MarkdownView {
     stepBack.addEventListener("click", () => this.#goBack());
     // The user takes the scroll over: the place left is no longer held.
     for (const type of ["wheel", "keydown", "touchstart", "pointerdown"]) {
-      body.addEventListener(type, () => void (this.#holdAt = undefined), { passive: true });
+      body.addEventListener(
+        type,
+        () => {
+          this.#holdAt = undefined;
+        },
+        { passive: true },
+      );
     }
     openApp.addEventListener("click", (event) => {
       if (!this.#hold.blocks(event)) void this.#openFile();
