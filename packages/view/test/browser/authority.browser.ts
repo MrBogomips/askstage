@@ -326,7 +326,14 @@ describe("D3: a message from another window", () => {
     const lines = world.consoleLines
       .slice(before)
       .filter((line) => line.includes("AskStage refused"));
-    expect(lines).toEqual(["AskStage refused 40 message(s) in all: unknown-type x40"]);
+    // One line for the burst (two when it straddled the shell's gap), never one per message.
+    expect(lines.length).toBeGreaterThanOrEqual(1);
+    expect(lines.length).toBeLessThanOrEqual(2);
+    const counted = lines.map((line) =>
+      /^AskStage refused (\d+) message\(s\) in all: unknown-type x(\d+)$/.exec(line),
+    );
+    expect(counted.every((found) => found !== null && found[1] === found[2])).toBe(true);
+    expect(counted.reduce((sum, found) => sum + Number(found?.[1] ?? 0), 0)).toBe(40);
     await board.close();
   });
 });
