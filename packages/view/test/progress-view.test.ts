@@ -20,10 +20,10 @@ const progress = (overrides: Partial<Progress> = {}): Progress => ({
   sent: 1,
   settled: false,
   segments: [
-    { state: "sent", title: "Question 1 · Sent" },
-    { state: "ready", title: "Question 2 · Ready to send" },
-    { state: "open", title: "Question 3 · Open" },
-    { state: "postponed", title: "Question 4 · Postponed" },
+    { state: "sent", title: "Question 1 · Sent", questionId: "q1" },
+    { state: "ready", title: "Question 2 · Ready to send", questionId: "q2" },
+    { state: "open", title: "Question 3 · Open", questionId: "q3" },
+    { state: "postponed", title: "Question 4 · Postponed", questionId: "q4" },
   ],
   dense: false,
   rest: [
@@ -128,5 +128,58 @@ describe("the progress drawn", () => {
     const meter = part(root, "progress-meter");
     drawProgress(root, progress());
     expect(part(root, "progress-meter")).toBe(meter);
+  });
+});
+
+describe("a segment of the meter (Issue #91)", () => {
+  const segmentsOf = (root: HTMLElement) => [
+    ...part(root, "progress-meter").querySelectorAll<HTMLElement>("i"),
+  ];
+
+  test("a click on a segment selects the question it stands for, and a click between them none", () => {
+    const root = host();
+    const selected: string[] = [];
+    drawProgress(root, progress(), (id) => selected.push(id));
+    segmentsOf(root)[2]?.click();
+    segmentsOf(root)[0]?.click();
+    part(root, "progress-meter").click();
+    expect(selected).toEqual(["q3", "q1"]);
+  });
+
+  test("a segment is a pointer's shortcut: no button, no tab stop, still hidden from a screen reader", () => {
+    const root = host();
+    drawProgress(root, progress(), () => undefined);
+    const meter = part(root, "progress-meter");
+    expect(meter.querySelectorAll("button, a, [tabindex], [role]")).toHaveLength(0);
+    expect(meter.getAttribute("aria-hidden")).toBe("true");
+    expect(part(root, "progress-count").querySelector("[tabindex]")).toBeNull();
+  });
+
+  test("past 16 questions the one bar selects nothing", () => {
+    const root = host();
+    const selected: string[] = [];
+    drawProgress(root, progress({ dense: true }), (id) => selected.push(id));
+    for (const segment of segmentsOf(root)) {
+      segment.click();
+    }
+    expect(selected).toEqual([]);
+  });
+
+  test("a redraw that changes nothing keeps the click going to the latest select", () => {
+    const root = host();
+    const first: string[] = [];
+    const second: string[] = [];
+    drawProgress(root, progress(), (id) => first.push(id));
+    drawProgress(root, progress(), (id) => second.push(id));
+    segmentsOf(root)[1]?.click();
+    expect(first).toEqual([]);
+    expect(second).toEqual(["q2"]);
+  });
+
+  test("with no select given a click does nothing", () => {
+    const root = host();
+    drawProgress(root, progress());
+    segmentsOf(root)[1]?.click();
+    expect(segmentsOf(root)).toHaveLength(4);
   });
 });

@@ -32,6 +32,8 @@ export type ShellHooks = {
   readonly marks: AnswerMarks;
   /** Draws the answers bar again, so its hold and its marks show what the holds now say. */
   readonly redrawBar: () => void;
+  /** A Send of this list was applied by the session (Issue #91). */
+  readonly sent: () => void;
 };
 
 /** How long the board waits for the token files' look before it shows with the defaults. */
@@ -369,6 +371,7 @@ export class BoardExtras {
     });
     if (reply.type === "done") {
       say(part("send-note"), undefined);
+      this.#hooks.sent();
       return true;
     }
     if (reply.type === "offline") {

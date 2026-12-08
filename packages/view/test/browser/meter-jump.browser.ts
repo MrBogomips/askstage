@@ -1,0 +1,306 @@
+// Issue #91 on the real board (EXPERIENCE.md, section 1, "Progress" and "View"; DESIGN.md, "Menus
+// and chosen values" and "Targets"; FR-9, FR-25): a click on a segment of the header's meter selects
+// its question, and "Next question after Send", off by default and kept, moves the selection to the
+// next question still to answer once a Send has left the question shown no longer open.
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { Board, startWorld, stopWorld, until, type World } from "./harness.ts";
+
+let world: World;
+beforeAll(async () => {
+  world = await startWorld();
+});
+afterAll(async () => {
+  await stopWorld(world);
+});
+
+/** The preferences are kept by the session process, so a test starts from the defaults. */
+const defaults = (board: Board) =>
+  board.request({
+    type: "preferences",
+    set: { theme: "Neutral", mode: "system", list: "auto", animation: "on", advance: "off" },
+  });
+
+const plain = (id: string, topic?: string) => ({
+  id,
+  title: `Question ${id}`,
+  ...(topic === undefined ? {} : { topic }),
+  plain: { text: "Which?", options: [{ id: "a", label: "Yes", recommended: true }], free: true },
+});
+
+let count = 0;
+const open = async (ids: readonly string[], topics: readonly (string | undefined)[] = []) => {
+  count += 1;
+  const ask = await world.session.ask({
+    askId: `meter-${count}`,
+    title: "Meter",
+    questions: ids.map((id, index) => plain(id, topics[index])),
+    pages: [],
+  });
+  const board = await Board.open(world, ask);
+  await defaults(board);
+  await board.page.setViewportSize({ width: 1280, height: 800 });
+  return board;
+};
+
+const current = (board: Board): Promise<string | null> =>
+  board.page.evaluate(
+    () =>
+      document
+        .querySelector('[data-shell="question"][aria-current="true"]')
+        ?.getAttribute("data-question") ?? null,
+  );
+
+const segment = (board: Board, id: string) =>
+  board.page.locator(`[data-shell="progress-meter"] i[data-question="${id}"]`);
+
+/** The user answers a plain question with its one option and sends it from the answers bar. */
+const answerAndSend = async (board: Board, id: string) => {
+  await board.select(id);
+  await board.page.click('[data-shell="plain-options"] .as-option');
+  await until(async () => board.draftOf(id) !== undefined, `the draft of ${id}`);
+  await board.clickSend();
+  await until(
+    async () =>
+      board.lastState().questions.find((q: { id: string }) => q.id === id)?.status === "answered",
+    `${id} to be sent`,
+  );
+};
+
+const turnOn = async (board: Board) => {
+  await board.part("view").click();
+  expect(await board.part("advance").getAttribute("aria-checked")).toBe("false");
+  await board.part("advance").click();
+  await until(
+    async () => (await board.part("advance").getAttribute("aria-checked")) === "true",
+    "the switch to show on",
+  );
+  expect(board.up.filter((m) => m.type === "preferences").at(-1)?.set).toEqual({ advance: "on" });
+  await board.page.keyboard.press("Escape");
+};
+
+describe("a segment of the meter", () => {
+  test("selects its question, as the list does, in the list's order", async () => {
+    const board = await open(["a", "b", "c", "d"], ["X", "Y", "X", "Y"]);
+    expect(await current(board)).toBe("a");
+    // The list, and the meter, run a, c, b, d.
+    const ids = await board.page.evaluate(() =>
+      [...document.querySelectorAll('[data-shell="progress-meter"] i')].map((i) =>
+        i.getAttribute("data-question"),
+      ),
+    );
+    expect(ids).toEqual(["a", "c", "b", "d"]);
+    await segment(board, "c").click();
+    expect(await current(board)).toBe("c");
+    await segment(board, "d").click();
+    expect(await current(board)).toBe("d");
+    await board.close();
+  });
+
+  test("is a pointer's shortcut: no stop of the Tab key, a click area of 24 px or more", async () => {
+    const board = await open(["a", "b", "c"]);
+    const stops = await board.page.evaluate(() => {
+      const meter = document.querySelector('[data-shell="progress-meter"]');
+      return [...(meter?.querySelectorAll("*") ?? [])].filter(
+        (node) => (node as HTMLElement).tabIndex >= 0,
+      ).length;
+    });
+    expect(stops).toBe(0);
+    // Tab from the title through the header never rests on a segment.
+    await board.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    for (let step = 0; step < 6; step += 1) {
+      await board.page.keyboard.press("Tab");
+      expect(
+        await board.page.evaluate(
+          () => document.activeElement?.closest('[data-shell="progress-meter"]') !== null,
+        ),
+      ).toBe(false);
+    }
+    const box = await segment(board, "b").boundingBox();
+    if (box === null) throw new Error("no segment");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    // 11 px above and below the middle of a 10 px segment is inside a 24 px row; both reach it.
+    for (const dy of [-11, 11]) {
+      const hit = await board.page.evaluate(
+        ([px, py]) =>
+          document.elementFromPoint(px as number, py as number)?.getAttribute("data-question"),
+        [x, y + dy],
+      );
+      expect(hit).toBe("b");
+    }
+    await board.page.mouse.click(x, y - 10);
+    expect(await current(board)).toBe("b");
+    // The segment's cursor says it is a click target.
+    expect(await segment(board, "b").evaluate((node) => getComputedStyle(node).cursor)).toBe(
+      "pointer",
+    );
+    await board.close();
+  });
+
+  test("has a click area 24 px high in every layout that shows the meter", async () => {
+    const board = await open(["a", "b", "c"]);
+    // The meter is not shown under 480 px, nor from 900 to 1440 px wide in a window under 520 px high.
+    for (const [width, height] of [
+      [1920, 1080],
+      [1280, 800],
+      [1000, 700],
+      [800, 600],
+      [700, 520],
+      [600, 600],
+      [480, 520],
+    ] as const) {
+      await board.page.setViewportSize({ width, height });
+      const box = await segment(board, "b").boundingBox();
+      if (box === null) throw new Error(`no segment at ${width}x${height}`);
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const hits = await board.page.evaluate(
+        ([px, py]) =>
+          [-11, 0, 11].map(
+            (dy) =>
+              document
+                .elementFromPoint(px as number, (py as number) + dy)
+                ?.getAttribute("data-question") ?? null,
+          ),
+        [x, y],
+      );
+      expect({ size: `${width}x${height}`, hits }).toEqual({
+        size: `${width}x${height}`,
+        hits: ["b", "b", "b"],
+      });
+    }
+    await board.close();
+  });
+
+  test("past 16 questions the one bar selects nothing", async () => {
+    const ids = Array.from({ length: 17 }, (_, index) => `q${index + 1}`);
+    const board = await open(ids);
+    const meter = board.part("progress-meter");
+    expect(await meter.getAttribute("data-dense")).toBe("");
+    expect(await board.page.locator('[data-shell="progress-meter"] i[data-question]').count()).toBe(
+      0,
+    );
+    const box = await meter.boundingBox();
+    if (box === null) throw new Error("no meter");
+    for (const fraction of [0.1, 0.5, 0.9]) {
+      await board.page.mouse.click(box.x + box.width * fraction, box.y + box.height / 2);
+      expect(await current(board)).toBe("q1");
+    }
+    expect(
+      await board.page
+        .locator('[data-shell="progress-meter"] i')
+        .first()
+        .evaluate((node) => getComputedStyle(node).cursor),
+    ).not.toBe("pointer");
+    await board.close();
+  });
+
+  test("the Help legend's marks are no click targets", async () => {
+    const board = await open(["a", "b"]);
+    await board.part("help").click();
+    expect(await board.page.locator(".as-legend-mark i[data-question]").count()).toBe(0);
+    await board.close();
+  });
+});
+
+describe("Next question after Send", () => {
+  test("is in the View menu, a checkbox, off until the user turns it on", async () => {
+    const board = await open(["a", "b"]);
+    await board.part("view").click();
+    const item = board.part("advance");
+    expect(await item.getAttribute("role")).toBe("menuitemcheckbox");
+    expect((await item.textContent())?.trim()).toBe("Next question after Send");
+    expect(await item.getAttribute("aria-checked")).toBe("false");
+    await board.close();
+  });
+
+  test("off: a Send leaves the selection where it was", async () => {
+    const board = await open(["a", "b", "c"]);
+    await answerAndSend(board, "a");
+    await board.page.waitForTimeout(300);
+    expect(await current(board)).toBe("a");
+    await board.close();
+  });
+
+  test("on: a Send moves the selection to the next question still to answer", async () => {
+    const board = await open(["a", "b", "c"]);
+    await turnOn(board);
+    await answerAndSend(board, "a");
+    await until(async () => (await current(board)) === "b", "the selection to move to b");
+    await board.close();
+  });
+
+  test("on: a question ready to send is skipped, and the list wraps to the first", async () => {
+    const board = await open(["a", "b", "c", "d"]);
+    await turnOn(board);
+    // b has a draft that is not sent: sending c goes past it, to d.
+    await board.select("b");
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => board.draftOf("b") !== undefined, "the draft of b");
+    await answerAndSend(board, "c");
+    await until(async () => (await current(board)) === "d", "the selection to move to d");
+    // Sending d wraps past the end to a, which is open.
+    await answerAndSend(board, "d");
+    await until(async () => (await current(board)) === "a", "the selection to wrap to a");
+    // Sending a leaves b, which is ready to send: nothing is left to answer, and a stays.
+    await answerAndSend(board, "a");
+    await board.page.waitForTimeout(300);
+    expect(await current(board)).toBe("a");
+    await board.close();
+  });
+
+  test("on: the selection stays when no question is left to answer", async () => {
+    const board = await open(["a", "b"]);
+    await turnOn(board);
+    await answerAndSend(board, "a");
+    await until(async () => (await current(board)) === "b", "the selection to move to b");
+    await answerAndSend(board, "b");
+    await board.page.waitForTimeout(300);
+    expect(await current(board)).toBe("b");
+    await board.close();
+  });
+
+  test("on: a Send from the header's list moves the selection too", async () => {
+    const board = await open(["a", "b", "c"]);
+    await turnOn(board);
+    await board.select("a");
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => board.draftOf("a") !== undefined, "the draft of a");
+    await board.part("send-all").click();
+    await board.part("list-send").click();
+    await until(async () => (await current(board)) === "b", "the selection to move to b");
+    await board.close();
+  });
+
+  test("is kept: a reload finds the switch on, and a Send still moves", async () => {
+    const board = await open(["a", "b", "c"]);
+    await turnOn(board);
+    await board.page.reload();
+    await board.page.waitForSelector('[data-shell="question"]');
+    await board.part("view").click();
+    await until(
+      async () => (await board.part("advance").getAttribute("aria-checked")) === "true",
+      "the switch to be on after the reload",
+    );
+    await board.page.keyboard.press("Escape");
+    await answerAndSend(board, "a");
+    await until(async () => (await current(board)) === "b", "the selection to move to b");
+    await board.close();
+  });
+
+  test("turned off again, it is kept off", async () => {
+    const board = await open(["a", "b"]);
+    await turnOn(board);
+    await board.part("view").click();
+    await board.part("advance").click();
+    await until(
+      async () => (await board.part("advance").getAttribute("aria-checked")) === "false",
+      "the switch to show off",
+    );
+    expect(board.up.filter((m) => m.type === "preferences").at(-1)?.set).toEqual({
+      advance: "off",
+    });
+    await board.close();
+  });
+});

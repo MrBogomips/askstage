@@ -30,10 +30,11 @@ import {
   statusOf,
 } from "./model.ts";
 import { showNetwork } from "./network.ts";
+import { nextQuestionAfterSend } from "./next-question.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
 import { plainForm, plainKeyOf } from "./plain-form.ts";
 import { OverLongMemory } from "./plain-overlong.ts";
-import { bindPreferences, feedPreferences } from "./preferences.ts";
+import { bindPreferences, feedPreferences, preferenceStore } from "./preferences.ts";
 import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
 import { RefusalTally, refusalNotice } from "./refusals.ts";
@@ -82,6 +83,12 @@ export class Shell {
   #turnTimer: ReturnType<typeof setTimeout> | undefined;
   #shownAnswers: readonly { questionId: string; draft: number }[] = [];
   #ended = false;
+  /**
+   * The question selected when a Send was applied with "Next question after Send" on: the next
+   * `state`, which holds the Send's outcome, may move the selection from it, unless the user chose
+   * another question meanwhile (Issue #91).
+   */
+  #advanceFrom: string | undefined;
   /** The answers the plain form on screen produced itself: none of them draws it again. */
   readonly #produced = new Set<string>();
   /** What the look adds: themes, the list's forms, the header's Send, the brand screens. */
@@ -105,6 +112,7 @@ export class Shell {
         state: (state) => {
           this.#state = state;
           feedPreferences(state.preferences);
+          this.#advance();
           this.#render();
         },
         closed: () => this.#render(),
@@ -124,6 +132,7 @@ export class Shell {
       select: (questionId) => this.#select(questionId),
       marks: this.#marks,
       redrawBar: () => this.#redrawBar(),
+      sent: () => this.#sentAnswers(),
     });
     // Over the network, in plain HTTP: the header says so (threat model, T-8).
     showNetwork(part("root"), part("network"), location.hostname);
@@ -180,7 +189,7 @@ export class Shell {
     }
     part("title").replaceChildren(el("bdi", {}, board.document.title));
     document.title = `${board.document.title} · AskStage`;
-    drawProgress(part("progress"), progressOf(board));
+    drawProgress(part("progress"), progressOf(board), (id) => this.#select(id));
     this.#chat.render(board, active);
     part("list").replaceChildren(
       ...listView(board, active, (id) => this.#select(id), this.#chat.marks.questions),
@@ -206,6 +215,24 @@ export class Shell {
   #select(questionId: string): void {
     this.#active = questionId;
     this.#render();
+  }
+
+  /** A Send was applied: with "Next question after Send" on, the next state may move the selection. */
+  #sentAnswers(): void {
+    this.#advanceFrom =
+      preferenceStore.current?.advance === "on" && this.#active !== undefined
+        ? this.#active
+        : undefined;
+  }
+
+  /** The state that holds a Send's outcome came: the selection moves on when it is no longer open. */
+  #advance(): void {
+    const from = this.#advanceFrom;
+    this.#advanceFrom = undefined;
+    const board = this.#board;
+    if (from === undefined || board === undefined || this.#active !== from) return;
+    const next = nextQuestionAfterSend(board, from);
+    if (next !== undefined) this.#active = next;
   }
 
   // ---- The page frame and the plain form ----
@@ -635,7 +662,10 @@ export class Shell {
       return;
     }
     void this.#connection.request({ type: "send", answers: this.#shownAnswers }).then((reply) => {
-      if (reply.type === "done") return say(part("send-note"), undefined);
+      if (reply.type === "done") {
+        this.#sentAnswers();
+        return say(part("send-note"), undefined);
+      }
       // The request may have left before the connection dropped: the shell cannot know.
       if (reply.type === "offline") return say(part("send-note"), OFFLINE_NOTE);
       const why =

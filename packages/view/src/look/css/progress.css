@@ -13,7 +13,8 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  overflow: hidden;
+  /* Cut at the sides only: the click area of a segment (below) reaches above and below the row. */
+  overflow-x: clip;
   color: var(--body);
   font-size: var(--text-small);
   text-overflow: clip;
@@ -72,6 +73,22 @@
 
 .as-meter > i[data-state="declined"] {
   background: linear-gradient(to bottom, transparent 0 35%, var(--muted) 35% 65%, transparent 65%);
+}
+
+/* A segment is a pointer's shortcut to a question the list also reaches (Issue #91), and no stop of
+   the Tab key. Its area for a click is the meter's row: at least 24 px high, as wide as the segment,
+   drawn out of the 10 px the segment shows, so nothing moves. Past sixteen questions the bar
+   selects nothing and its segments name no question. */
+.as-meter > i[data-question] {
+  position: relative;
+  cursor: pointer;
+}
+
+.as-meter > i[data-question]::before {
+  content: "";
+  position: absolute;
+  inset-block: -7px;
+  inset-inline: 0;
 }
 
 /* Past sixteen questions a segment is too thin for a shape: the meter is one bar, sent full and

@@ -26,6 +26,7 @@ const defaults = (board: Board) =>
       mode: "system",
       list: "auto",
       animation: "on",
+      advance: "off",
       widths: DEFAULT_PREFERENCES.widths,
     },
   });

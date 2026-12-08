@@ -1,5 +1,5 @@
 // The View menu (EXPERIENCE.md, section 1, "View"): the themes, the mode, the question list and the
-// animation, in one menu with the board's one menu behaviour. Every value of a group is in view and
+// animation and the next question after a Send, in one menu with the board's one menu behaviour. Every value of a group is in view and
 // the kept one is checked (`aria-checked`); a choice goes to the preferences at once and the menu
 // stays open. The markup is the header's (`header-markup.ts`); here are the themes, which the look
 // gives, and the state of every item. A redraw patches the items and never replaces them, so the
@@ -77,6 +77,7 @@ export class ViewMenu {
     }
     part("list-note").textContent = listNote(preferences.list, state.form);
     check(part("animation"), preferences.animation === "on");
+    check(part("advance"), preferences.advance === "on");
     part("view").setAttribute("aria-label", viewLabel(chosen.name, preferences.mode));
   }
 
@@ -115,6 +116,8 @@ export class ViewMenu {
     else if (list === "rail" || list === "strip" || list === "auto") this.#set({ list });
     else if (item.dataset.shell === "animation") {
       this.#set({ animation: item.getAttribute("aria-checked") === "true" ? "off" : "on" });
+    } else if (item.dataset.shell === "advance") {
+      this.#set({ advance: item.getAttribute("aria-checked") === "true" ? "off" : "on" });
     }
   }
 }
