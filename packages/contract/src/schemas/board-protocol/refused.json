@@ -49,7 +49,10 @@
         "no-opener",
         "open-failed",
         "open-busy",
-        "link-name"
+        "link-name",
+        "link-not-named",
+        "link-target",
+        "link-picture"
       ]
     },
     "detail": {

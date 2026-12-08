@@ -29,6 +29,8 @@ import issued from "./issued.json" with { type: "json" };
 import link from "./link.json" with { type: "json" };
 import moved from "./moved.json" with { type: "json" };
 import open from "./open.json" with { type: "json" };
+import picture from "./picture.json" with { type: "json" };
+import pictureMessage from "./picture-message.json" with { type: "json" };
 import postpone from "./postpone.json" with { type: "json" };
 import preferenceAdvance from "./preference-advance.json" with { type: "json" };
 import preferenceAnimation from "./preference-animation.json" with { type: "json" };
@@ -48,8 +50,10 @@ import version from "./version.json" with { type: "json" };
 
 // 1.1: the state's draft. 1.2: the preferences, the agent's status, `startedAt`, `invalid`. 1.3: the
 // `advance` preference (Issue #91) and links (Issue #82): the board document's links, the requests
-// `read` and `open`, the message `document` and the refusals of a link.
-export const BOARD_PROTOCOL_VERSION = "1.3";
+// `read` and `open`, the message `document` and the refusals of a link. 1.4: what a document names
+// (Issue #124): `read` takes `via`, `document` names its `file`, the request `picture` and the message
+// `picture`, and the refusals `link-not-named`, `link-target` and `link-picture`.
+export const BOARD_PROTOCOL_VERSION = "1.4";
 
 /** The latest chat messages a `state` message carries. */
 export const THREAD_WINDOW = 50;
@@ -93,6 +97,9 @@ export const boardProtocol: SchemaSet = {
     read,
     open,
     document,
+    // Minor 1.4: what a document names (Issue #124).
+    picture,
+    pictureMessage,
   ],
 };
 
@@ -123,6 +130,8 @@ export const BOARD_PROTOCOL_MESSAGES = {
     // Minor 1.3.
     read: "urn:askstage:board-protocol:read",
     open: "urn:askstage:board-protocol:open",
+    // Minor 1.4.
+    picture: "urn:askstage:board-protocol:picture",
   },
   toPage: {
     board: "urn:askstage:board-protocol:board",
@@ -135,6 +144,9 @@ export const BOARD_PROTOCOL_MESSAGES = {
     moved: "urn:askstage:board-protocol:moved",
     // Minor 1.3.
     document: "urn:askstage:board-protocol:document",
+    // Minor 1.4. The one type that goes both ways: the request is `picture`, the answer
+    // `picture-message`, so that no `$id` is held twice.
+    picture: "urn:askstage:board-protocol:picture-message",
   },
 } as const;
 
@@ -185,10 +197,29 @@ export type PreferencesRequest = Request & {
   readonly set: PreferencePatch;
 };
 
-/** Minor 1.3: the text of the Markdown file the link `key` names, read now. */
-export type ReadRequest = Request & { readonly type: "read"; readonly key: number };
+/**
+ * Minor 1.3: the text of the Markdown file the link `key` names, read now. Minor 1.4: with `via`
+ * (1 to 8 targets, each as the document before it writes it), the text of the file the documents
+ * on the way lead to, from the link's own file.
+ */
+export type ReadRequest = Request & {
+  readonly type: "read";
+  readonly key: number;
+  readonly via?: readonly string[];
+};
 /** Minor 1.3: the file the link `key` names, opened in the system's application. */
 export type OpenRequest = Request & { readonly type: "open"; readonly key: number };
+
+/**
+ * Minor 1.4: a picture the document at the end of `via` (the link's own file without it) names with
+ * `target`, as that document writes it.
+ */
+export type PictureRequest = Request & {
+  readonly type: "picture";
+  readonly key: number;
+  readonly via?: readonly string[];
+  readonly target: string;
+};
 
 /** A request of the shell, after `connect`. */
 export type ShellRequest =
@@ -201,7 +232,8 @@ export type ShellRequest =
   | CloseRequest
   | PreferencesRequest
   | ReadRequest
-  | OpenRequest;
+  | OpenRequest
+  | PictureRequest;
 
 export type PageMessage = ConnectMessage | ShellRequest;
 
@@ -334,12 +366,28 @@ export type IssuedMessage = Versioned & {
   readonly path: string;
 };
 
-/** Minor 1.3: the text of the file a `read` named, as the file is now. */
+/**
+ * Minor 1.3: the text of the file a `read` named, as the file is now. Minor 1.4: `file`, its path
+ * from the project's root, given when the request had a `via`.
+ */
 export type DocumentMessage = Versioned & {
   readonly type: "document";
   readonly id: number;
   readonly key: number;
   readonly text: string;
+  readonly file?: string;
+};
+
+/** The media types of a picture the view shows (minor 1.4). */
+export type PictureMime = "image/png" | "image/jpeg" | "image/gif" | "image/webp";
+
+/** Minor 1.4: the bytes of the picture a `picture` request named, in base64. */
+export type PictureMessage = Versioned & {
+  readonly type: "picture";
+  readonly id: number;
+  readonly key: number;
+  readonly mime: PictureMime;
+  readonly data: string;
 };
 
 export type DoneMessage = Versioned & {
@@ -393,7 +441,13 @@ export type RefusalReason =
   // Another opening is in progress, or came less than a second ago.
   | "open-busy"
   // The file's path holds a character this system's opener cannot be handed.
-  | "link-name";
+  | "link-name"
+  // Minor 1.4: a document on the way does not hold the target as written, as it is now.
+  | "link-not-named"
+  // Minor 1.4: a target does not resolve to a file of the project of the kind asked for.
+  | "link-target"
+  // Minor 1.4: the file is not a picture of its type, or declares more pixels than the view shows.
+  | "link-picture";
 
 export type RefusedMessage = Versioned & {
   readonly type: "refused";
@@ -422,4 +476,5 @@ export type HostMessage =
   | ClosedMessage
   | DiscardedMessage
   | MovedMessage
-  | DocumentMessage;
+  | DocumentMessage
+  | PictureMessage;
