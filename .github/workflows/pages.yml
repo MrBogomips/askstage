@@ -30,6 +30,9 @@ concurrency:
 
 jobs:
   build:
+    # A manual run may name any branch or tag: only main is built, and so published (the
+    # github-pages environment also deploys from main alone).
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
