@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:input:ask",
   "title": "Ask",
-  "description": "An ask as the agent sends it to the ask tool: its ID, an optional title and agent name, 1 to 100 questions and up to 50 pages. Every question is answered in exactly one way: listed by exactly one page, or with a plain form.",
+  "description": "An ask as the agent sends it to the ask tool: its ID, an optional title and agent name, 1 to 100 questions, up to 50 pages and up to 20 links. Every question is answered in exactly one way: listed by exactly one page, or with a plain form.",
   "type": "object",
   "properties": {
     "askId": {
@@ -36,6 +36,13 @@
       "maxItems": 50,
       "items": {
         "$ref": "urn:askstage:input:page"
+      }
+    },
+    "links": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "urn:askstage:input:link"
       }
     }
   },

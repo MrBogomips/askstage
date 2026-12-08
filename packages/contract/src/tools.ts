@@ -38,9 +38,21 @@ const PLAIN = {
   },
   required: ["text"],
 } as const;
+const LINK = {
+  type: "object",
+  properties: { name: { type: "string" }, url: { type: "string" }, file: { type: "string" } },
+  required: ["name"],
+} as const;
+const LINKS = { type: "array", items: LINK } as const;
 const QUESTION = {
   type: "object",
-  properties: { id: ID, title: { type: "string" }, topic: { type: "string" }, plain: PLAIN },
+  properties: {
+    id: ID,
+    title: { type: "string" },
+    topic: { type: "string" },
+    plain: PLAIN,
+    links: LINKS,
+  },
   required: ["id", "title"],
 } as const;
 const PAGE_FILES = { type: "array", minItems: 1, items: ID } as const;
@@ -49,7 +61,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: "ask",
     description:
-      "Show questions to the user on a local board and keep working: the answers come later, through collect. Each question has an `id` of your choosing, a one-line `title` and an optional `topic`, and is answered in exactly one way: listed by one page in `pages` (an HTML file you wrote under .askstage/pages/), or with a `plain` form the board draws. Returns the board link and the ask's first cursor.",
+      "Show questions to the user on a local board and keep working: the answers come later, through collect. Each question has an `id` of your choosing, a one-line `title` and an optional `topic`, and is answered in exactly one way: listed by one page in `pages` (an HTML file you wrote under .askstage/pages/), or with a `plain` form the board draws. Returns the board link and the ask's first cursor. The ask and each question may carry `links`, material for the user to look at before answering: each has a `name` and exactly one target, a web address in `url` (http or https) or a file of the project in `file` (a relative path of a document, never a program); the board lists them and opens one only when the user asks.",
     inputSchema: {
       type: "object",
       properties: {
@@ -57,6 +69,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
         title: { type: "string" },
         agentName: { type: "string" },
         expectedUser: { type: "string" },
+        links: LINKS,
         questions: { type: "array", minItems: 1, items: QUESTION },
         pages: {
           type: "array",
@@ -75,7 +88,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: "update",
     description:
-      "Change an open ask, all actions or none: add, change or delete a question; `page` declares a page file again after you rewrote it, or moves questions to it; `answer` records what the user told you in the terminal; `reply` answers in the board's chat; `activity` sets one line on what you are doing; `close` ends the ask with a one-line reason; `feedback` hands the board a drafted `bug` or `feedback` Issue about AskStage, which the user edits and posts on GitHub.",
+      "Change an open ask, all actions or none: add, change or delete a question; `page` declares a page file again after you rewrote it, or moves questions to it; `links` replaces the whole list of links of the ask, or with `questionId` of that question, and an empty list removes them; `answer` records what the user told you in the terminal; `reply` answers in the board's chat; `activity` sets one line on what you are doing; `close` ends the ask with a one-line reason; `feedback` hands the board a drafted `bug` or `feedback` Issue about AskStage, which the user edits and posts on GitHub.",
     inputSchema: {
       type: "object",
       properties: {
@@ -92,6 +105,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
                   "change",
                   "delete",
                   "page",
+                  "links",
                   "answer",
                   "reply",
                   "activity",
@@ -107,6 +121,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
               plain: PLAIN,
               file: { type: "string" },
               questions: PAGE_FILES,
+              links: LINKS,
               value: {},
               summary: { type: "string" },
               text: { type: "string" },

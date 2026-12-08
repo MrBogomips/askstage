@@ -146,6 +146,7 @@ export {
   INPUT_FORMAT_VERSION,
   inputFormat,
   type Json,
+  type LinksAction,
   type PageAction,
   type PageInput,
   type QuestionInput,

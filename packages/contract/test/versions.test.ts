@@ -65,10 +65,11 @@ describe("unsupportedVersion", () => {
 describe("the schema sets' versions and owners", () => {
   test("every set is at its version, and owned as the table says", () => {
     // 1.1: the update action `feedback` (input, tool envelopes) and the state's draft (board protocol).
+    // 1.2 of the input: links on the ask and on a question, and the update action `links` (Issue #82).
     // 1.2: the preferences, the agent's status, startedAt, `invalid` and the worded postpone and decline (board protocol).
     // 1.3: the `advance` preference (Issue #91).
     for (const [set, version] of [
-      [inputFormat, "1.1"],
+      [inputFormat, "1.2"],
       [outputFormat, "1.0"],
       [toolEnvelopes, "1.1"],
       [boardProtocol, "1.3"],

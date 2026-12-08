@@ -1,23 +1,27 @@
 // The input format: what the agent sends to `ask` and `update` (page contract, sections 3 and 6.2).
 
 import type { FeedbackDraft } from "../../feedback.ts";
+import type { LinkInput } from "../../page/links.ts";
 import type { PlainQuestion } from "../../page/plain.ts";
 import type { SchemaSet } from "../../versions.ts";
 import ask from "./ask.json" with { type: "json" };
 import id from "./id.json" with { type: "json" };
+import link from "./link.json" with { type: "json" };
 import page from "./page.json" with { type: "json" };
 import plain from "./plain.json" with { type: "json" };
 import question from "./question.json" with { type: "json" };
 import update from "./update.json" with { type: "json" };
 
-export const INPUT_FORMAT_VERSION = "1.1";
+// 1.1: the update action `feedback`. 1.2: links on the ask and on a question, and the update action
+// `links` (Issue #82).
+export const INPUT_FORMAT_VERSION = "1.2";
 
 export const inputFormat: SchemaSet = {
   name: "input",
   title: "input format",
   owner: "contract",
   version: INPUT_FORMAT_VERSION,
-  schemas: [id, plain, question, page, ask, update],
+  schemas: [id, plain, link, question, page, ask, update],
 };
 
 /** A JSON value, as an answer's value holds. */
@@ -34,6 +38,8 @@ export type QuestionInput = {
   readonly title: string;
   readonly topic?: string;
   readonly plain?: PlainQuestion;
+  /** Added in 1.2: at most 10, counted inside the question's 12,000 characters. */
+  readonly links?: readonly LinkInput[];
 };
 
 export type PageInput = { readonly file: string; readonly questions: readonly string[] };
@@ -45,6 +51,8 @@ export type AskInput = {
   readonly expectedUser?: string;
   readonly questions: readonly [QuestionInput, ...QuestionInput[]];
   readonly pages?: readonly PageInput[];
+  /** Added in 1.2: at most 20. */
+  readonly links?: readonly LinkInput[];
 };
 
 export type AddAction = {
@@ -64,6 +72,12 @@ export type PageAction = {
   readonly action: "page";
   readonly file: string;
   readonly questions: readonly string[];
+};
+/** Replaces the links of the ask, or of one question (added in 1.2). */
+export type LinksAction = {
+  readonly action: "links";
+  readonly links: readonly LinkInput[];
+  readonly questionId?: string;
 };
 export type TerminalAnswerAction = {
   readonly action: "answer";
@@ -87,6 +101,7 @@ export type UpdateAction =
   | ChangeAction
   | DeleteAction
   | PageAction
+  | LinksAction
   | TerminalAnswerAction
   | ReplyAction
   | ActivityAction
