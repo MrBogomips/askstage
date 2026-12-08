@@ -4,7 +4,10 @@
 //
 // - every element is made by `node`, from a closed set of tags, and a document's text only ever
 //   becomes the text of a node, never an attribute;
-// - markup written in the file (`html` tokens, block and inline) and a picture are shown as text;
+// - markup written in the file (`html` tokens, block and inline) and a picture are shown as text; the
+//   place of a picture whose address is a picture file of the project is listed for the view, which
+//   asks the session process for it and puts the picture there (`picture.ts`); the builder makes no
+//   `img` and sets no address;
 // - a link is a button that opens nothing: the view decides what its press shows;
 // - nesting stops at `MAX_DEPTH`: what lies deeper shows as its raw text;
 // - when the lexer or the builder throws, or a line nests deeper than the builder draws, the file's
@@ -13,6 +16,7 @@
 //
 // Only the lexer of the parser is used: no renderer, no function that returns HTML.
 
+import { resolveLinkTarget } from "@askstage/contract";
 import type { Token, Tokens } from "marked";
 import { el } from "../dom.ts";
 import { splitFrontMatter } from "./front-matter.ts";
@@ -74,9 +78,21 @@ const AUTO = { dir: "auto" } as const;
 
 export type Lex = (text: string) => Token[];
 
+/** The place of a picture of the project that the view may fill, in the document's order. */
+export type PictureSlot = {
+  /** The address as the document wrote it. */
+  readonly target: string;
+  /** The picture's words: its alt text, which may be empty. */
+  readonly words: string;
+  /** What stands for the picture until it is drawn; the view replaces it. */
+  readonly place: HTMLElement;
+};
+
 export type RenderedDocument = {
   /** What to put in the view's body. */
   readonly nodes: readonly Child[];
+  /** The pictures of the project the document names, to ask for; empty when the file's folder is not given. */
+  readonly pictures: readonly PictureSlot[];
   /** The headings a link of the document can name. */
   readonly headings: Headings;
 };
@@ -84,6 +100,9 @@ export type RenderedDocument = {
 type Context = {
   readonly onLink: (target: string) => void;
   readonly headings: Headings;
+  /** The path of the document from the project's root; without it no picture is listed. */
+  readonly from: string | undefined;
+  readonly pictures: PictureSlot[];
 };
 
 // ---- Inline ----
@@ -98,19 +117,24 @@ const wrapper = (
   ctx: Context,
 ): Child[] => [node(tag, {}, ...inlines(childrenOf(token) ?? [], depth + 1, ctx))];
 
-const picture = (token: Tokens.Image): Child[] => {
+const picture = (token: Tokens.Image, ctx: Context): Child[] => {
   const words = token.text === "" ? [] : [": ", node("bdi", {}, token.text)];
-  return [
-    node(
-      "span",
-      { class: "as-doc-picture" },
-      PICTURE_NOT_SHOWN,
-      ...words,
-      " (",
-      node("bdi", {}, token.href),
-      ")",
-    ),
-  ];
+  const place = node(
+    "span",
+    { class: "as-doc-picture" },
+    PICTURE_NOT_SHOWN,
+    ...words,
+    " (",
+    node("bdi", {}, token.href),
+    ")",
+  );
+  if (ctx.from !== undefined) {
+    const resolved = resolveLinkTarget(ctx.from, token.href);
+    if (resolved.ok && resolved.kind === "picture") {
+      ctx.pictures.push({ target: token.href, words: token.text, place });
+    }
+  }
+  return [place];
 };
 
 // A link opens nothing: the view shows the bar for it. A link with no words shows its address.
@@ -147,7 +171,7 @@ const inline = (token: Token, depth: number, ctx: Context): Child[] => {
     case "link":
       return link(token as Tokens.Link, depth, ctx);
     case "image":
-      return picture(token as Tokens.Image);
+      return picture(token as Tokens.Image, ctx);
     case "checkbox":
       // A task item draws its box itself.
       return [];
@@ -256,6 +280,7 @@ const block = (token: Token, depth: number, ctx: Context): Child[] => {
 
 const unformatted = (text: string): RenderedDocument => ({
   nodes: [node("p", { class: "as-doc-trouble" }, FORMAT_FAILED), node("pre", AUTO, text)],
+  pictures: [],
   headings: new Headings(),
 });
 
@@ -264,24 +289,26 @@ const unformatted = (text: string): RenderedDocument => ({
  * link of the document, as the document wrote it, when the user presses it. Without `lex` the
  * view's own bounded lexer runs (`lex.ts`), by `now`'s clock; a `lex` given stands for the parser's
  * and is not bounded. A throw from the lexer or the builder, or a nesting the builder would not
- * draw, leaves the file's own text.
+ * draw, leaves the file's own text. `from` is the document's path from the project's root: with it,
+ * the places of the pictures of the project are listed.
  */
 export const renderMarkdown = (
   text: string,
   onLink: (target: string) => void,
   lex?: Lex,
   now: () => number = () => performance.now(),
+  from?: string,
 ): RenderedDocument => {
   try {
     const { front, rest } = splitFrontMatter(text);
     if (lex === undefined && tooNested(rest)) return unformatted(text);
-    const ctx: Context = { onLink, headings: new Headings() };
+    const ctx: Context = { onLink, headings: new Headings(), from, pictures: [] };
     const nodes: Child[] = [];
     const lexed = lex === undefined ? boundedLex(rest, now) : { tokens: lex(rest), trimmed: false };
     if (lexed.trimmed) nodes.push(node("p", { class: "as-doc-trouble" }, PARTLY_UNFORMATTED));
     if (front !== undefined && front.trim() !== "") nodes.push(codeBlock(front));
     nodes.push(...blocks(lexed.tokens, 0, ctx));
-    return { nodes, headings: ctx.headings };
+    return { nodes, pictures: ctx.pictures, headings: ctx.headings };
   } catch {
     // Whatever was built is discarded: the text is shown as the file has it.
     return unformatted(text);
