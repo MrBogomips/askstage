@@ -1320,6 +1320,11 @@ describe("what a document names (minor 1.4, Issue #124)", () => {
     expect(hostPaths(target("\u{1F600}".repeat(LIMITS.target + 1)))).toEqual(["/via/0"]);
   });
 
+  test("`open` takes no `via` and no `target`: the opener is asked for a declared link's own file only", () => {
+    expect(hostPaths({ ...toHost.open, via: ["x.md"] })).toEqual(["/via"]);
+    expect(hostPaths({ ...toHost.open, target: "x.md" })).toEqual(["/target"]);
+  });
+
   test("`read` takes no other field", () => {
     expect(hostPaths({ ...read, target: "x.md" })).toEqual(["/target"]);
     expect(hostPaths({ ...read, file: "x.md" })).toEqual(["/file"]);

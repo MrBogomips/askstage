@@ -18,6 +18,7 @@ import {
   LINK_TEXT_MESSAGE_MAX_BYTES,
   LOOK_OPENING_MAX_BYTES,
   MESSAGE_MAX_BYTES,
+  OPENING_MAX_BYTES,
   SEND_BUFFER_MAX_BYTES,
 } from "../../src/board-host/boards.ts";
 import { createBoardHost, type HostCore } from "../../src/board-host/index.ts";
@@ -304,6 +305,17 @@ describe("the largest board", () => {
       await rm(projectDir, { recursive: true, force: true });
     }
   }, 60_000);
+
+  test("the buffer's budget is the largest opening, a message of the board's own, and a read and a picture in flight", () => {
+    // What the opening built above leaves unused would hide a term dropped from the sum.
+    expect(SEND_BUFFER_MAX_BYTES).toBe(
+      OPENING_MAX_BYTES +
+        MESSAGE_MAX_BYTES +
+        LINK_TEXT_MESSAGE_MAX_BYTES +
+        LINK_PICTURE_MESSAGE_MAX_BYTES,
+    );
+    expect(LINK_PICTURE_MESSAGE_MAX_BYTES).toBeGreaterThan(2_796_204);
+  });
 
   test("opens whole with the default limits: its document and state fit the send buffer", async () => {
     // A project folder makes the host send the agent's status after the state, so the buffer is
