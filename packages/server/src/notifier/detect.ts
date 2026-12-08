@@ -37,7 +37,9 @@ const isSet = (env: Environment, name: string) => (env[name] ?? "") !== "";
 /** Whether the environment is WSL's, where Linux runs under Windows. */
 export const isWsl = (env: Environment): boolean => WSL_VARIABLES.some((name) => isSet(env, name));
 
-const unshowable = (reason: UnavailableReason, detail: string): Detection => ({
+type Unshowable = Extract<Detection, { readonly showable: false }>;
+
+const unshowable = (reason: UnavailableReason, detail: string): Unshowable => ({
   showable: false,
   reason,
   detail,
@@ -82,19 +84,43 @@ export const detect = ({ platform, env, exists, onPath }: DetectionInput): Detec
     : unshowable("no-browser", "BROWSER is not set and xdg-open is not on PATH");
 };
 
+/** What `detectDocumentOpener` reads of the machine. */
+export type DocumentDetectionInput = {
+  /** `process.platform`. */
+  readonly platform: string;
+  readonly env: Environment;
+  /** Whether a file exists; asked of the container marker files and of macOS's own opener. */
+  readonly exists: (path: string) => boolean;
+  /** The absolute executable file of a command on `PATH`'s absolute folders, or undefined. */
+  readonly locate: (command: string) => string | undefined;
+};
+
+/** The opener the platform has: the program that starts the application for a file. */
+export type DocumentOpenerKind = "open" | "xdg-open" | "wslview";
+
+export type DocumentDetection =
+  /** `opener` is an absolute file: the opener is never started by a bare name. */
+  | { readonly showable: true; readonly opener: string; readonly kind: DocumentOpenerKind }
+  | { readonly showable: false; readonly reason: UnavailableReason; readonly detail: string };
+
+/** macOS's own opener, used when it is there whatever `PATH` says. */
+export const MACOS_OPENER = "/usr/bin/open";
+
 /**
  * Whether the system can open a file for the user, and with which opener (threat model, T-16): the
  * same checks as `detect` for a remote host, a container, CI and a display, but the platform's own
  * opener only (`open` on macOS, `wslview` under WSL, `xdg-open` on Linux with a display), never
  * `BROWSER`, which names a browser and not an application for a file, and never `explorer.exe`.
- * CI has none whatever `BROWSER` says. A detail names only variables, files and opener commands.
+ * CI has none whatever `BROWSER` says. The opener is an absolute file: `/usr/bin/open` on macOS
+ * when it exists, else the one found in an absolute folder of `PATH`; a relative folder of `PATH`
+ * is never looked in. A detail names only variables, files and opener commands.
  */
 export const detectDocumentOpener = ({
   platform,
   env,
   exists,
-  onPath,
-}: DetectionInput): Detection => {
+  locate,
+}: DocumentDetectionInput): DocumentDetection => {
   const set = (name: string) => isSet(env, name);
   const remote = REMOTE_VARIABLES.find(set);
   if (remote !== undefined) return unshowable("remote-host", `${remote} is set`);
@@ -104,20 +130,21 @@ export const detectDocumentOpener = ({
   if (container !== undefined) return unshowable("container", `${container} is set`);
   const ci = CI_VARIABLES.find(set);
   if (ci !== undefined) return unshowable("ci", `${ci} is set`);
+  const found = (command: DocumentOpenerKind, file: string | undefined): DocumentDetection =>
+    file === undefined
+      ? unshowable("no-browser", `${command} is not on PATH`)
+      : { showable: true, opener: file, kind: command };
   if (platform === "darwin") {
-    return onPath("open")
-      ? { showable: true, opener: "open" }
-      : unshowable("no-browser", "open is not on PATH");
+    return found("open", exists(MACOS_OPENER) ? MACOS_OPENER : locate("open"));
   }
   if (platform !== "linux") return unshowable("no-browser", `${platform} has no opener`);
-  if (isWsl(env) && onPath("wslview")) return { showable: true, opener: "wslview" };
+  const wslview = isWsl(env) ? locate("wslview") : undefined;
+  if (wslview !== undefined) return found("wslview", wslview);
   if (!DISPLAY_VARIABLES.some(set)) {
     return unshowable(
       "no-browser",
       "xdg-open needs DISPLAY or WAYLAND_DISPLAY, neither of which is set",
     );
   }
-  return onPath("xdg-open")
-    ? { showable: true, opener: "xdg-open" }
-    : unshowable("no-browser", "xdg-open is not on PATH");
+  return found("xdg-open", locate("xdg-open"));
 };

@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   createDocumentOpener,
   type DocumentOpening,
@@ -88,8 +91,14 @@ const macOS = (env: Readonly<Record<string, string>> = {}) => ({
   platform: "darwin",
   env,
   exists: () => false,
-  onPath: (command: string) => command === "open",
+  locate: (command: string) => (command === "open" ? "/usr/bin/open" : undefined),
 });
+
+/** Where a test's commands are, as an absolute file, by the name `locate` is asked. */
+const located =
+  (...names: string[]) =>
+  (command: string) =>
+    names.includes(command) ? `/opt/bin/${command}` : undefined;
 
 describe("detectDocumentOpener", () => {
   const found = (
@@ -102,29 +111,48 @@ describe("detectDocumentOpener", () => {
       platform,
       env,
       exists: (path) => files.includes(path),
-      onPath: (command) => on.includes(command),
+      locate: located(...on),
     });
 
-  test("open on macOS, xdg-open on Linux with a display, wslview under WSL", () => {
-    expect(found("darwin", {}, ["open"])).toEqual({ showable: true, opener: "open" });
+  test("F5: the opener is an absolute file: open on macOS, xdg-open on Linux with a display, wslview under WSL", () => {
+    expect(found("darwin", {}, ["open"])).toEqual({
+      showable: true,
+      opener: "/opt/bin/open",
+      kind: "open",
+    });
     expect(found("linux", { DISPLAY: ":0" }, ["xdg-open"])).toEqual({
       showable: true,
-      opener: "xdg-open",
+      opener: "/opt/bin/xdg-open",
+      kind: "xdg-open",
     });
-    expect(found("linux", { WAYLAND_DISPLAY: "wayland-0" }, ["xdg-open"])).toEqual({
+    expect(found("linux", { WAYLAND_DISPLAY: "wayland-0" }, ["xdg-open"])).toMatchObject({
       showable: true,
-      opener: "xdg-open",
+      opener: "/opt/bin/xdg-open",
     });
     expect(found("linux", { WSL_DISTRO_NAME: "Ubuntu" }, ["wslview", "xdg-open"])).toEqual({
       showable: true,
-      opener: "wslview",
+      opener: "/opt/bin/wslview",
+      kind: "wslview",
     });
   });
 
-  test("$BROWSER is never the opener, whatever else is set or missing", () => {
-    expect(found("darwin", { BROWSER: "/bin/rec" }, ["open"])).toEqual({
+  test("F5: on macOS /usr/bin/open is the opener when it exists, whatever PATH holds", () => {
+    expect(found("darwin", {}, ["open"], ["/usr/bin/open"])).toEqual({
       showable: true,
-      opener: "open",
+      opener: "/usr/bin/open",
+      kind: "open",
+    });
+    expect(found("darwin", {}, [], ["/usr/bin/open"])).toMatchObject({
+      showable: true,
+      opener: "/usr/bin/open",
+    });
+    expect(found("darwin", {}, [])).toMatchObject({ showable: false });
+  });
+
+  test("$BROWSER is never the opener, whatever else is set or missing", () => {
+    expect(found("darwin", { BROWSER: "/bin/rec" }, ["open"])).toMatchObject({
+      showable: true,
+      opener: "/opt/bin/open",
     });
     expect(found("darwin", { BROWSER: "/bin/rec" }, [])).toMatchObject({ showable: false });
     expect(found("linux", { BROWSER: "firefox", DISPLAY: ":0" }, [])).toMatchObject({
@@ -142,10 +170,7 @@ describe("detectDocumentOpener", () => {
         "explorer.exe",
         "xdg-open",
       ]),
-    ).toEqual({
-      showable: true,
-      opener: "xdg-open",
-    });
+    ).toEqual({ showable: true, opener: "/opt/bin/xdg-open", kind: "xdg-open" });
   });
 
   test("a remote host, a container and CI have none, whatever BROWSER says", () => {
@@ -167,6 +192,8 @@ describe("detectDocumentOpener", () => {
     expect(found("linux", { ...base, GITHUB_ACTIONS: "true" }, ["xdg-open"])).toMatchObject({
       reason: "ci",
     });
+    // CI holds even where /usr/bin/open exists.
+    expect(found("darwin", { CI: "true" }, [], ["/usr/bin/open"])).toMatchObject({ reason: "ci" });
   });
 
   test("Linux without a display, without xdg-open, and another platform, have none", () => {
@@ -187,20 +214,24 @@ describe("detectDocumentOpener", () => {
 });
 
 describe("the document opener", () => {
-  test("F5: runs open with the absolute path as its one argument, detached, without a shell", async () => {
+  test("F5: runs /usr/bin/open with the absolute path as its one argument, detached, without a shell", async () => {
     const { spawn, spawned, unrefs } = recorder();
     const clock = handClock();
     const opener = createDocumentOpener({ ...macOS(), spawn, report: () => undefined, clock });
     const opening = opener.open(FILE);
     expect(spawned).toEqual([
-      { command: "open", args: [FILE], options: { shell: false, detached: true, stdio: "ignore" } },
+      {
+        command: "/usr/bin/open",
+        args: [FILE],
+        options: { shell: false, detached: true, stdio: "ignore" },
+      },
     ]);
     expect(unrefs).toEqual([1]);
     clock.advance(2_000);
     expect(await opening).toBe("asked");
   });
 
-  test("F5: each platform's opener: open, xdg-open, wslview", async () => {
+  test("F5: each platform's opener, started by its absolute file: open, xdg-open, wslview", async () => {
     const cases = [
       ["darwin", {}, "open"],
       ["linux", { DISPLAY: ":0" }, "xdg-open"],
@@ -212,14 +243,14 @@ describe("the document opener", () => {
         platform,
         env,
         exists: () => false,
-        onPath: (name) => name === command,
+        locate: located(command),
         spawn,
         report: () => undefined,
         clock: handClock(),
       });
       expect(await opener.open("/home/ada/doc.pdf")).toBe("asked");
       expect(spawned.map(({ command: used, args }) => [used, args])).toEqual([
-        [command, ["/home/ada/doc.pdf"]],
+        [`/opt/bin/${command}`, ["/home/ada/doc.pdf"]],
       ]);
     }
   });
@@ -234,7 +265,7 @@ describe("the document opener", () => {
     });
     await opener.open(FILE);
     expect(spawned).toHaveLength(1);
-    expect(spawned[0]?.command).toBe("open");
+    expect(spawned[0]?.command).toBe("/usr/bin/open");
   });
 
   test("F5: a path with spaces, quotes and what a shell would expand is one argument, unchanged", async () => {
@@ -273,7 +304,7 @@ describe("the document opener", () => {
       platform: "linux",
       env: { SSH_CONNECTION: "x" },
       exists: () => false,
-      onPath: () => true,
+      locate: located("open", "xdg-open", "wslview"),
       spawn,
       report: () => undefined,
       clock,
@@ -413,5 +444,54 @@ describe("one opening at a time, and a second between them", () => {
     expect(await opener.open(FILE)).toBe("busy");
     clock.advance(1_000);
     expect(await opener.open(FILE)).toBe("failed");
+  });
+});
+
+describe("F5: the opener is started by an absolute file, never by a bare name", () => {
+  test("a relative PATH entry holding an executable open is not used: nothing is found, nothing starts", async () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "askstage-opener-")));
+    const before = process.cwd();
+    try {
+      mkdirSync(join(root, "bin"));
+      writeFileSync(join(root, "bin", "open"), "#!/bin/sh\nexit 0\n");
+      chmodSync(join(root, "bin", "open"), 0o755);
+      process.chdir(root);
+      const { spawn, spawned } = recorder({ kind: "exits", code: 0 });
+      const opener = createDocumentOpener({
+        platform: "darwin",
+        env: { PATH: "bin:.:" },
+        exists: () => false,
+        spawn,
+        report: () => undefined,
+        clock: handClock(),
+      });
+      expect(await opener.open(FILE)).toBe("no-opener");
+      expect(spawned).toEqual([]);
+    } finally {
+      process.chdir(before);
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("the command of every spawn is an absolute file, on each platform", async () => {
+    const cases = [
+      ["darwin", {}, "open"],
+      ["linux", { DISPLAY: ":0" }, "xdg-open"],
+      ["linux", { WSL_DISTRO_NAME: "Ubuntu" }, "wslview"],
+    ] as const;
+    for (const [platform, env, command] of cases) {
+      const { spawn, spawned } = recorder({ kind: "exits", code: 0 });
+      const opener = createDocumentOpener({
+        platform,
+        env,
+        exists: () => false,
+        locate: located(command),
+        spawn,
+        report: () => undefined,
+        clock: handClock(),
+      });
+      await opener.open("/home/ada/doc.pdf");
+      expect(spawned[0]?.command.startsWith("/")).toBe(true);
+    }
   });
 });

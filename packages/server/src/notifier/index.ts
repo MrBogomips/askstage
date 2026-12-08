@@ -13,9 +13,13 @@ import { onPathOf } from "./on-path.ts";
 export {
   type Detection,
   type DetectionInput,
+  type DocumentDetection,
+  type DocumentDetectionInput,
+  type DocumentOpenerKind,
   detect,
   detectDocumentOpener,
   type Environment,
+  MACOS_OPENER,
 } from "./detect.ts";
 export {
   createDocumentOpener,
@@ -36,7 +40,7 @@ export {
   OSASCRIPT_SCRIPT,
   type SystemNotices,
 } from "./notices.ts";
-export { onPathOf } from "./on-path.ts";
+export { findOnPath, locateOnPath, onPathOf } from "./on-path.ts";
 
 /** The part of a started process the opener uses. */
 export type Started = {

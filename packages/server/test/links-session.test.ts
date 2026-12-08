@@ -37,7 +37,7 @@ const recordingOpener = () => {
     report: () => undefined,
     clock: runtimeClock,
     exists: () => false,
-    onPath: () => true,
+    locate: (command) => `/usr/bin/${command}`,
     spawn,
   });
   return { opener, spawned };
@@ -69,7 +69,7 @@ describe("F5: the link files and the opener, as the entry point composes them", 
     await board.send({ version, type: "open", id: 2, key: 2 });
     expect(await board.next()).toMatchObject({ type: "done", id: 2 });
     expect(spawned).toEqual([
-      { command: "xdg-open", args: [join(realpathSync(project), "docs", "figures.xlsx")] },
+      { command: "/usr/bin/xdg-open", args: [join(realpathSync(project), "docs", "figures.xlsx")] },
     ]);
   });
 
@@ -109,7 +109,7 @@ describe("F5: the link files and the opener, as the entry point composes them", 
         report: () => undefined,
         clock: { now: () => Date.now(), after: () => () => undefined },
         exists: () => false,
-        onPath: () => true,
+        locate: (command) => `/usr/bin/${command}`,
       }),
     });
     const { board } = await open("links-none-x7k2", run);

@@ -1,7 +1,8 @@
 // Opening a linked file in the application the system has for it (page contract, section 3.1;
-// threat model T-16). The opener is the platform's own (`detectDocumentOpener`), never `BROWSER`; it
-// starts with an argument vector holding one absolute path and no shell, so the name reaches it as
-// one argument whatever it holds, and an absolute path never reads as an option. One opening is in
+// threat model T-16). The opener is the platform's own (`detectDocumentOpener`), never `BROWSER`,
+// and it is started by an absolute file, never by a bare name through `PATH`; it starts with an
+// argument vector holding one absolute path and no shell, so the name reaches it as one argument
+// whatever it holds, and an absolute path never reads as an option. One opening is in
 // progress at a time and the next waits a second after the last, whoever asks: the excess is
 // refused, never queued. An opener that fails within two seconds is a failure the user is told of;
 // one still running then has been asked, and what the application does is the system's.
@@ -11,12 +12,12 @@ import { statSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import type { Clock } from "../core/index.ts";
 import {
-  type Detection,
-  type DetectionInput,
+  type DocumentDetection,
+  type DocumentDetectionInput,
   detectDocumentOpener,
   type Environment,
 } from "./detect.ts";
-import { onPathOf } from "./on-path.ts";
+import { locateOnPath } from "./on-path.ts";
 
 /** How an opening ended, for the user's board. */
 export type DocumentOpening =
@@ -58,8 +59,9 @@ export type DocumentOpenerOptions = {
   readonly report: (error: unknown) => void;
   /** The core's clock: the two seconds an opener is watched and the second between openings. */
   readonly clock: Clock;
-  readonly exists?: DetectionInput["exists"];
-  readonly onPath?: DetectionInput["onPath"];
+  readonly exists?: DocumentDetectionInput["exists"];
+  /** The absolute file of a command on `PATH`'s absolute folders; the session's own by default. */
+  readonly locate?: DocumentDetectionInput["locate"];
   readonly spawn?: DocumentSpawn;
 };
 
@@ -93,12 +95,12 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
   const run = options.spawn ?? systemSpawn;
   let busy = false;
   let free = Number.NEGATIVE_INFINITY;
-  const detection = (): Detection =>
+  const detection = (): DocumentDetection =>
     detectDocumentOpener({
       platform: options.platform,
       env: options.env,
       exists: options.exists ?? fileExists,
-      onPath: options.onPath ?? onPathOf(options.env),
+      locate: options.locate ?? locateOnPath(options.env),
     });
 
   // One opening, watched for two seconds. It settles once: a late exit of an opener that was
