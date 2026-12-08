@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { LINK_FOLLOW_DEPTH } from "@askstage/contract";
 import {
+  arrived,
   backTo,
   cutTo,
   decide,
@@ -56,6 +57,12 @@ describe("the way", () => {
     expect(backTo(startWay("x.md"))).toEqual(startWay("x.md"));
   });
 
+  test("takes the file as the session process named it, for the file shown only", () => {
+    const way = arrived(chain(2), "docs/other.md");
+    expect(way.map((frame) => frame.file)).toEqual(["docs/a.md", "docs/f1.md", "docs/other.md"]);
+    expect(way[2]?.target).toBe("f2.md");
+  });
+
   test("names a file by its last segment", () => {
     expect(nameOf("docs/deep/risks.md")).toBe("risks.md");
     expect(nameOf("risks.md")).toBe("risks.md");
@@ -80,15 +87,20 @@ describe("what a press on a link of the document does to the way", () => {
   });
 
   test("a file already on the way is gone back to, the link's own file included", () => {
-    expect(decide(chain(3), "a.md")).toEqual({ kind: "cut", index: 0 });
-    expect(decide(chain(3), "./f2.md#x")).toEqual({ kind: "cut", index: 2, fragment: "x" });
-    expect(decide(chain(3), "f3.md")).toEqual({ kind: "cut", index: 3 });
+    expect(decide(chain(3), "a.md")).toEqual({ kind: "cut", index: 0, file: "docs/a.md" });
+    expect(decide(chain(3), "./f2.md#x")).toEqual({
+      kind: "cut",
+      index: 2,
+      file: "docs/f2.md",
+      fragment: "x",
+    });
+    expect(decide(chain(3), "f3.md")).toEqual({ kind: "cut", index: 3, file: "docs/f3.md" });
   });
 
   test("the ninth file in a row is not followed, though a file on the way still is gone back to", () => {
     const full = chain(LINK_FOLLOW_DEPTH);
-    expect(decide(full, "new.md")).toEqual({ kind: "deep" });
-    expect(decide(full, "f4.md")).toEqual({ kind: "cut", index: 4 });
+    expect(decide(full, "new.md")).toEqual({ kind: "deep", file: "docs/new.md" });
+    expect(decide(full, "f4.md")).toEqual({ kind: "cut", index: 4, file: "docs/f4.md" });
     expect(decide(chain(LINK_FOLLOW_DEPTH - 1), "new.md")).toMatchObject({ kind: "follow" });
   });
 

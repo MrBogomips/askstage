@@ -2,7 +2,16 @@
 // T-16): a Markdown file of the project read in the board. "Read here" in the Links dialog opens it
 // over the dialog, which stays under it. The view asks the session process for the file's text
 // (`read`, by the link's number), shows it through the builder, and keeps nothing of it: Reload reads
-// it again. It makes no other request than `read` and, for "Open in its application", `open`.
+// it again. It makes no other request than `read`, `picture` and, for "Open in its application",
+// `open`.
+//
+// A link of the document to another Markdown file of the project shows the bar with its path and
+// "Read here"; "Read here" reads that file in place of the document, naming it by the way the user
+// came by (`way.ts`): the link's own file and the target each document wrote. "Back" drops the last
+// file and reads the one before. A file already on the way is gone back to, so the way never holds a
+// file twice, and it holds eight files after the link's own at the most. The pictures of the
+// document shown are asked for once it is drawn (`pictures.ts`). Every read and every drawing is
+// numbered: an answer, a picture, for a document the view no longer shows is dropped.
 //
 // It is a modal `dialog`, closed by its button or by Escape, and the board is told in the same task,
 // so the holds of T-4 start again at once; the Links dialog is drawn again from the current links
@@ -18,12 +27,39 @@ import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
 import { Hold, type HoldClock } from "./hold.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
+import { fillPictures } from "./pictures.ts";
 import type { Headings } from "./slug.ts";
-import { OPEN_IN_APP, READ_OFFLINE, READING, RELOAD, readRefusal } from "./words.ts";
+import {
+  arrived,
+  backTo,
+  type Choice,
+  cutTo,
+  decide,
+  extend,
+  fileOf,
+  leaving,
+  nameOf,
+  startWay,
+  viaOf,
+  type Way,
+} from "./way.ts";
+import { BACK, OPEN_IN_APP, READ_OFFLINE, READING, RELOAD, readRefusal } from "./words.ts";
 
 export type MarkdownViewDeps = {
-  /** Asks the session process for the text of the file the link `key` names (the board request `read`). */
-  readonly read: (key: number) => Promise<Reply>;
+  /**
+   * Asks the session process for the text of the file the link `key` names (the board request
+   * `read`); with `via`, of the file the targets lead to, one after the other, from the link's own.
+   */
+  readonly read: (key: number, via?: readonly string[]) => Promise<Reply>;
+  /**
+   * Asks the session process for a picture the document at the end of `via` (the link's own file
+   * without it) names with `target`, as that document writes it (the board request `picture`).
+   */
+  readonly picture: (
+    key: number,
+    via: readonly string[] | undefined,
+    target: string,
+  ) => Promise<Reply>;
   /** Asks the session process to open that file in its application (the board request `open`). */
   readonly open: (key: number) => Promise<Reply>;
   /** Called after the view closed, whatever closed it: it may have covered the answers bar. */
@@ -43,6 +79,8 @@ export class MarkdownView {
   /** The hold on "Open in its application": a second from the view's opening (T-16, F7). */
   readonly #hold: Hold;
   #link: BoardLink | undefined;
+  /** How the user came to the file shown: the link's own file, then each file followed. */
+  #way: Way = [];
   #dialog: HTMLDialogElement | undefined;
   #title: HTMLElement | undefined;
   #file: HTMLElement | undefined;
@@ -50,16 +88,20 @@ export class MarkdownView {
   #bar: HTMLElement | undefined;
   #outcome: HTMLElement | undefined;
   #reload: HTMLButtonElement | undefined;
+  #stepBack: HTMLButtonElement | undefined;
   #openApp: HTMLButtonElement | undefined;
   #close: HTMLButtonElement | undefined;
   #headings: Headings | undefined;
   /** The link of the document that raised the bar: Dismiss gives the focus back to it. */
   #pressed: Element | null = null;
-  /** The number of the read in flight that counts; an answer to any other is dropped. */
+  /**
+   * The number of what is shown: a read in flight or a document drawn. It changes at each read and
+   * when the view closes, and an answer to any other, a picture included, is dropped.
+   */
   #reads = 0;
   /**
-   * The number of this opening of the view; an answer to "Open in its application" for any other is
-   * dropped. A Reload does not change it: an opening is not a read.
+   * The number of this opening of the view and of the file it shows; an answer to "Open in its
+   * application" for any other is dropped. A Reload does not change it: it is the same file.
    */
   #shown = 0;
   /** The board heard that this opening closed, and the Links dialog was told: once for each. */
@@ -80,30 +122,50 @@ export class MarkdownView {
     const dialog = this.#dialog ?? this.#make();
     if (dialog.open) return;
     this.#link = link;
+    this.#way = startWay(link.file ?? "");
     this.#shown += 1;
     this.#told = false;
     this.#backed = false;
-    this.#title?.replaceChildren(el("bdi", {}, link.name));
-    this.#file?.replaceChildren(el("bdi", {}, link.file ?? ""));
-    // Over the network no control for it is made at all.
-    if (this.#openApp !== undefined && this.#close !== undefined) {
-      this.#openApp.disabled = false;
-      if (this.#deps.network()) {
-        this.#openApp.remove();
-        this.#hold.clear();
-      } else {
-        this.#close.before(this.#openApp);
-        // The view rose where "Read here" was pressed: a second click aimed at it lands on this.
-        this.#hold.start([this.#openApp]);
-      }
-    }
+    // The view rose where "Read here" was pressed: a second click aimed at its controls lands on this.
+    this.#openApp?.remove();
+    this.#drawHead();
     if (this.#outcome !== undefined) clear(this.#outcome);
     if (this.#bar !== undefined) hideBar(this.#bar);
     dialog.showModal();
     // The modal's own focus would land on a control and scroll a small window to it.
     dialog.scrollTop = 0;
     this.#title?.focus({ preventScroll: true });
-    this.#read(0);
+    this.#read({ keep: 0 });
+  }
+
+  /**
+   * The title, the path and the head's controls for the file shown. "Back" is there while the way is
+   * not empty; "Open in its application" only on the link's own file, and never over the network:
+   * it is held for a second from when it comes, since it rises where "Read here", "Back" or a link
+   * of the document was pressed.
+   */
+  #drawHead(): void {
+    const link = this.#link;
+    if (link === undefined || this.#reload === undefined || this.#close === undefined) return;
+    const own = this.#way.length <= 1;
+    this.#title?.replaceChildren(el("bdi", {}, own ? link.name : nameOf(fileOf(this.#way))));
+    this.#file?.replaceChildren(el("bdi", {}, fileOf(this.#way)));
+    if (this.#stepBack !== undefined) {
+      if (own) this.#stepBack.remove();
+      else this.#reload.before(this.#stepBack);
+    }
+    const openApp = this.#openApp;
+    if (openApp === undefined) return;
+    if (own && !this.#deps.network()) {
+      if (!openApp.isConnected) {
+        openApp.disabled = false;
+        this.#close.before(openApp);
+        this.#hold.start([openApp]);
+      }
+    } else {
+      openApp.remove();
+      this.#hold.clear();
+    }
   }
 
   /**
@@ -134,32 +196,61 @@ export class MarkdownView {
 
   // ---- The document ----
 
-  /** Reads the file again; `keep` is the offset the new text is shown at, where it reaches. */
-  #read(keep: number): void {
+  /**
+   * Reads the file at the end of the way; `keep` is the offset the text is shown at, where it
+   * reaches, and `fragment` the heading of the file to scroll to once it is drawn.
+   */
+  #read(at: { readonly keep: number; readonly fragment?: string }): void {
     const link = this.#link;
     const body = this.#body;
     if (link === undefined || body === undefined) return;
     this.#reads += 1;
     const mine = this.#reads;
     this.#headings = undefined;
+    this.#pressed = null;
     if (this.#bar !== undefined) hideBar(this.#bar);
     if (this.#reload !== undefined) this.#reload.disabled = true;
     body.replaceChildren(el("p", { class: "as-doc-trouble", role: "status" }, READING));
-    void this.#deps.read(link.key).then((reply) => {
+    const via = viaOf(this.#way);
+    void this.#deps.read(link.key, via).then((reply) => {
       if (mine !== this.#reads) return;
       if (this.#reload !== undefined) this.#reload.disabled = false;
-      this.#show(reply, link.key, keep);
+      this.#show(reply, link.key, via, mine, at);
     });
   }
 
-  #show(reply: Reply, key: number, keep: number): void {
+  #show(
+    reply: Reply,
+    key: number,
+    via: readonly string[] | undefined,
+    mine: number,
+    at: { readonly keep: number; readonly fragment?: string },
+  ): void {
     const body = this.#body;
     if (body === undefined) return;
     if (reply.type === "document" && reply.key === key) {
-      const rendered = renderMarkdown(reply.text, (target) => this.#linkPressed(target));
+      // The session names a followed file by its path from the project's root: that is the one shown.
+      if (via !== undefined && typeof reply.file === "string") {
+        this.#way = arrived(this.#way, reply.file);
+        this.#drawHead();
+      }
+      const rendered = renderMarkdown(
+        reply.text,
+        (target) => this.#linkPressed(target),
+        undefined,
+        undefined,
+        fileOf(this.#way),
+      );
       this.#headings = rendered.headings;
       body.replaceChildren(...rendered.nodes);
-      body.scrollTop = keep;
+      body.scrollTop = at.keep;
+      if (at.fragment !== undefined) this.#toHeading(`#${at.fragment}`);
+      void fillPictures(
+        rendered.pictures,
+        key,
+        (target) => this.#deps.picture(key, via, target),
+        () => mine === this.#reads,
+      );
       return;
     }
     const why =
@@ -169,30 +260,89 @@ export class MarkdownView {
     body.replaceChildren(el("p", { class: "as-doc-trouble", role: "status" }, why));
   }
 
+  /** The way changed: what is shown is another file, and an answer for the one before is dropped. */
+  #went(at: { readonly keep: number; readonly fragment?: string }): void {
+    this.#shown += 1;
+    if (this.#outcome !== undefined) clear(this.#outcome);
+    this.#drawHead();
+    this.#title?.focus({ preventScroll: true });
+    this.#read(at);
+  }
+
+  /** "Back": the last file of the way is dropped and the one before is read again, where it was left. */
+  #goBack(): void {
+    if (this.#way.length <= 1) return;
+    this.#way = backTo(this.#way);
+    this.#went({ keep: this.#way[this.#way.length - 1]?.scroll ?? 0 });
+  }
+
+  /** "Read here" in the bar: go back to a file on the way, add the file, or refuse the ninth. */
+  #followPressed(target: string): void {
+    const choice = decide(this.#way, target);
+    switch (choice.kind) {
+      case "refused":
+        this.#raiseBar({ kind: "not-opened", target });
+        return;
+      case "deep":
+        this.#raiseBar({ kind: "deep" });
+        return;
+      case "cut":
+        this.#way = cutTo(this.#way, choice.index);
+        this.#went({
+          keep: 0,
+          ...(choice.fragment === undefined ? {} : { fragment: choice.fragment }),
+        });
+        return;
+      case "follow":
+        this.#way = extend(leaving(this.#way, this.#body?.scrollTop ?? 0), choice);
+        this.#went({
+          keep: 0,
+          ...(choice.fragment === undefined ? {} : { fragment: choice.fragment }),
+        });
+        return;
+    }
+  }
+
+  /** What the bar says of a link of the document that is not to a heading. */
+  #sayingOf(target: string): BarSaying {
+    const saying = sayingFor(target);
+    if (saying.kind !== "not-opened") return saying;
+    const choice: Choice = decide(this.#way, target);
+    return choice.kind === "refused" ? saying : { kind: "follow", path: choice.file };
+  }
+
   /** A link of the document was pressed: a heading of the document is scrolled to, anything else raises the bar. */
   #linkPressed(target: string): void {
-    const bar = this.#bar;
-    if (bar === undefined) return;
+    if (this.#bar === undefined) return;
     this.#pressed = document.activeElement;
     if (target.startsWith("#")) {
-      const heading = this.#headings?.find(target);
-      if (heading !== undefined) {
-        hideBar(bar);
-        heading.scrollIntoView();
-        heading.focus({ preventScroll: true });
-        return;
-      }
+      this.#toHeading(target);
+      return;
+    }
+    this.#raiseBar(this.#sayingOf(target), target);
+  }
+
+  /** Scrolls to the heading `target` (`#`, then its name) names, or says the document has none. */
+  #toHeading(target: string): void {
+    const bar = this.#bar;
+    if (bar === undefined) return;
+    const heading = this.#headings?.find(target);
+    if (heading === undefined) {
       this.#raiseBar({ kind: "no-heading", target });
       return;
     }
-    this.#raiseBar(sayingFor(target));
+    hideBar(bar);
+    heading.scrollIntoView();
+    heading.focus({ preventScroll: true });
   }
 
-  #raiseBar(saying: BarSaying): void {
+  #raiseBar(saying: BarSaying, target = ""): void {
     if (this.#bar === undefined) return;
-    showBar(this.#bar, saying, () => this.#dismissed(), this.#deps.clock).focus({
-      preventScroll: true,
-    });
+    const actions = {
+      dismissed: () => this.#dismissed(),
+      read: () => this.#followPressed(target),
+    };
+    showBar(this.#bar, saying, actions, this.#deps.clock).focus({ preventScroll: true });
   }
 
   #dismissed(): void {
@@ -230,6 +380,7 @@ export class MarkdownView {
   #make(): HTMLDialogElement {
     const title = el("h2", { id: TITLE_ID, class: "as-dialog-title as-doc-title", tabindex: "-1" });
     const file = el("p", { class: "as-doc-file" });
+    const stepBack = el("button", { type: "button", class: "as-btn", "data-action": "back" }, BACK);
     const reload = el(
       "button",
       { type: "button", class: "as-btn", "data-action": "reload" },
@@ -268,8 +419,9 @@ export class MarkdownView {
       bar,
     );
     reload.addEventListener("click", () => {
-      if (!reload.disabled) this.#read(body.scrollTop);
+      if (!reload.disabled) this.#read({ keep: body.scrollTop });
     });
+    stepBack.addEventListener("click", () => this.#goBack());
     openApp.addEventListener("click", (event) => {
       if (!this.#hold.blocks(event)) void this.#openFile();
     });
@@ -294,6 +446,7 @@ export class MarkdownView {
     this.#bar = bar;
     this.#outcome = outcome;
     this.#reload = reload;
+    this.#stepBack = stepBack;
     this.#openApp = openApp;
     this.#close = close;
     return dialog;

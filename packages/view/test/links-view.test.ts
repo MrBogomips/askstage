@@ -86,6 +86,7 @@ beforeEach(() => {
   time = handClock();
   shown = new MarkdownView({
     read: request(reads),
+    picture: () => new Promise<Reply>(() => undefined),
     open: request(opens),
     overlayClosed: () => void overlays++,
     network: () => lan,
@@ -443,7 +444,7 @@ describe("a link of the document", () => {
     const targets = [
       "javascript:alert(1)",
       "mailto:a@b.example",
-      "docs/other.md",
+      "docs/other.docx",
       "data:text/html,x",
       "http://user:pw@example.com/",
       "http://0x7f.1/x",
@@ -451,7 +452,9 @@ describe("a link of the document", () => {
     await showing(targets.map((target, index) => `[l${index}](<${target}>)`).join("\n\n"));
     for (const [index, target] of targets.entries()) {
       press(`l${index}`);
-      expect(barText()).toBe(`Not opened from here: ${target}. AskStage opens web addresses only.`);
+      expect(barText()).toBe(
+        `Not opened from here: ${target}. AskStage opens web addresses and the project's Markdown files only.`,
+      );
       expect(bar().querySelector("a")).toBeNull();
       expect(bar().querySelector(".as-doc-address")).toBeNull();
       expect([...bar().querySelectorAll("button")].map((node) => node.textContent)).toEqual([
@@ -508,7 +511,7 @@ describe("a link of the document", () => {
     press("x");
     expect(bar().querySelector("img")).toBeNull();
     expect(barText()).toBe(
-      "Not opened from here: docs/&lt;img src=x&gt;.md. AskStage opens web addresses only.",
+      "This link goes to docs/docs/&lt;img src=x&gt;.md, a file of your project.",
     );
   });
 });
@@ -538,6 +541,7 @@ describe("T-3: the bar's Open in a new tab is held for a second after the bar sh
     due = [];
     shown = new MarkdownView({
       read: request(reads),
+      picture: () => new Promise<Reply>(() => undefined),
       open: request(opens),
       overlayClosed: () => void overlays++,
       network: () => lan,
@@ -603,7 +607,7 @@ describe("T-3: the bar's Open in a new tab is held for a second after the bar sh
   });
 
   test("a bar with no address has no control to hold", async () => {
-    await showing("[odd](docs/other.md)");
+    await showing("[odd](docs/other.docx)");
     press("odd");
     expect(bar().querySelector("a")).toBeNull();
     expect(bar().querySelectorAll("[aria-disabled]")).toHaveLength(0);

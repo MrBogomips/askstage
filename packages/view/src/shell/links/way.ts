@@ -51,6 +51,12 @@ export const extend = (way: Way, next: { readonly target: string; readonly file:
   { target: next.target, file: next.file, scroll: 0 },
 ];
 
+/** The way with the file shown as the session process named it. */
+export const arrived = (way: Way, file: string): Way => [
+  ...way.slice(0, -1),
+  { ...last(way), file },
+];
+
 /** The way as far as its entry `index`. */
 export const cutTo = (way: Way, index: number): Way => way.slice(0, index + 1);
 
@@ -62,9 +68,14 @@ export type Choice =
   /** Not a Markdown file of the project. */
   | { readonly kind: "refused" }
   /** The file is on the way already, at `index`: go back to it. */
-  | { readonly kind: "cut"; readonly index: number; readonly fragment?: string }
-  /** The way holds `LINK_FOLLOW_DEPTH` files after the link's own: this would be one more. */
-  | { readonly kind: "deep" }
+  | {
+      readonly kind: "cut";
+      readonly index: number;
+      readonly file: string;
+      readonly fragment?: string;
+    }
+  /** The way holds `LINK_FOLLOW_DEPTH` files after the link's own: `file` would be one more. */
+  | { readonly kind: "deep"; readonly file: string }
   /** A new file, to be added; `target` is as the document wrote it, without its `#` part. */
   | {
       readonly kind: "follow";
@@ -78,8 +89,8 @@ export const decide = (way: Way, target: string): Choice => {
   if (!resolved.ok || resolved.kind !== "markdown") return { kind: "refused" };
   const fragment = resolved.fragment === undefined ? {} : { fragment: resolved.fragment };
   const index = way.findIndex((frame) => frame.file === resolved.file);
-  if (index >= 0) return { kind: "cut", index, ...fragment };
-  if (way.length - 1 >= LINK_FOLLOW_DEPTH) return { kind: "deep" };
+  if (index >= 0) return { kind: "cut", index, file: resolved.file, ...fragment };
+  if (way.length - 1 >= LINK_FOLLOW_DEPTH) return { kind: "deep", file: resolved.file };
   return {
     kind: "follow",
     file: resolved.file,

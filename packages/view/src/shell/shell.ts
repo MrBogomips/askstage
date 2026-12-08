@@ -163,7 +163,15 @@ export class Shell {
       open: (key) => this.#connection.request({ type: "open", key }),
       overlayClosed: () => this.#extras.overlayClosed(),
       network: () => overNetwork(part("root")),
-      read: (key) => this.#connection.request({ type: "read", key }),
+      read: (key, via) =>
+        this.#connection.request({ type: "read", key, ...(via === undefined ? {} : { via }) }),
+      picture: (key, via, target) =>
+        this.#connection.request({
+          type: "picture",
+          key,
+          ...(via === undefined ? {} : { via }),
+          target,
+        }),
     });
     this.#wireControls();
     this.#watchTheme();

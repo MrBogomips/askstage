@@ -19,8 +19,17 @@ export type LinksDeps = {
   readonly overlayClosed: () => void;
   /** Whether the board is reached over the network, where no file is opened. */
   readonly network: () => boolean;
-  /** Asks the session process for the text of the Markdown file the link `key` names (the board request `read`). */
-  readonly read: (key: number) => Promise<Reply>;
+  /**
+   * Asks the session process for the text of the Markdown file the link `key` names (the board
+   * request `read`); with `via`, of the file the targets lead to from it.
+   */
+  readonly read: (key: number, via?: readonly string[]) => Promise<Reply>;
+  /** Asks for a picture the document at the end of `via` names with `target` (the board request `picture`). */
+  readonly picture: (
+    key: number,
+    via: readonly string[] | undefined,
+    target: string,
+  ) => Promise<Reply>;
   /** The time the holds on the controls read; the system's by default. */
   readonly clock?: HoldClock;
 };
@@ -36,6 +45,7 @@ export class Links {
     this.#dialog = new LinksDialog({ ...deps, readHere: (link) => this.#view.open(link) });
     this.#view = new MarkdownView({
       read: deps.read,
+      picture: deps.picture,
       open: deps.open,
       overlayClosed: deps.overlayClosed,
       network: deps.network,
