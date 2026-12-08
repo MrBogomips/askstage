@@ -215,8 +215,9 @@ These six keys are the whole set. A board request can set nothing else: no confi
 
 - **`state.preferences`**: every `state` carries the complete values, defaults filled in:
   ```json
-  { "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on" }
+  { "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on", "advance": "off" }
   ```
+  `advance` (Issue #91) is the one key of minor 1.3: a sender uses it, and a state carries it, only once both ends are at 1.3, which one session process serving both ends makes so.
 - **`state.agent`** and **`state.startedAt`** (also minor 1.2, both required): `agent` is the ask's agent status, `working` or `waiting`, `working` when the session has none. `startedAt` is when the ask was created (an RFC 3339 UTC time from ask-core's clock, which stamps the event log too; the log holds no entry for the creation itself, so ask-core keeps the time on the ask); it never changes, and the closing screen's length is measured from it.
 - **The `preferences` request** carries the keys to change, any subset, and nothing else:
   ```json

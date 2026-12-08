@@ -45,7 +45,7 @@ Sotto i 480 px di larghezza o i 520 px di altezza i comandi sono alti 36 px inve
 L'intestazione ti dice a che punto sei, prima a parole e poi con delle forme:
 
 - **Il conteggio**, "3 of 8 sent" (3 su 8 inviate), a tutto peso, con una spunta quando ogni domanda è inviata o declinata.
-- **L'indicatore**, un segmento per ogni domanda nell'ordine dell'elenco: un blocco pieno è inviata, uno vuoto è pronta da inviare, due barre sono rimandata, un trattino è declinata, e la sola pista è aperta (senza risposta, a sessione chiusa). Punta un segmento per leggere la sua domanda e il suo stato ("Question 4 · Ready to send"). Con più di 16 domande l'indicatore è una sola barra.
+- **L'indicatore**, un segmento per ogni domanda nell'ordine dell'elenco: un blocco pieno è inviata, uno vuoto è pronta da inviare, due barre sono rimandata, un trattino è declinata, e la sola pista è aperta (senza risposta, a sessione chiusa). Punta un segmento per leggere la sua domanda e il suo stato ("Question 4 · Ready to send"). Fai clic su un segmento per andare alla sua domanda, come faresti dall'elenco. I segmenti sono una scorciatoia per il puntatore: la tastiera passa dall'elenco. Con più di 16 domande l'indicatore è una sola barra, e un clic su di essa non seleziona nulla.
 - **Gli altri stati, in cifre con icone**: "2 ready · 1 open · 1 postponed · 1 declined". Uno stato senza domande viene omesso.
 
 Una forma non basta mai da sola a dire uno stato: l'elenco lo dice anche a parole, e un lettore di schermo legge l'avanzamento come un'unica frase.
@@ -66,12 +66,13 @@ Chiudi la legenda con **Close** o con Esc: il focus torna su **Help**.
 
 ## <a id="view" />Il menu View
 
-**View** (vista), nell'intestazione, è l'unico menu per l'aspetto della bacheca. Contiene quattro gruppi, e ogni valore di un gruppo è in vista, quello in uso cerchiato:
+**View** (vista), nell'intestazione, è l'unico menu per l'aspetto della bacheca. Contiene cinque scelte, e ogni valore di un gruppo è in vista, quello in uso cerchiato:
 
 - **Theme** (tema): ogni tema con un pallino del suo colore e il suo nome;
 - **Mode** (modalità): **Light** (chiaro), **Dark** (scuro) o **System** (sistema);
 - **Question list** (elenco delle domande): **Side**, **Top** o **Auto**, con una riga che dice che cosa fa Auto ("Auto: on top for a short list, at the side for a long one.") e, finché è salvato Auto, quale forma ha preso ora;
-- **Animation** (animazione): attiva o disattivata.
+- **Animation** (animazione): attiva o disattivata;
+- **Next question after Send** (domanda successiva dopo l'invio): attiva o disattivata, disattivata finché non la attivi. Quando è attiva e un invio lascia la domanda in vista inviata o declinata, la bacheca seleziona la domanda successiva, nell'ordine dell'elenco, che sia aperta o rimandata, tornando alla prima dopo l'ultima, e resta dov'è quando non ne rimane nessuna. Una domanda pronta da inviare viene saltata. Vale per ogni invio, quello nella barra delle risposte e quello nell'intestazione.
 
 Una scelta si applica subito e viene conservata; il menu resta aperto, così puoi provare insieme un tema e una modalità. Con la tastiera, Freccia giù sul pulsante **View** apre il menu sulla prima voce e Freccia su sull'ultima; dentro, Freccia giù e Freccia su passano da una voce all'altra e ricominciano dal capo opposto, Home e Fine vanno alla prima e all'ultima, Invio o Spazio sceglie, Esc chiude il menu e riporta il focus su **View**, e Tab lo chiude e prosegue. Un solo menu alla volta è aperto: aprire **Help** chiude **View**.
 
@@ -144,6 +145,7 @@ AskStage ricorda le tue scelte sulla bacheca, per utente, per ogni progetto e pe
 | Forma dell'elenco | il menu View, Question list | `rail` (Side), `strip` (Top), oppure `auto` finché non scegli |
 | Larghezza dell'elenco e della chat | trascinando le linee tra le aree | vedi [Larghezza delle aree](#widths) |
 | Animazione | il menu View, Animation | `on` o `off` |
+| Domanda successiva dopo l'invio | il menu View, Next question after Send | `on` o `off`; `off` finché non la attivi |
 
 Sono conservate in `preferences.json`, nella stessa cartella della tua configurazione: `$XDG_CONFIG_HOME/askstage/` quando `XDG_CONFIG_HOME` è un percorso assoluto, altrimenti `~/.config/askstage/`. AskStage scrive il file un attimo dopo ogni modifica, leggibile solo da te, e non tocca mai il tuo `config.json` né i file di token. Una bacheca lo legge quando si apre, quindi una modifica fatta in un'altra sessione compare dopo che questa bacheca si è riconnessa.
 
@@ -154,7 +156,7 @@ Se né `XDG_CONFIG_HOME` né `HOME` sono un percorso assoluto, le preferenze dur
 Puoi modificare o cancellare `preferences.json` a mano mentre nessuna bacheca è aperta. Cancellarlo riporta ogni preferenza al suo valore predefinito. Le chiavi che AskStage non conosce vengono mantenute quando riscrive il file.
 
 ```json
-{ "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on" }
+{ "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on", "advance": "off" }
 ```
 
 Un valore fuori intervallo viene ignorato e prende il suo valore predefinito; gli altri si applicano comunque. Un file che non è JSON non viene applicato, e la modifica successiva lo sostituisce. AskStage segnala entrambi i casi nella sua [diagnostica](/askstage/it/install/#diagnostics), una volta per sessione. Tieni le preferenze nel file stesso: un file che è un collegamento viene ignorato e sostituito alla modifica successiva.
