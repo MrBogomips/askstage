@@ -4,16 +4,23 @@
 import { type Board, isOpenToAnswer, shownWith, topicsOf } from "./model.ts";
 
 /**
- * The question to select after a Send, or undefined when the selection stays. It stays while any
- * question shown with the selected one (its page's) is still open to an answer, and when no other
- * question is open or postponed. Otherwise it is the next question in the list's order (the rail's
+ * The question to select after a Send of the answers of `sent` (question IDs), or undefined when the
+ * selection stays. It stays when the Send carried no answer of a question shown with the selected
+ * one (its page's), while any of those is still open to an answer, and when no other question is
+ * open or postponed. Otherwise it is the next question in the list's order (the rail's
  * and the strip's: by topic) that is open or postponed, wrapping to the first.
  */
-export const nextQuestionAfterSend = (board: Board, active: string): string | undefined => {
+export const nextQuestionAfterSend = (
+  board: Board,
+  active: string,
+  sent: readonly string[],
+): string | undefined => {
   const entries = topicsOf(board).flatMap((group) => group.entries);
   const at = entries.findIndex((entry) => entry.question.id === active);
   if (at === -1) return undefined;
-  if (shownWith(board, active).some((id) => isOpenToAnswer(board, id))) return undefined;
+  const shown = shownWith(board, active);
+  if (!shown.some((id) => sent.includes(id))) return undefined;
+  if (shown.some((id) => isOpenToAnswer(board, id))) return undefined;
   const after = [...entries.slice(at + 1), ...entries.slice(0, at)];
   return after.find((entry) => entry.state === "open" || entry.state === "postponed")?.question.id;
 };

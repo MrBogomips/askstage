@@ -38,6 +38,7 @@ import { bindPreferences, feedPreferences, preferenceStore } from "./preferences
 import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
 import { RefusalTally, refusalNotice } from "./refusals.ts";
+import { showCurrent } from "./strip-scroll.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
 import { barView } from "./views.ts";
@@ -84,11 +85,12 @@ export class Shell {
   #shownAnswers: readonly { questionId: string; draft: number }[] = [];
   #ended = false;
   /**
-   * The question selected when a Send was applied with "Next question after Send" on: the next
-   * `state`, which holds the Send's outcome, may move the selection from it, unless the user chose
-   * another question meanwhile (Issue #91).
+   * A Send applied with "Next question after Send" on: the question selected when the Send was
+   * asked for, and the questions whose answers it carried. The next `state`, which holds the Send's
+   * outcome, may move the selection from that question, unless the user chose another meanwhile
+   * (Issue #91).
    */
-  #advanceFrom: string | undefined;
+  #advanceFrom: { readonly from: string; readonly sent: readonly string[] } | undefined;
   /** The answers the plain form on screen produced itself: none of them draws it again. */
   readonly #produced = new Set<string>();
   /** What the look adds: themes, the list's forms, the header's Send, the brand screens. */
@@ -132,7 +134,7 @@ export class Shell {
       select: (questionId) => this.#select(questionId),
       marks: this.#marks,
       redrawBar: () => this.#redrawBar(),
-      sent: () => this.#sentAnswers(),
+      sent: (from, sent) => this.#sentAnswers(from, sent),
     });
     // Over the network, in plain HTTP: the header says so (threat model, T-8).
     showNetwork(part("root"), part("network"), location.hostname);
@@ -203,6 +205,20 @@ export class Shell {
     this.#feedback.heard(board.state.feedback);
     this.#postState();
     this.#extras.render(board, active, this.#chat.marks.questions);
+    this.#showSelected(active);
+  }
+
+  /** The question the rail was last brought to: a move of the selection brings it again. */
+  #railAt: string | undefined;
+
+  /**
+   * The selection moved (a click on the meter, a move after a Send): the rail's own box shows the
+   * selected question, and nothing outside it moves. With the strip showing, the rail is empty and
+   * the strip does the same itself; the rail is brought to the selection when it is drawn again.
+   */
+  #showSelected(active: string): void {
+    if (this.#railAt === active) return;
+    if (showCurrent(part("list"))) this.#railAt = active;
   }
 
   /** The holds started again (an overlay closed): the bar shows them, nothing else is drawn. */
@@ -217,21 +233,22 @@ export class Shell {
     this.#render();
   }
 
-  /** A Send was applied: with "Next question after Send" on, the next state may move the selection. */
-  #sentAnswers(): void {
+  /**
+   * A Send of the answers of `sent` was applied, asked for while `from` was selected: with "Next
+   * question after Send" on, the next state may move the selection from it.
+   */
+  #sentAnswers(from: string | undefined, sent: readonly string[]): void {
     this.#advanceFrom =
-      preferenceStore.current?.advance === "on" && this.#active !== undefined
-        ? this.#active
-        : undefined;
+      preferenceStore.current?.advance === "on" && from !== undefined ? { from, sent } : undefined;
   }
 
   /** The state that holds a Send's outcome came: the selection moves on when it is no longer open. */
   #advance(): void {
-    const from = this.#advanceFrom;
+    const pending = this.#advanceFrom;
     this.#advanceFrom = undefined;
     const board = this.#board;
-    if (from === undefined || board === undefined || this.#active !== from) return;
-    const next = nextQuestionAfterSend(board, from);
+    if (pending === undefined || board === undefined || this.#active !== pending.from) return;
+    const next = nextQuestionAfterSend(board, pending.from, pending.sent);
     if (next !== undefined) this.#active = next;
   }
 
@@ -661,9 +678,16 @@ export class Shell {
       say(part("send-note"), HELD_NOTE);
       return;
     }
-    void this.#connection.request({ type: "send", answers: this.#shownAnswers }).then((reply) => {
+    // The question shown now is where a move after this Send starts from, whatever the user selects
+    // before the reply comes.
+    const from = this.#active;
+    const answers = this.#shownAnswers;
+    void this.#connection.request({ type: "send", answers }).then((reply) => {
       if (reply.type === "done") {
-        this.#sentAnswers();
+        this.#sentAnswers(
+          from,
+          answers.map((answer) => answer.questionId),
+        );
         return say(part("send-note"), undefined);
       }
       // The request may have left before the connection dropped: the shell cannot know.

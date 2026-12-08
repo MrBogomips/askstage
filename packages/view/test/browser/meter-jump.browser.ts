@@ -368,4 +368,196 @@ describe("Next question after Send", () => {
     expect(p2?.status).not.toBe("answered");
     await board.close();
   });
+
+  test("on: a click on another question between a Send and its state is the user's: the board does not move it", async () => {
+    const board = await open(["a", "b", "c", "d"]);
+    await turnOn(board);
+    await board.select("a");
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => board.draftOf("a") !== undefined, "the draft of a");
+    // The Send goes and is done; the state that holds its outcome is held back meanwhile.
+    board.hold("state");
+    await board.clickSend();
+    await until(async () => board.sent("send") === 1, "the Send to leave");
+    await until(
+      async () => board.down.some((m) => m.type === "done" && m.id === board.up.at(-1)?.id),
+      "the Send to be done",
+    );
+    await segment(board, "c").click();
+    expect(await current(board)).toBe("c");
+    board.release();
+    await until(
+      async () =>
+        board.lastState().questions.find((q: { id: string }) => q.id === "a")?.status ===
+        "answered",
+      "a to be sent",
+    );
+    await board.page.waitForTimeout(400);
+    expect(await current(board)).toBe("c");
+    await board.close();
+  });
+
+  test("on: a click on an already sent question right after a Send, before it is done, is the user's", async () => {
+    const board = await open(["a", "b", "c", "d"]);
+    // b is sent while the switch is off, then the switch goes on.
+    await answerAndSend(board, "b");
+    await turnOn(board);
+    await board.select("a");
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => board.draftOf("a") !== undefined, "the draft of a");
+    // The Send's reply and the state are held: the user clicks b before either arrives.
+    board.hold("done");
+    board.hold("state");
+    await board.clickSend();
+    await until(async () => board.sent("send") === 2, "the Send to leave");
+    await segment(board, "b").click();
+    expect(await current(board)).toBe("b");
+    board.release();
+    await until(
+      async () =>
+        board.lastState().questions.find((q: { id: string }) => q.id === "a")?.status ===
+        "answered",
+      "a to be sent",
+    );
+    await board.page.waitForTimeout(400);
+    expect(await current(board)).toBe("b");
+    await board.close();
+  });
+
+  test("on: a header Send of other questions, while a sent question is on screen, moves nothing", async () => {
+    const board = await open(["a", "b", "c", "d"]);
+    await answerAndSend(board, "a");
+    await turnOn(board);
+    // c has an answer ready; the user goes back to review a, which is sent.
+    await board.select("c");
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => board.draftOf("c") !== undefined, "the draft of c");
+    await board.select("a");
+    await board.part("send-all").click();
+    await board.part("list-send").click();
+    await until(
+      async () =>
+        board.lastState().questions.find((q: { id: string }) => q.id === "c")?.status ===
+        "answered",
+      "c to be sent",
+    );
+    await board.page.waitForTimeout(400);
+    expect(await current(board)).toBe("a");
+    await board.close();
+  });
+
+  test("a click on a segment of a closed session sends nothing", async () => {
+    const board = await open(["a", "b", "c"]);
+    await turnOn(board);
+    await board.request({ type: "close" });
+    await until(async () => board.lastState().closed !== undefined, "the session closed");
+    const before = board.up.length;
+    // The closed board's header is inert: a pointer's click reaches nothing, so it is a real click
+    // at the segment's place, not a locator's, which waits for an element that cannot be clicked.
+    const box = await segment(board, "b").boundingBox();
+    if (box === null) throw new Error("no segment");
+    await board.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await board.page.waitForTimeout(300);
+    const after = board.up.slice(before).filter((m) => m.type === "send" || m.type === "close");
+    expect(after).toEqual([]);
+    expect(await current(board)).toBe("a");
+    expect(await board.violations()).toEqual([]);
+    await board.close();
+  });
+});
+
+describe("a segment of the meter, with a page", () => {
+  test("a click to a page holds that page's Send, whatever the page handed over earlier (T-4)", async () => {
+    count += 1;
+    const ask = await world.session.ask({
+      askId: `meter-${count}`,
+      title: "Meter",
+      questions: [plain("z"), { id: "p1", title: "Page one" }, { id: "p2", title: "Page two" }],
+      pages: [{ file: `${PAGES_FOLDER}/probe.html`, questions: ["p1", "p2"] }],
+    });
+    const board = await Board.open(world, ask);
+    await defaults(board);
+    await board.page.setViewportSize({ width: 1280, height: 800 });
+    const frame = await board.pageFrame("p1");
+    await post(frame, {
+      askstage: 1,
+      type: "answer",
+      question: "p2",
+      value: "early",
+      summary: "Handed over early",
+    });
+    await until(async () => board.draftOf("p2") !== undefined, "the draft of p2");
+    await board.select("z");
+    await until(async () => (await current(board)) === "z", "z to be shown");
+    await segment(board, "p1").click();
+    expect(await current(board)).toBe("p1");
+    // The bar now shows p2's answer, new to it: Send is held, and a click over the hold sends nothing.
+    expect(await board.sendHeld()).toBe(true);
+    const before = board.sent("send");
+    const box = await board.part("send").boundingBox();
+    if (box === null) throw new Error("no Send");
+    for (let step = 0; step < 4; step += 1) {
+      await board.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await board.page.waitForTimeout(100);
+    }
+    expect(board.sent("send")).toBe(before);
+    await board.close();
+  });
+});
+
+describe("the rail follows the selection", () => {
+  const many = Array.from({ length: 16 }, (_, index) => `q${index + 1}`);
+
+  /** Where the selected rail item stands against the rail's own box, and what else has scrolled. */
+  const where = (board: Board) =>
+    board.page.evaluate(() => {
+      const rail = document.querySelector('[data-shell="list"]') as HTMLElement;
+      const item = rail.querySelector('[aria-current="true"]') as HTMLElement;
+      const box = rail.getBoundingClientRect();
+      const at = item.getBoundingClientRect();
+      const moved: string[] = [];
+      for (let node = rail.parentElement; node !== null; node = node.parentElement) {
+        if (node.scrollTop !== 0 || node.scrollLeft !== 0) moved.push(node.tagName);
+      }
+      return {
+        inside: at.top >= box.top && at.bottom <= box.bottom,
+        scrollable: rail.scrollHeight > rail.clientHeight,
+        moved,
+        pageY: window.scrollY,
+      };
+    });
+
+  test("a click on a segment brings the selected item into the rail's own box, and moves nothing else", async () => {
+    const board = await open(many);
+    await board.page.setViewportSize({ width: 1280, height: 600 });
+    await board.page.evaluate(() => {
+      document.querySelector('[data-shell="list"]')?.scrollTo({ top: 0, behavior: "instant" });
+    });
+    expect((await where(board)).scrollable).toBe(true);
+    await segment(board, "q16").click();
+    // At once: no smooth scroll to wait for.
+    const last = await where(board);
+    expect(last).toMatchObject({ inside: true, moved: [], pageY: 0 });
+    await segment(board, "q1").click();
+    expect(await where(board)).toMatchObject({ inside: true, moved: [], pageY: 0 });
+    await board.close();
+  });
+
+  test("an automatic move wraps to the first question and shows it", async () => {
+    const board = await open(many);
+    await board.page.setViewportSize({ width: 1280, height: 600 });
+    await turnOn(board);
+    await segment(board, "q16").click();
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => board.draftOf("q16") !== undefined, "the draft of q16");
+    // The user has scrolled the rail to its foot: q1 is out of its box until the move shows it.
+    await board.page.evaluate(() => {
+      const rail = document.querySelector('[data-shell="list"]') as HTMLElement;
+      rail.scrollTo({ top: rail.scrollHeight, behavior: "instant" });
+    });
+    await board.clickSend();
+    await until(async () => (await current(board)) === "q1", "the selection to wrap to q1");
+    expect(await where(board)).toMatchObject({ inside: true, moved: [], pageY: 0 });
+    await board.close();
+  });
 });

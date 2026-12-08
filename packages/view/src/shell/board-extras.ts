@@ -21,7 +21,7 @@ import { type Board, barRowsOf } from "./model.ts";
 import { mediaQueries, narrowForm } from "./narrow-model.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
 import { Splitters } from "./splitters.ts";
-import { showCurrentStep } from "./strip-scroll.ts";
+import { showCurrent } from "./strip-scroll.ts";
 import { stripView } from "./strip-view.ts";
 import { ViewMenu } from "./view-menu.ts";
 
@@ -33,7 +33,7 @@ export type ShellHooks = {
   /** Draws the answers bar again, so its hold and its marks show what the holds now say. */
   readonly redrawBar: () => void;
   /** A Send of this list was applied by the session (Issue #91). */
-  readonly sent: () => void;
+  readonly sent: (from: string | undefined, questionIds: readonly string[]) => void;
 };
 
 /** How long the board waits for the token files' look before it shows with the defaults. */
@@ -120,7 +120,7 @@ export class BoardExtras {
     });
     addEventListener("resize", () => {
       this.#splitters.refit();
-      showCurrentStep(part("strip"));
+      showCurrent(part("strip"));
     });
     part("send-all").addEventListener("click", () => void this.#sendAll());
   }
@@ -281,7 +281,7 @@ export class BoardExtras {
       ...(form === "strip" ? stripView(board, active, this.#hooks.select, this.#changeAsked) : []),
     );
     // The strip's own box shows the step of the page in view, and nothing outside it moves.
-    showCurrentStep(strip);
+    showCurrent(strip);
     // One list at a time: the rail's questions are not kept, hidden, beside the strip's.
     if (form === "strip") part("list").replaceChildren();
     // Back to the rail: the shell draws it again.
@@ -367,13 +367,20 @@ export class BoardExtras {
   /** Sends the rows; `moveOn` lets Next question after Send select the next question (FR-25). */
   async #send(rows: readonly BarRow[], moveOn = true): Promise<boolean> {
     if (rows.length === 0) return false;
+    // Where a move after this Send starts from: the question shown when it was asked for.
+    const from = this.#active;
     const reply = await this.#hooks.request({
       type: "send",
       answers: rows.map((row) => ({ questionId: row.questionId, draft: row.number })),
     });
     if (reply.type === "done") {
       say(part("send-note"), undefined);
-      if (moveOn) this.#hooks.sent();
+      if (moveOn) {
+        this.#hooks.sent(
+          from,
+          rows.map((row) => row.questionId),
+        );
+      }
       return true;
     }
     if (reply.type === "offline") {
