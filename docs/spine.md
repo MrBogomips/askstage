@@ -1,6 +1,6 @@
 # AskStage: architecture spine
 
-The architecture decisions every change respects. What AskStage does is in `prd.md`; the ask, the page and the message bridge are in `page-contract.md`; threats and defences are in `threat-model.md`. Each decision cites the requirements it serves and its source in `drafts/decisions-1.0.0.md`.
+The architecture decisions every change respects. What AskStage does is in `prd.md`; the ask, the page and the message bridge are in `page-contract.md`; threats and defences are in `threat-model.md`. Each decision cites the requirements it serves and its source in the decisions log of the 1.0.0 design (`drafts/decisions-1.0.0.md`, removed at the 1.0.0 release and kept in the repository's history), which is provenance only.
 
 IDs are stable: a decision is amended in place, a new one takes the next number, a dropped one stays marked "Withdrawn" with the reason. A change that alters a decision updates this file in the same pull request.
 

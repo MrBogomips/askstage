@@ -429,12 +429,12 @@ The tools alone are enough to ask, answer, chat and close. The hooks and the mod
 
 The contract does not depend on a secure context: the ticketed frame, the bridge and the shell's live connection work the same on a LAN host over plain HTTP [C2] (a host name, or an IPv4 address: a frame's policy cannot name an IPv6 literal, so AskStage's link names a host name for one). What is missing there, for the shell and for pages alike: `crypto.subtle`, `crypto.randomUUID`, the clipboard API, screen capture (`getDisplayMedia`), service workers, Web Locks, notifications (Chromium keeps the `Notification` interface and denies the permission) [C1, C2]. `crypto.getRandomValues`, storage, `fetch` and WebSocket remain. The shell's policy follows the address it was asked on. The `Sec-Fetch-*` headers do not reach the server over plain HTTP on a LAN address, so no check may rest on them [C2]. What an eavesdropper gains is in `threat-model.md` (T-8).
 
-## 8. The six questions of the plan
+## 8. The six questions of the 1.0.0 plan
 
 | Question | Answer | Evidence |
 |---|---|---|
 | 1. How a page with inline script reaches an opaque-origin frame, and what authorises the request | A document of its own at `/p/<ticket>` with its own policy; a single-use ticket minted for the shell. `srcdoc` and `blob:` cannot work. | A1 to A8 |
-| 2. Whether a page can send data out | Not by `fetch`, navigation, forms, windows or downloads. Yes in the path and query of a CDN address, and through WebRTC to any host. The decisions log is corrected. | B1 to B9 |
+| 2. Whether a page can send data out | Not by `fetch`, navigation, forms, windows or downloads. Yes in the path and query of a CDN address, and through WebRTC to any host. The decisions log of the 1.0.0 design was corrected. | B1 to B9 |
 | 3. What breaks over plain HTTP on a LAN besides screen capture | The secure-context features of section 7. Beyond features: whoever reads the traffic holds the token and can answer and chat as the user. | C1 to C3; `threat-model.md` T-8 |
 | 4. Whether a page can answer a question it does not cover, or name a file outside the folder | No, and no: the shell checks the question against the page's declaration, and a page names no files at all; the agent's `file` is confined to the pages folder. What a page can do to its own answer is bounded too: "Send" sends what the bar shows, and an unsent answer does not outlive a change to its question. | D1 to D5, D8 to D10 |
 | 5. What the chat and the activity line do without the mod, and which tool carries closing, activity and chat | Section 6.6. `update` carries `close`, `activity` and `reply`; `collect` carries the user's `chat`. | E1 to E3 |

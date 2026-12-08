@@ -2,7 +2,7 @@
 
 AskStage is a local shell where a coding agent asks the user questions on pages it writes itself, and gets the answers back as typed values while it keeps working. It ships as one Claude Code plugin.
 
-This document says what AskStage does. How it is built is in `spine.md`; the ask, the page and the messages between them are in `page-contract.md`; how it looks and how it works are in `DESIGN.md` and `EXPERIENCE.md`. Each item cites the decision it comes from in `drafts/decisions-1.0.0.md` (B, Q and D keys), which is provenance only.
+This document says what AskStage does. How it is built is in `spine.md`; the ask, the page and the messages between them are in `page-contract.md`; how it looks and how it works are in `DESIGN.md` and `EXPERIENCE.md`. Each item cites the decision it comes from (B, Q and D keys) in the decisions log of the 1.0.0 design (`drafts/decisions-1.0.0.md`, removed at the 1.0.0 release and kept in the repository's history), which is provenance only.
 
 IDs are stable: an item is amended in place, a new one takes the next number, a dropped one stays marked "Withdrawn" with the reason.
 
