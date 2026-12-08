@@ -22,9 +22,9 @@ From a shell: `claude plugin marketplace add MrBogomips/claude-plugins`, then
 
 ### Asking
 
-- One ask holds a set of questions, each with a title and a topic. A question gets a page the agent
-  writes (one HTML file, which may answer several questions) or a plain form: a text, options and a
-  free answer.
+- One ask holds a set of questions, each with a title and, optionally, a topic. A question gets a
+  page the agent writes (one HTML file, which may answer several questions) or a plain form: a
+  text, options and a free answer.
 - Answers reach the agent only when you send them. You can also postpone a question or decline it.
   An answer you send is final, and AskStage never returns an answer you did not give.
 - The agent works through five tools: `ask`, `update`, `collect`, `fetch` and `snapshot`.
@@ -34,10 +34,10 @@ From a shell: `claude plugin marketplace add MrBogomips/claude-plugins`, then
 - The questions are listed as a rail grouped by topic or as a strip of steps, each with the icon
   and the word of its state. The answers bar shows what is ready, with Send, Postpone and Decline.
 - The header shows your progress: a meter with one segment for each question, how many are sent out
-  of the total, and how many are drafts, postponed or declined. "Send n answers" sends every ready
-  answer of the board after listing them.
-- A chat with the agent sits beside the page. The header shows the agent's state and one line of
-  what it is doing.
+  of the total, and how many are ready, open, postponed or declined. "Send n answers" sends every
+  ready answer of the board after listing them.
+- A chat with the agent sits beside the page, with the agent's state and one line of what it is
+  doing at its head (in the header, in a window under 700 px wide).
 - Ask for a change to a page: the agent rewrites it, and the new revision gets back the answers you
   had given.
 - Closing, from either side. The agent closes with a reason, shown in a notice and the chat: the
