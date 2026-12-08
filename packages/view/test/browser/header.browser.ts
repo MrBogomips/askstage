@@ -292,12 +292,13 @@ describe("the View menu on the keyboard (EXPERIENCE.md, section 5)", () => {
     }
   });
 
-  test("the bare menu takes no room of its own: its box is the same focused or not", async () => {
+  test("the bare menu, which holds the focus and is no control, draws no ring", async () => {
     const board = await open("bare-box");
     await board.part("help").click();
-    const before = await board.part("help-menu").boundingBox();
     await board.page.locator('[data-shell="help-version"]').click();
-    expect(await board.part("help-menu").boundingBox()).toEqual(before);
+    const menu = board.part("help-menu");
+    expect(await menu.evaluate((node) => node === document.activeElement)).toBe(true);
+    expect(await menu.evaluate((node) => getComputedStyle(node).outlineStyle)).toBe("none");
     await board.close();
   });
 });
