@@ -44,7 +44,7 @@ const TOKEN_SETS: readonly TokenSet[] = [
   { name: "default tokens", tokens: {} },
   { name: "zero spacing", tokens: NO_SPACE },
   { name: "widest spacing with Verdana", tokens: { ...WIDEST_SPACE, "font-sans": "Verdana" } },
-  // A font far wider and taller than any text face; where it is missing the face falls back.
+  // A font far wider and taller than any text face; where it is missing the set is not run (zapfinoRuns).
   { name: "widest spacing with Zapfino", tokens: { ...WIDEST_SPACE, "font-sans": '"Zapfino"' } },
 ];
 
@@ -435,7 +435,8 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
     { width: 1439, height: 519 },
     { width: 1280, height: 600 },
   ];
-  for (const set of [TOKEN_SETS[0] as TokenSet, TOKEN_SETS[3] as TokenSet]) {
+  // The widest spacing runs in Verdana too, so a machine without Zapfino (CI) still checks it.
+  for (const set of [TOKEN_SETS[0], TOKEN_SETS[2], TOKEN_SETS[3]] as TokenSet[]) {
     test(`${set.name}: Keep it on screen and Close now are in the window and take a click, with the connection lost, on this machine and over the network`, async () => {
       if (set.name.includes("Zapfino") && !(await zapfinoRuns(world))) return;
       writeTokens(set.tokens);
