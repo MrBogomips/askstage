@@ -54,6 +54,14 @@ beforeEach(() => {
     open: async () => ({ type: "done", version: "1.3", id: 1 }) as never,
     overlayClosed: () => void overlays++,
     network: () => false,
+    // These tests are not about the holds on the controls: none runs.
+    clock: {
+      now: () => 0,
+      after: (_ms, run) => {
+        run();
+        return () => undefined;
+      },
+    },
     read: async (key) => {
       reads.push(key);
       return { type: "document", version: "1.3", id: 1, key, text: answer } as never;

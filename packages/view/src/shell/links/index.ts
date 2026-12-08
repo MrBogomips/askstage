@@ -8,6 +8,7 @@ import type { Reply } from "../connection.ts";
 import { part } from "../dom.ts";
 import { LinksDialog } from "./dialog.ts";
 import { drawLinksControl, hideLinksControl } from "./head.ts";
+import type { HoldClock } from "./hold.ts";
 import { linkCount, linkGroupsOf } from "./model.ts";
 import { MarkdownView } from "./view.ts";
 
@@ -20,6 +21,8 @@ export type LinksDeps = {
   readonly network: () => boolean;
   /** Asks the session process for the text of the Markdown file the link `key` names (the board request `read`). */
   readonly read: (key: number) => Promise<Reply>;
+  /** The time the holds on the controls read; the system's by default. */
+  readonly clock?: HoldClock;
 };
 
 export class Links {
@@ -36,6 +39,7 @@ export class Links {
       open: deps.open,
       overlayClosed: deps.overlayClosed,
       network: deps.network,
+      ...(deps.clock === undefined ? {} : { clock: deps.clock }),
       back: (key) => this.#dialog.backFromView(key),
     });
     this.#control = part("links-open");

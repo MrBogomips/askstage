@@ -47,15 +47,20 @@ describe("webAddressOf: the address the control may be made from", () => {
       "http://2130706433/",
       "http://017700000001/",
       "http://0x7f000001/",
-      "https://example.com:0443/",
-      "https://example.com:00080/",
     ]) {
       expect(webAddressOf(address)).toEqual({ ok: false, why: "host" });
     }
   });
 
-  test("an address with a port the browser refuses is refused, not thrown", () => {
-    expect(webAddressOf("http://example.com:99999/")).toEqual({ ok: false, why: "host" });
+  test("a port written with a leading zero, or over 65535, is refused by the contract's check, not read as another host or thrown", () => {
+    for (const address of [
+      "https://example.com:0443/",
+      "https://example.com:00080/",
+      "http://example.com:080/",
+      "http://example.com:99999/",
+    ]) {
+      expect(webAddressOf(address)).toEqual({ ok: false, why: "address" });
+    }
   });
 
   test("an address the contract's check refuses is refused whatever the browser makes of it", () => {
