@@ -4,7 +4,7 @@ What a user gets: the choices made on the board (theme, light or dark, the list 
 
 ## What works
 
-- **One file per user.** AskStage keeps the five preferences in `preferences.json`, in the same folder as the user's `config.json`: `$XDG_CONFIG_HOME/askstage/` when `XDG_CONFIG_HOME` is an absolute path, else `~/.config/askstage/`. AskStage is the only writer. `config.json` is never touched, and neither is a token file.
+- **One file per user.** AskStage keeps the board's preferences in `preferences.json`, in the same folder as the user's `config.json`: `$XDG_CONFIG_HOME/askstage/` when `XDG_CONFIG_HOME` is an absolute path, else `~/.config/askstage/`. AskStage is the only writer. `config.json` is never touched, and neither is a token file.
 - **Read when a board opens.** A change made in another session shows in this one after its board reconnects, not live.
 - **Written a moment after a change.** A change is shown at once and written within a quarter of a second; changes that arrive meanwhile are written together, the last value of each preference winning. Two sessions that change different preferences keep each other's, unless both write in the same instant, when one change can be lost; for the same preference the last write wins.
 - **No folder, no file.** With neither an absolute `XDG_CONFIG_HOME` nor an absolute `HOME`, the preferences are kept in memory for that session only.
