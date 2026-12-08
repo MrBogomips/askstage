@@ -206,9 +206,10 @@ The session process keeps the user's board preferences in a per-user file, so th
 | `list` | `rail`, `strip`, `auto` | `auto` | `auto` is the shell's choice (FR-7): the strip for one topic and up to six questions, else the rail. |
 | `widths.rail` | an integer from 190 to 480 (px) | 280 | EXPERIENCE.md, Resizing. |
 | `widths.chat` | an integer from 230 to 560 (px) | 330 | The main area keeps at least 280 px: the look narrows the areas it draws, not the stored values. |
+| `advance` | `on`, `off` | `off` | Next question after Send (EXPERIENCE.md, View; FR-25): `on` selects the next question still to answer after a Send. |
 | `animation` | `on`, `off` | `on` | Animation is off when this says `off` **or** a token file's `animation` token says `off`, or the system asks for reduced motion (DESIGN.md, section 5). |
 
-These five keys are the whole set. A board request can set nothing else: no configuration key (`askingRule`, LAN access, a folder) is ever reachable from the board.
+These six keys are the whole set. A board request can set nothing else: no configuration key (`askingRule`, LAN access, a folder) is ever reachable from the board.
 
 ### 7.2 On the board protocol (minor 1.2)
 
@@ -260,7 +261,7 @@ The module also exports `DEFAULT_PREFERENCES` and `PREFERENCE_LIMITS`, the defau
 - **Who writes it.** AskStage only. It is never the user's `config.json` and never the token file: AskStage does not rewrite a file the user edits by hand. A user may still edit or delete it while no board is open.
 - **Format.**
   ```json
-  { "version": "1.0", "theme": "Violet", "mode": "dark", "list": "rail", "widths": { "rail": 300, "chat": 360 }, "animation": "on" }
+  { "version": "1.0", "theme": "Violet", "mode": "dark", "list": "rail", "widths": { "rail": 300, "chat": 360 }, "animation": "on", "advance": "off" }
   ```
   - Every key but `version` is optional; an absent key takes its default.
   - A value that fails section 7.1 is ignored, key by key, and named once in the session process's diagnostics.
