@@ -38,25 +38,62 @@ Una pagina web si apre in una nuova scheda del browser, all'indirizzo che la rig
 
 La vista mostra testo formattato: titoli, paragrafi, enfasi, elenchi e liste di attività, citazioni, codice, tabelle e linee. Un blocco di impostazioni in testa al file (front matter) si vede come codice.
 
-Mostra testo, e nient'altro:
+Mostra il testo del file e non ne esegue nulla:
 
 - **Il markup scritto nel file si vede come testo.** Nulla del file viene eseguito.
-- **Nessuna immagine viene caricata.** Al suo posto la vista dice "Picture not shown: " seguito dalle parole dell'immagine e, tra parentesi, dal suo indirizzo, oppure "Picture not shown" e il solo indirizzo quando l'immagine non ha parole.
-- **Un link nel documento non apre nulla da solo.** È sottolineato. Premerlo mostra una barra in fondo alla vista: "This link goes to " e l'indirizzo, con "Open in a new tab ↗" e **Dismiss**. Il comando per aprirlo resta attenuato per un secondo dopo che la barra è comparsa, così un doppio clic non può aprire un indirizzo che non hai letto. Per qualsiasi altra cosa (un altro file, un indirizzo di posta) la barra dice "Not opened from here: " e la destinazione, poi "AskStage opens web addresses only." La vista non segue un link verso un altro file.
-- **Un link a un titolo dello stesso documento scorre fin lì.** Non legge nessun file. I titoli prendono il nome che dà loro GitHub; quando il documento non ha quel titolo, la barra dice "This document has no heading for " e la destinazione.
+- **Le immagini del tuo progetto si vedono.** Vedi [Immagini](#pictures).
+- **Un link nel documento non apre nulla da solo.** È sottolineato. Premerlo mostra una barra in fondo alla vista, e decidi tu. Vedi [I link nel documento](#document-links).
+- **Un link a un titolo dello stesso documento scorre fin lì.** Non legge nessun file e non mostra nessuna barra. I titoli prendono il nome che dà loro GitHub; quando il documento non ha quel titolo, la barra dice "This document has no heading for " e la destinazione.
 
-**Reload** legge di nuovo il file e, dove può, mantiene il punto in cui eri; mentre il testo arriva la vista dice "Reading…". A ogni apertura la vista legge il file com'è in quel momento, non com'era quando l'agente ha dichiarato il link.
+**Reload** legge di nuovo il file, dal file del link stesso attraverso i file da cui sei passato, e, dove può, mantiene il punto in cui eri; mentre il testo arriva la vista dice "Reading…". A ogni apertura la vista legge il file com'è in quel momento, non com'era quando l'agente ha dichiarato il link.
+
+### <a id="pictures" />Immagini
+
+Un'immagine si vede nel documento quando il suo indirizzo è un percorso relativo alla cartella del documento stesso, che resta dentro il tuo progetto e finisce con `png`, `jpg`, `jpeg`, `gif` o `webp`. AskStage legge il file quando il documento viene disegnato, e l'immagine non è mai più larga del documento. Finché non arriva, e ogni volta che non si può mostrare, al suo posto c'è "Picture not shown: " seguito dalle parole dell'immagine e, tra parentesi, dal suo indirizzo, oppure "Picture not shown" e il solo indirizzo quando l'immagine non ha parole.
+
+Un'immagine resta quelle parole quando:
+
+- viene dal web: per disegnare un documento non si scarica nulla dal web;
+- sta fuori dal progetto, o è di un altro tipo, come un SVG;
+- supera 2 MiB, o 8.192 pixel su un lato, o 16 milioni di pixel in tutto;
+- è animata: un'immagine fissa si vede, una GIF, una WebP o una PNG animata no;
+- non è ciò che il suo tipo dichiara, o è un collegamento simbolico o un file che non c'è più;
+- viene dopo le prime 32 immagini del documento, o dopo che le immagini del documento hanno raggiunto insieme 16 MiB o 64 milioni di pixel.
+
+### <a id="document-links" />I link nel documento
+
+Un link nel documento è sottolineato, e premerlo non apre e non invia nulla. Che cosa dice la barra in fondo alla vista dipende da dove porta il link.
+
+| Il link porta a | La barra dice | Comandi |
+|---|---|---|
+| Un indirizzo web (`http` o `https`) | "This link goes to " e l'indirizzo, per intero | "Open in a new tab ↗" e **Dismiss** |
+| Un file Markdown del tuo progetto (un percorso relativo alla cartella del documento, dentro il progetto, che finisce con `md` o `markdown`) | "This link goes to " e il percorso dalla radice del progetto, poi ", a file of your project." | **Read here** e **Dismiss** |
+| Qualsiasi altra cosa: un file di un altro tipo, un percorso che esce dal progetto, un indirizzo di posta, `javascript:`, un indirizzo che il browser legge come un altro host | "Not opened from here: " e la destinazione, poi "AskStage opens web addresses and the project's Markdown files only." | solo **Dismiss** |
+
+Il focus passa su **Dismiss**, che nasconde la barra e restituisce il focus al link. Il comando che apre qualcosa resta attenuato per un secondo dopo che la barra è comparsa, così il secondo clic di un doppio clic, che cade dove la barra è salita, non apre nulla. **Dismiss** funziona subito.
+
+Un link che nomina anche un titolo, come in `plan.md#risks`, scorre fin lì quando il file è disegnato. Se il file non ha quel titolo, si vede dall'inizio e la barra dice "This document has no heading for #risks." con il solo **Dismiss**.
+
+**Read here** nella barra mostra quel file nella vista, al posto del documento. Il suo nome è il titolo e il suo percorso sta sotto. **Back**, nella testata, riporta al documento da cui sei venuto, nel punto in cui l'avevi lasciato, dove è possibile; un'immagine che arriva sopra quel punto sposta il testo, quindi il punto viene reimpostato a ogni immagine caricata, finché non scorri. Le immagini del file che hai seguito si vedono come in qualsiasi documento.
+
+- **Open in its application** è offerto solo per il file del link stesso, mai per un file raggiunto attraverso un documento.
+- **Due documenti che rimandano l'uno all'altro** non si sommano: un file già sul tuo percorso viene ripreso, non letto come un file in più, e viene letto di nuovo dall'inizio o al titolo che il link nomina.
+- **Otto file di seguito** sono il limite. Per il nono la barra dice "Not followed: this would be the ninth file in a row from the session's link. Go back, or open the file from a link of its own." con il solo **Dismiss**.
+- **Il documento deve scrivere il link in modo semplice.** AskStage segue un indirizzo scritto subito dopo la `(` di un link o di un'immagine, o dopo il `]:` di un riferimento, e chiuso da `)`, `>`, `#`, uno spazio o la fine della riga. Un indirizzo scritto con una barra rovesciata di escape o con un riferimento a carattere non viene seguito.
+
+Se la sessione non riesce a leggere un file che segui, la vista lo dice al posto del documento, con le parole qui sotto o con "The document no longer links to this file.", e **Back** riporta indietro.
 
 Quando il file non si può mostrare, la vista dice perché al posto del documento:
 
 | Messaggio | Significato |
 |---|---|
 | "This file is no longer there, or is no longer a plain file of the project." | Il file è stato cancellato, o sostituito da una cartella o da un collegamento. |
-| "This file is larger than the 512 KiB the view reads. Open it in its application." | La vista legge file fino a 512 KiB. Attraverso la rete il messaggio si ferma alla prima frase. |
+| "This file is larger than the 512 KiB the view reads. Open it in its application." | La vista legge file fino a 512 KiB. Attraverso la rete, e su un file che hai seguito da un documento, il messaggio si ferma alla prima frase. |
 | "This file is not UTF-8 text." | La vista mostra solo testo UTF-8. |
 | "This link is no longer one of the session's links. Close to see the current ones." | L'agente ha sostituito i link mentre la vista era aperta. |
 | "The board lost its connection to the session." | La connessione si è chiusa. **Reload** legge di nuovo. |
 | "The session refused to read it (…)." | Qualsiasi altro rifiuto, con il motivo della sessione tra parentesi. |
+| "The document no longer links to this file." | Hai seguito un link, e il documento da cui venivi è cambiato nel frattempo: non scrive più quell'indirizzo. **Back** riporta indietro. |
 
 Un file che la vista non riesce a formattare, uno annidato più in profondità di quanto la vista disegni, o uno con più di 10.000 righe di seguito senza una riga vuota (o con una voce di elenco lunga migliaia di righe), si vede come testo semplice, sotto "This file could not be formatted. Here is its text." Un paragrafo o una cella di tabella molto lunghi, e ciò che resta quando la formattazione ha preso troppo tempo, restano testo semplice sotto "Part of this file is shown unformatted: it would take too long to format."
 
@@ -86,11 +123,13 @@ AskStage non può scegliere l'applicazione e non può promettere che cosa questa
 
 In una bacheca che raggiungi attraverso la rete (vedi [Accesso dalla rete](/askstage/it/lan/)), **Open in its application** non viene offerto. L'applicazione partirebbe sul computer che esegue la sessione, dove tu, dall'altro dispositivo, non la vedresti. Un tunnel o un inoltro SSH che porta un altro dispositivo fino a quel computer è un caso diverso: arriva come connessione locale, quindi il comando viene offerto e l'applicazione parte sul computer della sessione. La finestra lo dice una volta, sopra i link: "Files open in an application only on the machine that runs the session. This board is reached over the network." Le stesse parole compaiono sotto una riga se la sessione rifiuta un'apertura che la bacheca offriva, perché non considera locale la connessione.
 
-**Read here** e le pagine web funzionano anche lì. Il testo di un file Markdown che leggi viaggia allora senza cifratura, come il resto della bacheca.
+**Read here** e le pagine web funzionano anche lì, e così le immagini e i file che segui da un documento. Il testo di un file Markdown che leggi, i file che segui e le immagini al loro interno viaggiano allora senza cifratura, come il resto della bacheca.
 
 ## <a id="privacy" />Che cosa dicono i link all'agente
 
-Nulla. Leggere o aprire un link non viene segnalato all'agente, e a una pagina non viene detto nulla dei link e non può aprirne uno. AskStage legge un file collegato solo per mostrarlo nella vista Markdown quando lo chiedi, e ne dà il testo alla sola bacheca. Vedi [Privacy e sicurezza](/askstage/it/privacy/#links).
+Nulla. Leggere o aprire un link non viene segnalato all'agente, e a una pagina non viene detto nulla dei link e non può aprirne uno. AskStage legge un file collegato solo per mostrarlo nella vista Markdown quando lo chiedi, e ne dà il testo alla sola bacheca.
+
+AskStage legge più dei link che l'agente ha dichiarato solo per la vista Markdown, e solo ciò che il documento aperto indirizza come link o come immagine: i file Markdown e le immagini del tuo progetto che scrive, e quelli che a loro volta scrivono i file che segui, con le regole del file di un link (dentro il progetto, nessun collegamento simbolico, un limite di dimensione). Riparte ogni volta dal link dichiarato e legge ogni documento com'è in quel momento, quindi un link che l'agente sostituisce si porta via i suoi documenti e le sue immagini. Un file che segui viene letto quando premi **Read here**, dopo che il suo percorso è stato mostrato. Le immagini di un documento arrivano con esso. Non viene letto nessun file di un altro tipo né nessun file fuori dal progetto, e non si scarica nulla dal web. Vedi [Privacy e sicurezza](/askstage/it/privacy/#links).
 
 ## <a id="types" />Tipi di file
 
@@ -100,6 +139,8 @@ Un link a un file può indicare uno di questi tipi, senza distinguere maiuscole 
 |---|---|
 | Markdown file | `md`, `markdown` |
 | Document | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
+
+Le immagini in un documento Markdown seguono un elenco più corto: `png`, `jpg`, `jpeg`, `gif` e `webp`, mai SVG. Un file Markdown che segui da un documento deve finire con `md` o `markdown`.
 
 Il file deve essere un file regolare dentro il progetto, e sul suo percorso non ci deve essere nessun collegamento simbolico. Un file di qualsiasi altro tipo non può essere un link: l'`ask` dell'agente viene rifiutato. Il suo nome può contenere spazi semplici e lettere di qualsiasi alfabeto, e nessun carattere che non si vede. L'elenco è fisso, e non c'è un'impostazione per aggiungere un tipo.
 
