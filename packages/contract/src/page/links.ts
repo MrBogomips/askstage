@@ -101,12 +101,25 @@ const extensionOf = (name: string): string | undefined => {
 const listed = (extension: string | undefined): boolean =>
   extension !== undefined && (LINK_EXTENSIONS as readonly string[]).includes(extension);
 
+// What isOneLine sets aside because other fields need them (the joiners and the emoji selector): a
+// path's segment takes none of them, since they do not show.
+const JOINER_OR_SELECTOR = /\u200c|\u200d|\ufe0f/;
+
+// Any blank of category Zs other than the plain space (U+0020), which a segment may hold inside.
+const OTHER_BLANK = /(?!\u0020)\p{Zs}/u;
+
 const segmentFault = (segment: string, at: number): string | undefined => {
   const named = `segment ${at + 1} ("${segment.length > 40 ? `${segment.slice(0, 40)}…` : segment}")`;
   if (segment === "") return `has an empty segment (a // or a / at the end)`;
   if (segment === "." || segment === "..") return `has a "." or ".." segment`;
   if (!isOneLine(segment, L.linkFileChars)) {
     return `${named} is not one line that shows something, with no control, format or invisible character`;
+  }
+  if (JOINER_OR_SELECTOR.test(segment)) {
+    return `${named} holds an invisible character (U+200C, U+200D or U+FE0F), which a path never takes; write an emoji without U+FE0F`;
+  }
+  if (OTHER_BLANK.test(segment)) {
+    return `${named} holds a blank other than the plain space (U+0020), which a path never takes`;
   }
   if (segment.startsWith(" ") || segment.endsWith(" ")) {
     return `${named} starts or ends with a space`;

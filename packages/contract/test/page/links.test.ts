@@ -237,6 +237,83 @@ describe("a project file", () => {
     }
   });
 
+  test("F1: a segment holds nothing that does not show: no joiner, non-joiner or emoji selector anywhere", () => {
+    for (const [file, why] of [
+      ["docs/spec\u200c.md", "zero-width non-joiner at the end of a stem"],
+      ["docs/sp\u200cec.md", "zero-width non-joiner inside"],
+      ["docs/\u200cspec.md", "zero-width non-joiner at the start"],
+      ["docs/sp\u200dec.md", "zero-width joiner"],
+      ["docs/spec\u200d.md", "zero-width joiner at the end of a stem"],
+      ["docs/spec\ufe0f.md", "variation selector after a letter"],
+      // An emoji written with U+FE0F is refused, and the page contract says so: the agent writes the
+      // name without the selector, or the name without the emoji.
+      ["docs/\u2764\ufe0f.md", "an emoji written with its selector"],
+      ["docs/\u{1f468}\u200d\u{1f469}.md", "an emoji sequence joined by a joiner"],
+      ["\u200cdocs/a.md", "non-joiner in the first segment"],
+    ] as const) {
+      expect({ file, why, refused: linkFileFault(file) !== undefined }).toEqual({
+        file,
+        why,
+        refused: true,
+      });
+    }
+    expect(linkFileFault("docs/spec\u200c.md")).toContain("segment 2");
+    expect(linkFileFault("docs/spec\u200c.md")).toContain("invisible");
+  });
+
+  test("F1: a blank other than the space never shows in a segment, inside or at an edge", () => {
+    for (const blank of [
+      "\u00a0",
+      "\u1680",
+      "\u2000",
+      "\u2002",
+      "\u2003",
+      "\u2007",
+      "\u2009",
+      "\u200a",
+      "\u202f",
+      "\u205f",
+      "\u3000",
+    ]) {
+      for (const file of [
+        `docs${blank}/spec.md`,
+        `docs/${blank}spec.md`,
+        `docs/sp${blank}ec.md`,
+        `docs/spec${blank}.md`,
+        `docs/spec.md${blank}`,
+        `${blank}docs/spec.md`,
+        `docs/a${blank}${blank}b.md`,
+      ]) {
+        expect({ file, refused: linkFileFault(file) !== undefined }).toEqual({
+          file,
+          refused: true,
+        });
+      }
+    }
+    expect(linkFileFault("docs\u00a0/spec.md")).toContain("segment 1");
+    expect(linkFileFault("docs/sp\u00a0ec.md")).toContain("blank");
+  });
+
+  test("F1: a space (U+0020) inside a segment stays, and so do letters, marks and digits of any script", () => {
+    for (const file of [
+      "docs/delivery figures.xlsx",
+      "docs/a  b.md",
+      "docs/spec 2 v1.md",
+      "docs/\u0645\u0644\u0641 \u0639\u0631\u0628\u064a.pdf",
+      "docs/\u0915\u094d\u0937\u0924\u094d\u0930.pdf",
+      "docs/\u{1f44d}.md",
+      "docs/caf\u00e9.md",
+      "docs/cafe\u0301.md",
+    ]) {
+      expect({ file, fault: linkFileFault(file) }).toEqual({ file, fault: undefined });
+    }
+  });
+
+  test("F1: a link's file with a hidden character is refused at the file field", () => {
+    expect(checkLink({ name: "Spec", file: "docs/spec\u200c.md" })?.field).toBe("file");
+    expect(checkLink({ name: "Spec", file: "docs\u00a0/spec.md" })?.field).toBe("file");
+  });
+
   test("F1: names the rule a refused path breaks", () => {
     expect(linkFileFault("/a.md")).toContain("relative");
     expect(linkFileFault("a/../b.md")).toContain("..");
