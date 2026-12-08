@@ -28,6 +28,8 @@ const plain = (id: string): QuestionInput => ({
 const paged = (id: string): QuestionInput => ({ id, title: id.toUpperCase() });
 
 const emptyBody = (): Body => ({
+  links: [],
+  linkCount: 0,
   questions: [],
   pages: [],
   wordings: new Map(),

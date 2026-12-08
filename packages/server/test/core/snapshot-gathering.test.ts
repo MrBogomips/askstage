@@ -106,7 +106,7 @@ describe("what a Snapshot holds", () => {
     const { core } = await playedAsk();
     const data = gather(core);
     expect(data.version).toBe(SNAPSHOT_DATA_VERSION);
-    expect(SNAPSHOT_DATA_VERSION).toBe("1.0");
+    expect(SNAPSHOT_DATA_VERSION).toBe("1.1");
     expect(data.epoch).toBe(core.epoch);
     expect(data.takenAt).toBe(TAKEN_AT);
     expect(data.ask).toEqual(asTheAskShows(core.board(ASK_ID)) as never);

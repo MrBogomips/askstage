@@ -22,6 +22,8 @@ describe("the agent's close", () => {
   test("E3: the body refuses an action after a close even past the contract's check", () => {
     const fakePages = { read: () => ({ ok: false, reason: "not-found" }) as const };
     const body: Body = {
+      links: [],
+      linkCount: 0,
       questions: [
         { id: "a", wording: 1, title: "A", plain: { text: "?" }, status: "open" as const },
       ],

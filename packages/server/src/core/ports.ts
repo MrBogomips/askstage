@@ -96,10 +96,34 @@ export type PageFiles = {
   read(file: string): PageFileRead;
 };
 
+/**
+ * Why the file a link names cannot be taken, for the declaration or for a request of the shell. A
+ * refusal says nothing about what a symbolic link on the path points to: a link, a folder, a second
+ * name and anything the open refuses are all `not-a-file`.
+ */
+export type LinkFileRefusal = "invalid-path" | "not-found" | "not-a-file";
+
+/** What the declaration's look at a link's file saw: nothing of it is read. */
+export type LinkFileCheck =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: LinkFileRefusal };
+
+/**
+ * The link files' check, which ask-core runs when an `ask` or an `update` declares a link to a file:
+ * the project's file, opened with no symbolic link followed at any position, a regular file with
+ * one name. Synchronous, as `PageFiles` is, so that an update checks and applies with nothing in
+ * between. The session entry point implements it; ask-core never touches a file.
+ */
+export type LinkChecks = {
+  check(file: string): LinkFileCheck;
+};
+
 export type CorePorts = {
   readonly address: BoardAddress;
   /** The page files' reader. */
   readonly pages: PageFiles;
+  /** The link files' check; without it (no project root), a link to a file is refused. */
+  readonly links?: LinkChecks;
   readonly showing: BoardShowing;
   readonly identity: Identity;
   readonly randomness: Randomness;

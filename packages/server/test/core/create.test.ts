@@ -37,7 +37,7 @@ describe("creating an ask", () => {
       askId,
       title: askId,
       agentName: "Agent",
-      questions: QUESTIONS.map((question) => ({ ...question, wording: 1 })),
+      questions: QUESTIONS.map(({ links: _, ...question }) => ({ ...question, wording: 1 })),
       pages: [],
     });
     expect(view.status.questions).toEqual([

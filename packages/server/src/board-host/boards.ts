@@ -25,10 +25,12 @@ import {
   type HostMessage,
   LOOK_LIMITS,
   type LookMessage,
+  type OpenRequest,
   PAGE_LIMITS,
   type PageMessage,
   type PreferencesRequest,
   pagePath,
+  type ReadRequest,
   type RefusalReason,
   type ShellRequest,
   THREAD_WINDOW,
@@ -222,10 +224,17 @@ const idOf = (value: unknown): number | undefined => {
   return typeof id === "number" && Number.isSafeInteger(id) && id >= 1 ? id : undefined;
 };
 
+// The requests of the shell that are commands on the ask: a ticket, the preferences and a link's
+// requests are answered by the host itself.
+type ShellCommandRequest = Exclude<
+  ShellRequest,
+  TicketRequest | PreferencesRequest | ReadRequest | OpenRequest
+>;
+
 // What a postpone or a decline names, as ask-core takes it: the schema holds that exactly one of the
 // two forms is given.
 const settledBy = (
-  request: Exclude<ShellRequest, TicketRequest | PreferencesRequest> & {
+  request: ShellCommandRequest & {
     type: "postpone" | "decline";
   },
 ): Omit<Extract<ShellCommand, { kind: "postpone" }>, "kind"> =>
@@ -234,9 +243,7 @@ const settledBy = (
     : { questions: request.questions };
 
 // The command ask-core takes for a request of the shell other than a ticket.
-const shellCommandOf = (
-  request: Exclude<ShellRequest, TicketRequest | PreferencesRequest>,
-): ShellCommand => {
+const shellCommandOf = (request: ShellCommandRequest): ShellCommand => {
   switch (request.type) {
     case "draft":
       return {
@@ -593,8 +600,9 @@ export class Boards {
     if (!("id" in request) || request.type === "refused") this.#send(connection, request);
     else if (request.type === "ticket") this.#ticket(connection, request);
     else if (request.type === "preferences") this.#preferences(connection, request);
-    else
-      this.#shell(connection, request as Exclude<ShellRequest, TicketRequest | PreferencesRequest>);
+    else if (request.type === "read" || request.type === "open") {
+      this.#send(connection, refusedMessage("invalid", "links are not served yet", request.id));
+    } else this.#shell(connection, request as ShellCommandRequest);
   }
 
   // A page ticket for the page's current revision: the frame's address, or a refusal.
@@ -631,10 +639,7 @@ export class Boards {
 
   // A request applied by ask-core: `done` or `refused` answers it, then the state follows, and the
   // close when it closed the ask. Every other live board hears the change from ask-core's events.
-  #shell(
-    connection: Connection,
-    request: Exclude<ShellRequest, TicketRequest | PreferencesRequest>,
-  ): void {
+  #shell(connection: Connection, request: ShellCommandRequest): void {
     let outcome: ShellCommandOutcome;
     this.#acting = connection;
     try {

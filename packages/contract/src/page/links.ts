@@ -137,7 +137,11 @@ export const linkFileSegments = (file: unknown): readonly string[] | undefined =
   linkFileFault(file) === undefined ? (file as string).split("/") : undefined;
 
 /** What a link opens, from its target: a `url` is a web page, a Markdown file reads here. */
-export const linkKind = (link: { readonly url?: string; readonly file?: string }): LinkKind => {
+export const linkKind = (link: {
+  readonly name?: string;
+  readonly url?: string;
+  readonly file?: string;
+}): LinkKind => {
   if (link.url !== undefined) return "web";
   const extension = extensionOf((link.file ?? "").split("/").at(-1) ?? "");
   return (MARKDOWN_EXTENSIONS as readonly string[]).includes(extension ?? "")
