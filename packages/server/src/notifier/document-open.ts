@@ -3,7 +3,9 @@
 // and it is started by an absolute file, never by a bare name through `PATH`; it starts with an
 // argument vector holding one absolute path and no shell, so the name reaches it as one argument
 // whatever it holds, and an absolute path never reads as an option; its environment is the
-// session's without `BROWSER`, which `xdg-open` would hand the file to. Under WSL, whichever opener
+// session's without `BROWSER`, which `xdg-open` would hand the file to, and with a `PATH` of only
+// the absolute folders outside the project, and the working folder `/`, since `xdg-open` and
+// `wslview` are scripts that start helpers by bare name. Under WSL, whichever opener
 // is found (`wslview` is a script that turns the path into a Windows one and gives it to
 // PowerShell, and `xdg-open` there may do the like), a Windows program reads the name and some of
 // its characters: the opener is handed only a path of letters, marks, digits, spaces, dots,
@@ -24,7 +26,7 @@ import {
   type Environment,
   isWsl,
 } from "./detect.ts";
-import { locateOnPath } from "./on-path.ts";
+import { childPathOf, locateOnPath } from "./on-path.ts";
 
 /** How an opening ended, for the user's board. */
 export type DocumentOpening =
@@ -57,6 +59,7 @@ export type DocumentSpawn = (
     detached: true;
     stdio: "ignore";
     env: Readonly<Record<string, string>>;
+    cwd: string;
   },
 ) => DocumentStarted;
 
@@ -101,14 +104,21 @@ const fileExists = (path: string): boolean => {
 // older `wslview` went through `cmd.exe`, which reads `%`, `^` and `&`: none of them is let by.
 const WSLVIEW_PATH = /^[\p{L}\p{M}\p{N} ._\-/]+$/u;
 
-/** The session's environment for the opener's child: every variable that is set, but `BROWSER`. */
-const childEnvironment = (env: Environment): Record<string, string> => {
+/**
+ * The session's environment for the opener's child: every variable that is set, but `BROWSER`, with
+ * a `PATH` of only the absolute folders outside the project (`childPathOf`).
+ */
+const childEnvironment = (env: Environment, projectRoot: string | undefined) => {
   const kept: Record<string, string> = {};
   for (const [name, value] of Object.entries(env)) {
     if (name !== "BROWSER" && value !== undefined) kept[name] = value;
   }
+  kept.PATH = childPathOf(env, projectRoot);
   return kept;
 };
+
+/** The child's working folder: never the project, where a bare name or `.` could be the agent's. */
+const CHILD_CWD = "/";
 
 /** The opener's failure, for the diagnostics: its exit, with no path in it. */
 class OpenerFailedError extends Error {
@@ -153,7 +163,8 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
           shell: false,
           detached: true,
           stdio: "ignore",
-          env: childEnvironment(options.env),
+          env: childEnvironment(options.env, options.projectRoot),
+          cwd: CHILD_CWD,
         });
         started.on("error", (error) => finish("failed", error));
         started.on("exit", (code, signal) =>

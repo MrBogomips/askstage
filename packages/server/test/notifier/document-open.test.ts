@@ -223,7 +223,13 @@ describe("the document opener", () => {
       {
         command: "/usr/bin/open",
         args: [FILE],
-        options: { shell: false, detached: true, stdio: "ignore", env: {} },
+        options: {
+          shell: false,
+          detached: true,
+          stdio: "ignore",
+          env: { PATH: "/usr/bin:/bin" },
+          cwd: "/",
+        },
       },
     ]);
     expect(unrefs).toEqual([1]);
@@ -632,7 +638,7 @@ describe("F5: the opener's child has the session's environment without BROWSER",
       clock: handClock(),
     });
     await opener.open(FILE);
-    expect(envOf(spawned[0])).toEqual({ HOME: "/Users/ada" });
+    expect(envOf(spawned[0])).toEqual({ HOME: "/Users/ada", PATH: "/usr/bin:/bin" });
   });
 
   test("the session's own environment is not changed", async () => {

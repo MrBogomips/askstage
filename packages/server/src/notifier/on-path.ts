@@ -27,13 +27,34 @@ const within = (real: string, root: string): boolean =>
   real === root || real.startsWith(root.endsWith(sep) ? root : root + sep);
 
 /**
- * The first executable file of that name in `PATH`'s folders, or undefined. With `absoluteOnly`, a
- * folder that is not absolute (`.`, `bin`, `~/bin`, the empty entry, which means the current folder)
- * is not looked in, so a file of the working folder is never found, and what is found is an
- * absolute file. With `outside`, the project's root, a folder whose real path is the root or lies
- * under it is not looked in either, and a file whose own real path does so is not taken, so a
- * program of the project is never found, a symbolic link into it included. The root is read each
- * time, and so is every file: one planted during the session counts.
+ * The folders of `PATH` a search may look in: the empty entry is dropped (it means the current
+ * folder), with `absoluteOnly` so is every folder that is not absolute (`.`, `bin`, `~/bin`), and
+ * with `outside` so is the project's root and every folder whose real path is the root or lies under
+ * it. The root is read each time. This one rule is the search's (`findOnPath`) and the opener
+ * child's `PATH` (`childPathOf`), so the two cannot drift.
+ */
+export const usableFolders = (
+  path: string | undefined,
+  absoluteOnly: boolean,
+  outside?: string,
+): string[] => {
+  const root = outside === undefined ? undefined : realOf(outside);
+  return (path ?? "")
+    .split(":")
+    .filter(
+      (folder) =>
+        folder !== "" &&
+        !(absoluteOnly && !folder.startsWith("/")) &&
+        !(root !== undefined && within(realOf(folder), root)),
+    );
+};
+
+/**
+ * The first executable file of that name in `PATH`'s folders, or undefined, looked for in the
+ * `usableFolders`. With `absoluteOnly` a file of the working folder is never found, and what is
+ * found is an absolute file. With `outside`, a file whose own real path lies in the project is not
+ * taken either, so a program of the project is never found, a symbolic link into it included. Every
+ * file is read each time: one planted during the session counts.
  */
 export const findOnPath = (
   env: Environment,
@@ -43,13 +64,27 @@ export const findOnPath = (
 ): string | undefined => {
   const root = outside === undefined ? undefined : realOf(outside);
   const inside = (path: string) => root !== undefined && within(realOf(path), root);
-  for (const folder of (env.PATH ?? "").split(":")) {
-    if (folder === "" || (absoluteOnly && !folder.startsWith("/"))) continue;
-    if (inside(folder)) continue;
+  for (const folder of usableFolders(env.PATH, absoluteOnly, outside)) {
     const file = join(folder, command);
     if (isExecutableFile(file) && !inside(file)) return file;
   }
   return undefined;
+};
+
+/** What an opener's child gets as `PATH` when no folder of the session's is usable. */
+export const FALLBACK_CHILD_PATH = "/usr/bin:/bin";
+
+/**
+ * The `PATH` of the document opener's child: the session's `usableFolders` with the same rule the
+ * opener's own search applies (absolute, outside the project), in the session's order. `xdg-open`
+ * and `wslview` are scripts that start helpers by bare name, so a project folder on `PATH` (an
+ * activated virtual environment) or a relative entry would run a program the agent wrote. When
+ * nothing is left the child gets `/usr/bin:/bin`, since an empty `PATH` means the current folder to
+ * a shell (threat model, T-16).
+ */
+export const childPathOf = (env: Environment, projectRoot?: string): string => {
+  const kept = usableFolders(env.PATH, true, projectRoot);
+  return kept.length === 0 ? FALLBACK_CHILD_PATH : kept.join(":");
 };
 
 /**
