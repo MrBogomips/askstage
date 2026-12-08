@@ -60,7 +60,7 @@ const open = async (askId: string, run: Awaited<ReturnType<typeof start>>) => {
 };
 
 describe("F5: the link files and the opener, as the entry point composes them", () => {
-  test("a read gives the file's text and an open starts the opener once, with one absolute path under the real project root", async () => {
+  test("F5: a read gives the file's text and an open starts the opener once, with one absolute path under the real project root", async () => {
     const { opener, spawned } = recordingOpener();
     const run = await start({}, undefined, undefined, undefined, { documentOpener: opener });
     const { board } = await open("links-open-x7k2", run);
@@ -73,7 +73,7 @@ describe("F5: the link files and the opener, as the entry point composes them", 
     ]);
   });
 
-  test("a read shows an edit made after the ask", async () => {
+  test("F2: a read shows an edit made after the ask", async () => {
     const { opener } = recordingOpener();
     const run = await start({}, undefined, undefined, undefined, { documentOpener: opener });
     const { board } = await open("links-edit-x7k2", run);
@@ -83,7 +83,7 @@ describe("F5: the link files and the opener, as the entry point composes them", 
     writeFileSync(join(docs, "plan.md"), PLAN);
   });
 
-  test("a name swapped for a symbolic link after the ask is refused by both requests, and nothing starts", async () => {
+  test("F2: a name swapped for a symbolic link after the ask is refused by both requests, and nothing starts", async () => {
     const { opener, spawned } = recordingOpener();
     const run = await start({}, undefined, undefined, undefined, { documentOpener: opener });
     const { board } = await open("links-swap-x7k2", run);
@@ -101,7 +101,7 @@ describe("F5: the link files and the opener, as the entry point composes them", 
     }
   });
 
-  test("a session with no opener of its own refuses an open on a machine with none, as no-opener", async () => {
+  test("F5: a session with no opener of its own refuses an open on a machine with none, as no-opener", async () => {
     const run = await start({}, undefined, undefined, undefined, {
       documentOpener: createDocumentOpener({
         platform: "linux",
@@ -119,7 +119,7 @@ describe("F5: the link files and the opener, as the entry point composes them", 
 });
 
 describe("F6: nothing of a link's use reaches the agent", () => {
-  test("a read and an opening change no tool result, and write nothing to standard error", async () => {
+  test("F6: a read and an opening change no tool result, and write nothing to standard error", async () => {
     const { opener } = recordingOpener();
     const run = await start({}, undefined, undefined, undefined, { documentOpener: opener });
     const { asked, board } = await open("links-quiet-x7k2", run);

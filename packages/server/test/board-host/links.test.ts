@@ -144,7 +144,7 @@ describe("read", () => {
     });
   });
 
-  test("a number that is not one of the ask's links is refused as unknown-link", async () => {
+  test("F7: a number that is not one of the ask's links is refused as unknown-link", async () => {
     await withBoard(async ({ board }) => {
       await board.send(shell("read", 7, { key: 999 }));
       await refusal(board, 7, "unknown-link");
@@ -226,7 +226,7 @@ describe("read", () => {
 });
 
 describe("open", () => {
-  test("asks the opener once, with the file's absolute path, and answers done", async () => {
+  test("F5: asks the opener once, with the file's absolute path, and answers done", async () => {
     await withBoard(async ({ board, keys, paths }) => {
       await board.send(shell("open", 1, { key: keys.Figures }));
       expect(expectHostMessage(await board.next())).toEqual({ version, type: "done", id: 1 });
@@ -248,7 +248,7 @@ describe("open", () => {
     });
   });
 
-  test("a number that is not one of the ask's links is refused, and nothing is started", async () => {
+  test("F7: a number that is not one of the ask's links is refused, and nothing is started", async () => {
     await withBoard(async ({ board, paths }) => {
       await board.send(shell("open", 1, { key: 999 }));
       await refusal(board, 1, "unknown-link");
@@ -329,7 +329,7 @@ describe("open", () => {
 });
 
 describe("F7: a link the agent replaced is not read or opened", () => {
-  test("after a links update the old numbers are refused by both requests, the new ones answer", async () => {
+  test("F7: after a links update the old numbers are refused by both requests, the new ones answer", async () => {
     await withBoard(async ({ host, board, keys, paths }) => {
       const outcome = host.core.update({
         askId: PLAIN.askId,
@@ -372,7 +372,7 @@ describe("F5: a file is opened only on the machine that runs the session", () =>
     .map((entry) => entry?.address ?? "")
     .find(bindable);
 
-  test("a connection whose Host names the LAN host is refused as not-local, and nothing starts", async () => {
+  test("F5: a connection whose Host names the LAN host is refused as not-local, and nothing starts", async () => {
     const recorded = recordingOpener();
     const host = startHost({
       ports: await freeRange(1),
@@ -403,7 +403,7 @@ describe("F5: a file is opened only on the machine that runs the session", () =>
   });
 
   test.skipIf(lanAddress === undefined)(
-    "a connection that came to the LAN interface is refused as not-local, whatever its Host says",
+    "F5: a connection that came to the LAN interface is refused as not-local, whatever its Host says",
     async () => {
       const address = lanAddress ?? "";
       const recorded = recordingOpener();
@@ -438,7 +438,7 @@ describe("F5: a file is opened only on the machine that runs the session", () =>
     },
   );
 
-  test("a connection is local when its Host and the address it came to are both loopback", () => {
+  test("F5: a connection is local when its Host and the address it came to are both loopback", () => {
     const connection = (headers: Record<string, string>, localAddress?: string) =>
       ({ headers, socket: { localAddress } }) as unknown as IncomingMessage;
     expect(isLocalConnection(connection({ host: "127.0.0.1:4317" }, "127.0.0.1"))).toBe(true);

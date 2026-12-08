@@ -184,6 +184,14 @@ Browser tests are in `packages/view/test/browser/`; the session process they dri
 | E6 | | `contract/test/constants.test.ts` |
 | E7 | | `server/test/core/e7-finals.test.ts`, `server/test/core/read.test.ts`, `contract/test/update-request.test.ts` |
 | E8 | | `server/test/core/e8-plain.test.ts`, `view/test/values.test.ts` |
+| F1 | | `contract/test/page/links.test.ts` (the address and the path grammar, the kinds, the limits), `contract/test/links-request.test.ts` (the checks in `ask` and `update`, naming the field), `server/test/core/links.test.ts` (an address is kept as given) |
+| F2 | | `server/test/link-files/link-files.test.ts` (a symbolic link at any position, a second name, a folder, a FIFO, a swap after the check, on the platform's open and on the folder-by-folder walk), `server/test/core/links.test.ts` (a refused file changes nothing), `server/test/links-session.test.ts` (a name swapped for a link after the ask, on the real files) |
+| F3 | comes with the shell slice | comes with the shell slice |
+| F4 | comes with the shell slice | comes with the shell slice |
+| F5 | | `server/test/board-host/links.test.ts` (an open over a connection that did not come to loopback is refused and starts nothing; one path, once), `server/test/notifier/document-open.test.ts` (one absolute path as the argument, no shell, never `$BROWSER`, one at a time), `server/test/links-session.test.ts` (the real files and the real opener over a recording spawn: one path under the project's real root) |
+| F6 | | `server/test/core/links.test.ts` (the log, the state and `fetch`), `server/test/links-session.test.ts` (a read and an opening change no tool result and write nothing to standard error) |
+| F7 | | `server/test/core/links.test.ts` (new numbers, the counter never goes back, a final question keeps its links, no new wording), `server/test/board-host/links.test.ts` (the old number is refused by `read` and `open`) |
+| F8 | comes with the shell slice | comes with the shell slice |
 
 The Help menu's contents and the legend are held by `help.browser.ts` (the groups, the words, the confirmation, the product's name in its own case, the legend at its top at 360x420, on a closed and an ended board) with the unit tests `help-menu.test.ts` and `legend.test.ts`; the closing screen's lockup, the singular labels and the entrance by `closing.browser.ts` and `look/screens.test.ts`.
 
@@ -276,3 +284,34 @@ The module also exports `DEFAULT_PREFERENCES` and `PREFERENCE_LIMITS`, the defau
 ### 7.5 Tests
 
 `contract/test/preferences.test.ts` (values, request, file, merging); `server/test/core/preferences.test.ts` (reading, coalescing, failed writes), `server/test/preferences-file.test.ts` (the adapter), `server/test/board-host/preferences.test.ts` (the request, the state's new fields); `view/test/preferences.test.ts` (the store); `view/test/browser/issue-2.browser.ts` (a preference set in the page comes back in the first `state` of a new session).
+
+## 8. Links (Issue #82)
+
+A link is material the agent names for the user: a web page, or a file of the project. The contract is `page-contract.md`, section 3.1, and the threats are T-16. The shell lists the links; the session process answers two requests, which is this section's seam. Group F in section 6 lists the claims; those about the shell's own drawing (F3, F4, F8) come with the shell slice.
+
+### 8.1 On the board protocol (minor 1.3)
+
+- **The links in `board`.** The document carries `links` (up to 20) and each question `links` (up to 10), left out when there are none. A link is `{ key, name, kind, url?, file? }`: `key` is an integer from 1 the session process gives when the link is declared, never used twice in an ask, `kind` is `web`, `markdown` or `document`, and exactly one of `url` and `file` is given. A replaced list has new keys, so a key the shell holds is no longer one of the ask's links. `state` carries no link.
+- **`read`**, `{ "version": "1.3", "type": "read", "id": 9, "key": 2 }`: asks for the text of a Markdown link's file as it is now. The answer is `{ "type": "document", "id": 9, "key": 2, "text": "…" }`, the text of at most `LINK_VIEW_BYTES` (512 KiB) read as UTF-8, possibly empty. It works on a board reached over the network: the text travels like the rest of the board.
+- **`open`**, `{ "version": "1.3", "type": "open", "id": 10, "key": 3 }`: asks the system to open a Markdown or document link's file in its application. The answer is `done`, once the system's opener was asked, which can take two seconds, so the answer is not in step with other requests. A web link is never opened by the session process.
+- **What both do.** They name a link by its key, never a path. They look at the ask's links as they are when the request arrives, and at the file again at that moment; they work on a closed ask; they change nothing in the ask and send no state. A refusal leaves the board open.
+- **The reasons** (a `refused` with the request's `id`; the detail names no path):
+
+| Reason | When |
+|---|---|
+| `unknown-link` | The key is not one of the ask's links now: the agent replaced them, or it never was [F7]. |
+| `link-kind` | `read` of anything but a Markdown file, `open` of a web address. |
+| `link-missing` | The file is no longer there, or no longer a plain file of the project with one name and no symbolic link on its path [F2]. Also the answer when the session has no project root. |
+| `link-too-large` | `read` only: the file is over what the view reads. |
+| `link-not-text` | `read` only: the file is not UTF-8 text. |
+| `not-local` | `open` only: the connection did not come to a loopback address with a loopback `Host` [F5]. |
+| `no-opener` | `open` only: nothing on this machine can open files for AskStage (a remote host, a container, CI, no display, no opener on the path). |
+| `open-failed` | `open` only: the system's opener could not start, or exited with a failure within two seconds. |
+| `open-busy` | `open` only: another opening is in progress, or came less than a second ago. |
+
+- **Where it is** (informative). The requests are answered by `server/src/board-host/link-requests.ts` over two ports the entry point gives the host, the link files (`server/src/link-files.ts`) and the opener (`server/src/notifier/document-open.ts`). They do not go through `Ask.shell`: they are not commands on the ask and write no event. The host asks ask-core only for the link by its key (`core.link`).
+- **The send buffer** counts the largest `document` message (every byte of a 512 KiB file a character that JSON escapes to six) and the ask's links in the opening, so a board within the contract's bounds still opens with a read in flight.
+
+### 8.2 Tests
+
+`server/test/board-host/links.test.ts`, `links-session.test.ts` (the real files and opener), `server/test/board-host/socket-limits.test.ts` (the buffer); `contract/test/board-protocol.test.ts` (the messages' schemas).
