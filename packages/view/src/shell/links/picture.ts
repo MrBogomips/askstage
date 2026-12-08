@@ -24,15 +24,24 @@ export const isBase64 = (data: unknown): data is string =>
 /**
  * The `img` for the answer to a `picture` request of the link `key`, or none when the answer is
  * anything else, is for another link, names a media type outside the list, or holds anything but
- * base64 characters. `words` is the picture's own text, possibly empty.
+ * base64 characters. `words` is the picture's own text, possibly empty. `place` is what stood for the
+ * picture until now, the words: they come back in its place if the browser cannot decode the data
+ * (the session process checks a picture's header, not its body). The listener is the one thing set
+ * here besides the three attributes, and is added here only.
  */
 export const pictureImage = (
   reply: Reply,
   words: string,
   key: number,
+  place?: Element,
 ): HTMLImageElement | undefined => {
   if (reply.type !== "picture" || reply.key !== key) return undefined;
   const { mime, data } = reply;
   if (typeof mime !== "string" || !MEDIA_TYPES.has(mime) || !isBase64(data)) return undefined;
-  return el("img", { class: "as-doc-img", alt: words, src: `data:${mime};base64,${data}` });
+  const img = el("img", { class: "as-doc-img", alt: words, src: `data:${mime};base64,${data}` });
+  if (place !== undefined) {
+    const words = () => img.replaceWith(place);
+    img.addEventListener("error", words);
+  }
+  return img;
 };

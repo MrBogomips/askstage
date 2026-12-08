@@ -97,6 +97,8 @@ export class MarkdownView {
    * until the user scrolls or another document is read.
    */
   #holdAt: number | undefined;
+  /** The heading a followed link names, kept in view the same way while the pictures above it load. */
+  #holdHeading: HTMLElement | undefined;
   /** The link of the document that raised the bar: Dismiss gives the focus back to it. */
   #pressed: Element | null = null;
   /**
@@ -201,7 +203,7 @@ export class MarkdownView {
   #empty(): void {
     this.#body?.replaceChildren();
     this.#headings = undefined;
-    this.#holdAt = undefined;
+    this.#release();
     this.#pressed = null;
     if (this.#bar !== undefined) hideBar(this.#bar);
   }
@@ -226,7 +228,7 @@ export class MarkdownView {
     this.#reads += 1;
     const mine = this.#reads;
     this.#headings = undefined;
-    this.#holdAt = undefined;
+    this.#release();
     this.#pressed = null;
     if (this.#bar !== undefined) hideBar(this.#bar);
     if (this.#reload !== undefined) this.#reload.disabled = true;
@@ -264,8 +266,10 @@ export class MarkdownView {
       this.#headings = rendered.headings;
       body.replaceChildren(...rendered.nodes);
       body.scrollTop = at.keep;
-      if (at.fragment !== undefined) this.#toHeading(`#${at.fragment}`);
-      else if (at.keep > 0) this.#holdAt = at.keep;
+      if (at.fragment !== undefined) {
+        this.#toHeading(`#${at.fragment}`);
+        this.#holdHeading = this.#headings?.find(`#${at.fragment}`);
+      } else if (at.keep > 0) this.#holdAt = at.keep;
       void fillPictures(
         rendered.pictures,
         key,
@@ -287,11 +291,17 @@ export class MarkdownView {
     body.replaceChildren(el("p", { class: "as-doc-trouble", role: "status" }, why));
   }
 
-  /** A picture has loaded: the place the user left is set again, if they have not scrolled since. */
+  /** The place and the heading are no longer held: the user scrolled, or another document is read. */
+  #release(): void {
+    this.#holdAt = undefined;
+    this.#holdHeading = undefined;
+  }
+
+  /** A picture has loaded: the place the user left, or the heading named, is set again, if they have not scrolled since. */
   #holdPlace(mine: number): void {
-    if (mine === this.#reads && this.#holdAt !== undefined && this.#body !== undefined) {
-      this.#body.scrollTop = this.#holdAt;
-    }
+    if (mine !== this.#reads || this.#body === undefined) return;
+    if (this.#holdHeading !== undefined) this.#holdHeading.scrollIntoView();
+    else if (this.#holdAt !== undefined) this.#body.scrollTop = this.#holdAt;
   }
 
   /** The way changed: what is shown is another file, and an answer for the one before is dropped. */
@@ -426,7 +436,7 @@ export class MarkdownView {
       body.addEventListener(
         type,
         () => {
-          this.#holdAt = undefined;
+          this.#release();
         },
         { passive: true },
       );

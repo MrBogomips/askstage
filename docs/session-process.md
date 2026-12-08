@@ -48,8 +48,10 @@ the board on `127.0.0.1`.
   for the view (up to `LINK_VIEW_BYTES`, UTF-8), the bytes of a picture (`readBytes`, up to
   `LINK_PICTURE_BYTES`, no UTF-8 check) and the absolute path for the opener, each time from a
   fresh look. What a document names (Issue #124): `resolveLinkTarget`
-  (`packages/contract/src/page/link-target.ts`) resolves a target in the name only, and
-  `board-host/link-requests.ts` walks from the declared link on each request; a picture's header is
+  (`packages/contract/src/page/link-target.ts`) resolves a target in the name only,
+  `documentWritesTarget` (`packages/contract/src/page/link-written.ts`) says whether a document's text
+  writes a target as an address, and `board-host/link-requests.ts` walks from the declared link on each
+  request; a picture's header is
   read by `packages/server/src/board-host/picture-header.ts`, which also refuses an animated picture and
   gives the size the `picture` answer carries. Nothing about a link is told to the agent or a
   page; `snapshot` lists links by name and target.

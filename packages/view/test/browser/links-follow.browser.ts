@@ -28,6 +28,7 @@ import {
   WEBP_3X2,
   WEBP_ANIM_3X2,
 } from "./pictures-fixture.ts";
+import { cutJpeg, cutPng } from "./pictures-undecodable.ts";
 import { PAGES_FOLDER, type TestAsk } from "./session.ts";
 
 const LAN_NAME = "askstage.lan";
@@ -114,6 +115,19 @@ const prepare = (target: World): void => {
     "giant.md",
     "# Giant\n\n[![A wide picture](img/giant-wide.png)](plan.md)\n\nBetween them.\n\n[![A tall picture](img/giant-tall.png)](plan.md)\n\nThe end.\n",
   );
+  // A heading below pictures of a known height, reached by a link that names it, and two pictures
+  // whose header passes while their data cannot be decoded.
+  write(
+    "headed.md",
+    `# Headed\n\n![a](img/tall.png)\n\n![b](img/tall.png)\n\n![c](img/tall.png)\n\n## Risks\n\nThe risks.\n\n${FILLER}\n\n${FILLER}\n`,
+  );
+  write("toc.md", "# Toc\n\n[Risks](headed.md#risks)\n");
+  write("img/cut.png", cutPng());
+  write("img/cut.jpg", cutJpeg());
+  write(
+    "undecodable.md",
+    "# Undecodable\n\n![A cut png](img/cut.png)\n\n![A cut jpeg](img/cut.jpg)\n\n![A good one](img/b.jpg)\n",
+  );
   write("img/b.jpg", JPEG_3X2);
   write("img/c.gif", GIF_3X2);
   write("img/d.webp", WEBP_3X2);
@@ -153,6 +167,8 @@ const askOf = (target: World, label: string, links: object[] = []): Promise<Test
           { name: "Tall", file: "follow/tall.md" },
           { name: "Forms", file: "follow/forms.md" },
           { name: "Moving", file: "follow/moving.md" },
+          { name: "Toc", file: "follow/toc.md" },
+          { name: "Undecodable", file: "follow/undecodable.md" },
           { name: "Giant", file: "follow/giant.md" },
           { name: "Chain", file: "follow/chain1.md" },
           ...links,
@@ -794,6 +810,74 @@ describe("F9: a picture of any size never covers the view's head or bar", () => 
       await board.close();
     });
   }
+});
+
+describe("F9: the heading a link names, and a picture the browser cannot decode", () => {
+  test("a heading named with the link stays where it was scrolled to while the pictures above it load, until the user scrolls", async () => {
+    const board = await Board.open(world, await askOf(world, "follow-heading-held"));
+    await openView(board, "Toc");
+    // WebKit has no scroll anchoring: make it irrelevant here, so that Chromium moves nothing by itself.
+    await bodyOf(board).evaluate((node) => {
+      (node as HTMLElement).style.overflowAnchor = "none";
+    });
+    await follow(board, "Risks");
+    await until(async () => (await title(board)) === "headed.md", "the file");
+    await until(
+      async () => (await bodyOf(board).locator("img").count()) === 3,
+      "the three pictures",
+    );
+    await until(
+      () =>
+        bodyOf(board).evaluate((node) =>
+          [...node.querySelectorAll("img")].every((img) => (img as HTMLImageElement).complete),
+        ),
+      "the pictures to load",
+    );
+    await sleep(400);
+    const place = () =>
+      bodyOf(board).evaluate((node) => {
+        const body = node as HTMLElement;
+        const heading = [...body.querySelectorAll("h2")].find((h) => h.textContent === "Risks");
+        return {
+          offset: Math.round(
+            (heading?.getBoundingClientRect().top ?? 0) - body.getBoundingClientRect().top,
+          ),
+          scrollTop: body.scrollTop,
+          room: body.clientHeight,
+        };
+      });
+    const held = await place();
+    // The heading is at the top of the body, give or take its own margin, not pushed below the fold.
+    expect(held.offset).toBeGreaterThanOrEqual(0);
+    expect(held.offset).toBeLessThan(held.room / 2);
+    // Once the user scrolls, nothing takes the place back.
+    await bodyOf(board).hover();
+    await board.page.mouse.wheel(0, 300);
+    await sleep(300);
+    const scrolled = await place();
+    expect(scrolled.scrollTop).toBeGreaterThan(held.scrollTop);
+    await board.close();
+  });
+
+  test("a picture whose header passes and whose data cannot be decoded puts its words back; the good one beside it stays", async () => {
+    const board = await Board.open(world, await askOf(world, "follow-undecodable"));
+    await openView(board, "Undecodable");
+    await until(
+      async () => (await bodyOf(board).locator(".as-doc-picture").count()) === 2,
+      "the words of the two",
+    );
+    await sleep(400);
+    expect(await bodyOf(board).locator(".as-doc-picture").allTextContents()).toEqual([
+      "Picture not shown: A cut png (img/cut.png)",
+      "Picture not shown: A cut jpeg (img/cut.jpg)",
+    ]);
+    expect(
+      await bodyOf(board)
+        .locator("img")
+        .evaluateAll((nodes) => nodes.map((node) => (node as HTMLImageElement).alt)),
+    ).toEqual(["A good one"]);
+    await board.close();
+  });
 });
 
 describe("F8: what a page hands over under a followed document", () => {

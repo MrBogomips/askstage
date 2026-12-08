@@ -81,7 +81,7 @@ export const fillPictures = async (
     if (reply.type === "picture" && typeof reply.data === "string") {
       received += base64Bytes(reply.data);
     }
-    const img = pictureImage(reply, slot.words, key);
+    const img = pictureImage(reply, slot.words, key, slot.place);
     if (img !== undefined) {
       const said = pixelsOf(reply);
       // An answer that does not say its size is not drawn and counts the most a picture may; the

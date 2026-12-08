@@ -518,3 +518,33 @@ describe("the pixels of a document's pictures", () => {
     expect(img?.getAttributeNames().sort()).toEqual(["alt", "class", "src"]);
   });
 });
+
+describe("a picture the browser cannot decode", () => {
+  test("puts its words back, in its place, when the img fires error; the img is gone", async () => {
+    doc.body.innerHTML = "";
+    const list = slots(2);
+    const { asked, ask } = asking();
+    const done = fillPictures(list, KEY, ask, () => true);
+    asked[0]?.settle(picture("AAAA"));
+    await later();
+    asked[1]?.settle(picture("AAAA"));
+    await done;
+    const images = [...doc.querySelectorAll("img")];
+    expect(images).toHaveLength(2);
+    images[0]?.dispatchEvent(new window.Event("error") as unknown as Event);
+    expect(doc.querySelectorAll("img")).toHaveLength(1);
+    expect([...doc.body.children].map((node) => node.tagName)).toEqual(["SPAN", "IMG"]);
+    expect(doc.body.firstElementChild?.textContent).toBe("words 0");
+    expect(doc.body.firstElementChild === list[0]?.place).toBe(true);
+    // Once back, a second error does nothing more.
+    images[0]?.dispatchEvent(new window.Event("error") as unknown as Event);
+    expect([...doc.body.children].map((node) => node.tagName)).toEqual(["SPAN", "IMG"]);
+  });
+
+  test("the img still has a class, an alt and a src and nothing else: the listener is not an attribute", () => {
+    const place = doc.createElement("span");
+    doc.body.append(place);
+    const img = pictureImage(picture("AAAA"), "A chart", KEY, place);
+    expect(img?.getAttributeNames().sort()).toEqual(["alt", "class", "src"]);
+  });
+});
