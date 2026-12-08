@@ -1,10 +1,16 @@
 import { describe, expect, test } from "bun:test";
+import { DEFAULT_LOOK, type Token, tokensOf } from "../../packages/view/src/look/tokens.ts";
+import { pageTokensOf } from "../../packages/view/src/shell/tokens.ts";
 import {
   askProblems,
+  BOUNDS_THEME,
+  boundsProblems,
   exampleProblems,
   isOneLine,
+  LEFT_OUT,
   pageProblems,
   staticProblems,
+  THEME,
   valueProblem,
 } from "./check-page.ts";
 
@@ -704,5 +710,62 @@ describe("one line and values", () => {
     for (let level = 0; level < 33; level++) deep = [deep];
     expect(valueProblem(deep)).toBe("too deep");
     expect(valueProblem("x".repeat(12_000))).toContain("over 12,000");
+  });
+});
+
+// A page that follows the theme's tokens, as the examples do: its CSS, its `applyTheme`.
+const themed = (css: string): string =>
+  CONTRACT_PAGE.replace("<button", `<style>${css}</style>\n<button`).replace(
+    `if (event.data.type === "state") {`,
+    `if (event.data.type === "state") {
+      for (const [name, value] of Object.entries(event.data.theme?.tokens ?? {})) document.documentElement.style.setProperty("--" + name, value);`,
+  );
+
+describe("the theme the checker sends", () => {
+  test("is what the shell sends over the default look", () => {
+    const tokens = pageTokensOf((name) => tokensOf(DEFAULT_LOOK, "neutral", "dark")[name as Token]);
+    expect(THEME).toEqual({ mode: "dark", tokens });
+    for (const name of ["edge", "muted", "warn"]) expect(THEME.tokens).toHaveProperty(name);
+    expect(THEME.tokens["on-ink"]).toBe("#18181B");
+  });
+
+  test("at the bounds: spaces 0px, radii 24px, one family in a font, one token left out", () => {
+    const tokens = BOUNDS_THEME.tokens as Record<string, string>;
+    for (let n = 1; n <= 6; n++) {
+      if (`space-${n}` !== LEFT_OUT) expect(tokens[`space-${n}`]).toBe("0px");
+    }
+    expect(tokens["radius-control"]).toBe("24px");
+    expect(tokens["radius-panel"]).toBe("24px");
+    expect(tokens["font-sans"]).not.toContain(",");
+    expect(Object.keys(tokens)).not.toContain(LEFT_OUT);
+    expect(Object.keys(tokens)).toHaveLength(Object.keys(THEME.tokens).length - 1);
+  });
+});
+
+describe("a page at the bounds of the tokens", () => {
+  const bordered = (padding: string) =>
+    `button { padding: ${padding}; border: 1px solid #27272A; border-radius: var(--radius-control, 6px); }`;
+
+  test("a control that loses its padding at 0px is reported", async () => {
+    const problems = await boundsProblems(
+      themed(bordered("var(--space-2, 8px) var(--space-3, 12px)")),
+      GUARANTEE,
+    );
+    expect(problems.join("\n")).toContain("BUTTON");
+    expect(problems.join("\n")).toContain("padding");
+  });
+
+  test("a floor on the padding passes", async () => {
+    const css = bordered("max(var(--space-2, 8px), 6px) max(var(--space-3, 12px), 6px)");
+    expect(await boundsProblems(themed(css), GUARANTEE)).toEqual([]);
+  });
+
+  test("a padding the page fixes, or never had, passes", async () => {
+    expect(await boundsProblems(themed(bordered("8px 12px")), GUARANTEE)).toEqual([]);
+    expect(await boundsProblems(themed(bordered("0")), GUARANTEE)).toEqual([]);
+  });
+
+  test("the contract's own page passes at the bounds", async () => {
+    expect(await pageProblems(CONTRACT_PAGE, GUARANTEE, BOUNDS_THEME)).toEqual([]);
   });
 });

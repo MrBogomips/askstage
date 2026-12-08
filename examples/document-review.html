@@ -13,7 +13,7 @@
   code { font-family: var(--font-mono), monospace; }
   .muted { color: var(--muted); }
   article section { padding: var(--space-3, 12px) 0; border-bottom: 1px solid var(--line); }
-  textarea { box-sizing: border-box; width: 100%; min-height: 44px; padding: var(--space-2, 8px); border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
+  textarea { box-sizing: border-box; width: 100%; min-height: 44px; padding: max(var(--space-2, 8px), 6px); border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
   .decision { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); align-items: center; padding: var(--space-3, 12px) 0; background: var(--ground); }
   button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
   button[aria-pressed="true"] { background: var(--ink-1); color: var(--on-ink); border-color: var(--ink-1); }
@@ -53,8 +53,13 @@
   const answer = (id, value, summary) => {
     if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
   };
+  let applied = [];
   const applyTheme = (theme) => {
-    for (const [name, value] of Object.entries(theme?.tokens ?? {})) document.documentElement.style.setProperty(`--${name}`, value);
+    const root = document.documentElement.style;
+    const tokens = theme?.tokens ?? {};
+    for (const name of applied) if (!Object.hasOwn(tokens, name)) root.removeProperty(`--${name}`);
+    for (const [name, value] of Object.entries(tokens)) root.setProperty(`--${name}`, value);
+    applied = Object.keys(tokens);
   };
   addEventListener("message", (event) => {
     if (event.source !== parent || event.data?.askstage !== 1) return;

@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { exampleProblems, openPage, stateOf } from "./check-page.ts";
+import { exampleProblems, openPage, stateOf, THEME } from "./check-page.ts";
 
 const EXAMPLES = join(import.meta.dir, "../../examples");
 const files = readdirSync(EXAMPLES);
@@ -42,6 +42,32 @@ describe("examples", () => {
       for (const tail of tails) expect(tail).toMatch(/: ,\s*(?:sans-serif|monospace|serif)$/);
     }
   });
+
+  // A token a later `state` leaves out goes back to the page's CSS fallback, not to its old value.
+  for (const page of pages) {
+    test(`${page} drops a token the latest state leaves out`, async () => {
+      const html = readFileSync(join(EXAMPLES, page), "utf8");
+      const ask = JSON.parse(
+        readFileSync(join(EXAMPLES, page.replace(/\.html$/, ".ask.json")), "utf8"),
+      );
+      const questions = (ask.questions as { id: string; title: string }[]).map(({ id, title }) => ({
+        id,
+        title,
+      }));
+      const { "space-4": _left, ...rest } = THEME.tokens;
+      const root = (p: Awaited<ReturnType<typeof openPage>>) => p.document.documentElement.style;
+      const loaded = await openPage(html);
+      try {
+        await loaded.say(stateOf(questions));
+        expect(root(loaded).getPropertyValue("--space-4")).toBe("16px");
+        await loaded.say({ ...stateOf(questions), theme: { ...THEME, tokens: rest } });
+        expect(root(loaded).getPropertyValue("--space-4")).toBe("");
+        expect(root(loaded).getPropertyValue("--space-3")).toBe("12px");
+      } finally {
+        await loaded.close();
+      }
+    });
+  }
 
   test("document-review.html keeps the comments typed before the decision", async () => {
     const html = readFileSync(join(EXAMPLES, "document-review.html"), "utf8");
