@@ -31,8 +31,11 @@ From a shell: `claude plugin marketplace add MrBogomips/claude-plugins`, then
 
 ### The board
 
-- The questions are listed as a rail grouped by topic or as a strip of steps. The answers bar shows
-  what is ready, with Send, Postpone and Decline.
+- The questions are listed as a rail grouped by topic or as a strip of steps, each with the icon
+  and the word of its state. The answers bar shows what is ready, with Send, Postpone and Decline.
+- The header shows your progress: a meter with one segment for each question, how many are sent out
+  of the total, and how many are drafts, postponed or declined. "Send n answers" sends every ready
+  answer of the board after listing them.
 - A chat with the agent sits beside the page. The header shows the agent's state and one line of
   what it is doing.
 - Ask for a change to a page: the agent rewrites it, and the new revision gets back the answers you
@@ -48,11 +51,14 @@ From a shell: `claude plugin marketplace add MrBogomips/claude-plugins`, then
   checked before it is sent.
 - A narrow or short window. Under 700 px wide the chat opens from a button in the header, with a
   dot when the agent wrote; under 480 px the questions are a strip; under 480 px wide or 520 px
-  high the controls are smaller. Send, Postpone and Decline stay inside the window at every size,
-  down to 360 by 420 px, the smallest tested.
-- The theme, the mode, the list form, the column widths and the animation setting are remembered
-  across sessions, whatever port a board uses.
-- A Help menu: report a bug or give feedback with the agent's help. The agent drafts the Issue, you
+  high the controls are smaller, and under 480 px wide the View menu and the meter give way. Send,
+  Postpone and Decline stay inside the window at every size, down to 360 by 420 px, the smallest
+  tested.
+- A View menu sets the theme, the mode, the list form and the animation. These and the column
+  widths are remembered across sessions, whatever port a board uses.
+- A Help menu, in three groups: how AskStage works and a legend of the meter's segments and the
+  states' icons, feedback, and the source and version. Both menus work from the keyboard.
+- Report a bug or give feedback with the agent's help. The agent drafts the Issue, you
   read and edit it in a dialog, and your browser opens GitHub with it filled in. The draft carries
   counts of the session, never its content. A Capture button takes a picture of the session for you
   to attach.
