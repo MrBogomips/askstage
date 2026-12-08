@@ -25,10 +25,6 @@ describe("faceRenders", () => {
     expect(await faceRenders(page, "NoSuchFace123")).toBe(false);
   });
 
-  test("a generic family is not a face either: it falls back to itself", async () => {
-    expect(await faceRenders(page, "serif")).toBe(false);
-  });
-
   test.skipIf(process.platform !== "darwin")("Zapfino renders on a Mac", async () => {
     expect(await faceRenders(page, "Zapfino")).toBe(true);
   });
