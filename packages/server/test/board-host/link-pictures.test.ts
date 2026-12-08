@@ -105,6 +105,25 @@ describe("a picture of a followed document", () => {
     });
   });
 
+  test("a picture the document writes only as the end of a web address is link-not-named (Y-1)", async () => {
+    await withWalk(
+      {
+        "plan.md": "![p](https://host/a.png) and a.png in prose, ![q](old/b.png)",
+        "a.png": PNG_RGB_3X2,
+        "b.png": PNG_RGB_3X2,
+        "old/b.png": PNG_RGB_3X2,
+      },
+      async ({ board, keys }) => {
+        await board.send(shell("picture", 1, { key: keys.Plan, target: "a.png" }));
+        await refusedFor(board, 1, "link-not-named");
+        await board.send(shell("picture", 2, { key: keys.Plan, target: "b.png" }));
+        await refusedFor(board, 2, "link-not-named");
+        await board.send(shell("picture", 3, { key: keys.Plan, target: "old/b.png" }));
+        expect(await board.next()).toMatchObject({ type: "picture" });
+      },
+    );
+  });
+
   test("a target the document held and no longer holds is refused at the next request", async () => {
     await withWalk(FILES, async ({ host, board, keys }) => {
       await board.send(shell("picture", 1, { key: keys.Plan, target: "img/flow.png" }));

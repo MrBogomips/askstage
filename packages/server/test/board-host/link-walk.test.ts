@@ -148,6 +148,66 @@ describe("the target the document must hold", () => {
   });
 });
 
+describe("the document must write the target as an address (Y-1)", () => {
+  const WORKS = {
+    "plan.md": [
+      "[m](archive/meeting-notes.md) and https://host/x/SECURITY.md",
+      "and a note: xplan.md plan.md.bak old/risks.md and prose about risks.md.",
+    ].join("\n"),
+    "notes.md": "# the local notes",
+    "docs/SECURITY.md": "# the local security file",
+    "risks.md": "# the local risks",
+    "plan.md.bak": "# backup",
+  };
+
+  test("a piece of another address, a longer name or prose does not name a file", async () => {
+    await withWalk(WORKS, async ({ board, keys }) => {
+      let id = 0;
+      for (const target of ["notes.md", "SECURITY.md", "docs/SECURITY.md", "risks.md", "plan.md"]) {
+        id += 1;
+        await board.send(shell("read", id, { key: keys.Plan, via: [target] }));
+        await refusedFor(board, id, "link-not-named");
+      }
+    });
+  });
+
+  test("the forms an address is written in all name it", async () => {
+    const text = [
+      "[a](a.md)",
+      "[b]( b.md )",
+      "[c](<my c.md>)",
+      '[d](d.md "title")',
+      "[e](e.md#risks)",
+      "![p](p.md)",
+      "[r1]: r1.md",
+      "[r2]: <r2.md>",
+      "[l](",
+      "l.md)",
+    ].join("\n");
+    const files: Record<string, string> = { "plan.md": text };
+    const names = ["a.md", "b.md", "my c.md", "d.md", "e.md", "p.md", "r1.md", "r2.md", "l.md"];
+    for (const name of names) files[name] = `# ${name}`;
+    await withWalk(files, async ({ board, keys }) => {
+      let id = 0;
+      for (const target of names) {
+        id += 1;
+        await board.send(shell("read", id, { key: keys.Plan, via: [target] }));
+        expect(await board.next()).toMatchObject({ type: "document", text: `# ${target}` });
+      }
+    });
+  });
+
+  test("CRLF line ends end an address", async () => {
+    await withWalk(
+      { "plan.md": "# Plan\r\n\r\n[r]: risks.md\r\n[x](\r\nrisks.md\r\n)", "risks.md": "# R" },
+      async ({ board, keys }) => {
+        await board.send(shell("read", 1, { key: keys.Plan, via: ["risks.md"] }));
+        expect(await board.next()).toMatchObject({ type: "document", file: "risks.md" });
+      },
+    );
+  });
+});
+
 describe("the target must resolve to a Markdown file of the project", () => {
   test.each([
     ["a path that leaves the project", "../outside.md"],

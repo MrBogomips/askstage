@@ -78,6 +78,11 @@ const prepare = (target: World): void => {
       at < 10 ? `# Chain ${at}\n\n[Chain ${at + 1}](chain${at + 1}.md)\n` : "# Chain 10\n",
     );
   }
+  write("my plan.md", "# My plan\n");
+  write(
+    "forms.md",
+    '# Forms\n\n[Reference link][r] and [Spaced](<my plan.md>)\n\n![With title](img/b.jpg "A caption")\n\n[r]: plan.md\n',
+  );
   write("gone.md", "# Gone\n");
   write("swap.md", "# Swap\n");
   write("img/wide.png", pngOf(3000, 16));
@@ -123,6 +128,7 @@ const askOf = (target: World, label: string, links: object[] = []): Promise<Test
           { name: "Index", file: "follow/index.md" },
           { name: "Long", file: "follow/long.md" },
           { name: "Tall", file: "follow/tall.md" },
+          { name: "Forms", file: "follow/forms.md" },
           { name: "Chain", file: "follow/chain1.md" },
           ...links,
         ],
@@ -409,6 +415,23 @@ describe("F9: a link to another Markdown file of the project", () => {
     const back = await where();
     expect(Math.abs(back.scrolled - left.scrolled)).toBeLessThanOrEqual(1);
     expect(Math.abs(back.link - left.link)).toBeLessThanOrEqual(1);
+    await board.close();
+  });
+
+  test("Y-1: a reference-style link, an address in angle brackets with a space and a picture with a title are followed and shown, as the file writes them", async () => {
+    const board = await Board.open(world, await askOf(world, "follow-forms"));
+    await openView(board, "Forms");
+    await until(async () => (await bodyOf(board).locator("img").count()) === 1, "its picture");
+    expect(sent(board, "picture").at(-1)?.target).toBe("img/b.jpg");
+    await followAndRead(board, "Reference link");
+    expect(sent(board, "read").at(-1)?.via).toEqual(["plan.md"]);
+    expect(await bodyOf(board).locator("h1").textContent()).toBe("Plan");
+    await viewOf(board).getByRole("button", { name: "Back" }).click();
+    await settled(board);
+    await followAndRead(board, "Spaced");
+    expect(sent(board, "read").at(-1)?.via).toEqual(["my plan.md"]);
+    expect(await bodyOf(board).locator("h1").textContent()).toBe("My plan");
+    expect(await path(board)).toBe("follow/my plan.md");
     await board.close();
   });
 

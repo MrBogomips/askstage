@@ -8,11 +8,12 @@
 //
 // What a document names (Issue #124, threat-model F9): a `read` with `via` and a `picture` start
 // from the declared link, every time, and for each target read the document it stands in as it is
-// then, refuse a target that text does not hold exactly as given, resolve it from that document's
+// then, refuse a target that text does not write as an address (`documentWritesTarget`), resolve it from that document's
 // folder with the contract's `resolveLinkTarget`, and go on only from a Markdown file. Nothing of a
 // walk is kept between requests, no key is minted, and a refusal names no path or target.
 
 import {
+  documentWritesTarget,
   type HostMessage,
   LINK_PICTURE_BYTES,
   LINK_PICTURE_TYPES,
@@ -117,7 +118,9 @@ const walked = (
   for (const target of request.via ?? []) {
     const document = documentAt(serving, request, file);
     if ("type" in document) return document;
-    if (!document.text.includes(target)) return refused(request, ["link-not-named", NOT_NAMED]);
+    if (!documentWritesTarget(document.text, target)) {
+      return refused(request, ["link-not-named", NOT_NAMED]);
+    }
     const next = resolveLinkTarget(file, target);
     if (!next.ok || next.kind !== "markdown") {
       return refused(request, ["link-target", NOT_FOLLOWED]);
@@ -158,7 +161,7 @@ export const pictureLink = (
 ): HostMessage => {
   const document = walked(serving, askId, request);
   if ("type" in document) return document;
-  if (!document.text.includes(request.target)) {
+  if (!documentWritesTarget(document.text, request.target)) {
     return refused(request, ["link-not-named", NOT_NAMED]);
   }
   const target = resolveLinkTarget(document.file, request.target);
