@@ -83,7 +83,11 @@ the board on `127.0.0.1`.
   never looked in, nor a folder whose real path is the project's root or lies under it, nor a file
   whose own real path does, looked at again at every opening, so a program of the project is never
   the opener; `on-path.ts`), one absolute path as its only argument, no shell, the session's
-  environment without `BROWSER`; under WSL, whichever opener was found, a path with a character other than a letter, mark,
+  environment without `BROWSER` and with a `PATH` of only the session's absolute folders outside
+  the project (the rule of the opener's own search, `childPathOf`; `/usr/bin:/bin` when none is
+  left), started in `/` and not in the project, since `xdg-open` and `wslview` are scripts that start
+  helpers by bare name; WSL is known by `WSL_DISTRO_NAME`, `WSL_INTEROP` or, on Linux, a kernel
+  release that names Microsoft (`os.release()`, which the entry point gives); under WSL, whichever opener was found, a path with a character other than a letter, mark,
   digit, space, `.`, `_`, `-` or `/` is refused as `link-name` before anything starts (`wslview`
   gives the name to PowerShell, and `xdg-open` there may hand it to a Windows program); one opening at a time and a second between two. The entry point gives the host both
   (`session-process.ts`).
