@@ -105,6 +105,10 @@ const listed = (extension: string | undefined): boolean =>
 // path's segment takes none of them, since they do not show.
 const JOINER_OR_SELECTOR = /\u200c|\u200d|\ufe0f/;
 
+// What does not show though it is no blank or format character the one-line rule sets aside: the
+// braille blank, the object replacement character and every default-ignorable code point.
+const INVISIBLE = /[\u2800\ufffc\p{Default_Ignorable_Code_Point}]/u;
+
 // Any blank of category Zs other than the plain space (U+0020), which a segment may hold inside.
 const OTHER_BLANK = /(?!\u0020)\p{Zs}/u;
 
@@ -117,6 +121,9 @@ const segmentFault = (segment: string, at: number): string | undefined => {
   }
   if (JOINER_OR_SELECTOR.test(segment)) {
     return `${named} holds an invisible character (U+200C, U+200D or U+FE0F), which a path never takes; write an emoji without U+FE0F`;
+  }
+  if (INVISIBLE.test(segment)) {
+    return `${named} holds a character that does not show (for example U+2800, U+FFFC or a default-ignorable one), which a path never takes`;
   }
   if (OTHER_BLANK.test(segment)) {
     return `${named} holds a blank other than the plain space (U+0020), which a path never takes`;

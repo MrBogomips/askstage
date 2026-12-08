@@ -261,6 +261,37 @@ describe("a project file", () => {
     expect(linkFileFault("docs/spec\u200c.md")).toContain("invisible");
   });
 
+  test("K-2: a segment refuses the braille blank, the object replacement character and every default-ignorable code point", () => {
+    const hidden: number[] = [0x2800, 0xfffc];
+    for (let point = 0; point <= 0x10ffff; point += 1) {
+      if (point >= 0xd800 && point <= 0xdfff) continue;
+      if (/^\p{Default_Ignorable_Code_Point}$/u.test(String.fromCodePoint(point)))
+        hidden.push(point);
+    }
+    // The set is not a handful: the ones named by the review are in it, and so are the tag characters.
+    for (const point of [0x2800, 0xfffc, 0x3164, 0xffa0, 0x115f, 0x1160, 0x34f, 0xe0100, 0xe0001]) {
+      expect(hidden).toContain(point);
+    }
+    const accepted = hidden.filter((point) => {
+      const character = String.fromCodePoint(point);
+      return [`docs/a${character}b.md`, `docs/${character}.md`, `${character}docs/a.md`].some(
+        (file) => linkFileFault(file) === undefined,
+      );
+    });
+    expect(accepted.map((point) => point.toString(16))).toEqual([]);
+  });
+
+  test("K-2: letters, marks, digits, emoji without a selector and a plain space are still taken", () => {
+    for (const file of [
+      "docs/Zürich café.md",
+      "docs/क्षत्र १२३.md",
+      "docs/文档 需求.docx",
+      "docs/\u2764.md",
+    ]) {
+      expect({ file, fault: linkFileFault(file) }).toEqual({ file, fault: undefined });
+    }
+  });
+
   test("F1: a blank other than the space never shows in a segment, inside or at an edge", () => {
     for (const blank of [
       "\u00a0",
