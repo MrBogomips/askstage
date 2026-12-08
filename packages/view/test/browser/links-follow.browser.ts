@@ -128,6 +128,14 @@ const prepare = (target: World): void => {
     "undecodable.md",
     "# Undecodable\n\n![A cut png](img/cut.png)\n\n![A cut jpeg](img/cut.jpg)\n\n![A good one](img/b.jpg)\n",
   );
+  // Names outside ASCII, written in the document as plain characters and, as a Markdown editor
+  // writes them, percent-encoded.
+  write("città.md", "# Città\n");
+  write("img/schéma.png", pngOf(5, 4));
+  write(
+    "names.md",
+    "# Names\n\n[Plain](città.md) and [Encoded](citt%C3%A0.md)\n\n![Plain picture](img/schéma.png)\n\n![Encoded picture](img/sch%C3%A9ma.png)\n",
+  );
   write("img/b.jpg", JPEG_3X2);
   write("img/c.gif", GIF_3X2);
   write("img/d.webp", WEBP_3X2);
@@ -156,6 +164,14 @@ const askOf = (target: World, label: string, links: object[] = []): Promise<Test
   return target.session.ask({
     askId: `${label}-${counter}`,
     title: "Notification service · requirements review",
+    // The links of the whole ask: a question holds ten at most.
+    links: [
+      { name: "Moving", file: "follow/moving.md" },
+      { name: "Toc", file: "follow/toc.md" },
+      { name: "Names", file: "follow/names.md" },
+      { name: "Undecodable", file: "follow/undecodable.md" },
+      { name: "Giant", file: "follow/giant.md" },
+    ],
     questions: [
       {
         id: "guarantee",
@@ -166,10 +182,6 @@ const askOf = (target: World, label: string, links: object[] = []): Promise<Test
           { name: "Long", file: "follow/long.md" },
           { name: "Tall", file: "follow/tall.md" },
           { name: "Forms", file: "follow/forms.md" },
-          { name: "Moving", file: "follow/moving.md" },
-          { name: "Toc", file: "follow/toc.md" },
-          { name: "Undecodable", file: "follow/undecodable.md" },
-          { name: "Giant", file: "follow/giant.md" },
           { name: "Chain", file: "follow/chain1.md" },
           ...links,
         ],
@@ -876,6 +888,30 @@ describe("F9: the heading a link names, and a picture the browser cannot decode"
         .locator("img")
         .evaluateAll((nodes) => nodes.map((node) => (node as HTMLImageElement).alt)),
     ).toEqual(["A good one"]);
+    await board.close();
+  });
+});
+
+describe("F9: names outside ASCII", () => {
+  test("a file and a picture named with accents are followed and shown, written as plain characters or percent-encoded", async () => {
+    const board = await Board.open(world, await askOf(world, "follow-accents"));
+    await openView(board, "Names");
+    await until(async () => (await bodyOf(board).locator("img").count()) === 2, "its two pictures");
+    expect(sent(board, "picture").map((message) => message.target)).toEqual([
+      "img/schéma.png",
+      "img/sch%C3%A9ma.png",
+    ]);
+    for (const [name, target, shownPath] of [
+      ["Plain", "città.md", "follow/città.md"],
+      ["Encoded", "citt%C3%A0.md", "follow/città.md"],
+    ] as const) {
+      await followAndRead(board, name);
+      expect(sent(board, "read").at(-1)?.via).toEqual([target]);
+      expect(await bodyOf(board).locator("h1").textContent()).toBe("Città");
+      expect(await path(board)).toBe(shownPath);
+      await viewOf(board).getByRole("button", { name: "Back" }).click();
+      await settled(board);
+    }
     await board.close();
   });
 });

@@ -75,6 +75,30 @@ const FORMS: { name: string; text: string; link?: string; picture?: string; writ
     picture: "img/a.png",
     written: true,
   },
+  {
+    name: "accented characters as written",
+    text: "[a](città.md)",
+    link: "città.md",
+    written: true,
+  },
+  {
+    name: "accented characters percent-encoded",
+    text: "[a](citt%C3%A0.md)",
+    link: "citt%C3%A0.md",
+    written: true,
+  },
+  {
+    name: "an accented picture as written",
+    text: "![p](img/schéma.png)",
+    picture: "img/schéma.png",
+    written: true,
+  },
+  {
+    name: "an accented picture percent-encoded",
+    text: "![p](img/sch%C3%A9ma.png)",
+    picture: "img/sch%C3%A9ma.png",
+    written: true,
+  },
   { name: "a backslash escape", text: "[a](a\\_b.md)", link: "a_b.md", written: false },
   { name: "an escaped parenthesis", text: "[a](a\\(1\\).md)", link: "a(1).md", written: false },
   {
