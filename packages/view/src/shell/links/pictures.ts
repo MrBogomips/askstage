@@ -14,6 +14,7 @@
 // for again.
 
 import {
+  documentWritesTarget,
   LINK_PICTURE_PIXELS,
   LINK_PICTURE_SIDE,
   LINK_PICTURES_BYTES,
@@ -52,6 +53,22 @@ const pixelsOf = (reply: Reply): number | undefined => {
 
 export const isBusy = (reply: Reply): boolean =>
   reply.type === "refused" && reply.reason === "link-busy";
+
+/**
+ * The places to ask for: the bound first, so that a document of thousands of places costs no more
+ * than one of `LINK_PICTURES_PER_DOCUMENT` (each check scans the whole text), then the shell's
+ * look, as a courtesy, at what the session process will look for: a place whose address `text` does
+ * not write plainly counts among the first and is not asked for (it would be refused there, as the
+ * enforcement); every later place keeps its words.
+ */
+export const askablePictures = (
+  slots: readonly PictureSlot[],
+  text: string,
+  written: (text: string, target: string) => boolean = documentWritesTarget,
+): PictureSlot[] =>
+  slots
+    .slice(0, LINK_PICTURES_PER_DOCUMENT)
+    .filter((slot) => written(text, targetWithoutFragment(slot.target)));
 
 /**
  * Asks for the pictures of `slots` through `ask`, one after the other, and puts each `img` in the

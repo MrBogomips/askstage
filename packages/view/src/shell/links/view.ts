@@ -27,7 +27,13 @@ import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
 import { Hold, type HoldClock, systemHoldClock } from "./hold.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
-import { fillPictures, isBusy, LINK_BUSY_RETRIES, LINK_BUSY_WAIT_MS } from "./pictures.ts";
+import {
+  askablePictures,
+  fillPictures,
+  isBusy,
+  LINK_BUSY_RETRIES,
+  LINK_BUSY_WAIT_MS,
+} from "./pictures.ts";
 import type { Headings } from "./slug.ts";
 import { viewParts } from "./view-parts.ts";
 import {
@@ -41,7 +47,6 @@ import {
   leaving,
   nameOf,
   startWay,
-  targetWithoutFragment,
   viaOf,
   type Way,
 } from "./way.ts";
@@ -292,14 +297,8 @@ export class MarkdownView {
         this.#toHeading(`#${at.fragment}`);
         this.#holdHeading = this.#headings?.find(`#${at.fragment}`);
       } else if (at.keep > 0) this.#holdAt = at.keep;
-      // The shell's own look at what the session process will look for, as a courtesy: a picture the
-      // text does not write as an address would be refused there, so it is not asked for. The
-      // session's check is the enforcement.
-      const askable = rendered.pictures.filter((slot) =>
-        documentWritesTarget(reply.text, targetWithoutFragment(slot.target)),
-      );
       void fillPictures(
-        askable,
+        askablePictures(rendered.pictures, reply.text),
         key,
         (target) => this.#deps.picture(key, via, target),
         () => mine === this.#reads,

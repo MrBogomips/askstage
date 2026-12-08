@@ -9,6 +9,7 @@ import type { Reply } from "../src/shell/connection.ts";
 import { type PictureSlot, renderMarkdown } from "../src/shell/links/markdown.ts";
 import { pictureImage } from "../src/shell/links/picture.ts";
 import {
+  askablePictures,
   base64Bytes,
   fillPictures,
   LINK_BUSY_RETRIES,
@@ -546,5 +547,54 @@ describe("a picture the browser cannot decode", () => {
     doc.body.append(place);
     const img = pictureImage(picture("AAAA"), "A chart", KEY, place);
     expect(img?.getAttributeNames().sort()).toEqual(["alt", "class", "src"]);
+  });
+});
+
+describe("the places the address check is run for", () => {
+  const slotsAt = (count: number, target: (at: number) => string): PictureSlot[] =>
+    Array.from({ length: count }, (_, at) => ({
+      target: target(at),
+      words: `Picture ${at}`,
+      place: doc.createElement("span"),
+    }));
+
+  test("only the first LINK_PICTURES_PER_DOCUMENT places are looked at, however many the document has", () => {
+    const places = slotsAt(5_000, (at) => `img/n${at}.png`);
+    const looked: string[] = [];
+    const asked = askablePictures(places, "text", (_text, target) => {
+      looked.push(target);
+      return false;
+    });
+    expect(looked).toHaveLength(LINK_PICTURES_PER_DOCUMENT);
+    expect(asked).toEqual([]);
+  });
+
+  test("a place the document does not write counts among the first, and the 33rd keeps its words though it is written plainly", () => {
+    const places = slotsAt(LINK_PICTURES_PER_DOCUMENT + 1, (at) => `img/n${at}.png`);
+    const asked = askablePictures(places, "text", (_text, target) => target !== "img/n0.png");
+    expect(asked.map((slot) => slot.target)).toEqual(
+      Array.from({ length: LINK_PICTURES_PER_DOCUMENT - 1 }, (_, at) => `img/n${at + 1}.png`),
+    );
+    expect(asked).not.toContain(places[LINK_PICTURES_PER_DOCUMENT]);
+  });
+
+  test("the target is looked for without its # part", () => {
+    const places = slotsAt(1, () => "img/a.png#x");
+    const looked: string[] = [];
+    askablePictures(places, "text", (_text, target) => {
+      looked.push(target);
+      return true;
+    });
+    expect(looked).toEqual(["img/a.png"]);
+  });
+
+  test("512 KiB of paragraphs whose address is not written plainly are drawn within the bound of the parser's", () => {
+    const text = "![](a\\_b.png)\n\n".repeat(Math.floor((512 * 1024) / 14));
+    const started = performance.now();
+    const out = renderMarkdown(text, () => undefined, undefined, undefined, "docs/a.md");
+    const asked = askablePictures(out.pictures, text);
+    expect(performance.now() - started).toBeLessThan(5_000);
+    expect(out.pictures.length).toBeGreaterThan(1_000);
+    expect(asked).toEqual([]);
   });
 });
