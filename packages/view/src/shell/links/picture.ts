@@ -3,8 +3,9 @@
 // nothing the document wrote: its `src` is a `data:` address built from a media type of the closed
 // list the contract gives and from the answer's bytes, which must be base64 characters and nothing
 // else; its `alt` is the picture's words, text of an attribute that loads nothing; its class is the
-// look's. No `srcset`, `style`, handler or address of a document is ever set. Anything that does not
-// check makes no element at all, and the words stay.
+// look's. The document sets no attribute and no handler: no `srcset`, `style` or address of its own
+// is ever set, and the one listener, the shell's, puts the picture's words back when the browser
+// cannot draw the picture. Anything that does not check makes no element at all, and the words stay.
 
 import { LINK_PICTURE_TYPES } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
