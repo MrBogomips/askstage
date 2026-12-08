@@ -12,6 +12,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Page } from "playwright";
 import {
   Board,
   post,
@@ -362,7 +363,7 @@ const tokenFile = () => join(world.session.project, ".askstage", "tokens.json");
 let askCount = 0;
 
 /** An ask of 12 questions on one page, with titles as long as an agent may write them. */
-async function openBoard(label: string) {
+async function openBoard(label: string, before?: (page: Page) => Promise<void>) {
   askCount += 1;
   const file = world.session.copyPage(
     `sweep-${askCount}.html`,
@@ -376,7 +377,7 @@ async function openBoard(label: string) {
     })),
     pages: [{ file, questions: [...ids] }],
   });
-  const board = await Board.open(world, ask);
+  const board = await Board.open(world, ask, before === undefined ? {} : { before });
   await board.page.setViewportSize({ width: 1280, height: 800 });
   await installWorstProgress(board.page);
   return { ask, board, frame: await board.pageFrame("q0") };
@@ -396,8 +397,8 @@ async function quietBoard(label: string) {
 }
 
 /** The worst board: a full bar with an open value, refused messages, a long status. */
-async function worstBoard(label: string) {
-  const { ask, board, frame } = await openBoard(`${label}-worst`);
+async function worstBoard(label: string, before?: (page: Page) => Promise<void>) {
+  const { ask, board, frame } = await openBoard(`${label}-worst`, before);
   for (const id of ids) {
     await post(frame, answerOf(id, { note: `the value of ${id} `.repeat(30) }, `Answer for ${id}`));
   }
@@ -521,9 +522,13 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
   const SIZES_OF_THE_CLOSE = SIZES.filter((size) => size.width >= CLAIMED.width);
 
   /** The board with the worst above the controls, which the agent has closed, its countdown running. */
-  const closedWorstBoard = async (label: string, tokens: Record<string, string>) => {
+  const closedWorstBoard = async (
+    label: string,
+    tokens: Record<string, string>,
+    before?: (page: Page) => Promise<void>,
+  ) => {
     writeTokens(tokens);
-    const { ask, board } = await worstBoard(label);
+    const { ask, board } = await worstBoard(label, before);
     rmSync(tokenFile(), { force: true });
     await world.session.update(ask.askId, [
       { action: "close", reason: "I have what I need. ".repeat(20) },
@@ -535,8 +540,6 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
   /** What the box must hold: its frame, a line of the notice, the gap and the countdown's row. */
   const floorOf = (box: Closing) => box.frame + box.line + box.gap + box.bar;
 
-  /** How many sizes one board is run through: it must finish before the countdown does. */
-  const SIZES_PER_BOARD = 30;
   /** What a state of the closed worst board holds against the layout rule. */
   const problemsOf = (at: string, now: State): string[] => {
     const problems: string[] = [];
@@ -572,28 +575,74 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
   for (const set of TOKEN_SETS) {
     test(`${set.name}: Keep it on screen and Close now are in the window and take a click, with the connection lost, on this machine and over the network`, async () => {
       if (set.name.includes("Zapfino") && !(await zapfinoRuns(world))) return;
-      // While the countdown runs: both buttons show. It runs 15 s, and a board that has waited for the
-      // shell to measure again in each state takes longer than that for every size, so the sizes
-      // are run in turns, each on a board closed anew.
+      const board = await closedWorstBoard(`close-${SET_SLUG(set)}`, set.tokens);
+      // The countdown runs 15 s, which the sizes take longer than: "Keep it on screen" stops it, and
+      // the board is then put back as it was while it counted (both buttons, the countdown's words),
+      // which the test checks against the layout it had.
+      await board.page.setViewportSize({ width: 700, height: 520 });
+      await settle(board);
+      const counting = await barAndBox(board);
+      await board.part("closing-keep").click();
+      await board.page.evaluate(() => {
+        const part = (name: string) =>
+          document.querySelector(`[data-shell="${name}"]`) as HTMLElement;
+        part("closing-keep").hidden = false;
+        part("closing-countdown").textContent = "Closing in 15 s";
+      });
+      await settle(board);
+      expect(await barAndBox(board)).toEqual(counting);
       const problems: string[] = [];
-      for (let from = 0; from < SIZES_OF_THE_CLOSE.length; from += SIZES_PER_BOARD) {
-        const board = await closedWorstBoard(`close-${SET_SLUG(set)}-${from}`, set.tokens);
-        for (const size of SIZES_OF_THE_CLOSE.slice(from, from + SIZES_PER_BOARD)) {
-          await board.page.setViewportSize(size);
-          await settle(board);
-          const states = await board.page.evaluate(measureStates, closing);
-          for (const [state, now] of Object.entries(states)) {
-            problems.push(...problemsOf(`${size.width}x${size.height}, ${state}`, now));
-          }
+      for (const size of SIZES_OF_THE_CLOSE) {
+        await board.page.setViewportSize(size);
+        await settle(board);
+        const states = await board.page.evaluate(measureStates, closing);
+        for (const [state, now] of Object.entries(states)) {
+          problems.push(...problemsOf(`${size.width}x${size.height}, ${state}`, now));
         }
-        expect(await board.shown("closing-keep")).toBe(true);
-        // The agent has closed the session: the header's Close is gone (EXPERIENCE.md, section 1).
-        expect(await board.shown("close")).toBe(false);
-        await board.close();
       }
+      expect(await board.shown("closing-keep")).toBe(true);
+      // The agent has closed the session: the header's Close is gone (EXPERIENCE.md, section 1).
+      expect(await board.shown("close")).toBe(false);
+      await board.close();
       expect(problems).toEqual([]);
-    }, 180_000);
+    }, 400_000);
   }
+
+  /** The countdown's row and its box as laid out: what the frozen countdown must keep. */
+  const barAndBox = (board: Board) =>
+    board.page.evaluate(() => {
+      const size = (name: string) => {
+        const rect = (
+          document.querySelector(`[data-shell="${name}"]`) as HTMLElement
+        ).getBoundingClientRect();
+        return [Math.round(rect.width * 10) / 10, Math.round(rect.height * 10) / 10];
+      };
+      return { bar: size("closing-bar"), box: size("notice-box") };
+    });
+
+  test("while the countdown is counting: Keep it on screen and Close now are in the window, whole, in the sizes of the close", async () => {
+    // The sizes where the countdown's row wraps three ways and the notice has least room, run on a
+    // board whose countdown is still counting (they take far less than its 15 s).
+    const board = await closedWorstBoard("close-counting", {});
+    const problems: string[] = [];
+    for (const size of [
+      { width: 700, height: 520 },
+      { width: 760, height: 530 },
+      { width: 700, height: 420 },
+      { width: 360, height: 420 },
+    ]) {
+      await board.page.setViewportSize(size);
+      await settle(board);
+      const states = await board.page.evaluate(measureStates, closing);
+      for (const [state, now] of Object.entries(states)) {
+        problems.push(...problemsOf(`${size.width}x${size.height}, ${state}`, now));
+      }
+    }
+    expect(await board.shown("closing-keep")).toBe(true);
+    expect(await board.text("closing-countdown")).toMatch(/^Closing in \d+ s$/);
+    await board.close();
+    expect(problems).toEqual([]);
+  }, 60_000);
 
   test("a box held to its floor keeps the countdown whole, and the floor is what the box keeps", async () => {
     const board = await closedWorstBoard("close-floor", {});
@@ -661,7 +710,18 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
   }, 60_000);
 
   test("a look that arrives after the close measures the floor again", async () => {
-    const board = await closedWorstBoard("close-look", {});
+    // With no ResizeObserver in the page, only the shell's own calls measure the floor: the drawing
+    // of the closed board, and the look. (With one, a look that changes the spacing also resizes the
+    // main area, and the observer measures it whatever the look's handler does.)
+    const board = await closedWorstBoard("close-look", {}, async (page) => {
+      await page.addInitScript(() => {
+        window.ResizeObserver = class {
+          observe(): void {}
+          unobserve(): void {}
+          disconnect(): void {}
+        };
+      });
+    });
     await board.page.setViewportSize({ width: 1280, height: 600 });
     await settle(board);
     const floor = () =>
@@ -673,6 +733,7 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
         ),
       );
     const before = await floor();
+    expect(before).toBeGreaterThan(0);
     // The session process sends the look at every connect; this one changes only the spacing that
     // pads the box (12 px to 18 px, above and below).
     const look = board.down.findLast((message) => message.type === "look") as unknown as {

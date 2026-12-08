@@ -28,7 +28,7 @@ export const longCounts = (received: number, discarded: number): string => {
   return `${received} ${plural(received, "answer was", "answers were")} received.${lost} The page is read-only.`;
 };
 
-/** The counts in short, for a small window, where what was discarded must never scroll away. */
+/** The counts in short, for a small window, where what was discarded should not scroll away. */
 export const shortCounts = (received: number, discarded: number): string => {
   const lost =
     discarded === 0

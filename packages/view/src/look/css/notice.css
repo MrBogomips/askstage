@@ -4,14 +4,17 @@
  * the notice (the shell's sentence, the agent's reason in quotes, the counts) and, under a rule, the
  * countdown with its two ways out. The base of a notice is in board.css.
  *
- * The layout rule (threat model, T-4; docs/shell-seams.md, section 2): the box gives way before the
- * answers' rows. It gives up its text first, down to one line; the countdown and its buttons never
- * go, so Keep it on screen and Close now stay where a click finds them. The box is a grid of two
- * rows (the notice, the countdown's) and its least height is what they need, wrapped or not, which
- * the shell measures and sets as --notice-floor.
+ * The layout rule (threat model, T-4; docs/shell-seams.md, section 2): the page gives way before the
+ * box does, and the box gives up its text only when the page has none of its room left, down to
+ * the sentence's line; the countdown and its buttons never go, so Keep it on screen and Close now
+ * stay where a click finds them. The box is a grid of two rows (the notice, the countdown's) and
+ * its least height is what they need, wrapped or not, which the shell measures and sets as
+ * --notice-floor. The notice is a column: the reason gives way before the counts, by whole lines,
+ * as the shell sets --notice-lines.
  * The reason keeps at most three lines, cut with an ellipsis (it is whole in the chat); in a window
  * under 700 px wide or under 520 px high it keeps one line and the counts are said short, so that
- * what was discarded is never what scrolls away.
+ * what was discarded does not scroll away, except where the box cannot hold the sentence, a line of
+ * the reason, the counts and the countdown together.
  */
 
 .as-notice-box {

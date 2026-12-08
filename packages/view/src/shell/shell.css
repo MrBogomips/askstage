@@ -90,7 +90,7 @@ body {
 }
 /* The main area never scrolls, and the page fills what is left, so the controls (`actions`) sit at
    its foot at every window height. Everything above them can shrink, in this order: the notices,
-   the rows, the page itself, down to nothing. What grows (a notice, a row, an open value) takes
+   the rows, the page itself, down to nothing (the closing notice's box after the page). What grows (a notice, a row, an open value) takes
    room from the page, then scrolls within its own box, and never moves a control under the
    pointer or out of reach (threat model, T-4). */
 [data-shell="main"] {
