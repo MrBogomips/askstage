@@ -8,8 +8,11 @@ import { join } from "node:path";
 // Markdown view's bar shares: this is the one file a test of the view's own source exempts.
 
 const FOLDER = join(import.meta.dir, "..", "src", "shell", "links");
+// The files of the dialog's part of the slice, by name. The Markdown view's builder has its own source
+// test: it reads a token list and must name `link`, `image` and `href` as the parser does.
+const CHROME = ["dialog.ts", "head.ts", "index.ts", "model.ts", "web-control.ts", "words.ts"];
 const sources = readdirSync(FOLDER)
-  .filter((name) => name.endsWith(".ts"))
+  .filter((name) => CHROME.includes(name))
   .map((name) => ({ name, text: readFileSync(join(FOLDER, name), "utf8") }));
 
 // A comment may name what the code never does: only the code is read.
@@ -17,9 +20,8 @@ const code = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("the files of links/", () => {
-  test("there are files to read", () => {
-    expect(sources.map((file) => file.name)).toContain("web-control.ts");
-    expect(sources.map((file) => file.name)).toContain("dialog.ts");
+  test("there are files to read: all six", () => {
+    expect(sources.map((file) => file.name).sort()).toEqual([...CHROME].sort());
   });
 
   test("write no markup string, parse none and open no window", () => {

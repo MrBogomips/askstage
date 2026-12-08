@@ -563,6 +563,28 @@ describe("F8: the holds when the dialog closes", () => {
   });
 });
 
+describe("the closing screen", () => {
+  test("an open Links dialog is shut when the closing screen comes over the board", async () => {
+    const ask = await askOf(world, "closing");
+    const board = await Board.open(world, ask);
+    await board.select("guarantee");
+    await until(() => board.part("links-open").isVisible(), "the control");
+    await openLinks(board);
+    await world.session.update(ask.askId, [{ action: "close", reason: "done" }]);
+    await board.page.waitForSelector('[data-shell="root"][data-closed-by]');
+    // The root is inert under the modal: the countdown's button is pressed as the user's click would.
+    await board.page.evaluate(() =>
+      (document.querySelector('[data-shell="closing-now"]') as HTMLButtonElement).click(),
+    );
+    await until(
+      () => board.page.locator(".as-brand[data-screen]").isVisible(),
+      "the closing screen",
+    );
+    expect(await dialogOf(board).isVisible()).toBe(false);
+    await board.close();
+  });
+});
+
 describe("the layout and the keyboard", () => {
   test("the page's head stays one row with Links in it, at 360, 480, 700 and 1440 px wide", async () => {
     const ask = await askOf(world, "layout");
@@ -614,6 +636,47 @@ describe("the layout and the keyboard", () => {
     expect(await word.isVisible()).toBe(false);
     expect(await board.part("links-open").locator(".as-links-count").isVisible()).toBe(true);
     expect(await board.part("links-open").locator("svg").isVisible()).toBe(true);
+    await board.close();
+  });
+
+  test("a closed session's page head, with Read-only, keeps one row with Links", async () => {
+    const ask = await askOf(world, "layout-closed-page");
+    const board = await Board.open(world, ask);
+    await board.select("guarantee");
+    await until(() => board.part("links-open").isVisible(), "the control");
+    await world.session.update(ask.askId, [{ action: "close", reason: "done" }]);
+    await board.page.waitForSelector('[data-shell="root"][data-closed-by]');
+    await until(
+      () => board.page.locator(".as-frame-readonly").isVisible(),
+      "Read-only in the head",
+    );
+    for (const width of [360, 480, 700, 1440]) {
+      await clientSized(board, width, 700);
+      const found = await board.page.evaluate(() => {
+        const rect = (selector: string) =>
+          document.querySelector(selector)?.getBoundingClientRect() ?? null;
+        const bar = rect('[data-shell="page-bar"]');
+        const links = rect('[data-shell="links-open"]');
+        const readonly = rect(".as-frame-readonly");
+        const sandbox = rect(".as-frame-sandbox");
+        return {
+          oneRow: bar !== null && bar.height < 54,
+          linksInBar:
+            bar !== null &&
+            links !== null &&
+            links.right <= bar.right + 1 &&
+            links.top >= bar.top - 1,
+          readOnlyShown: readonly !== null && readonly.width > 0,
+          sandboxShown: sandbox !== null && sandbox.width > 0,
+        };
+      });
+      expect(found).toEqual({
+        oneRow: true,
+        linksInBar: true,
+        readOnlyShown: true,
+        sandboxShown: true,
+      });
+    }
     await board.close();
   });
 
