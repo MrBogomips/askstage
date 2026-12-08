@@ -1,0 +1,104 @@
+---
+title: "Links to documents and web pages on the board"
+description: "Read a specification the agent points to, open a document in its application or a web page in a new tab, from the AskStage board's Links dialog."
+---
+
+A question often leans on something you would like to read first: a specification, a sheet of figures, a page of documentation. The agent can attach those as **links** to the whole session or to one question. The board lists them, with the name the agent gave each, and opens one only when you press its control.
+
+## <a id="where" />Where links appear
+
+While the session, or a question in view, has links, the head of the page shows **Links** with the number of links, and a link's icon. It is there for a page and for a plain question alike. In a small window the head keeps only the icon and the number. On a closed session the links can still be read; on a board that has ended there is none.
+
+**Links** opens a dialog of the same name:
+
+- the links of the questions in view come first, under "For question 4" (one group for each question, when a page answers several);
+- the session's own links follow, under "For the whole session".
+
+Each link is a row: an icon and its name, as the agent wrote it; its kind, in small mono letters; its target, whole, never cut; and its controls. The target is the web address, or the file's path in your project. Read it before you press anything: the name is the agent's word, the target is what opens.
+
+**Close** or Escape shuts the dialog, and the focus goes back to **Links**.
+
+Nothing opens before you press a control. A link does not open when it arrives, when you point at it, or because a page asks.
+
+## <a id="kinds" />The three kinds
+
+The kind comes from the target, and the controls follow from it.
+
+| Kind | Target | Controls |
+|---|---|---|
+| Web page | a web address, `http` or `https` | "Open in a new tab ↗" |
+| Markdown file | a file of your project ending in `.md` or `.markdown` | "Read here" and "Open in its application" |
+| Document | any other file type that links admit (see [File types](#types)) | "Open in its application" |
+
+A web page opens in a new browser tab, at the address the row shows. The new tab cannot reach the board and is not told where you came from. A web address is the agent's choice, and the page there is the web's: check the host in the row. If your browser would read an address as another host than the one written (a number where a name should be, such as `0x7f.1`), the row shows the address, offers no control to open it, and says "Not opened from here: your browser reads this address as another host."
+
+## <a id="markdown" />Reading a Markdown file on the board
+
+**Read here** opens the Markdown view, a dialog as large as your window allows. Its title is the link's name, with the file's path under it, then **Reload**, **Open in its application** (not over the network) and **Close**. The document is under them, and it scrolls.
+
+The view shows formatted text: headings, paragraphs, emphasis, lists and task lists, quotations, code, tables and rules. A block of settings at the head of the file (front matter) shows as code.
+
+It shows text, and nothing more:
+
+- **Markup written in the file shows as text.** Nothing in the file runs.
+- **No picture is loaded.** In its place the view says "Picture not shown: " followed by the picture's words and its address in brackets.
+- **A link in the document opens nothing by itself.** It is underlined. Pressing it shows a bar at the foot of the view: "This link goes to " and the address, with "Open in a new tab ↗" and **Dismiss**. For anything else (another file, a mail address) the bar says "Not opened from here: " and the target, then "AskStage opens web addresses only." The view does not follow a link to another file.
+- **A link to a heading of the same document scrolls there.** It reads no file. Headings are named as GitHub names them; when the document has no such heading, the bar says "This document has no heading for " and the target.
+
+**Reload** reads the file again and keeps your place where it can. Each time the view opens, it reads the file as it is then, not as it was when the agent declared the link.
+
+When the file cannot be shown, the view says why in place of the document:
+
+| Message | Meaning |
+|---|---|
+| "This file is no longer there, or is no longer a plain file of the project." | The file was deleted, or replaced by a folder or by a link. |
+| "This file is larger than the 512 KiB the view reads. Open it in its application." | The view reads files up to 512 KiB. |
+| "This file is not UTF-8 text." | The view shows only UTF-8 text. |
+| "This link is no longer one of the session's links. Close to see the current ones." | The agent replaced the links while the view was open. |
+| "The board lost its connection to the session." | The connection closed. **Reload** reads again. |
+
+A file the view cannot format shows its text unformatted, under "This file could not be formatted. Here is its text."
+
+**Close** or Escape shuts the view and brings the Links dialog back.
+
+## <a id="application" />Opening a file in its application
+
+**Open in its application** asks AskStage to open the file with the application your system has for it: the viewer for a PDF, the spreadsheet program for an `.xlsx`. The application starts on the machine that runs the session. AskStage opens only the file types in [File types](#types), never a program or a script, and the agent never names a path to open: the request names a link it declared.
+
+Under the row, the dialog says what happened:
+
+| Message | Meaning |
+|---|---|
+| "Asked your system to open it." | The system was asked. Which application opens, and whether it does, is the system's matter. |
+| "Not opened: the file is no longer there, or is no longer a plain file of the project." | The file was deleted, or replaced by a folder or by a link. |
+| "Not opened: nothing on this machine can open files for AskStage. The file is …, in your project." | The session has no way to open files, as on a remote host, in a container or without a display. Open the file yourself at the path shown. |
+| "Not opened: the system could not start an application for it. The file is …, in your project." | The system tried and failed. Open the file yourself at the path shown. |
+| "Not opened: another file is being opened. Try again in a moment." | One file opens at a time, and the next waits a second. |
+| "Not opened: on this system AskStage opens only files whose path is made of letters, digits, spaces, dots, hyphens and underscores. The file is …, in your project." | Under WSL only: the path, your project's folders included, holds another character, and AskStage does not hand it to the system there. Open the file yourself, or rename it. |
+| "Not opened: the board lost its connection to the session." | The connection closed before the session answered. The file may or may not have opened. |
+| "These links changed. Here are the current ones." | The agent replaced the links while the dialog was open. The dialog is drawn again and nothing was opened. |
+
+AskStage cannot choose the application and cannot promise what it does with the file. A document can carry what its application acts on, such as a formula or an embedded object, so open a document as you would any file from your project. The types that are made to carry programs, such as HTML or macro-enabled office files, are not admitted.
+
+## <a id="lan" />Links over the network
+
+On a board you reach over the network (see [Access from your network](/askstage/lan/)), **Open in its application** is not offered. The application would start on the machine that runs the session, where you, at the other device, would not see it. A tunnel or an SSH forward that relays another device to that machine is different: it arrives as a local connection, so the control is offered and the application starts on the session's machine. The dialog says so once, above the links: "Files open in an application only on the machine that runs the session. This board is reached over the network."
+
+**Read here** and web pages work there. The text of a Markdown file you read then travels unencrypted, like the rest of the board.
+
+## <a id="privacy" />What links tell the agent
+
+Nothing. Reading or opening a link is not reported to the agent, and a page is told nothing about links and cannot open one. AskStage reads a linked file only to show it in the Markdown view when you ask, and gives its text to the board alone. See [Privacy and security](/askstage/privacy/#links).
+
+## <a id="types" />File types
+
+A link to a file can name one of these types, compared without regard to case:
+
+| Kind | Types |
+|---|---|
+| Markdown file | `md`, `markdown` |
+| Document | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
+
+The file must be a plain file inside the project, and no symbolic link may be on its path. Its name may hold plain spaces and letters of any script, and no character that does not show. A file of any other type cannot be a link: the agent's `ask` is refused. The list is fixed, and there is no setting to add a type.
+
+The agent declares links in its `ask` and changes them with `update`: see [Declaring links](/askstage/page-authors/#links).

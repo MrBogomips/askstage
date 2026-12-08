@@ -29,6 +29,7 @@ export default defineSiteConfig("askstage", {
         translations: { it: "Usare la bacheca" },
         items: [
           { label: "Answering", translations: { it: "Rispondere" }, slug: "answering" },
+          { label: "Links to documents and pages", translations: { it: "Link a documenti e pagine" }, slug: "links" },
           { label: "Chat and the agent's status", translations: { it: "Chat e stato dell'agente" }, slug: "chat" },
           { label: "Layout, themes and preferences", translations: { it: "Layout, temi e preferenze" }, slug: "look" },
           { label: "Closing, feedback and pictures", translations: { it: "Chiusura, feedback e immagini" }, slug: "closing-and-feedback" },

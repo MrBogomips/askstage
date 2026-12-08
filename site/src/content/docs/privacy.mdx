@@ -44,6 +44,16 @@ The code in question is your own agent's, plus any library it chose to load. Tre
 
 A page can also draw a notice or a button that imitates the board's. The real controls are outside the page's frame, and the exact value of each answer is one click away in the answers bar: see [Reading the exact value](/askstage/answering/#value).
 
+## <a id="links" />Links open only when you ask
+
+The agent can attach [links](/askstage/links/) to its questions: web addresses and files of your project. AskStage opens or reads one only when you press its control in the Links dialog, and never because a link arrives, a page asks or the agent asks:
+
+- **A web address** opens in a new tab that cannot reach the board and is told nothing about it. The row shows the whole address first.
+- **A Markdown file** is read by AskStage when you press **Read here**, and its text goes to the board alone. Nothing in it runs, and no picture or address in it is fetched.
+- **A file in its application.** **Open in its application** starts the application your system has for the file, on this machine, only for the file types the [links page](/askstage/links/#types) lists, and never over the network.
+
+Nothing you do with a link is reported to the agent, and a page is told nothing about links. A document can carry what its application acts on, so open one as you would any file of your project.
+
 ## <a id="no-telemetry" />No telemetry, no model call
 
 AskStage's own code makes no outbound connection: no telemetry, no update check, no font or script from the internet for the board. It holds no keys and calls no model. The chat goes to the agent of your Claude Code session, not to a service of AskStage's.
@@ -72,4 +82,4 @@ Only what you send through your browser:
 
 - **Feedback and bug reports.** Your browser opens GitHub with the Issue the agent drafted, and you decide whether to post it. The draft holds counts of your session, never its content, and AskStage refuses to continue while it holds the board's link, its token or a path into the session folder. A picture leaves only if you drag it into the Issue yourself.
 - **Libraries a page loads**, from the three library sites, and anything a page's code sends, as [described above](#page-limits).
-- **The board itself, over your network**, if you turn on [LAN access](/askstage/lan/): it then travels unencrypted.
+- **The board itself, over your network**, if you turn on [LAN access](/askstage/lan/): it then travels unencrypted, with the text of any Markdown file you read there.

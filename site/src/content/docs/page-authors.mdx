@@ -59,6 +59,34 @@ Every question is answered in exactly one way: listed by exactly one page, or gi
 
 "One line" means no line break and no invisible or direction-control character, with at least one character that shows. Everything the agent declares is shown as text, never as markup.
 
+### <a id="links" />Declaring links
+
+The agent can attach named links to the whole ask, or to one question, so that the user can read a source before answering. A link has a `name` (one line, at most 120 characters) and exactly one target: `url`, a web address, or `file`, a path of the project.
+
+```json
+{
+  "askId": "notif-req-k3f9",
+  "links": [
+    { "name": "Requirements, draft 3", "file": "docs/requirements.md" }
+  ],
+  "questions": [
+    { "id": "guarantee", "title": "Delivery guarantee", "topic": "Delivery",
+      "links": [ { "name": "Delivery figures", "file": "docs/delivery figures.xlsx" },
+                 { "name": "At-least-once delivery", "url": "https://example.com/delivery#at-least-once" } ] }
+  ],
+  "pages": [
+    { "file": ".askstage/pages/delivery.html", "questions": ["guarantee"] }
+  ]
+}
+```
+
+- Up to 20 links for the ask and 10 for a question; a question's links count inside its 12,000 characters.
+- A `url` is an `http` or `https` address in ASCII, as it is to be opened, with no user name or password.
+- A `file` is a relative path inside the project, without `.` or `..`, ending in a type the board admits. It must be a regular file when the link is declared, with no symbolic link on its path. A file of another type, such as HTML, a script or a macro-enabled office file, makes the `ask` invalid.
+- `update` with the action `links` replaces the whole list of the ask, or with `questionId` that of one question; an empty list removes them. The question keeps its wording and its draft. It is refused for a question the user already answered or declined.
+
+The board shows each link by its name, with its kind and whole target, and opens one only when the user presses its control. **A page is told nothing about links and cannot open one:** `state` carries none and no message names one. To point the user at a link, a page names it in words ("see 'Delivery figures' under Links"). Nothing the user does with a link comes back to the agent. What the user sees is described in [Links to documents and web pages](/askstage/links/).
+
 ## <a id="page-file" />The page file
 
 - One HTML document, UTF-8, at most 2 MiB, with its script and style inline.
@@ -244,6 +272,8 @@ A library sees everything the page sees and everything the user types into it.
 | An answer's value | 12,000 characters of JSON, 32 levels |
 | An answer's summary | one line, 200 characters |
 | The agent's chat reply / activity line / closing reason | 2,000 / 120 / 500 characters |
+| Links in an ask / on a question | 20 / 10 |
+| A link's name / web address / file path | one line of 120 characters / 2,000 characters / 512 characters |
 | Actions in one `update` | 1 to 50, applied all or none |
 
 ## <a id="plain" />The plain question
