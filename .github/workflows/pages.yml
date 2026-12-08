@@ -19,7 +19,11 @@ on:
       - "site/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
-
+    inputs:
+      update_harness:
+        description: "Update @mrbogomips/* packages before building"
+        type: boolean
+        default: false
 # Each job gets only what it needs: the build, which runs the site's dependencies, cannot write
 # to Pages or mint an OIDC token.
 permissions: {}
@@ -58,6 +62,11 @@ jobs:
 
       - name: Install the site and the harness packages
         run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Update @mrbogomips/* packages
+        if: github.event_name == 'workflow_dispatch' && inputs.update_harness
+        run: pnpm update --latest '@mrbogomips/*'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
