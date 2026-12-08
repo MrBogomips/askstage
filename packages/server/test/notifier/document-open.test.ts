@@ -499,6 +499,95 @@ describe("F5: the opener is started by an absolute file, never by a bare name", 
 const envOf = (spawned: Spawned | undefined) =>
   (spawned?.options as { env?: Record<string, string> } | undefined)?.env;
 
+describe("T-1: the opener is never a program of the project", () => {
+  const setup = () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "askstage-opener-")));
+    const project = join(root, "project");
+    const venv = join(project, ".venv", "bin");
+    const system = join(root, "system");
+    for (const folder of [venv, system]) {
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, "xdg-open"), "#!/bin/sh\nexit 0\n");
+      chmodSync(join(folder, "xdg-open"), 0o755);
+    }
+    return { root, project, venv, system };
+  };
+  const openerOver = (
+    env: Record<string, string>,
+    projectRoot: string,
+    rec: ReturnType<typeof recorder>,
+  ) =>
+    createDocumentOpener({
+      platform: "linux",
+      env,
+      exists: () => false,
+      projectRoot,
+      spawn: rec.spawn,
+      report: () => undefined,
+      clock: handClock(),
+    });
+
+  test("a project folder first on PATH is skipped: the next opener starts", async () => {
+    const { root, project, venv, system } = setup();
+    try {
+      const rec = recorder({ kind: "exits", code: 0 });
+      const env = { DISPLAY: ":0", PATH: `${venv}:${system}` };
+      expect(await openerOver(env, project, rec).open("/home/ada/doc.pdf")).toBe("asked");
+      expect(rec.spawned.map(({ command }) => command)).toEqual([join(system, "xdg-open")]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("with no other opener the answer is no-opener and nothing is spawned", async () => {
+    const { root, project, venv } = setup();
+    try {
+      const rec = recorder({ kind: "exits", code: 0 });
+      const env = { DISPLAY: ":0", PATH: venv };
+      expect(await openerOver(env, project, rec).open("/home/ada/doc.pdf")).toBe("no-opener");
+      expect(rec.spawned).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("K-1: under WSL the name is checked whatever opener was found", () => {
+  const under = (env: Record<string, string>, command: string) => {
+    const rec = recorder({ kind: "exits", code: 0 });
+    const opener = createDocumentOpener({
+      platform: "linux",
+      env,
+      exists: () => false,
+      locate: located(command),
+      spawn: rec.spawn,
+      report: () => undefined,
+      clock: handClock(),
+    });
+    return { ...rec, opener };
+  };
+
+  test("WSL with xdg-open as the opener refuses a path with a dollar as link-name, and nothing starts", async () => {
+    for (const marker of [{ WSL_DISTRO_NAME: "Ubuntu" }, { WSL_INTEROP: "/run/WSL/1_interop" }]) {
+      const { opener, spawned } = under(
+        { ...marker, DISPLAY: ":0", WAYLAND_DISPLAY: "wayland-0" },
+        "xdg-open",
+      );
+      expect(await opener.open("/home/ada/p/$HOME.pdf")).toBe("link-name");
+      expect(await opener.open("/home/ada/p/a;b.pdf")).toBe("link-name");
+      expect(spawned).toEqual([]);
+    }
+  });
+
+  test("WSL with xdg-open opens a plain path; Linux outside WSL opens the same dollar path", async () => {
+    const wsl = under({ WSL_DISTRO_NAME: "Ubuntu", DISPLAY: ":0" }, "xdg-open");
+    expect(await wsl.opener.open("/home/ada/p/a.pdf")).toBe("asked");
+    const linux = under({ DISPLAY: ":0" }, "xdg-open");
+    expect(await linux.opener.open("/home/ada/p/$HOME.pdf")).toBe("asked");
+    expect(linux.spawned.map(({ args }) => args)).toEqual([["/home/ada/p/$HOME.pdf"]]);
+  });
+});
+
 describe("F5: the opener's child has the session's environment without BROWSER", () => {
   const ENV = {
     PATH: "/usr/bin:/bin",

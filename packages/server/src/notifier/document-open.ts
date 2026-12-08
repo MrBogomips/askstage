@@ -3,10 +3,12 @@
 // and it is started by an absolute file, never by a bare name through `PATH`; it starts with an
 // argument vector holding one absolute path and no shell, so the name reaches it as one argument
 // whatever it holds, and an absolute path never reads as an option; its environment is the
-// session's without `BROWSER`, which `xdg-open` would hand the file to. `wslview` is a script that
-// turns the path into a Windows one and gives it to PowerShell, which reads some characters of a
-// name: it is handed only a path of letters, marks, digits, spaces, dots, hyphens, underscores
-// and slashes, and a path with another character is refused before anything starts. One opening is in
+// session's without `BROWSER`, which `xdg-open` would hand the file to. Under WSL, whichever opener
+// is found (`wslview` is a script that turns the path into a Windows one and gives it to
+// PowerShell, and `xdg-open` there may do the like), a Windows program reads the name and some of
+// its characters: the opener is handed only a path of letters, marks, digits, spaces, dots,
+// hyphens, underscores and slashes, and a path with another character is refused before anything
+// starts. One opening is in
 // progress at a time and the next waits a second after the last, whoever asks: the excess is
 // refused, never queued. An opener that fails within two seconds is a failure the user is told of;
 // one still running then has been asked, and what the application does is the system's.
@@ -20,6 +22,7 @@ import {
   type DocumentDetectionInput,
   detectDocumentOpener,
   type Environment,
+  isWsl,
 } from "./detect.ts";
 import { locateOnPath } from "./on-path.ts";
 
@@ -35,7 +38,7 @@ export type DocumentOpening =
   | "busy"
   /** The path is not absolute: nothing starts. */
   | "not-absolute"
-  /** The opener cannot be handed a character of the path (`wslview`): nothing starts. */
+  /** The opener cannot be handed a character of the path (under WSL): nothing starts. */
   | "link-name";
 
 /** The part of a started process the opener uses. */
@@ -73,6 +76,8 @@ export type DocumentOpenerOptions = {
   readonly exists?: DocumentDetectionInput["exists"];
   /** The absolute file of a command on `PATH`'s absolute folders; the session's own by default. */
   readonly locate?: DocumentDetectionInput["locate"];
+  /** The project's folder: no program inside it, a symbolic link into it included, is the opener. */
+  readonly projectRoot?: string;
   readonly spawn?: DocumentSpawn;
 };
 
@@ -125,7 +130,7 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
       platform: options.platform,
       env: options.env,
       exists: options.exists ?? fileExists,
-      locate: options.locate ?? locateOnPath(options.env),
+      locate: options.locate ?? locateOnPath(options.env, options.projectRoot),
     });
 
   // One opening, watched for two seconds. It settles once: a late exit of an opener that was
@@ -168,7 +173,10 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
       if (!isAbsolute(path)) return "not-absolute";
       const found = detection();
       if (!found.showable) return "no-opener";
-      if (found.kind === "wslview" && !WSLVIEW_PATH.test(path)) return "link-name";
+      // Under WSL `xdg-open` too may hand the name to a Windows program.
+      if ((found.kind === "wslview" || isWsl(options.env)) && !WSLVIEW_PATH.test(path)) {
+        return "link-name";
+      }
       if (busy || clock.now() < free) return "busy";
       busy = true;
       return start(found.opener, path);

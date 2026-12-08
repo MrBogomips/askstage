@@ -80,10 +80,12 @@ the board on `127.0.0.1`.
   are now and work on a closed ask. The opener is `packages/server/src/notifier/document-open.ts`:
   the platform's own (`detect.ts`, never `$BROWSER`), started by an absolute file (`/usr/bin/open`
   on macOS when it exists, else a file found in an absolute folder of `PATH`; a relative folder is
-  never looked in; `on-path.ts`), one absolute path as its only argument, no shell, the session's
-  environment without `BROWSER`; under WSL a path with a character other than a letter, mark,
+  never looked in, nor a folder whose real path is the project's root or lies under it, nor a file
+  whose own real path does, looked at again at every opening, so a program of the project is never
+  the opener; `on-path.ts`), one absolute path as its only argument, no shell, the session's
+  environment without `BROWSER`; under WSL, whichever opener was found, a path with a character other than a letter, mark,
   digit, space, `.`, `_`, `-` or `/` is refused as `link-name` before anything starts (`wslview`
-  gives the name to PowerShell); one opening at a time and a second between two. The entry point gives the host both
+  gives the name to PowerShell, and `xdg-open` there may hand it to a Windows program); one opening at a time and a second between two. The entry point gives the host both
   (`session-process.ts`).
 
 ## The hooks and push delivery

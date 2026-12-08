@@ -132,6 +132,7 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
         env: options.env,
         report: reportAs("opening a linked file failed"),
         clock,
+        projectRoot: projectDir,
       }),
   });
   core = new AskCore({
