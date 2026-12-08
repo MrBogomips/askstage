@@ -50,7 +50,16 @@ const setup = async () => {
       expect(await reason(socket)).toBe("unknown-link");
     expect(await reason(socket)).toBe("link-busy");
   };
-  return { fake, host, open, reason, spend, advance: (ms: number) => void (now += ms) };
+  return {
+    fake,
+    host,
+    open,
+    reason,
+    spend,
+    advance: (ms: number) => {
+      now += ms;
+    },
+  };
 };
 
 describe("the count of linked-file requests is the ask's", () => {
