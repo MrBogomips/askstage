@@ -42,7 +42,7 @@ Mostra testo, e nient'altro:
 
 - **Il markup scritto nel file si vede come testo.** Nulla del file viene eseguito.
 - **Nessuna immagine viene caricata.** Al suo posto la vista dice "Picture not shown: " seguito dalle parole dell'immagine e, tra parentesi, dal suo indirizzo, oppure "Picture not shown" e il solo indirizzo quando l'immagine non ha parole.
-- **Un link nel documento non apre nulla da solo.** È sottolineato. Premerlo mostra una barra in fondo alla vista: "This link goes to " e l'indirizzo, con "Open in a new tab ↗" e **Dismiss**. Per qualsiasi altra cosa (un altro file, un indirizzo di posta) la barra dice "Not opened from here: " e la destinazione, poi "AskStage opens web addresses only." La vista non segue un link verso un altro file.
+- **Un link nel documento non apre nulla da solo.** È sottolineato. Premerlo mostra una barra in fondo alla vista: "This link goes to " e l'indirizzo, con "Open in a new tab ↗" e **Dismiss**. Il comando per aprirlo resta attenuato per un secondo dopo che la barra è comparsa, così un doppio clic non può aprire un indirizzo che non hai letto. Per qualsiasi altra cosa (un altro file, un indirizzo di posta) la barra dice "Not opened from here: " e la destinazione, poi "AskStage opens web addresses only." La vista non segue un link verso un altro file.
 - **Un link a un titolo dello stesso documento scorre fin lì.** Non legge nessun file. I titoli prendono il nome che dà loro GitHub; quando il documento non ha quel titolo, la barra dice "This document has no heading for " e la destinazione.
 
 **Reload** legge di nuovo il file e, dove può, mantiene il punto in cui eri. A ogni apertura la vista legge il file com'è in quel momento, non com'era quando l'agente ha dichiarato il link.
@@ -57,7 +57,7 @@ Quando il file non si può mostrare, la vista dice perché al posto del document
 | "This link is no longer one of the session's links. Close to see the current ones." | L'agente ha sostituito i link mentre la vista era aperta. |
 | "The board lost its connection to the session." | La connessione si è chiusa. **Reload** legge di nuovo. |
 
-Un file che la vista non riesce a formattare si vede come testo semplice, sotto "This file could not be formatted. Here is its text."
+Un file che la vista non riesce a formattare, o annidato più in profondità di quanto la vista disegni, si vede come testo semplice, sotto "This file could not be formatted. Here is its text." Un paragrafo o una cella di tabella molto lunghi, e ciò che resta quando la formattazione ha preso troppo tempo, restano testo semplice sotto "Part of this file is shown unformatted: it would take too long to format."
 
 **Close** o Esc chiudono la vista e riportano la finestra Links.
 
@@ -76,7 +76,7 @@ Sotto la riga, la finestra dice che cosa è successo:
 | "Not opened: another file is being opened. Try again in a moment." | Si apre un file alla volta, e il successivo aspetta un secondo. |
 | "Not opened: on this system AskStage opens only files whose path is made of letters, digits, spaces, dots, hyphens and underscores. The file is …, in your project." | Solo sotto WSL: il percorso, cartelle del progetto comprese, contiene un altro carattere, e lì AskStage non lo passa al sistema. Apri tu il file, o rinominalo. |
 | "Not opened: the board lost its connection to the session." | La connessione si è chiusa prima che la sessione rispondesse. Il file può essersi aperto oppure no. |
-| "These links changed. Here are the current ones." | L'agente ha sostituito i link mentre la finestra era aperta. La finestra viene ridisegnata e nulla è stato aperto. |
+| "These links changed. Here are the current ones." | L'agente ha sostituito i link mentre la finestra era aperta. La finestra viene ridisegnata e nulla è stato aperto. I comandi delle righe restano attenuati per un secondo, così un clic già partito non può finire su un'altra riga. |
 
 AskStage non può scegliere l'applicazione e non può promettere che cosa questa faccia del file. Un documento può contenere ciò su cui la sua applicazione agisce, come una formula o un oggetto incorporato: apri un documento come apriresti qualsiasi file del tuo progetto. I tipi fatti per contenere programmi, come HTML o i file office con macro, non sono ammessi.
 

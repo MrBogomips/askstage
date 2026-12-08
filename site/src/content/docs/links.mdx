@@ -42,7 +42,7 @@ It shows text, and nothing more:
 
 - **Markup written in the file shows as text.** Nothing in the file runs.
 - **No picture is loaded.** In its place the view says "Picture not shown: " followed by the picture's words and its address in brackets, or "Picture not shown" and the address alone when the picture has no words.
-- **A link in the document opens nothing by itself.** It is underlined. Pressing it shows a bar at the foot of the view: "This link goes to " and the address, with "Open in a new tab ↗" and **Dismiss**. For anything else (another file, a mail address) the bar says "Not opened from here: " and the target, then "AskStage opens web addresses only." The view does not follow a link to another file.
+- **A link in the document opens nothing by itself.** It is underlined. Pressing it shows a bar at the foot of the view: "This link goes to " and the address, with "Open in a new tab ↗" and **Dismiss**. The control to open it is dimmed for a second after the bar shows, so that a double-click cannot open an address you have not read. For anything else (another file, a mail address) the bar says "Not opened from here: " and the target, then "AskStage opens web addresses only." The view does not follow a link to another file.
 - **A link to a heading of the same document scrolls there.** It reads no file. Headings are named as GitHub names them; when the document has no such heading, the bar says "This document has no heading for " and the target.
 
 **Reload** reads the file again and keeps your place where it can. Each time the view opens, it reads the file as it is then, not as it was when the agent declared the link.
@@ -57,7 +57,7 @@ When the file cannot be shown, the view says why in place of the document:
 | "This link is no longer one of the session's links. Close to see the current ones." | The agent replaced the links while the view was open. |
 | "The board lost its connection to the session." | The connection closed. **Reload** reads again. |
 
-A file the view cannot format shows its text unformatted, under "This file could not be formatted. Here is its text."
+A file the view cannot format, or one nested deeper than the view draws, shows its text unformatted, under "This file could not be formatted. Here is its text." A very long paragraph or table cell, and whatever is left when formatting has taken too long, stays as plain text under "Part of this file is shown unformatted: it would take too long to format."
 
 **Close** or Escape shuts the view and brings the Links dialog back.
 
@@ -76,7 +76,7 @@ Under the row, the dialog says what happened:
 | "Not opened: another file is being opened. Try again in a moment." | One file opens at a time, and the next waits a second. |
 | "Not opened: on this system AskStage opens only files whose path is made of letters, digits, spaces, dots, hyphens and underscores. The file is …, in your project." | Under WSL only: the path, your project's folders included, holds another character, and AskStage does not hand it to the system there. Open the file yourself, or rename it. |
 | "Not opened: the board lost its connection to the session." | The connection closed before the session answered. The file may or may not have opened. |
-| "These links changed. Here are the current ones." | The agent replaced the links while the dialog was open. The dialog is drawn again and nothing was opened. |
+| "These links changed. Here are the current ones." | The agent replaced the links while the dialog was open. The dialog is drawn again and nothing was opened. The rows' controls are dimmed for a second, so that a click on its way cannot land on another row. |
 
 AskStage cannot choose the application and cannot promise what it does with the file. A document can carry what its application acts on, such as a formula or an embedded object, so open a document as you would any file from your project. The types that are made to carry programs, such as HTML or macro-enabled office files, are not admitted.
 
