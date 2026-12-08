@@ -30,7 +30,7 @@ The kind comes from the target, and the controls follow from it.
 | Markdown file | a file of your project ending in `.md` or `.markdown` | "Read here" and "Open in its application" |
 | Document | any other file type that links admit (see [File types](#types)) | "Open in its application" |
 
-A web page opens in a new browser tab, at the address the row shows. The new tab cannot reach the board and is not told where you came from. A web address is the agent's choice, and the page there is the web's: check the host in the row. If your browser would read an address as another host than the one written (a number where a name should be, such as `0x7f.1`), the row shows the address, offers no control to open it, and says "Not opened from here: your browser reads this address as another host."
+A web page opens in a new browser tab, at the address the row shows. The new tab cannot reach the board and is not told where you came from. A web address is the agent's choice, and the page there is the web's: check the host in the row. If your browser would read an address as another host than the one written (a number where a name should be, such as `0x7f.1`), the row shows the address, offers no control to open it, and says "Not opened from here: your browser reads this address as another host." An address AskStage itself would not open, which the session refuses before it reaches the board, would show the same way, with "Not opened from here: AskStage opens web addresses only."
 
 ## <a id="markdown" />Reading a Markdown file on the board
 
@@ -45,7 +45,7 @@ It shows text, and nothing more:
 - **A link in the document opens nothing by itself.** It is underlined. Pressing it shows a bar at the foot of the view: "This link goes to " and the address, with "Open in a new tab ↗" and **Dismiss**. The control to open it is dimmed for a second after the bar shows, so that a double-click cannot open an address you have not read. For anything else (another file, a mail address) the bar says "Not opened from here: " and the target, then "AskStage opens web addresses only." The view does not follow a link to another file.
 - **A link to a heading of the same document scrolls there.** It reads no file. Headings are named as GitHub names them; when the document has no such heading, the bar says "This document has no heading for " and the target.
 
-**Reload** reads the file again and keeps your place where it can. Each time the view opens, it reads the file as it is then, not as it was when the agent declared the link.
+**Reload** reads the file again and keeps your place where it can; the view says "Reading…" while the text is on its way. Each time the view opens, it reads the file as it is then, not as it was when the agent declared the link.
 
 When the file cannot be shown, the view says why in place of the document:
 
@@ -56,6 +56,7 @@ When the file cannot be shown, the view says why in place of the document:
 | "This file is not UTF-8 text." | The view shows only UTF-8 text. |
 | "This link is no longer one of the session's links. Close to see the current ones." | The agent replaced the links while the view was open. |
 | "The board lost its connection to the session." | The connection closed. **Reload** reads again. |
+| "The session refused to read it (…)." | Any other refusal, with the session's reason in the brackets. |
 
 A file the view cannot format, or one nested deeper than the view draws, shows its text unformatted, under "This file could not be formatted. Here is its text." A very long paragraph or table cell, and whatever is left when formatting has taken too long, stays as plain text under "Part of this file is shown unformatted: it would take too long to format."
 
@@ -76,13 +77,14 @@ Under the row, the dialog says what happened:
 | "Not opened: another file is being opened. Try again in a moment." | One file opens at a time, and the next waits a second. |
 | "Not opened: on this system AskStage opens only files whose path is made of letters, digits, spaces, dots, hyphens and underscores. The file is …, in your project." | Under WSL only: the path, your project's folders included, holds another character, and AskStage does not hand it to the system there. Open the file yourself, or rename it. |
 | "Not opened: the board lost its connection to the session." | The connection closed before the session answered. The file may or may not have opened. |
+| "Not opened: the session refused it (…)." | Any other refusal, with the session's reason in the brackets. |
 | "These links changed. Here are the current ones." | The agent replaced the links while the dialog was open. The dialog is drawn again and nothing was opened. The rows' controls are dimmed for a second, so that a click on its way cannot land on another row. |
 
 AskStage cannot choose the application and cannot promise what it does with the file. A document can carry what its application acts on, such as a formula or an embedded object, so open a document as you would any file from your project. The types that are made to carry programs, such as HTML or macro-enabled office files, are not admitted.
 
 ## <a id="lan" />Links over the network
 
-On a board you reach over the network (see [Access from your network](/askstage/lan/)), **Open in its application** is not offered. The application would start on the machine that runs the session, where you, at the other device, would not see it. A tunnel or an SSH forward that relays another device to that machine is different: it arrives as a local connection, so the control is offered and the application starts on the session's machine. The dialog says so once, above the links: "Files open in an application only on the machine that runs the session. This board is reached over the network."
+On a board you reach over the network (see [Access from your network](/askstage/lan/)), **Open in its application** is not offered. The application would start on the machine that runs the session, where you, at the other device, would not see it. A tunnel or an SSH forward that relays another device to that machine is different: it arrives as a local connection, so the control is offered and the application starts on the session's machine. The dialog says so once, above the links: "Files open in an application only on the machine that runs the session. This board is reached over the network." The same words show under a row if the session refuses an opening the board offered, because it does not take the connection for a local one.
 
 **Read here** and web pages work there. The text of a Markdown file you read then travels unencrypted, like the rest of the board.
 

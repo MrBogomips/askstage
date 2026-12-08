@@ -1,6 +1,6 @@
 # AskStage: experience
 
-How AskStage works for the user: the layout, the states of a question, and the flows from activation to closing. How it looks is in `DESIGN.md`; the messages between page and shell are in `page-contract.md`. The reference rendering is `drafts/prototype-shell.html`; where it and this document differ, this document wins. Requirements: FR-1 to FR-27 in `prd.md`.
+How AskStage works for the user: the layout, the states of a question, and the flows from activation to closing. How it looks is in `DESIGN.md`; the messages between page and shell are in `page-contract.md`. The reference rendering is `drafts/prototype-shell.html`; where it and this document differ, this document wins. Requirements: FR-1 to FR-28 in `prd.md`.
 
 ## 1. Layout
 
@@ -135,7 +135,7 @@ The format of an Issue (FR-22):
 ## Pictures                  how many the reporter attached
 ```
 
-### Links (FR-25 to FR-27)
+### Links (FR-26 to FR-28)
 
 The agent may attach named links to the ask and to a question: a web page, a Markdown file of the project, or another document of the project.
 
@@ -158,7 +158,7 @@ The agent may attach named links to the ask and to a question: a web page, a Mar
    - "Not opened: the session refused it (<reason>).", for any other refusal, with the session's reason in words as the board protocol names it.
    - "These links changed. Here are the current ones.", when the agent replaced the links meanwhile: the line shows under the title and the dialog is drawn again from the current links, so a press never opens what the row no longer names. A press that came as the links changed is answered with this line, not with an outcome. The controls of the rows drawn again are held for a second, as "Send" is after a page's change: each reads as unavailable (`aria-disabled`, the dimmed look) and a click or a key on it does nothing, so a click aimed at the row that was there never lands on the one that is there now; the link of a web row is held the same, a middle click on it too. When the links in view become none, the dialog closes.
 
-   On a board reached over the network the control is not shown, and the dialog says once, above the links: "Files open in an application only on the machine that runs the session. This board is reached over the network." "Read here" and web pages work there too.
+   On a board reached over the network the control is not shown, and the dialog says once, above the links: "Files open in an application only on the machine that runs the session. This board is reached over the network." "Read here" and web pages work there too. The same words show under a row when the session refuses an opening the shell offered, as not local: the shell takes its own address for a local one, and the session judges the connection.
 5. **"Read here"** opens the Markdown view over the Links dialog, a dialog as large as the window allows: the link's name as its title, the file's path under it, then "Reload", "Open in its application" (not over the network) and Close, and under them the document, which scrolls, with the bar (below) at its foot. The outcome of "Open in its application" shows under the head's controls in the words of step 4, and, when the agent replaced the links meanwhile, as "This link is no longer one of the session's links. Close to see the current ones." While the file's text is on its way the view says "Reading…".
    - The document shows formatted: headings, paragraphs, emphasis, lists and task lists (each task a drawn box, checked or not, never a control), quotations, code in the mono font, tables with the file's alignment, rules. A block of settings at the head of the file (front matter) shows as code. A file with nesting deeper than the view builds (32 levels) shows what lies deeper as its text; a file the view cannot format at all shows its own text unformatted under "This file could not be formatted. Here is its text." So that a file built to take long cannot keep the tab busy, a file with a line that starts with more than 128 columns of blanks (a tab counting as 4) or with more than 32 container markers (quotation marks, list bullets and list numbers, with blanks between them) shows its own text unformatted under the same line, and a paragraph, heading or table cell of more than 16 KiB, or whatever is left of the file once formatting has taken 1.5 seconds, shows as its text, with "Part of this file is shown unformatted: it would take too long to format." above the document.
    - Markup written in the file shows as text, never as a page. A picture shows as "Picture not shown: <its words> (<its address>)", or "Picture not shown (<its address>)" when it has no words; nothing is fetched to draw it.

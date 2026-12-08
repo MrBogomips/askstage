@@ -30,7 +30,7 @@ Il tipo deriva dalla destinazione, e da esso dipendono i comandi.
 | Markdown file | un file del tuo progetto che finisce con `.md` o `.markdown` | "Read here" (leggi qui) e "Open in its application" (apri nella sua applicazione) |
 | Document | qualsiasi altro tipo di file che i link ammettono (vedi [Tipi di file](#types)) | "Open in its application" |
 
-Una pagina web si apre in una nuova scheda del browser, all'indirizzo che la riga mostra. La nuova scheda non può raggiungere la bacheca e non sa da dove arrivi. L'indirizzo web lo sceglie l'agente, e la pagina che vi trovi è affare del web: controlla l'host nella riga. Se il tuo browser leggerebbe un indirizzo come un host diverso da quello scritto (un numero dove ci vorrebbe un nome, come `0x7f.1`), la riga mostra l'indirizzo, non offre nessun comando per aprirlo e dice "Not opened from here: your browser reads this address as another host."
+Una pagina web si apre in una nuova scheda del browser, all'indirizzo che la riga mostra. La nuova scheda non può raggiungere la bacheca e non sa da dove arrivi. L'indirizzo web lo sceglie l'agente, e la pagina che vi trovi è affare del web: controlla l'host nella riga. Se il tuo browser leggerebbe un indirizzo come un host diverso da quello scritto (un numero dove ci vorrebbe un nome, come `0x7f.1`), la riga mostra l'indirizzo, non offre nessun comando per aprirlo e dice "Not opened from here: your browser reads this address as another host." Un indirizzo che AskStage stesso non aprirebbe, e che la sessione rifiuta prima che arrivi alla bacheca, si vedrebbe allo stesso modo, con "Not opened from here: AskStage opens web addresses only."
 
 ## <a id="markdown" />Leggere un file Markdown sulla bacheca
 
@@ -45,7 +45,7 @@ Mostra testo, e nient'altro:
 - **Un link nel documento non apre nulla da solo.** È sottolineato. Premerlo mostra una barra in fondo alla vista: "This link goes to " e l'indirizzo, con "Open in a new tab ↗" e **Dismiss**. Il comando per aprirlo resta attenuato per un secondo dopo che la barra è comparsa, così un doppio clic non può aprire un indirizzo che non hai letto. Per qualsiasi altra cosa (un altro file, un indirizzo di posta) la barra dice "Not opened from here: " e la destinazione, poi "AskStage opens web addresses only." La vista non segue un link verso un altro file.
 - **Un link a un titolo dello stesso documento scorre fin lì.** Non legge nessun file. I titoli prendono il nome che dà loro GitHub; quando il documento non ha quel titolo, la barra dice "This document has no heading for " e la destinazione.
 
-**Reload** legge di nuovo il file e, dove può, mantiene il punto in cui eri. A ogni apertura la vista legge il file com'è in quel momento, non com'era quando l'agente ha dichiarato il link.
+**Reload** legge di nuovo il file e, dove può, mantiene il punto in cui eri; mentre il testo arriva la vista dice "Reading…". A ogni apertura la vista legge il file com'è in quel momento, non com'era quando l'agente ha dichiarato il link.
 
 Quando il file non si può mostrare, la vista dice perché al posto del documento:
 
@@ -56,6 +56,7 @@ Quando il file non si può mostrare, la vista dice perché al posto del document
 | "This file is not UTF-8 text." | La vista mostra solo testo UTF-8. |
 | "This link is no longer one of the session's links. Close to see the current ones." | L'agente ha sostituito i link mentre la vista era aperta. |
 | "The board lost its connection to the session." | La connessione si è chiusa. **Reload** legge di nuovo. |
+| "The session refused to read it (…)." | Qualsiasi altro rifiuto, con il motivo della sessione tra parentesi. |
 
 Un file che la vista non riesce a formattare, o annidato più in profondità di quanto la vista disegni, si vede come testo semplice, sotto "This file could not be formatted. Here is its text." Un paragrafo o una cella di tabella molto lunghi, e ciò che resta quando la formattazione ha preso troppo tempo, restano testo semplice sotto "Part of this file is shown unformatted: it would take too long to format."
 
@@ -76,13 +77,14 @@ Sotto la riga, la finestra dice che cosa è successo:
 | "Not opened: another file is being opened. Try again in a moment." | Si apre un file alla volta, e il successivo aspetta un secondo. |
 | "Not opened: on this system AskStage opens only files whose path is made of letters, digits, spaces, dots, hyphens and underscores. The file is …, in your project." | Solo sotto WSL: il percorso, cartelle del progetto comprese, contiene un altro carattere, e lì AskStage non lo passa al sistema. Apri tu il file, o rinominalo. |
 | "Not opened: the board lost its connection to the session." | La connessione si è chiusa prima che la sessione rispondesse. Il file può essersi aperto oppure no. |
+| "Not opened: the session refused it (…)." | Qualsiasi altro rifiuto, con il motivo della sessione tra parentesi. |
 | "These links changed. Here are the current ones." | L'agente ha sostituito i link mentre la finestra era aperta. La finestra viene ridisegnata e nulla è stato aperto. I comandi delle righe restano attenuati per un secondo, così un clic già partito non può finire su un'altra riga. |
 
 AskStage non può scegliere l'applicazione e non può promettere che cosa questa faccia del file. Un documento può contenere ciò su cui la sua applicazione agisce, come una formula o un oggetto incorporato: apri un documento come apriresti qualsiasi file del tuo progetto. I tipi fatti per contenere programmi, come HTML o i file office con macro, non sono ammessi.
 
 ## <a id="lan" />I link attraverso la rete
 
-In una bacheca che raggiungi attraverso la rete (vedi [Accesso dalla rete](/askstage/it/lan/)), **Open in its application** non viene offerto. L'applicazione partirebbe sul computer che esegue la sessione, dove tu, dall'altro dispositivo, non la vedresti. Un tunnel o un inoltro SSH che porta un altro dispositivo fino a quel computer è un caso diverso: arriva come connessione locale, quindi il comando viene offerto e l'applicazione parte sul computer della sessione. La finestra lo dice una volta, sopra i link: "Files open in an application only on the machine that runs the session. This board is reached over the network."
+In una bacheca che raggiungi attraverso la rete (vedi [Accesso dalla rete](/askstage/it/lan/)), **Open in its application** non viene offerto. L'applicazione partirebbe sul computer che esegue la sessione, dove tu, dall'altro dispositivo, non la vedresti. Un tunnel o un inoltro SSH che porta un altro dispositivo fino a quel computer è un caso diverso: arriva come connessione locale, quindi il comando viene offerto e l'applicazione parte sul computer della sessione. La finestra lo dice una volta, sopra i link: "Files open in an application only on the machine that runs the session. This board is reached over the network." Le stesse parole compaiono sotto una riga se la sessione rifiuta un'apertura che la bacheca offriva, perché non considera locale la connessione.
 
 **Read here** e le pagine web funzionano anche lì. Il testo di un file Markdown che leggi viaggia allora senza cifratura, come il resto della bacheca.
 
