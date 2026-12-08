@@ -28,7 +28,7 @@ This file holds rules, never status. Where the state lives:
 - A change that alters what one of them says updates it in the same pull request.
 - IDs are stable: amend an item in place, add the next number for a new one, never renumber or reuse. A dropped item stays with "Withdrawn" and the reason.
 - Where they disagree, the page contract wins on messages and the ask, the threat model on security, the spine on architecture, the PRD on scope. A disagreement found is a defect Issue.
-- `drafts/` (the decisions log, the plan, the prototype) is the provenance of these documents and never overrides them.
+- `drafts/` (the prototypes, plans and research behind them) is the provenance of these documents and never overrides them. The decisions log of the 1.0.0 design, which their B, Q and D keys cite, was removed at the 1.0.0 release and is in the repository's history.
 
 ## Invariants every change respects
 
@@ -51,7 +51,7 @@ One line each; the binding text is in the cited IDs.
 | `docs/benchmark.md` | What an ask costs against the terminal, with its method; measured again when the skill or the tools change what an ask takes | Record | committed |
 | `docs/session-process.md` | Where the session process, the tools and the security envelope live in the code; never overrides the binding documents | Record | committed |
 | `docs/harness-history.md` | Why the agents, skills and instruction files are shaped as they are, one row per change | Record | committed |
-| `drafts/` | Decisions log, plans, prototypes, research a later session needs | Draft; never overrides `docs/` | committed |
+| `drafts/` | Plans, prototypes, research a later session needs | Draft; never overrides `docs/` | committed |
 | GitHub Issues (`MrBogomips/askstage`) | The backlog | Authoritative | remote |
 | `.claude/agents/`, `.claude/skills/` | The agent harness, edited by hand | Tooling | committed |
 | `.claude/settings.json` | The site-kit declaration: the `web-platform` marketplace, the `site-kit` plugin and the session-start hook that checks it; written by `mrbogomips-seo site-kit setup`, which keeps the file's other entries | Tooling | committed |
