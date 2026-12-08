@@ -9,7 +9,7 @@ The Issues of `MrBogomips/askstage` are the backlog (`AGENTS.md`, The backlog). 
 
 ## 1. Labels
 
-Each Issue has one `type:`, one `source:`, one or more `area:`; a defect also has one `sev:`.
+The labels below are for Issues, except `ready-for-po`, which marks a pull request. Each Issue has one `type:`, one `source:`, one or more `area:`; a defect also has one `sev:`.
 
 | Label | Meaning |
 |---|---|
