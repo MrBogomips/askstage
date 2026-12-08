@@ -443,7 +443,7 @@ describe("F9: a link to another Markdown file of the project", () => {
     await board.close();
   });
 
-  test("Y-1: a reference-style link, an address in angle brackets with a space and a picture with a title are followed and shown, as the file writes them", async () => {
+  test("a reference-style link, an address in angle brackets with a space and a picture with a title are followed and shown, as the file writes them", async () => {
     const board = await Board.open(world, await askOf(world, "follow-forms"));
     await openView(board, "Forms");
     await until(async () => (await bodyOf(board).locator("img").count()) === 1, "its picture");
@@ -636,7 +636,7 @@ describe("F5, F9: over the network", () => {
   });
 });
 
-describe("W-1: a picture that moves is not shown, and the view empties itself", () => {
+describe("F9: a picture that moves is not shown, and the view empties itself", () => {
   test("an animated GIF, an animated PNG and an animated WebP stay as words, and no img is made for them; the still picture beside them is drawn", async () => {
     const board = await Board.open(world, await askOf(world, "follow-moving"));
     await openView(board, "Moving");
@@ -702,7 +702,7 @@ describe("W-1: a picture that moves is not shown, and the view empties itself", 
   });
 });
 
-describe("W-3: a picture of any size never covers the view's head or bar", () => {
+describe("F9: a picture of any size never covers the view's head or bar", () => {
   for (const [width, height] of [
     [360, 420],
     [1440, 900],

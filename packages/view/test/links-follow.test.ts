@@ -573,7 +573,7 @@ describe("the ninth file in a row", () => {
   });
 });
 
-describe("a picture refused as link-busy, in the view (Y-2)", () => {
+describe("a picture refused as link-busy, in the view", () => {
   test("is asked for again after a second on the view's clock, and drawn once answered", async () => {
     await showing("![chart](a.png)");
     expect(pictures.map((entry) => entry.target)).toEqual(["a.png"]);
@@ -619,7 +619,7 @@ describe("a picture refused as link-busy, in the view (Y-2)", () => {
 describe("a refusal of a followed read", () => {
   const cases: [string, string][] = [
     ["link-missing", "This file is no longer there, or is no longer a plain file of the project."],
-    // A followed file has no application control, so the words do not send the user to one (Z-1).
+    // A followed file has no application control, so the words do not send the user to one.
     ["link-too-large", "This file is larger than the 512 KiB the view reads."],
     ["link-not-text", "This file is not UTF-8 text."],
     ["link-busy", "The session refused to read it (link-busy)."],

@@ -281,7 +281,7 @@ export class MarkdownView {
         ? READ_OFFLINE
         : readRefusal(
             reply.type === "refused" ? reply.reason : "unexpected",
-            // A followed file has no application to open it in, as over the network (Z-1).
+            // A followed file has no application to open it in, as over the network.
             this.#deps.network() || via !== undefined,
           );
     body.replaceChildren(el("p", { class: "as-doc-trouble", role: "status" }, why));

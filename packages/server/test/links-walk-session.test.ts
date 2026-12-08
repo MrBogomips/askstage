@@ -113,7 +113,7 @@ describe("read with via, on real files", () => {
       file: "docs/more/deep.md",
       text: DEEP,
     });
-    // A way never passes the same file twice: back to the declared file is refused (Y-2).
+    // A way never passes the same file twice: back to the declared file is refused.
     expect(await reasonOf(board, { via: ["more/deep.md", "../plan.md"] })).toBe("link-target");
   });
 
@@ -212,7 +212,7 @@ describe("picture, on real files", () => {
     expect(await by("img/huge.png")).toBe("link-picture");
   });
 
-  test("W-1: an animated GIF, an animated PNG and an animated WebP are link-picture", async () => {
+  test("an animated GIF, an animated PNG and an animated WebP are link-picture", async () => {
     const { board } = await open("walk-pic-moving-x7k2");
     for (const target of ["img/moving.gif", "img/moving.png", "img/moving.webp"]) {
       expect(await reasonOf(board, { target }, "picture")).toBe("link-picture");

@@ -349,7 +349,7 @@ describe("a hostile document, its pictures drawn", () => {
   });
 });
 
-describe("a picture the session refused as link-busy (Y-2)", () => {
+describe("a picture the session refused as link-busy", () => {
   const pauses = () => {
     const waited: number[] = [];
     return { waited, pause: (ms: number) => Promise.resolve(void waited.push(ms)) };
@@ -427,7 +427,7 @@ describe("a picture the session refused as link-busy (Y-2)", () => {
   });
 });
 
-describe("the pixels of a document's pictures (W-1)", () => {
+describe("the pixels of a document's pictures", () => {
   const sized = (width: number, height: number) => picture("AAAA", "image/png", KEY, width, height);
 
   test("the limit is 64 million pixels, and the contract says so", () => {

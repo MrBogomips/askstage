@@ -280,7 +280,7 @@ describe("GIF", () => {
   });
 
   // A GIF of more than one image is an animation, which a browser plays frame by frame: refused, so
-  // that what a picture costs the tab is its pixels, once (W-1).
+  // that what a picture costs the tab is its pixels, once.
   test("a second image refuses, wherever it starts, whatever the frames' sizes", () => {
     const twice = gif(2, 2, [
       [0, 0, 2, 2],
@@ -464,7 +464,7 @@ describe("WebP", () => {
   });
 });
 
-describe("PNG animation (W-1)", () => {
+describe("PNG animation", () => {
   const stillChunks = (width: number, height: number) => png(width, height);
   const pngChunk = (type: string, payload: readonly number[]) =>
     join(be32(payload.length), text(type), payload, be32(0));
@@ -523,7 +523,7 @@ describe("PNG animation (W-1)", () => {
   });
 });
 
-describe("WebP animation (W-1)", () => {
+describe("WebP animation", () => {
   const vp8xFlags = (flags: number, ...more: Uint8Array[]) =>
     riff(chunk("VP8X", [flags, 0, 0, 0, ...le24(2), ...le24(1)]), ...more);
   const still = chunk("VP8L", [0x2f, ...le32(2 + (1 << 14)), 0, 0]);
@@ -591,7 +591,7 @@ describe("WebP animation (W-1)", () => {
   });
 });
 
-describe("what the check does with bytes it should not trust (W-1)", () => {
+describe("what the check does with bytes it should not trust", () => {
   // A seeded generator, so a failure repeats.
   const generator = (seed: number) => () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;

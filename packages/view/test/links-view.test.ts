@@ -677,7 +677,7 @@ describe("closing", () => {
   });
 });
 
-describe("W-1: the view empties itself when it closes", () => {
+describe("the view empties itself when it closes", () => {
   const PNG = {
     type: "picture",
     version: "1.4",

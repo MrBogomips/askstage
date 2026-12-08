@@ -157,7 +157,7 @@ describe("the target the document must hold", () => {
   });
 });
 
-describe("a way never passes the same file twice (Y-2)", () => {
+describe("a way never passes the same file twice", () => {
   const LOOP = {
     "plan.md": "[a](a.md) [self](plan.md)",
     "a.md": "[b](b.md) [plan](plan.md) [self](a.md)",
@@ -204,7 +204,7 @@ describe("a way never passes the same file twice (Y-2)", () => {
   });
 });
 
-describe("requests for linked files are counted for each connection (Y-2)", () => {
+describe("requests for linked files are counted for each connection", () => {
   const SMALL = { "plan.md": "[r](risks.md)", "risks.md": "# R", "p.png": "x" };
   const clock = () => {
     let now = Date.parse("2026-12-08T10:00:00Z");
@@ -350,7 +350,7 @@ describe("requests for linked files are counted for each connection (Y-2)", () =
   });
 });
 
-describe("the document must write the target as an address (Y-1)", () => {
+describe("the document must write the target as an address", () => {
   const WORKS = {
     "plan.md": [
       "[m](archive/meeting-notes.md) and https://host/x/SECURITY.md",

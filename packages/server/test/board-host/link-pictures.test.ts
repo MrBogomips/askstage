@@ -105,7 +105,7 @@ const gifOneFrame = (screenW: number, screenH: number, w: number, h: number) =>
     0x3b,
   ]);
 
-describe("an animated picture is link-picture, and nothing of it is sent (W-1)", () => {
+describe("an animated picture is link-picture, and nothing of it is sent", () => {
   test.each([
     ["img/flow.png", APNG_3X2],
     ["img/anim.gif", GIF_ANIM_3X2],
@@ -163,7 +163,7 @@ describe("a picture of a followed document", () => {
     });
   });
 
-  test("a picture the document writes only as the end of a web address is link-not-named (Y-1)", async () => {
+  test("a picture the document writes only as the end of a web address is link-not-named", async () => {
     await withWalk(
       {
         "plan.md": "![p](https://host/a.png) and a.png in prose, ![q](old/b.png)",
