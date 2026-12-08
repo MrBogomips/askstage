@@ -11,6 +11,7 @@ import {
   LINK_PICTURE_TYPES,
   LINK_PICTURES_BYTES,
   LINK_PICTURES_PER_DOCUMENT,
+  LINK_PICTURES_PIXELS,
   LINK_TARGET_CHARS,
   resolveLinkTarget,
 } from "../../src/page/index.ts";
@@ -30,6 +31,7 @@ describe("the limits and the picture types", () => {
     expect(LINK_PICTURE_PIXELS).toBe(16_000_000);
     expect(LINK_PICTURES_PER_DOCUMENT).toBe(32);
     expect(LINK_PICTURES_BYTES).toBe(16 * 1024 * 1024);
+    expect(LINK_PICTURES_PIXELS).toBe(64_000_000);
   });
 
   test("the picture types are four media types for five extensions, a subset of the link extensions, never SVG", () => {

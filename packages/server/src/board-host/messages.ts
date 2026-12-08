@@ -99,7 +99,9 @@ export const pictureMessage = (
   key: number,
   mime: PictureMime,
   data: string,
-): HostMessage => ({ version, type: "picture", id, key, mime, data });
+  width: number,
+  height: number,
+): HostMessage => ({ version, type: "picture", id, key, mime, data, width, height });
 
 /** Text cut to the contract's limit on a refusal's detail, in code points as the schema counts. */
 export const cutDetail = (text: string): string => {

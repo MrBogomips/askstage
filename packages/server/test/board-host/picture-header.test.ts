@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { LINK_PICTURE_PIXELS, LINK_PICTURE_SIDE } from "@askstage/contract";
 import { checkPicture, type PictureExtension } from "../../src/board-host/picture-header.ts";
 import {
+  APNG_3X2,
   GIF_3X2,
   GIF_ANIM_3X2,
   JPEG_BASE_3X2,
@@ -118,11 +119,9 @@ describe("real files of each type and variant", () => {
     ["a baseline JPEG", "jpg", JPEG_BASE_3X2, size(3, 2)],
     ["a progressive JPEG", "jpeg", JPEG_PROG_3X2, size(3, 2)],
     ["a GIF87a", "gif", GIF_3X2, size(3, 2)],
-    ["an animated GIF89a", "gif", GIF_ANIM_3X2, size(3, 2)],
     ["a lossy WebP", "webp", WEBP_LOSSY_3X2, size(3, 2)],
     ["a lossless WebP", "webp", WEBP_LOSSLESS_3X2, size(3, 2)],
     ["a WebP with alpha", "webp", WEBP_ALPHA_3X2, size(3, 2)],
-    ["an animated WebP", "webp", WEBP_ANIM_3X2, size(3, 2)],
   ] as const)("%s", (_name, extension, bytes, expected) => {
     expect(ok(extension, bytes)).toEqual(expected);
   });
@@ -135,11 +134,15 @@ describe("real files of each type and variant", () => {
   });
 
   test.each([
-    ["a PNG", "png", PNG_RGB_3X2, 24],
+    // The chunks are walked whole: a PNG is taken once its IHDR is complete, with its checksum.
+    ["a PNG", "png", PNG_RGB_3X2, 33],
     // A GIF may end between blocks once it has a frame: only its trailer may be missing.
     ["a GIF", "gif", GIF_3X2, GIF_3X2.length - 1],
-    ["a lossy WebP", "webp", WEBP_LOSSY_3X2, 30],
-    ["a lossless WebP", "webp", WEBP_LOSSLESS_3X2, 25],
+    // The chunks of a WebP are walked to the end, a size past it refused: only a file cut between
+    // chunks, as one with a canvas cut after its VP8X, is still taken.
+    ["a lossy WebP", "webp", WEBP_LOSSY_3X2, WEBP_LOSSY_3X2.length],
+    // (its chunk has an odd size, and its padding byte need not be there)
+    ["a lossless WebP", "webp", WEBP_LOSSLESS_3X2, WEBP_LOSSLESS_3X2.length - 1],
     ["a WebP with a canvas", "webp", WEBP_ALPHA_3X2, 30],
   ] as const)(
     "%s cut anywhere before its header ends is refused",
@@ -273,6 +276,27 @@ describe("GIF", () => {
     expect(ok("gif", gif(10, 10, [[5, 6, 20, 20]]))).toEqual(size(25, 26));
     expect(why("gif", gif(1, 1, [[0, 0, 8193, 1]]))).toBe("size");
     expect(why("gif", gif(1, 1, [[0, 8000, 1, 1000]]))).toBe("size");
+    expect(why("gif", gif(100, 100, [[0, 0, 4001, 4000]]))).toBe("size");
+  });
+
+  // A GIF of more than one image is an animation, which a browser plays frame by frame: refused, so
+  // that what a picture costs the tab is its pixels, once (W-1).
+  test("a second image refuses, wherever it starts, whatever the frames' sizes", () => {
+    const twice = gif(2, 2, [
+      [0, 0, 2, 2],
+      [0, 0, 2, 2],
+    ]);
+    expect(why("gif", twice)).toBe("animated");
+    expect(
+      why(
+        "gif",
+        gif(2, 2, [
+          [0, 0, 2, 2],
+          [0, 0, 2, 2],
+          [1, 1, 9, 9],
+        ]),
+      ),
+    ).toBe("animated");
     expect(
       why(
         "gif",
@@ -281,20 +305,44 @@ describe("GIF", () => {
           [0, 0, 4001, 4000],
         ]),
       ),
-    ).toBe("size");
+    ).toBe("animated");
   });
 
-  test("a later frame counts as the first does", () => {
+  test("a second image after an extension block refuses, and a trailing extension alone does not", () => {
+    const image = [0x2c, 0, 0, 0, 0, 2, 0, 2, 0, 0, 2, 2, 0x44, 0x01, 0];
+    const comment = [0x21, 0xfe, 3, 0x61, 0x62, 0x63, 0];
+    const control = [0x21, 0xf9, 4, 0, 10, 0, 0, 0];
+    const head = [...text("GIF89a"), ...le16(2), ...le16(2), 0, 0, 0];
+    expect(why("gif", join(head, control, image, comment, control, image, [0x3b]))).toBe(
+      "animated",
+    );
     expect(
-      ok(
+      why(
         "gif",
-        gif(2, 2, [
-          [0, 0, 2, 2],
-          [0, 0, 2, 2],
-          [1, 1, 9, 9],
-        ]),
+        join(head, image, [0x21, 0xff, 11, ...text("NETSCAPE2.0"), 3, 1, 0, 0, 0], image, [0x3b]),
       ),
-    ).toEqual(size(10, 10));
+    ).toBe("animated");
+    // One image and a comment, a graphic control and an application extension after it: a still.
+    expect(ok("gif", join(head, control, image, comment, [0x3b]))).toEqual(size(2, 2));
+    expect(ok("gif", join(head, image, comment, control, [0x3b]))).toEqual(size(2, 2));
+    expect(
+      ok("gif", join(head, image, [0x21, 0xff, 11, ...text("NETSCAPE2.0"), 3, 1, 0, 0, 0, 0x3b])),
+    ).toEqual(size(2, 2));
+  });
+
+  test("the real animated GIF refuses, the real still ones are taken", () => {
+    expect(why("gif", GIF_ANIM_3X2)).toBe("animated");
+    expect(ok("gif", GIF_3X2)).toEqual(size(3, 2));
+  });
+
+  test("a second image whose block is cut short is a header, not a pass", () => {
+    const twice = gif(2, 2, [
+      [0, 0, 2, 2],
+      [0, 0, 2, 2],
+    ]);
+    // The first image ends at its own 0 sub-block terminator: cut inside the second image's descriptor.
+    const first = gif(2, 2).length - 1;
+    expect(why("gif", twice.slice(0, first + 4))).toBe("header");
   });
 
   test("a file with no frame, or a walk that runs out, is refused", () => {
@@ -403,6 +451,175 @@ describe("WebP", () => {
     expect(why("webp", riff(chunk("EXIF", [1, 2, 3, 4])))).toBe("header");
     expect(why("webp", riff(chunk("ALPH", Array(30).fill(0))))).toBe("header");
     expect(why("webp", vp8x(5, 5).slice(0, 25))).toBe("header");
+  });
+});
+
+describe("PNG animation (W-1)", () => {
+  const stillChunks = (width: number, height: number) => png(width, height);
+  const pngChunk = (type: string, payload: readonly number[]) =>
+    join(be32(payload.length), text(type), payload, be32(0));
+  const body = (...chunks: Uint8Array[]) => join(PNG_SIGNATURE, ...chunks);
+  const ihdr = pngChunk("IHDR", [...be32(3), ...be32(2), 8, 2, 0, 0, 0]);
+  const idat = pngChunk("IDAT", [1, 2, 3]);
+
+  test("the real APNG refuses, the real still ones are taken", () => {
+    expect(why("png", APNG_3X2)).toBe("animated");
+    expect(ok("png", PNG_RGB_3X2)).toEqual(size(3, 2));
+    expect(ok("png", PNG_PAL_1X1)).toEqual(size(1, 1));
+    expect(ok("png", stillChunks(5, 4))).toEqual(size(5, 4));
+  });
+
+  test("an acTL, an fcTL or an fdAT chunk before the first IDAT refuses", () => {
+    for (const type of ["acTL", "fcTL", "fdAT"]) {
+      expect(why("png", body(ihdr, pngChunk(type, [0, 0, 0, 2, 0, 0, 0, 0]), idat))).toBe(
+        "animated",
+      );
+    }
+    // Other chunks before the IDAT, ancillary or not, are walked over.
+    expect(
+      ok("png", body(ihdr, pngChunk("PLTE", [0, 0, 0]), pngChunk("tEXt", [65, 0, 66]), idat)),
+    ).toEqual(size(3, 2));
+  });
+
+  test("an acTL after the first IDAT is ignored by browsers, so it passes", () => {
+    expect(ok("png", body(ihdr, idat, pngChunk("acTL", [0, 0, 0, 2, 0, 0, 0, 0]), idat))).toEqual(
+      size(3, 2),
+    );
+    expect(
+      ok("png", body(ihdr, idat, pngChunk("fdAT", [0, 0, 0, 1, 1]), pngChunk("IEND", []))),
+    ).toEqual(size(3, 2));
+  });
+
+  test("a chunk length past the end of the file refuses, as does one cut in its type", () => {
+    const whole = body(ihdr, pngChunk("tEXt", [1, 2, 3, 4]), idat);
+    const at = ihdr.length + 8;
+    for (let cut = 8 + ihdr.length + 1; cut < at + 4 + 8; cut += 1) {
+      expect({ cut, result: why("png", whole.slice(0, cut)) }).toEqual({ cut, result: "header" });
+    }
+    expect(why("png", body(ihdr, join(be32(0xffffffff), text("tEXt"))))).toBe("header");
+    expect(why("png", body(ihdr, join(be32(0x7fffffff), text("acTL"), [0, 0])))).toBe("header");
+    // Ends exactly between chunks before any IDAT: a header-only PNG, as the bounds tests make.
+    expect(ok("png", body(ihdr))).toEqual(size(3, 2));
+    expect(ok("png", body(ihdr, pngChunk("tEXt", [1])))).toEqual(size(3, 2));
+  });
+});
+
+describe("WebP animation (W-1)", () => {
+  const vp8xFlags = (flags: number, ...more: Uint8Array[]) =>
+    riff(chunk("VP8X", [flags, 0, 0, 0, ...le24(2), ...le24(1)]), ...more);
+  const still = chunk("VP8L", [0x2f, ...le32(2 + (1 << 14)), 0, 0]);
+
+  test("the real animated WebP refuses, the real still ones are taken", () => {
+    expect(why("webp", WEBP_ANIM_3X2)).toBe("animated");
+    expect(ok("webp", WEBP_ALPHA_3X2)).toEqual(size(3, 2));
+    expect(ok("webp", WEBP_LOSSY_3X2)).toEqual(size(3, 2));
+    expect(ok("webp", WEBP_LOSSLESS_3X2)).toEqual(size(3, 2));
+  });
+
+  test("a VP8X with the animation flag refuses, wherever the other flags stand", () => {
+    expect(why("webp", vp8xFlags(0x02, still))).toBe("animated");
+    expect(why("webp", vp8xFlags(0x02 | 0x10, still))).toBe("animated");
+    expect(why("webp", vp8xFlags(0xff, still))).toBe("animated");
+    expect(why("webp", vp8xFlags(0x02))).toBe("animated");
+  });
+
+  test("a still VP8X with alpha, an ICC profile, EXIF or XMP is taken", () => {
+    for (const flags of [0x10, 0x20, 0x08, 0x04, 0x10 | 0x20 | 0x08 | 0x04]) {
+      expect(
+        ok("webp", vp8xFlags(flags, chunk("ICCP", [1, 2]), still, chunk("EXIF", [1]))),
+      ).toEqual(size(3, 2));
+    }
+  });
+
+  test("an ANIM or an ANMF chunk anywhere refuses, though the flag is clear", () => {
+    expect(why("webp", vp8xFlags(0, still, chunk("ANMF", Array(16).fill(0))))).toBe("animated");
+    expect(why("webp", vp8xFlags(0, chunk("ANIM", [0, 0, 0, 0, 0, 0]), still))).toBe("animated");
+    expect(
+      why(
+        "webp",
+        vp8xFlags(0, chunk("EXIF", [1, 2, 3]), chunk("XMP ", [1]), still, chunk("ANMF", [])),
+      ),
+    ).toBe("animated");
+    expect(
+      why("webp", riff(chunk("VP8L", [0x2f, ...le32(2 + (1 << 14)), 0, 0]), chunk("ANMF", []))),
+    ).toBe("animated");
+  });
+
+  test("a chunk's declared size past the end of the file refuses; an odd size is padded to even", () => {
+    const whole = vp8xFlags(0, still, chunk("EXIF", [1, 2, 3]));
+    expect(ok("webp", whole)).toEqual(size(3, 2));
+    expect(why("webp", whole.slice(0, whole.length - 2))).toBe("header");
+    expect(why("webp", whole.slice(0, whole.length - 5))).toBe("header");
+    // The pad of the last odd chunk is not needed to be there.
+    expect(ok("webp", whole.slice(0, whole.length - 1))).toEqual(size(3, 2));
+    const huge = join(vp8xFlags(0), text("ANMF"), le32(0xffffffff));
+    expect(why("webp", huge)).toBe("header");
+    // An ANMF whose pad byte hides the next chunk's start: the walk steps by size padded to even.
+    expect(why("webp", vp8xFlags(0, chunk("JUNK", [1, 2, 3]), chunk("ANMF", [])))).toBe("animated");
+    // A trailing stub of fewer than 8 bytes is a header.
+    expect(why("webp", join(vp8xFlags(0, still), [1, 2, 3]))).toBe("header");
+  });
+});
+
+describe("what the check does with bytes it should not trust (W-1)", () => {
+  // A seeded generator, so a failure repeats.
+  const generator = (seed: number) => () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed;
+  };
+  const files: readonly [PictureExtension, Uint8Array][] = [
+    ["png", PNG_RGB_3X2],
+    ["png", APNG_3X2],
+    ["gif", GIF_3X2],
+    ["gif", GIF_ANIM_3X2],
+    ["webp", WEBP_ALPHA_3X2],
+    ["webp", WEBP_ANIM_3X2],
+    ["jpg", JPEG_BASE_3X2],
+  ];
+
+  test("every cut and many flipped bytes of each real file give a verdict, and never throw", () => {
+    const next = generator(124);
+    for (const [extension, bytes] of files) {
+      for (let length = 0; length <= bytes.length; length += 1) {
+        expect(() => checkPicture(extension, bytes.slice(0, length))).not.toThrow();
+      }
+      for (let round = 0; round < 400; round += 1) {
+        const copy = bytes.slice();
+        for (let flips = 1 + (next() % 3); flips > 0; flips -= 1)
+          copy[next() % copy.length] = next() & 255;
+        expect(() => checkPicture(extension, copy)).not.toThrow();
+      }
+    }
+  });
+
+  test("a 2 MiB file of chunks as short as a format allows is walked in a time that does not grow past a pass", () => {
+    const SIZE = 2 * 1024 * 1024;
+    const worst: [PictureExtension, Uint8Array][] = [];
+    // PNG: 12-byte empty chunks of an ancillary type, then an IDAT.
+    const pngBig = new Uint8Array(SIZE);
+    pngBig.set(png(1, 1).slice(0, 33));
+    for (let at = 33; at + 12 <= SIZE; at += 12)
+      pngBig.set([0, 0, 0, 0, 0x74, 0x45, 0x58, 0x74], at);
+    worst.push(["png", pngBig]);
+    // WebP: 8-byte empty chunks after the canvas.
+    const webpBig = new Uint8Array(SIZE);
+    webpBig.set(vp8x(1, 1).slice(0, 30));
+    for (let at = 30; at + 8 <= SIZE; at += 8)
+      webpBig.set([0x4a, 0x55, 0x4e, 0x4b, 0, 0, 0, 0], at);
+    worst.push(["webp", webpBig]);
+    // GIF: 3-byte comment extensions (0x21, 0xfe, 0) after one image.
+    const gifBig = new Uint8Array(SIZE);
+    gifBig.set(gif(1, 1).slice(0, -1));
+    for (let at = gif(1, 1).length - 1; at + 3 <= SIZE; at += 3) gifBig.set([0x21, 0xfe, 0], at);
+    worst.push(["gif", gifBig]);
+    for (const [extension, bytes] of worst) {
+      const started = performance.now();
+      const result = checkPicture(extension, bytes);
+      const took = performance.now() - started;
+      // Every chunk is stepped over once: a 2 MiB file takes milliseconds.
+      expect({ extension, took: took < 250 }).toEqual({ extension, took: true });
+      expect(result.ok || result.reason === "header").toBe(true);
+    }
   });
 });
 

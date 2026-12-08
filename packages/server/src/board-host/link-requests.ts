@@ -194,11 +194,11 @@ export const pictureLink = (
   if (!read.ok) return refused(request, readRefusals[read.reason]);
   spend(read.bytes.length);
   const extension = (linkFileExtension(target.file) ?? "") as keyof typeof LINK_PICTURE_TYPES;
-  if (!checkPicture(extension, read.bytes).ok) {
-    return refused(request, ["link-picture", NOT_A_PICTURE]);
-  }
+  const checked = checkPicture(extension, read.bytes);
+  if (!checked.ok) return refused(request, ["link-picture", NOT_A_PICTURE]);
   const mime: PictureMime = LINK_PICTURE_TYPES[extension];
-  return pictureMessage(request.id, request.key, mime, Buffer.from(read.bytes).toString("base64"));
+  const data = Buffer.from(read.bytes).toString("base64");
+  return pictureMessage(request.id, request.key, mime, data, checked.width, checked.height);
 };
 
 /**

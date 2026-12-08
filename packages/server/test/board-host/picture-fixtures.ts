@@ -86,6 +86,17 @@ export const WEBP_ANIM_3X2 = bytes(
     "f79f3fffb9f3fffb9f3fe8cfffff29fbfff238ffff238ffe50200000",
 );
 
+// An APNG, made with Pillow 12.0.0 (`save_all=True` with two 3 x 2 RGB frames, red then blue, 100 ms,
+// looping forever) and read back by `file` (a 3 x 2 PNG): its chunks are IHDR, acTL (2 frames), fcTL,
+// IDAT, fcTL, fdAT, IEND.
+export const APNG_3X2 = bytes(
+  "89504e470d0a1a0a0000000d49484452000000030000000208020000001216f14d000000086163544c0000000200" +
+    "000000f38d93700000001a6663544c0000000000000003000000020000000000000000006403e80000d6b70f4500" +
+    "00001049444154789c633cc100054c300603000f1400cc20b210a20000001a6663544c000000010000000300000" +
+    "0020000000000000000006403e800004dc4e591000000186664415400000002789c63646038c100064c108a8181" +
+    "01000d8400cc369848a40000000049454e44ae426082",
+);
+
 /** A PNG header that declares `width` x `height`: the signature and an IHDR, no pixels. */
 export const pngDeclaring = (width: number, height: number): Uint8Array => {
   const be32 = (value: number) => [

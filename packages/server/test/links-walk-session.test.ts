@@ -4,10 +4,13 @@ import { join } from "node:path";
 import { LINK_PICTURE_BYTES, LINK_VIEW_BYTES } from "@askstage/contract";
 import { connectBoard, version } from "./board-host/helpers.ts";
 import {
+  APNG_3X2,
   GIF_3X2,
+  GIF_ANIM_3X2,
   JPEG_BASE_3X2,
   PNG_RGB_3X2,
   pngDeclaring,
+  WEBP_ANIM_3X2,
   WEBP_LOSSY_3X2,
 } from "./board-host/picture-fixtures.ts";
 import { composedAsk, composedSessions } from "./composed-session.ts";
@@ -32,7 +35,7 @@ const PLAN = [
   "[figures](figures.xlsx) [big](big.md) [binary](binary.md) [out](../../outside.md)",
   "![flow](img/flow.png) ![photo](img/photo.jpg) ![anim](img/anim.gif) ![shot](img/shot.webp)",
   "![symbolic](img/sym.png) ![hard](img/hard.png) ![huge](img/huge.png) ![wide](img/wide.png)",
-  "![fake](img/fake.png) ![vector](img/vector.svg) ![page](img/page.html) ![via](linked/flow.png)",
+  "![fake](img/fake.png) ![moving](img/moving.gif) ![apng](img/moving.png) ![shot2](img/moving.webp) ![vector](img/vector.svg) ![page](img/page.html) ![via](linked/flow.png)",
 ].join("\n");
 const RISKS = "# Risks\n\n![chart](chart.png) [deep](more/deep.md) [plan](plan.md)";
 const DEEP = "# Deep\n\n![up](../img/flow.png) ![own](own.png) [plan](../plan.md)";
@@ -62,6 +65,9 @@ linkSync(join(docs, "img", "twin.png"), join(docs, "img", "hard.png"));
 writeFileSync(join(docs, "img", "huge.png"), pngDeclaring(4001, 4000));
 writeFileSync(join(docs, "img", "wide.png"), Buffer.alloc(LINK_PICTURE_BYTES + 1, 7));
 writeFileSync(join(docs, "img", "fake.png"), JPEG_BASE_3X2);
+writeFileSync(join(docs, "img", "moving.gif"), GIF_ANIM_3X2);
+writeFileSync(join(docs, "img", "moving.png"), APNG_3X2);
+writeFileSync(join(docs, "img", "moving.webp"), WEBP_ANIM_3X2);
 writeFileSync(join(docs, "img", "vector.svg"), "<svg xmlns='http://www.w3.org/2000/svg'/>");
 writeFileSync(join(docs, "img", "page.html"), "<script>alert(1)</script>");
 
@@ -204,6 +210,13 @@ describe("picture, on real files", () => {
     expect(await by("img/wide.png")).toBe("link-too-large");
     expect(await by("img/fake.png")).toBe("link-picture");
     expect(await by("img/huge.png")).toBe("link-picture");
+  });
+
+  test("W-1: an animated GIF, an animated PNG and an animated WebP are link-picture", async () => {
+    const { board } = await open("walk-pic-moving-x7k2");
+    for (const target of ["img/moving.gif", "img/moving.png", "img/moving.webp"]) {
+      expect(await reasonOf(board, { target }, "picture")).toBe("link-picture");
+    }
   });
 
   test("F9: an SVG, an HTML file and a Markdown file as a picture are link-target", async () => {

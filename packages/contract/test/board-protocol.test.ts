@@ -128,7 +128,16 @@ const toPage = {
   // Minor 1.3: the text of the file a `read` named.
   document: { version, type: "document", id: 11, key: 3, text: "# Requirements\n\nDraft 3.\n" },
   // Minor 1.4: the bytes of a picture, as the answer to a `picture` request.
-  picture: { version, type: "picture", id: 13, key: 3, mime: "image/png", data: "iVBORw0KGgo=" },
+  picture: {
+    version,
+    type: "picture",
+    id: 13,
+    key: 3,
+    mime: "image/png",
+    data: "iVBORw0KGgo=",
+    width: 3,
+    height: 2,
+  },
 } as const;
 
 const problemPaths = (result: Checked<unknown>) =>
@@ -1388,6 +1397,23 @@ describe("what a document names (minor 1.4, Issue #124)", () => {
     const { data: _d, ...noData } = toPage.picture;
     expect(pagePaths(noData)).toEqual(["/data"]);
     expect(pagePaths({ ...toPage.picture, text: "x" })).toEqual(["/text"]);
+  });
+
+  test("the `picture` message says the picture's size: whole numbers, 1 to 8,192 on a side", () => {
+    expect(validateBoardMessage("toPage", { ...toPage.picture, width: 8192, height: 1 }).ok).toBe(
+      true,
+    );
+    expect(validateBoardMessage("toPage", { ...toPage.picture, width: 1, height: 8192 }).ok).toBe(
+      true,
+    );
+    for (const bad of [0, 8193, -1, 1.5, "3", null]) {
+      expect(pagePaths({ ...toPage.picture, width: bad })).toEqual(["/width"]);
+      expect(pagePaths({ ...toPage.picture, height: bad })).toEqual(["/height"]);
+    }
+    const { width: _w, ...noWidth } = toPage.picture;
+    expect(pagePaths(noWidth)).toEqual(["/width"]);
+    const { height: _h, ...noHeight } = toPage.picture;
+    expect(pagePaths(noHeight)).toEqual(["/height"]);
   });
 
   test("a picture of 2 MiB fits the message, one byte more does not", () => {

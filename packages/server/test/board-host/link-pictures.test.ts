@@ -2,10 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { LINK_PICTURE_BYTES } from "@askstage/contract";
 import { version } from "./helpers.ts";
 import {
+  APNG_3X2,
   GIF_3X2,
+  GIF_ANIM_3X2,
   JPEG_BASE_3X2,
   PNG_RGB_3X2,
   pngDeclaring,
+  WEBP_ANIM_3X2,
   WEBP_LOSSY_3X2,
 } from "./picture-fixtures.ts";
 import { expectHostMessage, nextState, shell } from "./protocol-requests.ts";
@@ -56,7 +59,62 @@ describe("each picture type is sent as data with its media type", () => {
         key: keys.Plan,
         mime,
         data: base64(bytes),
+        // The size the header says, which the view counts and sets nothing from.
+        width: 3,
+        height: 2,
       });
+    });
+  });
+
+  test("the size is the header's: a GIF whose frame passes its screen says the frame's", async () => {
+    await withWalk(
+      { ...FILES, "img/anim.gif": gifOneFrame(1, 1, 50, 40) },
+      async ({ board, keys }) => {
+        await board.send(shell("picture", 1, { key: keys.Plan, target: "img/anim.gif" }));
+        expect(await board.next()).toMatchObject({ type: "picture", width: 50, height: 40 });
+      },
+    );
+  });
+});
+
+const gifOneFrame = (screenW: number, screenH: number, w: number, h: number) =>
+  Uint8Array.from([
+    ...Buffer.from("GIF89a", "latin1"),
+    screenW & 255,
+    screenW >> 8,
+    screenH & 255,
+    screenH >> 8,
+    0,
+    0,
+    0,
+    0x2c,
+    0,
+    0,
+    0,
+    0,
+    w & 255,
+    w >> 8,
+    h & 255,
+    h >> 8,
+    0,
+    2,
+    2,
+    0x44,
+    1,
+    0,
+    0x3b,
+  ]);
+
+describe("an animated picture is link-picture, and nothing of it is sent (W-1)", () => {
+  test.each([
+    ["img/flow.png", APNG_3X2],
+    ["img/anim.gif", GIF_ANIM_3X2],
+    ["img/shot.webp", WEBP_ANIM_3X2],
+  ])("%s", async (target, bytes) => {
+    await withWalk({ ...FILES, [target]: bytes }, async ({ board, keys }) => {
+      await board.send(shell("picture", 1, { key: keys.Plan, target }));
+      await refusedFor(board, 1, "link-picture");
+      expect(board.pending).toEqual([]);
     });
   });
 });
@@ -199,9 +257,9 @@ describe("the picture's file and its bytes", () => {
 
   test("2 MiB are sent, one byte more is link-too-large", async () => {
     await withWalk(FILES, async ({ host, board, keys }) => {
-      const exact = pngDeclaring(1, 1);
+      // A real PNG, then padding: the walk of its chunks stops at the first IDAT.
       const padded = new Uint8Array(LINK_PICTURE_BYTES);
-      padded.set(exact);
+      padded.set(PNG_RGB_3X2);
       host.linkFiles.write("img/flow.png", padded);
       await board.send(shell("picture", 1, { key: keys.Plan, target: "img/flow.png" }));
       expect(await board.next()).toMatchObject({ type: "picture", mime: "image/png" });

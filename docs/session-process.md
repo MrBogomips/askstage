@@ -50,7 +50,8 @@ the board on `127.0.0.1`.
   fresh look. What a document names (Issue #124): `resolveLinkTarget`
   (`packages/contract/src/page/link-target.ts`) resolves a target in the name only, and
   `board-host/link-requests.ts` walks from the declared link on each request; a picture's header is
-  read by `packages/server/src/board-host/picture-header.ts`. Nothing about a link is told to the agent or a
+  read by `packages/server/src/board-host/picture-header.ts`, which also refuses an animated picture and
+  gives the size the `picture` answer carries. Nothing about a link is told to the agent or a
   page; `snapshot` lists links by name and target.
 - **`snapshot`** writes a JSON record of the session under `.askstage/snapshots/`, or the folder the
   `snapshotFolder` key names: the questions with their status and the answers sent, the pages by

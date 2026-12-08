@@ -84,6 +84,12 @@ export const LINK_PICTURES_PER_DOCUMENT = 32;
 /** The most bytes of pictures the shell asks for in one document (informative: the shell's own). */
 export const LINK_PICTURES_BYTES = 16 * 1024 * 1024;
 
+/**
+ * The most pixels, width times height added up, of the pictures the shell draws in one document
+ * (informative: the shell's own). A picture that would pass it is not drawn.
+ */
+export const LINK_PICTURES_PIXELS = 64_000_000;
+
 /** The folder page files are read from, under the project root. */
 export const PAGES_FOLDER = ".askstage/pages";
 

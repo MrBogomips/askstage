@@ -2,7 +2,9 @@
 // document is drawn, the view asks the session process for the places the builder listed, one at a
 // time and in the document's order. It asks for the first `LINK_PICTURES_PER_DOCUMENT` only and stops
 // once the bytes received add up to `LINK_PICTURES_BYTES` (what arrived counts, whether or not it
-// checks). A place that cannot be filled (a
+// checks) or the pixels of the pictures drawn to `LINK_PICTURES_PIXELS` (the answer says each one's
+// size; they are counted and nothing is set from them: a picture that would pass the total is not
+// drawn and keeps its words). A place that cannot be filled (a
 // refusal, a lost connection, an answer that does not check) keeps its words. The caller says,
 // before each request and after each answer, whether the document is still the one shown: a
 // document that changed (Back, a follow, Reload, Close) stops the asking, and a late answer is
@@ -11,7 +13,13 @@
 // a second, up to `PICTURE_BUSY_RETRIES` times, and then keeps its words; no other refusal is asked
 // for again.
 
-import { LINK_PICTURES_BYTES, LINK_PICTURES_PER_DOCUMENT } from "@askstage/contract";
+import {
+  LINK_PICTURE_PIXELS,
+  LINK_PICTURE_SIDE,
+  LINK_PICTURES_BYTES,
+  LINK_PICTURES_PER_DOCUMENT,
+  LINK_PICTURES_PIXELS,
+} from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import type { PictureSlot } from "./markdown.ts";
 import { pictureImage } from "./picture.ts";
@@ -32,6 +40,16 @@ export const PICTURE_BUSY_RETRIES = 3;
 /** Waits `ms` on the system's clock. */
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
+// A side the session may say: a whole number of 1 to `LINK_PICTURE_SIDE`.
+const isSide = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= LINK_PICTURE_SIDE;
+
+// The pixels an answer says its picture has, or undefined when it does not say.
+const pixelsOf = (reply: Reply): number | undefined => {
+  const { width, height } = reply as { width?: unknown; height?: unknown };
+  return isSide(width) && isSide(height) ? width * height : undefined;
+};
+
 const isBusy = (reply: Reply): boolean => reply.type === "refused" && reply.reason === "link-busy";
 
 /**
@@ -48,6 +66,7 @@ export const fillPictures = async (
   pause: (ms: number) => Promise<void> = sleep,
 ): Promise<void> => {
   let received = 0;
+  let pixels = 0;
   for (const slot of slots.slice(0, LINK_PICTURES_PER_DOCUMENT)) {
     if (!current()) return;
     let reply = await ask(targetWithoutFragment(slot.target));
@@ -64,9 +83,17 @@ export const fillPictures = async (
     }
     const img = pictureImage(reply, slot.words, key);
     if (img !== undefined) {
-      slot.place.replaceWith(img);
-      drawn(img);
+      const said = pixelsOf(reply);
+      // An answer that does not say its size is not drawn and counts the most a picture may; the
+      // picture that would pass the total is not drawn either, and no other is asked for.
+      if (said === undefined) pixels += LINK_PICTURE_PIXELS;
+      else if (pixels + said > LINK_PICTURES_PIXELS) return;
+      else {
+        pixels += said;
+        slot.place.replaceWith(img);
+        drawn(img);
+      }
     }
-    if (received >= LINK_PICTURES_BYTES) return;
+    if (received >= LINK_PICTURES_BYTES || pixels >= LINK_PICTURES_PIXELS) return;
   }
 };

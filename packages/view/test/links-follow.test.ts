@@ -56,7 +56,7 @@ const refused = (reason: string): Reply =>
   ({ type: "refused", version: "1.4", id: 1, reason, detail: "" }) as Reply;
 const offline = { type: "offline", id: 1 } as Reply;
 const picture = (data = "AAAA", mime = "image/png"): Reply =>
-  ({ type: "picture", version: "1.4", id: 1, key: 7, mime, data }) as Reply;
+  ({ type: "picture", version: "1.4", id: 1, key: 7, mime, data, width: 3, height: 2 }) as Reply;
 
 type Read = { key: number; via: readonly string[] | undefined; settle: (reply: Reply) => void };
 type Picture = Read & { target: string };

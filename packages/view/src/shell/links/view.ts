@@ -190,7 +190,20 @@ export class MarkdownView {
     this.#told = true;
     this.#shown += 1;
     this.#reads += 1;
+    this.#empty();
     this.#deps.overlayClosed();
+  }
+
+  /**
+   * What the view holds of the document: its nodes (the pictures with them: a closed dialog keeps
+   * what it holds in memory), its headings, the place to keep and the link that raised the bar.
+   */
+  #empty(): void {
+    this.#body?.replaceChildren();
+    this.#headings = undefined;
+    this.#holdAt = undefined;
+    this.#pressed = null;
+    if (this.#bar !== undefined) hideBar(this.#bar);
   }
 
   /** Once the view has closed: the Links dialog is drawn again, the focus on this link's row. */

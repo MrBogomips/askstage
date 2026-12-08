@@ -381,13 +381,16 @@ export type DocumentMessage = Versioned & {
 /** The media types of a picture the view shows (minor 1.4). */
 export type PictureMime = "image/png" | "image/jpeg" | "image/gif" | "image/webp";
 
-/** Minor 1.4: the bytes of the picture a `picture` request named, in base64. */
+/** Minor 1.4: the bytes of the picture a `picture` request named, in base64, and its size. */
 export type PictureMessage = Versioned & {
   readonly type: "picture";
   readonly id: number;
   readonly key: number;
   readonly mime: PictureMime;
   readonly data: string;
+  /** The picture's size in pixels, from its header: 1 to `LINK_PICTURE_SIDE` each. */
+  readonly width: number;
+  readonly height: number;
 };
 
 export type DoneMessage = Versioned & {

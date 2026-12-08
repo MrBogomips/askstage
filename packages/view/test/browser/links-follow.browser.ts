@@ -19,7 +19,15 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Board, post, sleep, startWorld, stopWorld, until, type World } from "./harness.ts";
-import { GIF_3X2, JPEG_3X2, pngOf, WEBP_3X2 } from "./pictures-fixture.ts";
+import {
+  APNG_3X2,
+  GIF_3X2,
+  GIF_ANIM_3X2,
+  JPEG_3X2,
+  pngOf,
+  WEBP_3X2,
+  WEBP_ANIM_3X2,
+} from "./pictures-fixture.ts";
 import { PAGES_FOLDER, type TestAsk } from "./session.ts";
 
 const LAN_NAME = "askstage.lan";
@@ -91,6 +99,13 @@ const prepare = (target: World): void => {
     "tall.md",
     `![a](img/tall.png)\n\n![b](img/tall.png)\n\n![c](img/tall.png)\n\n${FILLER}\n\n[Plan](plan.md)\n\n${FILLER}\n\n${FILLER}\n`,
   );
+  write("img/moving.gif", GIF_ANIM_3X2);
+  write("img/moving.png", APNG_3X2);
+  write("img/moving.webp", WEBP_ANIM_3X2);
+  write(
+    "moving.md",
+    "# Moving\n\n![A moving gif](img/moving.gif) ![An animated png](img/moving.png) ![A moving webp](img/moving.webp)\n\n![A still jpeg](img/b.jpg)\n",
+  );
   write("img/b.jpg", JPEG_3X2);
   write("img/c.gif", GIF_3X2);
   write("img/d.webp", WEBP_3X2);
@@ -129,6 +144,7 @@ const askOf = (target: World, label: string, links: object[] = []): Promise<Test
           { name: "Long", file: "follow/long.md" },
           { name: "Tall", file: "follow/tall.md" },
           { name: "Forms", file: "follow/forms.md" },
+          { name: "Moving", file: "follow/moving.md" },
           { name: "Chain", file: "follow/chain1.md" },
           ...links,
         ],
@@ -613,6 +629,72 @@ describe("F5, F9: over the network", () => {
     expect(await headOf(board).allTextContents()).toEqual(["Reload", "Close"]);
     expect(await viewOf(board).locator('[data-action="open"]').count()).toBe(0);
     expect(sent(board, "open")).toEqual([]);
+    await board.close();
+  });
+});
+
+describe("W-1: a picture that moves is not shown, and the view empties itself", () => {
+  test("an animated GIF, an animated PNG and an animated WebP stay as words, and no img is made for them; the still picture beside them is drawn", async () => {
+    const board = await Board.open(world, await askOf(world, "follow-moving"));
+    await openView(board, "Moving");
+    await until(
+      async () => (await bodyOf(board).locator("img").count()) === 1,
+      "its still picture",
+    );
+    await until(
+      async () => (await bodyOf(board).locator(".as-doc-picture").count()) === 3,
+      "the words of the three",
+    );
+    await sleep(500);
+    expect(
+      await bodyOf(board)
+        .locator("img")
+        .evaluateAll((nodes) => nodes.map((n) => (n as HTMLImageElement).alt)),
+    ).toEqual(["A still jpeg"]);
+    expect(await bodyOf(board).locator(".as-doc-picture").allTextContents()).toEqual([
+      "Picture not shown: A moving gif (img/moving.gif)",
+      "Picture not shown: An animated png (img/moving.png)",
+      "Picture not shown: A moving webp (img/moving.webp)",
+    ]);
+    // The three were asked for, in the document's order, and the session refused each.
+    expect(sent(board, "picture").map((message) => message.target)).toEqual([
+      "img/moving.gif",
+      "img/moving.png",
+      "img/moving.webp",
+      "img/b.jpg",
+    ]);
+    expect(
+      await viewOf(board).locator('img[src*="image/gif"], img[src*="image/webp"]').count(),
+    ).toBe(0);
+    await board.close();
+  });
+
+  test("Close and Escape leave the dialog with no img and no document node, and reopening reads and draws again", async () => {
+    const board = await Board.open(world, await askOf(world, "follow-empties"));
+    await openView(board, "Index");
+    await until(async () => (await bodyOf(board).locator("img").count()) === 4, "four pictures");
+    const held = () =>
+      viewOf(board).evaluate((node) => ({
+        images: node.querySelectorAll("img").length,
+        nodes: (node.querySelector(".as-doc-body") as HTMLElement).childNodes.length,
+        text: (node.querySelector(".as-doc-body") as HTMLElement).textContent,
+      }));
+    expect((await held()).images).toBe(4);
+    await viewOf(board).getByRole("button", { name: "Close" }).click();
+    await until(async () => !(await viewOf(board).isVisible()), "the view to close");
+    expect(await held()).toEqual({ images: 0, nodes: 0, text: "" });
+    const reads = sent(board, "read").length;
+    await rowFor(board, "Index").first().getByRole("button", { name: "Read here" }).click();
+    await viewOf(board).waitFor({ state: "visible" });
+    await settled(board);
+    await until(
+      async () => (await bodyOf(board).locator("img").count()) === 4,
+      "four pictures again",
+    );
+    expect(sent(board, "read").length).toBe(reads + 1);
+    await board.page.keyboard.press("Escape");
+    await until(async () => !(await viewOf(board).isVisible()), "the view to close");
+    expect(await held()).toEqual({ images: 0, nodes: 0, text: "" });
     await board.close();
   });
 });

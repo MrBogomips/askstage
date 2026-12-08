@@ -1,5 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { LINK_PICTURES_BYTES, LINK_PICTURES_PER_DOCUMENT } from "@askstage/contract";
+import {
+  LINK_PICTURES_BYTES,
+  LINK_PICTURES_PER_DOCUMENT,
+  LINK_PICTURES_PIXELS,
+} from "@askstage/contract";
 import { Window } from "happy-dom";
 import type { Reply } from "../src/shell/connection.ts";
 import { type PictureSlot, renderMarkdown } from "../src/shell/links/markdown.ts";
@@ -29,8 +33,8 @@ const doc = window.document as unknown as Document;
 const later = () => new Promise<void>((done) => setTimeout(done, 0));
 
 const KEY = 7;
-const picture = (data: string, mime = "image/png", key = KEY): Reply =>
-  ({ type: "picture", version: "1.4", id: 1, key, mime, data }) as Reply;
+const picture = (data: string, mime = "image/png", key = KEY, width = 1, height = 1): Reply =>
+  ({ type: "picture", version: "1.4", id: 1, key, mime, data, width, height }) as Reply;
 const refused = (reason: string): Reply =>
   ({ type: "refused", version: "1.4", id: 1, reason, detail: "" }) as Reply;
 const offline = { type: "offline", id: 1 } as Reply;
@@ -420,5 +424,97 @@ describe("a picture the session refused as link-busy (Y-2)", () => {
     asked[0]?.settle(refused("link-busy"));
     await done;
     expect(asked).toHaveLength(1);
+  });
+});
+
+describe("the pixels of a document's pictures (W-1)", () => {
+  const sized = (width: number, height: number) => picture("AAAA", "image/png", KEY, width, height);
+
+  test("the limit is 64 million pixels, and the contract says so", () => {
+    expect(LINK_PICTURES_PIXELS).toBe(64_000_000);
+  });
+
+  test("four pictures of 16 million pixels are drawn and no fifth is asked for", async () => {
+    doc.body.innerHTML = "";
+    const { asked, ask } = asking();
+    const done = fillPictures(slots(6), KEY, ask, () => true);
+    for (let index = 0; index < 4; index += 1) {
+      await later();
+      asked[index]?.settle(sized(4000, 4000));
+    }
+    await done;
+    expect(asked).toHaveLength(4);
+    expect(doc.querySelectorAll("img")).toHaveLength(4);
+    expect(doc.querySelectorAll("span")).toHaveLength(2);
+  });
+
+  test("the picture that would pass it is not drawn and keeps its words, and none after it is asked for", async () => {
+    doc.body.innerHTML = "";
+    const { asked, ask } = asking();
+    const done = fillPictures(slots(5), KEY, ask, () => true);
+    for (let index = 0; index < 3; index += 1) {
+      await later();
+      asked[index]?.settle(sized(4000, 4000));
+    }
+    await later();
+    asked[3]?.settle(sized(4000, 4001));
+    await done;
+    expect(asked).toHaveLength(4);
+    expect(doc.querySelectorAll("img")).toHaveLength(3);
+    expect(doc.querySelectorAll("span")).toHaveLength(2);
+    expect(doc.querySelectorAll("span")[0]?.textContent).toBe("words 3");
+  });
+
+  test("the picture that makes the total exactly the limit is drawn, then the asking stops", async () => {
+    doc.body.innerHTML = "";
+    const { asked, ask } = asking();
+    const done = fillPictures(slots(4), KEY, ask, () => true);
+    // The session's bound on one picture is 16 million; the shell counts what it is told.
+    asked[0]?.settle(sized(8000, 8000));
+    await done;
+    expect(asked).toHaveLength(1);
+    expect(doc.querySelectorAll("img")).toHaveLength(1);
+  });
+
+  test("a picture that is not drawn (a refusal, a type outside the list) adds no pixels", async () => {
+    doc.body.innerHTML = "";
+    const { asked, ask } = asking();
+    const done = fillPictures(slots(6), KEY, ask, () => true);
+    asked[0]?.settle(refused("link-picture"));
+    await later();
+    asked[1]?.settle(picture("AAAA", "image/svg+xml", KEY, 8192, 7000));
+    for (let index = 2; index < 6; index += 1) {
+      await later();
+      asked[index]?.settle(sized(4000, 4000));
+    }
+    await done;
+    expect(doc.querySelectorAll("img")).toHaveLength(4);
+  });
+
+  test("an answer with no size, or one that is not a whole number of 1 to 8,192, is not drawn and counts the most a picture may", async () => {
+    for (const bad of [
+      { width: undefined },
+      { width: 0 },
+      { height: 8193 },
+      { width: 1.5 },
+      { width: "3" },
+    ]) {
+      doc.body.innerHTML = "";
+      const { asked, ask } = asking();
+      const done = fillPictures(slots(3), KEY, ask, () => true);
+      asked[0]?.settle({ ...(sized(2, 2) as object), ...bad } as unknown as Reply);
+      await later();
+      asked[1]?.settle(sized(2, 2));
+      await later();
+      asked[2]?.settle(sized(2, 2));
+      await done;
+      expect(doc.querySelectorAll("img")).toHaveLength(2);
+      expect(doc.querySelectorAll("span")).toHaveLength(1);
+    }
+  });
+
+  test("the shell sets nothing from the size: the img holds the same attributes as before", () => {
+    const img = pictureImage(sized(3000, 2000), "A chart", KEY);
+    expect(img?.getAttributeNames().sort()).toEqual(["alt", "class", "src"]);
   });
 });

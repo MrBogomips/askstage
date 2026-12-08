@@ -47,6 +47,8 @@ let overlays: number;
 let backs: number[];
 let lan: boolean;
 let shown: MarkdownView;
+// What the session answers a `picture` request with: nothing, unless a test says.
+let pictureAnswer: () => Promise<Reply> = () => new Promise<Reply>(() => undefined);
 
 // A clock moved by hand, so the second of a hold is crossed without waiting.
 const handClock = () => {
@@ -83,10 +85,11 @@ beforeEach(() => {
   overlays = 0;
   backs = [];
   lan = false;
+  pictureAnswer = () => new Promise<Reply>(() => undefined);
   time = handClock();
   shown = new MarkdownView({
     read: request(reads),
-    picture: () => new Promise<Reply>(() => undefined),
+    picture: () => pictureAnswer(),
     open: request(opens),
     overlayClosed: () => void overlays++,
     network: () => lan,
@@ -671,5 +674,85 @@ describe("closing", () => {
     await showing("x");
     const names = [...view().querySelectorAll("button")].map((node) => node.textContent);
     expect(names).toEqual(["Reload", "Open in its application", "Close"]);
+  });
+});
+
+describe("W-1: the view empties itself when it closes", () => {
+  const PNG = {
+    type: "picture",
+    version: "1.4",
+    id: 1,
+    key: 7,
+    mime: "image/png",
+    data: "AAAA",
+    width: 3,
+    height: 2,
+  } as Reply;
+  const TEXT = "# Notes\n\n![chart](a.png) and [more](b.md)\n\nA paragraph.";
+  const drawn = async () => {
+    pictureAnswer = () => Promise.resolve(PNG);
+    await showing(TEXT);
+    await later();
+    expect(body().querySelectorAll("img")).toHaveLength(1);
+    expect(body().children.length).toBeGreaterThan(1);
+  };
+  const holdsNothing = () => {
+    expect(doc.querySelectorAll("img")).toHaveLength(0);
+    expect(body().childNodes).toHaveLength(0);
+    expect(body().textContent).toBe("");
+  };
+
+  test("Close", async () => {
+    await drawn();
+    close().click();
+    await later();
+    holdsNothing();
+  });
+
+  test("Escape, which cancels and then closes the dialog", async () => {
+    await drawn();
+    view().dispatchEvent(new window.Event("cancel", { cancelable: true }) as unknown as Event);
+    view().close();
+    await later();
+    holdsNothing();
+  });
+
+  test("a close from outside (the dialog's own close, the closing screen)", async () => {
+    await drawn();
+    view().close();
+    await later();
+    holdsNothing();
+  });
+
+  test("the ask ending under it (shut)", async () => {
+    await drawn();
+    shown.shut();
+    await later();
+    holdsNothing();
+  });
+
+  test("the document before the next opening: reopening reads again, and shows the new document", async () => {
+    await drawn();
+    close().click();
+    await later();
+    reads.length = 0;
+    shown.open(note);
+    expect(reads).toHaveLength(1);
+    expect(body().textContent).toBe("Reading…");
+    reads[0]?.settle(document_("# Again"));
+    await later();
+    expect(body().querySelector("h1")?.textContent).toBe("Again");
+    expect(doc.querySelectorAll("img")).toHaveLength(0);
+  });
+
+  test("the bar's words and the pressed link go too", async () => {
+    await drawn();
+    const link = [...body().querySelectorAll("button")].find((node) => node.textContent === "more");
+    link?.click();
+    expect(bar().hidden).toBe(false);
+    close().click();
+    await later();
+    holdsNothing();
+    expect(bar().hidden).toBe(true);
   });
 });

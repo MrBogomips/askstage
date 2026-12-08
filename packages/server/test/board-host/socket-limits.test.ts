@@ -294,7 +294,14 @@ describe("the largest board", () => {
       // follow it before the peer has read either: the shell asks for a document's pictures while
       // the document is drawn.
       const picture = bytesOf(
-        pictureMessage(1, 1, "image/png", Buffer.alloc(LINK_PICTURE_BYTES, 7).toString("base64")),
+        pictureMessage(
+          1,
+          1,
+          "image/png",
+          Buffer.alloc(LINK_PICTURE_BYTES, 7).toString("base64"),
+          8192,
+          8192,
+        ),
       );
       expect(picture).toBeLessThanOrEqual(LINK_PICTURE_MESSAGE_MAX_BYTES);
       expect(

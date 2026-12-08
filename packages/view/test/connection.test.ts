@@ -208,7 +208,16 @@ describe("the connection", () => {
       { version, id: 1, type: "read", key: 2, via: ["a.md", "b/c.md"] },
       { version, id: 2, type: "picture", key: 2, via: ["a.md"], target: "x.png" },
     ]);
-    receive({ version, type: "picture", id: 2, key: 2, mime: "image/png", data: "AAAA" });
+    receive({
+      version,
+      type: "picture",
+      id: 2,
+      key: 2,
+      mime: "image/png",
+      data: "AAAA",
+      width: 3,
+      height: 2,
+    });
     receive({ version, type: "document", id: 1, key: 2, text: "t", file: "b/c.md" });
     expect(await picture).toMatchObject({
       type: "picture",
