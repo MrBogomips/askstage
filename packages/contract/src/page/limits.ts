@@ -60,6 +60,30 @@ export const PAGE_LIMITS = {
  */
 export const LINK_VIEW_BYTES = 512 * 1024;
 
+/**
+ * The most documents in a row the Markdown view follows from a declared link: the length of a
+ * request's `via` (board protocol 1.4, Issue #124).
+ */
+export const LINK_FOLLOW_DEPTH = 8;
+
+/** The most characters (code points) of a target as a document writes it, in a `via` or a `picture`. */
+export const LINK_TARGET_CHARS = 1024;
+
+/** The most bytes of a picture the session process reads for the view. */
+export const LINK_PICTURE_BYTES = 2 * 1024 * 1024;
+
+/** The most pixels on a side the header of a picture may declare. */
+export const LINK_PICTURE_SIDE = 8192;
+
+/** The most pixels in all, width times height, the header of a picture may declare. */
+export const LINK_PICTURE_PIXELS = 16_000_000;
+
+/** The most pictures the shell asks for in one document (informative: the shell's own). */
+export const LINK_PICTURES_PER_DOCUMENT = 32;
+
+/** The most bytes of pictures the shell asks for in one document (informative: the shell's own). */
+export const LINK_PICTURES_BYTES = 16 * 1024 * 1024;
+
 /** The folder page files are read from, under the project root. */
 export const PAGES_FOLDER = ".askstage/pages";
 

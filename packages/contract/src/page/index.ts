@@ -5,6 +5,7 @@ export * from "./bridge.ts";
 export * from "./files.ts";
 export * from "./json-value.ts";
 export * from "./limits.ts";
+export * from "./link-target.ts";
 export * from "./links.ts";
 export * from "./plain.ts";
 export * from "./policy.ts";
