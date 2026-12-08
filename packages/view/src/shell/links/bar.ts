@@ -61,7 +61,7 @@ export const showBar = (
   if (control !== undefined) {
     const hold = new Hold(clock);
     // The browser opens the tab on this click: the hold cancels it.
-    control.addEventListener("click", (event) => void hold.blocks(event));
+    hold.guard(control);
     hold.start([control]);
   }
   const dismiss = el(

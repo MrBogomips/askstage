@@ -564,8 +564,12 @@ describe("T-2: the controls of rows drawn again by the agent's update are held f
     });
   });
   const mixed = (n: number) => groups([WHOLE_SESSION, [web(n), note(n + 1), sheet(n + 2)]]);
-  const press = (control: HTMLElement | null) => {
-    const event = new window.MouseEvent("click", { bubbles: true, cancelable: true });
+  const press = (control: HTMLElement | null, type = "click") => {
+    const event = new window.MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      button: type === "click" ? 0 : 1,
+    });
     (control as HTMLElement).dispatchEvent(event as unknown as Event);
     return event.defaultPrevented;
   };
@@ -594,6 +598,15 @@ describe("T-2: the controls of rows drawn again by the agent's update are held f
     expect(reads).toEqual([]);
     expect(opens).toEqual([]);
     expect(overlays).toBe(0);
+  });
+
+  test("a middle click on the web control, which the browser opens in a tab by itself, is held too", () => {
+    held.update(mixed(1));
+    held.open();
+    held.update(mixed(11));
+    expect(press(action(rowOf(11), "web"), "auxclick")).toBe(true);
+    time.advance(LINK_HOLD_MS);
+    expect(press(action(rowOf(11), "web"), "auxclick")).toBe(false);
   });
 
   test("the hold is the answers bar's second: held until it is over, live after, in handler and look", () => {

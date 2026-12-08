@@ -185,7 +185,7 @@ export class LinksDialog {
     if (checked.ok) {
       const control = webControl(checked.address);
       // The browser opens the tab on this click: the hold cancels it.
-      control.addEventListener("click", (event) => void this.#hold.blocks(event));
+      this.#hold.guard(control);
       actions.append(control);
       return;
     }

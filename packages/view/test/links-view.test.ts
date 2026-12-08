@@ -436,8 +436,8 @@ describe("T-3: the bar's Open in a new tab is held for a second after the bar sh
     button?.click();
   };
   const control = () => bar().querySelector("a") as HTMLAnchorElement;
-  const click = (target: HTMLElement) => {
-    const event = new window.MouseEvent("click", { bubbles: true, cancelable: true });
+  const click = (target: HTMLElement, type = "click") => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true });
     target.dispatchEvent(event as unknown as Event);
     return event.defaultPrevented;
   };
@@ -452,6 +452,14 @@ describe("T-3: the bar's Open in a new tab is held for a second after the bar sh
     expect(dismiss.disabled).toBe(false);
     dismiss.click();
     expect(bar().hidden).toBe(true);
+  });
+
+  test("a middle click on the control, which the browser opens in a tab by itself, is held too", async () => {
+    await showing("[words](http://example.com/a) tail");
+    press("words");
+    expect(click(control(), "auxclick")).toBe(true);
+    advance(LINK_HOLD_MS);
+    expect(click(control(), "auxclick")).toBe(false);
   });
 
   test("after the second it is live: the look is lifted and a click goes through", async () => {

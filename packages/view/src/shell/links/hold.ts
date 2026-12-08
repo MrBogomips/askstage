@@ -59,6 +59,16 @@ export class Hold {
   }
 
   /**
+   * Holds the opening of a link the browser follows by itself: a click, and a middle click, which
+   * arrives as `auxclick` and opens the address in a tab too, are cancelled while the hold runs.
+   */
+  guard(link: HTMLElement): void {
+    for (const type of ["click", "auxclick"]) {
+      link.addEventListener(type, (event) => void this.blocks(event));
+    }
+  }
+
+  /**
    * For a control's handler: true, with the event's own action cancelled (a link's, for one), while
    * the hold runs, and the handler does nothing more.
    */
