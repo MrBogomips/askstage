@@ -57,6 +57,11 @@ export class MarkdownView {
   #pressed: Element | null = null;
   /** The number of the read in flight that counts; an answer to any other is dropped. */
   #reads = 0;
+  /**
+   * The number of this opening of the view; an answer to "Open in its application" for any other is
+   * dropped. A Reload does not change it: an opening is not a read.
+   */
+  #shown = 0;
   /** The board heard that this opening closed, and the Links dialog was told: once for each. */
   #told = true;
   #backed = true;
@@ -75,6 +80,7 @@ export class MarkdownView {
     const dialog = this.#dialog ?? this.#make();
     if (dialog.open) return;
     this.#link = link;
+    this.#shown += 1;
     this.#told = false;
     this.#backed = false;
     this.#title?.replaceChildren(el("bdi", {}, link.name));
@@ -114,6 +120,7 @@ export class MarkdownView {
   #tell(): void {
     if (this.#told) return;
     this.#told = true;
+    this.#shown += 1;
     this.#reads += 1;
     this.#deps.overlayClosed();
   }
@@ -207,10 +214,12 @@ export class MarkdownView {
     }
     button.disabled = true;
     clear(outcome);
-    const mine = this.#reads;
+    const mine = this.#shown;
     const reply = await this.#deps.open(link.key);
-    // The view closed, or read again, meanwhile: the answer is for a screen that is gone.
-    if (!this.isOpen || mine !== this.#reads) return;
+    // The view closed, or closed and opened again, meanwhile: the answer is for a screen that is
+    // gone (`open` gives the control back for the new opening). A Reload is not that: the file is
+    // the same, so the control is given back and the outcome shown.
+    if (!this.isOpen || mine !== this.#shown) return;
     button.disabled = false;
     const told = openOutcome(reply, link.file ?? "");
     say(outcome, told.words, told.outcome);

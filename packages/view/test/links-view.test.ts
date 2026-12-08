@@ -309,6 +309,25 @@ describe("Open in its application", () => {
     );
   });
 
+  test("F3: a Reload while the opening is asked does not lose its answer: the control is given back and the outcome is shown", async () => {
+    await showing("x");
+    time.advance(LINK_HOLD_MS);
+    action("open").click();
+    expect(action("open").disabled).toBe(true);
+    action("reload").click();
+    expect(reads).toHaveLength(2);
+    // The answer comes while the second read is in flight, and again after it.
+    opens[0]?.settle(done);
+    await later();
+    expect(action("open").disabled).toBe(false);
+    const outcome = one(".as-doc-head .as-link-outcome");
+    expect(outcome.textContent).toBe("Asked your system to open it.");
+    reads[1]?.settle(document_("y"));
+    await later();
+    expect(action("open").disabled).toBe(false);
+    expect(outcome.textContent).toBe("Asked your system to open it.");
+  });
+
   test("an answer that comes after the view closed is not shown, and the next opening starts clean", async () => {
     await showing("x");
     time.advance(LINK_HOLD_MS);
