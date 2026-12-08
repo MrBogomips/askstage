@@ -1,9 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import {
-  LINK_BUDGET_BYTES_PER_TOKEN,
-  LINK_BUDGET_CAPACITY,
-  LINK_BUDGET_REFILL_PER_SECOND,
-} from "../../src/board-host/link-budget.ts";
 import { PNG_RGB_3X2 } from "./picture-fixtures.ts";
 import { shell } from "./protocol-requests.ts";
 import { withWalk } from "./walk-board.ts";
@@ -35,8 +30,6 @@ const FILES: Record<string, string | Uint8Array> = {
 };
 const VIA = ["a.md", "b.md", "c.md", "d.md"];
 
-const EACH = 1 + (5 * DOC_BYTES + 2 * 1024 * 1024) / LINK_BUDGET_BYTES_PER_TOKEN;
-
 const clock = () => {
   let now = Date.parse("2026-12-09T10:00:00Z");
   return {
@@ -48,9 +41,41 @@ const clock = () => {
 };
 
 describe("the heaviest honest case: a way of large documents, 32 pictures of 2 MiB, and a press on Back", () => {
-  test("a picture costs about 19 tokens, so the count lets the first three through at once and then the pictures wait", () => {
-    expect(Math.round(EACH)).toBe(19);
-    expect(Math.floor(LINK_BUDGET_CAPACITY / EACH)).toBe(3);
+  test("asked one after another with no time passing, four pictures are given and the fifth is refused; it is given again a fraction of a second later", async () => {
+    const time = clock();
+    await withWalk(
+      FILES,
+      async ({ board, keys }) => {
+        let id = 0;
+        const picture = async (at: number) => {
+          id += 1;
+          await board.send(
+            shell("picture", id, { key: keys.Plan, via: VIA, target: `img/p${at}.png` }),
+          );
+          return (await board.next()) as { type: string; reason?: string };
+        };
+        const outcomes: string[] = [];
+        for (let at = 0; at < 6; at += 1) {
+          const reply = await picture(at);
+          outcomes.push(reply.type === "picture" ? "given" : (reply.reason ?? reply.type));
+        }
+        // The count takes one token before the read and charges the bytes after it: 64 tokens pay
+        // for four requests of about 19, and the fifth finds the count in debt.
+        expect(outcomes).toEqual(["given", "given", "given", "given", "link-busy", "link-busy"]);
+        // Time pays the debt, 32 tokens a second: in steps of 50 ms, when is the fifth given?
+        let after = 0;
+        for (;;) {
+          time.advance(50);
+          after += 50;
+          const reply = await picture(4);
+          if (reply.type === "picture") break;
+          expect(after).toBeLessThan(1_000);
+        }
+        // The debt left by the four is about 6 tokens: 200 ms of refill pays it.
+        expect(after).toBe(200);
+      },
+      { now: time.now },
+    );
   });
 
   test("the pictures all arrive when the shell asks again after a second; a read pressed meanwhile can be refused, and succeeds a second later", async () => {
@@ -91,8 +116,6 @@ describe("the heaviest honest case: a way of large documents, 32 pictures of 2 M
         expect(readRefused).toBe(true);
         time.advance(1_000);
         expect((await read()).type).toBe("document");
-        // The refill is 32 tokens a second: the debt of the heaviest request is paid within a second.
-        expect(EACH).toBeLessThan(LINK_BUDGET_REFILL_PER_SECOND);
       },
       { now: time.now },
     );
