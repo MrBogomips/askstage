@@ -27,7 +27,7 @@ const passes = (key: keyof typeof PREFERENCE_SCHEMA_IDS, value: unknown): boolea
   schemaErrors(PREFERENCE_SCHEMA_IDS[key], value).length === 0;
 
 const WIDTHS = ["rail", "chat"] as const;
-const FLAT = ["theme", "mode", "list", "animation"] as const;
+const FLAT = ["theme", "mode", "list", "animation", "advance"] as const;
 
 /**
  * Reads a parsed `preferences.json`: another major, or no object with a version, is not applied;

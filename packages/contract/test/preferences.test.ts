@@ -26,9 +26,9 @@ const paths = (result: Checked<unknown>) =>
   result.ok ? [] : result.problems.map((problem) => problem.path);
 const L = PREFERENCE_LIMITS;
 
-describe("the board protocol's minor 1.2", () => {
-  test("is at 1.2", () => {
-    expect(BOARD_PROTOCOL_VERSION).toBe("1.2");
+describe("the board protocol's minor 1.3", () => {
+  test("is at 1.3: the `advance` key is an addition (Issue #91)", () => {
+    expect(BOARD_PROTOCOL_VERSION).toBe("1.3");
   });
 });
 
@@ -40,6 +40,7 @@ describe("the defaults and the limits", () => {
       list: "auto",
       widths: { rail: 280, chat: 330 },
       animation: "on",
+      advance: "off",
     });
   });
 
@@ -47,6 +48,7 @@ describe("the defaults and the limits", () => {
     expect(L.mode).toEqual(["dark", "light", "system"]);
     expect(L.list).toEqual(["rail", "strip", "auto"]);
     expect(L.animation).toEqual(["on", "off"]);
+    expect(L.advance).toEqual(["on", "off"]);
     expect(L.widths).toEqual({ rail: { min: 190, max: 480 }, chat: { min: 230, max: 560 } });
     expect(L.theme.maxChars).toBe(40);
   });
@@ -63,12 +65,14 @@ describe("the defaults and the limits", () => {
 });
 
 describe("the preferences request", () => {
-  test("takes any non-empty subset of the five keys", () => {
+  test("takes any non-empty subset of the six keys", () => {
     for (const set of [
       { mode: "dark" },
       { theme: "Violet" },
       { list: "strip" },
       { animation: "off" },
+      { advance: "on" },
+      { advance: "off" },
       { widths: { chat: 360 } },
       { widths: { rail: 300, chat: 360 } },
       { mode: "dark", widths: { chat: 360 } },
@@ -82,12 +86,14 @@ describe("the preferences request", () => {
     ["an empty set", {}, "/set"],
     ["no set", undefined, "/set"],
     ["a set that is no object", "dark", "/set"],
-    ["a key that is not one of the five", { askingRule: "none" }, "/set/askingRule"],
+    ["a key that is not one of the six", { askingRule: "none" }, "/set/askingRule"],
     ["a folder", { snapshotFolder: "x" }, "/set/snapshotFolder"],
     ["a mode that is not defined", { mode: "dim" }, "/set/mode"],
     ["a mode that is not text", { mode: 1 }, "/set/mode"],
     ["a list that is not defined", { list: "grid" }, "/set/list"],
     ["an animation that is not defined", { animation: "slow" }, "/set/animation"],
+    ["an advance that is not defined", { advance: "maybe" }, "/set/advance"],
+    ["an advance that is a boolean", { advance: true }, "/set/advance"],
     ["an empty widths", { widths: {} }, "/set/widths"],
     ["a width that is not an integer", { widths: { rail: 280.5 } }, "/set/widths/rail"],
     ["a width that is text", { widths: { rail: "280" } }, "/set/widths/rail"],
@@ -127,6 +133,7 @@ describe("the preferences request", () => {
     for (const mode of L.mode) expect(accepts({ mode })).toBe(true);
     for (const list of L.list) expect(accepts({ list })).toBe(true);
     for (const animation of L.animation) expect(accepts({ animation })).toBe(true);
+    for (const advance of L.advance) expect(accepts({ advance })).toBe(true);
   });
 });
 
@@ -159,6 +166,16 @@ describe("the state's preferences, agent and start", () => {
       "preferences without a key",
       { ...state, preferences: { ...DEFAULT_PREFERENCES, mode: undefined } },
       "/preferences/mode",
+    ],
+    [
+      "preferences without the advance key",
+      { ...state, preferences: { ...DEFAULT_PREFERENCES, advance: undefined } },
+      "/preferences/advance",
+    ],
+    [
+      "preferences with an advance that is not defined",
+      { ...state, preferences: { ...DEFAULT_PREFERENCES, advance: "yes" } },
+      "/preferences/advance",
     ],
     [
       "preferences with another key",
@@ -201,6 +218,7 @@ describe("the preferences file", () => {
       list: "rail",
       widths: { rail: 300, chat: 360 },
       animation: "off",
+      advance: "on",
     };
     expect(readPreferencesFile(file(text))).toEqual({ applies: true, values: text, ignored: [] });
   });
@@ -222,6 +240,19 @@ describe("the preferences file", () => {
       applies: true,
       values: {},
       ignored: ["widths", "mode"],
+    });
+  });
+
+  test("an advance that is not on or off is ignored and named; a valid one applies", () => {
+    expect(readPreferencesFile(file({ advance: "yes", mode: "dark" }))).toEqual({
+      applies: true,
+      values: { mode: "dark" },
+      ignored: ["advance"],
+    });
+    expect(readPreferencesFile(file({ advance: "on" }))).toEqual({
+      applies: true,
+      values: { advance: "on" },
+      ignored: [],
     });
   });
 

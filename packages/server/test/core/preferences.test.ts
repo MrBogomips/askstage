@@ -196,11 +196,12 @@ describe("reading the file", () => {
     files.file({ mode: "light", list: "strip" });
     const { core, clock } = await open(files.storage);
     core.setPreferences({ mode: "dark" }); // written at once, held open
-    core.setPreferences({ animation: "off" }); // waits in the window
+    core.setPreferences({ animation: "off", advance: "on" }); // waits in the window
     core.loadPreferences();
     expect(preferencesOf(core).preferences).toMatchObject({
       mode: "dark",
       animation: "off",
+      advance: "on",
       list: "strip",
     });
     files.fail(Object.assign(new Error("read-only"), { code: "EROFS" }));

@@ -174,13 +174,14 @@ describe("writing", () => {
     const one = storageIn(xdg);
     const two = storageIn(xdg);
     await one.write({ mode: "dark", list: "rail" });
-    await two.write({ animation: "off", list: "strip" });
+    await two.write({ animation: "off", list: "strip", advance: "on" });
     await one.write({ widths: { rail: 300 } });
     expect(held(file)).toEqual({
       version: "1.0",
       mode: "dark",
       list: "strip",
       animation: "off",
+      advance: "on",
       widths: { rail: 300 },
     });
   });

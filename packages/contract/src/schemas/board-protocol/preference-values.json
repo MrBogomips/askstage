@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:board-protocol:preference-values",
   "title": "Preference values",
-  "description": "The user's five board preferences, complete: what every state carries.",
+  "description": "The user's six board preferences, complete: what every state carries.",
   "type": "object",
   "properties": {
     "theme": {
@@ -29,8 +29,11 @@
     },
     "animation": {
       "$ref": "urn:askstage:board-protocol:preference-animation"
+    },
+    "advance": {
+      "$ref": "urn:askstage:board-protocol:preference-advance"
     }
   },
-  "required": ["theme", "mode", "list", "widths", "animation"],
+  "required": ["theme", "mode", "list", "widths", "animation", "advance"],
   "additionalProperties": false
 }
