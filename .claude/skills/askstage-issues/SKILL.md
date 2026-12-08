@@ -9,7 +9,7 @@ The Issues of `MrBogomips/askstage` are the backlog (`AGENTS.md`, The backlog). 
 
 ## 1. Labels
 
-Each Issue has one `type:`, one `source:`, one or more `area:`; a defect also has one `sev:`.
+The labels below are for Issues, except `ready-for-po`, which marks a pull request. Each Issue has one `type:`, one `source:`, one or more `area:`; a defect also has one `sev:`.
 
 | Label | Meaning |
 |---|---|
@@ -26,6 +26,7 @@ Each Issue has one `type:`, one `source:`, one or more `area:`; a defect also ha
 | `source:review` | Found by a review or during other work |
 | `needs-po` | Waiting for a PO decision |
 | `in-progress` | A branch is working on it |
+| `ready-for-po` | On a pull request: ready for the PO's merge, CI green and no review finding of medium or higher open (`askstage-delivery`, step 9) |
 
 Areas (take every one the Issue touches, the most specific first): `area:shell` (layout, list, frame, answers bar, closing), `area:page-contract` (the ask, the bridge, page serving), `area:chat` (chat, change requests, activity), `area:look` (themes, tokens, brand screens, motion), `area:feedback` (Help menu, the drafted Issue, capture), `area:session` (session process, event log, MCP tools), `area:hooks-mod`, `area:security` (token, `Host` and `Origin`, LAN), `area:agent-skill` (the plugin's skill and example pages), `area:ci`, `area:release`, `area:docs`, `area:harness`. When none fits, create one (`gh label create area:<name> --color BFDADC --description "<what it covers>"`) and add it here in the same pull request.
 
