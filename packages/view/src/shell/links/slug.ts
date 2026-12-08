@@ -16,6 +16,9 @@ export const slugOf = (text: string): string =>
 /** The headings of one document, by slug. */
 export class Headings {
   readonly #byName = new Map<string, HTMLElement>();
+  // Where each slug's numbering has got to, so that a thousand headings of one text are not each
+  // tried against every number before it.
+  readonly #next = new Map<string, number>();
 
   get size(): number {
     return this.#byName.size;
@@ -29,7 +32,13 @@ export class Headings {
     const base = slugOf(text);
     if (base === "") return;
     let slug = base;
-    for (let n = 1; this.#byName.has(slug); n += 1) slug = `${base}-${n}`;
+    let n = this.#next.get(base) ?? 1;
+    // A slug is never freed, so the numbers before `n` are still taken.
+    while (this.#byName.has(slug)) {
+      slug = `${base}-${n}`;
+      n += 1;
+    }
+    this.#next.set(base, n);
     this.#byName.set(slug, element);
   }
 
