@@ -471,6 +471,8 @@ describe("F5 in the shell: the view over the network", () => {
     expect(await viewOf(board).locator(".as-doc-head .as-link-outcome").textContent()).toBe(
       "Asked your system to open it.",
     );
+    // The stand-in opener started nothing; it kept the file it was asked for.
+    expect(world.session.opened()).toEqual([join(world.session.project, "docs", "notes.md")]);
     await board.close();
   });
 });

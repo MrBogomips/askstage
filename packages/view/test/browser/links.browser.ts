@@ -330,7 +330,9 @@ describe("the dialog", () => {
       "the outcome of the open",
     );
     expect(opensSent(board)).toEqual([key]);
-    // The session's opener is a stand-in that does nothing: the answer is "done".
+    // The session's document opener is a stand-in that starts nothing and answers as the system's
+    // would; it kept the file it was asked for.
+    expect(world.session.opened()).toEqual([join(world.session.project, "docs", "notes.md")]);
     expect(await notes.locator(".as-link-outcome").textContent()).toBe(
       "Asked your system to open it.",
     );
