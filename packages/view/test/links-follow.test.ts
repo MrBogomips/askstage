@@ -537,19 +537,32 @@ describe("the ninth file in a row", () => {
     }
   };
 
-  test("is not followed: Read here says so in words, with Dismiss only, and sends nothing", async () => {
+  test("is not followed: the first press says so in words, with Dismiss only, and sends nothing", async () => {
     await chain(LINK_FOLLOW_DEPTH);
     expect(reads).toHaveLength(LINK_FOLLOW_DEPTH + 1);
     press("f9");
-    expect(barButtons()).toEqual(["Read here", "Dismiss"]);
-    time.advance(LINK_HOLD_MS);
-    barButton("Read here")?.click();
+    expect(barButtons()).toEqual(["Dismiss"]);
+    expect(barButton("Read here")).toBeUndefined();
     expect(barText()).toBe(
       "Not followed: this would be the ninth file in a row from the session's link. Go back, or open the file from a link of its own.",
     );
-    expect(barButtons()).toEqual(["Dismiss"]);
     expect(reads).toHaveLength(LINK_FOLLOW_DEPTH + 1);
     expect(doc.activeElement?.textContent).toBe("Dismiss");
+    time.advance(LINK_HOLD_MS);
+    expect(reads).toHaveLength(LINK_FOLLOW_DEPTH + 1);
+  });
+
+  test("a file already on the way still offers Read here at the ninth place, to go back to it", async () => {
+    await chain(LINK_FOLLOW_DEPTH);
+    // The document of the eighth file links back to the first: it is on the way, so it is a cut-back.
+    reads.length = 0;
+    (head("reload") as HTMLButtonElement).click();
+    reads[0]?.settle(document_("[f1](f1.md) [f9](f9.md)", `docs/f${LINK_FOLLOW_DEPTH}.md`));
+    await later();
+    press("f1");
+    expect(barButtons()).toEqual(["Read here", "Dismiss"]);
+    press("f9");
+    expect(barButtons()).toEqual(["Dismiss"]);
   });
 
   test("the eighth is followed", async () => {

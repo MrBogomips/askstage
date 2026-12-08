@@ -342,6 +342,9 @@ export class MarkdownView {
     const saying = sayingFor(target);
     if (saying.kind !== "not-opened") return saying;
     const choice: Choice = decide(this.#way, target);
+    // The way is known when the link is pressed: the ninth file is refused at once, with no
+    // "Read here" to hold for a second first.
+    if (choice.kind === "deep") return { kind: "deep" };
     return choice.kind === "refused" ? saying : { kind: "follow", path: choice.file };
   }
 

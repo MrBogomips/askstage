@@ -516,12 +516,6 @@ describe("F9: a link to another Markdown file of the project", () => {
     expect(await title(board)).toBe("chain9.md");
     const reads = sent(board, "read").length;
     await linkIn(board, "Chain 10").click();
-    expect(await barOf(board).getByRole("button").allTextContents()).toEqual([
-      "Read here",
-      "Dismiss",
-    ]);
-    await sleep(1_100);
-    await barOf(board).getByRole("button", { name: "Read here" }).click();
     expect(await barOf(board).locator("p").textContent()).toBe(
       "Not followed: this would be the ninth file in a row from the session's link. Go back, or open the file from a link of its own.",
     );
