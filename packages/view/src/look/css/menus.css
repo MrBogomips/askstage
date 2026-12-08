@@ -244,3 +244,21 @@
   background: var(--ink-1);
   color: var(--on-ink);
 }
+
+/* Under 480 px a menu hangs from the header, not from its button: wherever the button falls, the
+   menu is whole inside the window. */
+@media (max-width: 479.98px) {
+  .as-header {
+    position: relative;
+  }
+
+  .as-menu-host {
+    position: static;
+  }
+
+  .as-menu {
+    top: calc(100% + 6px);
+    right: 8px;
+    max-width: calc(100% - 16px);
+  }
+}

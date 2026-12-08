@@ -242,6 +242,9 @@ describe("the View menu on the keyboard (EXPERIENCE.md, section 5)", () => {
           name,
           true,
         ]);
+        // Under 480 px the menu hangs from the header, 8 px from the window's edge, wherever its
+        // button falls with the fonts at hand.
+        if (width < 480) expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(width - 8);
         await board.part(name).click();
       }
       await board.close();
