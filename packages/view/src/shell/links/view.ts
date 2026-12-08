@@ -135,7 +135,7 @@ export class MarkdownView {
     const body = this.#body;
     if (body === undefined) return;
     if (reply.type === "document" && reply.key === key) {
-      const rendered = renderMarkdown(reply.text, (target) => this.#pressed_(target));
+      const rendered = renderMarkdown(reply.text, (target) => this.#linkPressed(target));
       this.#headings = rendered.headings;
       body.replaceChildren(...rendered.nodes);
       body.scrollTop = keep;
@@ -149,7 +149,7 @@ export class MarkdownView {
   }
 
   /** A link of the document was pressed: a heading of the document is scrolled to, anything else raises the bar. */
-  #pressed_(target: string): void {
+  #linkPressed(target: string): void {
     const bar = this.#bar;
     if (bar === undefined) return;
     this.#pressed = document.activeElement;
@@ -161,13 +161,13 @@ export class MarkdownView {
         heading.focus({ preventScroll: true });
         return;
       }
-      this.#bar_({ kind: "no-heading", target });
+      this.#raiseBar({ kind: "no-heading", target });
       return;
     }
-    this.#bar_(sayingFor(target));
+    this.#raiseBar(sayingFor(target));
   }
 
-  #bar_(saying: BarSaying): void {
+  #raiseBar(saying: BarSaying): void {
     if (this.#bar === undefined) return;
     showBar(this.#bar, saying, () => this.#dismissed()).focus({ preventScroll: true });
   }
