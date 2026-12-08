@@ -54,6 +54,12 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 - **FR-22 Issue format.** Title `[bug]` or `[feedback]` and one line. Sections: What happened, What I expected, Steps, Environment (AskStage version, harness and its version, browser, system, local or LAN access), Session (counts only, never content), Pictures. A feedback Issue merges the first three sections into "What I would change, and why". (Q19)
 - **FR-23 Session picture.** A Capture button takes a picture of the session after the browser asks permission; the picture is saved in the project's `.askstage/media/` folder and previewed with a warning that it shows questions and answers; the user drops it into the Issue. No Capture button over LAN. (Q20)
 
+### Links
+
+- **FR-25 Named links.** The agent can attach links to an ask or to a question: each has a name, which the board shows, and a target, which is a web address (`http` or `https`) or a file of the project. The shell lists them with the question they belong to, each with its kind and its target in full, and opens one only when the user asks. Nothing about a link reaches a page, and nothing the user does with one reaches the agent. The fields and the limits are in `page-contract.md` (section 3.1). (Issue #82)
+- **FR-26 Markdown view.** A linked Markdown file can be read inside the board, in a built-in formatted view: headings, lists, tables, code, quotations. The view shows the file's text and runs nothing of it: markup in the file shows as text, no image is loaded, and an address the document links to is shown before the browser opens it. It reads the file again on request. (Issue #82)
+- **FR-27 Opening in the system's application.** A linked file of the project (a Markdown file, a text, a PDF, an office document, a picture) can be opened in the application the system has for it. The session process does the opening, on the machine that runs it, and only for the types the page contract lists: never a program or a script. It is not offered on a board reached over the network. When nothing can open the file, the board says so and names the file. (Issue #82)
+
 ### Access
 
 - **FR-24 LAN access.** An explicit setting makes the board reachable from the local network. (Q6a, Q6)
@@ -66,7 +72,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 - **NFR-4 Fail closed.** AskStage never returns an answer the user did not give. An ask unknown to the current epoch is `discarded`, never "no answer yet". (D3)
 - **NFR-5 No telemetry.** AskStage's own code makes no outbound connection. Feedback reaches GitHub only through the user's browser and the user's own action. (Q18)
 - **NFR-6 No model call.** AskStage holds no keys and calls no model; the chat goes through the session's agent. (Q2)
-- **NFR-7 Minimal runtime.** No library set served by the shell, no pre-built widgets beyond the plain question, no infrastructure the four jobs of B4 do not need. (B2, B3)
+- **NFR-7 Minimal runtime.** No library set served by the shell, no pre-built widgets beyond the plain question, no infrastructure the four jobs of B4 do not need. The Markdown view of FR-26 is the one other thing the shell draws itself, asked for by the PO after 1.0.0: it shows a document and takes no answer, so it is not a widget for questions. (B2, B3; Issue #82)
 - **NFR-8 Licence.** MIT. Dependencies are pinned exactly. (plan, "Defaults taken"; Q10) *Default.*
 - **NFR-9 Platforms.** macOS and Linux; Windows through WSL. In a container, a devcontainer included, the plugin runs but shows no board: an ask returns `unavailable` and the agent asks in the terminal. The browser is the user's own. (Q10) *Default.*
 - **NFR-10 Keyboard and contrast.** No animation delays keyboard use (D6). Every control of the shell works from the keyboard, and text meets WCAG 2.2 AA contrast in every theme. (*Default*: every control and every theme, not best effort; the PO may relax it.)
@@ -74,7 +80,8 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 
 ## 4. Non-goals
 
-- Pre-built widgets, diagrams, plans or review panels: the agent writes what a question needs. (B2)
+- Pre-built widgets, diagrams, plans or review panels: the agent writes what a question needs. The Markdown view (FR-26) reads a document; it is no review panel: it takes no comment and no answer. (B2; Issue #82)
 - A terminal or a transcript in the board: the chat is a side channel to the agent. (Q2)
 - Editing a page's HTML from the shell. (Q3)
+- Editing a linked document in the board, a viewer for other formats than Markdown, or a file browser: a link opens one file the agent named. (Issue #82)
 - Publication on the web; it is deferred to after 1.0.0, with TLS. (Q6b)

@@ -1,6 +1,6 @@
 # AskStage: experience
 
-How AskStage works for the user: the layout, the states of a question, and the flows from activation to closing. How it looks is in `DESIGN.md`; the messages between page and shell are in `page-contract.md`. The reference rendering is `drafts/prototype-shell.html`; where it and this document differ, this document wins. Requirements: FR-1 to FR-24 in `prd.md`.
+How AskStage works for the user: the layout, the states of a question, and the flows from activation to closing. How it looks is in `DESIGN.md`; the messages between page and shell are in `page-contract.md`. The reference rendering is `drafts/prototype-shell.html`; where it and this document differ, this document wins. Requirements: FR-1 to FR-27 in `prd.md`.
 
 ## 1. Layout
 
@@ -11,7 +11,7 @@ How AskStage works for the user: the layout, the states of a question, and the f
 │ list by topic │┃│ main area                                                │┃│ chat          │
 │               │┃│ [notice, when the agent closes]                          │┃│ agent's status│
 │               │┃│ page frame: head (Page by the agent · Sandboxed · file · │┃│ messages      │
-│               │┃│             question · revision · Ask for a change)      │┃│               │
+│               │┃│       question · revision · Links · Ask for a change)    │┃│               │
 │               │┃│             page body                                    │┃│ composer      │
 │               │┃│ answers bar: summaries · Decline · Postpone · Send these answers │┃│       │
 └───────────────┴─┴──────────────────────────────────────────────────────────┴─┴───────────────┘
@@ -32,7 +32,7 @@ How AskStage works for the user: the layout, the states of a question, and the f
 
   The shell picks the strip for one topic and up to six questions, the rail otherwise; the questions without a topic form one group, headed "Questions" in the rail, which counts as a topic in that choice (Issue #87); "Question list" in the View menu overrides it (Side, Top) or gives the choice back to the shell (Auto), and the choice is kept (Q11). Questions answered by the same page are selected together. A strip that scrolls shows the step of the page in view: selecting a question brings its step into the strip's own box, and moves nothing else. The rail does the same for its item: a question the shell selects itself (after a Send, or by a click on the meter) is brought into the rail's own box (Issue #91).
 - **Main area.** The closing notice when there is one; the page frame; the answers bar. There is no title above the page: the list and the page itself say it (Issue #79).
-- **Page frame.** A head of one row, then the agent's page. The head holds "Page by the agent", "Sandboxed", the page's file in its own case, the question it answers ("Question 4", "Questions 4, 5") and the revision, in mono labels, and at the row's end "Ask for a change", a quiet control with a pencil. Who made the page, "Sandboxed" and the question are always there; where the row is short the rest gives way in this order: the revision, then the file (cut at its start first, so its name stays), then the long words, one at a time ("Change", then "Agent page", then "Q 4"), and last the button keeps its pencil alone, with its name for a screen reader. The label names the mechanism and promises no more: a page can still send out what it sees (threat model, T-3), and the help says so. A question with no page shows the built-in plain renderer here, under the head "Plain question · drawn by the shell": the text, its options (the one the agent recommends tagged "Recommended"), and a free answer labelled "Or write your own answer" (FR-4).
+- **Page frame.** A head of one row, then the agent's page. The head holds "Page by the agent", "Sandboxed", the page's file in its own case, the question it answers ("Question 4", "Questions 4, 5") and the revision, in mono labels, and at the row's end "Links" with their number, a quiet control with a link's icon that shows only while the ask or a question in view has links (Links, below), and "Ask for a change", a quiet control with a pencil. Who made the page, "Sandboxed" and the question are always there; where the row is short the rest gives way in this order: the revision, then the file (cut at its start first, so its name stays), then the long words, one at a time ("Change", then "Agent page", then "Q 4"), and last the two buttons keep their icons alone, Links with its number, each with its name for a screen reader. The label names the mechanism and promises no more: a page can still send out what it sees (threat model, T-3), and the help says so. A question with no page shows the built-in plain renderer here, under the head "Plain question · drawn by the shell": the text, its options (the one the agent recommends tagged "Recommended"), and a free answer labelled "Or write your own answer" (FR-4).
 - **Answers bar.** One line per question of the current page: the shell's marks first (where the answer came from: "Produced by the page" or "Typed in the shell"; "produced by an earlier version of the page"; "changed since you read the value"), then the summary the page returned, and on request the exact value the agent will receive. The mark of origin and the value view are not optional (threat model, T-4). Then Decline, Postpone and "Send these answers" (FR-5).
 - **Chat** (FR-11). Always present: at the side, or in a narrow window behind the header's "Chat" button (below). The agent's status at its head; the thread with the agent, newest last (an empty one says what the chat is for: "Ask the agent about a question, or tell it what to change."); and the composer: the box ("Ask or tell the agent"), the hint "Enter to send / Shift+Enter for a new line" and Send, an outlined button.
 - **Resizing** (FR-8). The splitters between list, main area and chat move with the pointer or with the arrow keys (16 px a press). The rail ranges from 190 to 480 px, the chat from 230 to 560 px; the main area keeps at least 280 px. Widths are kept per user across sessions (AD-11).
@@ -135,6 +135,38 @@ The format of an Issue (FR-22):
 ## Pictures                  how many the reporter attached
 ```
 
+### Links (FR-25 to FR-27)
+
+The agent may attach named links to the ask and to a question: a web page, a Markdown file of the project, or another document of the project.
+
+1. **The control.** While the ask or a question in view has links, the page's head shows "Links 3": the word, the number of links it opens, and a link's icon. It is there for a page and for a plain question alike, and on a closed session, whose links can still be read; an ended board has none.
+2. **The dialog.** "Links" opens a dialog of that name. First the links of the questions in view, under "For question 4" (one group a question when the page answers several), then the ask's own, under "For the whole session". Each link is a row:
+   - its kind's icon and its name, as the agent wrote it, shown as text;
+   - its kind in a mono label: "Web page", "Markdown file", "Document";
+   - its target, whole, in the mono font, wrapped and never cut: the address, or the file's path in the project;
+   - then its controls, by kind: "Open in a new tab ↗" for a web page; "Read here" and "Open in its application" for a Markdown file; "Open in its application" for a document.
+
+   Nothing opens before the user presses one of them. Close or Escape shuts the dialog and the focus goes back to "Links".
+3. **A web page** opens in a new browser tab, at the address the row shows.
+4. **"Open in its application"** asks the session process to open the file with the application the system has for it. Under the row the dialog then says "Asked your system to open it.", or why not:
+   - "Not opened: the file is no longer there, or is no longer a plain file of the project."
+   - "Not opened: nothing on this machine can open files for AskStage. The file is <path>, in your project."
+   - "Not opened: the system could not start an application for it. The file is <path>, in your project."
+   - "Not opened: another file is being opened. Try again in a moment."
+   - "These links changed. Here are the current ones.", when the agent replaced the links meanwhile; the dialog is drawn again.
+
+   On a board reached over the network the control is not shown, and the dialog says once, above the links: "Files open in an application only on the machine that runs the session. This board is reached over the network." "Read here" and web pages work there too.
+5. **"Read here"** opens the Markdown view, a dialog as large as the window allows: the link's name as its title, the file's path under it, then "Reload", "Open in its application" (not over the network) and Close, and under them the document, which scrolls.
+   - The document shows formatted: headings, paragraphs, emphasis, lists and task lists, quotations, code in the mono font, tables, rules. A block of settings at the head of the file (front matter) shows as code.
+   - Markup written in the file shows as text. A picture shows as "Picture not shown: <its words> (<its address>)".
+   - A link in the document is underlined. Pressing it opens nothing: a bar at the foot of the view says "This link goes to <address>", with "Open in a new tab ↗" and Dismiss. For anything but an `http` or `https` address (another file, a mail address, a place in the document) the bar says "Not opened from here: <target>. AskStage opens web addresses only."
+   - "Reload" reads the file again and keeps the place where it can.
+   - When the file cannot be shown, the view says why in place of the document: "This file is no longer there, or is no longer a plain file of the project.", "This file is larger than the 512 KiB the view reads. Open it in its application.", "This file is not UTF-8 text."
+   - Close or Escape shuts the view and brings the Links dialog back.
+6. Nothing the user does with a link reaches the agent, and a page is told nothing about links.
+
+When the Links dialog or the view closes, an answer a page handed over meanwhile is held again before it can be sent (threat model, T-4).
+
 ### Help and the legend
 
 The Help menu's groups, in this order:
@@ -173,7 +205,7 @@ Under them: "The meter has one segment for each question, in the list's order. P
 
 ## 5. Keyboard
 
-Every control is reachable with Tab in reading order: header, strip or rail, main area, answers bar, chat. Enter or Space activates; Escape closes a menu (View, Help) and gives the focus back to its button, closes a dialog, and in a narrow window brings the main area back from the chat; the splitters take Left and Right. On the button of a menu, Down opens it on its first item and Up on its last; in an open menu Down and Up (and Right and Left) move from item to item and wrap, Home and End go to the first and the last, and Tab closes the menu and moves on. One menu is open at a time. In the composer, Enter sends and Shift+Enter starts a new line. Focus inside the page frame belongs to the page; Tab leaves it to the answers bar.
+Every control is reachable with Tab in reading order: header, strip or rail, main area, answers bar, chat. Enter or Space activates; Escape closes a menu (View, Help) and gives the focus back to its button, closes a dialog (from the Markdown view back to the Links dialog, then to the board), and in a narrow window brings the main area back from the chat; the splitters take Left and Right. On the button of a menu, Down opens it on its first item and Up on its last; in an open menu Down and Up (and Right and Left) move from item to item and wrap, Home and End go to the first and the last, and Tab closes the menu and moves on. One menu is open at a time. In the composer, Enter sends and Shift+Enter starts a new line. Focus inside the page frame belongs to the page; Tab leaves it to the answers bar.
 
 ## 6. Open points
 

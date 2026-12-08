@@ -1,6 +1,6 @@
 # AskStage: page contract
 
-Version 1.1 (version 1 **frozen** on 2026-12-06; 1.1 adds without changing it) · evidence: the claims, first asserted by the spike in Chromium 159, now held by the shell's and the session process's tests (section 10)
+Version 1.2 (version 1 **frozen** on 2026-12-06; 1.1 and 1.2 add without changing it) · evidence: the claims, first asserted by the spike in Chromium 159, now held by the shell's and the session process's tests (section 10)
 
 This is the contract between a page an agent writes and the AskStage shell: how the agent declares questions and pages, what a page's document may do, the four messages between page and shell, and what the five tools carry for pages. It is the one public interface of AskStage: a page written against version 1 works in every shell that serves version 1.
 
@@ -14,11 +14,13 @@ Change note, 2026-12-07 (stream S5; Issues #29 and #22): section 6.3 says how th
 
 Change note, 2026-12-08 (Issue #87): the glossary row "Question" says the topic is optional, as section 3 already did. No message, field or limit changed, and the version stays 1.1.
 
+Change note, 2026-12-08 (Issue #82): version 1.2 adds named links: the optional `links` of the ask and of a question (sections 3 and 3.1) and the `update` action `links` (section 6.2). It is an addition: nothing a page sees or sends changed, and a page is told nothing about links. The claims of group F (section 3.1) are new.
+
 ## 1. What is frozen, and how it may change
 
 Frozen:
 
-- the ask's declaration of questions and pages (section 3);
+- the ask's declaration of questions, pages and links (sections 3 and 3.1);
 - the environment of a page's document: its file, its frame, its policy (section 4);
 - the messages `ready`, `answer`, `state` and `closed` (section 5);
 - what the tools carry for pages, closing, activity and chat (section 6).
@@ -30,7 +32,8 @@ Informative, not frozen: some passages of the frozen sections say how this relea
 - the address a page is served at, and the ticket's size and lifetime (section 4.2, steps 1 to 4). Frozen is that a page is a document of its own, served once, with the headers of section 4.2, to a frame that holds no token;
 - how the file reader refuses a link (section 4.1). Frozen is that a link is refused;
 - the names of the reasons in the table of section 5.2, which no page and no agent receives. Frozen are the conditions;
-- the hold on "Send" and the interval of section 5.2.
+- the hold on "Send" and the interval of section 5.2;
+- where the shell lists links, how the built-in view draws a Markdown file and the size it reads up to (section 3.1). Frozen are the fields, the kinds, what each kind admits, and that a link opens only by the user's act on the shell's own control.
 
 Rules of change:
 
@@ -58,6 +61,7 @@ Rules of change:
 | Shell | The board in the browser. It holds the token. |
 | Session process | The local process that serves the shell and runs the tools. |
 | Pages folder | `.askstage/pages/` under the project root, the only place page files are read from. |
+| Link | A name and a target the agent attaches to the ask or to a question: a web address, or a file of the project. Material for the user to look at; it carries no answer (section 3.1). |
 
 ## 3. The ask
 
@@ -68,8 +72,13 @@ The agent declares everything in the input of `ask`. Unknown fields are refused,
   "askId": "notif-req-k3f9",
   "title": "Notification service · requirements review",
   "agentName": "Agent",
+  "links": [
+    { "name": "Requirements, draft 3", "file": "docs/requirements.md" }
+  ],
   "questions": [
-    { "id": "guarantee", "title": "Delivery guarantee", "topic": "Delivery" },
+    { "id": "guarantee", "title": "Delivery guarantee", "topic": "Delivery",
+      "links": [ { "name": "Delivery figures", "file": "docs/delivery figures.xlsx" },
+                 { "name": "At-least-once delivery", "url": "https://example.com/delivery#at-least-once" } ] },
     { "id": "retries", "title": "Retry policy", "topic": "Delivery" },
     { "id": "retention", "title": "Retention of payloads", "topic": "Data",
       "plain": { "text": "How long are payloads kept?",
@@ -104,6 +113,11 @@ The agent declares everything in the input of `ask`. Unknown fields are refused,
 | `pages` | Optional. At most 50 pages. |
 | `pages[].file` | Required. A path under the pages folder (section 4.1), 255 characters at most. A page is identified by its `file`. |
 | `pages[].questions` | Required. At least one question ID of this ask, none twice. |
+| `links` | Optional (added in 1.2). At most 20 links for the whole ask (section 3.1). |
+| `questions[].links` | Optional (added in 1.2). At most 10 links for that question; they count inside the question's 12,000 characters. A question shown by a page and a plain question may both have them. |
+| `links[].name` | Required. One line, 120 characters at most. |
+| `links[].url` | A web address, 2,000 characters at most (section 3.1). |
+| `links[].file` | A file of the project, as a relative path of 512 characters at most (section 3.1). |
 
 Rules:
 
@@ -116,6 +130,52 @@ Rules:
 - Everything the agent supplies here is shown by the shell as text, never as markup.
 - The ask has no `items`, `delivery` or `presentation` fields: there are no widgets, an answer always waits for the user's "Send", and the shell chooses the form of the list. An ask that carries one of them is invalid [D4].
 - A recommended option is only labelled; nothing starts chosen.
+
+### 3.1 Links
+
+Added in 1.2. A link is material the user may look at before answering: a specification, a sheet of figures, a page of documentation. It is never a question and carries no answer. Every link has a `name` and exactly one target, `url` or `file`; a link with both, with neither or with any other field makes the ask invalid [F1].
+
+**The kind** is derived from the target, never declared:
+
+| Kind | Target | What the shell offers |
+|---|---|---|
+| Web page | `url` | "Open in a new tab": the user's browser opens the address |
+| Markdown file | `file` ending in `.md` or `.markdown` | "Read here", the shell's built-in view, and "Open in its application" |
+| Document | any other admitted `file` | "Open in its application": the session process asks the system to open the file |
+
+**`url`.** An absolute address of 1 to 2,000 characters, written in ASCII exactly as it is to be opened:
+
+- the scheme `http` or `https` in lower case, then `://`;
+- a host of lower-case letters, digits, `-` and `.` (a name in another script in its `xn--` form), and optionally `:` and a port in digits;
+- then optionally a path, a query and a fragment, made only of letters, digits and ``-._~:/?#[]@!$&'()*+,;=%``;
+- no user name or password (no `@` before the path), no blank, no `\`, and no character outside ASCII: a letter of another script in a path is percent-encoded by the agent.
+
+The session process keeps the address as given and changes nothing in it, so what `fetch` returns, what the shell shows and what the browser is handed are the same text [F1]. An address the browser would read as another host than the one written (a number in place of a name, such as `0x7f.1`) is shown and not opened [F4].
+
+**`file`.** A path relative to the project root (the root of section 4.1), of 1 to 512 characters:
+
+- its segments are separated by `/`; none is empty, `.` or `..`; it does not start with `/`, and it holds no `\`;
+- each segment passes the one-line rule of section 3 and neither starts nor ends with a space, so a name may hold spaces and letters of any script, and nothing that does not show;
+- its last segment ends in one of these extensions, compared without case: `md`, `markdown`, `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp`. The list holds documents the system shows; a program, a script, an HTML file and a format that carries macros are not on it, and a file of any other type cannot be a link [F1];
+- when the link is declared the file must be there: opened with no symbolic link followed at any position of the path, a regular file with one name, as section 4.1 says for a page file. A refusal never depends on what a link points to, and the `ask` or `update` that named the file changes nothing [F2].
+
+Nothing of the file is read at the declaration. The built-in view reads it when the user asks, each time, with the same rules, so it shows the file as it is then; the application the system starts opens the file itself.
+
+**What a link is not:**
+
+- **Not part of the wording.** Replacing a question's links (section 6.2) keeps its wording number and its draft [F7].
+- **Not shown to a page.** `state` carries no link, and no message of section 5 names one: a page refers to a link by its name, in words, and cannot open one [F6].
+- **Not reported to the agent.** No tool and no event says that the user opened or read a link [F6].
+
+**What the shell does** (the duties are frozen; where and how are informative):
+
+- It lists the links of the ask and of the questions in view, each with its name as text, its kind and its target in full, before any control that opens it [F4].
+- A web address opens only by the user's act on the shell's control, in a new tab that cannot reach the board and gets no referrer, and it is the address shown [F4].
+- A file is opened in its application only by the user's act on the shell's control, by the session process, on the machine that runs it. The request names a declared link, never a path; it is refused unless it came to a loopback address, so it is not offered on a board reached over the network [F5].
+- The built-in view shows a Markdown file as formatted text that the shell builds from the file's characters: headings, paragraphs, emphasis, lists, quotations, code, tables, rules. Markup written in the file shows as text; no script of it runs; no image and no other address is fetched to draw it; an address the document links to is shown in full before the user's browser opens it, `http` and `https` only [F3]. It reads a file of at most 512 KiB, UTF-8 (informative), and reads again on request.
+- A link the agent replaced since the shell drew it is not opened or read: the request is refused and the list is drawn again [F7].
+
+The threats, and what stays open, are in `threat-model.md` (T-16).
 
 ## 4. The page
 
@@ -202,7 +262,7 @@ Exactly this, and nothing else of the session:
 - the shell's origin (`location.ancestorOrigins`: the address and port, which over LAN is the machine's LAN address) and its own used ticket address [A6];
 - what any web page sees of the browser: its language, time zone, window size, user agent.
 
-It cannot see another page, another page's questions or answers, a plain question, the chat, the activity line, or the token.
+It cannot see another page, another page's questions or answers, a plain question, a link (section 3.1), the chat, the activity line, or the token.
 
 ### 4.5 What a page can send out
 
@@ -226,6 +286,7 @@ What this means, and what it does not:
 - Hand over each answer with `answer` in the handler of the user's input, as soon as that input makes one. Not on a timer and not in bursts: the shell keeps the last answer of a question, may drop the ones in between, and holds "Send" for a moment after each change (section 5.2). What the answers bar shows at the user's click is what is sent.
 - Accept a message only when `event.source === window.parent`.
 - Make no "Send", "Postpone", "Decline", "Close" or chat control: those are the shell's, and the user is told to trust only the shell's.
+- Refer to a link by its name, in words ("see Requirements, under Links"): a page cannot open a link, and the shell's list is where the user sees where one goes.
 - Turn read-only on `closed`, and show a question whose status is `answered` or `declined` as final.
 
 ## 5. Messages
@@ -376,6 +437,7 @@ Input: section 3. It returns at once with the board's link and the first cursor.
 | `change` | `questionId`, `title?`, `topic?`, `plain?` | Changes a question's title, topic or plain form. A field that is absent stays as it was; a `plain` that is given replaces the whole form, it is not merged into the earlier one. Giving `plain` to a question that a page shows takes the question off that page [D10]. Its draft is dropped: it was given to the earlier wording [D10]. Refused for a question the user answered or declined: it is final, and a new wording under a sent answer would make the answer say what the user did not [E7]. |
 | `delete` | `questionId` | Removes a question and its draft. Refused for a question the user answered or declined: deleting it and adding it again under its ID would reword an answer or answer a decline [E7]. |
 | `page` | `file`, `questions` | Declares a page, or declares it again: the file is read now, its revision goes up by one, and it shows exactly the questions listed. **A question listed is taken from wherever it was shown**, another page or the plain form, and loses its draft; the page's other questions keep theirs, marked as made by an earlier revision [D10]. This is how a rewritten page takes effect and how questions are split over pages anew. Refused when a question is named by two `page` actions of one update, and when it would take a plain question the user answered or declined out of its form [D10, E7]. |
+| `links` | `links`, `questionId?` | **The links** (added in 1.2). Replaces the whole list of the ask, or with `questionId` the whole list of that question, by the links given (the shape and the checks of section 3.1; an empty list removes them). It is not a new wording: the question keeps its wording number and its draft [F7]. Refused for a question the user answered or declined: what the user was shown beside a sent answer stays [F7]. |
 | `answer` | `questionId`, `value`, `summary` | Records an answer the user gave in the terminal: any value within the limits of section 5.2, and a one-line summary. Its `source` is `terminal`. It is not returned by `collect`. Refused for a question the user answered or declined [E7]. |
 | `reply` | `text`, `questionId?`, `to?` | **The agent's side of the chat.** Adds the agent's message, of at most 2,000 characters, to the board's thread. `to` is the cursor of the user's message it answers; it must be a chat message of this ask. Without `to` the agent speaks first. |
 | `activity` | `text` | **The activity line.** One line of at most 120 characters, shown beside the agent's state; an empty text clears it. |
@@ -403,15 +465,16 @@ The input, the waiting and the paging are those of the `collect` input schema (`
 - `source` has a third value, `terminal`, for an answer the agent recorded with `update` (section 6.2). `collect` never returns it; `fetch` does [E8].
 - When the agent closed, the result has the state `closed` and `closed: { by: "agent" }` and no event.
 - **Nothing a page did without the user reaches the agent**: no draft, no count of drafts, no refused message [D4, D6].
+- **Nothing about a link reaches the agent**: not that the user opened one, read one, or could not [F6].
 - An agent treats a `value` with `source: "page"` as the output of a program, checks it against what its page can produce, and acts on `value`, not on `summary`.
 
 ### 6.4 `fetch`
 
-`{ askId, questionId }` returns one question as the session process holds it now: its declaration, its status, the answer held with its `source` (`page`, `plain` or `terminal`), and its page as `{ file, rev, questions }`. It never returns a page's HTML and never a draft [E4]. The largest question with the largest answer fits in one result [E6].
+`{ askId, questionId }` returns one question as the session process holds it now: its declaration (its links included), its status, the answer held with its `source` (`page`, `plain` or `terminal`), and its page as `{ file, rev, questions }`. It never returns a page's HTML and never a draft [E4]. The largest question with the largest answer fits in one result [E6].
 
 ### 6.5 `snapshot`
 
-`{ askId }` writes a static record of the session under `.askstage/snapshots/` and returns its path only [E5]. The record lists the questions with their status and the answers sent, the pages by file and revision, and the chat thread. It holds no script, no page content and no draft. Its format is the session process's choice and no part of this contract: the session process writes JSON. It is not a picture of the board and not a copy of a page: the page files are already in the project.
+`{ askId }` writes a static record of the session under `.askstage/snapshots/` and returns its path only [E5]. The record lists the questions with their status and the answers sent, the pages by file and revision, the links by name and target, and the chat thread. It holds no script, no page content and no draft. Its format is the session process's choice and no part of this contract: the session process writes JSON. It is not a picture of the board and not a copy of a page: the page files are already in the project.
 
 The record is written inside the project tree, with a name the session process chooses, never over an existing file and never through a link: when the snapshots folder is not a real folder of the project, `snapshot` is refused [E5]. It holds the answers sent and the chat, so a project that commits `.askstage/` publishes them.
 
@@ -429,7 +492,7 @@ The tools alone are enough to ask, answer, chat and close. The hooks and the mod
 
 ## 7. Plain HTTP on a LAN
 
-The contract does not depend on a secure context: the ticketed frame, the bridge and the shell's live connection work the same on a LAN host over plain HTTP [C2] (a host name, or an IPv4 address: a frame's policy cannot name an IPv6 literal, so AskStage's link names a host name for one). What is missing there, for the shell and for pages alike: `crypto.subtle`, `crypto.randomUUID`, the clipboard API, screen capture (`getDisplayMedia`), service workers, Web Locks, notifications (Chromium keeps the `Notification` interface and denies the permission) [C1, C2]. `crypto.getRandomValues`, storage, `fetch` and WebSocket remain. The shell's policy follows the address it was asked on. The `Sec-Fetch-*` headers do not reach the server over plain HTTP on a LAN address, so no check may rest on them [C2]. What an eavesdropper gains is in `threat-model.md` (T-8).
+The contract does not depend on a secure context: the ticketed frame, the bridge and the shell's live connection work the same on a LAN host over plain HTTP [C2] (a host name, or an IPv4 address: a frame's policy cannot name an IPv6 literal, so AskStage's link names a host name for one). What is missing there, for the shell and for pages alike: `crypto.subtle`, `crypto.randomUUID`, the clipboard API, screen capture (`getDisplayMedia`), service workers, Web Locks, notifications (Chromium keeps the `Notification` interface and denies the permission) [C1, C2]. `crypto.getRandomValues`, storage, `fetch` and WebSocket remain. The shell's policy follows the address it was asked on. Of the links (section 3.1), a web address and the built-in Markdown view work there as on the machine itself, and the file's text then travels like the rest of the board; "Open in its application" is not offered, since the application would start on the machine that runs the session, not on the one the user sits at. The `Sec-Fetch-*` headers do not reach the server over plain HTTP on a LAN address, so no check may rest on them [C2]. What an eavesdropper gains is in `threat-model.md` (T-8).
 
 ## 8. The six questions of the 1.0.0 plan
 
@@ -449,10 +512,11 @@ Choices this document makes that no decision fixed. Each can be widened later wi
 - `'unsafe-eval'` is allowed: with inline script allowed it adds nothing a page could not already do, and libraries need it.
 - Fonts may come from the three CDN hosts, because their style sheets point to fonts there; media may be `data:` or `blob:` like images. Workers are not allowed [B3].
 - `webrtc 'block'` stays in the policy although no browser enforces it yet.
-- The limits: 2 MiB a page, 255 characters its `file`, 100 questions, 50 pages, 12,000 characters a question's declaration, 200 characters a title, 80 a topic or an agent name, 4,000 a plain question's text or an option's description, 20 options, 200 an option's label, 12,000 characters and 32 levels a value, 200 characters a summary, 50 actions an `update`, 120 characters an activity line, 500 a reason, 2,000 a chat message or a reply, 200 a drafted Issue's title, 500 its environment, 2,000 each of its other sections, 8,000 the address that opens it on GitHub. Informative: 60 seconds a ticket, 64 KiB a request of the shell. A size in characters counts every character of the JSON text, as `JSON.stringify(...).length` gives it.
+- The limits: 2 MiB a page, 255 characters its `file`, 100 questions, 50 pages, 12,000 characters a question's declaration, 200 characters a title, 80 a topic or an agent name, 4,000 a plain question's text or an option's description, 20 options, 200 an option's label, 12,000 characters and 32 levels a value, 200 characters a summary, 50 actions an `update`, 120 characters an activity line, 500 a reason, 2,000 a chat message or a reply, 20 links an ask and 10 a question, 120 characters a link's name, 2,000 a web address, 512 a file's path, 200 a drafted Issue's title, 500 its environment, 2,000 each of its other sections, 8,000 the address that opens it on GitHub. Informative: 60 seconds a ticket, 64 KiB a request of the shell. A size in characters counts every character of the JSON text, as `JSON.stringify(...).length` gives it.
 - A value and a question's declaration are small on purpose. Each travels whole in one tool result (`collect` returns an answer in one piece, `fetch` a question with its answer), and the session process holds a result to 30,000 characters and these two to 12,000 each [E6]. A limit can be raised later without breaking a page and can never be lowered, so version 1 starts from what the tools carry today. A page that needs to hand over more hands over a reference to what the agent already has (an ID, a choice, an order), not the content.
 - The pages folder is `.askstage/pages/` and the snapshots folder `.askstage/snapshots/`.
 - A decline is its own event (`declined`), not an answer with a flag.
+- Links (1.2): a link belongs to the ask or to one question, and its kind comes from its target. A file is refused through any symbolic link and with a second name, as a page file is, although its text reaches only the user: one rule for every file the session process opens for the agent. The extensions a file may have are a short list that can grow. The built-in view shows no image and follows no link to another file: it reads only the file a link names. Its 512 KiB are the shell's and may change without a new version.
 - The shell may keep drafts in the session process, in a record no tool reads.
 - The hold on "Send" (one second) and the interval in which the shell keeps only a question's last answer (150 ms) are the shell's and may change without a new version.
 
@@ -463,4 +527,4 @@ bun run check          # unit and integration tests, on Bun, and the bundle end 
 bun run test:browser   # the browser claims, in Chromium as Playwright 1.65.2 installs it
 ```
 
-Each test names the claim it holds; `shell-seams.md`, section 6, lists which test holds which claim. CI runs both on Linux, so the Linux branch of the page-file reader runs there; the macOS branch runs on a developer's machine. Not measured: Firefox and WebKit. Claim C2, the LAN half of C3 and the chat half of D11 are held by the tests of stream S5 (`lan.browser.ts` and `chat.browser.ts`).
+Each test names the claim it holds; `shell-seams.md`, section 6, lists which test holds which claim. CI runs both on Linux, so the Linux branch of the page-file reader runs there; the macOS branch runs on a developer's machine. Not measured: Firefox and WebKit. Claim C2, the LAN half of C3 and the chat half of D11 are held by the tests of stream S5 (`lan.browser.ts` and `chat.browser.ts`). The claims of group F (links, section 3.1) are held by the tests `shell-seams.md` lists for them; what each system's opener does with a file was not measured (`threat-model.md`, R-12).
