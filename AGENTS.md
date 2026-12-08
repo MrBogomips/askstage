@@ -94,7 +94,7 @@ The scripts and their steps are in `package.json`; what the session process, the
 - Conventional commits: `<type>(<scope>): <description>`, type `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` or `ci`. A commit body may say `Refs #n`; the pull request body says `Closes #n`.
 - New behaviour has tests written first. Run `bun run check` before the pull request.
 - The pull request body says what changed and why, the lane, the checks run and their results, the `Closes` line, the defaults taken and what is left for the PO.
-- **Merging.** The PO merges (squash). Once CI is green and its review has no open finding of medium or higher severity, the session that opened a pull request says it is ready and stops. Nobody pushes to `main` directly.
+- **Merging.** The PO merges (squash). Once CI is green and its review has no open finding of medium or higher severity, the session that opened a pull request labels it `ready-for-po`, says it is ready and stops; the PO lists them with `gh pr list --label ready-for-po`. GitHub deletes a merged pull request's branch. Nobody pushes to `main` directly.
 - **Releases.** A pull request sets the version in every manifest and adds a `## <version>` section to `CHANGELOG.md`; once merged, the PO (or a session the PO asks) pushes the tag `v<version>` on that commit of `main`. `release.yml` builds the plugin tree, commits it to the `release` branch and creates the GitHub release. Releases are the PO's call.
 - **No AI attribution of any kind**: no tool, model or vendor named as author, co-author or generator; no co-author or session trailers; no links to an assistant's sessions or service; no "generated with" notes. This holds for commits, pull requests, Issues, comments, code comments and documents.
 
@@ -107,4 +107,4 @@ The scripts and their steps are in `package.json`; what the session process, the
 
 - Worktrees live beside the repository in `../askstage-worktrees/<slug>`, named after the branch's slug, one per branch. From the main checkout: `git fetch origin && git worktree add ../askstage-worktrees/<slug> -b feature/<slug> origin/main`.
 - Run `./setup.sh` in a new worktree: `node_modules/` is not shared between checkouts.
-- After the merge, remove the worktree and the branch once nothing is uncommitted or unpushed.
+- After the merge, remove the worktree and the local branch once nothing is uncommitted or unpushed: the session that opened the pull request if it is still running, otherwise the sweep that starts every delivery run (`askstage-delivery`, step 2).
