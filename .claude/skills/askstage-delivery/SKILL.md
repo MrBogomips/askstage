@@ -28,9 +28,9 @@ Spawn each agent with its own name as the subagent type; pass `effort` on the ca
 4. **Implement.** One `askstage-implementer` call with the brief of section 3. It commits; you check its report. A defect found on the way and not fixed here becomes its own Issue (`source:review`).
 5. **Check.** `bun run check` in the worktree, green, once. Then `git fetch origin && git rebase origin/main`, and `bun run check` again if the rebase brought changes.
 6. **Review.** Pin `base=$(git merge-base origin/main HEAD)` and `head=$(git rev-parse HEAD)`. Run `askstage-reviewer` with the brief of section 3; in parallel, `askstage-security-reviewer` when `git diff --stat $base..$head` touches a path the threat model names. While `docs/threat-model.md` does not exist, use the list in the security reviewer's description (`.claude/agents/askstage-security-reviewer.md`).
-7. **One fix round.** H and M findings go back to the implementer as fixes, tests first, with their IDs; the same reviewer re-reviews only those. Each L finding is fixed in the same round or filed as an Issue (`source:review`, its severity). An H or M finding still open after the re-review goes to the PO on the Issue (`needs-po`); the pull request stays unmerged.
+7. **One fix round.** H and M findings go back to the implementer as fixes, tests first, with their IDs; the same reviewer re-reviews only those. Each L finding is fixed in the same round or filed as an Issue (`source:review`, its severity). An H or M finding still open after the re-review goes to the PO on the Issue (`needs-po`); the pull request is not marked ready.
 8. **Pull request.** Push the branch and open the pull request with the body of section 4.
-9. **Ready for the PO.** The PO merges. Once CI is green (`gh pr checks <n> --watch`) and no finding of medium or higher is open, comment on the pull request that it is ready for the PO, and stop. The cleanup falls to the session that next finds it merged (`gh pr view <n> --json state` gives `MERGED`): the coordinator if it is still running, otherwise the next session that runs this skill, which first compares `git worktree list` with the merged pull requests. It deletes the branch on the remote if it is still there (`git push origin --delete <branch>`), removes the worktree and deletes the local branch.
+9. **Ready for the PO.** The PO merges. Once CI is green (`gh pr checks <n> --watch`) and no finding of medium or higher is open, say the pull request is ready and stop. After the PO's merge (`gh pr view <n> --json state` gives `MERGED`), once nothing in the worktree is uncommitted or unpushed, delete the branch on the remote if it is still there (`git push origin --delete <branch>`), remove the worktree, and delete the local branch with `git branch -D` (a squash merge leaves it unmerged to git).
 
 ## 3. The implementer's brief
 
@@ -67,7 +67,7 @@ No attribution of any kind, in the body or in the commits.
 
 - An agent call returns nothing usable: retry once with a sharper brief, then do the step yourself and say so in the pull request.
 - The implementer reports a contradiction with a binding document: stop, decide by the document (or ask the PO on the Issue), then resume.
-- `bun run check` cannot run, or CI is red, only because a command or file the repository does not have yet is missing: say so in the pull request and leave it unmerged until the dependency lands.
+- `bun run check` cannot run, or CI is red, only because a command or file the repository does not have yet is missing: say so in the pull request and do not mark it ready until the dependency lands.
 - Reviewers disagree: keep both findings with their source, decide by the rule each cites, or ask the PO. Never drop a finding silently.
 
 ## 6. Dependabot pull requests
