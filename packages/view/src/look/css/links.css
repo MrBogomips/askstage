@@ -1,0 +1,185 @@
+/*
+ * Links (DESIGN.md, section 1, "Links"; section 6, "Links"): the control in the page's head and the
+ * Links dialog. Tokens only, no colour of its own: the rows follow the theme and the mode like the
+ * rest of the board. A name is `text`, the kind a mono label in a 1 px box, the target mono, small,
+ * wrapped and never cut; the controls are the board's ordinary buttons. An outcome under a row is
+ * `muted` when the system was asked and `warn` when nothing opened.
+ */
+
+/* The head's control: the link's icon, "Links" and the number. It is a quiet button beside "Ask for
+   a change" (page-head.css) and gives way with it, by the bar's own width: the word goes first, then
+   only the icon and the number are left, each with its name for a screen reader. */
+.as-links-open {
+  flex: none;
+  white-space: nowrap;
+}
+
+.as-links-count {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-links-open:hover .as-links-count {
+  color: var(--text);
+}
+
+/* With Links in the bar, "Ask for a change" gives way a Links' width (105 px) sooner than it does
+   alone (page-head.css): "Change" below 615 px (the head's long words need 340 px, the long button
+   169 and Links 105), and last the two buttons keep their icons alone, Links with its number, below
+   480 px, where the plain question's head ("Plain question", "drawn by the shell": 256 px) would
+   otherwise be cut. The number is up to four digits, 27 px more than one. The head's own words give
+   way by the head's width, so they follow without a rule here. */
+@container bar (max-width: 614.98px) {
+  .as-page-bar:has(> .as-links-open:not([hidden])) .as-ask-long {
+    display: none;
+  }
+
+  .as-page-bar:has(> .as-links-open:not([hidden])) .as-ask-short {
+    display: inline;
+  }
+}
+
+@container bar (max-width: 479.98px) {
+  .as-page-bar:has(> .as-links-open:not([hidden])) > .as-btn > :is(.as-ask-long, .as-ask-short),
+  .as-page-bar > .as-links-open:not([hidden]) .as-links-word {
+    display: none;
+  }
+
+  /* Icon and number alone, closer: the pencil beside it is as narrow as a button gets. */
+  .as-page-bar > .as-links-open:not([hidden]) {
+    gap: var(--space-1);
+    padding-inline: 6px;
+  }
+}
+
+/* The dialog */
+
+.as-links {
+  width: min(560px, calc(100% - 32px));
+}
+
+.as-links-changed,
+.as-links-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--body);
+  font-size: var(--text-small);
+}
+
+.as-links-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.as-links-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.as-links-group > h3 {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+
+.as-links-group > ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row: the name and its kind on the first line, the whole target under them, then the controls and
+   what came of the last press. */
+.as-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.as-link-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.as-link-name > .as-icon {
+  align-self: center;
+}
+
+.as-link-kind {
+  align-self: start;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.as-link-target,
+.as-link-actions,
+.as-link-outcome {
+  grid-column: 1 / -1;
+}
+
+.as-link-target {
+  margin: 0;
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.as-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.as-link-actions:empty {
+  display: none;
+}
+
+.as-link-actions > a.as-btn {
+  text-decoration: none;
+}
+
+.as-link-outcome {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+/* The line is there for a screen reader before it has words: with none it takes no room. */
+.as-link-outcome:empty {
+  margin-top: calc(-1 * var(--space-1));
+}
+
+.as-link-outcome[data-outcome="refused"] {
+  color: var(--warn);
+}

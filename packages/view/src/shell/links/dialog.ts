@@ -1,0 +1,292 @@
+// The Links dialog (EXPERIENCE.md, "Links"; page contract, 3.1, claims F4, F5, F7, F8; threat
+// model, T-16): the links of the questions in view and of the ask, each with its name as text, its
+// kind and its whole target, then the controls its kind has. Nothing opens before the user presses
+// one. The dialog is the shell's own, built like the legend: a modal `dialog`, closed by its button
+// or by Escape, and the board is told of the close in the same task, so the holds of T-4 start
+// again at once.
+//
+// It asks the session process for nothing but `open`, by a link's number, through the one function
+// it is given; "Read here" goes to a function the Markdown view hands in. A reply that comes after
+// the rows were drawn again is dropped: a number that is no longer on screen is never acted on.
+
+import type { BoardLink } from "@askstage/contract";
+import type { Reply } from "../connection.ts";
+import { el, part } from "../dom.ts";
+import { icon } from "../icon.ts";
+import type { IconName } from "../icons.ts";
+import { type LinkGroup, linkCount, linkSignature, linkTargetOf } from "./model.ts";
+import { webAddressOf, webControl } from "./web-control.ts";
+import {
+  KIND_WORDS,
+  LINKS_CHANGED,
+  NETWORK_NOTE,
+  NOT_A_WEB_ADDRESS,
+  OPEN_ASKED,
+  OPEN_IN_APP,
+  OPEN_OFFLINE,
+  OTHER_HOST,
+  openRefusal,
+  READ_HERE,
+  type Words,
+} from "./words.ts";
+
+export type LinksDialogDeps = {
+  /** Asks the session process to open the file the link `key` names; the one request the dialog makes. */
+  readonly open: (key: number) => Promise<Reply>;
+  /** Called after the dialog closed, whatever closed it: it may have covered the answers bar. */
+  readonly overlayClosed: () => void;
+  /** Whether the board is reached over the network, where no file is opened. */
+  readonly network: () => boolean;
+  /** "Read here": the Markdown view's seam. It draws over the dialog and calls `backFromView` on its close. */
+  readonly readHere: (link: BoardLink) => void;
+};
+
+const TITLE_ID = "as-links-title";
+
+const KIND_ICON: Readonly<Record<BoardLink["kind"], IconName>> = {
+  web: "globe",
+  markdown: "page-lines",
+  document: "page-fold",
+};
+
+type Outcome = "asked" | "refused";
+
+const say = (node: HTMLElement, words: Words, outcome: Outcome): void => {
+  node.replaceChildren(
+    ...words.map((word) => (typeof word === "string" ? word : el("bdi", {}, word.file))),
+  );
+  node.dataset.outcome = outcome;
+};
+
+const clear = (node: HTMLElement): void => {
+  node.replaceChildren();
+  delete node.dataset.outcome;
+};
+
+export class LinksDialog {
+  readonly #deps: LinksDialogDeps;
+  #groups: readonly LinkGroup[] = [];
+  /** The signature of the links as the dialog last drew them; empty before the first drawing. */
+  #drawn = "";
+  #dialog: HTMLDialogElement | undefined;
+  #body: HTMLElement | undefined;
+  #title: HTMLElement | undefined;
+  #changed: HTMLElement | undefined;
+  #note: HTMLElement | undefined;
+  /** The board heard that this opening closed: once for each. */
+  #told = true;
+
+  constructor(deps: LinksDialogDeps) {
+    this.#deps = deps;
+  }
+
+  get isOpen(): boolean {
+    return this.#dialog?.open === true;
+  }
+
+  /**
+   * The links of the questions in view and of the ask, as the board last said them. A dialog that
+   * is open is drawn again when they differ from what it shows, and closes when there are none.
+   */
+  update(groups: readonly LinkGroup[]): void {
+    this.#groups = groups;
+    if (!this.isOpen) return;
+    if (linkCount(groups) === 0) this.#closeEmpty();
+    else if (linkSignature(groups) !== this.#drawn) this.#draw(true);
+  }
+
+  /** Opens the dialog at its top, the focus on its title, the rows as the links are now. */
+  open(): void {
+    if (linkCount(this.#groups) === 0) return;
+    const dialog = this.#dialog ?? this.#make();
+    if (dialog.open) return;
+    this.#draw(false);
+    this.#told = false;
+    dialog.showModal();
+    // The modal's own focus would land on a control, and scroll a small window to it.
+    dialog.scrollTop = 0;
+    this.#title?.focus({ preventScroll: true });
+  }
+
+  /**
+   * The Markdown view closed over this dialog: it is drawn again from the current links, and the
+   * focus goes to the "Read here" of the link `key`, or to the title when that link is gone.
+   */
+  backFromView(key: number): void {
+    if (!this.isOpen) return;
+    if (linkCount(this.#groups) === 0) {
+      this.#closeEmpty();
+      return;
+    }
+    this.#draw(linkSignature(this.#groups) !== this.#drawn);
+    const read = this.#body?.querySelector<HTMLElement>(`[data-key="${key}"] [data-action="read"]`);
+    (read ?? this.#title)?.focus({ preventScroll: true });
+  }
+
+  #closeEmpty(): void {
+    this.#dialog?.close();
+    this.#tell();
+  }
+
+  #tell(): void {
+    if (this.#told) return;
+    this.#told = true;
+    this.#deps.overlayClosed();
+  }
+
+  // ---- Drawing ----
+
+  #draw(changed: boolean): void {
+    const body = this.#body;
+    if (body === undefined || this.#changed === undefined) return;
+    const focused = body.contains(document.activeElement);
+    this.#changed.hidden = !changed;
+    this.#drawNote();
+    body.replaceChildren(
+      ...this.#groups.map((group) =>
+        el(
+          "section",
+          { class: "as-links-group" },
+          el("h3", {}, group.heading),
+          el("ul", {}, ...group.links.map((link) => this.#row(link))),
+        ),
+      ),
+    );
+    this.#drawn = linkSignature(this.#groups);
+    if (focused) this.#title?.focus({ preventScroll: true });
+  }
+
+  /** Over the network the dialog says once, above the links, that no file opens in an application. */
+  #drawNote(): void {
+    if (!this.#deps.network()) {
+      this.#note?.remove();
+      this.#note = undefined;
+      return;
+    }
+    if (this.#note !== undefined) return;
+    this.#note = el("p", { class: "as-links-note" }, NETWORK_NOTE);
+    this.#body?.before(this.#note);
+  }
+
+  #row(link: BoardLink): HTMLElement {
+    const outcome = el("p", { class: "as-link-outcome", role: "status" });
+    const actions = el("div", { class: "as-link-actions" });
+    const row = el(
+      "li",
+      { class: "as-link", "data-kind": link.kind, "data-key": String(link.key) },
+      el("p", { class: "as-link-name" }, icon(KIND_ICON[link.kind]), el("bdi", {}, link.name)),
+      el("span", { class: "as-link-kind" }, KIND_WORDS[link.kind]),
+      el("p", { class: "as-link-target" }, el("bdi", {}, linkTargetOf(link))),
+      actions,
+      outcome,
+    );
+    if (link.kind === "web") this.#webControl(link, actions, outcome);
+    else {
+      if (link.kind === "markdown") actions.append(this.#readButton(link));
+      if (!this.#deps.network()) actions.append(this.#openButton(link, row, outcome));
+    }
+    return row;
+  }
+
+  #webControl(link: BoardLink, actions: HTMLElement, outcome: HTMLElement): void {
+    const checked = webAddressOf(link.url ?? "");
+    if (checked.ok) {
+      actions.append(webControl(checked.address));
+      return;
+    }
+    say(outcome, [checked.why === "host" ? OTHER_HOST : NOT_A_WEB_ADDRESS], "refused");
+  }
+
+  #readButton(link: BoardLink): HTMLElement {
+    const button = el(
+      "button",
+      { type: "button", class: "as-btn", "data-action": "read" },
+      READ_HERE,
+    );
+    button.addEventListener("click", () => this.#deps.readHere(link));
+    return button;
+  }
+
+  #openButton(link: BoardLink, row: HTMLElement, outcome: HTMLElement): HTMLButtonElement {
+    const button = el(
+      "button",
+      { type: "button", class: "as-btn", "data-action": "open" },
+      OPEN_IN_APP,
+    );
+    button.addEventListener("click", () => void this.#openFile(link, row, button, outcome));
+    return button;
+  }
+
+  async #openFile(
+    link: BoardLink,
+    row: HTMLElement,
+    button: HTMLButtonElement,
+    outcome: HTMLElement,
+  ): Promise<void> {
+    if (button.disabled) return;
+    button.disabled = true;
+    clear(outcome);
+    const reply = await this.#deps.open(link.key);
+    // The agent replaced the links: the dialog is drawn again from the current ones.
+    if (reply.type === "refused" && reply.reason === "unknown-link") {
+      if (this.isOpen) this.#draw(true);
+      return;
+    }
+    // A row drawn again since is another row: an answer for the old one is not shown on the new.
+    if (!row.isConnected) return;
+    button.disabled = false;
+    if (reply.type === "done") say(outcome, [OPEN_ASKED], "asked");
+    else if (reply.type === "offline") say(outcome, [OPEN_OFFLINE], "refused");
+    else {
+      const reason = reply.type === "refused" ? reply.reason : "unexpected";
+      say(outcome, openRefusal(reason, link.file ?? ""), "refused");
+    }
+  }
+
+  // ---- The dialog ----
+
+  #make(): HTMLDialogElement {
+    const title = el("h2", { id: TITLE_ID, class: "as-dialog-title", tabindex: "-1" }, "Links");
+    const changed = el(
+      "p",
+      { class: "as-links-changed", role: "status", hidden: "" },
+      LINKS_CHANGED,
+    );
+    const body = el("div", { class: "as-links-groups" });
+    const close = el(
+      "button",
+      { "data-shell": "links-close", class: "as-btn", type: "button" },
+      "Close",
+    );
+    const dialog = el(
+      "dialog",
+      { "data-shell": "links", class: "as-dialog as-links", "aria-labelledby": TITLE_ID },
+      el(
+        "div",
+        { class: "as-dialog-body" },
+        title,
+        changed,
+        body,
+        el("div", { class: "as-dialog-actions" }, close),
+      ),
+    );
+    // The board hears of the close in the same task as the click or the key, not at the dialog's
+    // `close` event, which the browser queues: Send must be held from the moment the dialog goes.
+    close.addEventListener("click", () => {
+      dialog.close();
+      this.#tell();
+    });
+    dialog.addEventListener("cancel", () => this.#tell());
+    // Escape, Close or a close from the shell: the focus goes back to the control that opened it.
+    dialog.addEventListener("close", () => {
+      part("links-open").focus();
+      this.#tell();
+    });
+    document.body.append(dialog);
+    this.#dialog = dialog;
+    this.#body = body;
+    this.#title = title;
+    this.#changed = changed;
+    return dialog;
+  }
+}

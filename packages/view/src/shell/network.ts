@@ -22,3 +22,6 @@ export const showNetwork = (root: HTMLElement, notice: HTMLElement, hostname: st
   notice.textContent = NETWORK_TEXT;
   notice.hidden = false;
 };
+
+/** Whether the board is reached over the network: what runs on this machine, such as a file's application, is not offered. */
+export const overNetwork = (root: HTMLElement): boolean => root.dataset.network === "lan";
