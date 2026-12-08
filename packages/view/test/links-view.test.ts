@@ -48,6 +48,31 @@ let backs: number[];
 let lan: boolean;
 let shown: MarkdownView;
 
+// A clock moved by hand, so the second of a hold is crossed without waiting.
+const handClock = () => {
+  let now = 5_000;
+  let due: { at: number; run: () => void }[] = [];
+  const clock: HoldClock = {
+    now: () => now,
+    after: (ms, run) => {
+      const timer = { at: now + ms, run };
+      due.push(timer);
+      return () => {
+        due = due.filter((entry) => entry !== timer);
+      };
+    },
+  };
+  const advance = (ms: number) => {
+    now += ms;
+    for (const timer of due.filter((entry) => entry.at <= now)) {
+      due = due.filter((entry) => entry !== timer);
+      timer.run();
+    }
+  };
+  return { clock, advance };
+};
+let time = handClock();
+
 const request = (into: Pending[]) => (key: number) =>
   new Promise<Reply>((settle) => into.push({ key, settle }));
 
@@ -58,12 +83,14 @@ beforeEach(() => {
   overlays = 0;
   backs = [];
   lan = false;
+  time = handClock();
   shown = new MarkdownView({
     read: request(reads),
     open: request(opens),
     overlayClosed: () => void overlays++,
     network: () => lan,
     back: (key) => void backs.push(key),
+    clock: time.clock,
   });
 });
 
@@ -238,6 +265,7 @@ describe("Reload", () => {
 describe("Open in its application", () => {
   test("asks for the link's key, is disabled while it waits, and says it asked", async () => {
     await showing("x");
+    time.advance(LINK_HOLD_MS);
     action("open").click();
     expect(opens.map((entry) => entry.key)).toEqual([7]);
     expect(action("open").disabled).toBe(true);
@@ -253,6 +281,7 @@ describe("Open in its application", () => {
 
   test("says why not, with the path of the link as text", async () => {
     await showing("x");
+    time.advance(LINK_HOLD_MS);
     action("open").click();
     opens[0]?.settle(refused("no-opener"));
     await later();
@@ -271,6 +300,7 @@ describe("Open in its application", () => {
 
   test("a link the session no longer knows is said in the view's words", async () => {
     await showing("x");
+    time.advance(LINK_HOLD_MS);
     action("open").click();
     opens[0]?.settle(refused("unknown-link"));
     await later();
@@ -281,6 +311,7 @@ describe("Open in its application", () => {
 
   test("an answer that comes after the view closed is not shown, and the next opening starts clean", async () => {
     await showing("x");
+    time.advance(LINK_HOLD_MS);
     action("open").click();
     close().click();
     await later();
@@ -289,6 +320,71 @@ describe("Open in its application", () => {
     expect(one(".as-doc-head .as-link-outcome").textContent).toBe("");
     shown.open(note);
     expect(action("open").disabled).toBe(false);
+  });
+});
+
+describe("X-4: the view's own Open in its application is held for a second from the view's opening", () => {
+  const press = (type = "click") => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true });
+    action("open").dispatchEvent(event as unknown as Event);
+    return event.defaultPrevented;
+  };
+
+  test("a press in the first second does nothing, and the control reads and looks held", async () => {
+    await showing("x");
+    expect(action("open").getAttribute("aria-disabled")).toBe("true");
+    expect(action("open").disabled).toBe(false);
+    press();
+    time.advance(LINK_HOLD_MS - 1);
+    press();
+    expect(opens).toEqual([]);
+    expect(action("open").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  test("a double click on Read here, whose second click lands on the control that rose, does not open the file", async () => {
+    shown.open(note);
+    // The first click opened the view; the second comes a few milliseconds later.
+    time.advance(120);
+    press();
+    expect(opens).toEqual([]);
+  });
+
+  test("after the second the control is live again, in handler and look", async () => {
+    await showing("x");
+    time.advance(LINK_HOLD_MS);
+    expect(action("open").hasAttribute("aria-disabled")).toBe(false);
+    press();
+    expect(opens.map((entry) => entry.key)).toEqual([7]);
+  });
+
+  test("the hold counts from this opening: a view closed and opened again holds it for a whole second again", async () => {
+    await showing("x");
+    time.advance(LINK_HOLD_MS);
+    close().click();
+    await later();
+    time.advance(5_000);
+    shown.open(note);
+    expect(action("open").getAttribute("aria-disabled")).toBe("true");
+    time.advance(500);
+    press();
+    expect(opens).toEqual([]);
+    time.advance(500);
+    press();
+    expect(opens).toHaveLength(1);
+  });
+
+  test("over the network there is no control to hold", () => {
+    lan = true;
+    shown.open(note);
+    expect(action("open")).toBeNull();
+  });
+
+  test("holds no other control of the view: Reload and Close work at once", async () => {
+    await showing("x");
+    expect(action("reload").hasAttribute("aria-disabled")).toBe(false);
+    expect(close().hasAttribute("aria-disabled")).toBe(false);
+    action("reload").click();
+    expect(reads).toHaveLength(2);
   });
 });
 

@@ -7,13 +7,15 @@
 // It is a modal `dialog`, closed by its button or by Escape, and the board is told in the same task,
 // so the holds of T-4 start again at once; the Links dialog is drawn again from the current links
 // once the view has closed, with the focus on the link's "Read here". A reply that comes after the
-// view closed, or for an earlier read, is dropped.
+// view closed, or for an earlier read, is dropped. "Open in its application" is held for a second
+// from the view's opening, as the rows and the bar are (`hold.ts`): the view rises where "Read
+// here" was pressed, and a second click of a double click lands on it.
 
 import type { BoardLink } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
 import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
-import type { HoldClock } from "./hold.ts";
+import { Hold, type HoldClock } from "./hold.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
 import type { Headings } from "./slug.ts";
@@ -38,6 +40,8 @@ const TITLE_ID = "as-doc-title";
 
 export class MarkdownView {
   readonly #deps: MarkdownViewDeps;
+  /** The hold on "Open in its application": a second from the view's opening (T-16, F7). */
+  readonly #hold: Hold;
   #link: BoardLink | undefined;
   #dialog: HTMLDialogElement | undefined;
   #title: HTMLElement | undefined;
@@ -59,6 +63,7 @@ export class MarkdownView {
 
   constructor(deps: MarkdownViewDeps) {
     this.#deps = deps;
+    this.#hold = new Hold(deps.clock);
   }
 
   get isOpen(): boolean {
@@ -77,8 +82,14 @@ export class MarkdownView {
     // Over the network no control for it is made at all.
     if (this.#openApp !== undefined && this.#close !== undefined) {
       this.#openApp.disabled = false;
-      if (this.#deps.network()) this.#openApp.remove();
-      else this.#close.before(this.#openApp);
+      if (this.#deps.network()) {
+        this.#openApp.remove();
+        this.#hold.clear();
+      } else {
+        this.#close.before(this.#openApp);
+        // The view rose where "Read here" was pressed: a second click aimed at it lands on this.
+        this.#hold.start([this.#openApp]);
+      }
     }
     if (this.#outcome !== undefined) clear(this.#outcome);
     if (this.#bar !== undefined) hideBar(this.#bar);
@@ -250,7 +261,9 @@ export class MarkdownView {
     reload.addEventListener("click", () => {
       if (!reload.disabled) this.#read(body.scrollTop);
     });
-    openApp.addEventListener("click", () => void this.#openFile());
+    openApp.addEventListener("click", (event) => {
+      if (!this.#hold.blocks(event)) void this.#openFile();
+    });
     // The board hears of the close in the same task as the click or the key, not at the dialog's
     // `close` event, which the browser queues: Send must be held from the moment the view goes.
     close.addEventListener("click", () => {

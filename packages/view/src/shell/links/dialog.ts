@@ -8,8 +8,10 @@
 // It asks the session process for nothing but `open`, by a link's number, through the one function
 // it is given; "Read here" goes to a function the Markdown view hands in. A reply that comes after
 // the rows were drawn again is dropped: a number that is no longer on screen is never acted on. Rows
-// drawn again because the agent changed the links are held for a second (`hold.ts`): a click aimed
-// at a row that was there must not land on the one that is there now (T-16, F7).
+// drawn again because the agent changed the links, or because the Markdown view that covered the
+// dialog closed, are held for a second (`hold.ts`): a click aimed at a row that was there, or the
+// second click of a double click on the view's Close, must not land on the row that is there now
+// (T-16, F7).
 
 import type { BoardLink } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
@@ -82,7 +84,7 @@ export class LinksDialog {
     this.#groups = groups;
     if (!this.isOpen) return;
     if (linkCount(groups) === 0) this.#closeEmpty();
-    else if (linkSignature(groups) !== this.#drawn) this.#draw(true);
+    else if (linkSignature(groups) !== this.#drawn) this.#draw(true, true);
   }
 
   /** Opens the dialog at its top, the focus on its title, the rows as the links are now. */
@@ -90,7 +92,7 @@ export class LinksDialog {
     if (linkCount(this.#groups) === 0) return;
     const dialog = this.#dialog ?? this.#make();
     if (dialog.open) return;
-    this.#draw(false);
+    this.#draw(false, false);
     this.#told = false;
     dialog.showModal();
     // The modal's own focus would land on a control, and scroll a small window to it.
@@ -108,7 +110,8 @@ export class LinksDialog {
       this.#closeEmpty();
       return;
     }
-    this.#draw(linkSignature(this.#groups) !== this.#drawn);
+    // The second click of a double click on the view's Close lands on a row, changed or not.
+    this.#draw(linkSignature(this.#groups) !== this.#drawn, true);
     const read = this.#body?.querySelector<HTMLElement>(`[data-key="${key}"] [data-action="read"]`);
     (read ?? this.#title)?.focus({ preventScroll: true });
   }
@@ -126,7 +129,12 @@ export class LinksDialog {
 
   // ---- Drawing ----
 
-  #draw(changed: boolean): void {
+  /**
+   * Draws the rows from the current links. `changed` shows the notice that they changed; `held`
+   * holds the rows' controls for a second, since the screen under the pointer changed by itself
+   * (the links did, or the view that covered the dialog went).
+   */
+  #draw(changed: boolean, held: boolean): void {
     const body = this.#body;
     if (body === undefined || this.#changed === undefined) return;
     const focused = body.contains(document.activeElement);
@@ -143,7 +151,7 @@ export class LinksDialog {
       ),
     );
     this.#drawn = linkSignature(this.#groups);
-    if (changed) this.#hold.start([...body.querySelectorAll<HTMLElement>(".as-link-actions > *")]);
+    if (held) this.#hold.start([...body.querySelectorAll<HTMLElement>(".as-link-actions > *")]);
     else this.#hold.clear();
     if (focused) this.#title?.focus({ preventScroll: true });
   }
@@ -228,7 +236,7 @@ export class LinksDialog {
     const reply = await this.#deps.open(link.key);
     // The agent replaced the links: the dialog is drawn again from the current ones.
     if (reply.type === "refused" && reply.reason === "unknown-link") {
-      if (this.isOpen) this.#draw(true);
+      if (this.isOpen) this.#draw(true, true);
       return;
     }
     // A row drawn again since is another row: an answer for the old one is not shown on the new.

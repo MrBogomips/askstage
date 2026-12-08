@@ -657,6 +657,45 @@ describe("T-2: the controls of rows drawn again by the agent's update are held f
     expect(action(rowOf(5), "open")?.getAttribute("aria-disabled")).toBe("true");
   });
 
+  test("X-4: coming back from the view holds the rows' controls for a second, the links changed or not", () => {
+    for (const changed of [false, true]) {
+      held.update(groups([WHOLE_SESSION, [note(1), sheet(2), web(3)]]));
+      held.open();
+      expect(all('[aria-disabled="true"]')).toEqual([]);
+      if (changed) held.update(groups([WHOLE_SESSION, [note(1), sheet(2), web(3), sheet(4)]]));
+      held.backFromView(1);
+      const controls = all(".as-link-actions > *");
+      expect(controls.length).toBeGreaterThan(0);
+      for (const control of controls) expect(control.getAttribute("aria-disabled")).toBe("true");
+      // The second click of a double click on the view's Close lands on a row's control.
+      press(action(rowOf(1), "read"));
+      press(action(rowOf(2), "open"));
+      expect(press(action(rowOf(3), "web"))).toBe(true);
+      expect(reads).toEqual([]);
+      expect(opens).toEqual([]);
+      time.advance(LINK_HOLD_MS - 1);
+      press(action(rowOf(2), "open"));
+      expect(opens).toEqual([]);
+      time.advance(1);
+      expect(all('[aria-disabled="true"]')).toEqual([]);
+      press(action(rowOf(2), "open"));
+      expect(opens.map((o) => o.key)).toEqual([2]);
+      opens.length = 0;
+      part("links-close").click();
+    }
+  });
+
+  test("X-4: the notice that the links changed is not shown by coming back from the view when they did not", () => {
+    held.update(groups([WHOLE_SESSION, [note(1)]]));
+    held.open();
+    held.backFromView(1);
+    expect((dlg().querySelector(".as-links-changed") as HTMLElement).hidden).toBe(true);
+    // A change the agent made shows it, as before, with the hold.
+    held.update(groups([WHOLE_SESSION, [note(1), note(2)]]));
+    expect((dlg().querySelector(".as-links-changed") as HTMLElement).hidden).toBe(false);
+    expect(action(rowOf(2), "read")?.getAttribute("aria-disabled")).toBe("true");
+  });
+
   test("a hold that was running when the dialog closed is not there when it opens again", async () => {
     held.update(mixed(1));
     held.open();

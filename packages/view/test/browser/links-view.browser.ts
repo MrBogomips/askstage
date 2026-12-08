@@ -562,6 +562,74 @@ describe("F8: the holds when the view closes", () => {
     expect(await dialogOf(board).isVisible()).toBe(false);
     await board.close();
   });
+
+  test("X-4: the second click of a double click on Read here lands on the view's Open in its application and opens nothing", async () => {
+    const board = await Board.open(world, await askOf(world, "x4-read"));
+    await board.select("guarantee");
+    await openView(board, "Design notes");
+    // Where the view's control stands: the layout is the same at every opening.
+    const control = viewOf(board).locator('.as-doc-head [data-action="open"]');
+    const box = await control.boundingBox();
+    expect(box).not.toBeNull();
+    const at = {
+      x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+      y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
+    };
+    await viewOf(board).getByRole("button", { name: "Close" }).click();
+    await dialogOf(board).waitFor({ state: "visible" });
+    // Past the hold on the rows that came back, and the focus is on Read here.
+    await sleep(1_100);
+    const read = rowFor(board, "Design notes").first().getByRole("button", { name: "Read here" });
+    await read.focus();
+    // The first click opens the view; the second, a moment later, is where the control stands now.
+    await board.page.keyboard.press("Enter");
+    await viewOf(board).waitFor({ state: "visible" });
+    await board.page.mouse.click(at.x, at.y);
+    await sleep(400);
+    expect(board.up.filter((message) => message.type === "open")).toEqual([]);
+    expect(await control.getAttribute("aria-disabled")).toBe("true");
+    // After the second the control is live.
+    await sleep(900);
+    expect(await control.getAttribute("aria-disabled")).toBeNull();
+    await control.click();
+    await until(
+      () => board.up.some((message) => message.type === "open"),
+      "the open request after the hold",
+    );
+    await board.close();
+  });
+
+  test("X-4: the second click of a double click on the view's Close lands on a row's control and does nothing", async () => {
+    const board = await Board.open(world, await askOf(world, "x4-close"));
+    await board.select("guarantee");
+    await openView(board, "Design notes");
+    // A row's controls stand under the view, in the dialog it covers.
+    const row = rowFor(board, "Handbook").first();
+    const open = row.getByRole("button", { name: "Open in its application" });
+    const box = await open.boundingBox();
+    expect(box).not.toBeNull();
+    const at = {
+      x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+      y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
+    };
+    const reads = readsSent(board).length;
+    await viewOf(board).getByRole("button", { name: "Close" }).click();
+    await dialogOf(board).waitFor({ state: "visible" });
+    await board.page.mouse.click(at.x, at.y);
+    await sleep(400);
+    expect(board.up.filter((message) => message.type === "open")).toEqual([]);
+    expect(readsSent(board)).toHaveLength(reads);
+    expect(await open.getAttribute("aria-disabled")).toBe("true");
+    // After the second the row's control is live.
+    await sleep(900);
+    expect(await open.getAttribute("aria-disabled")).toBeNull();
+    await open.click();
+    await until(
+      () => board.up.some((message) => message.type === "open"),
+      "the open request after the hold",
+    );
+    await board.close();
+  });
 });
 
 describe("the layout and the keyboard", () => {
