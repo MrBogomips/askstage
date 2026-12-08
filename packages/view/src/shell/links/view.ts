@@ -29,6 +29,7 @@ import { renderMarkdown } from "./markdown.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
 import { fillPictures } from "./pictures.ts";
 import type { Headings } from "./slug.ts";
+import { viewParts } from "./view-parts.ts";
 import {
   arrived,
   backTo,
@@ -43,7 +44,7 @@ import {
   viaOf,
   type Way,
 } from "./way.ts";
-import { BACK, OPEN_IN_APP, READ_OFFLINE, READING, RELOAD, readRefusal } from "./words.ts";
+import { READ_OFFLINE, READING, readRefusal } from "./words.ts";
 
 export type MarkdownViewDeps = {
   /**
@@ -71,8 +72,6 @@ export type MarkdownViewDeps = {
   /** The time the hold on the bar's control reads; the system's by default. */
   readonly clock?: HoldClock;
 };
-
-const TITLE_ID = "as-doc-title";
 
 export class MarkdownView {
   readonly #deps: MarkdownViewDeps;
@@ -378,46 +377,8 @@ export class MarkdownView {
   // ---- The dialog ----
 
   #make(): HTMLDialogElement {
-    const title = el("h2", { id: TITLE_ID, class: "as-dialog-title as-doc-title", tabindex: "-1" });
-    const file = el("p", { class: "as-doc-file" });
-    const stepBack = el("button", { type: "button", class: "as-btn", "data-action": "back" }, BACK);
-    const reload = el(
-      "button",
-      { type: "button", class: "as-btn", "data-action": "reload" },
-      RELOAD,
-    );
-    const openApp = el(
-      "button",
-      { type: "button", class: "as-btn", "data-action": "open" },
-      OPEN_IN_APP,
-    );
-    const close = el(
-      "button",
-      { "data-shell": "links-doc-close", class: "as-btn", type: "button" },
-      "Close",
-    );
-    const outcome = el("p", { class: "as-link-outcome", role: "status" });
-    const body = el("div", {
-      class: "as-doc-body",
-      tabindex: "0",
-      role: "region",
-      "aria-labelledby": TITLE_ID,
-    });
-    const bar = el("div", { class: "as-doc-bar", role: "status", hidden: "" });
-    const dialog = el(
-      "dialog",
-      { "data-shell": "links-doc", class: "as-dialog as-doc", "aria-labelledby": TITLE_ID },
-      el(
-        "div",
-        { class: "as-doc-head" },
-        title,
-        file,
-        el("div", { class: "as-doc-actions" }, reload, openApp, close),
-        outcome,
-      ),
-      body,
-      bar,
-    );
+    const { dialog, title, file, body, bar, outcome, reload, stepBack, openApp, close } =
+      viewParts();
     reload.addEventListener("click", () => {
       if (!reload.disabled) this.#read({ keep: body.scrollTop });
     });
