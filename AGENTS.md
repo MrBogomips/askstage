@@ -107,4 +107,4 @@ The scripts and their steps are in `package.json`; what the session process, the
 
 - Worktrees live beside the repository in `../askstage-worktrees/<slug>`, named after the branch's slug, one per branch. From the main checkout: `git fetch origin && git worktree add ../askstage-worktrees/<slug> -b feature/<slug> origin/main`.
 - Run `./setup.sh` in a new worktree: `node_modules/` is not shared between checkouts.
-- After the merge, remove the worktree and the local branch once nothing is uncommitted or unpushed: the session that opened the pull request if it is still running, otherwise the sweep that starts every delivery run (`askstage-delivery`, step 2).
+- After the merge, remove the worktree and the local branch once nothing in it is uncommitted or kept aside and the branch is at the merged pull request's head (the test is in `askstage-delivery`, step 2): the session that opened the pull request if it is still running, otherwise the sweep that starts every delivery run (`askstage-delivery`, step 2).
