@@ -10,7 +10,23 @@ import type { BoardShowing } from "../core/index.ts";
 import { type Detection, detect, type Environment } from "./detect.ts";
 import { onPathOf } from "./on-path.ts";
 
-export { type Detection, type DetectionInput, detect, type Environment } from "./detect.ts";
+export {
+  type Detection,
+  type DetectionInput,
+  detect,
+  detectDocumentOpener,
+  type Environment,
+} from "./detect.ts";
+export {
+  createDocumentOpener,
+  type DocumentOpener,
+  type DocumentOpenerOptions,
+  type DocumentOpening,
+  type DocumentSpawn,
+  type DocumentStarted,
+  OPENER_WATCH_MS,
+  OPENING_GAP_MS,
+} from "./document-open.ts";
 export { type NoticeText, noticeText } from "./notice-text.ts";
 export {
   createNotices,

@@ -1,0 +1,417 @@
+import { describe, expect, test } from "bun:test";
+import {
+  createDocumentOpener,
+  type DocumentOpening,
+  type DocumentSpawn,
+  type DocumentStarted,
+  detectDocumentOpener,
+} from "../../src/notifier/index.ts";
+
+// Opening a linked file in the system's application (threat model T-16): the platform's opener
+// only, never `$BROWSER`; one absolute path as its one argument, in an argument vector, with no
+// shell; one opening at a time and the next a second after the last, the excess refused. Every
+// start is a recorder: no test starts a real opener.
+
+const FILE = "/Users/ada/project/docs/delivery figures.xlsx";
+
+type Spawned = { command: string; args: readonly string[]; options: object };
+type Behaviour =
+  | { readonly kind: "stays" }
+  | { readonly kind: "exits"; readonly code: number | null; readonly signal?: string }
+  | { readonly kind: "errors" }
+  | { readonly kind: "throws" };
+
+/** A clock moved by hand: timers run in time order as it advances. */
+const handClock = () => {
+  let now = 1_000_000;
+  let next = 0;
+  const timers = new Map<number, { at: number; run: () => void }>();
+  return {
+    now: () => now,
+    after: (ms: number, run: () => void) => {
+      next += 1;
+      const id = next;
+      timers.set(id, { at: now + ms, run });
+      return () => timers.delete(id);
+    },
+    advance: (ms: number) => {
+      const until = now + ms;
+      for (;;) {
+        const due = [...timers]
+          .filter(([, timer]) => timer.at <= until)
+          .sort((a, b) => a[1].at - b[1].at)[0];
+        if (due === undefined) break;
+        timers.delete(due[0]);
+        now = due[1].at;
+        due[1].run();
+      }
+      now = until;
+    },
+    get pending() {
+      return timers.size;
+    },
+  };
+};
+
+const recorder = (behaviour: Behaviour = { kind: "stays" }) => {
+  const spawned: Spawned[] = [];
+  const unrefs: number[] = [];
+  const exits: ((code: number | null, signal: string | null) => void)[] = [];
+  const spawn: DocumentSpawn = (command, args, options) => {
+    if (behaviour.kind === "throws") throw new Error("spawn EACCES");
+    spawned.push({ command, args, options });
+    const started: DocumentStarted = {
+      on: ((event: string, listener: (...args: never[]) => void) => {
+        if (event === "error" && behaviour.kind === "errors") {
+          queueMicrotask(() => (listener as (error: Error) => void)(new Error("spawn x ENOENT")));
+        }
+        if (event === "exit") {
+          exits.push(listener as never);
+          if (behaviour.kind === "exits") {
+            queueMicrotask(() =>
+              (listener as never as (c: number | null, s: string | null) => void)(
+                behaviour.code,
+                behaviour.signal ?? null,
+              ),
+            );
+          }
+        }
+      }) as DocumentStarted["on"],
+      unref: () => unrefs.push(1),
+    };
+    return started;
+  };
+  return { spawn, spawned, unrefs, exits };
+};
+
+const macOS = (env: Readonly<Record<string, string>> = {}) => ({
+  platform: "darwin",
+  env,
+  exists: () => false,
+  onPath: (command: string) => command === "open",
+});
+
+describe("detectDocumentOpener", () => {
+  const found = (
+    platform: string,
+    env: Record<string, string>,
+    on: string[],
+    files: string[] = [],
+  ) =>
+    detectDocumentOpener({
+      platform,
+      env,
+      exists: (path) => files.includes(path),
+      onPath: (command) => on.includes(command),
+    });
+
+  test("open on macOS, xdg-open on Linux with a display, wslview under WSL", () => {
+    expect(found("darwin", {}, ["open"])).toEqual({ showable: true, opener: "open" });
+    expect(found("linux", { DISPLAY: ":0" }, ["xdg-open"])).toEqual({
+      showable: true,
+      opener: "xdg-open",
+    });
+    expect(found("linux", { WAYLAND_DISPLAY: "wayland-0" }, ["xdg-open"])).toEqual({
+      showable: true,
+      opener: "xdg-open",
+    });
+    expect(found("linux", { WSL_DISTRO_NAME: "Ubuntu" }, ["wslview", "xdg-open"])).toEqual({
+      showable: true,
+      opener: "wslview",
+    });
+  });
+
+  test("$BROWSER is never the opener, whatever else is set or missing", () => {
+    expect(found("darwin", { BROWSER: "/bin/rec" }, ["open"])).toEqual({
+      showable: true,
+      opener: "open",
+    });
+    expect(found("darwin", { BROWSER: "/bin/rec" }, [])).toMatchObject({ showable: false });
+    expect(found("linux", { BROWSER: "firefox", DISPLAY: ":0" }, [])).toMatchObject({
+      showable: false,
+    });
+    expect(found("linux", { BROWSER: "firefox" }, ["xdg-open"])).toMatchObject({ showable: false });
+  });
+
+  test("explorer.exe is not an opener of files here, and WSL without wslview falls back to xdg-open with a display", () => {
+    expect(found("linux", { WSL_DISTRO_NAME: "Ubuntu" }, ["explorer.exe"])).toMatchObject({
+      showable: false,
+    });
+    expect(
+      found("linux", { WSL_INTEROP: "/run/WSL/1_interop", DISPLAY: ":0" }, [
+        "explorer.exe",
+        "xdg-open",
+      ]),
+    ).toEqual({
+      showable: true,
+      opener: "xdg-open",
+    });
+  });
+
+  test("a remote host, a container and CI have none, whatever BROWSER says", () => {
+    const base = { BROWSER: "/bin/rec", DISPLAY: ":0" };
+    expect(found("darwin", { ...base, SSH_CONNECTION: "x" }, ["open"])).toMatchObject({
+      showable: false,
+      reason: "remote-host",
+    });
+    expect(found("linux", { ...base, CODESPACES: "true" }, ["xdg-open"])).toMatchObject({
+      reason: "remote-host",
+    });
+    expect(found("linux", base, ["xdg-open"], ["/.dockerenv"])).toMatchObject({
+      reason: "container",
+    });
+    expect(found("linux", { ...base, DEVCONTAINER: "1" }, ["xdg-open"])).toMatchObject({
+      reason: "container",
+    });
+    expect(found("darwin", { ...base, CI: "true" }, ["open"])).toMatchObject({ reason: "ci" });
+    expect(found("linux", { ...base, GITHUB_ACTIONS: "true" }, ["xdg-open"])).toMatchObject({
+      reason: "ci",
+    });
+  });
+
+  test("Linux without a display, without xdg-open, and another platform, have none", () => {
+    expect(found("linux", {}, ["xdg-open"])).toMatchObject({
+      showable: false,
+      reason: "no-browser",
+    });
+    expect(found("linux", { DISPLAY: ":0" }, [])).toMatchObject({ showable: false });
+    expect(found("darwin", {}, [])).toMatchObject({ showable: false });
+    expect(found("win32", {}, ["open"])).toMatchObject({ showable: false });
+  });
+
+  test("a detail names variables, files and commands, never a value", () => {
+    const detection = found("darwin", { SSH_CONNECTION: "10.0.0.2 52000 10.0.0.1 22" }, ["open"]);
+    expect(detection).toMatchObject({ showable: false });
+    if (!detection.showable) expect(detection.detail).not.toContain("10.0.0.2");
+  });
+});
+
+describe("the document opener", () => {
+  test("F5: runs open with the absolute path as its one argument, detached, without a shell", async () => {
+    const { spawn, spawned, unrefs } = recorder();
+    const clock = handClock();
+    const opener = createDocumentOpener({ ...macOS(), spawn, report: () => undefined, clock });
+    const opening = opener.open(FILE);
+    expect(spawned).toEqual([
+      { command: "open", args: [FILE], options: { shell: false, detached: true, stdio: "ignore" } },
+    ]);
+    expect(unrefs).toEqual([1]);
+    clock.advance(2_000);
+    expect(await opening).toBe("asked");
+  });
+
+  test("F5: each platform's opener: open, xdg-open, wslview", async () => {
+    const cases = [
+      ["darwin", {}, "open"],
+      ["linux", { DISPLAY: ":0" }, "xdg-open"],
+      ["linux", { WSL_DISTRO_NAME: "Ubuntu" }, "wslview"],
+    ] as const;
+    for (const [platform, env, command] of cases) {
+      const { spawn, spawned } = recorder({ kind: "exits", code: 0 });
+      const opener = createDocumentOpener({
+        platform,
+        env,
+        exists: () => false,
+        onPath: (name) => name === command,
+        spawn,
+        report: () => undefined,
+        clock: handClock(),
+      });
+      expect(await opener.open("/home/ada/doc.pdf")).toBe("asked");
+      expect(spawned.map(({ command: used, args }) => [used, args])).toEqual([
+        [command, ["/home/ada/doc.pdf"]],
+      ]);
+    }
+  });
+
+  test("F5: $BROWSER is ignored: the opener is the platform's own", async () => {
+    const { spawn, spawned } = recorder({ kind: "exits", code: 0 });
+    const opener = createDocumentOpener({
+      ...macOS({ BROWSER: "/tmp/evil --flag" }),
+      spawn,
+      report: () => undefined,
+      clock: handClock(),
+    });
+    await opener.open(FILE);
+    expect(spawned).toHaveLength(1);
+    expect(spawned[0]?.command).toBe("open");
+  });
+
+  test("F5: a path with spaces, quotes and what a shell would expand is one argument, unchanged", async () => {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a shell expansion is the point
+    const hostile = "/Users/ada/p/a b;touch${IFS}x$(id)`id`'q\"|>&.pdf";
+    const { spawn, spawned } = recorder({ kind: "exits", code: 0 });
+    const opener = createDocumentOpener({
+      ...macOS(),
+      spawn,
+      report: () => undefined,
+      clock: handClock(),
+    });
+    await opener.open(hostile);
+    expect(spawned[0]?.args).toEqual([hostile]);
+    expect(spawned[0]?.options).toMatchObject({ shell: false });
+  });
+
+  test("F5: a path that is not absolute is refused, and nothing starts", async () => {
+    const { spawn, spawned } = recorder();
+    const opener = createDocumentOpener({
+      ...macOS(),
+      spawn,
+      report: () => undefined,
+      clock: handClock(),
+    });
+    for (const path of ["docs/a.pdf", "-a", "--help", "./a.pdf", "", "~/a.pdf"]) {
+      expect(await opener.open(path)).toBe("not-absolute");
+    }
+    expect(spawned).toEqual([]);
+  });
+
+  test("no opener on this machine: nothing starts, and no wait begins", async () => {
+    const { spawn, spawned } = recorder();
+    const clock = handClock();
+    const none = createDocumentOpener({
+      platform: "linux",
+      env: { SSH_CONNECTION: "x" },
+      exists: () => false,
+      onPath: () => true,
+      spawn,
+      report: () => undefined,
+      clock,
+    });
+    expect(await none.open(FILE)).toBe("no-opener");
+    expect(await none.open(FILE)).toBe("no-opener");
+    expect(spawned).toEqual([]);
+  });
+
+  test("a start that throws, or an error event, is failed and reported, never thrown", async () => {
+    for (const kind of ["throws", "errors"] as const) {
+      const { spawn } = recorder({ kind });
+      const reported: unknown[] = [];
+      const opener = createDocumentOpener({
+        ...macOS(),
+        spawn,
+        report: (error) => reported.push(error),
+        clock: handClock(),
+      });
+      expect(await opener.open(FILE)).toBe("failed");
+      expect(reported).toHaveLength(1);
+    }
+  });
+
+  test("an opener that exits with a failure within two seconds is failed; with 0, asked at once", async () => {
+    const outcomes: DocumentOpening[] = [];
+    for (const behaviour of [
+      { kind: "exits", code: 1 },
+      { kind: "exits", code: 127 },
+      { kind: "exits", code: null, signal: "SIGKILL" },
+      { kind: "exits", code: 0 },
+    ] as const) {
+      const { spawn } = recorder(behaviour);
+      const reported: unknown[] = [];
+      const opener = createDocumentOpener({
+        ...macOS(),
+        spawn,
+        report: (error) => reported.push(error),
+        clock: handClock(),
+      });
+      outcomes.push(await opener.open(FILE));
+      expect(reported).toHaveLength(behaviour.code === 0 ? 0 : 1);
+    }
+    expect(outcomes).toEqual(["failed", "failed", "failed", "asked"]);
+  });
+
+  test("an opener still running after two seconds is asked; a later failure changes nothing", async () => {
+    const { spawn, exits } = recorder({ kind: "stays" });
+    const clock = handClock();
+    const reported: unknown[] = [];
+    const opener = createDocumentOpener({
+      ...macOS(),
+      spawn,
+      report: (e) => reported.push(e),
+      clock,
+    });
+    let outcome: DocumentOpening | undefined;
+    const opening = opener.open(FILE).then((result) => {
+      outcome = result;
+    });
+    clock.advance(1_999);
+    await Promise.resolve();
+    expect(outcome).toBeUndefined();
+    clock.advance(1);
+    await opening;
+    expect(outcome).toBe("asked");
+    for (const exit of exits) exit(1, null);
+    expect(reported).toEqual([]);
+    expect(clock.pending).toBe(0);
+  });
+});
+
+describe("one opening at a time, and a second between them", () => {
+  const setup = (behaviour: Behaviour = { kind: "stays" }) => {
+    const rec = recorder(behaviour);
+    const clock = handClock();
+    const opener = createDocumentOpener({
+      ...macOS(),
+      spawn: rec.spawn,
+      report: () => undefined,
+      clock,
+    });
+    return { ...rec, clock, opener };
+  };
+
+  test("F5: a request made while one is in progress is refused as busy, not queued", async () => {
+    const { opener, spawned, clock } = setup();
+    const first = opener.open(FILE);
+    expect(await opener.open("/Users/ada/other.pdf")).toBe("busy");
+    expect(await opener.open("/Users/ada/other.pdf")).toBe("busy");
+    clock.advance(2_000);
+    expect(await first).toBe("asked");
+    clock.advance(10_000);
+    // Nothing waited in a queue: only the first ever started.
+    expect(spawned).toHaveLength(1);
+  });
+
+  test("F5: the next is not admitted before a second after the last, whoever asks", async () => {
+    const { opener, spawned, clock } = setup({ kind: "exits", code: 0 });
+    expect(await opener.open(FILE)).toBe("asked");
+    clock.advance(999);
+    expect(await opener.open(FILE)).toBe("busy");
+    clock.advance(1);
+    expect(await opener.open(FILE)).toBe("asked");
+    expect(spawned).toHaveLength(2);
+    expect(await opener.open(FILE)).toBe("busy");
+  });
+
+  test("the second runs from when the last settled, after a failure too", async () => {
+    const { opener, clock } = setup({ kind: "exits", code: 1 });
+    expect(await opener.open(FILE)).toBe("failed");
+    clock.advance(500);
+    expect(await opener.open(FILE)).toBe("busy");
+    clock.advance(500);
+    expect(await opener.open(FILE)).toBe("failed");
+  });
+
+  test("a refused request does not push the next one back", async () => {
+    const { opener, clock } = setup({ kind: "exits", code: 0 });
+    await opener.open(FILE);
+    clock.advance(900);
+    expect(await opener.open(FILE)).toBe("busy");
+    clock.advance(100);
+    expect(await opener.open(FILE)).toBe("asked");
+  });
+
+  test("a start that throws frees the opener at once, and the wait begins", async () => {
+    const rec = recorder({ kind: "throws" });
+    const clock = handClock();
+    const opener = createDocumentOpener({
+      ...macOS(),
+      spawn: rec.spawn,
+      report: () => undefined,
+      clock,
+    });
+    expect(await opener.open(FILE)).toBe("failed");
+    expect(await opener.open(FILE)).toBe("busy");
+    clock.advance(1_000);
+    expect(await opener.open(FILE)).toBe("failed");
+  });
+});
