@@ -194,7 +194,16 @@ export class Shell {
     drawProgress(part("progress"), progressOf(board), (id) => this.#select(id));
     this.#chat.render(board, active);
     part("list").replaceChildren(
-      ...listView(board, active, (id) => this.#select(id), this.#chat.marks.questions),
+      ...listView(
+        board,
+        active,
+        // The user's own click in the rail leaves the rail where the user put it.
+        (id) => {
+          this.#railAt = id;
+          this.#select(id);
+        },
+        this.#chat.marks.questions,
+      ),
     );
     const page = pageOf(board, active);
     if (page === undefined) this.#showPlain(board, active);
@@ -212,7 +221,8 @@ export class Shell {
   #railAt: string | undefined;
 
   /**
-   * The selection moved (a click on the meter, a move after a Send): the rail's own box shows the
+   * The shell or the meter moved the selection (a click on the meter, a move after a Send; never a
+   * click in the rail itself): the rail's own box shows the
    * selected question, and nothing outside it moves. With the strip showing, the rail is empty and
    * the strip does the same itself; the rail is brought to the selection when it is drawn again.
    */

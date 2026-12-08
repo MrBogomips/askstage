@@ -543,6 +543,34 @@ describe("the rail follows the selection", () => {
     await board.close();
   });
 
+  test("the user's own click in the rail does not scroll the rail", async () => {
+    const board = await open(many);
+    await board.page.setViewportSize({ width: 1280, height: 600 });
+    const scrollTop = () =>
+      board.page.evaluate(
+        () => (document.querySelector('[data-shell="list"]') as HTMLElement).scrollTop,
+      );
+    await board.page.evaluate(() => {
+      document.querySelector('[data-shell="list"]')?.scrollTo({ top: 0, behavior: "instant" });
+    });
+    // The lowest item the rail shows at least in part: a click on it must not move the list.
+    const id = await board.page.evaluate(() => {
+      const rail = document.querySelector('[data-shell="list"]') as HTMLElement;
+      const box = rail.getBoundingClientRect();
+      const items = [...rail.querySelectorAll<HTMLElement>('[data-shell="question"]')];
+      const seen = items.filter((item) => item.getBoundingClientRect().top < box.bottom - 4);
+      return seen[seen.length - 1]?.getAttribute("data-question") ?? null;
+    });
+    expect(id).not.toBeNull();
+    const before = await scrollTop();
+    await board.page
+      .locator(`[data-shell="list"] [data-shell="question"][data-question="${id}"]`)
+      .click({ position: { x: 10, y: 2 } });
+    await until(async () => (await current(board)) === id, "the selection");
+    expect(await scrollTop()).toBe(before);
+    await board.close();
+  });
+
   test("an automatic move wraps to the first question and shows it", async () => {
     const board = await open(many);
     await board.page.setViewportSize({ width: 1280, height: 600 });
