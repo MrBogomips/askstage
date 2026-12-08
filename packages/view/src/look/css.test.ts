@@ -310,6 +310,10 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     const reason = ruleOf(notice, ".as-notice-box > .as-notice-text > .as-notice-reason");
     expect(reason).toContain("flex: 0 1 auto");
     expect(reason).toContain("min-height: 1lh");
+    // The lines it keeps are the whole lines the box has room for, which the shell sets (`notice-floor.ts`).
+    expect(ruleOf(notice, ".as-notice-reason")).toContain(
+      "-webkit-line-clamp: var(--notice-lines, 3)",
+    );
     expect(ruleOf(notice, ".as-notice-box > .as-notice-text > :not(.as-notice-reason)")).toContain(
       "flex: none",
     );
