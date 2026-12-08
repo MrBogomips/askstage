@@ -22,7 +22,7 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `wordmark` | `span` | `as-wordmark` | `<i>Ask</i><b>Stage</b>` |
 | `title` | `h1` | `as-session-title` | the ask's title, in a `bdi` |
 | `header-facts` | `div` | `as-head-facts` | `progress` and `header-slot`; the header's second row under 1440 px wide; hidden once the board has ended |
-| `progress` | `span`, `role=status` | `as-progress` | `progress-count` (`as-progress-count`: a check icon once every question is sent or declined, and "n of m sent"), `progress-meter` (`as-meter`: one `i[data-state]` a question, in the order the rail and the strip show them (by topic, then the ask's order), `title` "Question n · <state>" with the number the list shows, `data-dense` past 16 questions, its width through the custom property `--segments`) and `progress-rest` (`as-progress-rest`: an `as-count[data-state]` for each other state present, with its icon, a `b` and the word, `as-count-word`); the three are `aria-hidden` and `progress-text` (`as-visually-hidden`, last in the part) says the whole sentence ("2 of 6 sent, 1 ready, 1 open, 1 postponed") as the live region's own text, so that a change is announced once and politely; the part has no `aria-label`; hidden with no questions and once the board has ended |
+| `progress` | `span`, `role=status` | `as-progress` | `progress-count` (`as-progress-count`: a check icon once every question is sent or declined, and "n of m sent"), `progress-meter` (`as-meter`: one `i[data-state][data-question]` a question, the `data-question` its ID, which a click selects (Issue #91), in the order the rail and the strip show them (by topic, then the ask's order), `title` "Question n · <state>" with the number the list shows, `data-dense` past 16 questions, when no segment has `data-question` and a click selects nothing, its width through the custom property `--segments`) and `progress-rest` (`as-progress-rest`: an `as-count[data-state]` for each other state present, with its icon, a `b` and the word, `as-count-word`); the three are `aria-hidden` and `progress-text` (`as-visually-hidden`, last in the part) says the whole sentence ("2 of 6 sent, 1 ready, 1 open, 1 postponed") as the live region's own text, so that a change is announced once and politely; the part has no `aria-label`; hidden with no questions and once the board has ended |
 | `connection` | `span`, `role=status` | `as-net` | empty while live; "Connection lost: trying again…" |
 | `header-slot` | `span` | | in `header-facts`; holds `status` in a window under 700 px wide, and is empty and not shown otherwise |
 | `chat-status` | `p` | `as-chat-status` | after `chat-head`; holds `status` from 700 px wide; hidden once the board has ended |
@@ -31,12 +31,13 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `send-all` | `button` | `as-btn[data-variant="primary"]` | `as-btn-row` (the send icon) and `as-btn-label`: "Send n answers": every ready answer of the board, listed first (Issue #24); "Send answers" and `disabled` with none, and hidden once closed; its fixed-width sizer counts the icon |
 | `view-host` | `span` | `as-menu-host as-view-host` | `view` and `view-menu`; not shown under 480 px wide |
 | `view` | `button` | `as-btn as-quiet` | the sliders icon and "View" (`as-btn-label`); `aria-haspopup="menu"`, `aria-expanded`, `aria-controls`; `aria-label` "View: <theme> theme, <mode> mode" |
-| `view-menu` | `div`, `role=menu` | `as-menu as-view-menu` | `theme`, `mode`, `list-form`, `list-note`, a rule and `animation`; `hidden` when shut; a choice applies at once through the preferences request and the menu stays open |
+| `view-menu` | `div`, `role=menu` | `as-menu as-view-menu` | `theme`, `mode`, `list-form`, `list-note`, a rule, `animation` and `advance`; `hidden` when shut; a choice applies at once through the preferences request and the menu stays open |
 | `theme` | `div`, `role=group` | `as-swatches` | one `theme-item` a theme: `button`, `role=menuitemradio`, `as-menu-item`, `data-theme` its name, `aria-checked`, `as-swatch` (its colour through `--swatch`, the theme's `ink-1` in the mode shown, from the look's validated values) and the name in a `bdi`: the five presets, then those a token file adds |
 | `mode` | `div`, `role=group` | `as-seg` | `mode-item`s: `role=menuitemradio`, `data-mode` `light`, `dark` or `system`, `aria-checked` on the kept preference |
 | `list-form` | `div`, `role=group` | `as-seg` | `list-form-item`s: `role=menuitemradio`, `data-list` `rail` ("Side"), `strip` ("Top"), `auto` ("Auto"), `aria-checked` on the kept preference |
 | `list-note` | `p` | `as-menu-text` | what the `auto` item of `list-form` is `aria-describedby`: "Auto: on top for a short list, at the side for a long one.", and while the preference is `auto` " Now on top." or " Now at the side." |
 | `animation` | `button`, `role=menuitemcheckbox` | `as-menu-item as-check-item` | a box (`as-box`) and "Animation"; `aria-checked` while the preference is `on` |
+| `advance` | `button`, `role=menuitemcheckbox` | `as-menu-item as-check-item` | a box (`as-box`) and "Next question after Send"; `aria-checked` while the preference is `on` (FR-25) |
 | `help-host` | `span` | `as-menu-host` | `help` and `help-menu` |
 | `help` | `button` | `as-btn as-quiet` | the help icon and "Help" (`as-btn-label`); `aria-haspopup="menu"`, `aria-expanded` |
 | `help-menu` | `div`, `role=menu` | `as-menu as-help-menu` | three groups, each a label (`as-menu-label`) and its items in a `role=group` that is `aria-labelledby` the label, as the View menu's are: Learn (`help-item` `docs`, `legend`), Feedback (`help-how`, then the group of `help-item` `draft`, `bug`, `feedback`, then `help-note`) and About (the group of `help-item` `source`, then `help-version`); `hidden` when shut. Opens, moves and closes by the board's one menu behaviour |
@@ -112,9 +113,10 @@ The look reads state from attributes and never from text.
 | `status` | `data-agent` | `working`, `idle` (waiting for the user), `closed` (S5); the element stands in `chat-status` from 700 px wide and in `header-slot` under it |
 | `progress-meter` | `data-dense` | present past 16 questions: the segments are thinner and have no gap |
 | `progress-meter` > `i` | `data-state` | the look's names, as `question-state`'s: `ready`, `sent`, `postponed`, `declined`, `unanswered`, and `open` |
+| `progress-meter` > `i` | `data-question` | the question's ID; absent on a dense meter, which selects nothing (Issue #91) |
 | `progress-rest` > `as-count` | `data-state` | the same names, for each state present besides sent |
 | `view`, `help` | `aria-expanded` | `true` while the menu shows; one menu of the board shows at a time |
-| `theme-item`, `mode-item`, `list-form-item`, `animation` | `aria-checked` | the kept preference: `true` on one item of a group, and on `animation` while it is `on` |
+| `theme-item`, `mode-item`, `list-form-item`, `animation`, `advance` | `aria-checked` | the kept preference: `true` on one item of a group, and on `animation` or `advance` while it is `on` |
 | `send-all` | `disabled` | with no answer ready: the pale fill of a disabled primary button, which in the header is an outline |
 | `msg` | `data-from` | `user`, `agent`; `data-change` on a change request, `data-closing` on the agent's closing reason (S5) |
 | `root` | `data-ended` | `moved` (open in another tab), `discarded` (the session is over), `token` (the link is not this session's); the header then hides `header-facts`, `chat-status` and `chat-toggle` |
@@ -211,7 +213,7 @@ The session process keeps the user's board preferences in a per-user file, so th
 
 These six keys are the whole set. A board request can set nothing else: no configuration key (`askingRule`, LAN access, a folder) is ever reachable from the board.
 
-### 7.2 On the board protocol (minor 1.2)
+### 7.2 On the board protocol (minor 1.2, and 1.3 for `advance`)
 
 - **`state.preferences`**: every `state` carries the complete values, defaults filled in:
   ```json

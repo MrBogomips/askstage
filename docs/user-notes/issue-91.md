@@ -23,6 +23,6 @@ An `advance` that is neither `on` nor `off` in `preferences.json` is ignored and
 ## What can go wrong
 
 - **The switch is on and the board stays put after a Send.** Another question of the page on screen is still open, or no other question is open or postponed: ready ones are passed over until you send them.
-- **A click on the meter does nothing.** The session has more than 16 questions (the meter is one bar), or the board is narrower than 480 px (the meter is not shown). Use the list.
+- **A click on the meter does nothing.** The session has more than 16 questions (the meter is one bar), or the meter is not shown: narrower than 480 px, or 900 to 1440 px wide and under 520 px high. Use the list.
 - **The selection moved and you wanted to stay.** Turn the switch off in View. A click on another question, in the list or on the meter, right after a Send is yours: the board does not move it again.
 - **The choice does not stay.** While the connection is lost a change is not kept and the control goes back.
