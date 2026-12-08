@@ -49,9 +49,10 @@ const fourcc = (bytes: Uint8Array, at: number): string =>
 
 // PNG: the signature, then the first chunk, which is the 13 bytes of IHDR: width and height as
 // unsigned 32-bit numbers, big-endian. The chunks (a length, a type, the data, a checksum: 12 bytes
-// and the data) are then walked up to the first IDAT, or to the end of the file where a chunk ends
-// there; one that runs past the end refuses. An `acTL`, `fcTL` or `fdAT` before the first IDAT makes
-// an animated PNG, which is refused; after the first IDAT browsers ignore them, so the walk stops.
+// and the data) are then walked to IEND, or to the end of the file where a chunk ends there; one
+// that runs past the end refuses. An `acTL`, `fcTL` or `fdAT` chunk anywhere before IEND makes the
+// PNG animated for the purpose of this check, and it is refused: a decoder that reads one where
+// another ignores it would play frames, so the check does not depend on where it stands.
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const PNG_HEADER_BYTES = 24;
 const PNG_ANIMATION = new Set(["acTL", "fcTL", "fdAT"]);
@@ -67,7 +68,7 @@ const png = (bytes: Uint8Array): Found => {
     const type = fourcc(bytes, at + 4);
     if (at + 12 + data.getUint32(at) > bytes.length) return "header";
     if (PNG_ANIMATION.has(type)) return "animated";
-    if (type === "IDAT") break;
+    if (type === "IEND") break;
     at += 12 + data.getUint32(at);
   }
   return size;

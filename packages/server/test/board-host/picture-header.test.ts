@@ -330,6 +330,16 @@ describe("GIF", () => {
     ).toEqual(size(2, 2));
   });
 
+  test("the images are counted over the whole file: a second one after a long run of extensions, near the end, refuses", () => {
+    const image = [0x2c, 0, 0, 0, 0, 2, 0, 2, 0, 0, 2, 2, 0x44, 0x01, 0];
+    const comment = [0x21, 0xfe, 3, 0x61, 0x62, 0x63, 0];
+    const head = [...text("GIF89a"), ...le16(2), ...le16(2), 0, 0, 0];
+    const run = Array.from({ length: 5000 }, () => comment).flat();
+    expect(why("gif", join(head, image, run, image, [0x3b]))).toBe("animated");
+    expect(why("gif", join(head, image, run, image))).toBe("animated");
+    expect(ok("gif", join(head, image, run, [0x3b]))).toEqual(size(2, 2));
+  });
+
   test("the real animated GIF refuses, the real still ones are taken", () => {
     expect(why("gif", GIF_ANIM_3X2)).toBe("animated");
     expect(ok("gif", GIF_3X2)).toEqual(size(3, 2));
@@ -469,7 +479,7 @@ describe("PNG animation (W-1)", () => {
     expect(ok("png", stillChunks(5, 4))).toEqual(size(5, 4));
   });
 
-  test("an acTL, an fcTL or an fdAT chunk before the first IDAT refuses", () => {
+  test("an acTL, an fcTL or an fdAT chunk anywhere before IEND refuses, before the IDAT or after it", () => {
     for (const type of ["acTL", "fcTL", "fdAT"]) {
       expect(why("png", body(ihdr, pngChunk(type, [0, 0, 0, 2, 0, 0, 0, 0]), idat))).toBe(
         "animated",
@@ -481,13 +491,22 @@ describe("PNG animation (W-1)", () => {
     ).toEqual(size(3, 2));
   });
 
-  test("an acTL after the first IDAT is ignored by browsers, so it passes", () => {
-    expect(ok("png", body(ihdr, idat, pngChunk("acTL", [0, 0, 0, 2, 0, 0, 0, 0]), idat))).toEqual(
+  test("one test for each form: acTL, fcTL and fdAT after the first IDAT refuse as they do before it", () => {
+    const iend = pngChunk("IEND", []);
+    expect(
+      why("png", body(ihdr, idat, pngChunk("acTL", [0, 0, 0, 2, 0, 0, 0, 0]), idat, iend)),
+    ).toBe("animated");
+    expect(why("png", body(ihdr, idat, pngChunk("fcTL", Array(26).fill(0)), iend))).toBe(
+      "animated",
+    );
+    expect(why("png", body(ihdr, idat, idat, pngChunk("fdAT", [0, 0, 0, 1, 1]), iend))).toBe(
+      "animated",
+    );
+    // After IEND the walk has ended: whatever follows is not read as a chunk.
+    expect(ok("png", body(ihdr, idat, iend, Uint8Array.from([0xff, 0xff, 0xff])))).toEqual(
       size(3, 2),
     );
-    expect(
-      ok("png", body(ihdr, idat, pngChunk("fdAT", [0, 0, 0, 1, 1]), pngChunk("IEND", []))),
-    ).toEqual(size(3, 2));
+    expect(ok("png", body(ihdr, idat, iend))).toEqual(size(3, 2));
   });
 
   test("a chunk length past the end of the file refuses, as does one cut in its type", () => {
@@ -529,6 +548,17 @@ describe("WebP animation (W-1)", () => {
         ok("webp", vp8xFlags(flags, chunk("ICCP", [1, 2]), still, chunk("EXIF", [1]))),
       ).toEqual(size(3, 2));
     }
+  });
+
+  test("a first chunk that is plain VP8 or VP8L, with ANIM or ANMF later, refuses", () => {
+    const lossy = vp8(2, 1).slice(12);
+    expect(why("webp", riff(lossy, chunk("ANMF", [0, 0, 0, 0])))).toBe("animated");
+    expect(why("webp", riff(lossy, chunk("EXIF", [1, 2]), chunk("ANIM", [0, 0, 0, 0, 0, 0])))).toBe(
+      "animated",
+    );
+    expect(why("webp", riff(still, chunk("ANMF", [0, 0, 0, 0])))).toBe("animated");
+    expect(why("webp", riff(still, chunk("ANIM", [0, 0, 0, 0, 0, 0])))).toBe("animated");
+    expect(ok("webp", riff(lossy, chunk("EXIF", [1, 2])))).toEqual(size(2, 1));
   });
 
   test("an ANIM or an ANMF chunk anywhere refuses, though the flag is clear", () => {
