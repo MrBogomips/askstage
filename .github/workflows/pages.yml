@@ -3,15 +3,21 @@ name: Pages
 # Builds the user documentation in site/ (Astro and Starlight on the MrBogomips site harness), runs
 # the harness's gates and deploys it to GitHub Pages at https://mrbogomips.github.io/askstage/.
 #
-# It runs only when started by hand (Actions → Pages → Run workflow): nothing is published while the
-# repository is private. A push trigger on main, limited to site/** and this file, is added once the
-# repository is public.
+# It runs on a push to main that changes site/** or this file, so the site follows what is merged,
+# and when started by hand (Actions → Pages → Run workflow). It has no pull_request trigger: only
+# what is merged on main is built with the package token and published.
 #
 # Before the first run the owner sets the repository's Pages source to "GitHub Actions" and gives
 # this repository the Read role in each harness package's "Manage Actions access" (tokens,
 # components, seo, theme): the workflow's own token then installs them. No personal access token is
 # stored as a secret.
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 # Each job gets only what it needs: the build, which runs the site's dependencies, cannot write
