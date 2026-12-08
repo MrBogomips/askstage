@@ -1,6 +1,6 @@
 ---
 name: askstage-delivery
-description: Use when an AskStage Issue is to be implemented, continued, reviewed, fixed after review, or taken to a pull request and merged, in attended or unattended runs - says which project agent does each step at which effort, what each call carries, the review and its one fix round, the checks, the pull request body and the merge rule. Not for answering questions, and not for triage alone (askstage-issues).
+description: Use when an AskStage Issue is to be implemented, continued, reviewed, fixed after review, or taken to a pull request ready for the PO's merge, in attended or unattended runs - says which project agent does each step at which effort, what each call carries, the review and its one fix round, the checks, the pull request body and the merge rule. Not for answering questions, and not for triage alone (askstage-issues).
 ---
 
 # Delivering an AskStage Issue
@@ -72,7 +72,7 @@ No attribution of any kind, in the body or in the commits.
 
 ## 6. Dependabot pull requests
 
-They bump the commit pins of the actions. Any session doing maintenance may take one as a docs-lane change: read the action's release notes between the two versions, check CI is green, review, merge as in step 9.
+They bump the commit pins of the actions. Any session doing maintenance may take one as a docs-lane change: read the action's release notes between the two versions, check CI is green, review, and hand it to the PO as in step 9.
 
 ## 7. Changing the harness
 

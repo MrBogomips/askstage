@@ -71,7 +71,7 @@ The Issues are the backlog: requests, defects, feedback from users and the decis
 
 ## Agent harness
 
-The `askstage-delivery` skill takes an Issue to a merged pull request and says who does what: `askstage-implementer` writes code tests first, `askstage-reviewer` reviews every pull request, `askstage-security-reviewer` joins on the paths the threat model names. Use it to implement, review, fix review findings or prepare a pull request. Answer questions directly. A change to the harness adds a row to `docs/harness-history.md`.
+The `askstage-delivery` skill takes an Issue to a pull request ready for the PO to merge and says who does what: `askstage-implementer` writes code tests first, `askstage-reviewer` reviews every pull request, `askstage-security-reviewer` joins on the paths the threat model names. Use it to implement, review, fix review findings or prepare a pull request. Answer questions directly. A change to the harness adds a row to `docs/harness-history.md`.
 
 ## Commands
 
