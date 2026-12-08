@@ -147,13 +147,15 @@ The agent may attach named links to the ask and to a question: a web page, a Mar
    - then its controls, by kind: "Open in a new tab ↗" for a web page; "Read here" and "Open in its application" for a Markdown file; "Open in its application" for a document.
 
    Nothing opens before the user presses one of them. Close or Escape shuts the dialog and the focus goes back to "Links".
-3. **A web page** opens in a new browser tab, at the address the row shows.
+3. **A web page** opens in a new browser tab, at the address the row shows. Its control is an ordinary link that the user's own click or key follows: the new tab has no way back to the board and is told no address of it, and the board never opens it by itself. The shell makes the control only for an address of the contract's grammar that the browser reads as the host written. Where the browser would read another host (a number written in another base, for one) the row has no control and says "Not opened from here: your browser reads this address as another host."; for an address the grammar does not take, "Not opened from here: AskStage opens web addresses only."
 4. **"Open in its application"** asks the session process to open the file with the application the system has for it. Under the row the dialog then says "Asked your system to open it.", or why not:
    - "Not opened: the file is no longer there, or is no longer a plain file of the project."
    - "Not opened: nothing on this machine can open files for AskStage. The file is <path>, in your project."
    - "Not opened: the system could not start an application for it. The file is <path>, in your project."
    - "Not opened: another file is being opened. Try again in a moment."
-   - "These links changed. Here are the current ones.", when the agent replaced the links meanwhile; the dialog is drawn again.
+   - "Not opened: the board lost its connection to the session.", when the connection closed before the session answered (the file may or may not have been opened: look at the screen).
+   - "Not opened: the session refused it (<reason>).", for any other refusal, with the session's reason in words as the board protocol names it.
+   - "These links changed. Here are the current ones.", when the agent replaced the links meanwhile: the line shows under the title and the dialog is drawn again from the current links, so a press never opens what the row no longer names. A press that came as the links changed is answered with this line, not with an outcome. When the links in view become none, the dialog closes.
 
    On a board reached over the network the control is not shown, and the dialog says once, above the links: "Files open in an application only on the machine that runs the session. This board is reached over the network." "Read here" and web pages work there too.
 5. **"Read here"** opens the Markdown view, a dialog as large as the window allows: the link's name as its title, the file's path under it, then "Reload", "Open in its application" (not over the network) and Close, and under them the document, which scrolls.
