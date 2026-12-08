@@ -146,7 +146,7 @@ Added in 1.2. A link is material the user may look at before answering: a specif
 **`url`.** An absolute address of 1 to 2,000 characters, written in ASCII exactly as it is to be opened:
 
 - the scheme `http` or `https` in lower case, then `://`;
-- a host of lower-case letters, digits, `-` and `.` (a name in another script in its `xn--` form), and optionally `:` and a port in digits;
+- a host of lower-case letters, digits, `-` and `.` (a name in another script in its `xn--` form), and optionally `:` and a port, a number from 1 to 65535 written in digits with no leading zero (`:080` is refused: the browser would read it as 80);
 - then optionally a path, a query and a fragment, made only of letters, digits and ``-._~:/?#[]@!$&'()*+,;=%``;
 - no user name or password (no `@` before the path), no blank, no `\`, and no character outside ASCII: a letter of another script in a path is percent-encoded by the agent.
 

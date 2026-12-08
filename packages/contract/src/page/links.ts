@@ -42,6 +42,7 @@ export type LinkInput = { readonly name: string } & (
 export type LinkFault = { readonly field: string; readonly reason: string };
 
 const L = PAGE_LIMITS;
+const MAX_PORT = 65535;
 
 // The whole address: the scheme, a host with no user name, an optional port, then an optional path,
 // query and fragment. Every part is a class and a single quantifier with no alternative that can
@@ -66,6 +67,19 @@ const authorityOf = (url: string): string => {
   return url.slice(start, end);
 };
 
+// The grammar left a host and at most one `:` with digits after it. The address is kept and opened
+// as written, so a port the browser reads as another number (`:080` is 80) or does not take at all
+// (`:65536`) is refused here, rather than shown as a host the browser reads differently.
+const portFault = (authority: string): string | undefined => {
+  const colon = authority.indexOf(":");
+  if (colon < 0) return undefined;
+  const port = authority.slice(colon + 1);
+  if (port.startsWith("0") || Number(port) > MAX_PORT) {
+    return `has a port that is not a number from 1 to ${MAX_PORT} written without a leading zero`;
+  }
+  return undefined;
+};
+
 /** Why a web address is refused (page contract, section 3.1), or undefined when it is taken. */
 export const linkUrlFault = (url: unknown): string | undefined => {
   if (typeof url !== "string" || url.length === 0 || url.length > L.linkUrlChars) {
@@ -85,7 +99,7 @@ export const linkUrlFault = (url: unknown): string | undefined => {
   if (!URL_GRAMMAR.test(url)) {
     return "does not follow the grammar: a host of lower-case letters, digits, - and ., an optional port in digits, then an optional path, query and fragment of letters, digits and -._~:/?#[]@!$&'()*+,;=% (percent-encode any other character)";
   }
-  return undefined;
+  return portFault(authorityOf(url));
 };
 
 const EXTENSION = /^[A-Za-z0-9]+$/;

@@ -61,6 +61,11 @@ describe("a web address", () => {
       "https://example.com?q=[1]&r=(2)*+,;='!$",
       "https://example.com#",
       "http://0x7f.1/",
+      "http://a:80/",
+      "http://a:8080/",
+      "http://a:1/",
+      "https://a:65535/x",
+      "http://a",
     ]) {
       expect({ url, fault: linkUrlFault(url) }).toEqual({ url, fault: undefined });
     }
@@ -111,6 +116,15 @@ describe("a web address", () => {
         why,
         refused: true,
       });
+    }
+  });
+
+  test("F1: a port is 1 to 65535 written without a leading zero, and the reason says so", () => {
+    for (const port of ["080", "0", "00080", "65536", "99999", "000", "0443", "123456"]) {
+      const fault = linkUrlFault(`http://a:${port}/`);
+      expect({ port, fault: fault?.includes("port") }).toEqual({ port, fault: true });
+      expect(fault).toContain("65535");
+      expect(linkUrlFault(`https://a:${port}`)).toContain("65535");
     }
   });
 
