@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_LOOK, type Token, tokensOf } from "../../packages/view/src/look/tokens.ts";
 import { pageTokensOf } from "../../packages/view/src/shell/tokens.ts";
+import { paddingProblems } from "./check-bounds.ts";
 import {
   askProblems,
   BOUNDS_THEME,
@@ -762,7 +763,45 @@ describe("a page at the bounds of the tokens", () => {
 
   test("a padding the page fixes, or never had, passes", async () => {
     expect(await boundsProblems(themed(bordered("8px 12px")), GUARANTEE)).toEqual([]);
-    expect(await boundsProblems(themed(bordered("0")), GUARANTEE)).toEqual([]);
+    expect(
+      await boundsProblems(themed("button { padding: 0; border: 1px solid #27272A; }"), GUARANTEE),
+    ).toEqual([]);
+  });
+
+  test("a padding that cannot be computed is reported, not read as 0", async () => {
+    for (const declaration of [
+      "padding-inline: var(--space-3, 12px)",
+      "padding-block: var(--space-2, 8px)",
+      "padding: clamp(0px, var(--space-2, 8px), 20px)",
+      "padding: calc(var(--space-2, 8px) * 2)",
+      "padding: 1em",
+      "padding: 1rem",
+    ]) {
+      const problems = await boundsProblems(
+        themed(`button { ${declaration}; border: 1px solid #27272A; }`),
+        GUARANTEE,
+      );
+      expect(problems.join("\n")).toContain("cannot be read");
+    }
+  });
+
+  test("a radius that grows over a small fixed padding is reported", async () => {
+    const css =
+      "button { padding: 2px; border: 1px solid #27272A; border-radius: var(--radius-control, 6px); }";
+    const problems = await boundsProblems(themed(css), GUARANTEE);
+    expect(problems.join("\n")).toContain("radius");
+    expect(problems.join("\n")).toContain("clips");
+  });
+
+  test("a radius that grows over the floor of padding passes", async () => {
+    const css =
+      "button { padding: 6px; border: 1px solid #27272A; border-radius: var(--radius-control, 6px); }";
+    expect(await boundsProblems(themed(css), GUARANTEE)).toEqual([]);
+  });
+
+  test("a page with other boxes at the bounds than by default is reported", () => {
+    const box = { name: "BUTTON", padding: [8, 8, 8, 8], radius: 6, unreadable: [] };
+    expect(paddingProblems([box, box], [box]).join("\n")).toContain("2 bordered boxes");
   });
 
   test("the contract's own page passes at the bounds", async () => {

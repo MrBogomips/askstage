@@ -13,7 +13,7 @@
   .muted { color: var(--muted); }
   section { padding: max(var(--space-3, 12px), 6px); margin-bottom: 8px; border: 1px solid var(--line); border-radius: var(--radius-panel, 8px); background: var(--surface); }
   section[data-active] { border-color: var(--ink-1); }
-  label { display: flex; gap: var(--space-3, 12px); align-items: center; min-height: 44px; }
+  label { display: flex; gap: max(var(--space-3, 12px), 4px); align-items: center; min-height: 44px; }
   input[type="range"] { flex: 1; accent-color: var(--ink-1); }
   button { min-height: 44px; padding: 0 max(var(--space-3, 12px), 6px); border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--ground); color: var(--text); font: inherit; cursor: pointer; }
   button:disabled { cursor: default; opacity: .6; }

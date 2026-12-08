@@ -71,11 +71,14 @@
     });
   }
 
+  let applied = [];
   addEventListener("message", (event) => {
     if (event.source !== parent || !event.data || event.data.askstage !== 1) return;
     const message = event.data;
     if (message.type === "state") {
+      for (const name of applied) if (!Object.hasOwn(message.theme.tokens, name)) document.documentElement.style.removeProperty(`--${name}`);
       for (const [name, value] of Object.entries(message.theme.tokens)) document.documentElement.style.setProperty(`--${name}`, value);
+      applied = Object.keys(message.theme.tokens);
       for (const question of message.questions) {
         const section = $(`q-${question.id}`);
         section.toggleAttribute("data-active", message.active === question.id);

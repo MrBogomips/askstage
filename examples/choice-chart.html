@@ -11,7 +11,7 @@
   h1 { margin: 0 0 4px; font-size: 18px; color: var(--text); }
   p { margin: 0 0 12px; }
   .muted { color: var(--muted); }
-  .options { display: grid; gap: var(--space-2, 8px); margin: 12px 0; }
+  .options { display: grid; gap: max(var(--space-2, 8px), 4px); margin: 12px 0; }
   button { min-height: 44px; padding: max(var(--space-2, 8px), 6px) max(var(--space-3, 12px), 6px); border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
   button[aria-pressed="true"] { background: var(--ink-1); color: var(--on-ink); border-color: var(--ink-1); }
   button:disabled { cursor: default; opacity: .6; }

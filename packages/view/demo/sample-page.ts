@@ -68,10 +68,13 @@ export const SAMPLE_PAGE = `<!doctype html>
     });
   }
   n.addEventListener("input", send);
+  let applied = [];
   addEventListener("message", (event) => {
     const tokens = event.data && event.data.type === "state" && event.data.theme && event.data.theme.tokens;
     if (!tokens) return;
+    for (const name of applied) if (!Object.hasOwn(tokens, name)) document.documentElement.style.removeProperty("--" + name);
     for (const [name, value] of Object.entries(tokens)) document.documentElement.style.setProperty("--" + name, value);
+    applied = Object.keys(tokens);
     document.documentElement.style.colorScheme = event.data.theme.mode;
   });
   parent.postMessage({ type: "ready" }, "*");
