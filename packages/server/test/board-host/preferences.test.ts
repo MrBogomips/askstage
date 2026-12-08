@@ -190,6 +190,30 @@ describe("the preferences request", () => {
     }
   });
 
+  test("sets advance: done, the state carries it (off until then), and a bad value is refused", async () => {
+    const files = storageOf();
+    const host = startHost({
+      ports: await freeRange(1),
+      tokens: [PLAIN.token],
+      preferences: files.storage,
+    });
+    try {
+      const ask = await host.ask();
+      const board = await connectBoard(ask.port, ask.askId, ask.token);
+      await board.send(shell("preferences", 2, { set: { advance: "on" } }));
+      expect(((await board.next()) as { type: string }).type).toBe("done");
+      expect(((await stateOf(board)).preferences as { advance: string }).advance).toBe("on");
+      await board.send(shell("preferences", 3, { set: { advance: "sometimes" } }));
+      expect(expectHostMessage(await board.next())).toMatchObject({
+        type: "refused",
+        id: 3,
+        reason: "invalid",
+      });
+    } finally {
+      await host.host.close();
+    }
+  });
+
   test.each([
     ["an empty set", {}],
     ["a mode out of the set", { mode: "dim" }],

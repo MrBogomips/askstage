@@ -1,4 +1,4 @@
-// The user's board preferences (docs/shell-seams.md, section 7): the five keys, their defaults and
+// The user's board preferences (docs/shell-seams.md, section 7): the six keys, their defaults and
 // limits, and the pure rules that apply and merge a change. The schemas that check a value are in
 // `schemas/board-protocol/`; a test holds `PREFERENCE_LIMITS` to them. No validator is loaded here:
 // the shell imports this module.
@@ -9,9 +9,11 @@ export type Preferences = {
   readonly list: "rail" | "strip" | "auto";
   readonly widths: { readonly rail: number; readonly chat: number };
   readonly animation: "on" | "off";
+  /** Next question after Send (FR-25). */
+  readonly advance: "on" | "off";
 };
 
-/** Any subset of the five keys; `widths` any subset of its two. */
+/** Any subset of the six keys; `widths` any subset of its two. */
 export type PreferencePatch = Partial<Omit<Preferences, "widths">> & {
   readonly widths?: Partial<Preferences["widths"]>;
 };
@@ -23,6 +25,7 @@ export const DEFAULT_PREFERENCES: Preferences = Object.freeze({
   list: "auto",
   widths: Object.freeze({ rail: 280, chat: 330 }),
   animation: "on",
+  advance: "off",
 });
 
 /** Section 7.1's ranges, in pixels for the widths. */
@@ -35,6 +38,7 @@ export const PREFERENCE_LIMITS = Object.freeze({
     chat: Object.freeze({ min: 230, max: 560 }),
   }),
   animation: Object.freeze(["on", "off"] as const),
+  advance: Object.freeze(["on", "off"] as const),
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

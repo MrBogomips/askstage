@@ -26,6 +26,7 @@ import draft from "./draft.json" with { type: "json" };
 import issued from "./issued.json" with { type: "json" };
 import moved from "./moved.json" with { type: "json" };
 import postpone from "./postpone.json" with { type: "json" };
+import preferenceAdvance from "./preference-advance.json" with { type: "json" };
 import preferenceAnimation from "./preference-animation.json" with { type: "json" };
 import preferenceChatWidth from "./preference-chat-width.json" with { type: "json" };
 import preferenceList from "./preference-list.json" with { type: "json" };
@@ -40,7 +41,7 @@ import state from "./state.json" with { type: "json" };
 import ticket from "./ticket.json" with { type: "json" };
 import version from "./version.json" with { type: "json" };
 
-export const BOARD_PROTOCOL_VERSION = "1.2";
+export const BOARD_PROTOCOL_VERSION = "1.3";
 
 /** The latest chat messages a `state` message carries. */
 export const THREAD_WINDOW = 50;
@@ -77,6 +78,8 @@ export const boardProtocol: SchemaSet = {
     preferenceRailWidth,
     preferenceChatWidth,
     preferenceAnimation,
+    // Minor 1.3: the `advance` preference (Issue #91).
+    preferenceAdvance,
   ],
 };
 
@@ -88,6 +91,7 @@ export const PREFERENCE_SCHEMA_IDS = {
   "widths.rail": "urn:askstage:board-protocol:preference-rail-width",
   "widths.chat": "urn:askstage:board-protocol:preference-chat-width",
   animation: "urn:askstage:board-protocol:preference-animation",
+  advance: "urn:askstage:board-protocol:preference-advance",
 } as const;
 
 /** The `$id` of each message's schema, by direction and type. */
@@ -157,7 +161,7 @@ export type ChatRequest = Request & {
   readonly change?: true;
 };
 export type CloseRequest = Request & { readonly type: "close" };
-/** Minor 1.2: any non-empty subset of the five preferences. */
+/** Minor 1.2: any non-empty subset of the six preferences (`advance` from minor 1.3). */
 export type PreferencesRequest = Request & {
   readonly type: "preferences";
   readonly set: PreferencePatch;

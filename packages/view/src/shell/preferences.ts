@@ -50,6 +50,7 @@ const same = (a: Preferences | undefined, b: Preferences | undefined): boolean =
   a.mode === b.mode &&
   a.list === b.list &&
   a.animation === b.animation &&
+  a.advance === b.advance &&
   a.widths.rail === b.widths.rail &&
   a.widths.chat === b.widths.chat;
 

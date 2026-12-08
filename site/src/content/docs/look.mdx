@@ -45,7 +45,7 @@ One case is known where a notice is cut: with a token file that sets the largest
 The header tells you how far you are, first in words and then in shapes:
 
 - **The count**, "3 of 8 sent", in full weight, with a tick once every question is sent or declined.
-- **The meter**, one segment for each question in the list's order: a full block is sent, a hollow one is ready to send, two bars are postponed, a dash is declined, and the bare track is open (not answered, once the session is closed). Point at a segment to read its question and state ("Question 4 · Ready to send"). With more than 16 questions the meter is one bar.
+- **The meter**, one segment for each question in the list's order: a full block is sent, a hollow one is ready to send, two bars are postponed, a dash is declined, and the bare track is open (not answered, once the session is closed). Point at a segment to read its question and state ("Question 4 · Ready to send"). Click a segment to go to its question, as you would from the list. The segments are a shortcut for the pointer: the keyboard goes through the list. With more than 16 questions the meter is one bar, and a click on it selects nothing.
 - **The other states, as figures with icons**: "2 ready · 1 open · 1 postponed · 1 declined". A state with no question is left out.
 
 A shape never stands alone for a state: the list says it in words too, and a screen reader reads the progress as one sentence.
@@ -66,12 +66,13 @@ Close the legend with **Close** or Escape: the focus goes back to **Help**.
 
 ## <a id="view" />The View menu
 
-**View**, in the header, is the one menu for how the board looks. It holds four groups, and every value of a group is in view, the one in force ringed:
+**View**, in the header, is the one menu for how the board looks. It holds five choices, and every value of a group is in view, the one in force ringed:
 
 - **Theme**: each theme with a dot of its ink and its name;
 - **Mode**: **Light**, **Dark** or **System**;
 - **Question list**: **Side**, **Top** or **Auto**, with a line saying what Auto does ("Auto: on top for a short list, at the side for a long one.") and, while Auto is kept, which form it took now;
-- **Animation**: on or off.
+- **Animation**: on or off;
+- **Next question after Send**: on or off, off until you turn it on. When it is on and a Send leaves the question on screen sent or declined, the board selects the next question in the list's order that is open or postponed, going back to the first after the last, and stays where it is when none is left. A question ready to send is passed over. It applies to a Send in the answers bar, and to one in the header that sends an answer of the question on screen; "Send and close" closes the session and moves nothing.
 
 A choice applies at once and is kept; the menu stays open, so you can try a theme and a mode together. With the keyboard, Down on the **View** button opens the menu on its first item and Up on its last; inside, Down and Up move from item to item and wrap, Home and End go to the first and the last, Enter or Space chooses, Escape closes the menu and gives the focus back to **View**, and Tab closes it and moves on. One menu is open at a time: opening **Help** closes **View**.
 
@@ -144,6 +145,7 @@ AskStage remembers your board choices, per user, for every project and every lat
 | List form | the View menu, Question list | `rail` (Side), `strip` (Top), or `auto` until you choose |
 | Widths of the list and the chat | dragging the lines between the areas | see [Area widths](#widths) |
 | Animation | the View menu, Animation | `on` or `off` |
+| Next question after Send | the View menu, Next question after Send | `on` or `off`; `off` until you turn it on |
 
 They are kept in `preferences.json`, in the same folder as your configuration: `$XDG_CONFIG_HOME/askstage/` when `XDG_CONFIG_HOME` is an absolute path, otherwise `~/.config/askstage/`. AskStage writes the file a moment after each change, readable by you alone, and never touches your `config.json` or token files. A board reads it when it opens, so a change made in another session shows after this board reconnects.
 
@@ -154,7 +156,7 @@ If neither `XDG_CONFIG_HOME` nor `HOME` is an absolute path, the preferences las
 You can edit or delete `preferences.json` by hand while no board is open. Deleting it resets every preference to its default. Keys AskStage does not know are kept when it writes the file again.
 
 ```json
-{ "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on" }
+{ "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on", "advance": "off" }
 ```
 
 A value out of range is ignored and takes its default; the others still apply. A file that is not JSON is not applied, and the next change replaces it. AskStage reports both in its [diagnostics](/askstage/install/#diagnostics), once per session. Keep the preferences in the file itself: a file that is a link is ignored and replaced on the next change.

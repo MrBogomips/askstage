@@ -35,8 +35,14 @@ const meterOf = (progress: Progress): HTMLElement => {
       "aria-hidden": "true",
       ...(progress.dense ? { "data-dense": "" } : {}),
     },
+    // A segment is a pointer's shortcut to a question the list also reaches (Issue #91): no button,
+    // no tab stop. Past 16 questions the one bar selects nothing, so no segment names a question.
     ...progress.segments.map((segment) =>
-      el("i", { "data-state": segment.state, title: segment.title }),
+      el("i", {
+        "data-state": segment.state,
+        title: segment.title,
+        ...(progress.dense ? {} : { "data-question": segment.questionId }),
+      }),
     ),
   );
   // The width follows the number of segments: set on the element, never in a `style` attribute.
@@ -53,11 +59,23 @@ const figureOf = (figure: Figure): HTMLElement =>
     el("span", { class: "as-count-word" }, figure.word),
   );
 
+/** Where a click on a segment goes, by the host that drew the meter: the latest given. */
+const selecting = new WeakMap<HTMLElement, (questionId: string) => void>();
+
 /** What a part last drew, so that a state that changes nothing here draws nothing. */
 const drawn = new WeakMap<HTMLElement, string>();
 
-/** Draws `progress` in the `progress` part; hidden when the board holds no question. */
-export const drawProgress = (host: HTMLElement, progress: Progress): void => {
+/**
+ * Draws `progress` in the `progress` part; hidden when the board holds no question. A click on a
+ * segment of the meter calls `select` with its question (Issue #91).
+ */
+export const drawProgress = (
+  host: HTMLElement,
+  progress: Progress,
+  select?: (questionId: string) => void,
+): void => {
+  if (select === undefined) selecting.delete(host);
+  else selecting.set(host, select);
   host.hidden = progress.total === 0;
   const signature = JSON.stringify([progress.sentence, progress.segments, progress.settled]);
   if (drawn.get(host) === signature) return;
@@ -65,9 +83,15 @@ export const drawProgress = (host: HTMLElement, progress: Progress): void => {
   // The sentence is the region's own text, visually hidden: a live region announces a change of its
   // text once and politely, where a change of its name is not reliably announced.
   host.removeAttribute("aria-label");
+  const meter = meterOf(progress);
+  meter.addEventListener("click", (event) => {
+    const segment = (event.target as Element | null)?.closest<HTMLElement>("i[data-question]");
+    const questionId = segment?.dataset.question;
+    if (questionId !== undefined) selecting.get(host)?.(questionId);
+  });
   host.replaceChildren(
     countOf(progress),
-    meterOf(progress),
+    meter,
     el(
       "span",
       { "data-shell": "progress-rest", class: "as-progress-rest", "aria-hidden": "true" },

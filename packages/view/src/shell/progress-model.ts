@@ -43,7 +43,12 @@ const FIGURE_WORDS: Readonly<Record<Exclude<ProgressState, "sent">, string>> = {
 /** The figures' order. */
 const FIGURE_ORDER = ["ready", "open", "postponed", "declined", "unanswered"] as const;
 
-export type Segment = { readonly state: ProgressState; readonly title: string };
+export type Segment = {
+  readonly state: ProgressState;
+  readonly title: string;
+  /** The question the segment stands for: a click on it selects that question (Issue #91). */
+  readonly questionId: string;
+};
 export type Figure = {
   readonly state: (typeof FIGURE_ORDER)[number];
   readonly n: number;
@@ -80,7 +85,11 @@ export const progressOf = (board: Board): Progress => {
     settled: total > 0 && sent + count("declined") === total,
     segments: entries.map((entry) => {
       const state = STATE_OF[entry.state];
-      return { state, title: `Question ${entry.number} · ${STATE_WORDS[state]}` };
+      return {
+        state,
+        title: `Question ${entry.number} · ${STATE_WORDS[state]}`,
+        questionId: entry.question.id,
+      };
     }),
     dense: total > DENSE_OVER,
     rest,

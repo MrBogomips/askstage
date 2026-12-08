@@ -30,13 +30,15 @@ import {
   statusOf,
 } from "./model.ts";
 import { showNetwork } from "./network.ts";
+import { nextQuestionAfterSend } from "./next-question.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
 import { plainForm, plainKeyOf } from "./plain-form.ts";
 import { OverLongMemory } from "./plain-overlong.ts";
-import { bindPreferences, feedPreferences } from "./preferences.ts";
+import { bindPreferences, feedPreferences, preferenceStore } from "./preferences.ts";
 import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
 import { RefusalTally, refusalNotice } from "./refusals.ts";
+import { showCurrent } from "./strip-scroll.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
 import { barView } from "./views.ts";
@@ -82,6 +84,13 @@ export class Shell {
   #turnTimer: ReturnType<typeof setTimeout> | undefined;
   #shownAnswers: readonly { questionId: string; draft: number }[] = [];
   #ended = false;
+  /**
+   * A Send applied with "Next question after Send" on: the question selected when the Send was
+   * asked for, and the questions whose answers it carried. The next `state`, which holds the Send's
+   * outcome, may move the selection from that question, unless the user chose another meanwhile
+   * (Issue #91).
+   */
+  #advanceFrom: { readonly from: string; readonly sent: readonly string[] } | undefined;
   /** The answers the plain form on screen produced itself: none of them draws it again. */
   readonly #produced = new Set<string>();
   /** What the look adds: themes, the list's forms, the header's Send, the brand screens. */
@@ -105,6 +114,7 @@ export class Shell {
         state: (state) => {
           this.#state = state;
           feedPreferences(state.preferences);
+          this.#advance();
           this.#render();
         },
         closed: () => this.#render(),
@@ -124,6 +134,7 @@ export class Shell {
       select: (questionId) => this.#select(questionId),
       marks: this.#marks,
       redrawBar: () => this.#redrawBar(),
+      sent: (from, sent) => this.#sentAnswers(from, sent),
     });
     // Over the network, in plain HTTP: the header says so (threat model, T-8).
     showNetwork(part("root"), part("network"), location.hostname);
@@ -180,10 +191,19 @@ export class Shell {
     }
     part("title").replaceChildren(el("bdi", {}, board.document.title));
     document.title = `${board.document.title} · AskStage`;
-    drawProgress(part("progress"), progressOf(board));
+    drawProgress(part("progress"), progressOf(board), (id) => this.#select(id));
     this.#chat.render(board, active);
     part("list").replaceChildren(
-      ...listView(board, active, (id) => this.#select(id), this.#chat.marks.questions),
+      ...listView(
+        board,
+        active,
+        // The user's own click in the rail leaves the rail where the user put it.
+        (id) => {
+          this.#railAt = id;
+          this.#select(id);
+        },
+        this.#chat.marks.questions,
+      ),
     );
     const page = pageOf(board, active);
     if (page === undefined) this.#showPlain(board, active);
@@ -194,6 +214,21 @@ export class Shell {
     this.#feedback.heard(board.state.feedback);
     this.#postState();
     this.#extras.render(board, active, this.#chat.marks.questions);
+    this.#showSelected(active);
+  }
+
+  /** The question the rail was last brought to: a move of the selection brings it again. */
+  #railAt: string | undefined;
+
+  /**
+   * The shell or the meter moved the selection (a click on the meter, a move after a Send; never a
+   * click in the rail itself): the rail's own box shows the
+   * selected question, and nothing outside it moves. With the strip showing, the rail is empty and
+   * the strip does the same itself; the rail is brought to the selection when it is drawn again.
+   */
+  #showSelected(active: string): void {
+    if (this.#railAt === active) return;
+    if (showCurrent(part("list"))) this.#railAt = active;
   }
 
   /** The holds started again (an overlay closed): the bar shows them, nothing else is drawn. */
@@ -206,6 +241,25 @@ export class Shell {
   #select(questionId: string): void {
     this.#active = questionId;
     this.#render();
+  }
+
+  /**
+   * A Send of the answers of `sent` was applied, asked for while `from` was selected: with "Next
+   * question after Send" on, the next state may move the selection from it.
+   */
+  #sentAnswers(from: string | undefined, sent: readonly string[]): void {
+    this.#advanceFrom =
+      preferenceStore.current?.advance === "on" && from !== undefined ? { from, sent } : undefined;
+  }
+
+  /** The state that holds a Send's outcome came: the selection moves on when it is no longer open. */
+  #advance(): void {
+    const pending = this.#advanceFrom;
+    this.#advanceFrom = undefined;
+    const board = this.#board;
+    if (pending === undefined || board === undefined || this.#active !== pending.from) return;
+    const next = nextQuestionAfterSend(board, pending.from, pending.sent);
+    if (next !== undefined) this.#active = next;
   }
 
   // ---- The page frame and the plain form ----
@@ -634,8 +688,18 @@ export class Shell {
       say(part("send-note"), HELD_NOTE);
       return;
     }
-    void this.#connection.request({ type: "send", answers: this.#shownAnswers }).then((reply) => {
-      if (reply.type === "done") return say(part("send-note"), undefined);
+    // The question shown now is where a move after this Send starts from, whatever the user selects
+    // before the reply comes.
+    const from = this.#active;
+    const answers = this.#shownAnswers;
+    void this.#connection.request({ type: "send", answers }).then((reply) => {
+      if (reply.type === "done") {
+        this.#sentAnswers(
+          from,
+          answers.map((answer) => answer.questionId),
+        );
+        return say(part("send-note"), undefined);
+      }
       // The request may have left before the connection dropped: the shell cannot know.
       if (reply.type === "offline") return say(part("send-note"), OFFLINE_NOTE);
       const why =

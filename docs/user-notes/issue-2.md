@@ -4,13 +4,13 @@ What a user gets: the choices made on the board (theme, light or dark, the list 
 
 ## What works
 
-- **One file per user.** AskStage keeps the five preferences in `preferences.json`, in the same folder as the user's `config.json`: `$XDG_CONFIG_HOME/askstage/` when `XDG_CONFIG_HOME` is an absolute path, else `~/.config/askstage/`. AskStage is the only writer. `config.json` is never touched, and neither is a token file.
+- **One file per user.** AskStage keeps the board's preferences in `preferences.json`, in the same folder as the user's `config.json`: `$XDG_CONFIG_HOME/askstage/` when `XDG_CONFIG_HOME` is an absolute path, else `~/.config/askstage/`. AskStage is the only writer. `config.json` is never touched, and neither is a token file.
 - **Read when a board opens.** A change made in another session shows in this one after its board reconnects, not live.
 - **Written a moment after a change.** A change is shown at once and written within a quarter of a second; changes that arrive meanwhile are written together, the last value of each preference winning. Two sessions that change different preferences keep each other's, unless both write in the same instant, when one change can be lost; for the same preference the last write wins.
 - **No folder, no file.** With neither an absolute `XDG_CONFIG_HOME` nor an absolute `HOME`, the preferences are kept in memory for that session only.
 - **Safe to edit by hand.** A user may edit or delete the file while no board is open. Keys AskStage does not know are kept when it writes the file again.
 - **The file is private.** AskStage writes a temporary file readable by the user alone in the same folder and renames it over `preferences.json`; the folder is created readable by the user alone. A link left at `preferences.json` is replaced, never written through.
-- **Only five values can change.** The board can set the theme (a name of 1 to 40 letters, digits, spaces and hyphens), the mode (`dark`, `light`, `system`), the list (`rail`, `strip`, `auto`), the width of the rail (190 to 480) and of the chat (230 to 560), and animation (`on`, `off`). It can set nothing else: no configuration key, no LAN access, no folder.
+- **Only these values can change.** The board can set the theme (a name of 1 to 40 letters, digits, spaces and hyphens), the mode (`dark`, `light`, `system`), the list (`rail`, `strip`, `auto`), the width of the rail (190 to 480) and of the chat (230 to 560), animation (`on`, `off`) and, since Issue #91, Next question after Send (`advance`: `on`, `off`). It can set nothing else: no configuration key, no LAN access, no folder.
 
 ## Messages the user may see
 

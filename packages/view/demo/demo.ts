@@ -61,6 +61,8 @@ const extras = new BoardExtras({
   marks,
   // The demo's page hands nothing over, so no hold runs and no bar waits to be drawn again.
   redrawBar: () => undefined,
+  // The demo does not move the selection after a Send.
+  sent: () => undefined,
 });
 const chat = new ChatColumn(
   session,
@@ -181,7 +183,7 @@ function render(): void {
   if (closed === undefined) root.removeAttribute("data-closed");
   else root.setAttribute("data-closed", "");
   part("title").replaceChildren(el("bdi", {}, board.document.title));
-  drawProgress(part("progress"), progressOf(board));
+  drawProgress(part("progress"), progressOf(board), select);
   chat.render(board, active);
   part("list").replaceChildren(...listView(board, active, select, session.changeAsked));
   drawPage();

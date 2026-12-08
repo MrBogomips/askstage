@@ -17,7 +17,7 @@ const choice = (
 ): string =>
   `<button data-shell="${shell}" data-${data}="${value}" role="menuitemradio" aria-checked="false"${describedBy === undefined ? "" : ` aria-describedby="${describedBy}"`} type="button">${iconMarkup(icon)}<span>${word}</span></button>`;
 
-/** The View menu: the themes (drawn by the script, from the look), the mode, the list and the animation. */
+/** The View menu: the themes (drawn by the script, from the look), the mode, the list, the animation and the next question after a Send. */
 export const VIEW_MARKUP = `<span data-shell="view-host" class="as-menu-host as-view-host">
     <button data-shell="view" class="as-btn as-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-view-menu" aria-label="View">${iconMarkup("sliders")}<span class="as-btn-label">View</span></button>
     <div data-shell="view-menu" id="as-view-menu" class="as-menu as-view-menu" role="menu" aria-label="View" hidden>
@@ -38,6 +38,7 @@ export const VIEW_MARKUP = `<span data-shell="view-host" class="as-menu-host as-
       <p data-shell="list-note" id="as-view-list-note" class="as-menu-text"></p>
       <div class="as-menu-rule" role="separator"></div>
       <button data-shell="animation" class="as-menu-item as-check-item" role="menuitemcheckbox" aria-checked="true" type="button"><span class="as-box" aria-hidden="true">${iconMarkup("check", "s")}</span><span>Animation</span></button>
+      <button data-shell="advance" class="as-menu-item as-check-item" role="menuitemcheckbox" aria-checked="false" type="button"><span class="as-box" aria-hidden="true">${iconMarkup("check", "s")}</span><span>Next question after Send</span></button>
     </div>
   </span>`;
 

@@ -31,7 +31,7 @@ export const WORST_PROGRESS: Progress = {
   settled: false,
   segments: Array.from({ length: 128 }, (_, index) => {
     const state = STATES[index % STATES.length] ?? "open";
-    return { state, title: `Question ${index + 1} · ${WORDS[state]}` };
+    return { state, title: `Question ${index + 1} · ${WORDS[state]}`, questionId: `q${index + 1}` };
   }),
   dense: true,
   rest: [

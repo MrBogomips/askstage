@@ -79,6 +79,12 @@ describe("the meter", () => {
     expect(segments.map((segment) => segment.state)).toEqual(["sent", "ready", "open"]);
   });
 
+  test("each segment names the question it stands for, in the list's order (Issue #91)", () => {
+    // Questions 1 (topic A), 2 (topic B), 3 (topic A): the list, and so the meter, is q0, q2, q1.
+    const { segments } = progressOf(board(["answered", "open", "ready"], false, ["A", "B", "A"]));
+    expect(segments.map((segment) => segment.questionId)).toEqual(["q0", "q2", "q1"]);
+  });
+
   test("a question with no topic keeps its place among the topics as the list does", () => {
     const { segments } = progressOf(
       board(["open", "open", "answered", "open"], false, ["A", undefined, "A", undefined]),

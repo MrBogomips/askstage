@@ -21,7 +21,7 @@ afterAll(async () => {
 const defaults = async (board: Board) => {
   await board.request({
     type: "preferences",
-    set: { theme: "Neutral", mode: "system", list: "auto", animation: "on" },
+    set: { theme: "Neutral", mode: "system", list: "auto", animation: "on", advance: "off" },
   });
 };
 
@@ -169,7 +169,7 @@ describe("the View menu on the keyboard (EXPERIENCE.md, section 5)", () => {
     await board.page.keyboard.press("ArrowUp");
     expect(
       await board.page.evaluate(() => document.activeElement?.getAttribute("data-shell")),
-    ).toBe("animation");
+    ).toBe("advance");
     await board.close();
   });
 
@@ -193,11 +193,11 @@ describe("the View menu on the keyboard (EXPERIENCE.md, section 5)", () => {
     await board.page.keyboard.press("ArrowDown");
     expect(await at()).toBe("Blue");
     await board.page.keyboard.press("End");
-    expect(await at()).toBe("Animation");
+    expect(await at()).toBe("Next question after Send");
     await board.page.keyboard.press("ArrowDown");
     expect(await at()).toBe("Neutral");
     await board.page.keyboard.press("ArrowUp");
-    expect(await at()).toBe("Animation");
+    expect(await at()).toBe("Next question after Send");
     await board.page.keyboard.press("Home");
     expect(await at()).toBe("Neutral");
     await board.close();
