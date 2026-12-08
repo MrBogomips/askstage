@@ -50,6 +50,8 @@ export type PageReport = {
   readonly received: readonly Message[];
   /** What the shell refused of the page's messages, with the reasons it named. */
   readonly refused: { readonly count: number; readonly reasons: readonly string[] };
+  /** How many messages the shell refused as coming from a window other than the page's frame. */
+  readonly foreign: number;
   /** Errors the page's script threw, and the policy violations its frame suffered. */
   readonly errors: readonly string[];
   readonly violations: readonly string[];
@@ -147,6 +149,7 @@ export class PageRun {
       drafts: this.drafts(),
       received,
       refused: await this.board.refused(),
+      foreign: await this.board.foreign(),
       errors: this.#errors,
       violations: frame === undefined ? [] : await violationsOf(frame).catch(() => []),
     };

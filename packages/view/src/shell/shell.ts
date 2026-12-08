@@ -36,7 +36,7 @@ import { OverLongMemory } from "./plain-overlong.ts";
 import { bindPreferences, feedPreferences } from "./preferences.ts";
 import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
-import { RefusalTally } from "./refusals.ts";
+import { RefusalTally, refusalNotice } from "./refusals.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
 import { barView } from "./views.ts";
@@ -480,15 +480,16 @@ export class Shell {
   }
 
   /**
-   * The shell refused a message: the user is told; the page gets `state` again, once for a burst,
-   * and a message that did not come from the page's frame gets nothing.
+   * The shell refused a message: for a burst, the user is told of what the page sent, the console
+   * of every refusal; the page gets `state` again, once for a burst, and a message that did not come
+   * from the page's frame gets nothing and is not told to the user (Issue #93).
    */
   #refuse(reason: BridgeRefusal): void {
     this.#refusals.add(reason);
     if (this.#refusalTimer === undefined) {
       this.#refusalTimer = setTimeout(() => {
         this.#refusalTimer = undefined;
-        say(part("refused"), this.#refusals.text());
+        this.#tellRefusals();
       }, DRAFT_GAP_MS);
     }
     if (reason === "foreign-source" || this.#stateTimer !== undefined) return;
@@ -496,6 +497,21 @@ export class Shell {
       this.#stateTimer = undefined;
       this.#postState();
     }, DRAFT_GAP_MS);
+  }
+
+  /**
+   * The end of a burst of refusals: the counts the notice carries, the notice when the page sent any
+   * of them, and one console line, never any of a message's data.
+   */
+  #tellRefusals(): void {
+    const burst = this.#refusals.takeBurst();
+    if (burst.total === 0) return;
+    const notice = part("refused");
+    notice.dataset.count = String(this.#refusals.count);
+    notice.dataset.reasons = this.#refusals.reasons.join(",");
+    notice.dataset.foreign = String(this.#refusals.foreign);
+    if (burst.page > 0) say(notice, refusalNotice(this.#refusals.count, this.#refusals.reasons));
+    console.info(burst.line);
   }
 
   /** `state` for the page in the frame, and `closed` once when the ask has closed. */

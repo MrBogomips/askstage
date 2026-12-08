@@ -52,6 +52,8 @@ describe("the example pages in a real frame", () => {
       expect(report.errors).toEqual([]);
       expect(report.violations).toEqual([]);
       expect(report.refused.count).toBe(0);
+      // Issue #93: an example posts from its own window only, so the shell counts none from another.
+      expect(report.foreign).toBe(0);
       await run.close();
     });
   }

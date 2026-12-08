@@ -1,26 +1,117 @@
 import { describe, expect, test } from "bun:test";
-import { RefusalTally } from "../src/shell/refusals.ts";
+import { RefusalTally, refusalNotice, refusalPhrase } from "../src/shell/refusals.ts";
 
 // T-5, R-3: a page that floods the shell with refused messages costs it a bounded time per message.
+// Issue #93: a message from another window is counted, never told to the user.
 
 describe("D2, T-5: the tally of refused messages", () => {
-  test("counts every refusal and names each reason once, in the order first seen", () => {
+  test("counts the page's refusals and names each reason once, in the order first seen", () => {
     const tally = new RefusalTally();
     tally.add("not-covered");
     tally.add("unknown-type");
     tally.add("not-covered");
     expect(tally.count).toBe(3);
-    expect(tally.text()).toBe(
-      "AskStage refused 3 message(s) from the page or another window: not-covered, unknown-type.",
-    );
+    expect(tally.reasons).toEqual(["not-covered", "unknown-type"]);
+    expect(tally.foreign).toBe(0);
+  });
+
+  test("a message from another window is counted apart and names no reason of the page", () => {
+    const tally = new RefusalTally();
+    tally.add("foreign-source");
+    tally.add("foreign-source");
+    expect(tally.count).toBe(0);
+    expect(tally.reasons).toEqual([]);
+    expect(tally.foreign).toBe(2);
+    tally.add("locked");
+    expect(tally.count).toBe(1);
+    expect(tally.reasons).toEqual(["locked"]);
+    expect(tally.foreign).toBe(2);
+  });
+
+  test("a burst is told once, with every reason counted (foreign-source too), and starts again after", () => {
+    const tally = new RefusalTally();
+    tally.add("locked");
+    tally.add("foreign-source");
+    tally.add("locked");
+    expect(tally.takeBurst()).toEqual({
+      total: 3,
+      page: 2,
+      line: "AskStage refused 3 message(s) in all: locked x2, foreign-source x1",
+    });
+    expect(tally.takeBurst()).toEqual({ total: 0, page: 0, line: "" });
+    tally.add("foreign-source");
+    expect(tally.takeBurst()).toEqual({
+      total: 1,
+      page: 0,
+      line: "AskStage refused 1 message(s) in all: foreign-source x1",
+    });
+    // The tally across bursts is not reset.
+    expect(tally.count).toBe(2);
+    expect(tally.foreign).toBe(2);
   });
 
   test("a flood of 100,000 refusals stays fast: each costs the same, not more as they grow", () => {
     const tally = new RefusalTally();
     const started = performance.now();
     for (let index = 0; index < 100_000; index += 1) tally.add("unknown-type");
-    tally.text();
+    refusalNotice(tally.count, tally.reasons);
+    tally.takeBurst();
     expect(performance.now() - started).toBeLessThan(250);
     expect(tally.count).toBe(100_000);
+  });
+});
+
+describe("Issue #93: what the user is told of a refused message", () => {
+  const malformed = [
+    "not-a-message",
+    "wrong-version",
+    "unknown-type",
+    "question",
+    "summary",
+    "not-json",
+    "too-deep",
+  ] as const;
+
+  test.each(malformed)("%s is a message that breaks the page rules", (reason) => {
+    expect(refusalPhrase(reason)).toBe("a message that breaks the page rules");
+  });
+
+  test.each([
+    ["too-large", "an answer too large to keep"],
+    ["not-covered", "an answer to a question that is not this page's"],
+    ["locked", "an answer to a question already sent or declined"],
+    ["closed", "an answer after the session closed"],
+    ["outdated-page", "an answer from an earlier version of the page or question"],
+    ["outdated-question", "an answer from an earlier version of the page or question"],
+    ["stale", "an answer the session refused"],
+    ["offline", "an answer the session refused"],
+  ] as const)("%s is %s", (reason, phrase) => {
+    expect(refusalPhrase(reason)).toBe(phrase);
+  });
+
+  test("the notice has a fixed form: the count, each phrase once in the order first seen, a closing line", () => {
+    expect(refusalNotice(3, ["not-covered", "unknown-type", "not-a-message", "locked"])).toBe(
+      "This page sent 3 message(s) AskStage did not take: an answer to a question that is not this page's; a message that breaks the page rules; an answer to a question already sent or declined. The answers below are what AskStage holds.",
+    );
+    expect(refusalNotice(1, ["outdated-page", "outdated-question"])).toBe(
+      "This page sent 1 message(s) AskStage did not take: an answer from an earlier version of the page or question. The answers below are what AskStage holds.",
+    );
+  });
+
+  test("the notice never grows with the number of reasons the session names", () => {
+    const many = Array.from({ length: 1000 }, (_, index) => `reason-${index}`);
+    const text = refusalNotice(1000, many);
+    expect(text).toContain("an answer the session refused");
+    expect(text).not.toContain("reason-");
+    expect(text.length).toBeLessThan(400);
+  });
+
+  test("the notice never carries a contract reason code", () => {
+    // `question`, `summary` and `locked` are words the plain phrases may use: the codes with a hyphen show.
+    const codes = [...malformed, "too-large", "not-covered", "outdated-page", "outdated-question"];
+    const text = refusalNotice(9, codes);
+    for (const code of codes.filter((code) => code.includes("-"))) {
+      expect(text).not.toContain(code);
+    }
   });
 });

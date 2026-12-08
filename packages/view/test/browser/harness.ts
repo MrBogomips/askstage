@@ -343,20 +343,36 @@ export class Board {
     );
   }
 
-  /** How many messages the shell has refused, and for which reasons (the shell says so itself). */
+  /**
+   * How many messages of the page the shell has refused, and for which reasons: read from the data
+   * the notice carries, which it keeps even while the notice is hidden.
+   */
   async refused(): Promise<{ count: number; reasons: string[] }> {
-    if (!(await this.shown("refused"))) return { count: 0, reasons: [] };
-    const said = await this.text("refused");
-    const found = /refused (\d+) message\(s\).*?: (.*)\.$/.exec(said);
-    return { count: Number(found?.[1] ?? 0), reasons: (found?.[2] ?? "").split(", ") };
+    const notice = this.part("refused").first();
+    const count = Number((await notice.getAttribute("data-count")) ?? 0);
+    const reasons = (await notice.getAttribute("data-reasons")) ?? "";
+    return { count, reasons: reasons === "" ? [] : reasons.split(",") };
   }
 
-  /** Waits until the shell has refused `count` messages in all and returns the reasons it names. */
+  /** Waits until the shell has refused `count` messages of the page in all and returns the reasons. */
   async refusedCount(count: number): Promise<string[]> {
     return until(async () => {
       const { count: now, reasons } = await this.refused();
       return now >= count ? reasons : undefined;
     }, `${count} refused messages`);
+  }
+
+  /** How many messages from another window the shell has refused (it tells the user nothing of them). */
+  async foreign(): Promise<number> {
+    return Number((await this.part("refused").first().getAttribute("data-foreign")) ?? 0);
+  }
+
+  /** Waits until the shell has refused `count` messages from another window in all. */
+  async foreignCount(count: number): Promise<number> {
+    return until(async () => {
+      const now = await this.foreign();
+      return now >= count ? now : undefined;
+    }, `${count} messages from another window refused`);
   }
 
   /** Holds back from the shell the replies of one type (such as `issued`) until `release`. */
