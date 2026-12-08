@@ -9,10 +9,10 @@ name: Release
 #
 # `build` only reads. `publish` is the one job that writes: its token creates the GitHub release, and
 # the deploy key in the RELEASE_DEPLOY_KEY secret, which its push step alone receives, pushes the
-# `release` branch over SSH. Once the `release` ruleset blocks updates with deploy keys as its only
-# bypass, the job token can no longer push the branch. The job runs git, ssh and gh alone and trusts
-# nothing in the build's artifact beyond the zip it verifies and opens. No `github` context or
-# secret reaches a `run:` script except through `env:`.
+# `release` branch over SSH. Once a separate ruleset refuses updates to `release` with deploy keys as
+# its only bypass (Issue #95), the job token can no longer push the branch. The job runs git, ssh
+# and gh alone and trusts nothing in the build's artifact beyond the zip it verifies and opens. No
+# `github` context or secret reaches a `run:` script except through `env:`.
 #
 # The build steps call the release tools (tools/release/assemble.ts,
 # tool-names.ts, smoke.ts, package.ts) and expect the bundle at dist/askstage.mjs inside the tree.
