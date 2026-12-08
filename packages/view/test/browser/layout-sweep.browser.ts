@@ -329,27 +329,6 @@ async function worstBoard(label: string) {
 
 const same = (a: Box | null, b: Box | null) => JSON.stringify(a) === JSON.stringify(b);
 
-/**
- * The one limit known (threat model, R-10; Issue #67): with every space token at its largest
- * and a face far taller than any text face, the header is 259 px high at 700 px wide, and in a
- * window 700 px wide or more and from 520 to under 540 px high, where no compact rule applies, the
- * floors of the notices, the answers and the page need up to 16 px more than the window has over
- * the network. The main area then loses that much at its top, above the controls, and the quiet
- * board's page is 3 px under the height it prefers. Only that is excused there: a control out of the window, covered or moved is a failure at every size. The face
- * is the machine's: where it is missing the set runs in the fallback face and has nothing to excuse.
- */
-const EXCUSED_OVERFLOW_PX = 17;
-/** There the quiet board's page is that much under the height it prefers, and no more. */
-const EXCUSED_PAGE_PX = 4;
-const excused = (set: TokenSet, size: { width: number; height: number }, finding: string) => {
-  if (set.name !== "widest spacing with Zapfino") return false;
-  if (size.width < 700 || size.height < 520 || size.height >= 540) return false;
-  const overflow = /: main overflows by (\d+)$/.exec(finding);
-  if (overflow !== null) return Number(overflow[1]) <= EXCUSED_OVERFLOW_PX;
-  const page = /: the page is (\d+) px, under (\d+)$/.exec(finding);
-  return page !== null && Number(page[2]) - Number(page[1]) <= EXCUSED_PAGE_PX;
-};
-
 const SET_SLUG = (set: TokenSet) => set.name.replaceAll(" ", "-");
 
 describe("T-4: the answers' controls at every size, with the worst above them", () => {
@@ -414,11 +393,10 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
         }
         if (found.length > 0) failing.push(at);
         const claimed = size.width >= CLAIMED.width && size.height >= CLAIMED.height;
-        const held = found.filter((finding) => !excused(set, size, finding));
-        if (held.length > 0 && claimed) {
+        if (found.length > 0 && claimed) {
           // What moved first: it is the finding of T-4.
-          held.sort((a, b) => Number(b.includes("moved")) - Number(a.includes("moved")));
-          problems.push(`${at}: ${held.slice(0, 3).join("; ")}`);
+          found.sort((a, b) => Number(b.includes("moved")) - Number(a.includes("moved")));
+          problems.push(`${at}: ${found.slice(0, 3).join("; ")}`);
         }
       }
       console.log(
@@ -433,7 +411,7 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
 
 describe("T-4: the countdown of the agent's close, with the worst above it", () => {
   // The notice and the countdown are the first parts of the main area, so they are what an overflow
-  // would cut first: the sizes where the tallest face leaves the main area short (R-10), and the
+  // would cut first: the sizes where the tallest face leaves the main area short, and the
   // smallest window.
   const SIZES_OF_THE_CLOSE = [
     { width: 700, height: 520 },
