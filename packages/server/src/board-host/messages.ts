@@ -6,6 +6,7 @@ import {
   type BoardClosing,
   type DiscardReason,
   type HostMessage,
+  type PictureMime,
   REFUSAL_DETAIL_MAX_CHARS,
   type RefusalReason,
 } from "@askstage/contract";
@@ -74,14 +75,31 @@ export const doneMessage = (id: number, sent?: readonly string[]): HostMessage =
   ...(sent === undefined || sent.length === 0 ? {} : { sent }),
 });
 
-/** A linked Markdown file's text, as it is now, for the request that named the link. */
-export const documentMessage = (id: number, key: number, text: string): HostMessage => ({
+/**
+ * A linked Markdown file's text, as it is now, for the request that named the link; `file` is the
+ * path of the file a `read` with `via` reached, and a plain `read` has none.
+ */
+export const documentMessage = (
+  id: number,
+  key: number,
+  text: string,
+  file?: string,
+): HostMessage => ({
   version,
   type: "document",
   id,
   key,
   text,
+  ...(file === undefined ? {} : { file }),
 });
+
+/** A picture of the project, as base64 data of the media type its extension names. */
+export const pictureMessage = (
+  id: number,
+  key: number,
+  mime: PictureMime,
+  data: string,
+): HostMessage => ({ version, type: "picture", id, key, mime, data });
 
 /** Text cut to the contract's limit on a refusal's detail, in code points as the schema counts. */
 export const cutDetail = (text: string): string => {

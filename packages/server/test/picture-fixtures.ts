@@ -85,3 +85,39 @@ export const WEBP_ANIM_3X2 = bytes(
     "00000200000100006400000056503820340000003401009d012a0300020000002625a000037000fee9221fff" +
     "f79f3fffb9f3fffb9f3fe8cfffff29fbfff238ffff238ffe50200000",
 );
+
+/** A PNG header that declares `width` x `height`: the signature and an IHDR, no pixels. */
+export const pngDeclaring = (width: number, height: number): Uint8Array => {
+  const be32 = (value: number) => [
+    (value >>> 24) & 255,
+    (value >>> 16) & 255,
+    (value >>> 8) & 255,
+    value & 255,
+  ];
+  return Uint8Array.from([
+    0x89,
+    0x50,
+    0x4e,
+    0x47,
+    0x0d,
+    0x0a,
+    0x1a,
+    0x0a,
+    ...be32(13),
+    0x49,
+    0x48,
+    0x44,
+    0x52,
+    ...be32(width),
+    ...be32(height),
+    8,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+  ]);
+};

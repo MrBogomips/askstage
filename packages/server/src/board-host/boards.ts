@@ -23,12 +23,14 @@ import {
   type DiscardReason,
   FEEDBACK_LIMITS,
   type HostMessage,
+  LINK_PICTURE_BYTES,
   LINK_VIEW_BYTES,
   LOOK_LIMITS,
   type LookMessage,
   type OpenRequest,
   PAGE_LIMITS,
   type PageMessage,
+  type PictureRequest,
   type PreferencesRequest,
   pagePath,
   type ReadRequest,
@@ -41,7 +43,7 @@ import { type Problem, validateBoardMessage, validateLook } from "@askstage/cont
 import { type RawData, WebSocket } from "ws";
 import type { CoreEvent, ShellCommand, ShellCommandOutcome } from "../core/index.ts";
 import type { HostCore } from "./index.ts";
-import { type LinkServing, openLink, readLink } from "./link-requests.ts";
+import { type LinkServing, openLink, pictureLink, readLink } from "./link-requests.ts";
 import {
   boardMessage,
   closedMessage,
@@ -116,18 +118,28 @@ const OPENING_MAX_BYTES =
 
 /**
  * What a `document` message weighs at most: the file's text read up to `LINK_VIEW_BYTES`, each byte
- * a control character that JSON escapes to six, and the envelope.
+ * a control character that JSON escapes to six, the path it names (minor 1.4) at the most characters
+ * a link's file takes, each escaped likewise, and the envelope.
  */
-export const LINK_TEXT_MESSAGE_MAX_BYTES = 6 * LINK_VIEW_BYTES + 1024;
+export const LINK_TEXT_MESSAGE_MAX_BYTES = 6 * (LINK_VIEW_BYTES + PAGE_LIMITS.linkFileChars) + 1024;
+
+/**
+ * What a `picture` message weighs at most (minor 1.4): a file read up to `LINK_PICTURE_BYTES` in
+ * base64, which JSON escapes nothing of, and the envelope.
+ */
+export const LINK_PICTURE_MESSAGE_MAX_BYTES = 4 * Math.ceil(LINK_PICTURE_BYTES / 3) + 1024;
 
 /**
  * The most a board's socket may hold unsent: a peer that keeps sending without reading the replies
  * is ended at this point, rather than growing the session process's memory. It holds the largest
- * opening an ask can have, its document and its state, so a board within the contract's bounds
- * always opens.
+ * opening an ask can have, its document and its state, with a message of the board's own largest, a
+ * read and a picture of a document in flight, so a board within the contract's bounds always opens.
  */
 export const SEND_BUFFER_MAX_BYTES =
-  OPENING_MAX_BYTES + MESSAGE_MAX_BYTES + LINK_TEXT_MESSAGE_MAX_BYTES;
+  OPENING_MAX_BYTES +
+  MESSAGE_MAX_BYTES +
+  LINK_TEXT_MESSAGE_MAX_BYTES +
+  LINK_PICTURE_MESSAGE_MAX_BYTES;
 
 /**
  * How long a socket may wait before its first message. The board page sends `connect` as soon as
@@ -247,7 +259,7 @@ const idOf = (value: unknown): number | undefined => {
 // requests are answered by the host itself.
 type ShellCommandRequest = Exclude<
   ShellRequest,
-  TicketRequest | PreferencesRequest | ReadRequest | OpenRequest
+  TicketRequest | PreferencesRequest | ReadRequest | OpenRequest | PictureRequest
 >;
 
 // What a postpone or a decline names, as ask-core takes it: the schema holds that exactly one of the
@@ -627,6 +639,11 @@ export class Boards {
     else if (request.type === "preferences") this.#preferences(connection, request);
     else if (request.type === "read") {
       this.#send(connection, readLink(this.#serving, connection.askId, request));
+    } else if (request.type === "picture") {
+      this.#send(
+        connection,
+        pictureLink(this.#serving, connection.askId, request as PictureRequest),
+      );
     } else if (request.type === "open") this.#openFile(connection, request);
     else this.#shell(connection, request as ShellCommandRequest);
   }

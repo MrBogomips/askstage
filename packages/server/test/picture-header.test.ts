@@ -20,7 +20,7 @@ import {
 } from "./picture-fixtures.ts";
 
 const text = (value: string) => Uint8Array.from(Buffer.from(value, "latin1"));
-const join = (...parts: (Uint8Array | number[])[]) =>
+const join = (...parts: (Uint8Array | readonly number[])[]) =>
   Uint8Array.from(parts.flatMap((part) => [...part]));
 const be32 = (value: number) => [
   (value >>> 24) & 255,
@@ -38,7 +38,7 @@ const why = (extension: PictureExtension, bytes: Uint8Array) => {
   const result = checkPicture(extension, bytes);
   return result.ok ? "ok" : result.reason;
 };
-const size = (width: number, height: number) => ({ ok: true, width, height });
+const size = (width: number, height: number) => ({ ok: true as const, width, height });
 
 // The files built from bytes.
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

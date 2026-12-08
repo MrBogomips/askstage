@@ -224,7 +224,7 @@ export const startHost = (
     /** `settings`, which the host reads at its start, in place of ask-core's. */
     settings?: () => Promise<unknown>;
     /** The project files a link may name, with their text; none by default. */
-    linkFiles?: Readonly<Record<string, string>>;
+    linkFiles?: Readonly<Record<string, string | Uint8Array>>;
     /** What opens a linked file; without it the host has none. */
     opener?: LinkOpener;
     /** The host is given no link files, as a session with no project root has none. */
