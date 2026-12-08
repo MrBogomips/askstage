@@ -581,9 +581,7 @@ describe("F9: a followed read the session refuses", () => {
     );
     await openView(board, "Volatile");
     await followAndRead(board, "Big");
-    expect(await refusalOf(board)).toBe(
-      "This file is larger than the 512 KiB the view reads. Open it in its application.",
-    );
+    expect(await refusalOf(board)).toBe("This file is larger than the 512 KiB the view reads.");
     await viewOf(board).getByRole("button", { name: "Back" }).click();
     await settled(board);
     await followAndRead(board, "Bin");

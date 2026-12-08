@@ -266,7 +266,11 @@ export class MarkdownView {
     const why =
       reply.type === "offline"
         ? READ_OFFLINE
-        : readRefusal(reply.type === "refused" ? reply.reason : "unexpected", this.#deps.network());
+        : readRefusal(
+            reply.type === "refused" ? reply.reason : "unexpected",
+            // A followed file has no application to open it in, as over the network (Z-1).
+            this.#deps.network() || via !== undefined,
+          );
     body.replaceChildren(el("p", { class: "as-doc-trouble", role: "status" }, why));
   }
 

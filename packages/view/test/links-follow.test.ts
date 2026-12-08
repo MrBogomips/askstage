@@ -606,10 +606,8 @@ describe("a picture refused as link-busy, in the view (Y-2)", () => {
 describe("a refusal of a followed read", () => {
   const cases: [string, string][] = [
     ["link-missing", "This file is no longer there, or is no longer a plain file of the project."],
-    [
-      "link-too-large",
-      "This file is larger than the 512 KiB the view reads. Open it in its application.",
-    ],
+    // A followed file has no application control, so the words do not send the user to one (Z-1).
+    ["link-too-large", "This file is larger than the 512 KiB the view reads."],
     ["link-not-text", "This file is not UTF-8 text."],
     ["link-busy", "The session refused to read it (link-busy)."],
     [
