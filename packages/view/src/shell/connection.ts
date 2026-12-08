@@ -1,6 +1,6 @@
 // The shell's live connection to the session process: the board protocol over one WebSocket. It
 // says `connect` with the token as soon as the socket opens, numbers each request, and settles it
-// with the `done`, `issued` or `refused` that names its number. A socket that closes for another
+// with the `done`, `issued`, `document` or `refused` that names its number. A socket that closes for another
 // reason than a move or a discard opens again, with a growing wait.
 
 import {
@@ -8,6 +8,7 @@ import {
   BOARD_PROTOCOL_VERSION,
   type BoardDocument,
   type DiscardReason,
+  type DocumentMessage,
   type DoneMessage,
   type HostMessage,
   type IssuedMessage,
@@ -28,6 +29,7 @@ export type Request = ShellRequest extends infer R
 /** How a request settles; `offline` when the socket closed before an answer came. */
 export type Reply =
   | DoneMessage
+  | DocumentMessage
   | IssuedMessage
   | RefusedMessage
   | { readonly type: "offline"; readonly id: number };
@@ -166,6 +168,7 @@ export class BoardConnection {
         return;
       case "done":
       case "issued":
+      case "document":
         this.#settle(message.id, message);
         return;
       case "refused":
