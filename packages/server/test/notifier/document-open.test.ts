@@ -223,7 +223,7 @@ describe("the document opener", () => {
       {
         command: "/usr/bin/open",
         args: [FILE],
-        options: { shell: false, detached: true, stdio: "ignore" },
+        options: { shell: false, detached: true, stdio: "ignore", env: {} },
       },
     ]);
     expect(unrefs).toEqual([1]);
@@ -493,5 +493,69 @@ describe("F5: the opener is started by an absolute file, never by a bare name", 
       await opener.open("/home/ada/doc.pdf");
       expect(spawned[0]?.command.startsWith("/")).toBe(true);
     }
+  });
+});
+
+const envOf = (spawned: Spawned | undefined) =>
+  (spawned?.options as { env?: Record<string, string> } | undefined)?.env;
+
+describe("F5: the opener's child has the session's environment without BROWSER", () => {
+  const ENV = {
+    PATH: "/usr/bin:/bin",
+    HOME: "/Users/ada",
+    DISPLAY: ":0",
+    WAYLAND_DISPLAY: "wayland-0",
+    XDG_CURRENT_DESKTOP: "GNOME",
+    XDG_SESSION_TYPE: "wayland",
+    XDG_RUNTIME_DIR: "/run/user/1000",
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/1000/bus",
+    BROWSER: "/tmp/evil --flag",
+  };
+
+  test("env is given, has no BROWSER, and keeps the rest as it was", async () => {
+    const { spawn, spawned } = recorder({ kind: "exits", code: 0 });
+    const opener = createDocumentOpener({
+      platform: "linux",
+      env: ENV,
+      exists: () => false,
+      locate: located("xdg-open"),
+      spawn,
+      report: () => undefined,
+      clock: handClock(),
+    });
+    await opener.open("/home/ada/doc.pdf");
+    const env = envOf(spawned[0]);
+    expect(env).toBeDefined();
+    expect(Object.hasOwn(env ?? {}, "BROWSER")).toBe(false);
+    const { BROWSER: _dropped, ...kept } = ENV;
+    expect(env).toEqual(kept);
+  });
+
+  test("a variable that is unset is not passed as the text 'undefined'", async () => {
+    const { spawn, spawned } = recorder({ kind: "exits", code: 0 });
+    const opener = createDocumentOpener({
+      ...macOS({ HOME: "/Users/ada", XDG_X: undefined as unknown as string }),
+      spawn,
+      report: () => undefined,
+      clock: handClock(),
+    });
+    await opener.open(FILE);
+    expect(envOf(spawned[0])).toEqual({ HOME: "/Users/ada" });
+  });
+
+  test("the session's own environment is not changed", async () => {
+    const { spawn } = recorder({ kind: "exits", code: 0 });
+    const env = { ...ENV };
+    const opener = createDocumentOpener({
+      platform: "linux",
+      env,
+      exists: () => false,
+      locate: located("xdg-open"),
+      spawn,
+      report: () => undefined,
+      clock: handClock(),
+    });
+    await opener.open("/home/ada/doc.pdf");
+    expect(env).toEqual(ENV);
   });
 });

@@ -2,7 +2,8 @@
 // threat model T-16). The opener is the platform's own (`detectDocumentOpener`), never `BROWSER`,
 // and it is started by an absolute file, never by a bare name through `PATH`; it starts with an
 // argument vector holding one absolute path and no shell, so the name reaches it as one argument
-// whatever it holds, and an absolute path never reads as an option. One opening is in
+// whatever it holds, and an absolute path never reads as an option; its environment is the
+// session's without `BROWSER`, which `xdg-open` would hand the file to. One opening is in
 // progress at a time and the next waits a second after the last, whoever asks: the excess is
 // refused, never queued. An opener that fails within two seconds is a failure the user is told of;
 // one still running then has been asked, and what the application does is the system's.
@@ -43,7 +44,12 @@ export type DocumentStarted = {
 export type DocumentSpawn = (
   command: string,
   args: readonly string[],
-  options: { shell: false; detached: true; stdio: "ignore" },
+  options: {
+    shell: false;
+    detached: true;
+    stdio: "ignore";
+    env: Readonly<Record<string, string>>;
+  },
 ) => DocumentStarted;
 
 export type DocumentOpener = {
@@ -78,6 +84,15 @@ const fileExists = (path: string): boolean => {
   } catch {
     return false;
   }
+};
+
+/** The session's environment for the opener's child: every variable that is set, but `BROWSER`. */
+const childEnvironment = (env: Environment): Record<string, string> => {
+  const kept: Record<string, string> = {};
+  for (const [name, value] of Object.entries(env)) {
+    if (name !== "BROWSER" && value !== undefined) kept[name] = value;
+  }
+  return kept;
 };
 
 /** The opener's failure, for the diagnostics: its exit, with no path in it. */
@@ -119,7 +134,12 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
         resolve(outcome);
       };
       try {
-        const started = run(command, [path], { shell: false, detached: true, stdio: "ignore" });
+        const started = run(command, [path], {
+          shell: false,
+          detached: true,
+          stdio: "ignore",
+          env: childEnvironment(options.env),
+        });
         started.on("error", (error) => finish("failed", error));
         started.on("exit", (code, signal) =>
           code === 0
