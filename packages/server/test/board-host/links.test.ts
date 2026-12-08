@@ -270,6 +270,7 @@ describe("open", () => {
     ["no-opener", "no-opener"],
     ["busy", "open-busy"],
     ["not-absolute", "open-failed"],
+    ["link-name", "link-name"],
   ] as const)("an opener that answers %s is refused as %s", async (outcome, reason) => {
     const recorded = recordingOpener(outcome);
     await withBoard(
@@ -277,6 +278,25 @@ describe("open", () => {
         await board.send(shell("open", 1, { key: keys.Figures }));
         await refusal(board, 1, reason);
         expect(recorded.paths).toHaveLength(1);
+      },
+      { opener: recorded.opener },
+    );
+  });
+
+  test("F5: an opener that cannot be handed the path refuses as link-name, with a detail that names no path", async () => {
+    const recorded = recordingOpener("link-name");
+    await withBoard(
+      async ({ board, keys }) => {
+        await board.send(shell("open", 1, { key: keys.Figures }));
+        const reply = await refusal(board, 1, "link-name");
+        expect(reply.detail).toBe(
+          "the file's path holds a character this system's opener cannot be handed",
+        );
+        expect(reply.detail).not.toContain("figures");
+        expect(reply.detail).not.toContain(FAKE_ROOT);
+        // The board stays open: a later request is answered.
+        await board.send(shell("read", 2, { key: keys.Requirements }));
+        expect(expectHostMessage(await board.next())).toMatchObject({ type: "document", id: 2 });
       },
       { opener: recorded.opener },
     );

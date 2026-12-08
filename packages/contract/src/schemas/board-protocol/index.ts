@@ -391,7 +391,9 @@ export type RefusalReason =
   // The system's opener could not start an application for the file.
   | "open-failed"
   // Another opening is in progress, or came less than a second ago.
-  | "open-busy";
+  | "open-busy"
+  // The file's path holds a character this system's opener cannot be handed.
+  | "link-name";
 
 export type RefusedMessage = Versioned & {
   readonly type: "refused";

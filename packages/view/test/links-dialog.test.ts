@@ -295,6 +295,10 @@ describe("Open in its application", () => {
     ],
     ["open-busy", "Not opened: another file is being opened. Try again in a moment."],
     [
+      "link-name",
+      "Not opened: on this system AskStage opens only files whose path is made of letters, digits, spaces, dots, hyphens and underscores. The file is docs/note-1.md, in your project.",
+    ],
+    [
       "not-local",
       "Files open in an application only on the machine that runs the session. This board is reached over the network.",
     ],

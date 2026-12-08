@@ -48,7 +48,8 @@
         "not-local",
         "no-opener",
         "open-failed",
-        "open-busy"
+        "open-busy",
+        "link-name"
       ]
     },
     "detail": {

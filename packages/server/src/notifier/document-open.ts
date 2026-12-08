@@ -3,7 +3,10 @@
 // and it is started by an absolute file, never by a bare name through `PATH`; it starts with an
 // argument vector holding one absolute path and no shell, so the name reaches it as one argument
 // whatever it holds, and an absolute path never reads as an option; its environment is the
-// session's without `BROWSER`, which `xdg-open` would hand the file to. One opening is in
+// session's without `BROWSER`, which `xdg-open` would hand the file to. `wslview` is a script that
+// turns the path into a Windows one and gives it to PowerShell, which reads some characters of a
+// name: it is handed only a path of letters, marks, digits, spaces, dots, hyphens, underscores
+// and slashes, and a path with another character is refused before anything starts. One opening is in
 // progress at a time and the next waits a second after the last, whoever asks: the excess is
 // refused, never queued. An opener that fails within two seconds is a failure the user is told of;
 // one still running then has been asked, and what the application does is the system's.
@@ -31,7 +34,9 @@ export type DocumentOpening =
   /** Another opening is in progress, or came less than a second ago. */
   | "busy"
   /** The path is not absolute: nothing starts. */
-  | "not-absolute";
+  | "not-absolute"
+  /** The opener cannot be handed a character of the path (`wslview`): nothing starts. */
+  | "link-name";
 
 /** The part of a started process the opener uses. */
 export type DocumentStarted = {
@@ -85,6 +90,11 @@ const fileExists = (path: string): boolean => {
     return false;
   }
 };
+
+// What `wslview` is handed: letters, marks and digits of any script, a space, `.`, `_`, `-` and `/`.
+// PowerShell reads `$`, a backtick and typographic quotation marks inside a quoted name, and an
+// older `wslview` went through `cmd.exe`, which reads `%`, `^` and `&`: none of them is let by.
+const WSLVIEW_PATH = /^[\p{L}\p{M}\p{N} ._\-/]+$/u;
 
 /** The session's environment for the opener's child: every variable that is set, but `BROWSER`. */
 const childEnvironment = (env: Environment): Record<string, string> => {
@@ -158,6 +168,7 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
       if (!isAbsolute(path)) return "not-absolute";
       const found = detection();
       if (!found.showable) return "no-opener";
+      if (found.kind === "wslview" && !WSLVIEW_PATH.test(path)) return "link-name";
       if (busy || clock.now() < free) return "busy";
       busy = true;
       return start(found.opener, path);

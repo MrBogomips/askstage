@@ -153,6 +153,7 @@ The agent may attach named links to the ask and to a question: a web page, a Mar
    - "Not opened: nothing on this machine can open files for AskStage. The file is <path>, in your project."
    - "Not opened: the system could not start an application for it. The file is <path>, in your project."
    - "Not opened: another file is being opened. Try again in a moment."
+   - "Not opened: on this system AskStage opens only files whose path is made of letters, digits, spaces, dots, hyphens and underscores. The file is <path>, in your project.", under WSL, when the file's path holds another character (the system's opener there reads some of them); the file is not opened.
    - "Not opened: the board lost its connection to the session.", when the connection closed before the session answered (the file may or may not have been opened: look at the screen).
    - "Not opened: the session refused it (<reason>).", for any other refusal, with the session's reason in words as the board protocol names it.
    - "These links changed. Here are the current ones.", when the agent replaced the links meanwhile: the line shows under the title and the dialog is drawn again from the current links, so a press never opens what the row no longer names. A press that came as the links changed is answered with this line, not with an outcome. When the links in view become none, the dialog closes.

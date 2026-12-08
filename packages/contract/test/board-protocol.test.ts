@@ -982,6 +982,7 @@ describe("refused", () => {
     "no-opener",
     "open-failed",
     "open-busy",
+    "link-name",
   ];
 
   test.each(reasons)("a refusal for the reason %s validates", (reason) => {

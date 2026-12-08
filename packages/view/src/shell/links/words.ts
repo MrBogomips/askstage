@@ -55,6 +55,12 @@ export const openRefusal = (reason: string, file: string): Words => {
         { file },
         ", in your project.",
       ];
+    case "link-name":
+      return [
+        "Not opened: on this system AskStage opens only files whose path is made of letters, digits, spaces, dots, hyphens and underscores. The file is ",
+        { file },
+        ", in your project.",
+      ];
     case "open-busy":
       return ["Not opened: another file is being opened. Try again in a moment."];
     case "not-local":

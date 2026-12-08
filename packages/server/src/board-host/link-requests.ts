@@ -11,7 +11,7 @@ import type { HostCore } from "./index.ts";
 import { documentMessage, doneMessage, refusedMessage } from "./messages.ts";
 
 /** How the system's opener answered, as the board host needs it: `notifier`'s `DocumentOpening`. */
-export type LinkOpening = "asked" | "failed" | "no-opener" | "busy" | "not-absolute";
+export type LinkOpening = "asked" | "failed" | "no-opener" | "busy" | "not-absolute" | "link-name";
 
 /** What opens a file in the application the system has for it. Never throws. */
 export type LinkOpener = {
@@ -41,6 +41,10 @@ const openRefusals: Readonly<Record<Exclude<LinkOpening, "asked">, [RefusalReaso
   failed: ["open-failed", "the system could not start an application for the file"],
   "not-absolute": ["open-failed", "the system could not start an application for the file"],
   "no-opener": ["no-opener", "nothing on this machine can open files for AskStage"],
+  "link-name": [
+    "link-name",
+    "the file's path holds a character this system's opener cannot be handed",
+  ],
   busy: ["open-busy", "another file is being opened: try again in a moment"],
 };
 

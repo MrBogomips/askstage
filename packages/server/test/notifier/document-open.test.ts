@@ -559,3 +559,105 @@ describe("F5: the opener's child has the session's environment without BROWSER",
     expect(env).toEqual(ENV);
   });
 });
+
+describe("F5: under wslview a path is handed over only when it is plain", () => {
+  const wsl = () => {
+    const rec = recorder({ kind: "exits", code: 0 });
+    const opener = createDocumentOpener({
+      platform: "linux",
+      env: { WSL_DISTRO_NAME: "Ubuntu" },
+      exists: () => false,
+      locate: located("wslview", "xdg-open"),
+      spawn: rec.spawn,
+      report: () => undefined,
+      clock: handClock(),
+    });
+    return { ...rec, opener };
+  };
+
+  // Each is a character PowerShell or cmd.exe reads when it is handed a name.
+  const hostile: [string, string][] = [
+    ["dollar", "/home/ada/p/a$(calc).pdf"],
+    ["dollar and a name", "/home/ada/p/$HOME.pdf"],
+    ["backtick", "/home/ada/p/a`id`.pdf"],
+    ["double quote", '/home/ada/p/a"b.pdf'],
+    ["single quote", "/home/ada/p/a'b.pdf"],
+    ["percent", "/home/ada/p/%USERPROFILE%.pdf"],
+    ["ampersand", "/home/ada/p/a&b.pdf"],
+    ["semicolon", "/home/ada/p/a;b.pdf"],
+    ["parenthesis", "/home/ada/p/a(1).pdf"],
+    ["caret", "/home/ada/p/a^b.pdf"],
+    ["pipe", "/home/ada/p/a|b.pdf"],
+    ["angle bracket", "/home/ada/p/a<b>.pdf"],
+    ["brace", "/home/ada/p/a{b}.pdf"],
+    ["hash", "/home/ada/p/a#b.pdf"],
+    ["at sign", "/home/ada/p/a@b.pdf"],
+    ["plus", "/home/ada/p/a+b.pdf"],
+    ["comma", "/home/ada/p/a,b.pdf"],
+    ["backslash", "/home/ada/p/a\\b.pdf"],
+    ["left double quotation mark", "/home/ada/p/“x”.pdf"],
+    ["right single quotation mark", "/home/ada/p/it’s.pdf"],
+    ["no-break space", "/home/ada/p/a b.pdf"],
+    ["ideographic space", "/home/ada/p/a　b.pdf"],
+    ["tab", "/home/ada/p/a\tb.pdf"],
+    ["line break", "/home/ada/p/a\nb.pdf"],
+    ["zero-width joiner", "/home/ada/p/a‍b.pdf"],
+    ["emoji", "/home/ada/p/\u{1f44d}.pdf"],
+  ];
+
+  test.each(hostile)(
+    "a path with a %s is refused as link-name and nothing is spawned",
+    async (_, path) => {
+      const { opener, spawned } = wsl();
+      expect(await opener.open(path)).toBe("link-name");
+      expect(spawned).toEqual([]);
+    },
+  );
+
+  test("a refusal as link-name starts no wait: the next opening is admitted at once", async () => {
+    const { opener, spawned } = wsl();
+    expect(await opener.open("/home/ada/p/a$b.pdf")).toBe("link-name");
+    expect(await opener.open("/home/ada/p/a.pdf")).toBe("asked");
+    expect(spawned).toHaveLength(1);
+  });
+
+  test("letters of two scripts, marks, digits, spaces, dots, hyphens and underscores are opened", async () => {
+    for (const path of [
+      "/home/ada/delivery figures 2026-v1_final.xlsx",
+      "/home/ada/ملف عربي/文档 需求.docx",
+      "/home/ada/Zürich/Café café.pdf",
+      "/home/ada/क्षत्र/१२३.pdf",
+      "/home/ada/a.b.c/.hidden-name_1.md",
+      "/mnt/c/Users/Ada Lovelace/Documents/note.txt",
+    ]) {
+      const { opener, spawned } = wsl();
+      expect(await opener.open(path)).toBe("asked");
+      expect(spawned.map(({ command, args }) => [command, args])).toEqual([
+        ["/opt/bin/wslview", [path]],
+      ]);
+    }
+  });
+
+  test("open and xdg-open take the same hostile names as before", async () => {
+    for (const [platform, env, command] of [
+      ["darwin", {}, "open"],
+      ["linux", { DISPLAY: ":0" }, "xdg-open"],
+    ] as const) {
+      for (const [, path] of hostile) {
+        const rec = recorder({ kind: "exits", code: 0 });
+        const opener = createDocumentOpener({
+          platform,
+          env,
+          exists: () => false,
+          locate: located(command),
+          spawn: rec.spawn,
+          report: () => undefined,
+          clock: handClock(),
+        });
+        expect(await opener.open(path)).toBe("asked");
+        expect(rec.spawned[0]?.args).toEqual([path]);
+        expect(rec.spawned[0]?.command).toBe(`/opt/bin/${command}`);
+      }
+    }
+  });
+});

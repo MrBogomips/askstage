@@ -78,8 +78,12 @@ the board on `127.0.0.1`.
   file, and is refused unless the connection came to a loopback address with a loopback `Host`
   (`isLocalConnection`, `http.ts`). Both name a link by its number, look at the ask's links as they
   are now and work on a closed ask. The opener is `packages/server/src/notifier/document-open.ts`:
-  the platform's own (`detect.ts`, never `$BROWSER`), one absolute path as its only argument, no
-  shell, one opening at a time and a second between two. The entry point gives the host both
+  the platform's own (`detect.ts`, never `$BROWSER`), started by an absolute file (`/usr/bin/open`
+  on macOS when it exists, else a file found in an absolute folder of `PATH`; a relative folder is
+  never looked in; `on-path.ts`), one absolute path as its only argument, no shell, the session's
+  environment without `BROWSER`; under WSL a path with a character other than a letter, mark,
+  digit, space, `.`, `_`, `-` or `/` is refused as `link-name` before anything starts (`wslview`
+  gives the name to PowerShell); one opening at a time and a second between two. The entry point gives the host both
   (`session-process.ts`).
 
 ## The hooks and push delivery
