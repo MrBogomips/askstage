@@ -36,7 +36,7 @@ ${HEADER_MARKUP}
       <div data-shell="page-trouble" class="as-warn" role="alert" hidden></div>
       <div data-shell="page-body" class="as-frame-body"></div>
     </section>
-    <p data-shell="refused" class="as-warn" role="status" hidden></p>
+    <p data-shell="refused" class="as-warn" role="status" data-count="0" data-reasons="" data-foreign="0" hidden></p>
     <section data-shell="answers" class="as-answers" aria-label="Answers ready to send">
       <ul data-shell="rows" class="as-answer-list"></ul>
       <p data-shell="send-note" class="as-warn" role="status" hidden></p>

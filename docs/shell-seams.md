@@ -69,7 +69,7 @@ Every part carries `data-shell="<name>"`, which the shell's script finds it by, 
 | `frame` | `iframe` | | the page, `sandbox="allow-scripts"`, `referrerpolicy="no-referrer"` |
 | `plain` | `div` | `as-plain` | the plain form: `plain-text` (`as-plain-text`), `plain-options` (`as-options`), `plain-free-label` (`label`, `as-free-label`, "Or write your own answer", `for` the id of `plain-free`) and `plain-free` (`as-free as-field`), `plain-note` (`as-warn`, `role=status`: shown while the free answer is too long to save) |
 | (option) | `button` in `plain-options` | `as-option` | `data-option`, `aria-pressed`; the label in `as-option-title`, `recommended` (`as-tag`, "Recommended"), `option-description` (`as-option-note`) |
-| `refused` | `p`, `role=status` | `as-warn` | how many messages from the page or another window the shell refused, and the reasons |
+| `refused` | `p`, `role=status` | `as-warn` | how many messages from the page the shell refused, and what they were, in the user's words ("This page sent <n> message(s) AskStage did not take: <what>. The answers below are what AskStage holds."); `data-count` and `data-reasons` carry the count and the contract's reasons. A message from another window (`foreign-source`) never shows it: it is counted in `data-foreign` and written to the browser's console with the rest, one line a burst (Issue #93) |
 | `answers` | `section` | `as-answers` | the answers bar |
 | `rows` | `ul` | `as-answer-list` | one `row` per ready answer of the shown questions |
 | `row` | `li` | `as-answer` | `marks`, `row-title`, `row-summary`, `value` |

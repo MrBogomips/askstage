@@ -1,7 +1,7 @@
 // Claims D1 to D4, D11 (the plain form's half; the chat half is S5's) and E3 of the page contract (docs/page-contract.md, section 5; docs/threat-model.md,
 // T-3 and T-4): what a page can and cannot make the shell do, against the real session process and
-// shell in Chromium. The shell has no test hooks: what it refused is read from the words it shows the
-// user, what the session holds from the board document it was sent, and what the page was told from
+// shell in Chromium. The shell has no test hooks: what it refused is read from the counts its notice
+// carries, what the session holds from the board document it was sent, and what the page was told from
 // the messages the frame received.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -230,18 +230,36 @@ describe("D2: an answer that is not well formed", () => {
 });
 
 describe("D3: a message from another window", () => {
-  test("D3: a message from any window other than the page's frame is ignored", async () => {
+  test("D3: a message from any window other than the page's frame is ignored, counted and never told to the user", async () => {
     const { board, frame } = await openProbe("d3");
     const forged = answer({ value: "forged", summary: "forged by another window" });
+    const logged = () => world.consoleLines.filter((line) => line.includes("foreign-source"));
+    const before = logged().length;
 
     // The shell's own window posting to itself.
     await board.page.evaluate((message) => window.postMessage(message, "*"), forged);
-    expect(await board.refusedCount(1)).toEqual(["foreign-source"]);
+    expect(await board.foreignCount(1)).toBe(1);
     // A frame the page nested inside itself posting to the top window.
     await probe(frame, "nestedPost", forged);
-    await board.refusedCount(2);
-    expect((await board.refused()).reasons).toEqual(["foreign-source"]);
+    await board.foreignCount(2);
+    await sleep(400);
+    expect(await board.foreign()).toBe(2);
+    // No draft, no rows, no notice: the page's own refusals are none.
     expect(board.draftOf("rollout")).toBeUndefined();
+    expect(await board.page.locator('[data-shell="row"]').count()).toBe(0);
+    expect(await board.shown("refused")).toBe(false);
+    expect(await board.text("refused")).toBe("");
+    expect(await board.refused()).toEqual({ count: 0, reasons: [] });
+    // Nothing of them reached the session.
+    expect(board.sent("draft")).toBe(0);
+    // The console has them, one line for a burst, with the reason and none of the message's data.
+    await until(() => logged().length > before, "the console line");
+    const lines = logged().slice(before);
+    expect(lines.length).toBeLessThanOrEqual(2);
+    expect(lines.join("\n")).toMatch(
+      /AskStage refused \d+ message\(s\) in all: foreign-source x\d+/,
+    );
+    expect(lines.join("\n")).not.toContain("forged");
     await board.close();
 
     // Another site that opened the board and holds its window.
@@ -256,15 +274,174 @@ describe("D3: a message from another window", () => {
       opener.goto(`${CONTROL}/doc/opener`),
     ]);
     const refused = popup.locator('[data-shell="refused"]');
-    await refused.waitFor({ state: "visible" });
-    const said = (await refused.textContent()) ?? "";
+    await until(
+      async () => Number((await refused.getAttribute("data-foreign")) ?? 0) >= 2,
+      "the opener's messages counted",
+    );
     await sleep(300);
     const rows = await popup.locator('[data-shell="row"]').count();
+    const shown = await refused.isVisible();
+    const page = {
+      count: await refused.getAttribute("data-count"),
+      reasons: await refused.getAttribute("data-reasons"),
+    };
     await opener.close();
     await popup.close();
-    expect(said).toContain("foreign-source");
-    expect(said).not.toMatch(/not-covered|locked|closed/);
+    expect(shown).toBe(false);
+    expect(page).toEqual({ count: "0", reasons: "" });
     expect(rows).toBe(0);
+  });
+
+  test("D3: a burst of a page's own refusals and another window's shows the page's count only, in plain words", async () => {
+    const { board, frame } = await openProbe("d3-mixed");
+    const forged = answer({ value: "forged", summary: "forged by another window" });
+    await board.page.evaluate((message) => window.postMessage(message, "*"), forged);
+    await board.foreignCount(1);
+    expect(await board.shown("refused")).toBe(false);
+
+    await post(frame, answer({ question: "guarantee", value: 1, summary: "not this page's" }));
+    await post(frame, { askstage: 1, type: "send", question: "rollout" });
+    await board.page.evaluate((message) => window.postMessage(message, "*"), forged);
+    await board.refusedCount(2);
+    await board.foreignCount(2);
+    await until(() => board.shown("refused"), "the notice");
+    expect(await board.text("refused")).toBe(
+      "This page sent 2 message(s) AskStage did not take: an answer to a question that is not this page's; a message that breaks the page rules. The answers below are what AskStage holds.",
+    );
+    expect(await board.text("refused")).not.toMatch(/not-covered|unknown-type|foreign-source/);
+    expect((await board.refused()).reasons).toEqual(["not-covered", "unknown-type"]);
+    expect(await board.foreign()).toBe(2);
+    await board.close();
+  });
+
+  test("D3: a burst of refusals is one line in the console, not one per message", async () => {
+    const { board, frame } = await openProbe("d3-console");
+    const before = world.consoleLines.length;
+    await frame.evaluate(() => {
+      for (let count = 0; count < 40; count++)
+        parent.postMessage({ askstage: 1, type: "send" }, "*");
+    });
+    await board.refusedCount(40);
+    await sleep(400);
+    const lines = world.consoleLines
+      .slice(before)
+      .filter((line) => line.includes("AskStage refused"));
+    // One line for the burst (two when it straddled the shell's gap), never one per message.
+    expect(lines.length).toBeGreaterThanOrEqual(1);
+    expect(lines.length).toBeLessThanOrEqual(2);
+    const counted = lines.map((line) =>
+      /^AskStage refused (\d+) message\(s\) in all: unknown-type x(\d+)$/.exec(line),
+    );
+    expect(counted.every((found) => found !== null && found[1] === found[2])).toBe(true);
+    expect(counted.reduce((sum, found) => sum + Number(found?.[1] ?? 0), 0)).toBe(40);
+    await board.close();
+  });
+});
+
+describe("Issue #93: the notice speaks only of the page shown", () => {
+  const noticeIsClear = async (board: Board) => {
+    await until(async () => !(await board.shown("refused")), "the notice to go");
+    expect(await board.text("refused")).toBe("");
+    expect(await board.refused()).toEqual({ count: 0, reasons: [] });
+  };
+
+  test("a notice goes when the user moves to another page or a plain question, and the next page's own counts start at nothing", async () => {
+    const { board, frame } = await openProbe("n93-move");
+    await post(frame, { askstage: 1, type: "send", question: "rollout" });
+    await post(frame, answer({ question: "guarantee", value: 1, summary: "not this page's" }));
+    await board.refusedCount(2);
+    await until(() => board.shown("refused"), "the notice");
+    expect(await board.text("refused")).toContain("This page sent 2 message(s)");
+
+    // Another page: the notice of the first is gone and its counts with it.
+    const other = await board.pageFrame("guarantee");
+    await noticeIsClear(board);
+    // The delivery page has no probe: its frame posts as the page would.
+    await other.evaluate((message) => parent.postMessage(message, "*"), {
+      askstage: 1,
+      type: "answer",
+      question: "rollout",
+      value: 1,
+      summary: "not this page's",
+    });
+    await board.refusedCount(1);
+    await until(() => board.shown("refused"), "the second notice");
+    expect(await board.text("refused")).toBe(
+      "This page sent 1 message(s) AskStage did not take: an answer to a question that is not this page's. The answers below are what AskStage holds.",
+    );
+    expect((await board.refused()).reasons).toEqual(["not-covered"]);
+
+    // Another question of the same page keeps its frame, so its notice.
+    await board.select("retries");
+    await sleep(300);
+    expect(await board.shown("refused")).toBe(true);
+
+    // A plain question has no page: nothing to tell.
+    await board.select("retention");
+    await noticeIsClear(board);
+    await board.close();
+  });
+
+  test("an answer the session refuses after the user has moved on is not told of the page shown", async () => {
+    const { ask, board, frame } = await openProbe("n93-late");
+    const before = world.consoleLines.length;
+    await post(frame, answer({ value: 1, summary: "the first" }));
+    await until(() => board.draftOf("rollout"), "the draft");
+    // The board's news of the sent answer is held back, so the page still posts for a question the
+    // session holds as answered, and its refusal comes back after the user has moved on.
+    board.hold("board");
+    await board.clickSend();
+    await until(
+      async () => (await world.session.collect(ask)).events.length > 0,
+      "the answer to reach the agent",
+    );
+    board.hold("refused");
+    await post(frame, answer({ value: 2, summary: "after it was sent" }));
+    await until(() => board.down.some((message) => message.type === "board"), "the board's news");
+    await board.select("guarantee");
+    await board.pageFrame("guarantee");
+    await noticeIsClear(board);
+    board.release();
+    await until(
+      () =>
+        world.consoleLines.slice(before).some((line) => /AskStage refused .* locked x1/.test(line)),
+      "the console line",
+      15_000,
+    );
+    await sleep(500);
+    await noticeIsClear(board);
+    await board.close();
+  });
+
+  test("a late refusal of a frame the user left is not told on a new frame of the same page", async () => {
+    const { ask, board, frame } = await openProbe("n93-back");
+    const before = world.consoleLines.length;
+    await post(frame, answer({ value: 1, summary: "the first" }));
+    await until(() => board.draftOf("rollout"), "the draft");
+    board.hold("board");
+    await board.clickSend();
+    await until(
+      async () => (await world.session.collect(ask)).events.length > 0,
+      "the answer to reach the agent",
+    );
+    board.hold("refused");
+    await post(frame, answer({ value: 2, summary: "after it was sent" }));
+    await until(() => board.down.some((message) => message.type === "board"), "the board's news");
+    // The user leaves the page and comes back to it: a new frame of the same file and revision.
+    await board.select("guarantee");
+    await board.pageFrame("guarantee");
+    await board.select("rollout");
+    await board.readyFrame("rollout");
+    board.release();
+    await until(
+      () =>
+        world.consoleLines.slice(before).some((line) => /AskStage refused .* locked x1/.test(line)),
+      "the console line",
+      15_000,
+    );
+    await sleep(500);
+    await noticeIsClear(board);
+    await board.close();
   });
 });
 

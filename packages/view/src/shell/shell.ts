@@ -36,7 +36,7 @@ import { OverLongMemory } from "./plain-overlong.ts";
 import { bindPreferences, feedPreferences } from "./preferences.ts";
 import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
-import { RefusalTally } from "./refusals.ts";
+import { RefusalTally, refusalNotice } from "./refusals.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
 import { barView } from "./views.ts";
@@ -74,6 +74,8 @@ export class Shell {
     clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
   });
   readonly #refusals = new RefusalTally();
+  /** The frame that handed each draft over: a late refusal is told only while that frame is shown. */
+  readonly #draftSlots = new WeakMap<Draft, PageSlot>();
   /** The notice of refusals waits for the burst's end: drawing it is not paid per message. */
   #refusalTimer: ReturnType<typeof setTimeout> | undefined;
   #stateTimer: ReturnType<typeof setTimeout> | undefined;
@@ -289,6 +291,7 @@ export class Shell {
     this.#slot?.stop();
     this.#slot = undefined;
     this.#trickle.clear();
+    this.#forgetRefusals();
   }
 
   #showPlain(board: Board, questionId: string): void {
@@ -465,37 +468,68 @@ export class Shell {
       wording: question.wording,
       page: { file: slot.file, rev: slot.rev },
     };
-    this.#trickle.push(
-      question.id,
+    const sent: Draft =
       message.value === null
         ? { ...draft, value: null }
-        : { ...draft, value: message.value as Draft["value"], summary: message.summary as string },
-    );
+        : { ...draft, value: message.value as Draft["value"], summary: message.summary as string };
+    this.#draftSlots.set(sent, slot);
+    this.#trickle.push(question.id, sent);
   }
 
   #sendDraft(draft: Draft): void {
     void this.#connection.request(draft).then((reply) => {
-      if (reply.type !== "done") this.#refuse(reasonOf(reply) as BridgeRefusal);
+      if (reply.type === "done") return;
+      // Told of the page shown only when its frame still is the one that handed the answer over:
+      // a new frame of the same page, after the user left it and came back, sent nothing.
+      const from = this.#draftSlots.get(draft);
+      const shown = from !== undefined && this.#slot === from;
+      this.#refuse(reasonOf(reply) as BridgeRefusal, shown);
     });
   }
 
   /**
-   * The shell refused a message: the user is told; the page gets `state` again, once for a burst,
-   * and a message that did not come from the page's frame gets nothing.
+   * The shell refused a message: for a burst, the user is told of what the page sent, the console
+   * of every refusal; the page gets `state` again, once for a burst, and a message that did not come
+   * from the page's frame gets nothing and is not told to the user (Issue #93).
    */
-  #refuse(reason: BridgeRefusal): void {
-    this.#refusals.add(reason);
+  #refuse(reason: BridgeRefusal, ofShownPage = true): void {
+    if (ofShownPage) this.#refusals.add(reason);
+    else this.#refusals.addElsewhere(reason);
     if (this.#refusalTimer === undefined) {
       this.#refusalTimer = setTimeout(() => {
         this.#refusalTimer = undefined;
-        say(part("refused"), this.#refusals.text());
+        this.#tellRefusals();
       }, DRAFT_GAP_MS);
     }
-    if (reason === "foreign-source" || this.#stateTimer !== undefined) return;
+    if (reason === "foreign-source" || !ofShownPage || this.#stateTimer !== undefined) return;
     this.#stateTimer = setTimeout(() => {
       this.#stateTimer = undefined;
       this.#postState();
     }, DRAFT_GAP_MS);
+  }
+
+  /**
+   * The end of a burst of refusals: the counts the notice carries, the notice when the page sent any
+   * of them, and one console line, never any of a message's data.
+   */
+  #tellRefusals(): void {
+    const burst = this.#refusals.takeBurst();
+    if (burst.total === 0) return;
+    const notice = part("refused");
+    notice.dataset.count = String(this.#refusals.count);
+    notice.dataset.reasons = this.#refusals.reasons.join(",");
+    notice.dataset.foreign = String(this.#refusals.foreign);
+    if (burst.page > 0) say(notice, refusalNotice(this.#refusals.count, this.#refusals.reasons));
+    console.info(burst.line);
+  }
+
+  /** The notice speaks of the page shown: when its frame goes, its count and reasons go with it. */
+  #forgetRefusals(): void {
+    this.#refusals.resetPage();
+    const notice = part("refused");
+    notice.dataset.count = "0";
+    notice.dataset.reasons = "";
+    say(notice, undefined);
   }
 
   /** `state` for the page in the frame, and `closed` once when the ask has closed. */
