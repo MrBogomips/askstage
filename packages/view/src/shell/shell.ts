@@ -289,6 +289,7 @@ export class Shell {
     this.#slot?.stop();
     this.#slot = undefined;
     this.#trickle.clear();
+    this.#forgetRefusals();
   }
 
   #showPlain(board: Board, questionId: string): void {
@@ -475,7 +476,10 @@ export class Shell {
 
   #sendDraft(draft: Draft): void {
     void this.#connection.request(draft).then((reply) => {
-      if (reply.type !== "done") this.#refuse(reasonOf(reply) as BridgeRefusal);
+      if (reply.type === "done") return;
+      // Told of the page shown only when it still is the page that handed the answer over.
+      const shown = draft.page !== undefined && this.#slot?.shows(draft.page) === true;
+      this.#refuse(reasonOf(reply) as BridgeRefusal, shown);
     });
   }
 
@@ -484,15 +488,16 @@ export class Shell {
    * of every refusal; the page gets `state` again, once for a burst, and a message that did not come
    * from the page's frame gets nothing and is not told to the user (Issue #93).
    */
-  #refuse(reason: BridgeRefusal): void {
-    this.#refusals.add(reason);
+  #refuse(reason: BridgeRefusal, ofShownPage = true): void {
+    if (ofShownPage) this.#refusals.add(reason);
+    else this.#refusals.addElsewhere(reason);
     if (this.#refusalTimer === undefined) {
       this.#refusalTimer = setTimeout(() => {
         this.#refusalTimer = undefined;
         this.#tellRefusals();
       }, DRAFT_GAP_MS);
     }
-    if (reason === "foreign-source" || this.#stateTimer !== undefined) return;
+    if (reason === "foreign-source" || !ofShownPage || this.#stateTimer !== undefined) return;
     this.#stateTimer = setTimeout(() => {
       this.#stateTimer = undefined;
       this.#postState();
@@ -512,6 +517,15 @@ export class Shell {
     notice.dataset.foreign = String(this.#refusals.foreign);
     if (burst.page > 0) say(notice, refusalNotice(this.#refusals.count, this.#refusals.reasons));
     console.info(burst.line);
+  }
+
+  /** The notice speaks of the page shown: when its frame goes, its count and reasons go with it. */
+  #forgetRefusals(): void {
+    this.#refusals.resetPage();
+    const notice = part("refused");
+    notice.dataset.count = "0";
+    notice.dataset.reasons = "";
+    say(notice, undefined);
   }
 
   /** `state` for the page in the frame, and `closed` once when the ask has closed. */

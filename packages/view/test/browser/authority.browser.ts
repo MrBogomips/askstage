@@ -338,6 +338,82 @@ describe("D3: a message from another window", () => {
   });
 });
 
+describe("Issue #93: the notice speaks only of the page shown", () => {
+  const noticeIsClear = async (board: Board) => {
+    await until(async () => !(await board.shown("refused")), "the notice to go");
+    expect(await board.text("refused")).toBe("");
+    expect(await board.refused()).toEqual({ count: 0, reasons: [] });
+  };
+
+  test("a notice goes when the user moves to another page or a plain question, and the next page's own counts start at nothing", async () => {
+    const { board, frame } = await openProbe("n93-move");
+    await post(frame, { askstage: 1, type: "send", question: "rollout" });
+    await post(frame, answer({ question: "guarantee", value: 1, summary: "not this page's" }));
+    await board.refusedCount(2);
+    await until(() => board.shown("refused"), "the notice");
+    expect(await board.text("refused")).toContain("This page sent 2 message(s)");
+
+    // Another page: the notice of the first is gone and its counts with it.
+    const other = await board.pageFrame("guarantee");
+    await noticeIsClear(board);
+    // The delivery page has no probe: its frame posts as the page would.
+    await other.evaluate((message) => parent.postMessage(message, "*"), {
+      askstage: 1,
+      type: "answer",
+      question: "rollout",
+      value: 1,
+      summary: "not this page's",
+    });
+    await board.refusedCount(1);
+    await until(() => board.shown("refused"), "the second notice");
+    expect(await board.text("refused")).toBe(
+      "This page sent 1 message(s) AskStage did not take: an answer to a question that is not this page's. The answers below are what AskStage holds.",
+    );
+    expect((await board.refused()).reasons).toEqual(["not-covered"]);
+
+    // Another question of the same page keeps its frame, so its notice.
+    await board.select("retries");
+    await sleep(300);
+    expect(await board.shown("refused")).toBe(true);
+
+    // A plain question has no page: nothing to tell.
+    await board.select("retention");
+    await noticeIsClear(board);
+    await board.close();
+  });
+
+  test("an answer the session refuses after the user has moved on is not told of the page shown", async () => {
+    const { ask, board, frame } = await openProbe("n93-late");
+    const before = world.consoleLines.length;
+    await post(frame, answer({ value: 1, summary: "the first" }));
+    await until(() => board.draftOf("rollout"), "the draft");
+    // The board's news of the sent answer is held back, so the page still posts for a question the
+    // session holds as answered, and its refusal comes back after the user has moved on.
+    board.hold("board");
+    await board.clickSend();
+    await until(
+      async () => (await world.session.collect(ask)).events.length > 0,
+      "the answer to reach the agent",
+    );
+    board.hold("refused");
+    await post(frame, answer({ value: 2, summary: "after it was sent" }));
+    await until(() => board.down.some((message) => message.type === "board"), "the board's news");
+    await board.select("guarantee");
+    await board.pageFrame("guarantee");
+    await noticeIsClear(board);
+    board.release();
+    await until(
+      () =>
+        world.consoleLines.slice(before).some((line) => /AskStage refused .* locked x1/.test(line)),
+      "the console line",
+      15_000,
+    );
+    await sleep(500);
+    await noticeIsClear(board);
+    await board.close();
+  });
+});
+
 describe("D4: nothing a page sends reaches the agent until the user sends it", () => {
   test("D4: a page cannot send, postpone, decline, close or chat; a draft is not an answer; Send is the user's", async () => {
     const { ask, board, frame } = await openProbe("d4");

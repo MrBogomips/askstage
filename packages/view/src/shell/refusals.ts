@@ -43,12 +43,17 @@ export function refusalNotice(count: number, reasons: readonly string[]): string
 export interface Burst {
   /** Every refusal of the burst, `foreign-source` included. */
   readonly total: number;
-  /** Those that came from the page's frame. */
+  /** Those of the page shown now. */
   readonly page: number;
   /** The console line, empty when the burst had none. */
   readonly line: string;
 }
 
+/**
+ * The refusals of the board: the page's own are kept for the frame shown (`resetPage` when it goes),
+ * those that are not the shown page's (`foreign-source`, and an answer refused after the user moved
+ * on) only count, and every one is in the burst's line for the console.
+ */
 export class RefusalTally {
   #count = 0;
   #foreign = 0;
@@ -56,21 +61,22 @@ export class RefusalTally {
   readonly #burst = new Map<BridgeRefusal, number>();
   #burstPage = 0;
 
-  /** How many messages from the page's frame were refused. */
+  /** How many messages of the page shown were refused. */
   get count(): number {
     return this.#count;
   }
 
-  /** How many messages that did not come from the page's frame were refused. */
+  /** How many messages that did not come from the page's frame were refused, in all. */
   get foreign(): number {
     return this.#foreign;
   }
 
-  /** The reasons for the page's refusals, each once, in the order first seen. */
+  /** The reasons for the shown page's refusals, each once, in the order first seen. */
   get reasons(): readonly BridgeRefusal[] {
     return [...this.#reasons];
   }
 
+  /** A refusal of a message of the page shown, or `foreign-source`. */
   add(reason: BridgeRefusal): void {
     if (reason === "foreign-source") {
       this.#foreign += 1;
@@ -79,12 +85,29 @@ export class RefusalTally {
       this.#burstPage += 1;
       this.#reasons.add(reason);
     }
+    this.#tick(reason);
+  }
+
+  /** A refusal that is not of the page shown: only the console hears of it. */
+  addElsewhere(reason: BridgeRefusal): void {
+    this.#tick(reason);
+  }
+
+  /** The page shown goes: its count and reasons start again; the burst's line keeps what it had. */
+  resetPage(): void {
+    this.#count = 0;
+    this.#burstPage = 0;
+    this.#reasons.clear();
+  }
+
+  #tick(reason: BridgeRefusal): void {
     this.#burst.set(reason, (this.#burst.get(reason) ?? 0) + 1);
   }
 
   /** The refusals since the last burst, and a fresh start: the line names each reason, never a message's data. */
   takeBurst(): Burst {
-    const total = this.#burstPage + (this.#burst.get("foreign-source") ?? 0);
+    let total = 0;
+    for (const count of this.#burst.values()) total += count;
     const reasons = [...this.#burst].map(([reason, count]) => `${reason} x${count}`).join(", ");
     const burst: Burst = {
       total,

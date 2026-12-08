@@ -50,6 +50,38 @@ describe("D2, T-5: the tally of refused messages", () => {
     expect(tally.foreign).toBe(2);
   });
 
+  test("the page's count and reasons start again when its frame goes; the board-wide totals stay", () => {
+    const tally = new RefusalTally();
+    tally.add("not-covered");
+    tally.add("foreign-source");
+    tally.resetPage();
+    expect(tally.count).toBe(0);
+    expect(tally.reasons).toEqual([]);
+    expect(tally.foreign).toBe(1);
+    tally.add("locked");
+    expect(tally.count).toBe(1);
+    expect(tally.reasons).toEqual(["locked"]);
+    // The burst's line still names what the earlier page did.
+    expect(tally.takeBurst()).toEqual({
+      total: 3,
+      page: 1,
+      line: "AskStage refused 3 message(s) in all: not-covered x1, foreign-source x1, locked x1",
+    });
+  });
+
+  test("a refusal that is not of the page shown only counts for the console", () => {
+    const tally = new RefusalTally();
+    tally.addElsewhere("locked");
+    expect(tally.count).toBe(0);
+    expect(tally.reasons).toEqual([]);
+    expect(tally.foreign).toBe(0);
+    expect(tally.takeBurst()).toEqual({
+      total: 1,
+      page: 0,
+      line: "AskStage refused 1 message(s) in all: locked x1",
+    });
+  });
+
   test("a flood of 100,000 refusals stays fast: each costs the same, not more as they grow", () => {
     const tally = new RefusalTally();
     const started = performance.now();
