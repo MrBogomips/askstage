@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createDocumentOpener, type DocumentSpawn } from "../../src/notifier/index.ts";
-import { childPathOf } from "../../src/notifier/on-path.ts";
+import { childPathOf, locateOnPath } from "../../src/notifier/on-path.ts";
 
 // The opener's child (threat model, T-16): `xdg-open` and `wslview` are scripts that start helpers
 // by bare name, so the child's `PATH` holds only the session's absolute folders outside the
@@ -83,6 +83,34 @@ describe("X-1: the child's PATH and working folder", () => {
     symlinkSync(project, link);
     const options = await optionsFor(`${link}:${system}`, project);
     expect(options?.env?.PATH).toBe(system);
+  });
+
+  test("X-5: a project folder that does not exist yet, written through a symbolic-link prefix, is dropped while it is missing and once it exists", async () => {
+    const prefix = join(root, "prefix");
+    symlinkSync(root, prefix);
+    const venv = join(prefix, "project", ".venv", "bin");
+    const missing = await optionsFor(`${venv}:${system}`, project);
+    expect(missing?.env?.PATH).toBe(system);
+    mkdirSync(join(project, ".venv", "bin"), { recursive: true });
+    const created = await optionsFor(`${venv}:${system}`, project);
+    expect(created?.env?.PATH).toBe(system);
+  });
+
+  test("X-5: a folder that does not exist, outside the project too, is dropped: it holds no program", async () => {
+    const gone = join(root, "nowhere", "bin");
+    expect((await optionsFor(`${gone}:${system}`, project))?.env?.PATH).toBe(system);
+    expect(childPathOf({ PATH: gone }, project)).toBe("/usr/bin:/bin");
+  });
+
+  test("X-5: the search drops it too, so a program created there later is never found", () => {
+    const prefix = join(root, "prefix");
+    symlinkSync(root, prefix);
+    const venv = join(prefix, "project", ".venv", "bin");
+    expect(locateOnPath({ PATH: venv }, project)("tool")).toBeUndefined();
+    mkdirSync(join(project, ".venv", "bin"), { recursive: true });
+    writeFileSync(join(project, ".venv", "bin", "tool"), "#!/bin/sh\n");
+    chmodSync(join(project, ".venv", "bin", "tool"), 0o755);
+    expect(locateOnPath({ PATH: venv }, project)("tool")).toBeUndefined();
   });
 
   test("the order of the kept entries is the session's", async () => {

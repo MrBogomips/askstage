@@ -13,14 +13,25 @@ const isExecutableFile = (path: string): boolean => {
   }
 };
 
-/** A path's real path, symbolic links resolved; the path as given when it cannot be read. */
-const realOf = (path: string): string => {
+/** A path's real path, symbolic links resolved; undefined when it cannot be read (it is missing, say). */
+const realPathOf = (path: string): string | undefined => {
   try {
     return realpathSync(path);
   } catch {
-    return resolve(path);
+    return undefined;
   }
 };
+
+/**
+ * The project's root as the filter compares against: its real path. Only the root falls back to the
+ * path as written when it cannot be read: a root that is gone still keeps out the folders written
+ * under it, which a comparison against nothing would let through. A folder of `PATH` has no such
+ * fallback (`usableFolders`).
+ */
+const rootOf = (path: string): string => realPathOf(path) ?? resolve(path);
+
+/** A path's real path, or the path as given when it cannot be read: for a file just found to exist. */
+const realOf = (path: string): string => realPathOf(path) ?? resolve(path);
 
 /** Whether a real path is the root or lies under it. */
 const within = (real: string, root: string): boolean =>
@@ -29,8 +40,10 @@ const within = (real: string, root: string): boolean =>
 /**
  * The folders of `PATH` a search may look in: the empty entry is dropped (it means the current
  * folder), with `absoluteOnly` so is every folder that is not absolute (`.`, `bin`, `~/bin`), and
- * with `outside` so is the project's root and every folder whose real path is the root or lies under
- * it. The root is read each time. This one rule is the search's (`findOnPath`) and the opener
+ * with `outside` so is the project's root, every folder whose real path is the root or lies under it
+ * and every folder whose real path cannot be read: a folder that does not exist holds no program,
+ * and one written through a symbolic-link prefix would otherwise pass as outside the project, then
+ * be searched once created. The root is read each time. This one rule is the search's (`findOnPath`) and the opener
  * child's `PATH` (`childPathOf`), so the two cannot drift.
  */
 export const usableFolders = (
@@ -38,15 +51,21 @@ export const usableFolders = (
   absoluteOnly: boolean,
   outside?: string,
 ): string[] => {
-  const root = outside === undefined ? undefined : realOf(outside);
+  const root = outside === undefined ? undefined : rootOf(outside);
   return (path ?? "")
     .split(":")
     .filter(
       (folder) =>
         folder !== "" &&
         !(absoluteOnly && !folder.startsWith("/")) &&
-        !(root !== undefined && within(realOf(folder), root)),
+        (root === undefined || outsideOf(folder, root)),
     );
+};
+
+/** A folder whose real path can be read and lies outside the root. */
+const outsideOf = (folder: string, root: string): boolean => {
+  const real = realPathOf(folder);
+  return real !== undefined && !within(real, root);
 };
 
 /**
@@ -62,7 +81,7 @@ export const findOnPath = (
   absoluteOnly: boolean,
   outside?: string,
 ): string | undefined => {
-  const root = outside === undefined ? undefined : realOf(outside);
+  const root = outside === undefined ? undefined : rootOf(outside);
   const inside = (path: string) => root !== undefined && within(realOf(path), root);
   for (const folder of usableFolders(env.PATH, absoluteOnly, outside)) {
     const file = join(folder, command);
