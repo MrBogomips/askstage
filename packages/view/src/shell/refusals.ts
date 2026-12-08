@@ -24,6 +24,9 @@ const PHRASES: Readonly<Record<string, string>> = {
   closed: "an answer after the session closed",
   "outdated-page": EARLIER_VERSION,
   "outdated-question": EARLIER_VERSION,
+  // Not refusals of the page or the session: the shell's own connection (Issue #93's review).
+  offline: "an answer lost when the connection dropped",
+  unexpected: "an answer AskStage could not confirm it kept",
 };
 
 const OTHER = "an answer the session refused";

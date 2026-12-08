@@ -116,7 +116,10 @@ describe("Issue #93: what the user is told of a refused message", () => {
     ["outdated-page", "an answer from an earlier version of the page or question"],
     ["outdated-question", "an answer from an earlier version of the page or question"],
     ["stale", "an answer the session refused"],
-    ["offline", "an answer the session refused"],
+    // Neither the page nor the session refused these: the connection dropped, or its reply was not one
+    // AskStage knows. The notice must not blame the page (review of Issue #93).
+    ["offline", "an answer lost when the connection dropped"],
+    ["unexpected", "an answer AskStage could not confirm it kept"],
   ] as const)("%s is %s", (reason, phrase) => {
     expect(refusalPhrase(reason)).toBe(phrase);
   });
