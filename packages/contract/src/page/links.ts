@@ -1,0 +1,180 @@
+// A link's checks (page contract, section 3.1): a name and exactly one target, a web address in a
+// fixed ASCII grammar or a path of the project. Pure ECMAScript: no `URL`, no runtime API. The
+// session process is the judge at the declaration; the shell shows what it took.
+
+import { PAGE_LIMITS } from "./limits.ts";
+import { isOneLine } from "./text.ts";
+
+/** The extensions a linked file may have, compared without case: documents a system shows. */
+export const LINK_EXTENSIONS = [
+  "md",
+  "markdown",
+  "txt",
+  "csv",
+  "tsv",
+  "pdf",
+  "docx",
+  "xlsx",
+  "pptx",
+  "odt",
+  "ods",
+  "odp",
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "webp",
+] as const;
+
+/** The extensions of a Markdown file, which the shell's built-in view can read. */
+export const MARKDOWN_EXTENSIONS = ["md", "markdown"] as const;
+
+/** What a link opens, derived from its target and never declared. */
+export type LinkKind = "web" | "markdown" | "document";
+
+/** A link as the agent declares it: a name and exactly one of `url` and `file`. */
+export type LinkInput = { readonly name: string } & (
+  | { readonly url: string; readonly file?: undefined }
+  | { readonly file: string; readonly url?: undefined }
+);
+
+/** The field a refused link is refused at, or `link` for the link as a whole, and why. */
+export type LinkFault = { readonly field: string; readonly reason: string };
+
+const L = PAGE_LIMITS;
+
+// The whole address: the scheme, a host with no user name, an optional port, then an optional path,
+// query and fragment. Every part is a class and a single quantifier with no alternative that can
+// match the same text, so a failed match costs one pass over the input.
+const URL_GRAMMAR =
+  /^https?:\/\/[a-z0-9.-]+(?::[0-9]+)?(?:[/?#][A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]*)?$/;
+
+const isBlankOrControl = (code: number): boolean => code <= 0x20 || code === 0x7f;
+
+const firstCode = (text: string, test: (code: number) => boolean): boolean => {
+  for (let at = 0; at < text.length; at += 1) {
+    if (test(text.charCodeAt(at))) return true;
+  }
+  return false;
+};
+
+// The authority: what follows `://` up to the first `/`, `?` or `#`.
+const authorityOf = (url: string): string => {
+  const start = url.indexOf("://") + 3;
+  let end = start;
+  while (end < url.length && !"/?#".includes(url.charAt(end))) end += 1;
+  return url.slice(start, end);
+};
+
+/** Why a web address is refused (page contract, section 3.1), or undefined when it is taken. */
+export const linkUrlFault = (url: unknown): string | undefined => {
+  if (typeof url !== "string" || url.length === 0 || url.length > L.linkUrlChars) {
+    return `must be text of 1 to ${L.linkUrlChars} characters`;
+  }
+  if (firstCode(url, (code) => code > 0x7f)) {
+    return "holds a character outside ASCII: percent-encode it (a host in another script in its xn-- form)";
+  }
+  if (firstCode(url, isBlankOrControl)) return "holds a blank or a control character";
+  if (url.includes("\\")) return "holds a backslash";
+  if (!url.startsWith("http://") && !url.startsWith("https://")) {
+    return "must start with http:// or https://, with the scheme in lower case";
+  }
+  if (authorityOf(url).includes("@")) {
+    return "holds a user name or a password (an @ before the path), which is never accepted";
+  }
+  if (!URL_GRAMMAR.test(url)) {
+    return "does not follow the grammar: a host of lower-case letters, digits, - and ., an optional port in digits, then an optional path, query and fragment of letters, digits and -._~:/?#[]@!$&'()*+,;=% (percent-encode any other character)";
+  }
+  return undefined;
+};
+
+const EXTENSION = /^[A-Za-z0-9]+$/;
+
+// The extension of a file name, in lower case, when it is a plain ASCII one: no other letter ever
+// lower-cases into the list (the Kelvin sign into k, for one).
+const extensionOf = (name: string): string | undefined => {
+  const dot = name.lastIndexOf(".");
+  const extension = dot < 0 ? "" : name.slice(dot + 1);
+  return EXTENSION.test(extension) ? extension.toLowerCase() : undefined;
+};
+
+const listed = (extension: string | undefined): boolean =>
+  extension !== undefined && (LINK_EXTENSIONS as readonly string[]).includes(extension);
+
+const segmentFault = (segment: string, at: number): string | undefined => {
+  const named = `segment ${at + 1} ("${segment.length > 40 ? `${segment.slice(0, 40)}…` : segment}")`;
+  if (segment === "") return `has an empty segment (a // or a / at the end)`;
+  if (segment === "." || segment === "..") return `has a "." or ".." segment`;
+  if (!isOneLine(segment, L.linkFileChars)) {
+    return `${named} is not one line that shows something, with no control, format or invisible character`;
+  }
+  if (segment.startsWith(" ") || segment.endsWith(" ")) {
+    return `${named} starts or ends with a space`;
+  }
+  return undefined;
+};
+
+/** Why a project file's path is refused, or undefined when it is taken (the grammar only). */
+export const linkFileFault = (file: unknown): string | undefined => {
+  if (typeof file !== "string" || file.length === 0 || file.length > L.linkFileChars) {
+    return `must be text of 1 to ${L.linkFileChars} characters`;
+  }
+  if (file.startsWith("/")) return "must be relative to the project root: it starts with /";
+  if (file.includes("\\")) return "holds a backslash: separate segments with /";
+  const segments = file.split("/");
+  for (const [at, segment] of segments.entries()) {
+    const fault = segmentFault(segment, at);
+    if (fault !== undefined) return fault;
+  }
+  if (!listed(extensionOf(segments.at(-1) ?? ""))) {
+    return `must end in one of ${LINK_EXTENSIONS.join(", ")} (any case)`;
+  }
+  return undefined;
+};
+
+/** The segments of a project file's path, or undefined when the path is refused. */
+export const linkFileSegments = (file: unknown): readonly string[] | undefined =>
+  linkFileFault(file) === undefined ? (file as string).split("/") : undefined;
+
+/** What a link opens, from its target: a `url` is a web page, a Markdown file reads here. */
+export const linkKind = (link: { readonly url?: string; readonly file?: string }): LinkKind => {
+  if (link.url !== undefined) return "web";
+  const extension = extensionOf((link.file ?? "").split("/").at(-1) ?? "");
+  return (MARKDOWN_EXTENSIONS as readonly string[]).includes(extension ?? "")
+    ? "markdown"
+    : "document";
+};
+
+const FIELDS = new Set(["name", "url", "file"]);
+
+/**
+ * The first rule a link breaks, or undefined when it keeps them all: only `name`, `url` and `file`;
+ * a one-line name; exactly one of `url` and `file`; and the grammar of the one that is given.
+ */
+export const checkLink = (link: unknown): LinkFault | undefined => {
+  if (typeof link !== "object" || link === null || Array.isArray(link)) {
+    return { field: "link", reason: "must be an object {name, url or file}" };
+  }
+  const record = link as Readonly<Record<string, unknown>>;
+  for (const field of Object.keys(record)) {
+    if (!FIELDS.has(field)) {
+      return { field, reason: `is an unknown field: a link takes only name, url and file` };
+    }
+  }
+  if (!isOneLine(record.name, L.linkNameChars)) {
+    return {
+      field: "name",
+      reason: `must be one line of 1 to ${L.linkNameChars} characters that shows something, with no control, format or invisible character`,
+    };
+  }
+  const hasUrl = record.url !== undefined;
+  const hasFile = record.file !== undefined;
+  if (hasUrl && hasFile) {
+    return { field: "link", reason: "has both a url and a file: give exactly one target" };
+  }
+  if (!hasUrl && !hasFile) {
+    return { field: "link", reason: "has neither a url nor a file: give exactly one target" };
+  }
+  const fault = hasUrl ? linkUrlFault(record.url) : linkFileFault(record.file);
+  return fault === undefined ? undefined : { field: hasUrl ? "url" : "file", reason: fault };
+};

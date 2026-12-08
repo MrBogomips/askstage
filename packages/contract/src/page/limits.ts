@@ -41,7 +41,24 @@ export const PAGE_LIMITS = {
   fileChars: 255,
   /** Bytes of a page file. */
   pageBytes: 2 * 1024 * 1024,
+  /** Links of the ask (added in 1.2). */
+  askLinks: 20,
+  /** Links of one question (added in 1.2); they count inside its `questionChars`. */
+  questionLinks: 10,
+  /** A link's name. */
+  linkNameChars: 120,
+  /** A link's web address. */
+  linkUrlChars: 2_000,
+  /** A link's file path. */
+  linkFileChars: 512,
 } as const;
+
+/**
+ * The most bytes of a linked Markdown file the shell's built-in view reads. Informative, not
+ * frozen (page contract, sections 1 and 3.1): the shell's own, which may change without a new
+ * version.
+ */
+export const LINK_VIEW_BYTES = 512 * 1024;
 
 /** The folder page files are read from, under the project root. */
 export const PAGES_FOLDER = ".askstage/pages";
