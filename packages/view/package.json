@@ -9,6 +9,7 @@
     "./shell-bundle": "./build/shell-bundle.ts"
   },
   "dependencies": {
-    "@askstage/contract": "workspace:*"
+    "@askstage/contract": "workspace:*",
+    "marked": "18.4.0"
   }
 }

@@ -4,6 +4,10 @@
 // checks that the result equals `dist/askstage.mjs` byte for byte (so the notices describe the
 // bundle that ships), and takes the notices of the metafile's inputs as the mod build does
 // (`tools/build/notices.ts`), AskStage's own packages excluded (the repository's LICENSE covers them).
+// The shell's script is built apart, by a child `bun build` inside a macro (`packages/view/build/shell-bundle.ts`),
+// so a third-party package it holds (the Markdown parser) is not among the server build's inputs:
+// the shell's script is built again here with a metafile, by the same options, and its inputs get
+// their notices too.
 // The shell's fonts are embedded in the bundle as data: addresses; each ships under the SIL Open
 // Font License, which travels with the font, so each font in `FONTS_FOLDER` gets its licence file.
 //
@@ -14,6 +18,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
+import { SHELL_BUILD, SHELL_ENTRY } from "../../packages/view/build/shell-build.ts";
 import { chunkInputs, collectNotices, type NoticeFile } from "../build/notices.ts";
 
 /** The bundle, relative to the root. */
@@ -34,6 +39,8 @@ export type BuiltBundle = {
   readonly code: string;
   /** The files the metafile lists, as absolute paths. */
   readonly inputs: readonly string[];
+  /** The files the shell's script is built from, as absolute paths: its inline script is in the bundle. */
+  readonly shellInputs: readonly string[];
 };
 
 export type NoticePorts = {
@@ -41,6 +48,23 @@ export type NoticePorts = {
   readonly build?: (root: string) => Promise<BuiltBundle>;
   /** The shipped bundle to compare with; `<root>/dist/askstage.mjs` when absent. */
   readonly bundleFile?: string;
+};
+
+/**
+ * Builds the shell's script as `shell-bundle.ts` does, with a metafile, and lists the files it holds
+ * as absolute paths. The metafile's paths are relative to the working directory, whatever the entry.
+ */
+export const buildShellInputs = async (entry: string = SHELL_ENTRY): Promise<string[]> => {
+  const result = await Bun.build({
+    entrypoints: [entry],
+    ...SHELL_BUILD,
+    metafile: true,
+    throw: false,
+  });
+  if (!result.success || result.metafile === undefined) {
+    throw new Error(`the shell's script did not build:\n${result.logs.join("\n")}`);
+  }
+  return chunkInputs(result.metafile, process.cwd());
 };
 
 /** Builds `packages/server/src/main.ts` as `build:server` does, with a metafile. */
@@ -61,7 +85,11 @@ export const buildServerBundle = async (root: string): Promise<BuiltBundle> => {
   if (!result.success || output === undefined || result.metafile === undefined) {
     throw new Error(`the bundle did not build:\n${result.logs.join("\n")}`);
   }
-  return { code: await output.text(), inputs: chunkInputs(result.metafile, root) };
+  return {
+    code: await output.text(),
+    inputs: chunkInputs(result.metafile, root),
+    shellInputs: await buildShellInputs(),
+  };
 };
 
 const shipped = (root: string, ports: NoticePorts): string => {
@@ -71,7 +99,7 @@ const shipped = (root: string, ports: NoticePorts): string => {
 };
 
 /**
- * The notices for the third-party packages of the bundle, sorted by name. Fails when the bundle on
+ * The notices for the third-party packages of the bundle and of the shell's script in it, sorted by name. Fails when the bundle on
  * disk is not what the build produces, and when a package has no licence text.
  */
 export const bundleNotices = async (
@@ -79,7 +107,7 @@ export const bundleNotices = async (
   ports: NoticePorts = {},
 ): Promise<NoticeFile[]> => {
   const onDisk = shipped(root, ports);
-  const { code, inputs } = await (ports.build ?? buildServerBundle)(root);
+  const { code, inputs, shellInputs } = await (ports.build ?? buildServerBundle)(root);
   if (code !== onDisk) {
     throw new Error(
       `${BUNDLE_PATH} is not what the build of ${SERVER_ENTRY} produces, so its notices would describe another bundle: ${REBUILD}`,
@@ -87,7 +115,9 @@ export const bundleNotices = async (
   }
   // AskStage's own packages are not third-party code, whether they sit in `packages/` or are linked
   // into `node_modules`: only what a package manager installed gets a notice.
-  const installed = inputs.filter((file) => file.split(sep).includes("node_modules"));
+  const installed = [...inputs, ...shellInputs].filter((file) =>
+    file.split(sep).includes("node_modules"),
+  );
   return collectNotices(installed, root);
 };
 
