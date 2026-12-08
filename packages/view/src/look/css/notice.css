@@ -39,6 +39,8 @@
 }
 
 .as-notice-box > .as-notice-text {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -65,6 +67,18 @@
 .as-notice-short {
   display: none;
   color: var(--muted);
+}
+
+/* The notice is a column of the sentence, the reason and the counts. When the box has less room than
+   the whole, the reason gives way, down to a line; the sentence and the counts keep their size, and
+   the notice scrolls only when they and a line of the reason do not fit either. */
+.as-notice-box > .as-notice-text > .as-notice-reason {
+  flex: 0 1 auto;
+  min-height: 1lh;
+}
+
+.as-notice-box > .as-notice-text > :not(.as-notice-reason) {
+  flex: none;
 }
 
 /* The countdown before the closing screen, with the two ways out of it, under a rule. */

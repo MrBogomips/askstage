@@ -104,6 +104,13 @@ type Closing = {
   readonly bar: number;
   readonly barInside: boolean;
   readonly buttonsWhole: boolean;
+  /**
+   * What the box needs to hold the whole of what must not scroll away: its frame, the sentence, a
+   * line of the reason, the visible counts, the gap and the countdown's row.
+   */
+  readonly needed: number;
+  /** The visible counts lie wholly inside what the notice shows of itself. */
+  readonly countsInside: boolean;
 };
 type SizeReport = Record<string, State>;
 
@@ -202,7 +209,31 @@ function measureStates(wanted: {
       const buttons = ["closing-keep", "closing-now"].map((name) =>
         part(name)?.getBoundingClientRect(),
       );
+      const part_ = (selector: string) => noticeNode.querySelector<HTMLElement>(selector);
+      const counts = [
+        ...noticeNode.querySelectorAll<HTMLElement>(".as-notice-long, .as-notice-short"),
+      ].find((node) => getComputedStyle(node).display !== "none");
+      const countsRect = counts?.getBoundingClientRect();
+      const shownRect = noticeNode.getBoundingClientRect();
+      const lineHeight = Number.parseFloat(getComputedStyle(noticeNode).lineHeight);
+      const frameSize = [
+        boxStyle.borderTopWidth,
+        boxStyle.borderBottomWidth,
+        boxStyle.paddingTop,
+        boxStyle.paddingBottom,
+      ].reduce((sum, value) => sum + Number.parseFloat(value), 0);
       closing = {
+        needed:
+          frameSize +
+          (part_("strong")?.getBoundingClientRect().height ?? lineHeight) +
+          (part_(".as-notice-reason") === null ? 0 : lineHeight) +
+          (countsRect?.height ?? 0) +
+          (Number.parseFloat(boxStyle.rowGap) || 0) +
+          (barRect?.height ?? 0),
+        countsInside:
+          countsRect === undefined ||
+          (countsRect.top >= shownRect.top - 0.5 &&
+            countsRect.bottom <= Math.min(shownRect.bottom, clipBottom) + 0.5),
         floor: Number.parseFloat(boxNode.style.getPropertyValue("--notice-floor")),
         box: boxRect.height,
         frame: [
@@ -517,6 +548,13 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
               problems.push(`${at}: floor ${box.floor} px, measured ${floorOf(box)} px`);
             }
             if (!box.barInside || !box.buttonsWhole) problems.push(`${at}: the countdown is cut`);
+            // Wherever the sentence, a line of the reason, the counts and the countdown fit the
+            // box, the counts are in view: only the reason gives way before them (Issue #116).
+            if (box.box + 0.5 >= box.needed && !box.countsInside) {
+              problems.push(
+                `${at}: the counts scroll out of a box of ${box.box} px that needs ${box.needed} px`,
+              );
+            }
           }
         }
       }

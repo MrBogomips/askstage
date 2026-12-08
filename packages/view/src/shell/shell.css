@@ -188,6 +188,8 @@ body {
   flex-shrink: 100000;
 }
 [data-shell="notice"] {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   margin: 0;
   overflow: auto;

@@ -301,7 +301,18 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
       "flex-shrink: 100000",
     );
     // The notice gives way and scrolls; the countdown's row is whole.
-    expect(ruleOf(notice, ".as-notice-box > .as-notice-text")).toContain("overflow: auto");
+    const text = ruleOf(notice, ".as-notice-box > .as-notice-text");
+    expect(text).toContain("overflow: auto");
+    // Inside it the reason gives way before the counts do: to a line, and the sentence and the counts
+    // keep their size (Issue #116).
+    expect(text).toContain("display: flex");
+    expect(text).toContain("flex-direction: column");
+    const reason = ruleOf(notice, ".as-notice-box > .as-notice-text > .as-notice-reason");
+    expect(reason).toContain("flex: 0 1 auto");
+    expect(reason).toContain("min-height: 1lh");
+    expect(ruleOf(notice, ".as-notice-box > .as-notice-text > :not(.as-notice-reason)")).toContain(
+      "flex: none",
+    );
     expect(notice).not.toMatch(/\.as-closing-bar\s*\{[^}]*overflow/);
     // Of the two counts the look shows one by the window, and a small window keeps the reason on a line.
     expect(ruleOf(notice, ".as-notice-short")).toContain("display: none");
