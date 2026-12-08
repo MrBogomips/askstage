@@ -58,7 +58,7 @@ When the file cannot be shown, the view says why in place of the document:
 | "The board lost its connection to the session." | The connection closed. **Reload** reads again. |
 | "The session refused to read it (…)." | Any other refusal, with the session's reason in the brackets. |
 
-A file the view cannot format, or one nested deeper than the view draws, shows its text unformatted, under "This file could not be formatted. Here is its text." A very long paragraph or table cell, and whatever is left when formatting has taken too long, stays as plain text under "Part of this file is shown unformatted: it would take too long to format."
+A file the view cannot format, one nested deeper than the view draws, or one with more than 10,000 lines in a row with no blank line between them (or a list item that runs on for thousands of lines), shows its text unformatted, under "This file could not be formatted. Here is its text." A very long paragraph or table cell, and whatever is left when formatting has taken too long, stays as plain text under "Part of this file is shown unformatted: it would take too long to format."
 
 **Close** or Escape shuts the view and brings the Links dialog back.
 
