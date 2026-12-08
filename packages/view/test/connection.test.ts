@@ -199,6 +199,27 @@ describe("the connection", () => {
     expect(names()).toEqual(["live"]);
   });
 
+  test("a read with via and a picture are sent as given, and a picture is settled by the message that names it", async () => {
+    const { connection, at, open, receive, names } = wired();
+    open();
+    const read = connection.request({ type: "read", key: 2, via: ["a.md", "b/c.md"] });
+    const picture = connection.request({ type: "picture", key: 2, via: ["a.md"], target: "x.png" });
+    expect(at(0).sent.slice(1)).toEqual([
+      { version, id: 1, type: "read", key: 2, via: ["a.md", "b/c.md"] },
+      { version, id: 2, type: "picture", key: 2, via: ["a.md"], target: "x.png" },
+    ]);
+    receive({ version, type: "picture", id: 2, key: 2, mime: "image/png", data: "AAAA" });
+    receive({ version, type: "document", id: 1, key: 2, text: "t", file: "b/c.md" });
+    expect(await picture).toMatchObject({
+      type: "picture",
+      key: 2,
+      mime: "image/png",
+      data: "AAAA",
+    });
+    expect(await read).toMatchObject({ type: "document", file: "b/c.md" });
+    expect(names()).toEqual(["live"]);
+  });
+
   test("a refusal that names a waiting request settles it and is no event", async () => {
     const { connection, open, receive, names } = wired();
     open();
