@@ -74,6 +74,8 @@ export class Shell {
     clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
   });
   readonly #refusals = new RefusalTally();
+  /** The frame that handed each draft over: a late refusal is told only while that frame is shown. */
+  readonly #draftSlots = new WeakMap<Draft, PageSlot>();
   /** The notice of refusals waits for the burst's end: drawing it is not paid per message. */
   #refusalTimer: ReturnType<typeof setTimeout> | undefined;
   #stateTimer: ReturnType<typeof setTimeout> | undefined;
@@ -466,19 +468,21 @@ export class Shell {
       wording: question.wording,
       page: { file: slot.file, rev: slot.rev },
     };
-    this.#trickle.push(
-      question.id,
+    const sent: Draft =
       message.value === null
         ? { ...draft, value: null }
-        : { ...draft, value: message.value as Draft["value"], summary: message.summary as string },
-    );
+        : { ...draft, value: message.value as Draft["value"], summary: message.summary as string };
+    this.#draftSlots.set(sent, slot);
+    this.#trickle.push(question.id, sent);
   }
 
   #sendDraft(draft: Draft): void {
     void this.#connection.request(draft).then((reply) => {
       if (reply.type === "done") return;
-      // Told of the page shown only when it still is the page that handed the answer over.
-      const shown = draft.page !== undefined && this.#slot?.shows(draft.page) === true;
+      // Told of the page shown only when its frame still is the one that handed the answer over:
+      // a new frame of the same page, after the user left it and came back, sent nothing.
+      const from = this.#draftSlots.get(draft);
+      const shown = from !== undefined && this.#slot === from;
       this.#refuse(reasonOf(reply) as BridgeRefusal, shown);
     });
   }

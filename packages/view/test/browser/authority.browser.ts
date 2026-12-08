@@ -412,6 +412,37 @@ describe("Issue #93: the notice speaks only of the page shown", () => {
     await noticeIsClear(board);
     await board.close();
   });
+
+  test("a late refusal of a frame the user left is not told on a new frame of the same page", async () => {
+    const { ask, board, frame } = await openProbe("n93-back");
+    const before = world.consoleLines.length;
+    await post(frame, answer({ value: 1, summary: "the first" }));
+    await until(() => board.draftOf("rollout"), "the draft");
+    board.hold("board");
+    await board.clickSend();
+    await until(
+      async () => (await world.session.collect(ask)).events.length > 0,
+      "the answer to reach the agent",
+    );
+    board.hold("refused");
+    await post(frame, answer({ value: 2, summary: "after it was sent" }));
+    await until(() => board.down.some((message) => message.type === "board"), "the board's news");
+    // The user leaves the page and comes back to it: a new frame of the same file and revision.
+    await board.select("guarantee");
+    await board.pageFrame("guarantee");
+    await board.select("rollout");
+    await board.readyFrame("rollout");
+    board.release();
+    await until(
+      () =>
+        world.consoleLines.slice(before).some((line) => /AskStage refused .* locked x1/.test(line)),
+      "the console line",
+      15_000,
+    );
+    await sleep(500);
+    await noticeIsClear(board);
+    await board.close();
+  });
 });
 
 describe("D4: nothing a page sends reaches the agent until the user sends it", () => {
