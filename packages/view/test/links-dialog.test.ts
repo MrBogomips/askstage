@@ -4,6 +4,7 @@ import { Window } from "happy-dom";
 import type { Reply } from "../src/shell/connection.ts";
 import { LinksDialog } from "../src/shell/links/dialog.ts";
 import { drawLinksControl, hideLinksControl } from "../src/shell/links/head.ts";
+import { type HoldClock, LINK_HOLD_MS } from "../src/shell/links/hold.ts";
 import { type LinkGroup, linkGroupsOf, WHOLE_SESSION } from "../src/shell/links/model.ts";
 import { queueDialogClose } from "./queued-close.ts";
 
@@ -388,8 +389,10 @@ describe("Open in its application", () => {
     dialog.update(groups([WHOLE_SESSION, [note(2)]]));
     expect(action(rowOf(2), "open")).not.toBeNull();
     expect(doc.querySelector('.as-link[data-key="1"]')).toBeNull();
+    // The rows are new, so they are held (T-2): a press aimed at the old row sends nothing, and the
+    // old number is never sent.
     (action(rowOf(2), "open") as HTMLElement).click();
-    expect(opens.map((o) => o.key)).toEqual([2]);
+    expect(opens).toEqual([]);
   });
 });
 
@@ -523,6 +526,148 @@ describe("when the links change", () => {
     dialog.update(groups([WHOLE_SESSION, [web(1)]]));
     dialog.update([]);
     expect(overlays).toBe(0);
+  });
+});
+
+describe("T-2: the controls of rows drawn again by the agent's update are held for a second", () => {
+  // A clock moved by hand, so the second is crossed without waiting.
+  const hand = () => {
+    let now = 5_000;
+    const timers: { at: number; run: () => void }[] = [];
+    const clock: HoldClock = {
+      now: () => now,
+      after: (ms, run) => {
+        const timer = { at: now + ms, run };
+        timers.push(timer);
+        return () => void timers.splice(timers.indexOf(timer) >>> 0, 1);
+      },
+    };
+    const advance = (ms: number) => {
+      now += ms;
+      for (const timer of timers.filter((t) => t.at <= now)) {
+        timers.splice(timers.indexOf(timer), 1);
+        timer.run();
+      }
+    };
+    return { clock, advance };
+  };
+  let time: ReturnType<typeof hand>;
+  let held: LinksDialog;
+  beforeEach(() => {
+    time = hand();
+    held = new LinksDialog({
+      open: (key) => new Promise<Reply>((settle) => opens.push({ key, settle })),
+      overlayClosed: () => void overlays++,
+      network: () => lan,
+      readHere: (link) => void reads.push(link),
+      clock: time.clock,
+    });
+  });
+  const mixed = (n: number) => groups([WHOLE_SESSION, [web(n), note(n + 1), sheet(n + 2)]]);
+  const press = (control: HTMLElement | null) => {
+    const event = new window.MouseEvent("click", { bubbles: true, cancelable: true });
+    (control as HTMLElement).dispatchEvent(event as unknown as Event);
+    return event.defaultPrevented;
+  };
+
+  test("the first drawing holds nothing: a press works at once", () => {
+    held.update(mixed(1));
+    held.open();
+    expect(all('[aria-disabled="true"]')).toEqual([]);
+    press(action(rowOf(2), "read"));
+    expect(reads.map((link) => link.key)).toEqual([2]);
+    press(action(rowOf(3), "open"));
+    expect(opens.map((o) => o.key)).toEqual([3]);
+  });
+
+  test("after a redraw from changed links every control of a row is held in how it reads, and a press does nothing", () => {
+    held.update(mixed(1));
+    held.open();
+    held.update(mixed(11));
+    const controls = all(".as-link-actions > *");
+    expect(controls).toHaveLength(4);
+    for (const control of controls) expect(control.getAttribute("aria-disabled")).toBe("true");
+    expect(press(action(rowOf(11), "web"))).toBe(true);
+    press(action(rowOf(12), "read"));
+    press(action(rowOf(12), "open"));
+    press(action(rowOf(13), "open"));
+    expect(reads).toEqual([]);
+    expect(opens).toEqual([]);
+    expect(overlays).toBe(0);
+  });
+
+  test("the hold is the answers bar's second: held until it is over, live after, in handler and look", () => {
+    expect(LINK_HOLD_MS).toBe(1_000);
+    held.update(mixed(1));
+    held.open();
+    held.update(mixed(11));
+    time.advance(LINK_HOLD_MS - 1);
+    press(action(rowOf(12), "read"));
+    expect(reads).toEqual([]);
+    expect(action(rowOf(12), "read")?.getAttribute("aria-disabled")).toBe("true");
+    time.advance(1);
+    expect(all('[aria-disabled="true"]')).toEqual([]);
+    expect(press(action(rowOf(11), "web"))).toBe(false);
+    press(action(rowOf(12), "read"));
+    press(action(rowOf(13), "open"));
+    expect(reads.map((link) => link.key)).toEqual([12]);
+    expect(opens.map((o) => o.key)).toEqual([13]);
+  });
+
+  test("a press that is a key, Enter or Space, ends as a click and is held the same", () => {
+    held.update(mixed(1));
+    held.open();
+    held.update(mixed(11));
+    (action(rowOf(12), "read") as HTMLButtonElement).focus();
+    action(rowOf(12), "read")?.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }) as unknown as Event,
+    );
+    press(action(rowOf(12), "read"));
+    expect(reads).toEqual([]);
+  });
+
+  test("a held control stays focusable: it is not disabled", () => {
+    held.update(mixed(1));
+    held.open();
+    held.update(mixed(11));
+    expect((action(rowOf(12), "read") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  test("a redraw after the agent's answer to a press on a replaced row holds the new rows", async () => {
+    held.update(mixed(1));
+    held.open();
+    press(action(rowOf(3), "open"));
+    held.update(groups([WHOLE_SESSION, [sheet(5)]]));
+    // The old row is gone; its refusal draws the dialog again from the current links.
+    opens[0]?.settle(refused("unknown-link"));
+    await later();
+    expect(action(rowOf(5), "open")?.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  test("a hold that was running when the dialog closed is not there when it opens again", async () => {
+    held.update(mixed(1));
+    held.open();
+    held.update(mixed(11));
+    part("links-close").click();
+    await later();
+    held.open();
+    expect(all('[aria-disabled="true"]')).toEqual([]);
+    press(action(rowOf(12), "read"));
+    expect(reads.map((link) => link.key)).toEqual([12]);
+  });
+
+  test("a second change inside the hold holds the newest rows for a whole second again", () => {
+    held.update(mixed(1));
+    held.open();
+    held.update(mixed(11));
+    time.advance(600);
+    held.update(mixed(21));
+    time.advance(600);
+    press(action(rowOf(22), "read"));
+    expect(reads).toEqual([]);
+    time.advance(400);
+    press(action(rowOf(22), "read"));
+    expect(reads.map((link) => link.key)).toEqual([22]);
   });
 });
 

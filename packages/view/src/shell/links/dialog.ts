@@ -7,13 +7,16 @@
 //
 // It asks the session process for nothing but `open`, by a link's number, through the one function
 // it is given; "Read here" goes to a function the Markdown view hands in. A reply that comes after
-// the rows were drawn again is dropped: a number that is no longer on screen is never acted on.
+// the rows were drawn again is dropped: a number that is no longer on screen is never acted on. Rows
+// drawn again because the agent changed the links are held for a second (`hold.ts`): a click aimed
+// at a row that was there must not land on the one that is there now (T-16, F7).
 
 import type { BoardLink } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el, part } from "../dom.ts";
 import { icon } from "../icon.ts";
 import type { IconName } from "../icons.ts";
+import { Hold, type HoldClock } from "./hold.ts";
 import { type LinkGroup, linkCount, linkSignature, linkTargetOf } from "./model.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
 import { webAddressOf, webControl } from "./web-control.ts";
@@ -36,6 +39,8 @@ export type LinksDialogDeps = {
   readonly network: () => boolean;
   /** "Read here": the Markdown view's seam. It draws over the dialog and calls `backFromView` on its close. */
   readonly readHere: (link: BoardLink) => void;
+  /** The time the hold on the controls reads; the system's by default. */
+  readonly clock?: HoldClock;
 };
 
 const TITLE_ID = "as-links-title";
@@ -48,6 +53,7 @@ const KIND_ICON: Readonly<Record<BoardLink["kind"], IconName>> = {
 
 export class LinksDialog {
   readonly #deps: LinksDialogDeps;
+  readonly #hold: Hold;
   #groups: readonly LinkGroup[] = [];
   /** The signature of the links as the dialog last drew them; empty before the first drawing. */
   #drawn = "";
@@ -61,6 +67,7 @@ export class LinksDialog {
 
   constructor(deps: LinksDialogDeps) {
     this.#deps = deps;
+    this.#hold = new Hold(deps.clock);
   }
 
   get isOpen(): boolean {
@@ -136,6 +143,8 @@ export class LinksDialog {
       ),
     );
     this.#drawn = linkSignature(this.#groups);
+    if (changed) this.#hold.start([...body.querySelectorAll<HTMLElement>(".as-link-actions > *")]);
+    else this.#hold.clear();
     if (focused) this.#title?.focus({ preventScroll: true });
   }
 
@@ -174,7 +183,10 @@ export class LinksDialog {
   #webControl(link: BoardLink, actions: HTMLElement, outcome: HTMLElement): void {
     const checked = webAddressOf(link.url ?? "");
     if (checked.ok) {
-      actions.append(webControl(checked.address));
+      const control = webControl(checked.address);
+      // The browser opens the tab on this click: the hold cancels it.
+      control.addEventListener("click", (event) => void this.#hold.blocks(event));
+      actions.append(control);
       return;
     }
     say(outcome, [checked.why === "host" ? OTHER_HOST : NOT_A_WEB_ADDRESS], "refused");
@@ -186,7 +198,9 @@ export class LinksDialog {
       { type: "button", class: "as-btn", "data-action": "read" },
       READ_HERE,
     );
-    button.addEventListener("click", () => this.#deps.readHere(link));
+    button.addEventListener("click", (event) => {
+      if (!this.#hold.blocks(event)) this.#deps.readHere(link);
+    });
     return button;
   }
 
@@ -196,7 +210,9 @@ export class LinksDialog {
       { type: "button", class: "as-btn", "data-action": "open" },
       OPEN_IN_APP,
     );
-    button.addEventListener("click", () => void this.#openFile(link, row, button, outcome));
+    button.addEventListener("click", (event) => {
+      if (!this.#hold.blocks(event)) void this.#openFile(link, row, button, outcome);
+    });
     return button;
   }
 

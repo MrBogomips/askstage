@@ -443,12 +443,67 @@ describe("F7: links the agent replaces", () => {
     expect(await notice.textContent()).toBe("These links changed. Here are the current ones.");
     const after = await keysIn(board);
     for (const key of after.slice(0, 2)) expect(before).not.toContain(key);
+    // The new rows are held for a second after the agent's update (T-2).
+    await sleep(1_100);
     await rowFor(board, "Design notes")
       .getByRole("button", { name: "Open in its application" })
       .click();
     await until(() => opensSent(board).length === 1, "the open request");
     expect(after).toContain(opensSent(board)[0] as number);
     for (const key of before.slice(0, 2)) expect(opensSent(board)).not.toContain(key);
+    await board.close();
+  });
+
+  test("T-2: after the agent replaces the links, a click aimed at the old row opens nothing and sends no request; a second later the new rows work", async () => {
+    const ask = await askOf(world, "replace-click");
+    const board = await Board.open(world, ask);
+    await board.select("guarantee");
+    await until(() => board.part("links-open").isVisible(), "the control");
+    await openLinks(board);
+    const old = await rowFor(board, "Design notes")
+      .getByRole("button", { name: "Open in its application" })
+      .boundingBox();
+    expect(old).not.toBeNull();
+    const tabs: Page[] = [];
+    world.context.on("page", (page) => tabs.push(page));
+    await world.session.update(ask.askId, [
+      { action: "links", questionId: "guarantee", links: REPLACED },
+    ]);
+    await until(
+      async () => (await rowFor(board, "Vendor docs v2").count()) === 1,
+      "the dialog to be drawn again",
+    );
+    // At once, by the pointer alone (a forced click skips the wait for an enabled control): where the old control was, then each new control.
+    await board.page.mouse.click(
+      (old?.x ?? 0) + (old?.width ?? 0) / 2,
+      (old?.y ?? 0) + (old?.height ?? 0) / 2,
+    );
+    await rowFor(board, "Design notes")
+      .getByRole("button", { name: "Open in its application" })
+      .click({ force: true });
+    await rowFor(board, "Design notes")
+      .getByRole("button", { name: "Read here" })
+      .click({ force: true });
+    await rowFor(board, "Vendor docs v2").locator("a").click({ force: true });
+    expect(
+      await rowFor(board, "Design notes")
+        .getByRole("button", { name: "Open in its application" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+    await sleep(300);
+    expect(opensSent(board)).toEqual([]);
+    expect(tabs).toHaveLength(0);
+    expect(await board.page.locator('[data-shell="links-doc"]').isVisible()).toBe(false);
+    await sleep(900);
+    expect(
+      await rowFor(board, "Design notes")
+        .getByRole("button", { name: "Open in its application" })
+        .getAttribute("aria-disabled"),
+    ).toBeNull();
+    await rowFor(board, "Design notes")
+      .getByRole("button", { name: "Open in its application" })
+      .click();
+    await until(() => opensSent(board).length === 1, "the open request after the hold");
     await board.close();
   });
 
@@ -480,6 +535,7 @@ describe("F7: links the agent replaces", () => {
     await until(async () => (await rowFor(board, "Vendor docs v2").count()) === 1, "the new rows");
     const newKey = Number(await rowFor(board, "Design notes").getAttribute("data-key"));
     expect(newKey).not.toBe(oldKey);
+    await sleep(1_100);
     await rowFor(board, "Design notes")
       .getByRole("button", { name: "Open in its application" })
       .click();
