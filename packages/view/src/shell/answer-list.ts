@@ -30,6 +30,19 @@ export type ListOptions = {
   readonly marks: AnswerMarks;
   /** The first is where focus starts, and what Escape means is `cancel`. */
   readonly actions: readonly ListAction[];
+  /** Called when the list closed, however it did: it was a modal over the answers bar. */
+  readonly closed: () => void;
+};
+
+/** What the list open now offers the shell to close it by: the shell's own closes go through it. */
+let current: { readonly dialog: HTMLDialogElement; readonly tell: () => void } | undefined;
+
+/** The shell closes the list that is open, if one is: the board hears of it in the same task. */
+export const closeListDialog = (): void => {
+  const open = current;
+  if (open === undefined) return;
+  open.dialog.close(CANCEL);
+  open.tell();
 };
 
 export const CANCEL = "cancel";
@@ -68,6 +81,15 @@ export const askWithList = (options: ListOptions): Promise<string> => {
   );
   leftOut.hidden = held.length === 0;
   const dialog = el("dialog", { "data-shell": "list-dialog", class: "as-dialog" });
+  // The board hears of the close in the same task as the click or the key, not at the dialog's
+  // `close` event, which the browser queues: Send must be held from the moment the list goes. Once
+  // for each opening, whichever of the three comes first.
+  let told = false;
+  const tell = (): void => {
+    if (told) return;
+    told = true;
+    options.closed();
+  };
   const actions = options.actions.map((action) => {
     const button = el(
       "button",
@@ -80,7 +102,10 @@ export const askWithList = (options: ListOptions): Promise<string> => {
       action.label,
     );
     button.disabled = action.needsAnswers === true && rows.length === 0;
-    button.addEventListener("click", () => dialog.close(action.value));
+    button.addEventListener("click", () => {
+      dialog.close(action.value);
+      tell();
+    });
     return button;
   });
   dialog.append(
@@ -95,10 +120,14 @@ export const askWithList = (options: ListOptions): Promise<string> => {
     ),
   );
   return new Promise((resolve) => {
+    dialog.addEventListener("cancel", tell);
     dialog.addEventListener("close", () => {
       dialog.remove();
+      if (current?.dialog === dialog) current = undefined;
+      tell();
       resolve(dialog.returnValue === "" ? CANCEL : dialog.returnValue);
     });
+    current = { dialog, tell };
     document.body.append(dialog);
     dialog.showModal();
     actions[0]?.focus();

@@ -69,7 +69,7 @@ export type Chip = {
   /** The look's `data-agent` value. */
   readonly agent: "working" | "idle" | "closed";
   readonly label: string;
-  /** The activity line, drawn after the label in a `bdi`. */
+  /** The activity line, drawn after the label and a colon, in a `bdi`. */
   readonly activity?: string;
 };
 
@@ -84,7 +84,7 @@ export const chipOf = (state: BoardState): Chip => {
   if (state.agent === "waiting") return { agent: "idle", label: "Agent waiting for you" };
   return state.activity === ""
     ? { agent: "working", label: "Agent working" }
-    : { agent: "working", label: "Agent working: ", activity: state.activity };
+    : { agent: "working", label: "Agent working", activity: state.activity };
 };
 
 // ---- "Change asked · being rewritten" ----
@@ -146,15 +146,19 @@ export const textToSend = (box: string): string | undefined => {
   return text === "" ? undefined : text.slice(0, CHAT_MAX);
 };
 
-/** The composer's binding: the question it speaks about, and whether it asks for a change. */
-export type Target = { readonly questionId: string; readonly change: boolean };
+/**
+ * The composer's binding: the question a change request is for. "Ask for a change" is the only way
+ * to bind the box, so a binding is always a change request. (The board protocol also carries a
+ * message that names a question and asks for no change; the shell does not send one, and shows one
+ * that came, `authorOf`.)
+ */
+export type Target = { readonly questionId: string };
 
 export const chatRequestOf = (text: string, target: Target | undefined) =>
   ({
     type: "chat" as const,
     text,
-    ...(target === undefined ? {} : { questionId: target.questionId }),
-    ...(target?.change === true ? { change: true as const } : {}),
+    ...(target === undefined ? {} : { questionId: target.questionId, change: true as const }),
   }) as const;
 
 const CHAT_REFUSALS: Readonly<Record<string, string>> = {
@@ -171,3 +175,15 @@ const CHAT_REFUSALS: Readonly<Record<string, string>> = {
 /** Why a message was not sent, in words; the text stays in the box. */
 export const chatRefusalText = (reason: string): string =>
   `Not sent: ${CHAT_REFUSALS[reason] ?? `the session refused it (${reason})`}. Your text is still in the box.`;
+
+/** The composer's box when nothing in particular is asked. */
+const ASK_OR_TELL = "Ask or tell the agent";
+
+/** What the row above the box says of the question the composer is bound to. */
+export const targetWords = (number: number): string => `Change to question ${number}`;
+
+/** What the box asks: what should change, while a change request is bound; else to be told or asked. */
+export const placeholderOf = (target: Target | undefined, number: number | undefined): string =>
+  target !== undefined && number !== undefined
+    ? `What should change on question ${number}?`
+    : ASK_OR_TELL;

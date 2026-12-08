@@ -10,12 +10,14 @@ import {
   type RefusedMessage,
 } from "@askstage/contract";
 import { AnswerMarks } from "./answers.ts";
-import { BoardExtras } from "./board-extras.ts";
+import { BoardExtras, HELD_NOTE, MENU_OPEN_NOTE } from "./board-extras.ts";
 import { ChatColumn } from "./chat.ts";
+import { drawClosedNotice } from "./closed-notice.ts";
 import { BoardConnection, type Reply, type Request } from "./connection.ts";
 import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
 import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
+import { listView } from "./list-view.ts";
 import {
   type Board,
   type BoardState,
@@ -28,13 +30,16 @@ import {
   statusOf,
 } from "./model.ts";
 import { showNetwork } from "./network.ts";
+import { drawPageHead, markReadOnly } from "./page-head.ts";
 import { plainForm, plainKeyOf } from "./plain-form.ts";
 import { OverLongMemory } from "./plain-overlong.ts";
 import { bindPreferences, feedPreferences } from "./preferences.ts";
+import { drawProgress } from "./progress.ts";
+import { progressOf } from "./progress-model.ts";
 import { RefusalTally } from "./refusals.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
-import { barView, listView } from "./views.ts";
+import { barView } from "./views.ts";
 
 type Draft = Extract<Request, { type: "draft" }>;
 
@@ -50,6 +55,9 @@ const ENDED_TEXT = {
     "This session is over: the agent's session ended or it was left too long. Unsent answers are lost; the agent can ask again.",
   token: "This link does not open a board of the running session. Ask the agent for a new link.",
 } as const;
+
+/** Said after why a board ended: nothing is left on it to do. */
+const ENDED_TAB = "You can close this tab.";
 
 export class Shell {
   readonly #connection: BoardConnection;
@@ -113,6 +121,7 @@ export class Shell {
       request: (request) => this.#connection.request(request),
       select: (questionId) => this.#select(questionId),
       marks: this.#marks,
+      redrawBar: () => this.#redrawBar(),
     });
     // Over the network, in plain HTTP: the header says so (threat model, T-8).
     showNetwork(part("root"), part("network"), location.hostname);
@@ -132,6 +141,8 @@ export class Shell {
           .then((reply) => (reply.type === "done" ? undefined : reasonOf(reply))),
       // A board ended in this tab has no agent to answer either: Help goes to GitHub at once.
       closed: () => this.#ended || this.#state?.closed !== undefined,
+      sessionClosed: () => this.#state?.closed !== undefined,
+      overlayClosed: () => this.#extras.overlayClosed(),
     });
     this.#wireControls();
     this.#watchTheme();
@@ -167,7 +178,7 @@ export class Shell {
     }
     part("title").replaceChildren(el("bdi", {}, board.document.title));
     document.title = `${board.document.title} · AskStage`;
-    this.#renderProgress(board);
+    drawProgress(part("progress"), progressOf(board));
     this.#chat.render(board, active);
     part("list").replaceChildren(
       ...listView(board, active, (id) => this.#select(id), this.#chat.marks.questions),
@@ -175,6 +186,7 @@ export class Shell {
     const page = pageOf(board, active);
     if (page === undefined) this.#showPlain(board, active);
     else this.#showPage(board, page);
+    markReadOnly(part("page-head"), board.state.closed !== undefined);
     this.#renderBar(board, shownWith(board, active));
     this.#renderClosed(board);
     this.#feedback.heard(board.state.feedback);
@@ -182,12 +194,11 @@ export class Shell {
     this.#extras.render(board, active, this.#chat.marks.questions);
   }
 
-  #renderProgress(board: Board): void {
-    const total = board.document.questions.length;
-    const sent = board.state.questions.filter((question) => question.status === "answered").length;
-    const ready = board.state.questions.filter((question) => question.draft !== undefined).length;
-    part("progress").textContent =
-      `${sent} of ${total} sent${ready > 0 ? ` · ${ready} ready` : ""}`;
+  /** The holds started again (an overlay closed): the bar shows them, nothing else is drawn. */
+  #redrawBar(): void {
+    const board = this.#board;
+    if (board === undefined || this.#active === undefined || this.#ended) return;
+    this.#renderBar(board, shownWith(board, this.#active));
   }
 
   #select(questionId: string): void {
@@ -239,14 +250,19 @@ export class Shell {
       this.#slot = slot;
       if (board.state.closed !== undefined) slot.frame.inert = true;
       part("page-body").replaceChildren(slot.frame);
-      part("page-head").textContent =
-        `Page by the agent · ${page.file} · revision ${reply.rev} · questions ${this.#numbersOf(page.questions)} · Sandboxed`;
+      drawPageHead(part("page-head"), {
+        kind: "page",
+        file: page.file,
+        rev: reply.rev,
+        questions: this.#numbersOf(page.questions),
+        readOnly: this.#board?.state.closed !== undefined,
+      });
     });
   }
 
-  #numbersOf(ids: readonly string[]): string {
+  #numbersOf(ids: readonly string[]): readonly number[] {
     const questions = this.#document?.questions ?? [];
-    return ids.map((id) => questions.findIndex((question) => question.id === id) + 1).join(", ");
+    return ids.map((id) => questions.findIndex((question) => question.id === id) + 1);
   }
 
   #trouble(text: string, page: BoardPage): void {
@@ -327,7 +343,10 @@ export class Shell {
       }),
     );
     body.dataset.plain = `${key}:${readOnly}`;
-    part("page-head").textContent = "Plain question · drawn by AskStage";
+    drawPageHead(part("page-head"), {
+      kind: "plain",
+      readOnly: this.#board?.state.closed !== undefined,
+    });
   }
 
   // ---- The answers bar ----
@@ -378,26 +397,20 @@ export class Shell {
   #renderClosed(board: Board): void {
     const closed = board.state.closed;
     const notice = part("notice");
-    part<HTMLButtonElement>("close").disabled = closed !== undefined;
+    const box = part("notice-box");
     if (closed === undefined) {
       say(notice, undefined);
+      box.hidden = true;
       return;
     }
-    const who = {
-      user: "You closed this session",
-      agent: "The agent closed this session",
-      askstage: "This session closed: the agent that asked has finished",
-    }[closed.by];
-    const dropped =
-      closed.discardedDrafts === 0
-        ? ""
-        : ` ${closed.discardedDrafts} unsent answer${closed.discardedDrafts === 1 ? " was" : "s were"} discarded.`;
-    notice.replaceChildren(
-      who,
-      ...(closed.reason === undefined ? ["."] : [": ", el("bdi", {}, closed.reason)]),
-      `${dropped} The page is read-only.`,
-    );
+    drawClosedNotice(notice, {
+      by: closed.by,
+      ...(closed.reason === undefined ? {} : { reason: closed.reason }),
+      received: board.state.questions.filter((question) => question.status === "answered").length,
+      discarded: closed.discardedDrafts,
+    });
     notice.hidden = false;
+    box.hidden = false;
     if (this.#slot !== undefined) this.#slot.frame.inert = true;
   }
 
@@ -578,11 +591,13 @@ export class Shell {
   #send(): void {
     const board = this.#board;
     if (board === undefined || this.#shownAnswers.length === 0) return;
+    // A menu still open may cover this bar: it closes, which starts the holds, and nothing is sent.
+    if (this.#extras.menuClosed()) {
+      say(part("send-note"), this.#marks.held(performance.now()) ? HELD_NOTE : MENU_OPEN_NOTE);
+      return;
+    }
     if (this.#marks.held(performance.now())) {
-      say(
-        part("send-note"),
-        "Not sent: an answer changed a moment ago. Read the answers above, then send again.",
-      );
+      say(part("send-note"), HELD_NOTE);
       return;
     }
     void this.#connection.request({ type: "send", answers: this.#shownAnswers }).then((reply) => {
@@ -616,8 +631,10 @@ export class Shell {
     part("work").hidden = true;
     // A seam for the brand screens: why the board ended, beside the words that say it.
     part("root").dataset.ended = why;
-    say(part("ended"), ENDED_TEXT[why]);
+    say(part("ended"), `${ENDED_TEXT[why]} ${ENDED_TAB}`);
     this.#extras.ended();
+    // Nobody answers in the chat of an ended board: Help says it opens GitHub's form.
+    this.#feedback.refresh();
   }
 }
 

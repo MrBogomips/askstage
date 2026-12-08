@@ -171,7 +171,7 @@ describe("the change request", () => {
     expect(await mark.count()).toBe(0);
 
     await board.part("ask-change").click();
-    expect(await board.text("composer-target")).toContain("On question 2");
+    expect(await board.text("composer-target")).toContain("Change to question 2");
     expect(
       await board.page.evaluate(() => document.activeElement?.getAttribute("data-shell")),
     ).toBe("composer-text");
@@ -181,7 +181,7 @@ describe("the change request", () => {
 
     await typeInto(board, "Make the buttons bigger");
     await until(async () => (await mark.count()) === 1, "the mark on the question");
-    expect(await mark.textContent()).toBe("Change asked · being rewritten");
+    expect(await mark.textContent()).toBe("Change asked · rewriting");
     expect(await board.text("msg-author")).toBe("You · change asked on question 2");
     expect(await messages(board).getAttribute("data-change")).not.toBeNull();
     expect(await messages(board).getAttribute("data-question")).toBe("second");

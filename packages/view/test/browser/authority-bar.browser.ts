@@ -31,14 +31,22 @@ const CONTROLS = ["decline", "postpone", "send", "close", "help", "send-all"] as
  * empty the page keeps 189 px (213 on this machine) at 360x420 over the network, and its frame 151;
  * with the faces of CI's runner, whose header is taller, it keeps 151 px there, and 65 px with the
  * bar full: the page has no floor of its own, and is what loses room when the rest does not fit.
- * The floors are under what every machine measured.
+ * The header's second row under 1440 px wide (DESIGN.md, section 6) takes about 36 px from the tall
+ * windows, so their empty-bar floors are 40 px lower than the one-row header's; from 1440 px wide
+ * the header is one row again and the tall windows keep the one-row floors (240 and 190), so a
+ * header that grew a row there cannot take the page's height unnoticed. The floors are under what
+ * every machine measured.
  */
 const PAGE_FLOORS = {
-  empty: { short: { page: 140, body: 100 }, tall: { page: 240, body: 190 } },
+  empty: { short: { page: 140, body: 100 }, tall: { page: 200, body: 150 } },
   full: { short: { page: 56, body: 20 }, tall: { page: 100, body: 0 } },
 } as const;
-const pageFloors = (at: "empty" | "full", height: number) =>
-  PAGE_FLOORS[at][height <= 420 ? "short" : "tall"];
+/** The empty bar's floors in a window 1440 px wide or more, where the header is one row. */
+const ONE_ROW_FLOORS = { page: 240, body: 190 } as const;
+const pageFloors = (at: "empty" | "full", width: number, height: number) =>
+  at === "empty" && width >= 1440 && height > 420
+    ? ONE_ROW_FLOORS
+    : PAGE_FLOORS[at][height <= 420 ? "short" : "tall"];
 
 type Box = { x: number; y: number; width: number; height: number };
 const wholeInWindow = (box: Box | null, viewport: { width: number; height: number }) =>
@@ -323,6 +331,8 @@ describe("T-4: the controls stay where the user aimed", () => {
   // takes a row of the header (docs/shell-seams.md, Layout rule).
   const cases = forms.flatMap((each) =>
     [
+      { width: 1440, height: 800 },
+      { width: 1440, height: 600 },
       { width: 1280, height: 800 },
       { width: 1280, height: 600 },
       { width: 900, height: 420 },
@@ -407,7 +417,7 @@ describe("T-4: the controls stay where the user aimed", () => {
           body:
             document.querySelector('[data-shell="page-body"]')?.getBoundingClientRect().height ?? 0,
         }));
-        const floors = pageFloors(at, viewport.height);
+        const floors = pageFloors(at, viewport.width, viewport.height);
         expect([at, "page", heights.page >= floors.page, heights.page]).toEqual([
           at,
           "page",

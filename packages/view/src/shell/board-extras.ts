@@ -4,7 +4,7 @@
 // here; nothing here reaches into it beyond the hooks it hands over.
 
 import type { LookMessage } from "@askstage/contract";
-import { askWithList, CANCEL } from "./answer-list.ts";
+import { askWithList, CANCEL, closeListDialog } from "./answer-list.ts";
 import type { AnswerMarks, BarRow } from "./answers.ts";
 import { Appearance } from "./appearance.ts";
 import { BrandScreens } from "./brand.ts";
@@ -13,19 +13,25 @@ import { ChatPanel } from "./chat-panel.ts";
 import { closeQuestion } from "./closing-words.ts";
 import type { Reply, Request } from "./connection.ts";
 import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
+import { drawHeader, endHeader } from "./header-state.ts";
 import { formOf } from "./list-form.ts";
 import { lookOf } from "./look-of.ts";
+import { boardMenus } from "./menu.ts";
 import { type Board, barRowsOf } from "./model.ts";
 import { mediaQueries, narrowForm } from "./narrow-model.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
 import { Splitters } from "./splitters.ts";
+import { showCurrentStep } from "./strip-scroll.ts";
 import { stripView } from "./strip-view.ts";
+import { ViewMenu } from "./view-menu.ts";
 
 export type ShellHooks = {
   readonly request: (request: Request) => Promise<Reply>;
   readonly select: (questionId: string) => void;
   /** The bar's record of what the user read: the lists share it. */
   readonly marks: AnswerMarks;
+  /** Draws the answers bar again, so its hold and its marks show what the holds now say. */
+  readonly redrawBar: () => void;
 };
 
 /** How long the board waits for the token files' look before it shows with the defaults. */
@@ -39,6 +45,14 @@ const SOURCE_TEXT = { user: "Your token file", project: "The project's token fil
 const reasonOf = (reply: Reply): string =>
   reply.type === "refused" ? reply.reason : reply.type === "offline" ? "offline" : "unexpected";
 
+/** What "Send" says inside the hold that follows a page's change. */
+export const HELD_NOTE =
+  "Not sent: an answer changed a moment ago. Read the answers above, then send again.";
+
+/** What "Send" says when it found a menu open over the answers: the menu closed, nothing was sent. */
+export const MENU_OPEN_NOTE =
+  "Not sent: a menu was open over the answers. Read the answers above, then send again.";
+
 /** Every unsent answer of the board, in the ask's order. */
 export const allRowsOf = (board: Board): readonly BarRow[] =>
   barRowsOf(
@@ -48,7 +62,9 @@ export const allRowsOf = (board: Board): readonly BarRow[] =>
 
 export class BoardExtras {
   readonly #hooks: ShellHooks;
-  readonly #appearance = new Appearance(document.documentElement);
+  /** The View menu; the appearance's first drawing comes before it exists, so it is declared first. */
+  #view: ViewMenu | undefined;
+  readonly #appearance = new Appearance(document.documentElement, () => this.#drawView());
   readonly #brand = new BrandScreens(() => this.#appearance.animate);
   readonly #changes = new BoardChanges();
   /** The window is too narrow for the rail: the list is the strip, whatever is kept (Issue #47). */
@@ -60,6 +76,9 @@ export class BoardExtras {
   #active: string | undefined;
   /** The questions with a change asked and not yet rewritten: the strip marks them as the rail does. */
   #changeAsked: ReadonlySet<string> = new Set();
+  /** A pointer button is down in the shell's document: a drawing that replaces elements waits. */
+  #pointerDown = false;
+  #redrawAfterPointer = false;
   #lookKnown = false;
   #started = false;
   #startTimer: ReturnType<typeof setTimeout> | undefined;
@@ -67,6 +86,16 @@ export class BoardExtras {
   constructor(hooks: ShellHooks) {
     this.#hooks = hooks;
     this.#chatPanel = new ChatPanel(() => this.#inView());
+    this.#view = new ViewMenu({
+      group: boardMenus,
+      set: (patch) => void preferenceStore.set(patch),
+      closed: () => this.overlayClosed(),
+    });
+    this.#drawView();
+    document.addEventListener("pointerdown", () => (this.#pointerDown = true), { capture: true });
+    for (const end of ["pointerup", "pointercancel"]) {
+      document.addEventListener(end, () => (this.#pointerDown = false), { capture: true });
+    }
     this.#narrowList.addEventListener("change", () => this.#drawList());
     // With no board in a moment (the session is not there, the link is wrong), whatever the shell
     // has to say shows on the default look: the page is never left blank.
@@ -87,14 +116,20 @@ export class BoardExtras {
       this.#splitters.show(now.widths);
       this.#drawList();
     });
-    addEventListener("resize", () => this.#splitters.refit());
-    part("list-form").addEventListener("click", () => {
-      const board = this.#board;
-      if (board === undefined) return;
-      const shown = formOf(board, this.#preferences.list);
-      void preferenceStore.set({ list: shown === "rail" ? "strip" : "rail" });
+    addEventListener("resize", () => {
+      this.#splitters.refit();
+      showCurrentStep(part("strip"));
     });
     part("send-all").addEventListener("click", () => void this.#sendAll());
+  }
+
+  /**
+   * "Send" found a menu open: it may be covering the answers bar, where a page swapped an answer
+   * unseen. The menu closes, which starts the holds again, and true says the Send is not to go
+   * through (threat model, T-4).
+   */
+  menuClosed(): boolean {
+    return boardMenus.closeAll();
   }
 
   /** The token files' look, from the session process. */
@@ -121,15 +156,12 @@ export class BoardExtras {
     this.#changeAsked = changeAsked;
     this.#changes.paint(allRowsOf(board), performance.now());
     this.#drawList();
-    const ready = allRowsOf(board).length;
-    const sendAll = part<HTMLButtonElement>("send-all");
-    sendAll.textContent = `Send ${ready} answer${ready === 1 ? "" : "s"}`;
-    sendAll.disabled = ready === 0 || board.state.closed !== undefined;
+    drawHeader(allRowsOf(board).length, board.state.closed !== undefined);
     if (this.#lookKnown) this.#start();
     else this.#startTimer ??= setTimeout(() => this.#start(true), LOOK_WAIT_MS);
     if (board.state.closed !== undefined) {
       // A list still open asks about a session that is over: it goes, and nothing is sent.
-      document.querySelector<HTMLDialogElement>('[data-shell="list-dialog"]')?.close(CANCEL);
+      closeListDialog();
       if (this.#started) this.#brand.closed(board);
     }
   }
@@ -139,9 +171,10 @@ export class BoardExtras {
     this.#started = true;
     document.body.removeAttribute("data-starting");
     // A list still open would cover the board's last notice, and its Send can reach nobody.
-    document.querySelector<HTMLDialogElement>('[data-shell="list-dialog"]')?.close(CANCEL);
+    closeListDialog();
     this.#brand.ended();
     this.#chatPanel.ended();
+    endHeader();
   }
 
   /** The user clicked Close. With answers ready and not sent, the shell asks first (Issue #3). */
@@ -161,6 +194,7 @@ export class BoardExtras {
       heldNote:
         "Not in this Send, because a page changed them a moment ago, and discarded if you close now:",
       marks: this.#hooks.marks,
+      closed: () => this.overlayClosed(),
       actions: [
         { value: CANCEL, label: "Cancel" },
         { value: "close", label: "Close without sending" },
@@ -198,6 +232,38 @@ export class BoardExtras {
     if (this.#active !== undefined) this.#hooks.select(this.#active);
   }
 
+  /**
+   * Something the shell drew over the board at the user's request (a menu, the legend, the
+   * feedback dialog) closed. It may have covered the answers bar and "Send", so the hold of every
+   * unsent answer of a page starts again at once: both "Send"s check it when they are clicked. The
+   * bar is drawn again to show it, and only the bar: while a pointer button is down (a press
+   * outside a menu closed it) the drawing waits until it is up, since a press and a release on
+   * elements that were replaced between them make no click (threat model, T-4).
+   */
+  overlayClosed(): void {
+    const now = performance.now();
+    this.#hooks.marks.shown(now);
+    this.#changes.shown(now);
+    if (this.#pointerDown) {
+      if (!this.#redrawAfterPointer) {
+        this.#redrawAfterPointer = true;
+        // The click, if there is one, is dispatched before this timer runs.
+        document.addEventListener("pointerup", () => setTimeout(() => this.#redraw(), 0), {
+          once: true,
+          capture: true,
+        });
+        // A release outside the window may never reach the document: the bar is drawn by then.
+        setTimeout(() => this.#redraw(), 600);
+      }
+    } else this.#hooks.redrawBar();
+  }
+
+  #redraw(): void {
+    if (!this.#redrawAfterPointer) return;
+    this.#redrawAfterPointer = false;
+    this.#hooks.redrawBar();
+  }
+
   // ---- The list ----
 
   #drawList(): void {
@@ -211,14 +277,26 @@ export class BoardExtras {
     strip.replaceChildren(
       ...(form === "strip" ? stripView(board, active, this.#hooks.select, this.#changeAsked) : []),
     );
+    // The strip's own box shows the step of the page in view, and nothing outside it moves.
+    showCurrentStep(strip);
     // One list at a time: the rail's questions are not kept, hidden, beside the strip's.
     if (form === "strip") part("list").replaceChildren();
     // Back to the rail: the shell draws it again.
     else if (part("list").childElementCount === 0) this.#hooks.select(active);
-    const other = form === "rail" ? "Strip" : "Rail";
-    const button = part("list-form");
-    button.textContent = other;
-    button.setAttribute("aria-label", `Show the questions as a ${other.toLowerCase()}`);
+    this.#drawView();
+  }
+
+  /** The View menu shows what is kept, the look's themes and the form Auto took. */
+  #drawView(): void {
+    // Before the menu exists nothing else of this class does either: the appearance draws first.
+    if (this.#view === undefined) return;
+    const board = this.#board;
+    this.#view.draw({
+      preferences: this.#appearance.preferences,
+      look: this.#appearance.current,
+      mode: this.#appearance.mode,
+      form: board === undefined ? undefined : formOf(board, this.#preferences.list),
+    });
   }
 
   // ---- What the token files got wrong ----
@@ -254,6 +332,10 @@ export class BoardExtras {
   async #sendAll(): Promise<void> {
     const board = this.#board;
     if (board === undefined) return;
+    if (this.menuClosed()) {
+      const held = this.#hooks.marks.held(performance.now());
+      return say(part("send-note"), held ? HELD_NOTE : MENU_OPEN_NOTE);
+    }
     const { included, held } = this.#split(allRowsOf(board));
     const choice = await askWithList({
       title: included.length === 1 ? "Send 1 answer?" : `Send ${included.length} answers?`,
@@ -265,6 +347,7 @@ export class BoardExtras {
       heldNote:
         "Not in this Send, because a page changed them a moment ago: read them, then send them from this list again:",
       marks: this.#hooks.marks,
+      closed: () => this.overlayClosed(),
       actions: [
         { value: CANCEL, label: "Cancel" },
         {

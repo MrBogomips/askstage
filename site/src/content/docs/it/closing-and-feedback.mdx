@@ -9,7 +9,7 @@ Una sessione finisce una volta sola, e una sessione chiusa non si riapre mai: se
 
 ### <a id="close-yourself" />Quando la chiudi tu
 
-Premi **Close** (chiudi) nell'intestazione, in qualsiasi momento.
+Premi **Close session** (chiudi la sessione) nell'intestazione, in qualsiasi momento (in una finestra più stretta di 700 px si legge **Close**).
 
 - **Se non c'è nulla di pronto da inviare,** la sessione si chiude subito.
 - **Se ci sono risposte pronte e non inviate,** la bacheca prima chiede: "Send n ready answers before closing?" ("Send 1 ready answer before closing?" se è una sola), oppure "Send n of m ready answers before closing?" quando alcune di esse restano escluse dall'invio. Elenca quelle risposte e offre **Cancel** (annulla), **Close without sending** (chiudi senza inviare) e **Send and close** (invia e chiudi). Una risposta che una pagina ha modificato nell'ultimo secondo viene esclusa dall'invio e indicata per nome.
@@ -20,14 +20,18 @@ Le domande ancora aperte tornano all'agente come senza risposta, così sa quali 
 
 Quando l'agente ha ciò che gli serve, chiude la sessione con un motivo di una riga.
 
-1. Sopra la pagina compare un avviso: "The agent closed this session:" seguito dal motivo, dal numero di risposte non inviate scartate e da "The page is read-only."
-2. La chat riceve il motivo come "Agent · closed the session", e lo stato nell'intestazione dice "Agent closed the session".
-3. La pagina e la barra delle risposte passano in sola lettura; la casella della chat e i pulsanti di risposta scompaiono.
-4. Parte un conto alla rovescia: "Closing in 15 s". **Keep it on screen** (tienila sullo schermo) lo ferma, e la bacheca resta, in sola lettura, perché tu possa leggerla. **Close now** (chiudi ora) passa alla schermata di chiusura.
+1. Sopra la pagina compare un solo avviso: "The agent closed this session.", il motivo dell'agente tra virgolette, quante risposte sono state ricevute e quante risposte non inviate sono state scartate ("the agent will not see them": l'agente non le vedrà) e "The page is read-only." L'avviso tiene tre righe di un motivo lungo; la chat lo contiene per intero. In una finestra piccola ne tiene una e dice i conteggi in breve, così ciò che è stato scartato non scorre mai fuori vista.
+2. La chat riceve il motivo come "Agent · closed the session", e lo stato dell'agente, in testa alla chat, dice "Agent closed the session".
+3. La pagina e la barra delle risposte passano in sola lettura, e la testata della pagina dice "Read-only". La casella della chat e i pulsanti di risposta scompaiono, e con loro **Send n answers** e **Close session** nell'intestazione: una sessione chiusa non ha nulla da inviare e nulla da chiudere.
+4. Dentro l'avviso parte un conto alla rovescia: "Closing in 15 s". **Keep it on screen** (tienila sullo schermo) lo ferma, e la bacheca resta, in sola lettura, perché tu possa leggerla. **Close now** (chiudi ora) passa alla schermata di chiusura.
 
 ### <a id="askstage-closes" />Quando l'agente che ha fatto le domande ha finito
 
 Se l'agente che ha fatto le domande finisce il suo lavoro senza chiudere la sessione, la chiude AskStage. La bacheca dice "This session closed: the agent that asked has finished", e la schermata di chiusura dice "The agent that asked has finished: the session is over."
+
+### <a id="ended" />Una bacheca terminata
+
+Una bacheca può anche terminare senza una chiusura: è stata aperta in un'altra scheda, la sua sessione è finita, oppure il suo link non è quello della sessione in corso. Dice allora perché, seguito da "You can close this tab." (puoi chiudere questa scheda), e conserva solo il logotipo, il titolo e **Help**: niente avanzamento, niente stato dell'agente, niente **Send n answers**, niente **Close session** e niente **View**, perché le sue scelte non potrebbero essere conservate.
 
 ### <a id="unsent" />Che fine fanno le risposte non inviate
 
@@ -35,31 +39,29 @@ Una risposta che non hai inviato viene **scartata** quando la sessione si chiude
 
 ### <a id="closing-screen" />La schermata di chiusura
 
-La schermata di chiusura dice "That's a wrap.", perché la sessione è finita, e tre cifre che scorrono fino al valore finale: le risposte che hai inviato, le pagine costruite per te (una pagina che l'agente ha riscritto conta una volta) e i minuti dalla domanda dell'agente alla chiusura. I suoi link sono **Star it on GitHub**, **Read the docs**, **Give feedback** e **Report a bug**. A quel punto la sessione è chiusa, quindi **Give feedback** e **Report a bug** aprono direttamente il modulo di nuova Issue di GitHub, senza l'aiuto dell'agente.
+La schermata di chiusura mostra il marchio e il logotipo AskStage, dice "That's a wrap.", perché la sessione è finita, e tre cifre che scorrono fino al valore finale: le risposte che hai inviato, le pagine costruite per te (una pagina che l'agente ha riscritto conta una volta) e i minuti dalla domanda dell'agente alla chiusura, ciascuna etichetta al singolare per uno ("1 answer sent", "1 page built for you", "1 minute, start to finish"). I suoi link sono **Star it on GitHub**, **Read the docs**, **Give feedback** e **Report a bug**. A quel punto la sessione è chiusa, quindi **Give feedback** e **Report a bug** aprono direttamente il modulo di nuova Issue di GitHub, senza l'aiuto dell'agente.
 
 ## <a id="help" />Il menu Help
 
-**Help** (aiuto), nell'intestazione, apre un menu con:
+**Help** (aiuto), nell'intestazione, apre un menu di tre gruppi:
 
-- **Report a bug** (segnala un bug);
-- **Give feedback** (dai un feedback);
-- **Documentation ↗**, queste pagine;
-- **Source on GitHub ↗** (codice sorgente su GitHub);
-- la versione di AskStage che stai usando.
+- **Learn** (impara): **How AskStage works ↗** (come funziona AskStage), queste pagine, in una nuova scheda; e **What the marks mean** (che cosa significano i segni), la legenda dell'indicatore nell'intestazione e delle icone dell'elenco (vedi [L'avanzamento e i suoi segni](/askstage/it/look/#progress)).
+- **Feedback**: una riga che dice che cosa fanno le sue voci ("Your agent asks you a few questions in the chat and drafts the Issue. You read it and post it yourself.": l'agente ti fa qualche domanda in chat e prepara la Issue; la leggi e la pubblichi tu), poi **Report a bug** (segnala un bug) e **Give feedback** (dai un feedback). Mentre l'agente ha una Issue preparata per te, il gruppo contiene anche **Open your drafted Issue** (apri la tua Issue preparata), che la riapre con le tue modifiche.
+- **About** (informazioni): **Source on GitHub ↗** (codice sorgente su GitHub), in una nuova scheda, e il logotipo AskStage con la versione che stai usando.
 
-Mentre l'agente ha una Issue preparata per te, il menu contiene anche **Drafted Issue** (Issue preparata), che la riapre. Esc o un clic fuori dal menu lo chiude.
+Il menu si usa anche da tastiera. Sul pulsante **Help**, Freccia giù lo apre sulla prima voce e Freccia su sull'ultima; dentro, Freccia giù e Freccia su passano da una voce all'altra e ricominciano dal capo opposto, Home e Fine vanno alla prima e all'ultima voce, e Tab lo chiude e prosegue. Esc o un clic fuori dal menu lo chiude.
 
 ## <a id="feedback" />Segnalare un bug o dare un feedback
 
 AskStage di per sé non invia nulla da nessuna parte. Il tuo agente ti aiuta a scrivere la segnalazione, il tuo browser apre GitHub con la segnalazione già compilata, e sei tu a decidere se pubblicarla.
 
-1. Nel menu Help, scegli **Report a bug** o **Give feedback**. L'agente riceve un messaggio di chat con parole fisse, "I want to report a bug in AskStage." o "I want to give feedback on AskStage.", e il menu dice "Your agent will ask you a few questions in the chat."
+1. Nel menu Help, scegli **Report a bug** o **Give feedback**. L'agente riceve un messaggio di chat con parole fisse, "I want to report a bug in AskStage." o "I want to give feedback on AskStage.", e il menu dice "Sent to your agent. It will ask you a few questions in the chat."
 2. Rispondi alle domande dell'agente in chat: per un bug, che cosa è successo, che cosa ti aspettavi e i passi; per un feedback, che cosa cambieresti e perché; e quale browser usi.
 3. L'agente prepara la bozza della Issue, e si apre la finestra di dialogo "Issue drafted by your agent", con il titolo e il corpo in campi che puoi modificare. Puoi anche chiedere all'agente in chat di cambiarla.
 4. Se vuoi, aggiungi un'[immagine della sessione](#picture).
 5. Premi **Continue on GitHub ↗** (continua su GitHub). Il browser apre la pagina di nuova Issue di GitHub in una nuova scheda, con il titolo, il corpo e le etichette già compilati. Rileggila lì e pubblicala se vuoi.
 
-Una volta chiusa la sessione, nessuno può rispondere in chat: entrambe le voci del menu aprono allora la pagina di nuova Issue di GitHub con il formato vuoto.
+Una volta chiusa la sessione, o terminata la bacheca, nessuno può rispondere in chat: la riga del gruppo dice allora "Each opens GitHub's form in a new tab." (ognuna apre il modulo di GitHub in una nuova scheda), ed entrambe le voci aprono la pagina di nuova Issue di GitHub con il formato vuoto.
 
 **Close** o Esc nasconde la finestra di dialogo e conserva le tue modifiche. Se l'agente manda una nuova bozza e tu non hai modificato nulla, questa sostituisce la vecchia. Se hai fatto modifiche, le tue modifiche restano, e "Your agent sent a new draft." offre **Use the new draft** (usa la nuova bozza).
 

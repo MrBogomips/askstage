@@ -271,6 +271,47 @@ describe("the closing screen", () => {
     );
   });
 
+  test("the mark and the wordmark stand side by side in one lockup, above the headline", () => {
+    const { env, host } = setup();
+    showClosing(env, host, options());
+    const screen = screenIn(host) as FakeElem;
+    const lockup = screen.one("as-lockup");
+    expect(lockup.children.map((child) => (child as FakeElem).attributes.get("class"))).toEqual([
+      "as-mark-logo",
+      "as-wordmark as-lockup-name",
+    ]);
+    const name = lockup.one("as-lockup-name");
+    expect(name.children.map((child) => (child as FakeElem).tag)).toEqual(["i", "b"]);
+    expect(name.text()).toBe("AskStage");
+    const box = screen.children[0] as FakeElem;
+    const order = box.children.map((child) => (child as FakeElem).attributes.get("class"));
+    expect(order.slice(0, 2)).toEqual(["as-lockup", "as-display"]);
+    // One mark on the screen: the lockup holds it.
+    expect(screen.all("as-mark-logo")).toHaveLength(1);
+  });
+
+  test.each([
+    [
+      { answers: 1, pages: 1, minutes: 1 },
+      ["answer sent", "page built for you", "minute, start to finish"],
+    ],
+    [
+      { answers: 0, pages: 2, minutes: 12 },
+      ["answers sent", "pages built for you", "minutes, start to finish"],
+    ],
+    [
+      { answers: 1, pages: 3, minutes: 1.9 },
+      ["answer sent", "pages built for you", "minute, start to finish"],
+    ],
+  ])("each label is singular for the figure 1, counting up or not: %p", (figures, labels) => {
+    for (const animate of [true, false]) {
+      const { env, host } = setup();
+      showClosing(env, host, options({ figures, animate }));
+      const screen = screenIn(host) as FakeElem;
+      expect(screen.all("as-figure").map((f) => f.one("as-brand-label").text())).toEqual(labels);
+    }
+  });
+
   test("the reason is text, whatever it holds", () => {
     const { env, host } = setup();
     showClosing(env, host, options({ reason: "<img src=x onerror=alert(1)>" }));

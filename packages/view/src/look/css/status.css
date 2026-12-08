@@ -1,0 +1,75 @@
+/*
+ * The agent's status (DESIGN.md, section 1; EXPERIENCE.md, section 1, "The agent's status"): a dot
+ * and the agent's state, then one line of activity. The one element stands at the head of the chat
+ * from 700 px wide, on up to two lines, and in the header's second row under that, on one line.
+ */
+
+.as-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 52ch;
+  padding: var(--space-1) 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font-size: var(--text-small);
+}
+
+.as-status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-1);
+}
+
+/* At the head of the chat, where the agent speaks: no box, the words on up to two lines. */
+.as-chat-status {
+  flex: none;
+  margin: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.as-chat-status > .as-status {
+  align-items: flex-start;
+  max-width: none;
+  padding: 0;
+  border: 0;
+}
+
+.as-chat-status .as-status-dot {
+  margin-top: 6px;
+}
+
+.as-chat-status .as-status-text {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* The dot says more than its colour: full while the agent works, a ring while it waits, gone
+   when it closed. The words beside it say the same. */
+.as-status:not([data-agent="working"]) .as-status-dot {
+  border: 2px solid var(--muted);
+  background: transparent;
+}
+
+.as-status[data-agent="closed"] .as-status-dot {
+  display: none;
+}
+
+.as-head-facts > [data-shell="header-slot"] > .as-status {
+  max-width: 100%;
+}

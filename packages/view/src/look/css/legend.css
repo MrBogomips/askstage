@@ -1,0 +1,71 @@
+/*
+ * The legend (DESIGN.md, section 6, "Dialogs"): the meter's segments and the list's icons, each with
+ * its state in words, in the board's dialog. A segment is the meter's own (progress.css) and an icon
+ * the list's own (`as-state`), so the legend draws them by the same rules and cannot show a mark the
+ * board does not.
+ */
+
+.as-legend {
+  width: min(440px, calc(100% - 32px));
+}
+
+.as-legend-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.as-legend-table thead th {
+  padding: 0 12px 6px 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: var(--tracking);
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.as-legend-table tbody > tr > * {
+  padding: 8px 12px 8px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.as-legend-table tbody > tr > :last-child {
+  width: 100%;
+  padding-right: 0;
+}
+
+.as-legend-mark {
+  width: 14px;
+  margin-top: 5px;
+}
+
+.as-legend-none {
+  color: var(--muted);
+}
+
+.as-legend-icon {
+  display: inline-flex;
+  margin-top: 2px;
+}
+
+.as-legend-word {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.as-legend-meaning {
+  display: block;
+  color: var(--body);
+  font-size: var(--text-small);
+}
+
+.as-legend-foot {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}

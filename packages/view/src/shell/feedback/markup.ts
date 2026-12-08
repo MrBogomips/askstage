@@ -3,24 +3,48 @@
 // script, never into this markup. The version is the build's.
 
 import { DOCS_URL, SOURCE_URL } from "@askstage/contract";
+import { type IconName, iconMarkup } from "../icons.ts";
 
-const link = (help: string, href: string, label: string): string =>
-  `<a data-shell="help-item" data-help="${help}" class="as-menu-item" role="menuitem" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+const link = (help: string, href: string, icon: IconName, label: string): string =>
+  `<a data-shell="help-item" data-help="${help}" class="as-menu-item" role="menuitem" href="${href}" target="_blank" rel="noopener noreferrer">${iconMarkup(icon)}<span>${label}</span>${iconMarkup("out", "s")}<span class="as-visually-hidden"> (opens a new tab)</span></a>`;
 
-const item = (help: string, label: string, hidden = ""): string =>
-  `<button data-shell="help-item" data-help="${help}" class="as-menu-item" role="menuitem" type="button"${hidden}>${label}</button>`;
+const item = (help: string, icon: IconName, label: string, extra = ""): string =>
+  `<button data-shell="help-item" data-help="${help}" class="as-menu-item" role="menuitem" type="button"${extra}>${iconMarkup(icon)}<span>${label}</span></button>`;
 
-/** The Help menu, in the header. */
+/** The two items that act on what the line `help-how` says: it is their description. */
+const DESCRIBED = ' aria-describedby="as-help-how"';
+
+/** What the Feedback group says its items do: while the agent can answer, and once nobody can. */
+export const HELP_HOW = {
+  open: "Your agent asks you a few questions in the chat and drafts the Issue. You read it and post it yourself.",
+  closed: "Each opens GitHub’s form in a new tab.",
+} as const;
+
+/** Where the build writes the version number (`fillVersion`). */
+const VERSION_SLOT = "<span data-version></span>";
+
+/** The Help menu, in the header: three groups, each item an icon and words (EXPERIENCE.md, Help and the legend). */
 export const HELP_MARKUP = `<span data-shell="help-host" class="as-menu-host">
-    <button data-shell="help" class="as-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-help-menu">Help</button>
-    <div data-shell="help-menu" id="as-help-menu" class="as-menu" role="menu" aria-label="Help" hidden>
-      ${item("bug", "Report a bug")}
-      ${item("feedback", "Give feedback")}
-      ${item("draft", "Drafted Issue", " hidden")}
-      ${link("docs", DOCS_URL, "Documentation ↗")}
-      ${link("source", SOURCE_URL, "Source on GitHub ↗")}
-      <p data-shell="help-note" class="as-menu-note" role="status" hidden></p>
-      <p data-shell="help-version" class="as-menu-note"></p>
+    <button data-shell="help" class="as-btn as-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-help-menu">${iconMarkup("help")}<span class="as-btn-label">Help</span></button>
+    <div data-shell="help-menu" id="as-help-menu" class="as-menu as-help-menu" role="menu" aria-label="Help" hidden>
+      <p class="as-menu-label" id="as-help-learn">Learn</p>
+      <div role="group" aria-labelledby="as-help-learn">
+        ${link("docs", DOCS_URL, "book", 'How <span class="as-name">AskStage</span> works')}
+        ${item("legend", "legend", "What the marks mean")}
+      </div>
+      <p class="as-menu-label" id="as-help-feedback">Feedback</p>
+      <p data-shell="help-how" id="as-help-how" class="as-menu-text">${HELP_HOW.open}</p>
+      <div role="group" aria-labelledby="as-help-feedback">
+        ${item("draft", "draft", "Open your drafted Issue", " hidden")}
+        ${item("bug", "bug", "Report a bug", DESCRIBED)}
+        ${item("feedback", "feedback", "Give feedback", DESCRIBED)}
+      </div>
+      <p data-shell="help-note" class="as-menu-text as-menu-done" role="status" hidden></p>
+      <p class="as-menu-label" id="as-help-about">About</p>
+      <div role="group" aria-labelledby="as-help-about">
+        ${link("source", SOURCE_URL, "code", "Source on GitHub")}
+      </div>
+      <p data-shell="help-version" class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> ${VERSION_SLOT}</p>
     </div>
   </span>`;
 
@@ -57,8 +81,9 @@ export const FEEDBACK_MARKUP = `<dialog data-shell="feedback" class="as-dialog" 
 
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
-/** The menu's version line, for a version the build read from the package manifest. */
-export const versionLine = (version: string): string => {
+/** The markup with the version a build read from the package manifest written into the Help menu's About line. */
+export const fillVersion = (markup: string, version: string): string => {
   if (!VERSION.test(version)) throw new RangeError(`not a version: ${version}`);
-  return `AskStage ${version}`;
+  if (!markup.includes(VERSION_SLOT)) throw new Error("the Help menu has no place for the version");
+  return markup.replace(VERSION_SLOT, `<span>${version}</span>`);
 };

@@ -32,6 +32,13 @@ export const mediaQueries = {
 /** The form to show: the strip in a window narrower than the list can have, else what is kept. */
 export const narrowForm = (form: ListForm, narrow: boolean): ListForm => (narrow ? "strip" : form);
 
+/**
+ * Where the agent's status stands: at the head of the chat while the chat is a column; where the
+ * chat is behind its button, in the header's second row, so that it is not out of view.
+ */
+export const statusStandsIn = (narrow: boolean): "chat-status" | "header-slot" =>
+  narrow ? "header-slot" : "chat-status";
+
 export type ChatEvent = "toggle" | "escape" | "ask-change" | "window" | "main-speaks" | "ended";
 
 /**

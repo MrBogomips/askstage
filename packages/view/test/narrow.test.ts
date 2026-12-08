@@ -11,6 +11,7 @@ import {
   narrowForm,
   SHORT_UNDER_PX,
   seenAfter,
+  statusStandsIn,
 } from "../src/shell/narrow-model.ts";
 
 // Issue #47: the board in a narrow or short window, the parts that need no browser.
@@ -32,27 +33,61 @@ describe("the queries the style sheets and the script share", () => {
   });
 });
 
-describe("the style sheet and the script share the numbers", () => {
-  const board = Bun.file(join(import.meta.dir, "../src/look/css/board.css")).text();
+describe("the style sheets and the script share the numbers", () => {
+  const sheet = (name: string) => Bun.file(join(import.meta.dir, "../src/look/css", name)).text();
+  const widthsOf = (css: string) =>
+    css
+      .split("\n")
+      .filter((line) => line.startsWith("@media"))
+      .flatMap((line) => [...line.matchAll(/(min|max)-(width|height): ([\d.]+)px/g)])
+      .map((found) => `${found[1]} ${found[2]} ${found[3]}`);
 
-  test("each query of the script is written the same in the sheet, and no other width or height is", async () => {
-    const css = await board;
+  test("each query of the script is written the same in the board's sheet, and no other width or height is", async () => {
+    const css = await sheet("board.css");
     for (const query of [mediaQueries.chat, mediaQueries.listStrip, mediaQueries.compact]) {
       expect(css).toContain(`@media ${query}`);
     }
     // The spacing of a narrow window is pinned under 700 px wide as under 520 px high.
     expect(css).toContain(`@media ${mediaQueries.chat}, ${mediaQueries.short}`);
-    expect(css).toContain(`@media ${mediaQueries.chat} and ${mediaQueries.short}`);
-    // The header's own width, 900 px, is the sheet's alone.
     // Every width and height of every query, wherever it stands in the query.
-    const asked = css
-      .split("\n")
-      .filter((line) => line.startsWith("@media"))
-      .flatMap((line) => [...line.matchAll(/(min|max)-(width|height): ([\d.]+)px/g)])
-      .map((found) => `${found[1]} ${found[2]} ${found[3]}`);
-    expect([...new Set(asked)].sort()).toEqual(
-      ["max height 519.98", "max width 479.98", "max width 699.98", "max width 900"].sort(),
+    expect([...new Set(widthsOf(css))].sort()).toEqual(
+      ["max height 519.98", "max width 479.98", "max width 699.98"].sort(),
     );
+  });
+
+  test("the header's sheet writes the same queries, and its own widths: 1440, 900 and 600 px", async () => {
+    const css = await sheet("header.css");
+    for (const query of [mediaQueries.chat, mediaQueries.listStrip]) {
+      expect(css).toContain(`@media ${query}`);
+    }
+    expect(css).toContain(`@media ${mediaQueries.chat} and ${mediaQueries.short}`);
+    // Two rows under 1440 px, unless the window is short and 900 px wide or more.
+    expect(css).toContain(
+      "@media (max-width: 899.98px), (max-width: 1439.98px) and (min-height: 520px)",
+    );
+    expect(css).toContain(
+      `@media (min-width: 900px) and (max-width: 1439.98px) and ${mediaQueries.short}`,
+    );
+    expect(css).toContain("@media (max-width: 599.98px)");
+    expect([...new Set(widthsOf(css))].sort()).toEqual(
+      [
+        "max height 519.98",
+        "max width 479.98",
+        "max width 599.98",
+        "max width 699.98",
+        "max width 899.98",
+        "max width 1439.98",
+        "min height 520",
+        "min width 900",
+      ].sort(),
+    );
+  });
+});
+
+describe("where the agent's status stands", () => {
+  test("at the head of the chat while the chat is a column, in the header's second row under 700 px wide", () => {
+    expect(statusStandsIn(false)).toBe("chat-status");
+    expect(statusStandsIn(true)).toBe("header-slot");
   });
 });
 

@@ -154,7 +154,7 @@ body {
   flex-direction: column;
   gap: var(--space-1);
 }
-[data-shell="notice"],
+[data-shell="notice-box"],
 [data-shell="page-trouble"],
 [data-shell="refused"],
 [data-shell="ended"] {
@@ -163,12 +163,31 @@ body {
   border: 1px solid var(--warn);
 }
 /* A notice gives way first, to one line, and scrolls for the rest. */
-[data-shell="notice"],
 [data-shell="refused"] {
   flex: 0 1000000 auto;
   min-height: calc(1lh + var(--space-2) + 2px);
   max-height: 6em;
   overflow: auto;
+}
+/* After the agent closed the notice's box holds the notice and the countdown, as the rows of a grid:
+   the first row, the notice, takes what the box has and gives way, down to one line, and scrolls for
+   the rest; the second, the countdown with its two buttons, is as tall as it is, wrapped or not, so
+   the box never gives up a button. `overflow: clip` keeps what is left of the box's own minimum:
+   it is not a scroll container, so the box's height is no less than its rows need. */
+[data-shell="notice-box"] {
+  flex: 0 1000000 auto;
+  display: grid;
+  grid-template-rows: minmax(1lh, auto);
+  row-gap: var(--space-2);
+  overflow: clip;
+}
+[data-shell="notice"] {
+  min-height: 0;
+  margin: 0;
+  overflow: auto;
+}
+[data-shell="closing-bar"] {
+  flex: none;
 }
 [data-shell="answers"] {
   flex: 0 10000 auto;
@@ -285,14 +304,6 @@ body {
 [data-shell="network"] {
   flex: none;
   white-space: nowrap;
-}
-[data-shell="status-dot"]::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
 }
 button,
 input,

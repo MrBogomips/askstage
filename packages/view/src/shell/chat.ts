@@ -5,34 +5,27 @@
 
 import {
   atBottom,
-  authorOf,
   baselineOf,
   CHAT_MAX,
   ChangeMarks,
   chatRefusalText,
   chatRequestOf,
   chipOf,
+  placeholderOf,
   type Target,
+  targetWords,
   textToSend,
   threadDiff,
   threadKeys,
 } from "./chat-model.ts";
+import { composerFoot, messageNode, targetRow, threadEmptyNode } from "./chat-parts.ts";
 import type { Reply, Request } from "./connection.ts";
 import { el, part, say, theirs } from "./dom.ts";
 import type { Board } from "./model.ts";
+import { mediaQueries, statusStandsIn } from "./narrow-model.ts";
 
 /** The part of the shell's connection the chat uses. */
 export type ChatRequester = { request(request: Request): Promise<Reply> };
-
-/** What a user's message says while the agent has not read it. */
-export const UNREAD_TEXT = "Not read by the agent yet";
-
-const unreadMark = (): HTMLElement =>
-  el(
-    "span",
-    { "data-shell": "msg-unread", class: "as-label as-msg-unread", hidden: "" },
-    UNREAD_TEXT,
-  );
 
 const reasonOf = (reply: Reply): string =>
   reply.type === "refused" ? reply.reason : reply.type === "offline" ? "offline" : "unexpected";
@@ -43,14 +36,16 @@ export class ChatColumn {
   readonly marks = new ChangeMarks();
   readonly #thread: HTMLElement;
   readonly #composer: HTMLFormElement;
-  readonly #target: HTMLElement;
-  readonly #targetText: HTMLElement;
+  readonly #target: ReturnType<typeof targetRow>;
+  readonly #empty: HTMLElement = threadEmptyNode();
   readonly #text: HTMLTextAreaElement;
   readonly #send: HTMLButtonElement;
   readonly #note: HTMLElement;
   readonly #askChange: HTMLButtonElement;
   readonly #status: HTMLElement;
   readonly #statusText: HTMLElement;
+  /** The head of the chat, where the status stands while the chat is a column. */
+  readonly #chatStatus: HTMLElement;
   readonly #items = new Map<string, HTMLElement>();
   #keys: readonly string[] = [];
   #bound: Target | undefined;
@@ -67,15 +62,12 @@ export class ChatColumn {
     this.#connection = connection;
     this.#changed = changed;
     this.#thread = el("ol", { "data-shell": "thread", class: "as-thread" });
-    this.#targetText = el("span", { "data-shell": "composer-target-text" });
-    const clear = el(
-      "button",
-      { type: "button", "data-shell": "composer-clear", class: "as-btn" },
-      "Clear",
-    );
-    clear.addEventListener("click", () => this.#bind(undefined));
-    this.#target = el("p", { "data-shell": "composer-target" }, this.#targetText, " ", clear);
-    this.#target.hidden = true;
+    this.#target = targetRow();
+    this.#target.clear.addEventListener("click", () => {
+      this.#bind(undefined);
+      // The button goes with its row: the focus must not stay on it.
+      this.#text.focus();
+    });
     this.#text = el("textarea", {
       "data-shell": "composer-text",
       class: "as-field",
@@ -84,11 +76,8 @@ export class ChatColumn {
       maxlength: String(CHAT_MAX),
       rows: "3",
     });
-    this.#send = el(
-      "button",
-      { type: "submit", "data-shell": "composer-send", class: "as-btn", "data-variant": "primary" },
-      "Send",
-    );
+    const foot = composerFoot();
+    this.#send = foot.send;
     this.#note = el("p", {
       "data-shell": "composer-note",
       class: "as-warn",
@@ -98,9 +87,9 @@ export class ChatColumn {
     this.#composer = el(
       "form",
       { "data-shell": "composer", class: "as-composer" },
-      this.#target,
+      this.#target.element,
       this.#text,
-      this.#send,
+      foot.element,
       this.#note,
     );
     this.#composer.addEventListener("submit", (event) => {
@@ -112,12 +101,6 @@ export class ChatColumn {
       event.preventDefault();
       this.#submit();
     });
-    part("chat").replaceChildren(
-      el("h2", { "data-shell": "chat-head", class: "as-chat-head" }, "Chat with the agent"),
-      this.#thread,
-      this.#composer,
-    );
-
     this.#statusText = el("span", { "data-shell": "status-text", class: "as-status-text" });
     this.#status = el(
       "span",
@@ -126,12 +109,28 @@ export class ChatColumn {
       " ",
       this.#statusText,
     );
-    part("header-slot").replaceChildren(this.#status);
+    this.#chatStatus = el("p", { "data-shell": "chat-status", class: "as-chat-status" });
+    part("chat").replaceChildren(
+      el("h2", { "data-shell": "chat-head", class: "as-chat-head" }, "Chat with the agent"),
+      this.#chatStatus,
+      this.#thread,
+      this.#composer,
+    );
+    // One element, moved: the chat's head from 700 px wide, the header's second row under it.
+    const narrow = matchMedia(mediaQueries.chat);
+    const place = (): void => {
+      (statusStandsIn(narrow.matches) === "header-slot"
+        ? part("header-slot")
+        : this.#chatStatus
+      ).append(this.#status);
+    };
+    place();
+    narrow.addEventListener("change", place);
 
     this.#askChange = part<HTMLButtonElement>("ask-change");
     this.#askChange.addEventListener("click", () => {
       if (this.#active === undefined) return;
-      this.#bind({ questionId: this.#active, change: true });
+      this.#bind({ questionId: this.#active });
       reveal();
       this.#text.focus();
     });
@@ -163,9 +162,19 @@ export class ChatColumn {
     const signature = `${chip.agent}|${chip.label}|${chip.activity ?? ""}`;
     if (signature === this.#chip) return;
     this.#chip = signature;
+    // The state and the activity apart: a narrow window keeps the state whole and drops the activity.
     this.#statusText.replaceChildren(
-      chip.label,
-      ...(chip.activity === undefined ? [] : [theirs(chip.activity)]),
+      el("span", { "data-shell": "status-state", class: "as-status-state" }, chip.label),
+      ...(chip.activity === undefined
+        ? []
+        : [
+            el(
+              "span",
+              { "data-shell": "status-activity", class: "as-status-activity" },
+              ": ",
+              theirs(chip.activity),
+            ),
+          ]),
     );
   }
 
@@ -186,25 +195,7 @@ export class ChatColumn {
       const key = keys[index] ?? "";
       let node = this.#items.get(key);
       if (node === undefined) {
-        node = el(
-          "li",
-          {
-            "data-shell": "msg",
-            class: "as-msg",
-            "data-from": item.from,
-            "data-question": item.questionId,
-            ...(item.change === true ? { "data-change": "" } : {}),
-            ...(item.closing === true ? { "data-closing": "" } : {}),
-          },
-          el(
-            "span",
-            { "data-shell": "msg-author", class: "as-msg-author" },
-            authorOf(item, numberOf),
-          ),
-          " ",
-          theirs(item.text),
-          ...(item.from === "user" ? [unreadMark()] : []),
-        );
+        node = messageNode(item, numberOf);
         this.#items.set(key, node);
       }
       // A message of the user says so until a `collect` returns it to the agent (page contract 6.6).
@@ -216,21 +207,32 @@ export class ChatColumn {
       }
     });
     this.#keys = keys;
+    // An empty thread says what the chat is for; the first message, or a closed session, ends it.
+    const empty = thread.length === 0 && board.state.closed === undefined;
+    if (empty && this.#empty.parentElement === null) this.#thread.append(this.#empty);
+    else if (!empty) this.#empty.remove();
     if (stuck) this.#thread.scrollTop = this.#thread.scrollHeight;
   }
 
   #drawTarget(board: Board): void {
     const target = this.#bound;
-    this.#target.hidden = target === undefined;
-    if (target === undefined) return;
-    const index = board.document.questions.findIndex((q) => q.id === target.questionId);
-    this.#targetText.textContent = `On question ${index + 1}`;
+    this.#target.element.hidden = target === undefined;
+    const index =
+      target === undefined
+        ? -1
+        : board.document.questions.findIndex((q) => q.id === target.questionId);
+    const number = index < 0 ? undefined : index + 1;
+    if (target !== undefined && number !== undefined) this.#target.say(targetWords(number));
+    this.#text.placeholder = placeholderOf(target, number);
   }
 
   #bind(target: Target | undefined): void {
     this.#bound = target;
     if (this.#board !== undefined) this.#drawTarget(this.#board);
-    else this.#target.hidden = target === undefined;
+    else {
+      this.#target.element.hidden = target === undefined;
+      this.#text.placeholder = placeholderOf(undefined, undefined);
+    }
   }
 
   #submit(): void {
@@ -257,7 +259,7 @@ export class ChatColumn {
       if (this.#text.value === shown) this.#text.value = "";
       if (this.#bound === target) this.#bind(undefined);
       this.#thread.scrollTop = this.#thread.scrollHeight;
-      if (target?.change === true && baseline !== undefined) {
+      if (target !== undefined && baseline !== undefined) {
         this.marks.asked(target.questionId, baseline);
         this.#changed();
       }

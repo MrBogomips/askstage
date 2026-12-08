@@ -118,6 +118,8 @@ export class BrandScreens {
     if (this.#closing || board === undefined) return;
     this.#closing = true;
     part("closing-bar").hidden = true;
+    // The legend, if it is open, would stay over a screen that covers the board it explains.
+    document.querySelector<HTMLDialogElement>('[data-shell="legend"]')?.close();
     this.#screen?.remove();
     const started = Date.parse(board.state.startedAt);
     const root = part("root");

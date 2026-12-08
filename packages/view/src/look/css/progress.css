@@ -1,0 +1,130 @@
+/*
+ * The progress (DESIGN.md, section 1, "Progress"): the count, a meter of one segment for each
+ * question in the list's order, and every other state in figures and words. The count is `text` at
+ * body size, its figure in weight 700; the figures are small, a figure in `text` and its word in
+ * `muted`, "ready" with its icon in `ink-1` and "postponed" in `warn`. No text in it moves a control
+ * (threat model, T-4): it starts from no width of the header's and is cut where the controls leave
+ * no more (header.css).
+ */
+
+.as-head-facts > .as-progress {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--body);
+  font-size: var(--text-small);
+  text-overflow: clip;
+}
+
+.as-progress-count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.as-progress-count b {
+  font-weight: 700;
+}
+
+.as-progress-count > .as-icon {
+  color: var(--ink-1);
+}
+
+.as-meter {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+  width: min(148px, calc(var(--segments, 1) * 15px - 3px));
+  height: 10px;
+}
+
+/* A segment says its state by its shape, never by its colour alone, and the figures beside the
+   meter say it again in words: a full block for sent, a hollow one for ready, two bars (a pause) for
+   postponed, a dash for declined, the bare track for a question still open or never answered. */
+.as-meter > i {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.as-meter > i[data-state="sent"] {
+  background: var(--ink-1);
+}
+
+.as-meter > i[data-state="ready"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--ink-1);
+}
+
+.as-meter > i[data-state="postponed"] {
+  border-radius: 1px;
+  background: linear-gradient(to right, var(--warn) 0 34%, transparent 34% 66%, var(--warn) 66%);
+}
+
+.as-meter > i[data-state="declined"] {
+  background: linear-gradient(to bottom, transparent 0 35%, var(--muted) 35% 65%, transparent 65%);
+}
+
+/* Past sixteen questions a segment is too thin for a shape: the meter is one bar, sent full and
+   ready striped, and a state is a pattern in it. */
+.as-meter[data-dense] {
+  gap: 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.as-meter[data-dense] > i {
+  min-width: 0;
+  border-radius: 0;
+}
+
+.as-meter[data-dense] > i[data-state="ready"] {
+  background: repeating-linear-gradient(135deg, var(--ink-1) 0 2px, transparent 2px 4px);
+  box-shadow: none;
+}
+
+.as-progress-rest {
+  display: inline-flex;
+  flex: 0 1 auto;
+  gap: 12px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.as-count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-count b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.as-count[data-state="ready"] {
+  color: var(--text);
+}
+
+.as-count[data-state="ready"] > .as-icon {
+  color: var(--ink-1);
+}
+
+.as-count[data-state="postponed"],
+.as-count[data-state="postponed"] b {
+  color: var(--warn);
+}

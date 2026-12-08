@@ -1,6 +1,6 @@
 # Issue #2: board preferences that last
 
-What a user gets: the choices made on the board (theme, light or dark, the list as a rail or a strip, the width of the list and of the chat, animation on or off) are remembered. A new session opens on them, whatever port its board listens on. The controls that change them are drawn by the look (a later stream); this note is about what keeps them.
+What a user gets: the choices made on the board (theme, light or dark, the list as a rail or a strip, the width of the list and of the chat, animation on or off) are remembered. A new session opens on them, whatever port its board listens on. The View menu and the splitters change them (`issue-74.md`); this note is about what keeps them.
 
 ## What works
 

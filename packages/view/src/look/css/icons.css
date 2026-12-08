@@ -1,0 +1,19 @@
+/* Icons: one set drawn for the board (DESIGN.md, section 1, "Icons"). 16 px, or 14 px beside small
+   text, one stroke of 1.5 px with round ends, the colour of the text beside it. The markup hides
+   them from a screen reader: an icon stands beside its words. */
+
+.as-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.as-icon[data-size="s"] {
+  width: 14px;
+  height: 14px;
+}

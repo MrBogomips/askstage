@@ -12,6 +12,9 @@ import type { OverLongMemory } from "./plain-overlong.ts";
 /** How long typing in the free answer pauses before the form hands the answer over. */
 export const FREE_PAUSE_MS = 400;
 
+/** The free answer's `id`, which its label names: one plain form is on screen at a time. */
+const FREE_ID = "as-plain-free";
+
 /** What the form shows: its question, the wording and the answer in it. */
 export const plainKeyOf = (question: BoardQuestion, value: unknown): string =>
   `${question.id}:${question.wording}:${JSON.stringify(value ?? null)}`;
@@ -41,7 +44,7 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
   const free = el("textarea", {
     "data-shell": "plain-free",
     class: "as-free as-field",
-    "aria-label": "Your answer",
+    id: FREE_ID,
     rows: "3",
   });
   free.value = kept?.free ?? start.free;
@@ -80,7 +83,7 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
     if (option.recommended === true) {
       button.append(
         " ",
-        el("span", { "data-shell": "recommended", class: "as-tag" }, "(recommended)"),
+        el("span", { "data-shell": "recommended", class: "as-tag" }, "Recommended"),
       );
     }
     if (option.description !== undefined) {
@@ -120,7 +123,15 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
       clearTimeout(typing);
       changed();
     });
-    box.append(free, tooLong);
+    box.append(
+      el(
+        "label",
+        { "data-shell": "plain-free-label", class: "as-free-label", for: FREE_ID },
+        "Or write your own answer",
+      ),
+      free,
+      tooLong,
+    );
   }
   return box;
 };

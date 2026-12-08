@@ -1,3 +1,9 @@
+/* The shell's body above the demo's bar: it takes what the bar leaves. */
+[data-shell="root"] {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 /* The demo's own strip of controls. Not part of the look: the shell has no such bar. */
 .demo-bar {
   position: relative;

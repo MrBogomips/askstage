@@ -16,6 +16,10 @@ import { DraftState, handOver } from "./hand-over.ts";
 export type DialogDeps = {
   readonly askId: string;
   readonly token: string;
+  /** Called after the dialog closed, whatever closed it: it may have covered the answers bar. */
+  readonly overlayClosed: () => void;
+  /** Draws one frame of the shared tab on the canvas; the browser's own sharing unless a test gives one. */
+  readonly take?: (canvas: HTMLCanvasElement) => Promise<void>;
 };
 
 const SAVED_PATH = new RegExp(`^${MEDIA_FOLDER.replaceAll(".", "\\.")}/[\\w.-]+\\.png$`);
@@ -53,6 +57,8 @@ export class FeedbackDialog {
   #orphans: string[] = [];
   /** The browser is asking to share or taking the picture: the dialog stays aside. */
   #capturing = false;
+  /** The board heard that this opening closed: once for each. */
+  #told = true;
 
   constructor(deps: DialogDeps) {
     this.#deps = deps;
@@ -64,7 +70,18 @@ export class FeedbackDialog {
       const newer = this.#state.useNewer();
       if (newer !== undefined) this.#fill(newer);
     });
-    part("feedback-close").addEventListener("click", () => this.#dialog.close());
+    // The board hears of the close in the same task as the click or the key, not at the dialog's
+    // `close` event, which the browser queues: Send must be held from the moment the dialog goes.
+    part("feedback-close").addEventListener("click", () => {
+      this.#dialog.close();
+      this.#tell();
+    });
+    this.#dialog.addEventListener("cancel", () => this.#tell());
+    // A `close` event is queued by the browser: one that comes after the dialog opened again (a
+    // Capture that ended at once) belongs to the opening before, and the open one has not closed.
+    this.#dialog.addEventListener("close", () => {
+      if (!this.#dialog.open) this.#tell();
+    });
     part("feedback-continue").addEventListener("click", () => this.#continue());
     part("capture").addEventListener("click", () => void this.#capture());
     part("shot-remove").addEventListener("click", () => this.#keepPicture(false));
@@ -97,7 +114,19 @@ export class FeedbackDialog {
   open(): void {
     if (this.#state.shown === undefined || this.#dialog.open || this.#capturing) return;
     part("capture").hidden = !canCapture(part("root"));
+    this.#show();
+  }
+
+  /** Every opening, the first and the one after a Capture: the board has not heard of its close yet. */
+  #show(): void {
+    this.#told = false;
     this.#dialog.showModal();
+  }
+
+  #tell(): void {
+    if (this.#told) return;
+    this.#told = true;
+    this.#deps.overlayClosed();
   }
 
   get #dialog(): HTMLDialogElement {
@@ -125,11 +154,14 @@ export class FeedbackDialog {
   async #capture(): Promise<void> {
     say(part("feedback-note"), undefined);
     // The dialog steps aside, so that the picture shows the session and not the dialog over it.
+    // The answers bar is uncovered until the dialog shows again, so the board is told now, once:
+    // the close event that follows finds it told.
     const dialog = this.#dialog;
+    this.#tell();
     dialog.close();
     this.#capturing = true;
     try {
-      await takePicture(part<HTMLCanvasElement>("shot-preview"));
+      await (this.#deps.take ?? takePicture)(part<HTMLCanvasElement>("shot-preview"));
     } catch (error) {
       say(
         part("feedback-note"),
@@ -140,7 +172,7 @@ export class FeedbackDialog {
       return;
     } finally {
       this.#capturing = false;
-      if (!dialog.open) dialog.showModal();
+      if (!dialog.open) this.#show();
     }
     this.#orphaned(this.#savedPath, "replaced");
     this.#savedPath = undefined;

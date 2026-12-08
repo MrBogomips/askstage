@@ -84,6 +84,28 @@
   letter-spacing: -0.03em;
 }
 
+/* The closing screen signs with the mark and the wordmark side by side, on one baseline, as the
+   activation screen does: the product is named where its last words are read. The wordmark takes the
+   brand's own colour and family, never the board's. */
+.as-lockup {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+
+.as-lockup > .as-mark-logo {
+  width: 64px;
+  height: 64px;
+}
+
+.as-lockup > .as-lockup-name {
+  color: var(--b-text);
+  font-family: inherit;
+  font-size: clamp(36px, 6vw, 48px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
 /* The highlighter stroke under "wrap". */
 .as-hl {
   background: linear-gradient(var(--b-highlight), var(--b-highlight)) no-repeat 0 88% / 100% 0.22em;

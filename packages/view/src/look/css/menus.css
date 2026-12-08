@@ -1,0 +1,264 @@
+/*
+ * Menus (DESIGN.md, section 1, "Menus and chosen values"): a group's mono label, items that are an
+ * icon and words, a line of plain words, the themes as a grid of dots, a segmented choice, and a
+ * switch with a box. The same ring marks every chosen value. A menu is drawn over the board and
+ * moves nothing; it opens on a click or a key, never when pointed at.
+ */
+
+.as-menu-host {
+  position: relative;
+}
+
+.as-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 230px;
+  max-height: calc(100dvh - 72px);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+/* The menu holds the focus for a press on a bare part of it (menu.ts): it is no control, so it
+   draws no ring, and the outline takes no room. */
+.as-shell .as-menu:focus {
+  outline: none;
+}
+
+.as-menu.as-help-menu {
+  width: 296px;
+}
+
+.as-menu.as-view-menu {
+  width: 272px;
+}
+
+/* The items of a labelled group of the Help menu: a group of their own for a screen reader, the same
+   column to the eye. */
+.as-help-menu > [role="group"] {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.as-menu-label {
+  margin: 0;
+  padding: 10px 10px 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+
+.as-menu-label:first-child {
+  padding-top: 6px;
+}
+
+.as-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--target);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.as-menu-item:hover {
+  background: var(--ground);
+}
+
+.as-shell .as-menu-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.as-menu-item > .as-icon:first-child {
+  color: var(--muted);
+}
+
+.as-menu-item:hover > .as-icon:first-child {
+  color: var(--text);
+}
+
+.as-menu-item > .as-icon[data-size="s"]:last-of-type {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* What the items under it do, in the menu's own words: sentence case, at the labels' edge. */
+.as-menu-text {
+  margin: 0;
+  padding: 2px 10px 8px;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+.as-menu-done {
+  display: flex;
+  gap: 6px;
+  padding-top: 6px;
+  color: var(--text);
+}
+
+.as-menu-done > .as-icon {
+  margin-top: 2px;
+  color: var(--ink-1);
+}
+
+.as-menu-rule {
+  height: 1px;
+  margin: 6px 0;
+  background: var(--line);
+}
+
+.as-menu-about {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 10px 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.as-menu-about > .as-wordmark {
+  font-size: 15px;
+}
+
+/* The product's name keeps its case wherever it is written. */
+.as-name {
+  text-transform: none;
+}
+
+/* A theme's dot, a circle of its ink: the one mark of the menu that is no control. Its colour is
+   the property `--swatch`, which the shell sets from the look's validated values. */
+.as-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--swatch, var(--ink-1));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 22%, transparent);
+}
+
+/* Themes: a dot of the theme's ink and its name, in two columns; a long name is cut. The chosen one
+   is ringed, as the chosen mode and the chosen list are: one way to say "this one" in the menu. */
+.as-swatches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin: 0 4px 2px;
+}
+
+.as-swatches > .as-menu-item {
+  min-width: 0;
+  font-size: var(--text-small);
+}
+
+.as-swatches > .as-menu-item > .as-theme-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-swatches > .as-menu-item[aria-checked="true"],
+.as-seg > button[aria-checked="true"] {
+  background: var(--ground);
+  box-shadow: inset 0 0 0 2px var(--ink-1);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* A segmented choice: every value in view, the chosen one ringed and heavier. 8 px frame, 6 px
+   values, no pill. A value is a control. */
+.as-seg {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 2px;
+  margin: 0 4px 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--ground);
+}
+
+.as-seg > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--target);
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--body);
+  font-size: var(--text-small);
+  cursor: pointer;
+  transition: background-color var(--time-hover) var(--ease);
+}
+
+.as-seg > button:hover {
+  background: var(--surface);
+}
+
+.as-shell .as-seg > button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* A switch has a box with a tick. */
+.as-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  color: transparent;
+}
+
+.as-check-item[aria-checked="true"] > .as-box {
+  border-color: var(--ink-1);
+  background: var(--ink-1);
+  color: var(--on-ink);
+}
+
+/* Under 480 px a menu hangs from the header, not from its button: wherever the button falls, the
+   menu is whole inside the window. */
+@media (max-width: 479.98px) {
+  .as-header {
+    position: relative;
+  }
+
+  .as-menu-host {
+    position: static;
+  }
+
+  .as-menu {
+    top: calc(100% + 6px);
+    right: 8px;
+    max-width: calc(100% - 16px);
+  }
+}

@@ -1,0 +1,103 @@
+/*
+ * The chat's parts after the redesign (DESIGN.md, section 1, "Primary button" and "Quiet buttons";
+ * EXPERIENCE.md, section 1, "Chat", and "Change requests"): what the agent has not read is said
+ * quietly, an empty thread says what the chat is for, the composer's foot holds the hint and one
+ * outlined Send, and a change request is named in a row above the box it is typed in. The chat's
+ * own column and the thread are in board.css; this sheet follows it.
+ */
+
+/* In sentence case, small and muted: it is a note, not a label. */
+.as-msg-unread {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.as-thread-empty {
+  margin: auto 0;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: var(--text-small);
+  list-style: none;
+}
+
+/* The composer's width decides whether its hint shows. */
+.as-composer {
+  container-type: inline-size;
+}
+
+.as-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.as-composer-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-composer-hint > span {
+  display: block;
+}
+
+/* The hint shows whole or not at all. */
+@container (max-width: 259.98px) {
+  .as-composer-hint {
+    visibility: hidden;
+  }
+}
+
+/* Send stands beside a field: an outline in `edge`, like the field, never a second filled button. */
+.as-composer-foot > [data-shell="composer-send"] {
+  flex: none;
+  border-color: var(--edge);
+}
+
+.as-composer-foot > [data-shell="composer-send"]:not(:disabled):hover {
+  border-color: var(--ink-1);
+}
+
+/* The question a change request is about, above the box, with its way out. */
+.as-target-row:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.as-target-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.as-target-mark > .as-icon {
+  color: var(--ink-1);
+}
+
+.as-target-mark > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The line above the box is 12 px lower than the other controls (DESIGN.md, "Targets"). */
+.as-btn.as-target-cancel {
+  flex: none;
+  min-height: calc(var(--target) - 12px);
+}

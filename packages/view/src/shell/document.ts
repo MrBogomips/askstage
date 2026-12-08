@@ -3,26 +3,14 @@
 // (DESIGN.md, section 6), which the look styles it by. Both are the seams later streams build on
 // (docs/shell-seams.md). Nothing in it comes from the agent.
 
-import { FEEDBACK_MARKUP, HELP_MARKUP, versionLine } from "./feedback/markup.ts";
+import { FEEDBACK_MARKUP, fillVersion } from "./feedback/markup.ts";
+import { HEADER_MARKUP } from "./header-markup.ts";
+import { iconMarkup } from "./icons.ts";
 
 export const SHELL_TITLE = "AskStage";
 
 export const SHELL_BODY = `<div data-shell="root">
-<header data-shell="header" class="as-header">
-  <span data-shell="wordmark" class="as-wordmark"><i>Ask</i><b>Stage</b></span>
-  <h1 data-shell="title" class="as-session-title"></h1>
-  <span data-shell="progress" class="as-progress" role="status"></span>
-  <span data-shell="connection" class="as-net" role="status"></span>
-  <span data-shell="network" class="as-net" role="status" hidden></span>
-  <span data-shell="header-slot" class="as-grow"></span>
-  <select data-shell="theme" class="as-select" aria-label="Theme"></select>
-  <button data-shell="mode" class="as-btn as-mode" type="button"></button>
-  <button data-shell="list-form" class="as-btn as-list-form" type="button"></button>
-  <button data-shell="chat-toggle" class="as-btn as-chat-toggle" type="button" aria-pressed="false">Chat</button>
-  <button data-shell="send-all" class="as-btn" data-variant="primary" type="button" disabled>Send 0 answers</button>
-  ${HELP_MARKUP}
-  <button data-shell="close" class="as-btn" type="button">Close</button>
-</header>
+${HEADER_MARKUP}
 <details data-shell="look-note" class="as-look-note" hidden>
   <summary data-shell="look-note-summary"></summary>
   <ul data-shell="look-note-list"></ul>
@@ -32,16 +20,18 @@ export const SHELL_BODY = `<div data-shell="root">
   <nav data-shell="list" class="as-rail" aria-label="Questions"></nav>
   <div data-shell="list-splitter" class="as-splitter" data-for="rail" role="separator" aria-orientation="vertical" aria-label="Width of the question list" tabindex="0"></div>
   <main data-shell="main" class="as-main">
-    <p data-shell="notice" class="as-notice" role="status" hidden></p>
-    <div data-shell="closing-bar" class="as-closing-bar" hidden>
-      <span data-shell="closing-countdown" class="as-countdown" role="timer"></span>
-      <button data-shell="closing-keep" class="as-btn" type="button">Keep it on screen</button>
-      <button data-shell="closing-now" class="as-btn" type="button">Close now</button>
+    <div data-shell="notice-box" class="as-notice as-notice-box" hidden>
+      <p data-shell="notice" class="as-notice-text" role="status" hidden></p>
+      <div data-shell="closing-bar" class="as-closing-bar" hidden>
+        <span data-shell="closing-countdown" class="as-countdown" role="timer"></span>
+        <button data-shell="closing-keep" class="as-btn" type="button">Keep it on screen</button>
+        <button data-shell="closing-now" class="as-btn" type="button">Close now</button>
+      </div>
     </div>
     <section data-shell="page" class="as-frame" aria-label="Question">
       <div data-shell="page-bar" class="as-page-bar">
         <p data-shell="page-head" class="as-frame-head"></p>
-        <button data-shell="ask-change" class="as-btn" type="button">Ask for a change</button>
+        <button data-shell="ask-change" class="as-btn as-quiet" type="button" aria-label="Ask for a change">${iconMarkup("change")}<span class="as-ask-long">Ask for a change</span><span class="as-ask-short">Change</span></button>
       </div>
       <div data-shell="page-trouble" class="as-warn" role="alert" hidden></div>
       <div data-shell="page-body" class="as-frame-body"></div>
@@ -61,11 +51,9 @@ export const SHELL_BODY = `<div data-shell="root">
   <div data-shell="chat-splitter" class="as-splitter" data-for="chat" role="separator" aria-orientation="vertical" aria-label="Width of the chat" tabindex="0"></div>
   <aside data-shell="chat" class="as-chat" aria-label="Chat with the agent"></aside>
 </div>
-<div data-shell="ended" class="as-notice" role="alert" hidden></div>
+<div data-shell="ended" class="as-notice as-ended-note" role="alert" hidden></div>
 ${FEEDBACK_MARKUP}
 </div>`;
-
-const VERSION_SLOT = '<p data-shell="help-version" class="as-menu-note"></p>';
 
 /**
  * The whole document, given the inline styles and script the policy admits by hash, and the
@@ -82,7 +70,7 @@ export const shellDocument = (styles: readonly string[], script: string, version
     ...styles.map((style) => `<style>${style}</style>`),
     "</head>",
     '<body class="as-shell" data-starting>',
-    SHELL_BODY.replace(VERSION_SLOT, VERSION_SLOT.replace("></p>", `>${versionLine(version)}</p>`)),
+    fillVersion(SHELL_BODY, version),
     `<script>${script}</script>`,
     "</body>",
     "</html>",

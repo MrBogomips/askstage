@@ -1,0 +1,210 @@
+/*
+ * The page's head, one row (DESIGN.md, section 6, "Page frame"; EXPERIENCE.md, section 1, "Page
+ * frame"): the page's bar holds the head and "Ask for a change", a quiet button with a pencil. Who
+ * made the page, "Sandboxed" and the question it answers never go. Where the row is short the rest
+ * gives way by the row's own width (a container query), in this order: the revision, then the file
+ * (cut at its start first, so its name stays), then the long words ("Agent page", "Q 4", "Change"),
+ * and last the button is its pencil alone, its name kept for a screen reader. Each word with a short
+ * form is two elements and the look shows one: the other is `display: none`, so it is not heard.
+ * The label is a mono label in upper case; the file and the product's name keep their own case.
+ */
+
+.as-page-bar {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  container: bar / inline-size;
+}
+
+.as-frame-head,
+.as-page-bar > .as-frame-head {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+  container-type: inline-size;
+}
+
+.as-page-bar > .as-frame-head {
+  flex: 1 1 0;
+  margin: 0;
+}
+
+.as-fh-label,
+.as-fh-revision,
+.as-fh-questions,
+.as-frame-sandbox,
+.as-frame-readonly {
+  flex: none;
+}
+
+/* Once the session is closed the head says so, in `warn`; it is no part that gives way. */
+.as-frame-readonly {
+  color: var(--warn);
+}
+
+.as-frame-head > .as-frame-sandbox {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+/* The file is cut at its start: the element runs right to left, its text (a `bdi dir="ltr"`) does
+   not, so the end of the path, which names the file, stays. */
+.as-fh-file {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--body);
+  direction: rtl;
+  letter-spacing: 0;
+  text-align: left;
+  text-overflow: ellipsis;
+  text-transform: none;
+}
+
+.as-fh-short,
+.as-fh-qshort {
+  display: none;
+}
+
+@container (max-width: 519.98px) {
+  .as-fh-revision {
+    display: none;
+  }
+}
+
+@container (max-width: 439.98px) {
+  .as-fh-file {
+    display: none;
+  }
+}
+
+@container (max-width: 339.98px) {
+  .as-fh-long {
+    display: none;
+  }
+
+  .as-fh-short {
+    display: inline;
+  }
+}
+
+@container (max-width: 289.98px) {
+  .as-fh-questions {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .as-fh-qlong {
+    display: none;
+  }
+
+  .as-fh-qshort {
+    display: inline;
+  }
+}
+
+/* Once the session is closed the head holds "Read-only" too, 76 px of the row (the word and its gap):
+   the same ladder, each rung that much higher, so the label, "Sandboxed", "Read-only" and the question
+   stay whole as long as the row allows. "Ask for a change" is gone then, and the row has its room. */
+@container (max-width: 595.98px) {
+  .as-frame-head:has(> .as-frame-readonly) > .as-fh-revision {
+    display: none;
+  }
+}
+
+@container (max-width: 515.98px) {
+  .as-frame-head:has(> .as-frame-readonly) > .as-fh-file {
+    display: none;
+  }
+}
+
+@container (max-width: 415.98px) {
+  .as-frame-head:has(> .as-frame-readonly) .as-fh-long {
+    display: none;
+  }
+
+  .as-frame-head:has(> .as-frame-readonly) .as-fh-short {
+    display: inline;
+  }
+}
+
+@container (max-width: 365.98px) {
+  .as-frame-head:has(> .as-frame-readonly) > .as-fh-questions {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .as-frame-head:has(> .as-frame-readonly) .as-fh-qlong {
+    display: none;
+  }
+
+  .as-frame-head:has(> .as-frame-readonly) .as-fh-qshort {
+    display: inline;
+  }
+}
+
+.as-page-bar > .as-btn {
+  flex: none;
+  margin: 2px 4px;
+}
+
+.as-ask-short {
+  display: none;
+}
+
+/* "Ask for a change" reads "Change" in a bar too short for the head's long words and the long button
+   together (the head's long words need 340 px, the button 200), and under 700 px wide whatever the
+   bar (EXPERIENCE.md, section 1). */
+@container bar (max-width: 539.98px) {
+  .as-ask-long {
+    display: none;
+  }
+
+  .as-ask-short {
+    display: inline;
+  }
+}
+
+@media (max-width: 699.98px) {
+  .as-ask-long {
+    display: none;
+  }
+
+  .as-ask-short {
+    display: inline;
+  }
+}
+
+/* In the shortest rows "Ask for a change" is its pencil, with its name for a screen reader, so the
+   label, "Sandboxed" and the question stay whole beside it. */
+@container bar (max-width: 329.98px) {
+  .as-page-bar > .as-btn > :is(.as-ask-long, .as-ask-short) {
+    display: none;
+  }
+}
+
+/* A narrow window, under 700 px wide, or a short one: the spacing is fixed, whatever the tokens say,
+   so the bar is one line of the button's height and the answers' controls keep their place. */
+@media (max-width: 699.98px), (max-height: 519.98px) {
+  .as-frame-head,
+  .as-page-bar > .as-frame-head {
+    padding: 4px 8px;
+  }
+
+  .as-page-bar > .as-btn {
+    margin-block: 0;
+  }
+}

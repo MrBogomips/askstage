@@ -69,6 +69,16 @@ export const mark = (doc: Doc): Elem =>
 export const wordmark = (doc: Doc, tag = "span", className = "as-wordmark"): Elem =>
   el(doc, tag, { class: className }, el(doc, "i", {}, "Ask"), el(doc, "b", {}, "Stage"));
 
+/** The mark and the wordmark side by side, as the closing screen signs (DESIGN.md, section 4). */
+const lockup = (doc: Doc): Elem =>
+  el(
+    doc,
+    "div",
+    { class: "as-lockup" },
+    mark(doc),
+    wordmark(doc, "span", "as-wordmark as-lockup-name"),
+  );
+
 const band = (doc: Doc): Elem =>
   el(
     doc,
@@ -209,6 +219,12 @@ export type ClosingOptions = {
 
 const TAGLINE =
   " is the stage where your coding agent asks, and you decide. Local, open source, yours.";
+// Each figure's label, for one and for any other count.
+const FIGURE_LABELS = [
+  ["answer sent", "answers sent"],
+  ["page built for you", "pages built for you"],
+  ["minute, start to finish", "minutes, start to finish"],
+] as const;
 const SIGNED = "~/mrbogomips $ Made with LOVE for the next generation of builders!";
 
 const https = (href: string): string => {
@@ -263,7 +279,8 @@ export const showClosing = (env: Env, host: Elem, options: ClosingOptions): Scre
   const { doc, clock } = env;
   const { answers, pages, minutes } = options.figures;
   const values = [answers, pages, minutes].map(whole);
-  const labels = ["answers sent", "pages built for you", "minutes, start to finish"];
+  // A label is chosen from the figure's final value, never from the one counting up.
+  const labels = FIGURE_LABELS.map(([one, many], index) => (values[index] === 1 ? one : many));
   const figures = values.map((value, index) =>
     figure(doc, value, labels[index] as string, options.animate ? 0 : value),
   );
@@ -271,7 +288,7 @@ export const showClosing = (env: Env, host: Elem, options: ClosingOptions): Scre
     doc,
     "closing",
     options.animate ? "run" : "still",
-    mark(doc),
+    lockup(doc),
     el(
       doc,
       "h1",

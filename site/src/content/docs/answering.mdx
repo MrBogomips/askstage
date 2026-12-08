@@ -7,34 +7,34 @@ On the board, an answer goes through two steps: you give it on a page, then you 
 
 ## <a id="states" />The states of a question
 
-The question list shows each question with its number, its title and its state:
+The question list shows each question with its number and its title. A state is an icon and words, in one line under the title, and the colour only adds to them. The header's meter shows the same states, one segment for each question, and **What the marks mean**, in the Help menu, explains every mark: see [Progress and its marks](/askstage/look/#progress).
 
 | State in the list | Meaning |
 |---|---|
-| Open | Nothing answered yet. |
+| (the title only) | Open: nothing answered yet. |
 | Ready to send | You gave an answer and have not sent it. |
 | Sent · *summary* | You sent it. A sent answer is final for this session. |
-| Change asked · being rewritten | You asked the agent for a change and it has not rewritten the page yet. The rail shows it beside the state; the strip shows it in the state's place. |
+| Change asked · rewriting | You asked the agent for a change and it has not rewritten the page yet. It stands in the place of the question's state, with a pencil, in the rail and in the strip. |
 | Postponed | You put it off; it stays open. |
 | Declined | You told the agent you will not answer it. This is final. |
 | Not answered | The session closed while the question was still open. |
 
-Questions that share a page are selected together.
+In the rail, a sent answer's summary follows "Sent"; a step of the strip is too narrow for it, and in a small window keeps the title and the state's icon. Questions that share a page are selected together.
 
 ## <a id="pages" />Question pages
 
-A page is an HTML document the agent wrote for one or more questions: a chart with options, sliders with a live outcome, a list to put in order, a document with a comment box per section. The frame around it is headed "Page by the agent", with the file name, its revision, the numbers of the questions it answers, and "Sandboxed".
+A page is an HTML document the agent wrote for one or more questions: a chart with options, sliders with a live outcome, a list to put in order, a document with a comment box per section. The head of the frame around it is one row: "Page by the agent", "Sandboxed", the file name, the numbers of the questions it answers and its revision, with **Ask for a change** at its end. In a small window the revision goes first, then the file, then the longer words ("Agent page", "Q 4", "Change"); who made the page, "Sandboxed" and the question are always there. Once the session is closed the head also says "Read-only".
 
-A page can draw anything, including a button that looks like one of the board's. The board's real controls, **Send**, **Postpone**, **Decline**, **Close** and the chat, are always outside the page's frame. Do not trust a button inside a page that claims to be one of them, and never type a password or a key into a page.
+A page can draw anything, including a button that looks like one of the board's. The board's real controls, **Send**, **Postpone**, **Decline**, **Close session** and the chat, are always outside the page's frame. Do not trust a button inside a page that claims to be one of them, and never type a password or a key into a page.
 
 ## <a id="plain" />The plain question
 
-A question that needs only a text and a few options has no page. AskStage draws it in the same frame, headed "Plain question · drawn by AskStage":
+A question that needs only a text and a few options has no page. AskStage draws it in the same frame, headed "Plain question · drawn by the shell":
 
 - the question's text;
-- its options, as buttons; an option the agent recommends is labelled, but nothing starts chosen;
+- its options, as buttons; an option the agent recommends is tagged "Recommended", but nothing starts chosen;
 - you choose one option, or several when the question allows it;
-- a free answer box, "Your answer", unless the agent turned it off.
+- a free answer box, labelled "Or write your own answer", unless the agent turned it off.
 
 A free answer reaches the answers bar a moment after you stop typing, and at once when you leave the box.
 
@@ -63,7 +63,7 @@ The summary is one line the page wrote to describe your answer. The agent acts o
 
 **Send these answers**, at the end of the answers bar, sends the ready answers of the page on screen; with several ready it names their number, as in **Send these 3 answers**. Only answers you send reach the agent; a sent answer is final for the session.
 
-The board sends what the bar shows when you click. For about a second after a page hands over or changes an answer, sending is held. A click in that second sends nothing and says "Not sent: an answer changed a moment ago. Read the answers above, then send again."
+The board sends what the bar shows when you click. For about a second after a page hands over or changes an answer, sending is held. A click in that second sends nothing and says "Not sent: an answer changed a moment ago. Read the answers above, then send again." A Send reached while the View or the Help menu is still open closes the menu and sends nothing; it says "Not sent: a menu was open over the answers. Read the answers above, then send again."
 
 ### <a id="send-all" />Send n answers
 
@@ -81,9 +81,9 @@ The board sends what the bar shows when you click. For about a second after a pa
 
 When a page is wrong, unclear or missing an option, ask the agent to change it rather than answering around it:
 
-1. Press **Ask for a change**, above the page. The chat box is now bound to that question ("On question 3"); **Clear** unbinds it.
+1. Press **Ask for a change**, in the page's head. The chat box is now bound to that question: above it a line says "Change to question 3", with **Cancel** beside it, and the box asks "What should change on question 3?". **Cancel** unbinds it.
 2. Say what you want and press Enter. The message shows in the chat as "You · change asked on question 3".
-3. The question is marked "Change asked · being rewritten" in the list until the agent rewrites the page or rewords the question, or the session closes. The mark lives in this tab: reload the board and it is gone.
+3. The question is marked "Change asked · rewriting" in the list until the agent rewrites the page or rewords the question, or the session closes. The mark lives in this tab: reload the board and it is gone.
 
 The board never edits a page itself. A change is always the agent rewriting its file.
 
