@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { LINK_PICTURE_BYTES } from "@askstage/contract";
+import { version } from "./helpers.ts";
 import {
   GIF_3X2,
   JPEG_BASE_3X2,
   PNG_RGB_3X2,
   pngDeclaring,
   WEBP_LOSSY_3X2,
-} from "../picture-fixtures.ts";
-import { version } from "./helpers.ts";
+} from "./picture-fixtures.ts";
 import { expectHostMessage, nextState, shell } from "./protocol-requests.ts";
 import { refusedFor, withWalk } from "./walk-board.ts";
 

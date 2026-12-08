@@ -25,9 +25,9 @@ import {
   resolveLinkTarget,
 } from "@askstage/contract";
 import type { LinkFileAccess, LinkFileRefusal, LinkReadRefusal } from "../core/index.ts";
-import { checkPicture } from "../picture-header.ts";
 import type { HostCore } from "./index.ts";
 import { documentMessage, doneMessage, pictureMessage, refusedMessage } from "./messages.ts";
+import { checkPicture } from "./picture-header.ts";
 
 /** How the system's opener answered, as the board host needs it: `notifier`'s `DocumentOpening`. */
 export type LinkOpening = "asked" | "failed" | "no-opener" | "busy" | "not-absolute" | "link-name";

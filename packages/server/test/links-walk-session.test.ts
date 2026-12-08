@@ -3,14 +3,14 @@ import { linkSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from "n
 import { join } from "node:path";
 import { LINK_PICTURE_BYTES, LINK_VIEW_BYTES } from "@askstage/contract";
 import { connectBoard, version } from "./board-host/helpers.ts";
-import { composedAsk, composedSessions } from "./composed-session.ts";
 import {
   GIF_3X2,
   JPEG_BASE_3X2,
   PNG_RGB_3X2,
   pngDeclaring,
   WEBP_LOSSY_3X2,
-} from "./picture-fixtures.ts";
+} from "./board-host/picture-fixtures.ts";
+import { composedAsk, composedSessions } from "./composed-session.ts";
 
 // What a document names, on the real files (docs/shell-seams.md, groups F and minor 1.4; threat
 // model T-16, F9): the real link files over a real project folder, driven through a board socket.

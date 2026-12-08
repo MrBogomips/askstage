@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { LINK_PICTURE_PIXELS, LINK_PICTURE_SIDE } from "@askstage/contract";
-import { checkPicture, type PictureExtension } from "../src/picture-header.ts";
+import { checkPicture, type PictureExtension } from "../../src/board-host/picture-header.ts";
 import {
   GIF_3X2,
   GIF_ANIM_3X2,

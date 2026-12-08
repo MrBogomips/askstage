@@ -45,9 +45,13 @@ the board on `127.0.0.1`.
   or an `update` declares it and keeps the numbers (`core/lifecycle/links.ts`), and checks a file's
   look through the `LinkChecks` port. The port's adapter is `packages/server/src/link-files.ts`:
   it opens a file the way the page-file reader does (`page-files.ts`) and gives the check, the text
-  for the view (up to `LINK_VIEW_BYTES`, UTF-8) and the absolute path for the opener, each time from
-  a fresh look. Nothing about a link is told to the agent or a page; `snapshot` lists links by name
-  and target.
+  for the view (up to `LINK_VIEW_BYTES`, UTF-8), the bytes of a picture (`readBytes`, up to
+  `LINK_PICTURE_BYTES`, no UTF-8 check) and the absolute path for the opener, each time from a
+  fresh look. What a document names (Issue #124): `resolveLinkTarget`
+  (`packages/contract/src/page/link-target.ts`) resolves a target in the name only, and
+  `board-host/link-requests.ts` walks from the declared link on each request; a picture's header is
+  read by `packages/server/src/board-host/picture-header.ts`. Nothing about a link is told to the agent or a
+  page; `snapshot` lists links by name and target.
 - **`snapshot`** writes a JSON record of the session under `.askstage/snapshots/`, or the folder the
   `snapshotFolder` key names: the questions with their status and the answers sent, the pages by
   file and revision, the chat thread. It holds no script, page content or draft (page contract,
@@ -73,8 +77,11 @@ the board on `127.0.0.1`.
   `issued` (for `ticket`) or `refused`. The process also sends, among others, `board`, `state`,
   `closed`, `discarded`, `moved`, `presence` and `agent` (`index.ts` lists them all). One tab holds an ask's socket: a second takes it at once, and the first
   gets `moved` and close code 4409.
-- **A link's two requests** (board protocol 1.3; `board-host/link-requests.ts`). `read` answers
-  `document` with a Markdown file's text as it is now; `open` asks the system's opener to open a
+- **A link's requests** (board protocol 1.3 and 1.4; `board-host/link-requests.ts`). `read` answers
+  `document` with a Markdown file's text as it is now, and with `via` the text of the file a walk
+  from the declared link reaches (each document read at that moment, each target held by its
+  text as written and resolved from its folder); `picture` answers the bytes of a picture such a
+  document names, as base64 data; `open` asks the system's opener to open a
   file, and is refused unless the connection came to a loopback address with a loopback `Host`
   (`isLocalConnection`, `http.ts`). Both name a link by its number, look at the ask's links as they
   are now and work on a closed ask. The opener is `packages/server/src/notifier/document-open.ts`:
