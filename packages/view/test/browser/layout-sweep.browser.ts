@@ -446,7 +446,7 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
         { action: "close", reason: "I have what I need. ".repeat(20) },
       ]);
       await until(() => board.shown("closing-bar"), "the countdown");
-      // While the countdown runs: both buttons show. The four sizes take far less than its 15 s.
+      // While the countdown runs: both buttons show. The sizes take far less than its 15 s.
       const problems: string[] = [];
       for (const size of SIZES_OF_THE_CLOSE) {
         await board.page.setViewportSize(size);
