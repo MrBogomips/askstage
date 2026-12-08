@@ -194,8 +194,6 @@ type Connection = {
   stopTimer: () => void;
   /** Stops counting what the socket sends before its `connect` is accepted. */
   stopCounting: () => void;
-  /** The count of this connection's requests for linked files. */
-  readonly linkBudget: LinkBudget;
 };
 
 const parse = (data: RawData, binary: boolean): unknown => {
@@ -357,6 +355,9 @@ export class Boards {
   readonly #look: (() => Promise<LookMessage | undefined>) | undefined;
   readonly #serving: LinkServing;
   readonly #now: () => number;
+  // The count of each ask's requests for linked files: shared by its connections, and kept as it
+  // stands when another takes the board over. Made at the ask's first request and dropped with it.
+  readonly #budgets = new Map<string, LinkBudget>();
   // Set when the host starts closing: no socket is accepted or heard from then.
   #closing = false;
 
@@ -391,7 +392,6 @@ export class Boards {
       working: false,
       stopTimer: () => undefined,
       stopCounting: () => undefined,
-      linkBudget: new LinkBudget(this.#now),
     };
     this.#sockets.add(socket);
     this.#countBeforeConnect(connection, stream);
@@ -426,6 +426,8 @@ export class Boards {
 
   /** ask-core's events, forwarded to the ask's live board. */
   hear(event: CoreEvent): void {
+    // A discarded ask's count goes with it, whether or not a board is open.
+    if (event.type === "discarded") this.#budgets.delete(event.askId);
     const connection = this.#live.get(event.askId);
     if (connection === undefined) return;
     const handle = this.#heard[event.type] as (connection: Connection, event: CoreEvent) => void;
@@ -655,7 +657,7 @@ export class Boards {
   // `link-busy` when the connection has asked faster than the count fills (`link-budget.ts`); what
   // the request then reads is taken from the count after it.
   #linkRequest(connection: Connection, request: ReadRequest | PictureRequest): void {
-    const budget = connection.linkBudget;
+    const budget = this.#budgetOf(connection.askId);
     if (!budget.take()) {
       this.#send(connection, busyRefusal(request));
       return;
@@ -667,6 +669,15 @@ export class Boards {
         ? readLink(this.#serving, connection.askId, request, spend)
         : pictureLink(this.#serving, connection.askId, request, spend),
     );
+  }
+
+  #budgetOf(askId: string): LinkBudget {
+    let budget = this.#budgets.get(askId);
+    if (budget === undefined) {
+      budget = new LinkBudget(this.#now);
+      this.#budgets.set(askId, budget);
+    }
+    return budget;
   }
 
   // An `open` request: the opener answers after a moment (up to two seconds), so the reply goes out

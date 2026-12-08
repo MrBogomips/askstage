@@ -1,12 +1,12 @@
-// The count of a connection's requests for linked files (threat model T-16, F9; board protocol 1.4):
+// The count of an ask's requests for linked files (threat model T-16, F9; board protocol 1.4):
 // each `read` and `picture` makes the session process read every document on the way and scan each
 // for the target, so a client that asks faster than a reader would keeps the event loop busy. The
 // count is a bucket that fills with time on the session's clock. A request takes one token before
 // anything is read, and is refused as `link-busy` when there is none; once it has read, it takes
 // more in proportion to the bytes it read, so that a request that cost much delays the next more.
-// Nothing here is kept between connections: a new connection starts full.
+// The board host keeps one for each ask, shared by its connections and handed on at a takeover.
 
-/** The most requests a connection may make at once: a document's 32 pictures and its reads fit. */
+/** The most requests an ask may make at once: a document's 32 pictures and its reads fit. */
 export const LINK_BUDGET_CAPACITY = 64;
 
 /** How many tokens come back each second: a document's 32 pictures a second, one after another. */

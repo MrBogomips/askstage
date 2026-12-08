@@ -451,7 +451,7 @@ export type RefusalReason =
   | "link-target"
   // Minor 1.4: the file is not a picture of its type, or declares more pixels than the view shows.
   | "link-picture"
-  // Minor 1.4: the connection asked for linked files faster than the session process answers them.
+  // Minor 1.4: the ask asked for linked files faster than the session process answers them.
   | "link-busy";
 
 export type RefusedMessage = Versioned & {
