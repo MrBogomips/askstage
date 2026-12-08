@@ -6,7 +6,7 @@ import {
   INLINE_BUDGET_MS,
   MAX_INDENT_COLUMNS,
   MAX_INLINE_CHARS,
-  MAX_QUOTE_MARKERS,
+  MAX_LINE_MARKERS,
   tooNested,
 } from "../src/shell/links/lex.ts";
 import { renderMarkdown } from "../src/shell/links/markdown.ts";
@@ -40,12 +40,23 @@ const notice = (box: HTMLElement) =>
 describe("the four hostile inputs of 512 KiB are handled in under five seconds each", () => {
   const nested = (depth: number, indent: number) =>
     Array.from({ length: depth }, (_, level) => `${" ".repeat(indent * level)}- a`).join("\n");
+  // The same nesting written as markers on one line, which no indentation guard sees.
+  const fill = (unit: string) => unit.repeat(Math.ceil(KIB_512 / unit.length)).slice(0, KIB_512);
   const inputs: [string, string, "unformatted" | "partly"][] = [
     ["_a repeated", "_a".repeat(KIB_512 / 2), "partly"],
     ["*a repeated", "*a".repeat(KIB_512 / 2), "partly"],
     ["a list nested 700 deep (512 KiB)", nested(700, 2), "unformatted"],
     ["a list nested 2,000 deep", nested(2_000, 2), "unformatted"],
     ["> repeated", ">".repeat(KIB_512), "unformatted"],
+    [
+      "a list nested 2,000 deep by markers, line after line",
+      fill(`${"- ".repeat(2_000)}a\n`),
+      "unformatted",
+    ],
+    ["- repeated on one line", fill("- "), "unformatted"],
+    ["1. repeated on one line", fill("1. "), "unformatted"],
+    ["> - alternating on one line", fill("> - "), "unformatted"],
+    ["- > alternating on one line", fill("- > "), "unformatted"],
     ["> > > repeated on many lines", `${"> ".repeat(40)}x\n`.repeat(KIB_512 / 82), "unformatted"],
   ];
   for (const [name, text, how] of inputs) {
@@ -78,7 +89,7 @@ describe("before lexing: a nesting the builder would not draw is shown unformatt
   });
 
   test("a line that starts with more than 32 quotation markers, blanks between them allowed", () => {
-    expect(MAX_QUOTE_MARKERS).toBe(32);
+    expect(MAX_LINE_MARKERS).toBe(32);
     expect(tooNested(`${">".repeat(32)} a`)).toBe(false);
     expect(tooNested(`${">".repeat(33)} a`)).toBe(true);
     expect(tooNested(`${"> ".repeat(33)}a`)).toBe(true);
@@ -87,6 +98,23 @@ describe("before lexing: a nesting the builder would not draw is shown unformatt
     // A marker that is not at the line's start does not count.
     expect(tooNested(`a ${">".repeat(100)}`)).toBe(false);
     expect(tooNested("a\n> b\n> > c\n")).toBe(false);
+  });
+
+  test("list bullets and numbers count as markers too, alone or among quotation markers", () => {
+    expect(tooNested(`${"- ".repeat(32)}a`)).toBe(false);
+    expect(tooNested(`${"- ".repeat(33)}a`)).toBe(true);
+    expect(tooNested(`${"1. ".repeat(33)}a`)).toBe(true);
+    expect(tooNested(`${"2) ".repeat(33)}a`)).toBe(true);
+    expect(tooNested(`${"* ".repeat(33)}a`)).toBe(true);
+    expect(tooNested(`${"+ ".repeat(33)}a`)).toBe(true);
+    expect(tooNested(`${"> - ".repeat(17)}a`)).toBe(true);
+    expect(tooNested(`${"- > ".repeat(17)}a`)).toBe(true);
+    // Not markers: a dash or a number with no blank after it, a number with no closer.
+    expect(tooNested(`${"-".repeat(100)} a`)).toBe(false);
+    expect(tooNested(`${"1.".repeat(100)}`)).toBe(false);
+    expect(tooNested(`${"12 ".repeat(100)}`)).toBe(false);
+    expect(tooNested(`${"-a ".repeat(100)}`)).toBe(false);
+    expect(tooNested("-\n-\n-\n")).toBe(false);
   });
 
   test("an ordinary document is not caught: indented code, nested lists, quotations", () => {

@@ -14,8 +14,11 @@ import { Lexer, type Token } from "marked";
 /** A line that starts with more columns of blanks than this (a tab counts as 4) is nesting not drawn. */
 export const MAX_INDENT_COLUMNS = 128;
 
-/** A line that starts with more quotation markers than this is nesting not drawn. */
-export const MAX_QUOTE_MARKERS = 32;
+/**
+ * A line that starts with more container markers than this (`>`, a list bullet or a list number,
+ * with blanks between them) is nesting not drawn: each marker opens a level.
+ */
+export const MAX_LINE_MARKERS = 32;
 
 /** An inline item longer than this is not lexed. */
 export const MAX_INLINE_CHARS = 16 * 1024;
@@ -27,10 +30,28 @@ const TAB_COLUMNS = 4;
 
 const isBlank = (code: number): boolean => code === 32 || code === 9;
 
+const isDigit = (code: number): boolean => code >= 48 && code <= 57;
+
+/**
+ * How many characters a container marker takes at `at`, or none: `>`, a bullet (`-`, `*` or `+`)
+ * or a number with its `.` or `)`, the last two only when a blank follows, as the parser reads them.
+ */
+const markerAt = (text: string, at: number): number => {
+  const code = text.charCodeAt(at);
+  if (code === 62) return 1;
+  const blank = (index: number) => isBlank(text.charCodeAt(index));
+  if ((code === 45 || code === 42 || code === 43) && blank(at + 1)) return 1;
+  let end = at;
+  while (end < text.length && end - at < 10 && isDigit(text.charCodeAt(end))) end += 1;
+  const closer = text.charCodeAt(end);
+  if (end > at && (closer === 46 || closer === 41) && blank(end + 1)) return end + 1 - at;
+  return 0;
+};
+
 /**
  * Whether some line starts with more than `MAX_INDENT_COLUMNS` columns of blanks, or with more than
- * `MAX_QUOTE_MARKERS` quotation markers (`>`, with blanks allowed between them). One pass over the
- * text, with no backtracking.
+ * `MAX_LINE_MARKERS` container markers, blanks allowed between them. One pass over the text, with
+ * no backtracking.
  */
 export const tooNested = (text: string): boolean => {
   const length = text.length;
@@ -43,12 +64,12 @@ export const tooNested = (text: string): boolean => {
     }
     if (columns > MAX_INDENT_COLUMNS) return true;
     let markers = 0;
-    while (at < length && text.charCodeAt(at) === 62) {
+    for (let size = markerAt(text, at); size > 0; size = markerAt(text, at)) {
       markers += 1;
-      at += 1;
+      if (markers > MAX_LINE_MARKERS) return true;
+      at += size;
       while (at < length && isBlank(text.charCodeAt(at))) at += 1;
     }
-    if (markers > MAX_QUOTE_MARKERS) return true;
     // The rest of the line: to its end, whether `\n` or `\r` ends it.
     while (at < length && text.charCodeAt(at) !== 10 && text.charCodeAt(at) !== 13) at += 1;
     at += 1;
