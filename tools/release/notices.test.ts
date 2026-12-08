@@ -424,7 +424,8 @@ describe("the real bundle", () => {
       }
       // Whatever the shell's script holds is declared by the view: the isolated linker resolves nothing else.
       for (const file of held) {
-        const name = file.match(/\/node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1] ?? "";
+        // The isolated linker keeps a package at `node_modules/.bun/<name>@<version>/node_modules/<name>`: the last segment names it.
+        const name = file.match(/.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1] ?? "";
         expect(declared).toContain(name);
       }
     },

@@ -43,16 +43,21 @@ const documentOf = (ask: BoardLink[], first: BoardLink[], second: BoardLink[]): 
 let links: Links;
 let overlays: number;
 let reads: number[];
+let answer: string;
 beforeEach(() => {
   doc.body.innerHTML =
     '<button data-shell="links-open" type="button" hidden><svg></svg><span class="as-links-word">Links</span><span class="as-links-count"></span></button>';
   overlays = 0;
   reads = [];
+  answer = "# Notes";
   links = new Links({
     open: async () => ({ type: "done", version: "1.3", id: 1 }) as never,
     overlayClosed: () => void overlays++,
     network: () => false,
-    readHere: (link) => void reads.push(link.key),
+    read: async (key) => {
+      reads.push(key);
+      return { type: "document", version: "1.3", id: 1, key, text: answer } as never;
+    },
   });
 });
 
@@ -88,5 +93,67 @@ describe("the control", () => {
     expect(overlays).toBe(1);
     links.render(board, ["q1"]);
     expect(part("links-open").hidden).toBe(true);
+  });
+});
+
+const note: BoardLink = { key: 4, name: "Notes", kind: "markdown", file: "docs/notes.md" };
+const later = () => new Promise<void>((done) => setTimeout(done, 0));
+const withNote = (): BoardDocument => documentOf([note], [web(1)], []);
+
+describe("the Markdown view", () => {
+  test("Read here opens it over the dialog, which stays open under it, and asks for that file", async () => {
+    links.render(withNote(), ["q1"]);
+    part("links-open").click();
+    (doc.querySelector('[data-key="4"] [data-action="read"]') as HTMLElement).click();
+    await later();
+    expect(reads).toEqual([4]);
+    expect(links.view.isOpen).toBe(true);
+    expect(links.dialog.isOpen).toBe(true);
+    expect(doc.querySelector(".as-doc-body h1")?.textContent).toBe("Notes");
+  });
+
+  test("Close brings the dialog back with the focus on that row's Read here, and tells the board", async () => {
+    links.render(withNote(), ["q1"]);
+    part("links-open").click();
+    (doc.querySelector('[data-key="4"] [data-action="read"]') as HTMLElement).click();
+    (doc.querySelector('[data-shell="links-doc-close"]') as HTMLElement).click();
+    await later();
+    expect(links.view.isOpen).toBe(false);
+    expect(links.dialog.isOpen).toBe(true);
+    expect(overlays).toBe(1);
+    expect(doc.activeElement).toBe(doc.querySelector('[data-key="4"] [data-action="read"]'));
+  });
+
+  test("a board that ended closes the view and the dialog under it, and the board is told for each", async () => {
+    links.render(withNote(), ["q1"]);
+    part("links-open").click();
+    (doc.querySelector('[data-key="4"] [data-action="read"]') as HTMLElement).click();
+    links.ended();
+    await later();
+    expect(links.view.isOpen).toBe(false);
+    expect(links.dialog.isOpen).toBe(false);
+    expect(overlays).toBe(2);
+  });
+
+  test("links that drop to none close the view with the dialog", async () => {
+    links.render(withNote(), ["q1"]);
+    part("links-open").click();
+    (doc.querySelector('[data-key="4"] [data-action="read"]') as HTMLElement).click();
+    links.render(documentOf([], [], []), ["q1"]);
+    await later();
+    expect(links.view.isOpen).toBe(false);
+    expect(links.dialog.isOpen).toBe(false);
+  });
+
+  test("links that change while the view is open leave it open; the dialog under it is drawn again when it closes", async () => {
+    links.render(withNote(), ["q1"]);
+    part("links-open").click();
+    (doc.querySelector('[data-key="4"] [data-action="read"]') as HTMLElement).click();
+    links.render(documentOf([], [web(1)], []), ["q1"]);
+    expect(links.view.isOpen).toBe(true);
+    (doc.querySelector('[data-shell="links-doc-close"]') as HTMLElement).click();
+    await later();
+    expect(links.dialog.isOpen).toBe(true);
+    expect(doc.querySelectorAll(".as-link")).toHaveLength(1);
   });
 });

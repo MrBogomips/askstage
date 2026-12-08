@@ -163,8 +163,7 @@ export class Shell {
       open: (key) => this.#connection.request({ type: "open", key }),
       overlayClosed: () => this.#extras.overlayClosed(),
       network: () => overNetwork(part("root")),
-      // The Markdown view comes with the next part of the slice; its button has nothing to open yet.
-      readHere: () => undefined,
+      read: (key) => this.#connection.request({ type: "read", key }),
     });
     this.#wireControls();
     this.#watchTheme();

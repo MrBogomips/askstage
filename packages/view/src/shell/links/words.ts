@@ -65,7 +65,59 @@ export const openRefusal = (reason: string, file: string): Words => {
       return ["Not opened: another file is being opened. Try again in a moment."];
     case "not-local":
       return [NETWORK_NOTE];
+    case "unknown-link":
+      return [UNKNOWN_LINK];
     default:
       return [`Not opened: the session refused it (${reason}).`];
+  }
+};
+
+// ---- The Markdown view ----
+
+/** In place of the document while its text is on its way. */
+export const READING = "Reading…";
+export const RELOAD = "Reload";
+export const DISMISS = "Dismiss";
+
+/** In place of the document when the builder threw (a lexer that ran out of stack, for one). */
+export const FORMAT_FAILED = "This file could not be formatted. Here is its text.";
+
+/** The bar at the foot of the view. The target is the document's own text, shown apart in a `bdi`. */
+export const BAR_GOES_TO = "This link goes to ";
+export const BAR_NOT_OPENED = "Not opened from here: ";
+export const BAR_WEB_ONLY = ". AskStage opens web addresses only.";
+export const BAR_NO_HEADING_BEFORE = "This document has no heading for ";
+export const BAR_NO_HEADING_AFTER = ".";
+
+/** A picture is never fetched: this stands for it. */
+export const PICTURE_NOT_SHOWN = "Picture not shown";
+
+/** A task item's box, for a screen reader. */
+export const TASK_DONE = "Done";
+export const TASK_OPEN = "Not done";
+
+/** The link is no longer one of the session's links: the agent replaced them. */
+export const UNKNOWN_LINK =
+  "This link is no longer one of the session's links. Close to see the current ones.";
+
+/** The socket closed before the session sent the text. */
+export const READ_OFFLINE = "The board lost its connection to the session.";
+
+/** What the view says in place of a document the session did not give, by its reason. */
+export const readRefusal = (reason: string, network: boolean): string => {
+  switch (reason) {
+    case "link-missing":
+      return "This file is no longer there, or is no longer a plain file of the project.";
+    case "link-too-large":
+      // Over the network there is no application to open it in: the line says no more than is so.
+      return network
+        ? "This file is larger than the 512 KiB the view reads."
+        : "This file is larger than the 512 KiB the view reads. Open it in its application.";
+    case "link-not-text":
+      return "This file is not UTF-8 text.";
+    case "unknown-link":
+      return UNKNOWN_LINK;
+    default:
+      return `The session refused to read it (${reason}).`;
   }
 };

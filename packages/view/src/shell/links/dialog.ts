@@ -15,19 +15,16 @@ import { el, part } from "../dom.ts";
 import { icon } from "../icon.ts";
 import type { IconName } from "../icons.ts";
 import { type LinkGroup, linkCount, linkSignature, linkTargetOf } from "./model.ts";
+import { clear, openOutcome, say } from "./outcome.ts";
 import { webAddressOf, webControl } from "./web-control.ts";
 import {
   KIND_WORDS,
   LINKS_CHANGED,
   NETWORK_NOTE,
   NOT_A_WEB_ADDRESS,
-  OPEN_ASKED,
   OPEN_IN_APP,
-  OPEN_OFFLINE,
   OTHER_HOST,
-  openRefusal,
   READ_HERE,
-  type Words,
 } from "./words.ts";
 
 export type LinksDialogDeps = {
@@ -47,20 +44,6 @@ const KIND_ICON: Readonly<Record<BoardLink["kind"], IconName>> = {
   web: "globe",
   markdown: "page-lines",
   document: "page-fold",
-};
-
-type Outcome = "asked" | "refused";
-
-const say = (node: HTMLElement, words: Words, outcome: Outcome): void => {
-  node.replaceChildren(
-    ...words.map((word) => (typeof word === "string" ? word : el("bdi", {}, word.file))),
-  );
-  node.dataset.outcome = outcome;
-};
-
-const clear = (node: HTMLElement): void => {
-  node.replaceChildren();
-  delete node.dataset.outcome;
 };
 
 export class LinksDialog {
@@ -235,12 +218,8 @@ export class LinksDialog {
     // A row drawn again since is another row: an answer for the old one is not shown on the new.
     if (!row.isConnected) return;
     button.disabled = false;
-    if (reply.type === "done") say(outcome, [OPEN_ASKED], "asked");
-    else if (reply.type === "offline") say(outcome, [OPEN_OFFLINE], "refused");
-    else {
-      const reason = reply.type === "refused" ? reply.reason : "unexpected";
-      say(outcome, openRefusal(reason, link.file ?? ""), "refused");
-    }
+    const told = openOutcome(reply, link.file ?? "");
+    say(outcome, told.words, told.outcome);
   }
 
   // ---- The dialog ----

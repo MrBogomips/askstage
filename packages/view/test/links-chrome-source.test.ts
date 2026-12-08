@@ -2,15 +2,27 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The shell's own chrome for links (the dialog, the head's control, the control that opens a web
-// address; threat model, T-16, Rules): read as text, the files of `links/` write no markup string
+// The shell's own chrome for links (the dialog, the head's control, the Markdown view's dialog and
+// its bar, the control that opens a web address; threat model, T-16, Rules): read as text, the files of `links/` write no markup string
 // and no script opens a window. The `a` and its `href` are made in one file only, which the
 // Markdown view's bar shares: this is the one file a test of the view's own source exempts.
 
 const FOLDER = join(import.meta.dir, "..", "src", "shell", "links");
-// The files of the dialog's part of the slice, by name. The Markdown view's builder has its own source
-// test: it reads a token list and must name `link`, `image` and `href` as the parser does.
-const CHROME = ["dialog.ts", "head.ts", "index.ts", "model.ts", "web-control.ts", "words.ts"];
+// The chrome's files, by name. The Markdown view's builder has its own source test
+// (links-markdown-source.test.ts): it reads a token list and must name `link`, `image` and `href`
+// as the parser does. A file in neither list fails the first test below: it is a decision.
+const CHROME = [
+  "bar.ts",
+  "dialog.ts",
+  "head.ts",
+  "index.ts",
+  "model.ts",
+  "outcome.ts",
+  "view.ts",
+  "web-control.ts",
+  "words.ts",
+];
+const BUILDER = ["front-matter.ts", "markdown.ts", "slug.ts", "tokens.ts"];
 const sources = readdirSync(FOLDER)
   .filter((name) => CHROME.includes(name))
   .map((name) => ({ name, text: readFileSync(join(FOLDER, name), "utf8") }));
@@ -20,8 +32,9 @@ const code = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("the files of links/", () => {
-  test("there are files to read: all six", () => {
+  test("there are files to read: all nine, and the folder holds no other than the builder's four", () => {
     expect(sources.map((file) => file.name).sort()).toEqual([...CHROME].sort());
+    expect(readdirSync(FOLDER).sort()).toEqual([...CHROME, ...BUILDER].sort());
   });
 
   test("write no markup string, parse none and open no window", () => {
