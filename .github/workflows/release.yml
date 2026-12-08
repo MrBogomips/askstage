@@ -7,9 +7,12 @@ name: Release
 # build output. The tag stays on its main commit; the release branch's commit names it in its
 # message.
 #
-# `build` only reads. `publish` is the one job with a write token: it runs git and gh alone and
-# trusts nothing in the build's artifact beyond the zip it verifies and opens. No `github` context
-# reaches a `run:` script except through `env:`.
+# `build` only reads. `publish` is the one job that writes: its token creates the GitHub release, and
+# the deploy key in the RELEASE_DEPLOY_KEY secret, which only its push step names, pushes the
+# `release` branch over SSH. Once a separate ruleset refuses updates to `release` with deploy keys as
+# its only bypass (Issue #95), the job token can no longer push the branch. The job runs git, ssh
+# and gh alone and trusts nothing in the build's artifact beyond the zip it verifies and opens. No
+# `github` context or secret reaches a `run:` script except through `env:`.
 #
 # The build steps call the release tools (tools/release/assemble.ts,
 # tool-names.ts, smoke.ts, package.ts) and expect the bundle at dist/askstage.mjs inside the tree.
@@ -202,14 +205,27 @@ jobs:
           fi
           COMMIT=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$TREE" ${PARENT:+-p "$PARENT"} -m "release: v${VERSION} from ${GITHUB_SHA}")
           git update-ref refs/heads/release "$COMMIT"
+      # The push goes over SSH with the deploy key, never with the job token. The key is written for
+      # this step alone, readable by the runner's user only, and removed when the step ends. GitHub's
+      # ed25519 host key is pinned here, as api.github.com/meta publishes it: a host that does not
+      # hold it is refused, and if GitHub ever replaces it the push fails until this line is updated.
       - name: Push the release branch
         if: env.RESUME != '1'
         run: |
-          gh auth setup-git
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::The RELEASE_DEPLOY_KEY secret is not set: the release branch cannot be pushed."
+            exit 1
+          fi
+          SSH_DIR="$RUNNER_TEMP/release-ssh"
+          trap 'rm -rf "$SSH_DIR"' EXIT
+          (umask 077 && mkdir "$SSH_DIR" && printf '%s\n' "$DEPLOY_KEY" > "$SSH_DIR/key")
+          printf 'github.com %s\n' "$GITHUB_HOST_KEY" > "$SSH_DIR/known_hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i '$SSH_DIR/key' -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$SSH_DIR/known_hosts' -o GlobalKnownHostsFile=/dev/null -o HostKeyAlgorithms=ssh-ed25519"
           export GIT_DIR="$RUNNER_TEMP/release.git"
-          git push origin refs/heads/release:refs/heads/release
+          git push "git@github.com:${GITHUB_REPOSITORY}.git" refs/heads/release:refs/heads/release
         env:
-          GH_TOKEN: ${{ github.token }}
+          DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          GITHUB_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
       - name: Create the GitHub release
         run: |
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag \

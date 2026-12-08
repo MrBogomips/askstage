@@ -57,7 +57,7 @@ One line each; the binding text is in the cited IDs.
 | `.claude/settings.json` | The site-kit declaration: the `web-platform` marketplace, the `site-kit` plugin and the session-start hook that checks it; written by `mrbogomips-seo site-kit setup`, which keeps the file's other entries | Tooling | committed |
 | `.github/` | Issue templates, CI, release and Pages workflows | Tooling | committed |
 | `site/` | The user documentation site, in English and Italian, written from `docs/user-notes/` and checked against the code; its own pnpm toolchain and lockfile, outside the Bun workspace; how to build it and write a page in `site/README.md` | Published by the Pages workflow on a push to `main` that changes it, or by hand; never overrides `docs/` | committed |
-| `release` branch | The built plugin tree, one commit per release, written only by `release.yml` (by convention: the threat model's R-11), never merged; it carries no marketplace file: users install `askstage@mrbogomips` from the owner's marketplace (`MrBogomips/claude-plugins`), whose entry reads this branch | Generated | remote only |
+| `release` branch | The built plugin tree, one commit per release, written only by `release.yml` (by convention), which pushes it with the deploy key in the `RELEASE_DEPLOY_KEY` secret (only deploy keys may update it once a separate ruleset refuses updates, Issue #95; which runs can read the key, Issue #94 and the threat model's R-11), never merged; it carries no marketplace file: users install `askstage@mrbogomips` from the owner's marketplace (`MrBogomips/claude-plugins`), whose entry reads this branch | Generated | remote only |
 
 There is no spec-driven framework: one Issue, one pull request.
 
