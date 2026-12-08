@@ -66,6 +66,12 @@ export class LinksDialog {
   #note: HTMLElement | undefined;
   /** The board heard that this opening closed: once for each. */
   #told = true;
+  /**
+   * The links changed since the user last looked at the rows: drawn behind the Markdown view that
+   * covered the dialog, the line "These links changed" was not seen, and the view's close shows it.
+   * Cleared when the view opens (what was drawn before it was seen) and at each opening.
+   */
+  #unseen = false;
 
   constructor(deps: LinksDialogDeps) {
     this.#deps = deps;
@@ -84,7 +90,10 @@ export class LinksDialog {
     this.#groups = groups;
     if (!this.isOpen) return;
     if (linkCount(groups) === 0) this.#closeEmpty();
-    else if (linkSignature(groups) !== this.#drawn) this.#draw(true, true);
+    else if (linkSignature(groups) !== this.#drawn) {
+      this.#unseen = true;
+      this.#draw(true, true);
+    }
   }
 
   /** Opens the dialog at its top, the focus on its title, the rows as the links are now. */
@@ -92,6 +101,7 @@ export class LinksDialog {
     if (linkCount(this.#groups) === 0) return;
     const dialog = this.#dialog ?? this.#make();
     if (dialog.open) return;
+    this.#unseen = false;
     this.#draw(false, false);
     this.#told = false;
     dialog.showModal();
@@ -110,8 +120,10 @@ export class LinksDialog {
       this.#closeEmpty();
       return;
     }
-    // The second click of a double click on the view's Close lands on a row, changed or not.
-    this.#draw(linkSignature(this.#groups) !== this.#drawn, true);
+    // The second click of a double click on the view's Close lands on a row, changed or not. The
+    // line shows when the links changed under the view, once: this return is the first look.
+    this.#draw(this.#unseen || linkSignature(this.#groups) !== this.#drawn, true);
+    this.#unseen = false;
     const read = this.#body?.querySelector<HTMLElement>(`[data-key="${key}"] [data-action="read"]`);
     (read ?? this.#title)?.focus({ preventScroll: true });
   }
@@ -207,7 +219,9 @@ export class LinksDialog {
       READ_HERE,
     );
     button.addEventListener("click", (event) => {
-      if (!this.#hold.blocks(event)) this.#deps.readHere(link);
+      if (this.#hold.blocks(event)) return;
+      this.#unseen = false;
+      this.#deps.readHere(link);
     });
     return button;
   }

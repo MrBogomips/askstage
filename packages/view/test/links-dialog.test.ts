@@ -696,6 +696,50 @@ describe("T-2: the controls of rows drawn again by the agent's update are held f
     expect(action(rowOf(2), "read")?.getAttribute("aria-disabled")).toBe("true");
   });
 
+  const changedLine = () => (dlg().querySelector(".as-links-changed") as HTMLElement).hidden;
+
+  test("F1: links replaced while the view covers the dialog show the changed line when the view closes, once", () => {
+    held.update(groups([WHOLE_SESSION, [note(1)]]));
+    held.open();
+    time.advance(LINK_HOLD_MS);
+    press(action(rowOf(1), "read"));
+    expect(reads.map((link) => link.key)).toEqual([1]);
+    // The agent replaces the links under the view: the line is drawn, behind it.
+    held.update(groups([WHOLE_SESSION, [note(1), note(2)]]));
+    held.backFromView(1);
+    expect(changedLine()).toBe(false);
+    expect(rows().map((r) => r.getAttribute("data-key"))).toEqual(["1", "2"]);
+    expect(action(rowOf(2), "read")?.getAttribute("aria-disabled")).toBe("true");
+    // A later return with nothing changed shows no line.
+    time.advance(LINK_HOLD_MS);
+    press(action(rowOf(1), "read"));
+    held.backFromView(1);
+    expect(changedLine()).toBe(true);
+  });
+
+  test("F1: a change the user saw before the view opened is not shown again when the view closes", () => {
+    held.update(groups([WHOLE_SESSION, [note(1)]]));
+    held.open();
+    time.advance(LINK_HOLD_MS);
+    held.update(groups([WHOLE_SESSION, [note(1), note(2)]]));
+    expect(changedLine()).toBe(false);
+    time.advance(LINK_HOLD_MS);
+    press(action(rowOf(1), "read"));
+    held.backFromView(1);
+    expect(changedLine()).toBe(true);
+  });
+
+  test("F1: a change under the view is forgotten when the dialog closes and opens again", async () => {
+    held.update(groups([WHOLE_SESSION, [note(1)]]));
+    held.open();
+    held.update(groups([WHOLE_SESSION, [note(1), note(2)]]));
+    part("links-close").click();
+    await later();
+    held.open();
+    held.backFromView(1);
+    expect(changedLine()).toBe(true);
+  });
+
   test("a hold that was running when the dialog closed is not there when it opens again", async () => {
     held.update(mixed(1));
     held.open();

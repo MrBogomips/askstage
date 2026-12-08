@@ -632,6 +632,48 @@ describe("F8: the holds when the view closes", () => {
   });
 });
 
+describe("F1: links the agent replaces under the view", () => {
+  test("F1: the dialog shows its changed line when the view closes, with the new rows, held", async () => {
+    const ask = await askOf(world, "f1-changed");
+    const board = await Board.open(world, ask);
+    await board.select("guarantee");
+    await openView(board, "Design notes");
+    await world.session.update(ask.askId, [
+      {
+        action: "links",
+        questionId: "guarantee",
+        links: [
+          { name: "Vendor docs v2", url: "http://links.test/vendor/v2" },
+          { name: "Design notes", file: "docs/notes.md" },
+        ],
+      },
+    ]);
+    await until(
+      async () => (await rowFor(board, "Vendor docs v2").count()) === 1,
+      "the dialog drawn again behind the view",
+    );
+    await viewOf(board).getByRole("button", { name: "Close" }).click();
+    await dialogOf(board).waitFor({ state: "visible" });
+    const notice = dialogOf(board).locator(".as-links-changed");
+    expect(await notice.isVisible()).toBe(true);
+    expect(await notice.textContent()).toBe("These links changed. Here are the current ones.");
+    expect(await rowFor(board, "Vendor docs v2").count()).toBe(1);
+    // The rows that came back are held for a second.
+    const open = rowFor(board, "Design notes")
+      .first()
+      .getByRole("button", { name: "Open in its application" });
+    expect(await open.getAttribute("aria-disabled")).toBe("true");
+    // A second return with nothing changed shows no line.
+    await sleep(1_100);
+    await rowFor(board, "Design notes").first().getByRole("button", { name: "Read here" }).click();
+    await viewOf(board).waitFor({ state: "visible" });
+    await viewOf(board).getByRole("button", { name: "Close" }).click();
+    await dialogOf(board).waitFor({ state: "visible" });
+    expect(await notice.isVisible()).toBe(false);
+    await board.close();
+  });
+});
+
 describe("the layout and the keyboard", () => {
   test("the view fits a window of 360 by 420 px, scrolls in its body alone, and every control is reached with Tab", async () => {
     const board = await Board.open(world, await askOf(world, "fit"));
