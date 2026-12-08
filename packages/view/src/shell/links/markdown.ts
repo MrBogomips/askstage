@@ -7,16 +7,25 @@
 // - markup written in the file (`html` tokens, block and inline) and a picture are shown as text;
 // - a link is a button that opens nothing: the view decides what its press shows;
 // - nesting stops at `MAX_DEPTH`: what lies deeper shows as its raw text;
-// - when the lexer or the builder throws, the file's own text is shown, unformatted.
+// - when the lexer or the builder throws, or a line nests deeper than the builder draws, the file's
+//   own text is shown, unformatted; an inline item too long to format is shown as its text, under a
+//   line that says so (`lex.ts`: the bound on the work, threat model R-13).
 //
 // Only the lexer of the parser is used: no renderer, no function that returns HTML.
 
-import { Lexer, type Token, type Tokens } from "marked";
+import type { Token, Tokens } from "marked";
 import { el } from "../dom.ts";
 import { splitFrontMatter } from "./front-matter.ts";
+import { boundedLex, tooNested } from "./lex.ts";
 import { Headings } from "./slug.ts";
 import { childrenOf, decodeEntities, plainOf } from "./tokens.ts";
-import { FORMAT_FAILED, PICTURE_NOT_SHOWN, TASK_DONE, TASK_OPEN } from "./words.ts";
+import {
+  FORMAT_FAILED,
+  PARTLY_UNFORMATTED,
+  PICTURE_NOT_SHOWN,
+  TASK_DONE,
+  TASK_OPEN,
+} from "./words.ts";
 
 /** How deep a document may nest (quotations, lists, emphasis, links) before its raw text is shown. */
 export const MAX_DEPTH = 32;
@@ -64,8 +73,6 @@ const node = (
 const AUTO = { dir: "auto" } as const;
 
 export type Lex = (text: string) => Token[];
-
-const lexWithMarked: Lex = (text) => new Lexer({ gfm: true }).lex(text);
 
 export type RenderedDocument = {
   /** What to put in the view's body. */
@@ -247,28 +254,36 @@ const block = (token: Token, depth: number, ctx: Context): Child[] => {
 
 // ---- The document ----
 
+const unformatted = (text: string): RenderedDocument => ({
+  nodes: [node("p", { class: "as-doc-trouble" }, FORMAT_FAILED), node("pre", AUTO, text)],
+  headings: new Headings(),
+});
+
 /**
  * The nodes for `text`, and the map from slugs to headings. `onLink` is called with the target of a
- * link of the document, as the document wrote it, when the user presses it. `lex` is the parser's
- * lexer; a throw from it or from the builder leaves the file's own text.
+ * link of the document, as the document wrote it, when the user presses it. Without `lex` the
+ * view's own bounded lexer runs (`lex.ts`), by `now`'s clock; a `lex` given stands for the parser's
+ * and is not bounded. A throw from the lexer or the builder, or a nesting the builder would not
+ * draw, leaves the file's own text.
  */
 export const renderMarkdown = (
   text: string,
   onLink: (target: string) => void,
-  lex: Lex = lexWithMarked,
+  lex?: Lex,
+  now: () => number = () => performance.now(),
 ): RenderedDocument => {
   try {
     const { front, rest } = splitFrontMatter(text);
+    if (lex === undefined && tooNested(rest)) return unformatted(text);
     const ctx: Context = { onLink, headings: new Headings() };
     const nodes: Child[] = [];
+    const lexed = lex === undefined ? boundedLex(rest, now) : { tokens: lex(rest), trimmed: false };
+    if (lexed.trimmed) nodes.push(node("p", { class: "as-doc-trouble" }, PARTLY_UNFORMATTED));
     if (front !== undefined && front.trim() !== "") nodes.push(codeBlock(front));
-    nodes.push(...blocks(lex(rest), 0, ctx));
+    nodes.push(...blocks(lexed.tokens, 0, ctx));
     return { nodes, headings: ctx.headings };
   } catch {
     // Whatever was built is discarded: the text is shown as the file has it.
-    return {
-      nodes: [node("p", { class: "as-doc-trouble" }, FORMAT_FAILED), node("pre", AUTO, text)],
-      headings: new Headings(),
-    };
+    return unformatted(text);
   }
 };

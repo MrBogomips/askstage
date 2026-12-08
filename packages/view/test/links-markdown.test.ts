@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
-import type { Token } from "marked";
+import { Lexer, type Token } from "marked";
 import { MAX_DEPTH, renderMarkdown } from "../src/shell/links/markdown.ts";
 import { FORMAT_FAILED } from "../src/shell/links/words.ts";
 
@@ -289,10 +289,19 @@ describe("the bounds", () => {
   const nested = (depth: number): string => `${"> ".repeat(depth)}deep`;
 
   test("nesting past the bound shows as raw text, and the tree stays that deep and no deeper", () => {
-    const { box } = build(nested(MAX_DEPTH + 10));
+    // The parser's own lexer is given, so the view's bound before lexing (lex.ts) does not apply:
+    // this is the builder's own bound.
+    const { box } = build(nested(MAX_DEPTH + 10), (text) => new Lexer({ gfm: true }).lex(text));
     expect(box.querySelectorAll("blockquote").length).toBeGreaterThan(0);
     expect(box.querySelectorAll("blockquote").length).toBeLessThanOrEqual(MAX_DEPTH + 1);
     expect(box.textContent).toContain("deep");
+  });
+
+  test("a file nested past the lexer's bound, 42 quotation markers on a line, is shown unformatted before it is lexed", () => {
+    const { box } = build(nested(MAX_DEPTH + 10));
+    expect(box.querySelectorAll("blockquote")).toHaveLength(0);
+    expect(box.children[0]?.textContent).toBe(FORMAT_FAILED);
+    expect(box.children[1]?.textContent).toBe(nested(MAX_DEPTH + 10));
   });
 
   test("nesting that fits is built whole", () => {

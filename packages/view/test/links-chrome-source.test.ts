@@ -23,7 +23,7 @@ const CHROME = [
   "web-control.ts",
   "words.ts",
 ];
-const BUILDER = ["front-matter.ts", "markdown.ts", "slug.ts", "tokens.ts"];
+const BUILDER = ["front-matter.ts", "lex.ts", "markdown.ts", "slug.ts", "tokens.ts"];
 const sources = readdirSync(FOLDER)
   .filter((name) => CHROME.includes(name))
   .map((name) => ({ name, text: readFileSync(join(FOLDER, name), "utf8") }));
@@ -33,7 +33,7 @@ const code = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("the files of links/", () => {
-  test("there are files to read: all ten, and the folder holds no other than the builder's four", () => {
+  test("there are files to read: all ten, and the folder holds no other than the builder's five", () => {
     expect(sources.map((file) => file.name).sort()).toEqual([...CHROME].sort());
     expect(readdirSync(FOLDER).sort()).toEqual([...CHROME, ...BUILDER].sort());
   });

@@ -82,6 +82,10 @@ export const DISMISS = "Dismiss";
 /** In place of the document when the builder threw (a lexer that ran out of stack, for one). */
 export const FORMAT_FAILED = "This file could not be formatted. Here is its text.";
 
+/** Above the document when some of its text was left as written because formatting it would take too long. */
+export const PARTLY_UNFORMATTED =
+  "Part of this file is shown unformatted: it would take too long to format.";
+
 /** The bar at the foot of the view. The target is the document's own text, shown apart in a `bdi`. */
 export const BAR_GOES_TO = "This link goes to ";
 export const BAR_NOT_OPENED = "Not opened from here: ";

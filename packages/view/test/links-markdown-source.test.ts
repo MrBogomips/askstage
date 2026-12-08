@@ -9,7 +9,7 @@ import { join } from "node:path";
 // it makes. The other files of `links/` have their own test (links-chrome-source.test.ts).
 
 const FOLDER = join(import.meta.dir, "..", "src", "shell", "links");
-const BUILDER = ["markdown.ts", "slug.ts", "front-matter.ts", "tokens.ts"];
+const BUILDER = ["markdown.ts", "slug.ts", "front-matter.ts", "tokens.ts", "lex.ts"];
 const sources = readdirSync(FOLDER)
   .filter((name) => BUILDER.includes(name))
   .map((name) => ({ name, text: readFileSync(join(FOLDER, name), "utf8") }));
@@ -98,6 +98,8 @@ describe("the builder's files", () => {
           .filter(Boolean),
       ),
     );
-    expect(imports.flat().sort()).toEqual(["Lexer", "Token", "Tokens", "Token", "Tokens"].sort());
+    expect(imports.flat().sort()).toEqual(
+      ["Lexer", "Token", "Token", "Token", "Tokens", "Tokens"].sort(),
+    );
   });
 });
