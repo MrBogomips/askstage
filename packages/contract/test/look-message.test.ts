@@ -130,6 +130,8 @@ describe("the look message", () => {
       (m: Loose) => (m.themes[0].name = "1 up"),
       "/themes/0/name",
     ],
+    ["a theme ID with an underscore", (m: Loose) => (m.themes[0].id = "x-a_b"), "/themes/0/id"],
+    ["a theme name with an underscore", (m: Loose) => (m.themes[0].name = "A_B"), "/themes/0/name"],
     [
       "a colour written as a word",
       (m: Loose) => (m.colours.dark.text = "red"),

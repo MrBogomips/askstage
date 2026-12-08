@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findings } from "./contrast.ts";
 import { type Diagnostic, lookFrom } from "./token-file.ts";
-import { themeNameCheck } from "./token-values.ts";
+import { themeId, themeNameCheck } from "./token-values.ts";
 import { COLOUR_TOKENS, coloursOf, DEFAULT_LOOK, PRESETS } from "./tokens.ts";
 
 const json = JSON.stringify;
@@ -33,6 +33,34 @@ const EXAMPLE = {
       light: { "ink-1": "#8A5A00", "on-ink": "#FFFFFF" },
     },
   },
+};
+
+// Every ASCII character and some Unicode edge cases, in six positions, and the lengths 1 to 26: the
+// names the tests that tie the copies of the theme-name rule together run over (Issues #44, #68).
+const nameSweep = (): Set<string> => {
+  const characters = [
+    ...Array.from({ length: 0x7f }, (_, code) => String.fromCharCode(code)),
+    "é",
+    "ß",
+    "٣",
+    "\u00a0",
+    "\u2028",
+    "\u200b",
+    "\uff3f",
+    "\u{1d7d8}",
+  ];
+  const names = new Set<string>();
+  for (const c of characters) {
+    for (const name of [c, `A${c}`, `${c}A`, `A${c}A`, `Ab${c}${c}Ab`, `A${c.repeat(22)}A`]) {
+      names.add(name);
+    }
+  }
+  for (let length = 1; length <= 26; length += 1) {
+    names.add("A".repeat(length));
+    names.add(`A${" ".repeat(Math.max(0, length - 2))}${length > 1 ? "A" : ""}`);
+    names.add(`A${"-".repeat(Math.max(0, length - 1))}`);
+  }
+  return names;
 };
 
 describe("lookFrom: no files and the example", () => {
@@ -458,28 +486,7 @@ describe("themes", () => {
       ),
     ) as { pattern: string };
     const preference = new RegExp(pattern, "u");
-    const characters = [
-      ...Array.from({ length: 0x7f }, (_, code) => String.fromCharCode(code)),
-      "é",
-      "ß",
-      "٣",
-      "\u00a0",
-      "\u2028",
-      "\u200b",
-      "\uff3f",
-      "\u{1d7d8}",
-    ];
-    const names = new Set<string>();
-    for (const c of characters) {
-      for (const name of [c, `A${c}`, `${c}A`, `A${c}A`, `Ab${c}${c}Ab`, `A${c.repeat(22)}A`]) {
-        names.add(name);
-      }
-    }
-    for (let length = 1; length <= 26; length += 1) {
-      names.add("A".repeat(length));
-      names.add(`A${" ".repeat(Math.max(0, length - 2))}${length > 1 ? "A" : ""}`);
-      names.add(`A${"-".repeat(Math.max(0, length - 1))}`);
-    }
+    const names = nameSweep();
     const accepted = [...names].filter((name) => themeNameCheck(name) === "ok");
     // Not vacuous: the limits and the edge characters are among the accepted ones.
     expect(accepted).toContain("A");
@@ -496,8 +503,10 @@ describe("themes", () => {
     }
   });
 
-  // The look message's schema is the third copy of the rule (Issue #68): what it admits is what the
-  // preference admits, and it agrees with the view's check on the same names.
+  // The look message's schema is the third copy of the rule (Issue #68): over the whole sweep it
+  // admits only what the preference admits, and agrees with the view's check except on the bare
+  // object keys that are well-formed names (constructor, prototype), which only the view refuses;
+  // every id the view derives passes its id pattern.
   test("the look message's schema admits a theme name only where the preference and the look do", () => {
     const read = (path: string) => JSON.parse(readFileSync(join(import.meta.dir, path), "utf8"));
     const preference = new RegExp(
@@ -508,55 +517,42 @@ describe("themes", () => {
       ).pattern,
       "u",
     );
-    const schema = new RegExp(
-      (
-        read("../../../contract/src/push/look.json") as {
-          $defs: { theme: { properties: { name: { pattern: string } } } };
-        }
-      ).$defs.theme.properties.name.pattern,
-      "u",
-    );
-    const names = [
-      "A",
-      "A_",
-      "_A",
-      "A_B",
-      "My_Theme",
-      "A-B",
-      "A B",
-      "A ",
-      "A-",
-      "1A",
-      "É",
-      "A".repeat(24),
-      "A".repeat(25),
-      `A${"_".repeat(22)}A`,
-      `A${" ".repeat(22)}A`,
-    ];
+    const { name: namePattern, id: idPattern } = (
+      read("../../../contract/src/push/look.json") as {
+        $defs: { theme: { properties: { name: { pattern: string }; id: { pattern: string } } } };
+      }
+    ).$defs.theme.properties;
+    const schema = new RegExp(namePattern.pattern, "u");
+    const id = new RegExp(idPattern.pattern, "u");
+    const bareKeys = new Set(["constructor", "prototype"]);
+    const names = nameSweep();
+    for (const key of [...bareKeys, "__proto__"]) names.add(key);
+    const admitted = [...names].filter((name) => schema.test(name));
+    // Not vacuous: the limits are among the admitted names, and the sweep holds what the rule refuses.
+    expect(admitted).toContain("A".repeat(24));
+    expect(admitted).toContain(`A${"-".repeat(23)}`);
+    expect(admitted).not.toContain("A_B");
+    expect(admitted).not.toContain("A.A");
+    expect(names.size - admitted.length).toBeGreaterThan(200);
     for (const name of names) {
-      if (schema.test(name)) {
+      const admits = schema.test(name);
+      if (admits) {
         expect(
           preference.test(name),
-          `${JSON.stringify(name)} passes the schema but not the preference`,
+          `${JSON.stringify(name)} passes the schema, not the preference`,
         ).toBe(true);
       }
-      expect(schema.test(name), `${JSON.stringify(name)} differs from the look's check`).toBe(
-        themeNameCheck(name) !== "form",
-      );
+      const view = bareKeys.has(name) || themeNameCheck(name) !== "form";
+      expect(admits, `${JSON.stringify(name)} differs from the look's check`).toBe(view);
     }
-    // The data-theme value is x- and the name lower-cased with its spaces as hyphens: no _ either.
-    const id = new RegExp(
-      (
-        read("../../../contract/src/push/look.json") as {
-          $defs: { theme: { properties: { id: { pattern: string } } } };
-        }
-      ).$defs.theme.properties.id.pattern,
-      "u",
-    );
-    for (const name of names.filter((each) => schema.test(each))) {
-      expect(id.test(`x-${name.toLowerCase().replaceAll(" ", "-")}`), name).toBe(true);
+    for (const name of admitted) {
+      expect(id.test(themeId(name)), `the id of ${JSON.stringify(name)}`).toBe(true);
     }
-    expect(id.test("x-a_b")).toBe(false);
+    // The id pattern holds x- and 1 to 24 of a-z, 0-9 and -, and nothing else.
+    const idBodies = [...names].map((name) => `x-${name}`);
+    for (const each of idBodies) {
+      expect(id.test(each), each).toBe(/^x-[a-z0-9-]{1,24}$/u.test(each));
+    }
   });
 
   test.each(["Neutral", "violet", "BLUE", "Green", "rOsE"])(
