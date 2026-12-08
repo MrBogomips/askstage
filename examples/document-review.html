@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review: retry policy of the payment client</title>
+<style>
+  :root { --ground: #09090B; --surface: #18181B; --line: #27272A; --text: #FAFAFA; --body: #D4D4D8; --muted: #A1A1AA; --ink-1: #FAFAFA; --on-ink: #18181B; --font-mono: ui-monospace, monospace; }
+  body { margin: 0; padding: var(--space-4, 16px); background: var(--ground); color: var(--body); font: 15px/1.6 var(--font-sans, system-ui), sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 18px; color: var(--text); }
+  h2 { margin: 0 0 4px; font-size: 15px; color: var(--text); }
+  p { margin: 0 0 8px; }
+  code { font-family: var(--font-mono), monospace; }
+  .muted { color: var(--muted); }
+  article section { padding: var(--space-3, 12px) 0; border-bottom: 1px solid var(--line); }
+  textarea { box-sizing: border-box; width: 100%; min-height: 44px; padding: var(--space-2, 8px); border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
+  .decision { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); align-items: center; padding: var(--space-3, 12px) 0; background: var(--ground); }
+  button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--ink-1); color: var(--on-ink); border-color: var(--ink-1); }
+  button:disabled, textarea:disabled { cursor: default; opacity: .6; }
+</style>
+</head>
+<body>
+<h1>Review: retry policy of the payment client</h1>
+<p class="muted">Draft of <code>docs/adr/0007-payment-retries.md</code>. Comment on any section, then approve it or ask for changes.</p>
+<article id="document"></article>
+<div class="decision">
+  <button type="button" data-decision="approve">Approve</button>
+  <button type="button" data-decision="changes">Ask for changes</button>
+  <span id="status" class="muted" aria-live="polite"></span>
+</div>
+
+<script>
+  // ---- What this page asks: the agent writes these, the rest stays. ----
+  const QUESTION = "adr-0007";
+  const COMMENT_MAX = 600; // characters per comment: five comments keep the value far below 12,000
+  const SECTIONS = [
+    { id: "context", title: "Context", text: "The payment provider times out on about 0.4% of calls at peak. Today the client gives up at once, and support refunds by hand." },
+    { id: "decision", title: "Decision", text: "Retry a timed-out call up to three times, 1, 2 and 4 seconds apart, with the same idempotency key, and only for calls the provider marks as safe to repeat." },
+    { id: "alternatives", title: "Alternatives", text: "A queue with a worker that retries for an hour; a circuit breaker with no retry. Both were set aside: the first delays the customer's receipt, the second keeps the manual refunds." },
+    { id: "consequences", title: "Consequences", text: "Checkout can take up to 7 seconds longer in the worst case. The provider's rate limit leaves room for the extra calls at three times today's peak." },
+  ];
+  const DECISIONS = { approve: "Approved", changes: "Changes asked" };
+
+  // ---- The bridge to the shell: the same in every page. ----
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let state = null; // the last `state`: what the shell holds, and the only source of truth
+  const questionOf = (id) => state?.questions.find((question) => question.id === id);
+  const isLocked = (id) => {
+    const question = questionOf(id);
+    return !question || state.closed !== null || question.status === "answered" || question.status === "declined";
+  };
+  const answer = (id, value, summary) => {
+    if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
+  };
+  const applyTheme = (theme) => {
+    for (const [name, value] of Object.entries(theme?.tokens ?? {})) document.documentElement.style.setProperty(`--${name}`, value);
+  };
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1) return;
+    if (event.data.type === "state") {
+      state = event.data;
+      applyTheme(state.theme);
+      render();
+    } else if (event.data.type === "closed") {
+      state = { ...(state ?? { questions: [] }), closed: { by: event.data.by, reason: event.data.reason } };
+      render();
+    }
+  });
+
+  // ---- The page ----
+  const fields = new Map();
+  for (const section of SECTIONS) {
+    const block = document.createElement("section");
+    const heading = document.createElement("h2");
+    heading.textContent = section.title;
+    const text = document.createElement("p");
+    text.textContent = section.text;
+    const field = document.createElement("textarea");
+    field.maxLength = COMMENT_MAX;
+    field.placeholder = "Comment on this section (optional)";
+    field.setAttribute("aria-label", `Comment on ${section.title}`);
+    field.dataset.id = `comment-${section.id}`;
+    // What the user types goes into the value, never into the summary.
+    field.addEventListener("input", () => handOver(chosen()));
+    field.addEventListener("change", render);
+    fields.set(section.id, field);
+    block.append(heading, text, field);
+    document.getElementById("document").append(block);
+  }
+  const decisionButtons = [...document.querySelectorAll("[data-decision]")];
+  const held = () => questionOf(QUESTION)?.answer?.value ?? null;
+  const chosen = () => decisionButtons.find((button) => button.getAttribute("aria-pressed") === "true")?.dataset.decision ?? null;
+
+  // An answer exists once a decision is taken; comments typed before it go with it.
+  function handOver(decision) {
+    if (!decision) return;
+    const comments = SECTIONS.flatMap((section) => {
+      const text = fields.get(section.id).value.trim();
+      return text ? [{ section: section.id, text }] : [];
+    });
+    const count = comments.length === 1 ? "1 comment" : `${comments.length} comments`;
+    answer(QUESTION, { decision, comments }, `${DECISIONS[decision]}, ${count}`);
+  }
+  for (const button of decisionButtons) {
+    button.addEventListener("click", () => {
+      for (const other of decisionButtons) other.setAttribute("aria-pressed", String(other === button));
+      handOver(button.dataset.decision);
+    });
+  }
+
+  let shown = null; // the answer the last render drew
+  function render() {
+    const value = held();
+    const locked = isLocked(QUESTION);
+    for (const button of decisionButtons) {
+      button.setAttribute("aria-pressed", String(value?.decision === button.dataset.decision));
+      button.disabled = locked;
+    }
+    for (const [id, field] of fields) {
+      // The field the user is typing in stays theirs; `state` takes over when they leave it.
+      // Comments typed before the decision have no answer yet: they stay until the shell drops one.
+      if (document.activeElement !== field && (value || shown)) field.value = value?.comments?.find((comment) => comment.section === id)?.text ?? "";
+      field.disabled = locked;
+    }
+    shown = value;
+    const question = questionOf(QUESTION);
+    document.getElementById("status").textContent =
+      state?.closed ? "This session is closed."
+      : question?.status === "answered" ? "Sent. The answer is final."
+      : question?.status === "declined" ? "Declined."
+      : value ? "Ready to send from the answers bar." : "Approve or ask for changes to answer.";
+  }
+
+  render();
+  say({ type: "ready" });
+</script>
+</body>
+</html>

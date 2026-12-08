@@ -1,0 +1,8 @@
+{
+  "askId": "quarter-plan-r2d6",
+  "title": "Next quarter · priorities",
+  "questions": [
+    { "id": "priorities", "title": "Order of the next quarter's work", "topic": "Planning" }
+  ],
+  "pages": [{ "file": ".askstage/pages/ranking.html", "questions": ["priorities"] }]
+}

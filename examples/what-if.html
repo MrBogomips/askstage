@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rollout of the new checkout</title>
+<style>
+  :root { --ground: #09090B; --surface: #18181B; --line: #27272A; --text: #FAFAFA; --body: #D4D4D8; --muted: #A1A1AA; --warn: #FBBF24; --ink-1: #FAFAFA; --on-ink: #18181B; }
+  body { margin: 0; padding: var(--space-4, 16px); background: var(--ground); color: var(--body); font: 15px/1.5 var(--font-sans, system-ui), sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 18px; color: var(--text); }
+  h2 { margin: 0; font-size: 15px; color: var(--text); }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  section { padding: var(--space-3, 12px); margin-bottom: 8px; border: 1px solid var(--line); border-radius: var(--radius-panel, 8px); background: var(--surface); }
+  section[data-active] { border-color: var(--ink-1); }
+  label { display: flex; gap: var(--space-3, 12px); align-items: center; min-height: 44px; }
+  input[type="range"] { flex: 1; accent-color: var(--ink-1); }
+  button { min-height: 44px; padding: 0 var(--space-3, 12px); border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--ground); color: var(--text); font: inherit; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .6; }
+  output { min-width: 6ch; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  .outcome { padding: var(--space-3, 12px); border-radius: var(--radius-panel, 8px); border: 1px dashed var(--line); }
+  .outcome strong { color: var(--text); }
+  .warn { color: var(--warn); }
+</style>
+</head>
+<body>
+<h1>Rollout of the new checkout</h1>
+<p class="muted">Three settings that work together. Move them and watch the outcome below; each one is its own answer.</p>
+
+<section id="q-wave"><h2>Share of users per wave</h2>
+  <label>Per wave <input id="wave" type="range" min="5" max="50" step="5" value="10" aria-describedby="outcome"> <output id="wave-out"></output></label>
+  <p><button type="button" data-use="wave">Use this value</button> <span id="wave-status" class="muted"></span></p>
+</section>
+<section id="q-pause"><h2>Pause between waves</h2>
+  <label>Hours <input id="pause" type="range" min="1" max="48" value="12" aria-describedby="outcome"> <output id="pause-out"></output></label>
+  <p><button type="button" data-use="pause">Use this value</button> <span id="pause-status" class="muted"></span></p>
+</section>
+<section id="q-threshold"><h2>Error rate that rolls back</h2>
+  <label>Errors <input id="threshold" type="range" min="0.5" max="5" step="0.5" value="2" aria-describedby="outcome"> <output id="threshold-out"></output></label>
+  <p><button type="button" data-use="threshold">Use this value</button> <span id="threshold-status" class="muted"></span></p>
+</section>
+
+<div class="outcome" id="outcome" aria-live="polite"></div>
+
+<script>
+  // ---- What this page asks: the agent writes these, the rest stays. ----
+  // Each question: its slider, the default it starts from, and how its value and summary are made.
+  const QUESTIONS = {
+    wave: { unit: "%", value: (n) => ({ percentPerWave: n }), summary: (n) => `${n}% of users per wave` },
+    pause: { unit: " h", value: (n) => ({ hoursBetweenWaves: n }), summary: (n) => `${n} h between waves` },
+    threshold: { unit: "%", value: (n) => ({ rollbackErrorPercent: n }), summary: (n) => `Roll back above ${n}% errors` },
+  };
+  const DAILY_USERS = 180000;
+  const BASELINE_ERROR_PERCENT = 1.1;
+
+  // ---- The bridge to the shell: the same in every page. ----
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let state = null; // the last `state`: what the shell holds, and the only source of truth
+  const questionOf = (id) => state?.questions.find((question) => question.id === id);
+  const isLocked = (id) => {
+    const question = questionOf(id);
+    return !question || state.closed !== null || question.status === "answered" || question.status === "declined";
+  };
+  const answer = (id, value, summary) => {
+    if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
+  };
+  const applyTheme = (theme) => {
+    for (const [name, value] of Object.entries(theme?.tokens ?? {})) document.documentElement.style.setProperty(`--${name}`, value);
+  };
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1) return;
+    if (event.data.type === "state") {
+      state = event.data;
+      applyTheme(state.theme);
+      render();
+    } else if (event.data.type === "closed") {
+      state = { ...(state ?? { questions: [] }), closed: { by: event.data.by, reason: event.data.reason } };
+      render();
+    }
+  });
+
+  // ---- The page ----
+  const slider = (id) => document.getElementById(id);
+  const defaults = Object.fromEntries(Object.keys(QUESTIONS).map((id) => [id, Number(slider(id).defaultValue)]));
+  // The number a held answer stands for: the one field of its value.
+  const heldNumber = (id) => {
+    const value = questionOf(id)?.answer?.value;
+    return value && typeof value === "object" ? Number(Object.values(value)[0]) : null;
+  };
+
+  const hand = (id) => {
+    const n = Number(slider(id).value);
+    answer(id, QUESTIONS[id].value(n), QUESTIONS[id].summary(n));
+  };
+  for (const id of Object.keys(QUESTIONS)) {
+    // While the user drags, the slider is theirs; `state` takes over again when they let go.
+    slider(id).addEventListener("input", () => {
+      showOutcome();
+      hand(id);
+    });
+    slider(id).addEventListener("change", render);
+    document.querySelector(`[data-use="${id}"]`).addEventListener("click", () => hand(id));
+  }
+
+  function showOutcome() {
+    const wave = Number(slider("wave").value);
+    const pause = Number(slider("pause").value);
+    const threshold = Number(slider("threshold").value);
+    const waves = Math.ceil(100 / wave);
+    const hours = (waves - 1) * pause;
+    const exposed = Math.round((DAILY_USERS * wave) / 100);
+    const outcome = document.getElementById("outcome");
+    outcome.replaceChildren();
+    const line = (text, className) => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      if (className) p.className = className;
+      outcome.append(p);
+    };
+    line(`${waves} waves, everyone on the new checkout after ${hours} hours (${(hours / 24).toFixed(1)} days).`);
+    line(`A defect in the first wave reaches about ${exposed.toLocaleString("en")} users a day before a rollback.`);
+    if (threshold <= BASELINE_ERROR_PERCENT) line(`The threshold is at or below today's ${BASELINE_ERROR_PERCENT}% error rate: the first wave would roll back at once.`, "warn");
+  }
+
+  function render() {
+    for (const [id, question] of Object.entries(QUESTIONS)) {
+      const input = slider(id);
+      const held = heldNumber(id);
+      if (document.activeElement !== input) input.value = String(held ?? defaults[id]);
+      input.disabled = isLocked(id);
+      document.querySelector(`[data-use="${id}"]`).disabled = isLocked(id);
+      document.getElementById(`${id}-out`).textContent = `${input.value}${question.unit}`;
+      document.getElementById(`q-${id}`).toggleAttribute("data-active", state?.active === id);
+      const status = questionOf(id)?.status;
+      document.getElementById(`${id}-status`).textContent =
+        state?.closed ? "This session is closed."
+        : status === "answered" ? "Sent. The answer is final."
+        : status === "declined" ? "Declined."
+        : held === null ? "Not answered yet." : "Ready to send from the answers bar.";
+    }
+    showOutcome();
+  }
+
+  render();
+  say({ type: "ready" });
+</script>
+</body>
+</html>

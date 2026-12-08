@@ -1,0 +1,15 @@
+{
+  "name": "askstage",
+  "version": "1.0.0",
+  "description": "AskStage: a local stage on which an agent shows the user pages of questions and gets the answers back.",
+  "license": "MIT",
+  "mcpServers": {
+    "askstage": {
+      "command": "sh",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/askstage"],
+      "env": {
+        "CLAUDE_PROJECT_DIR": "${CLAUDE_PROJECT_DIR}"
+      }
+    }
+  }
+}
