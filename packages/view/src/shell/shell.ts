@@ -69,6 +69,8 @@ export class Shell {
   #document: BoardDocument | undefined;
   #state: BoardState | undefined;
   #active: string | undefined;
+  /** The question and the words the announcement of the last automatic move was written for. */
+  #movedFor: { readonly id: string; readonly lead: string; readonly title: string } | undefined;
   #slot: PageSlot | undefined;
   /** Counts page loads: a ticket that comes back after another load began is dropped. */
   #loading = 0;
@@ -211,6 +213,15 @@ export class Shell {
       this.#active = first.id;
     }
     const active = this.#active;
+    // The line is for the question and the words it was written for: the agent deleting, retitling
+    // or reordering the question leaves it stale.
+    const told = this.#movedFor;
+    if (told !== undefined) {
+      const now = movedWords(board, active);
+      if (told.id !== active || now?.lead !== told.lead || now.title !== told.title) {
+        this.#clearMoved();
+      }
+    }
     // Seams for the look: the ask's state, and who closed it.
     const root = part("root");
     root.dataset.state = board.state.state;
@@ -274,10 +285,17 @@ export class Shell {
     this.#renderBar(board, shownWith(board, this.#active));
   }
 
-  #select(questionId: string): void {
-    this.#active = questionId;
-    // The user's own move is not announced, and what was said of the last move is no longer true.
+  #clearMoved(): void {
+    this.#movedFor = undefined;
     part("moved").replaceChildren();
+  }
+
+  #select(questionId: string): void {
+    // A move to another question is the user's own, which is not announced, and what was said of the
+    // last move is no longer true; a select of the question already shown (the board back in view)
+    // keeps the line.
+    if (questionId !== this.#active) this.#clearMoved();
+    this.#active = questionId;
     this.#render();
   }
 
@@ -301,6 +319,7 @@ export class Shell {
     this.#active = next;
     // Announced once, politely; focus is left where it was (Issue #111).
     const words = movedWords(board, next);
+    this.#movedFor = words === undefined ? undefined : { id: next, ...words };
     part("moved").replaceChildren(
       ...(words === undefined ? [] : [words.lead, theirs(words.title)]),
     );

@@ -251,6 +251,27 @@ describe("Next question after Send", () => {
     await board.close();
   });
 
+  test("on: the line goes when the agent deletes the question it names, and stays when the tab comes back into view", async () => {
+    const board = await open(["a", "b", "c"]);
+    const moved = board.part("moved");
+    await turnOn(board);
+    await answerAndSend(board, "a");
+    await until(
+      async () => /^Question 2 · /.test((await moved.textContent()) ?? ""),
+      "the move to be announced",
+    );
+    await board.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await board.page.waitForTimeout(200);
+    expect(await moved.textContent()).toBe("Question 2 · Question b");
+    await world.session.update(`meter-${count}`, [{ action: "delete", questionId: "b" }]);
+    await until(
+      async () => (await board.page.locator('[data-question="b"]').count()) === 0,
+      "b to go",
+    );
+    expect((await moved.textContent()) ?? "").toBe("");
+    await board.close();
+  });
+
   test("on: in a window under 700 px with the chat open, a Send from the header's list is announced where a reader can find it", async () => {
     const board = await open(["a", "b", "c"]);
     await turnOn(board);
