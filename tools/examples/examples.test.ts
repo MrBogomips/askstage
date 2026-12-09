@@ -101,4 +101,36 @@ describe("examples", () => {
       await page.close();
     }
   });
+
+  // The change handler of a comment redraws from `state`: the echo of the last answer may not have
+  // arrived yet, and the comment typed meanwhile must stay.
+  test("document-review.html keeps a comment typed while an echo is pending", async () => {
+    const html = readFileSync(join(EXAMPLES, "document-review.html"), "utf8");
+    const questions = [{ id: "adr-0007", title: "Approve ADR 0007", topic: "Review" }];
+    const page = await openPage(html);
+    try {
+      // The shell holds an earlier answer; the echo of the next one has not come.
+      const held = {
+        value: { decision: "approve", comments: [] },
+        summary: "Approved, 0 comments",
+        sent: false,
+      };
+      await page.say(stateOf(questions, () => ({ answer: held })));
+      const field = page.document.querySelector("textarea") as unknown as {
+        focus(): void;
+        blur(): void;
+        value: string;
+        dispatchEvent(event: unknown): boolean;
+      };
+      field.focus();
+      field.value = "Typed before the echo.";
+      field.dispatchEvent(new page.window.Event("input", { bubbles: true }));
+      field.blur();
+      field.dispatchEvent(new page.window.Event("change", { bubbles: true }));
+      await page.settle();
+      expect(field.value).toBe("Typed before the echo.");
+    } finally {
+      await page.close();
+    }
+  });
 });

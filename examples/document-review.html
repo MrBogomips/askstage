@@ -75,6 +75,7 @@
 
   // ---- The page ----
   const fields = new Map();
+  const unechoed = new Set(); // comments typed whose echo `state` has not brought back yet
   for (const section of SECTIONS) {
     const block = document.createElement("section");
     const heading = document.createElement("h2");
@@ -87,7 +88,10 @@
     field.setAttribute("aria-label", `Comment on ${section.title}`);
     field.dataset.id = `comment-${section.id}`;
     // What the user types goes into the value, never into the summary.
-    field.addEventListener("input", () => handOver(chosen()));
+    field.addEventListener("input", () => {
+      unechoed.add(section.id);
+      handOver(chosen());
+    });
     field.addEventListener("change", render);
     fields.set(section.id, field);
     block.append(heading, text, field);
@@ -122,10 +126,13 @@
       button.setAttribute("aria-pressed", String(value?.decision === button.dataset.decision));
       button.disabled = locked;
     }
+    if (shown && !value) unechoed.clear();
     for (const [id, field] of fields) {
-      // The field the user is typing in stays theirs; `state` takes over when they leave it.
+      const held = value?.comments?.find((comment) => comment.section === id)?.text ?? "";
+      if (unechoed.has(id) && held === field.value.trim()) unechoed.delete(id);
+      // A comment the user typed stays theirs until `state` echoes it; then `state` takes over.
       // Comments typed before the decision have no answer yet: they stay until the shell drops one.
-      if (document.activeElement !== field && (value || shown)) field.value = value?.comments?.find((comment) => comment.section === id)?.text ?? "";
+      if (document.activeElement !== field && !unechoed.has(id) && (value || shown)) field.value = held;
       field.disabled = locked;
     }
     shown = value;

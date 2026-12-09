@@ -3,6 +3,14 @@
 // document loads (section 4), and its side of the four messages (section 5), driven in a DOM with no
 // network, so a page that needs its libraries to start fails. Repository tooling, not a shipped
 // unit: it runs only pages committed under examples/, whose script it evaluates in-process.
+//
+// Known limits (Issue #41). The static check sees literal addresses only: `new Image().src = u`,
+// `createElement(tag)` with a variable tag, `import(u)`, an `<svg><script href>` and a `srcset`
+// whose second candidate is remote pass it. The page's policy still blocks every such load, so
+// what passes is an example that breaks in the browser, not a leak; a review of a new example
+// looks for them. Labels that imitate the shell's controls are caught in a button's text, value,
+// `aria-label` or `title`, as a whole phrase ("Send a reminder" is an option); an `aria-labelledby`,
+// an `<img alt>` inside a button, an `<a>` or a clickable `<div>` without a role are not.
 
 import { Window } from "happy-dom";
 import { boxesOf, paddingProblems } from "./check-bounds.ts";
@@ -224,7 +232,9 @@ const TIMER_CAP_MS = 5;
 // every click would otherwise keep the checker clicking for ever.
 const MAX_GROWTH = 100;
 // Labels of the shell's own controls, which a page must not imitate (section 4.6).
-const SHELL_CONTROL = /^\s*(?:send|postpone|decline|close|chat)\b/i;
+// A label is the whole phrase, with an optional mark before it: "Send a reminder" is an option.
+const SHELL_CONTROL =
+  /^\s*(?:[\p{S}\p{P}]\s*)?(?:send(?:\s+(?:\d+\s+)?answers?)?|postpone|decline|close|chat)\s*[.!?…]?\s*$/iu;
 const CONTROLS = "input, select, textarea, button[aria-pressed], [aria-checked], [data-id]";
 const CLICKABLE =
   "button, [role=button], input[type=button], input[type=submit], input[type=reset]";
@@ -316,6 +326,7 @@ class Loaded {
         element.textContent,
         element.getAttribute("value"),
         element.getAttribute("aria-label"),
+        element.getAttribute("title"),
       ]) {
         const trimmed = label?.trim() ?? "";
         if (SHELL_CONTROL.test(trimmed)) this.shellLabels.add(trimmed);

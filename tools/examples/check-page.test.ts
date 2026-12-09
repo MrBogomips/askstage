@@ -217,6 +217,17 @@ describe("a page's side of the messages", () => {
     expect(problems).toContain(`has a control labelled "Postpone", which belongs to the shell`);
   });
 
+  test("a shell label with a mark, or in a title, fails; an option that only starts with one passes", async () => {
+    const page = broken(
+      `<title>Delivery guarantee</title>`,
+      `<title>Delivery guarantee</title><button>\u2713 Send</button><button title="Decline"></button><button>Send a reminder</button><button>Close the account</button>`,
+    );
+    const problems = await pageProblems(page, GUARANTEE);
+    expect(problems).toContain(`has a control labelled "\u2713 Send", which belongs to the shell`);
+    expect(problems).toContain(`has a control labelled "Decline", which belongs to the shell`);
+    expect(problems.filter((problem) => /belongs to the shell/.test(problem))).toHaveLength(2);
+  });
+
   test("a password field without a cap fails", async () => {
     const page = broken(
       `<title>Delivery guarantee</title>`,
