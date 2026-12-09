@@ -57,13 +57,13 @@ export const fakeLinkFiles = (initial: Readonly<Record<string, string | Uint8Arr
         ? { ok: true }
         : { ok: false, reason };
     },
-    read: (file): LinkFileRead => {
+    read: async (file): Promise<LinkFileRead> => {
       looks.push(`read ${file}`);
       const held = files.get(file);
       const reason = refusalOf(held);
       return reason === undefined ? textOf(held as string | Uint8Array) : { ok: false, reason };
     },
-    readBytes: (file, limit): LinkFileBytes => {
+    readBytes: async (file, limit): Promise<LinkFileBytes> => {
       looks.push(`bytes ${file}`);
       const held = files.get(file);
       const reason = refusalOf(held);

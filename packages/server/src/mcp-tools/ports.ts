@@ -4,7 +4,7 @@ import type { AskCore } from "../core/index.ts";
 
 /**
  * The part of ask-core the tools use; the waiting `collect`'s report of the agent status is
- * optional, so test fakes may leave it out.
+ * optional, and so is the `update`'s wait for its page files (`readyPages`), so test fakes may leave them out.
  */
 export type ToolCore = Pick<
   AskCore,
@@ -23,7 +23,7 @@ export type ToolCore = Pick<
   | "setClientVersion"
   | "snapshot"
 > &
-  Partial<Pick<AskCore, "waitStarted" | "takeNotices">>;
+  Partial<Pick<AskCore, "waitStarted" | "takeNotices" | "readyPages">>;
 
 /** Runs `run` once after `ms` milliseconds; the returned function cancels it. */
 export type Timers = {

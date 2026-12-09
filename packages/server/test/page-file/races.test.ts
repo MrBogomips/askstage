@@ -54,21 +54,21 @@ const world = (): { root: string; pages: string; outsideFile: string; outsideFol
   return { root, pages, outsideFile, outsideFolder };
 };
 
-type Reader = (root: string) => string | undefined;
+type Reader = (root: string) => Promise<string | undefined>;
 
 /** The page file `name`, as the session process reads it for an ask. */
 const pageReader =
   (name: string): Reader =>
-  (root) => {
-    const read = readPageFile(root, `${PAGES_FOLDER}/${name}`);
+  async (root) => {
+    const read = await readPageFile(root, `${PAGES_FOLDER}/${name}`);
     return read.ok ? Buffer.from(read.bytes).toString() : undefined;
   };
 
 /** The Markdown file `docs/<name>`, as the session process reads it for the view. */
 const linkReader =
   (name: string): Reader =>
-  (root) => {
-    const read = linkFilesOf(root).read(`docs/${name}`);
+  async (root) => {
+    const read = await linkFilesOf(root).read(`docs/${name}`);
     return read.ok ? read.text : undefined;
   };
 
@@ -96,13 +96,13 @@ const race = async (
   const seen: Seen = { inside: 0, refused: 0, outside: 0, after: undefined };
   const until = Date.now() + RACE_MS;
   while (Date.now() < until) {
-    const text = read(root);
+    const text = await read(root);
     if (text === undefined) seen.refused++;
     else if (text === "<p>inside</p>") seen.inside++;
     else seen.outside++;
   }
   expect(await racer.exited).toBe(0);
-  seen.after = read(root);
+  seen.after = await read(root);
   return seen;
 };
 

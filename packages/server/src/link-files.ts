@@ -7,7 +7,7 @@
 // - `read`, when the user asks for the Markdown view, and for each Markdown file a link in it
 //   leads to (Issue #124): the reader's rules, at the view's limit, with its change-time rule
 //   against a hard link added and removed during the read (a file changed a moment ago is read
-//   after a short wait; threat model T-6, R-6);
+//   after a short wait that does not stop the process, Issue #127; threat model T-6, R-6);
 // - `readBytes`, when the view asks for a picture: the same rules at the picture's limit, with no
 //   check that the bytes are UTF-8;
 // - `absolutePath`, when the user asks for the system's application: the check made again, and the
@@ -17,6 +17,7 @@
 import { closeSync, constants } from "node:fs";
 import { LINK_VIEW_BYTES, linkFileSegments } from "@askstage/contract";
 import type {
+  LinkFileAccess,
   LinkFileBytes,
   LinkFileCheck,
   LinkFilePath,
@@ -25,7 +26,15 @@ import type {
   LinkFiles,
   LinkReadRefusal,
 } from "./core/index.ts";
-import { type Fresh, isFresh, type Looks, REAL_LOOKS, runBudget, settled } from "./file-looks.ts";
+import {
+  callBudget,
+  type Fresh,
+  isFresh,
+  type Looks,
+  REAL_LOOKS,
+  settled,
+  type WaitBudget,
+} from "./file-looks.ts";
 import { type ConfinedOpener, namedNow, openConfined, readOpened } from "./page-files.ts";
 
 type Opened =
@@ -86,7 +95,6 @@ export const linkFilesOf = (
   open: ConfinedOpener = openConfined,
   looks: Looks = REAL_LOOKS,
 ): LinkFiles => {
-  const budget = runBudget();
   const check = (file: string): LinkFileCheck => {
     const opened = openLink(projectRoot, file, open);
     if (!opened.ok) return opened;
@@ -95,55 +103,6 @@ export const linkFilesOf = (
       ({ fd }): LinkFileCheck => (regular(fd, looks) ? { ok: true } : NOT_A_FILE),
       NOT_A_FILE,
     );
-  };
-  // The one reader of a linked file's content: the open, the looks and the wait for a file that was
-  // changed a moment ago. The reads of one synchronous run (a request of the view walks several
-  // documents, then a picture) share one wait.
-  const readFile = (file: string, limit: number, text: boolean): Got =>
-    settled(
-      (before): Got | Fresh => {
-        const opened = openLink(projectRoot, file, open);
-        if (!opened.ok) return opened;
-        const root = projectRoot as string;
-        return withLink(
-          opened,
-          ({ fd, segments }): Got | Fresh => {
-            const result = readOpened(
-              fd,
-              () => namedNow(root, segments, open, looks),
-              before,
-              limit,
-              looks,
-              text,
-            );
-            if (isFresh(result) || result.ok) return result;
-            return {
-              ok: false,
-              reason: result.reason === "invalid-path" ? "not-a-file" : result.reason,
-            };
-          },
-          NOT_A_FILE,
-        );
-      },
-      NOT_A_FILE,
-      looks,
-      budget,
-    );
-  const read = (file: string): LinkFileRead => {
-    const got = readFile(file, LINK_VIEW_BYTES, true);
-    if (!got.ok) return got;
-    // Decoded again for its text: the reader has held it to UTF-8 already.
-    return {
-      ok: true,
-      text: new TextDecoder("utf-8", { fatal: true }).decode(got.bytes),
-      bytes: got.bytes.length,
-    };
-  };
-  const readBytes = (file: string, limit: number): LinkFileBytes => {
-    const got = readFile(file, limit, false);
-    if (got.ok) return got;
-    // Not text is no reason here: the check that says it is not made.
-    return { ok: false, reason: got.reason === "not-text" ? "not-a-file" : got.reason };
   };
   const absolutePath = (file: string): LinkFilePath => {
     const opened = openLink(projectRoot, file, open);
@@ -154,5 +113,57 @@ export const linkFilesOf = (
       NOT_A_FILE,
     );
   };
-  return { check, read, readBytes, absolutePath };
+  // The one reader of a linked file's content: the open, the looks and the wait for a file that was
+  // changed a moment ago. The reads of one request of the view (the documents on its walk, then
+  // the picture) share the one wait of the `budget` its `forRequest` gave them.
+  const readerOf = (budget?: WaitBudget): Omit<LinkFileAccess, "forRequest"> => {
+    const readFile = (file: string, limit: number, text: boolean): Promise<Got> =>
+      settled(
+        (before): Got | Fresh => {
+          const opened = openLink(projectRoot, file, open);
+          if (!opened.ok) return opened;
+          const root = projectRoot as string;
+          return withLink(
+            opened,
+            ({ fd, segments }): Got | Fresh => {
+              const result = readOpened(
+                fd,
+                () => namedNow(root, segments, open, looks),
+                before,
+                limit,
+                looks,
+                text,
+              );
+              if (isFresh(result) || result.ok) return result;
+              return {
+                ok: false,
+                reason: result.reason === "invalid-path" ? "not-a-file" : result.reason,
+              };
+            },
+            NOT_A_FILE,
+          );
+        },
+        NOT_A_FILE,
+        looks,
+        budget,
+      );
+    const read = async (file: string): Promise<LinkFileRead> => {
+      const got = await readFile(file, LINK_VIEW_BYTES, true);
+      if (!got.ok) return got;
+      // Decoded again for its text: the reader has held it to UTF-8 already.
+      return {
+        ok: true,
+        text: new TextDecoder("utf-8", { fatal: true }).decode(got.bytes),
+        bytes: got.bytes.length,
+      };
+    };
+    const readBytes = async (file: string, limit: number): Promise<LinkFileBytes> => {
+      const got = await readFile(file, limit, false);
+      if (got.ok) return got;
+      // Not text is no reason here: the check that says it is not made.
+      return { ok: false, reason: got.reason === "not-text" ? "not-a-file" : got.reason };
+    };
+    return { read, readBytes, absolutePath };
+  };
+  return { check, ...readerOf(), forRequest: () => readerOf(callBudget()) };
 };

@@ -113,15 +113,24 @@ export const fakePages = (initial: Readonly<Record<string, string>> = {}) => {
       if (typeof held === "string") return { ok: false, reason: held };
       return { ok: true, bytes: held };
     };
+  // What each call asked to have ready before its reads: the call's number and the files.
+  const prepared: { call: number; files: string[] }[] = [];
   const port: PageFiles = {
     read: readerOf(0),
     forCall: () => {
       calls++;
-      return { read: readerOf(calls) };
+      const call = calls;
+      return {
+        read: readerOf(call),
+        prepare: async (files) => {
+          prepared.push({ call, files: [...files] });
+        },
+      };
     },
   };
   return {
     port,
+    prepared,
     reads,
     readCalls,
     calls: () => calls,

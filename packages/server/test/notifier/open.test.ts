@@ -59,7 +59,11 @@ describe("the opener", () => {
     const reported: unknown[] = [];
     createNotifier({ ...macOS(), spawn, report: (error) => reported.push(error) }).open(LINK);
     expect(spawned).toEqual([
-      { command: "/usr/bin/open", args: [LINK], options: { shell: false, detached: true, stdio: "ignore" } },
+      {
+        command: "/usr/bin/open",
+        args: [LINK],
+        options: { shell: false, detached: true, stdio: "ignore" },
+      },
     ]);
     expect(unrefs).toEqual([1]);
     expect(reported).toEqual([]);

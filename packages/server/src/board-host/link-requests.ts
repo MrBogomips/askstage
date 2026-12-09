@@ -111,16 +111,20 @@ export const busyRefusal = (request: { readonly id: number }): HostMessage =>
 /** What a request read, in bytes, for the connection's count (`link-budget.ts`). */
 export type Spend = (bytes: number) => void;
 
+// The link files for one request: its reads share one wait for a file changed a moment ago.
+const requestLinks = (serving: LinkServing): LinkFileAccess | undefined =>
+  serving.links?.forRequest?.() ?? serving.links;
+
 type Reached = { readonly file: string; readonly text: string };
 
 // The document at the project path `file`, read now, or the refusal of the request.
-const documentAt = (
-  serving: LinkServing,
+const documentAt = async (
+  links: LinkFileAccess | undefined,
   request: { readonly id: number },
   file: string,
   spend: Spend,
-): Reached | HostMessage => {
-  const read = serving.links?.read(file) ?? { ok: false, reason: "not-found" as const };
+): Promise<Reached | HostMessage> => {
+  const read = (await links?.read(file)) ?? { ok: false, reason: "not-found" as const };
   if (!read.ok) return refused(request, readRefusals[read.reason]);
   spend(read.bytes);
   return { file, text: read.text };
@@ -128,19 +132,20 @@ const documentAt = (
 
 // The document at the end of the way, read now: the link's own file when there is no `via`, or the
 // file the targets lead to, each document read at this moment from the declared link on.
-const walked = (
+const walked = async (
   serving: LinkServing,
+  links: LinkFileAccess | undefined,
   askId: string,
   request: ReadRequest | PictureRequest,
   spend: Spend,
-): Reached | HostMessage => {
+): Promise<Reached | HostMessage> => {
   const link = named(serving, askId, request, ["markdown"]);
   if ("type" in link) return link;
   let file = link.file;
   // A way never passes a file twice: the declared one and each one reached are on it.
   const onTheWay = new Set([file]);
   for (const target of request.via ?? []) {
-    const document = documentAt(serving, request, file, spend);
+    const document = await documentAt(links, request, file, spend);
     if ("type" in document) return document;
     if (!documentWritesTarget(document.text, target)) {
       return refused(request, ["link-not-named", NOT_NAMED]);
@@ -152,20 +157,21 @@ const walked = (
     onTheWay.add(next.file);
     file = next.file;
   }
-  return documentAt(serving, request, file, spend);
+  return documentAt(links, request, file, spend);
 };
 
 /**
  * The text of a linked Markdown file as it is now, or why not; with `via`, of the file the document
- * walk reaches, named in the answer.
+ * walk reaches, named in the answer. Asynchronous: a file changed a moment ago is waited for without
+ * stopping the process (Issue #127).
  */
-export const readLink = (
+export const readLink = async (
   serving: LinkServing,
   askId: string,
   request: ReadRequest,
   spend: Spend = () => undefined,
-): HostMessage => {
-  const reached = walked(serving, askId, request, spend);
+): Promise<HostMessage> => {
+  const reached = await walked(serving, requestLinks(serving), askId, request, spend);
   if ("type" in reached) return reached;
   return documentMessage(
     request.id,
@@ -180,13 +186,14 @@ export const readLink = (
  * from that document, a picture type, the bytes read by the link files' rules at the picture limit,
  * and the header held to the type and the size the view shows.
  */
-export const pictureLink = (
+export const pictureLink = async (
   serving: LinkServing,
   askId: string,
   request: PictureRequest,
   spend: Spend = () => undefined,
-): HostMessage => {
-  const document = walked(serving, askId, request, spend);
+): Promise<HostMessage> => {
+  const links = requestLinks(serving);
+  const document = await walked(serving, links, askId, request, spend);
   if ("type" in document) return document;
   if (!documentWritesTarget(document.text, request.target)) {
     return refused(request, ["link-not-named", NOT_NAMED]);
@@ -195,7 +202,7 @@ export const pictureLink = (
   if (!target.ok || target.kind !== "picture") {
     return refused(request, ["link-target", NOT_FOLLOWED]);
   }
-  const read = serving.links?.readBytes(target.file, LINK_PICTURE_BYTES) ?? {
+  const read = (await links?.readBytes(target.file, LINK_PICTURE_BYTES)) ?? {
     ok: false,
     reason: "not-found" as const,
   };

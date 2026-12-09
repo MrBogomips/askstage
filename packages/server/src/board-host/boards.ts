@@ -681,8 +681,10 @@ export class Boards {
       return;
     }
     const spend = (bytes: number) => budget.spend(bytes);
-    this.#send(
-      connection,
+    // The reads may wait for a file changed a moment ago, so the reply goes out when it is known,
+    // and only if this socket is still the ask's live board; the board matches it by the request's
+    // id, not by its place in the stream.
+    this.#answerLater(connection, () =>
       request.type === "read"
         ? readLink(this.#serving, connection.askId, request, spend)
         : pictureLink(this.#serving, connection.askId, request, spend),

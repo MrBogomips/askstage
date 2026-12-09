@@ -38,7 +38,7 @@ import { type Body, newPage, newQuestion } from "./lifecycle/body.ts";
 import { firstFileProblem, mintLinks } from "./lifecycle/links.ts";
 import { pageReadDetail } from "./lifecycle/updates.ts";
 import { AgentNotices } from "./notices.ts";
-import type { CorePorts } from "./ports.ts";
+import type { CorePorts, PageFiles } from "./ports.ts";
 import { PreferenceKeeper } from "./preferences/keeper.ts";
 import { AgentStatuses } from "./push/agent-status.ts";
 import { expectedAnswerer } from "./push/answerer.ts";
@@ -373,11 +373,28 @@ export class AskCore {
   }
 
   /**
+   * The call's page files for `update`: those the request's page actions name, read now, waiting
+   * without stopping the process for a page written a moment ago. An ask-core that applies the
+   * update with these has nothing between its first read and the change but synchronous steps, so
+   * an answer of the user cannot fall in between. A request that is not valid names none.
+   */
+  async readyPages(request: unknown): Promise<PageFiles> {
+    const pages = this.#ports.pages.forCall?.() ?? this.#ports.pages;
+    const checked = validateUpdateRequest(request);
+    if (!checked.ok) return pages;
+    const files = checked.value.actions.flatMap((action) =>
+      action.action === "page" ? [action.file] : [],
+    );
+    await pages.prepare?.(files);
+    return pages;
+  }
+
+  /**
    * The agent's `update`: validated with the contract, then applied to the ask in order, all or
    * none. It appends no event; the subscribers hear `document`, `state` and `closed` once it
    * applies.
    */
-  update(request: unknown): UpdateOutcome {
+  update(request: unknown, pages: PageFiles = this.#ports.pages): UpdateOutcome {
     const checked = validateUpdateRequest(request);
     if (!checked.ok) return { kind: "invalid", problems: checked.problems };
     const { askId, actions } = checked.value;
@@ -387,7 +404,7 @@ export class AskCore {
     const when = timeOf(this.#ports.clock.now());
     const { outcome, effects } = ask.update(
       actions,
-      { pages: this.#ports.pages, ...(this.#ports.links ? { links: this.#ports.links } : {}) },
+      { pages, ...(this.#ports.links ? { links: this.#ports.links } : {}) },
       when,
     );
     if (effects?.document) this.#publish({ type: "document", askId });
@@ -649,7 +666,11 @@ export class AskCore {
     if (unsupported !== undefined) return unsupported;
     const who = await this.#who(input);
     const forUser = await this.#forUser(input);
-    const body = this.#bodyOf(input);
+    // The call's own files: its reads share one wait for a page written a moment ago, made here,
+    // before the body is built, so that nothing of the ask is half made while it lasts.
+    const pages = this.#ports.pages.forCall?.() ?? this.#ports.pages;
+    await pages.prepare?.((input.pages ?? []).map(({ file }) => file));
+    const body = this.#bodyOf(input, pages);
     if (!("questions" in body)) return body;
     const link = await this.#ports.address.link(askId);
     if (this.#ending) return { kind: "ending" };
@@ -674,6 +695,7 @@ export class AskCore {
   // The body of a new ask, its page files read now; an unreadable file refuses the ask.
   #bodyOf(
     input: AskInput,
+    pages: PageFiles,
   ): Body | { readonly kind: "invalid"; readonly problems: readonly RequestProblem[] } {
     const body: Body = {
       links: [],
@@ -691,8 +713,6 @@ export class AskCore {
     const problems = this.#linkProblems(input);
     body.links = [...mintLinks(body, input.links)];
     body.questions = input.questions.map((question) => newQuestion(body, question));
-    // The call's own files: its reads share one wait for a page written a moment ago.
-    const pages = this.#ports.pages.forCall?.() ?? this.#ports.pages;
     (input.pages ?? []).forEach(({ file, questions }, index) => {
       const read = pages.read(file);
       if (read.ok) {

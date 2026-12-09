@@ -23,6 +23,7 @@ import {
   callBudget,
   type Fresh,
   isAhead,
+  isFresh,
   type Looks,
   REAL_LOOKS,
   settled,
@@ -180,7 +181,7 @@ export function makeFolders(projectRoot: string, segments: readonly string[]): b
  * can, leaves a ctime that is different (while the stamps lag the clock by less than the margin;
  * R-6): the name, looked up again through real folders after the read, must lead to the same file
  * with one name and the same ctime, and so must the descriptor once more. A file whose ctime is
- * too young is waited for once, and opened again; a file that is changed all the time is refused.
+ * too young is waited for once (the process goes on meanwhile), and opened again; a file that is changed all the time is refused.
  * A ctime of equal value in two looks proves nothing without the first test, since a link and its
  * removal inside one step leave the same
  * value (Issue #122; threat model T-6, R-6).
@@ -191,27 +192,10 @@ export function readPageFile(
   open: ConfinedOpener = openConfined,
   looks: Looks = REAL_LOOKS,
   budget?: WaitBudget,
-): PageFileRead {
-  if (!isPagePath(file)) return refused("invalid-path");
-  const segments = file.split("/");
+): Promise<PageFileRead> {
+  if (!isPagePath(file)) return Promise.resolve(refused("invalid-path"));
   return settled(
-    (before): PageFileRead | Fresh => {
-      const opened = open(projectRoot, segments, constants.O_RDONLY);
-      if (!opened.ok) return refused(opened.reason === "not-found" ? "not-found" : "not-a-file");
-      try {
-        return readOpened(
-          opened.fd,
-          () => namedNow(projectRoot, segments, open, looks),
-          before,
-          PAGE_LIMITS.pageBytes,
-          looks,
-        );
-      } catch {
-        return refused("not-a-file");
-      } finally {
-        closeSync(opened.fd);
-      }
-    },
+    pageAttempt(projectRoot, file.split("/"), open, looks),
     refused("not-a-file"),
     looks,
     budget,
@@ -219,10 +203,48 @@ export function readPageFile(
 }
 
 /**
- * The page files of a session: with no project root, there is nowhere to read from. The reads of
- * one call of `ask` or `update` come from `forCall()` and share one wait for a page that was
- * written a moment ago (`WaitBudget`); a read made outside a call may wait on its own. `open` and
- * `looks` are the seams of the tests.
+ * One attempt of `readPageFile` and no wait: a page file too young to be trusted is refused. It is
+ * the read of a page that no `prepare` read first, so that the process is never stopped to wait.
+ */
+export function readPageFileNow(
+  projectRoot: string,
+  file: unknown,
+  open: ConfinedOpener = openConfined,
+  looks: Looks = REAL_LOOKS,
+): PageFileRead {
+  if (!isPagePath(file)) return refused("invalid-path");
+  const result = pageAttempt(projectRoot, file.split("/"), open, looks)(looks.now());
+  return isFresh(result) ? refused("not-a-file") : result;
+}
+
+// The open, the looks and the read of one attempt, on the clock as it was just before the open.
+const pageAttempt =
+  (projectRoot: string, segments: string[], open: ConfinedOpener, looks: Looks) =>
+  (before: bigint): PageFileRead | Fresh => {
+    const opened = open(projectRoot, segments, constants.O_RDONLY);
+    if (!opened.ok) return refused(opened.reason === "not-found" ? "not-found" : "not-a-file");
+    try {
+      return readOpened(
+        opened.fd,
+        () => namedNow(projectRoot, segments, open, looks),
+        before,
+        PAGE_LIMITS.pageBytes,
+        looks,
+      );
+    } catch {
+      return refused("not-a-file");
+    } finally {
+      closeSync(opened.fd);
+    }
+  };
+
+/**
+ * The page files of a session: with no project root, there is nowhere to read from. A call of `ask`
+ * or `update` takes its own from `forCall()`: `prepare` reads the files the call names, waiting
+ * without stopping the process for a page that was written a moment ago, one wait for the call
+ * (`WaitBudget`), and the call's synchronous `read` then answers from what was read. A `read` that
+ * no `prepare` came before never waits: a page too young is refused. `open` and `looks` are the
+ * seams of the tests.
  */
 export function pageFilesOf(
   projectRoot: string | undefined,
@@ -230,10 +252,25 @@ export function pageFilesOf(
   looks: Looks = REAL_LOOKS,
 ): PageFiles {
   if (projectRoot === undefined) return { read: () => refused("not-found") };
-  const reading = (budget?: WaitBudget): PageFiles => ({
-    read: (file) => readPageFile(projectRoot, file, open, looks, budget),
-  });
-  return { ...reading(), forCall: () => reading(callBudget()) };
+  const now = (file: string) => readPageFileNow(projectRoot, file, open, looks);
+  return {
+    read: now,
+    forCall: () => {
+      const budget = callBudget();
+      const prepared = new Map<string, PageFileRead>();
+      return {
+        read: (file) => prepared.get(file) ?? now(file),
+        // One file after another, as the call's reads were made: a file stamped before the wait
+        // that an earlier one made is settled by its end.
+        prepare: async (files) => {
+          for (const file of files) {
+            if (prepared.has(file)) continue;
+            prepared.set(file, await readPageFile(projectRoot, file, open, looks, budget));
+          }
+        },
+      };
+    },
+  };
 }
 
 /**

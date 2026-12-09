@@ -229,7 +229,8 @@ describe("the detection rule", () => {
           looked.push(file);
           return (row.files ?? []).includes(file);
         },
-        locate: (command) => ((row.path ?? []).includes(command) ? `/usr/bin/${command}` : undefined),
+        locate: (command) =>
+          (row.path ?? []).includes(command) ? `/usr/bin/${command}` : undefined,
         ...(row.release === undefined ? {} : { release: row.release }),
       });
       if ("detail" in row.expected && row.expected.detail instanceof RegExp) {
