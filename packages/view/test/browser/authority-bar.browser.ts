@@ -126,7 +126,7 @@ describe("D8: Send sends what the answers bar shows", () => {
     const heldAtFirst = await board.sendHeld();
     await board.clickNow("send");
     await until(
-      async () => (await board.text("send-note")).includes("Not sent"),
+      async () => (await board.text("send-note")).includes("a moment ago"),
       "the notice of the hold",
     );
     expect(heldAtFirst).toBe(true);

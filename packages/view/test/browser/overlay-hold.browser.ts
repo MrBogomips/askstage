@@ -209,7 +209,7 @@ for (const [name, overlay] of Object.entries(OVERLAYS)) {
       expect(await overlay.isOpen(board)).toBe(false);
       await board.clickNow("send");
       await until(
-        async () => (await board.text("send-note")).includes("Not sent"),
+        async () => (await board.text("send-note")).includes("a moment ago"),
         "the notice of the hold",
       );
       expect((await world.session.collect(ask)).events).toEqual([]);
@@ -355,7 +355,7 @@ describe("a menu left open over the answers bar (threat model, T-4, Rules)", () 
     await tabTo(board, "send");
     await board.page.keyboard.press("Enter");
     await until(
-      async () => (await board.text("send-note")).includes("Not sent"),
+      async () => (await board.text("send-note")).includes("a moment ago"),
       "the notice of the hold",
     );
     expect((await world.session.collect(ask)).events).toEqual([]);
@@ -371,7 +371,7 @@ describe("a menu left open over the answers bar (threat model, T-4, Rules)", () 
     await board.part("send").evaluate((send) => (send as HTMLElement).focus());
     await board.page.keyboard.press("Enter");
     await until(
-      async () => (await board.text("send-note")).includes("Not sent"),
+      async () => (await board.text("send-note")).includes("a moment ago"),
       "the notice of the hold",
     );
     expect((await world.session.collect(ask)).events).toEqual([]);

@@ -563,7 +563,7 @@ describe('"Send n answers" in the header (Issue #24; threat model, T-4)', () => 
       "Canary first",
     );
     await dialog(board).locator('[data-shell="list-send"]').click();
-    await until(async () => (await board.text("send-note")).includes("Not sent"), "the notice");
+    await until(async () => (await board.text("send-note")).includes("a moment ago"), "the notice");
     expect(await board.text("send-note")).toContain("changed while the list was open");
     expect(await answered(board)).toBe(0);
     await board.close();
@@ -623,7 +623,7 @@ describe("closing with answers ready and not sent asks first (Issue #3)", () => 
       "the swapped answer",
     );
     await dialog(board).locator('[data-shell="list-send"]').click();
-    await until(async () => (await board.text("send-note")).includes("Not sent"), "the notice");
+    await until(async () => (await board.text("send-note")).includes("a moment ago"), "the notice");
     await sleep(300);
     expect((await board.lastState()).closed).toBeUndefined();
     expect(await answered(board)).toBe(0);

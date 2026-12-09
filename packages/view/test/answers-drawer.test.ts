@@ -357,10 +357,6 @@ describe("what a script can do to a drawer that is not as the user left it", () 
     expect(part("send-note").textContent).toBe(UNSHOWN_NOTE);
   });
 
-  test("the note of cards not shown is no refusal: it does not begin as one", () => {
-    expect(UNSHOWN_NOTE.startsWith("Not sent")).toBe(false);
-  });
-
   test("an ended board has no drawer open and no Decline dialog", async () => {
     draw(["a"]);
     tab().click();

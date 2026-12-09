@@ -975,12 +975,12 @@ describe("F8: what a page hands over under a followed document", () => {
     expect(await dialogOf(board).isVisible()).toBe(true);
     expect(await board.sendHeld()).toBe(true);
     // The Links dialog closes too, and the hold starts again with it: a click then is answered with
-    // the hold's own notice ("Not sent"), which the standing note of cards not shown never says.
+    // the hold's own notice ("a moment ago"), which the standing note of cards not shown never says.
     await board.part("links-close").click();
     await until(async () => !(await dialogOf(board).isVisible()), "the dialog to close");
     await board.clickNow("send");
     await until(
-      async () => (await board.text("send-note")).includes("Not sent"),
+      async () => (await board.text("send-note")).includes("a moment ago"),
       "the notice of the hold",
     );
     expect((await world.session.collect(ask)).events).toEqual([]);

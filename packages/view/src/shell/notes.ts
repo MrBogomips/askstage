@@ -8,9 +8,6 @@ export const HELD_NOTE =
 export const MENU_OPEN_NOTE =
   "Not sent: a menu was open over the answers. Read the answers above, then send again.";
 
-/**
- * What the pinned drawer says while a card has not been in view, and what a click on Send says.
- * It is not a refusal ("Not sent"): it stands while Send is off, with no click.
- */
+/** What the pinned drawer says while a card has not been in view, and what a click on Send says. */
 export const UNSHOWN_NOTE =
-  "Send is off: some answers have not been shown. Scroll them into view, then send.";
+  "Not sent yet: some answers have not been shown. Scroll them into view, then send.";

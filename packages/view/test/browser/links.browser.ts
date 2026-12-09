@@ -636,7 +636,7 @@ describe("F8: the holds when the dialog closes", () => {
       await until(async () => !(await dialogOf(board).isVisible()), "the dialog to close");
       await board.clickNow("send");
       await until(
-        async () => (await board.text("send-note")).includes("Not sent"),
+        async () => (await board.text("send-note")).includes("a moment ago"),
         "the notice of the hold",
       );
       expect((await world.session.collect(ask)).events).toEqual([]);
