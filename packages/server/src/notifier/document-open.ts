@@ -14,10 +14,17 @@
 // progress at a time and the next waits a second after the last, whoever asks: the excess is
 // refused, never queued. An opener that fails within two seconds is a failure the user is told of;
 // one still running then has been asked, and what the application does is the system's.
+//
+// Showing a saved session picture (Issue #92; threat model, T-14) is the same opener with other
+// arguments, under every rule above and the same one-at-a-time and one-second count as the links'
+// openings: on macOS `-R` and the picture's absolute path, which selects it in Finder and runs
+// nothing; on Linux the picture's folder, never the picture, so that no viewer is chosen for it.
+// Under WSL and where no opener is found it is not offered (`revealAs` is undefined) and refused.
 
 import { spawn as spawnProcess } from "node:child_process";
 import { statSync } from "node:fs";
-import { isAbsolute } from "node:path";
+import { dirname, isAbsolute } from "node:path";
+import type { RevealAs } from "@askstage/contract";
 import type { Clock } from "../core/index.ts";
 import {
   type DocumentDetection,
@@ -66,6 +73,18 @@ export type DocumentSpawn = (
 export type DocumentOpener = {
   /** Asks the system to open the file at an absolute path; never throws. */
   open(path: string): Promise<DocumentOpening>;
+  /**
+   * How a saved picture is shown on this machine, or undefined where it is not offered: `file`
+   * selects it in Finder (macOS), `folder` opens its folder (Linux with a desktop opener); never
+   * under WSL. Read each time, like the opener itself.
+   */
+  revealAs(): RevealAs | undefined;
+  /**
+   * Shows the picture at an absolute path in the file manager, in the way `revealAs` says; never
+   * throws. Refused as `no-opener` where `revealAs` is undefined. Shares `open`'s one opening at a
+   * time and its second between openings.
+   */
+  reveal(path: string): Promise<DocumentOpening>;
 };
 
 export type DocumentOpenerOptions = {
@@ -148,7 +167,7 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
 
   // One opening, watched for two seconds. It settles once: a late exit of an opener that was
   // already answered for, or of an earlier opening, changes nothing.
-  const start = (command: string, path: string): Promise<DocumentOpening> =>
+  const start = (command: string, args: readonly string[]): Promise<DocumentOpening> =>
     new Promise<DocumentOpening>((resolve) => {
       let settled = false;
       let cancel = () => {};
@@ -162,7 +181,7 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
         resolve(outcome);
       };
       try {
-        const started = run(command, [path], {
+        const started = run(command, args, {
           shell: false,
           detached: true,
           stdio: "ignore",
@@ -182,7 +201,24 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
       }
     });
 
+  // How a picture is shown with what the detection found; WSL's openers read a Windows name.
+  const revealing = (): { readonly opener: string; readonly as: RevealAs } | undefined => {
+    const found = detection();
+    if (!found.showable || isWsl(options.env, options.platform, options.release)) return undefined;
+    if (found.kind === "open") return { opener: found.opener, as: "file" };
+    return found.kind === "xdg-open" ? { opener: found.opener, as: "folder" } : undefined;
+  };
+
   return {
+    revealAs: () => revealing()?.as,
+    reveal: async (path) => {
+      if (!isAbsolute(path)) return "not-absolute";
+      const plan = revealing();
+      if (plan === undefined) return "no-opener";
+      if (busy || clock.now() < free) return "busy";
+      busy = true;
+      return start(plan.opener, plan.as === "file" ? ["-R", path] : [dirname(path)]);
+    },
     open: async (path) => {
       if (!isAbsolute(path)) return "not-absolute";
       const found = detection();
@@ -196,7 +232,7 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
       }
       if (busy || clock.now() < free) return "busy";
       busy = true;
-      return start(found.opener, path);
+      return start(found.opener, [path]);
     },
   };
 };
