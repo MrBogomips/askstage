@@ -395,7 +395,7 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     // No text sizes a control: only "Send n answers" has a width in `ch`, and its sizer fixes it.
     expect(header.match(/min-width: \d+ch/g)).toEqual(["min-width: 17ch"]);
     expect(ruleOf(header, '.as-header > .as-btn[data-variant="primary"]::after')).toContain(
-      'content: "Send 888 answers"',
+      'content: var(--send-sizer, "Send 888 answers")',
     );
   });
 
