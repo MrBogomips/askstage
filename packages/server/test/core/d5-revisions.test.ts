@@ -20,6 +20,25 @@ type Core = Awaited<ReturnType<typeof createdPaged>>["core"];
 const pagesOf = (core: Core) =>
   openView(core.board(ASK_ID)).document.pages.map(({ file, rev }) => `${file}@${rev}`);
 
+describe("the calls that read page files", () => {
+  test("D5: every page file of an ask is read in one call, and each update is a call of its own", async () => {
+    const { core, askId, pageFiles } = await createdPaged();
+    // The paged ask declares two page files; both were read by the ask's own call.
+    expect(pageFiles.reads).toEqual([DELIVERY, PROBE]);
+    expect(pageFiles.readCalls).toEqual([1, 1]);
+    core.update({
+      askId,
+      actions: [
+        { action: "page", file: DELIVERY, questions: ["guarantee", "retries"] },
+        { action: "page", file: PROBE, questions: ["rollout"] },
+      ],
+    });
+    core.update({ askId, actions: [{ action: "page", file: PROBE, questions: ["rollout"] }] });
+    expect(pageFiles.readCalls).toEqual([1, 1, 2, 2, 3]);
+    expect(pageFiles.calls()).toBe(3);
+  });
+});
+
 describe("revisions", () => {
   test("D5: a page's revision goes up by one at each declaration of its file", async () => {
     const { core, askId } = await createdPaged();

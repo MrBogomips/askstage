@@ -691,8 +691,10 @@ export class AskCore {
     const problems = this.#linkProblems(input);
     body.links = [...mintLinks(body, input.links)];
     body.questions = input.questions.map((question) => newQuestion(body, question));
+    // The call's own files: its reads share one wait for a page written a moment ago.
+    const pages = this.#ports.pages.forCall?.() ?? this.#ports.pages;
     (input.pages ?? []).forEach(({ file, questions }, index) => {
-      const read = this.#ports.pages.read(file);
+      const read = pages.read(file);
       if (read.ok) {
         body.pages.push(newPage(body, file, questions, read.bytes));
         return;

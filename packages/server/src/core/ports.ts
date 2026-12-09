@@ -94,6 +94,12 @@ export type PageFileRead =
  */
 export type PageFiles = {
   read(file: string): PageFileRead;
+  /**
+   * The same files for one call of `ask` or `update`: the reads of one call share one wait for a
+   * page that was written a moment ago, and no other call's reads take part. Without it, the
+   * port's own `read` is used.
+   */
+  forCall?(): PageFiles;
 };
 
 /**

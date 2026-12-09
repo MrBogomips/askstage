@@ -4,14 +4,17 @@
 // name checked earlier:
 // - `check`, when an `ask` or an `update` declares the link: the file is opened and its type and
 //   number of names are taken from the descriptor; nothing is read;
-// - `read`, when the user asks for the Markdown view: the reader's rules, at the view's limit;
+// - `read`, when the user asks for the Markdown view, and for each Markdown file a link in it
+//   leads to (Issue #124): the reader's rules, at the view's limit, with its change-time rule
+//   against a hard link added and removed during the read (a file changed a moment ago is read
+//   after a short wait; threat model T-6, R-6);
 // - `readBytes`, when the view asks for a picture: the same rules at the picture's limit, with no
 //   check that the bytes are UTF-8;
 // - `absolutePath`, when the user asks for the system's application: the check made again, and the
 //   real project root joined with the segments the grammar gave.
 // A refusal is a value, never an exception, and says nothing of what a link on the path points to.
 
-import { closeSync, constants, fstatSync } from "node:fs";
+import { closeSync, constants } from "node:fs";
 import { LINK_VIEW_BYTES, linkFileSegments } from "@askstage/contract";
 import type {
   LinkFileBytes,
@@ -20,7 +23,9 @@ import type {
   LinkFileRead,
   LinkFileRefusal,
   LinkFiles,
+  LinkReadRefusal,
 } from "./core/index.ts";
+import { type Fresh, isFresh, type Looks, REAL_LOOKS, runBudget, settled } from "./file-looks.ts";
 import { type ConfinedOpener, namedNow, openConfined, readOpened } from "./page-files.ts";
 
 type Opened =
@@ -60,12 +65,17 @@ const withLink = <T>(
   }
 };
 
-const regular = (fd: number): boolean => {
-  const stat = fstatSync(fd, { bigint: true });
+const regular = (fd: number, looks: Looks): boolean => {
+  const stat = looks.fstat(fd);
   return stat.isFile() && stat.nlink === 1n;
 };
 
 const NOT_A_FILE = { ok: false, reason: "not-a-file" } as const;
+
+// The bytes of a linked file, or why not.
+type Got =
+  | { readonly ok: true; readonly bytes: Uint8Array }
+  | { readonly ok: false; readonly reason: LinkReadRefusal };
 
 /**
  * The link files of a session over its project root; with none, every look is refused as
@@ -74,63 +84,73 @@ const NOT_A_FILE = { ok: false, reason: "not-a-file" } as const;
 export const linkFilesOf = (
   projectRoot: string | undefined,
   open: ConfinedOpener = openConfined,
+  looks: Looks = REAL_LOOKS,
 ): LinkFiles => {
+  const budget = runBudget();
   const check = (file: string): LinkFileCheck => {
     const opened = openLink(projectRoot, file, open);
     if (!opened.ok) return opened;
     return withLink(
       opened,
-      ({ fd }): LinkFileCheck => (regular(fd) ? { ok: true } : NOT_A_FILE),
+      ({ fd }): LinkFileCheck => (regular(fd, looks) ? { ok: true } : NOT_A_FILE),
       NOT_A_FILE,
     );
   };
-  const read = (file: string): LinkFileRead => {
-    const opened = openLink(projectRoot, file, open);
-    if (!opened.ok) return opened;
-    const root = projectRoot as string;
-    return withLink(
-      opened,
-      ({ fd, segments }): LinkFileRead => {
-        const result = readOpened(fd, () => namedNow(root, segments, open), LINK_VIEW_BYTES);
-        if (!result.ok)
-          return {
-            ok: false,
-            reason: result.reason === "invalid-path" ? "not-a-file" : result.reason,
-          };
-        // Decoded again for its text: the reader has held it to UTF-8 already.
-        return {
-          ok: true,
-          text: new TextDecoder("utf-8", { fatal: true }).decode(result.bytes),
-          bytes: result.bytes.length,
-        };
+  // The one reader of a linked file's content: the open, the looks and the wait for a file that was
+  // changed a moment ago. The reads of one synchronous run (a request of the view walks several
+  // documents, then a picture) share one wait.
+  const readFile = (file: string, limit: number, text: boolean): Got =>
+    settled(
+      (before): Got | Fresh => {
+        const opened = openLink(projectRoot, file, open);
+        if (!opened.ok) return opened;
+        const root = projectRoot as string;
+        return withLink(
+          opened,
+          ({ fd, segments }): Got | Fresh => {
+            const result = readOpened(
+              fd,
+              () => namedNow(root, segments, open, looks),
+              before,
+              limit,
+              looks,
+              text,
+            );
+            if (isFresh(result) || result.ok) return result;
+            return {
+              ok: false,
+              reason: result.reason === "invalid-path" ? "not-a-file" : result.reason,
+            };
+          },
+          NOT_A_FILE,
+        );
       },
       NOT_A_FILE,
+      looks,
+      budget,
     );
+  const read = (file: string): LinkFileRead => {
+    const got = readFile(file, LINK_VIEW_BYTES, true);
+    if (!got.ok) return got;
+    // Decoded again for its text: the reader has held it to UTF-8 already.
+    return {
+      ok: true,
+      text: new TextDecoder("utf-8", { fatal: true }).decode(got.bytes),
+      bytes: got.bytes.length,
+    };
   };
   const readBytes = (file: string, limit: number): LinkFileBytes => {
-    const opened = openLink(projectRoot, file, open);
-    if (!opened.ok) return opened;
-    const root = projectRoot as string;
-    return withLink(
-      opened,
-      ({ fd, segments }): LinkFileBytes => {
-        const result = readOpened(fd, () => namedNow(root, segments, open), limit, false);
-        if (result.ok) return { ok: true, bytes: result.bytes };
-        // Not text is no reason here: the check that says it is not made.
-        return {
-          ok: false,
-          reason: result.reason === "too-large" ? "too-large" : "not-a-file",
-        };
-      },
-      NOT_A_FILE,
-    );
+    const got = readFile(file, limit, false);
+    if (got.ok) return got;
+    // Not text is no reason here: the check that says it is not made.
+    return { ok: false, reason: got.reason === "not-text" ? "not-a-file" : got.reason };
   };
   const absolutePath = (file: string): LinkFilePath => {
     const opened = openLink(projectRoot, file, open);
     if (!opened.ok) return opened;
     return withLink(
       opened,
-      ({ fd, path }): LinkFilePath => (regular(fd) ? { ok: true, path } : NOT_A_FILE),
+      ({ fd, path }): LinkFilePath => (regular(fd, looks) ? { ok: true, path } : NOT_A_FILE),
       NOT_A_FILE,
     );
   };

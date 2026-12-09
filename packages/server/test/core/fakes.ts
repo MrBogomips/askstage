@@ -99,18 +99,32 @@ export const fakePages = (initial: Readonly<Record<string, string>> = {}) => {
     files.set(file, new TextEncoder().encode(text));
   };
   for (const [file, text] of Object.entries(initial)) write(file, text);
-  const port: PageFiles = {
-    read: (file): PageFileRead => {
+  // The call that made each read: 0 for a read made outside a call, 1, 2, … for the calls the
+  // port was asked for with `forCall`, one for each `ask` and each `update`.
+  const readCalls: number[] = [];
+  let calls = 0;
+  const readerOf =
+    (call: number) =>
+    (file: string): PageFileRead => {
       reads.push(file);
+      readCalls.push(call);
       const held = files.get(file);
       if (held === undefined) return { ok: false, reason: "not-found" };
       if (typeof held === "string") return { ok: false, reason: held };
       return { ok: true, bytes: held };
+    };
+  const port: PageFiles = {
+    read: readerOf(0),
+    forCall: () => {
+      calls++;
+      return { read: readerOf(calls) };
     },
   };
   return {
     port,
     reads,
+    readCalls,
+    calls: () => calls,
     write,
     /** From now on a read of `file` is refused with `reason`. */
     refuse: (file: string, reason: PageFileRefusal) => {
