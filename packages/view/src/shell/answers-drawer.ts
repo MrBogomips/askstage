@@ -217,6 +217,12 @@ export class AnswersDrawer {
   }
 
   /** The next time the drawer needs drawing again: a hold or a fresh mark ending. */
+  /** Stops what the drawer set going: its timer and the document's listeners. */
+  dispose(): void {
+    clearTimeout(this.#turn);
+    this.drawer.dispose();
+  }
+
   #schedule(now: number): void {
     clearTimeout(this.#turn);
     const turn = this.#hooks.marks.nextTurn(now);

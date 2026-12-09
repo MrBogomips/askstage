@@ -129,7 +129,7 @@ beforeEach(() => {
     drawer: { clock: made.clock, covered: () => covered },
   });
 });
-afterEach(() => drawer.drawer.dispose());
+afterEach(() => drawer.dispose());
 
 const draw = (ready: readonly string[], page = "page.html", shown = ["a", "b"]) => {
   current = board(ready);
