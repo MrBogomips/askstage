@@ -42,13 +42,16 @@ export function refusalNotice(count: number, reasons: readonly string[]): string
   return `This page sent ${count} message(s) AskStage did not take: ${what}. The answers below are what AskStage holds.`;
 }
 
-/** What one burst of refusals was, for the console. */
+/** The least time between two console lines while bursts follow one another (Issue #107). */
+export const LINE_GAP_MS = 1000;
+
+/** What one burst of refusals was, for the notice and the console. */
 export interface Burst {
   /** Every refusal of the burst, `foreign-source` included. */
   readonly total: number;
   /** Those of the page shown now. */
   readonly page: number;
-  /** The console line, empty when the burst had none. */
+  /** The console line to write now; empty when the burst had none or the line must wait (`lineDueIn`). */
   readonly line: string;
 }
 
@@ -62,6 +65,9 @@ export class RefusalTally {
   #foreign = 0;
   readonly #reasons = new Set<BridgeRefusal>();
   readonly #burst = new Map<BridgeRefusal, number>();
+  /** What bursts have counted since the last line was written: the next line stands for all of it. */
+  readonly #pending = new Map<BridgeRefusal, number>();
+  #lastLineAt = Number.NEGATIVE_INFINITY;
   #burstPage = 0;
 
   /** How many messages of the page shown were refused. */
@@ -107,18 +113,38 @@ export class RefusalTally {
     this.#burst.set(reason, (this.#burst.get(reason) ?? 0) + 1);
   }
 
-  /** The refusals since the last burst, and a fresh start: the line names each reason, never a message's data. */
-  takeBurst(): Burst {
+  /**
+   * The burst ends at `now` (ms): the notice's counts, and the console line when one may be written.
+   * A burst after a quiet second writes its line at once; while bursts follow one another, at most
+   * one line a `LINE_GAP_MS` is written and it stands for every refusal since the last one.
+   */
+  takeBurst(now: number): Burst {
     let total = 0;
-    for (const count of this.#burst.values()) total += count;
-    const reasons = [...this.#burst].map(([reason, count]) => `${reason} x${count}`).join(", ");
-    const burst: Burst = {
-      total,
-      page: this.#burstPage,
-      line: total === 0 ? "" : `AskStage refused ${total} message(s) in all: ${reasons}`,
-    };
+    for (const [reason, count] of this.#burst) {
+      total += count;
+      this.#pending.set(reason, (this.#pending.get(reason) ?? 0) + count);
+    }
+    const page = this.#burstPage;
     this.#burst.clear();
     this.#burstPage = 0;
-    return burst;
+    return { total, page, line: this.flushLine(now) };
+  }
+
+  /** The pending console line if the gap since the last one has passed, else none (it stays pending). */
+  flushLine(now: number): string {
+    if (this.#pending.size === 0 || now - this.#lastLineAt < LINE_GAP_MS) return "";
+    let total = 0;
+    for (const count of this.#pending.values()) total += count;
+    // The line names each reason, never a message's data.
+    const reasons = [...this.#pending].map(([reason, count]) => `${reason} x${count}`).join(", ");
+    this.#pending.clear();
+    this.#lastLineAt = now;
+    return `AskStage refused ${total} message(s) in all: ${reasons}`;
+  }
+
+  /** How long until the pending line may be written; none when nothing is pending. */
+  lineDueIn(now: number): number | undefined {
+    if (this.#pending.size === 0) return undefined;
+    return Math.max(0, LINE_GAP_MS - (now - this.#lastLineAt));
   }
 }

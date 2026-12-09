@@ -83,6 +83,8 @@ export class Shell {
   readonly #draftSlots = new WeakMap<Draft, PageSlot>();
   /** The notice of refusals waits for the burst's end: drawing it is not paid per message. */
   #refusalTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The console line that waits for the gap between two lines (Issue #107). */
+  #lineTimer: ReturnType<typeof setTimeout> | undefined;
   #stateTimer: ReturnType<typeof setTimeout> | undefined;
   #turnTimer: ReturnType<typeof setTimeout> | undefined;
   #shownAnswers: readonly { questionId: string; draft: number }[] = [];
@@ -601,14 +603,26 @@ export class Shell {
    * of them, and one console line, never any of a message's data.
    */
   #tellRefusals(): void {
-    const burst = this.#refusals.takeBurst();
+    const burst = this.#refusals.takeBurst(performance.now());
+    this.#writeLine(burst.line);
     if (burst.total === 0) return;
     const notice = part("refused");
     notice.dataset.count = String(this.#refusals.count);
     notice.dataset.reasons = this.#refusals.reasons.join(",");
     notice.dataset.foreign = String(this.#refusals.foreign);
     if (burst.page > 0) say(notice, refusalNotice(this.#refusals.count, this.#refusals.reasons));
-    console.info(burst.line);
+  }
+
+  /** One console line: now, or, when it must wait, once the gap since the last one has passed. */
+  #writeLine(line: string): void {
+    if (line !== "") console.info(line);
+    if (this.#lineTimer !== undefined) return;
+    const due = this.#refusals.lineDueIn(performance.now());
+    if (due === undefined) return;
+    this.#lineTimer = setTimeout(() => {
+      this.#lineTimer = undefined;
+      this.#writeLine(this.#refusals.flushLine(performance.now()));
+    }, due);
   }
 
   /** The notice speaks of the page shown: when its frame goes, its count and reasons go with it. */
