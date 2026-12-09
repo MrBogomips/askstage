@@ -93,6 +93,8 @@ export type DocumentOpenerOptions = {
   readonly env: Environment;
   /** Where a failed start goes. */
   readonly report: (error: unknown) => void;
+  /** Where a failed showing of a saved picture goes (Issue #92); `report` when not given. */
+  readonly reportReveal?: (error: unknown) => void;
   /** The core's clock: the two seconds an opener is watched and the second between openings. */
   readonly clock: Clock;
   readonly exists?: DocumentDetectionInput["exists"];
@@ -167,7 +169,11 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
 
   // One opening, watched for two seconds. It settles once: a late exit of an opener that was
   // already answered for, or of an earlier opening, changes nothing.
-  const start = (command: string, args: readonly string[]): Promise<DocumentOpening> =>
+  const start = (
+    command: string,
+    args: readonly string[],
+    report: (error: unknown) => void,
+  ): Promise<DocumentOpening> =>
     new Promise<DocumentOpening>((resolve) => {
       let settled = false;
       let cancel = () => {};
@@ -177,7 +183,7 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
         busy = false;
         free = clock.now() + OPENING_GAP_MS;
         cancel();
-        if (error !== undefined) options.report(error);
+        if (error !== undefined) report(error);
         resolve(outcome);
       };
       try {
@@ -217,7 +223,11 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
       if (plan === undefined) return "no-opener";
       if (busy || clock.now() < free) return "busy";
       busy = true;
-      return start(plan.opener, plan.as === "file" ? ["-R", path] : [dirname(path)]);
+      return start(
+        plan.opener,
+        plan.as === "file" ? ["-R", path] : [dirname(path)],
+        options.reportReveal ?? options.report,
+      );
     },
     open: async (path) => {
       if (!isAbsolute(path)) return "not-absolute";
@@ -232,7 +242,7 @@ export const createDocumentOpener = (options: DocumentOpenerOptions): DocumentOp
       }
       if (busy || clock.now() < free) return "busy";
       busy = true;
-      return start(found.opener, [path]);
+      return start(found.opener, [path], options.report);
     },
   };
 };

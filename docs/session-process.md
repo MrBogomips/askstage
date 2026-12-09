@@ -113,8 +113,11 @@ the board on `127.0.0.1`.
   link at any position, a regular file by its descriptor) before the one opener
   (`notifier/document-open.ts`, whose one-at-a-time and one-second state the links share) is asked:
   `open -R <picture>` on macOS, `xdg-open <the .askstage/media folder>` on Linux, nothing under WSL
-  or where no opener is found. Nothing of it is told to the agent or written to standard error
-  (threat model, T-13, T-14).
+  or where no opener is found. Nothing of it is told to the agent. A showing that fails (the opener
+  could not start or exited with a failure) writes one line to standard error under a label of its
+  own, `askstage: showing a saved picture failed: OpenerFailedError (OPENER_FAILED)`, where a link's
+  is `opening a linked file failed` (`reportReveal` of the opener); neither names a path (threat
+  model, T-13, T-14).
 
 ## The hooks and push delivery
 

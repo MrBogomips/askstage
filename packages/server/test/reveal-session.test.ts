@@ -1,5 +1,14 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { realpathSync, renameSync, rmSync, symlinkSync } from "node:fs";
+import {
+  chmodSync,
+  mkdtempSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MEDIA_FOLDER, PICTURE_TOKEN_HEADER, picturePath } from "@askstage/contract";
 import { createDocumentOpener, type DocumentSpawn } from "../src/notifier/index.ts";
@@ -112,6 +121,23 @@ describe("a saved picture is shown by its number, by the opener the platform has
     expect(spawned).toEqual([]);
   });
 
+  test("a closed ask still shows its saved picture: the closing screen's Report a bug path", async () => {
+    const { opener, spawned } = openerFor("darwin", {}, "open");
+    const run = await start({}, undefined, undefined, undefined, { documentOpener: opener });
+    const { board, save } = await open("reveal-closed-x7k2", run);
+    const { body } = await save();
+    await board.send({ version, type: "close", id: 1 });
+    expect(await board.next()).toMatchObject({ type: "done", id: 1 });
+    await board.send({ version, type: "reveal", id: 2, picture: 1 });
+    // The state and the `closed` message of the close come first; the answer to the request is the one with its id.
+    let answer = (await board.next()) as { type: string; id?: number };
+    while (answer.id !== 2) answer = (await board.next()) as { type: string; id?: number };
+    expect(answer).toMatchObject({ type: "done", id: 2 });
+    expect(spawned).toEqual([
+      { command: "/usr/bin/open", args: ["-R", join(realpathSync(project), body.path)] },
+    ]);
+  });
+
   test("a number the route did not give is refused as unknown-picture", async () => {
     const { opener, spawned } = openerFor("darwin", {}, "open");
     const run = await start({}, undefined, undefined, undefined, { documentOpener: opener });
@@ -154,6 +180,37 @@ describe("T-14: the file is looked at again, as it is now", () => {
     } finally {
       rmSync(file, { force: true });
       rmSync(kept, { force: true });
+    }
+  });
+});
+
+describe("S-2: a failed showing is reported on its own line, with no path", () => {
+  test("the real opener's failure writes `showing a saved picture failed`, never the linked-file line or a path", async () => {
+    const stubs = mkdtempSync(join(tmpdir(), "askstage-stubs-"));
+    try {
+      writeFileSync(join(stubs, "xdg-open"), "#!/bin/sh\nexit 1\n");
+      chmodSync(join(stubs, "xdg-open"), 0o755);
+      const run = await start(
+        { DISPLAY: ":0", PATH: `${stubs}:/usr/bin:/bin` },
+        undefined,
+        undefined,
+        undefined,
+        { platform: "linux" },
+      );
+      const { board, save } = await open("reveal-stderr-x7k2", run);
+      const { body } = await save();
+      expect(body.reveal).toEqual({ key: 1, as: "folder" });
+      await board.send({ version, type: "reveal", id: 1, picture: 1 });
+      expect(await board.next()).toMatchObject({ type: "refused", id: 1, reason: "open-failed" });
+      const written = run.stderr.join("\n");
+      expect(run.stderr).toContain(
+        "askstage: showing a saved picture failed: OpenerFailedError (OPENER_FAILED)",
+      );
+      expect(written).not.toContain("linked file");
+      expect(written).not.toContain(realpathSync(project));
+      expect(written).not.toContain(body.path);
+    } finally {
+      rmSync(stubs, { recursive: true, force: true });
     }
   });
 });

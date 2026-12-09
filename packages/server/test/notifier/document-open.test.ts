@@ -878,6 +878,18 @@ describe("showing a saved session picture (threat model, T-14 and T-16, Issue #9
     ]);
   });
 
+  test("S-1, a recorded residual (Issue #134): the Linux argument is the media folder, absolute and with no file extension, never the picture", async () => {
+    const { opener, spawned } = on("linux", { DISPLAY: ":0" }, "xdg-open");
+    await opener.reveal(PICTURE);
+    const [argument, ...more] = spawned[0]?.args ?? [];
+    expect(more).toEqual([]);
+    expect(argument).toBe(FOLDER);
+    expect(argument?.startsWith("/")).toBe(true);
+    expect(argument).not.toContain(PICTURE);
+    expect(argument?.split("/").at(-1)).toBe("media");
+    expect(/\.[A-Za-z0-9]+$/.test(argument ?? "")).toBe(false);
+  });
+
   test("Linux without a display or without xdg-open offers nothing and starts nothing", async () => {
     for (const [env, command] of [
       [{}, "xdg-open"],
@@ -948,6 +960,31 @@ describe("showing a saved session picture (threat model, T-14 and T-16, Issue #9
     expect(env).toBeDefined();
     expect(env?.BROWSER).toBeUndefined();
     expect(spawned[0]?.command).toBe("/opt/bin/open");
+  });
+
+  test("a failed showing is reported to its own report, a failed opening to the links'", async () => {
+    const links: unknown[] = [];
+    const pictures: unknown[] = [];
+    const rec = recorder({ kind: "exits", code: 1 });
+    const opener = createDocumentOpener({
+      ...macOS(),
+      spawn: rec.spawn,
+      report: (error) => links.push(error),
+      reportReveal: (error) => pictures.push(error),
+      clock: handClock(),
+    });
+    expect(await opener.reveal(PICTURE)).toBe("failed");
+    expect([links.length, pictures.length]).toEqual([0, 1]);
+    const clock = handClock();
+    const second = createDocumentOpener({
+      ...macOS(),
+      spawn: rec.spawn,
+      report: (error) => links.push(error),
+      reportReveal: (error) => pictures.push(error),
+      clock,
+    });
+    expect(await second.open(FILE)).toBe("failed");
+    expect([links.length, pictures.length]).toEqual([1, 1]);
   });
 
   test("a failure within two seconds is failed; one still running then is asked", async () => {
