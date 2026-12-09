@@ -733,6 +733,19 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
   // row wraps differently, and the smallest window.
   const SIZES_OF_THE_CLOSE = SIZES.filter((size) => size.width >= CLAIMED.width);
 
+  /**
+   * Runs in the page: puts a padding above the notice's box that leaves it its floor and 12 px, so
+   * the room the box has is under its whole notice at every size. The padding is measured, not set.
+   */
+  const standInAbove = () => {
+    const main = document.querySelector('[data-shell="main"]') as HTMLElement;
+    const box = document.querySelector('[data-shell="notice-box"]') as HTMLElement;
+    main.style.paddingTop = "0px";
+    const floor = Number.parseFloat(box.style.getPropertyValue("--notice-floor"));
+    const room = main.clientHeight - Number.parseFloat(getComputedStyle(main).paddingBottom);
+    main.style.paddingTop = `${Math.max(0, room - floor - 12)}px`;
+  };
+
   /** The board with the worst above the controls, which the agent has closed, its countdown running. */
   const closedWorstBoard = async (
     label: string,
@@ -859,14 +872,27 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
     expect(problems).toEqual([]);
   }, 60_000);
 
+  test("a message the page posts after the close, in the worst board at 700x520, moves neither Keep it on screen nor Close now", async () => {
+    const board = await closedWorstBoard("close-junk", {});
+    await board.page.setViewportSize({ width: 700, height: 520 });
+    await settle(board);
+    const boxes = async () => ({
+      keep: await board.part("closing-keep").boundingBox(),
+      now: await board.part("closing-now").boundingBox(),
+    });
+    const before = await boxes();
+    expect(before.keep).not.toBeNull();
+    const seen = (await board.refused()).count;
+    await board.frames()[0]?.evaluate(() => parent.postMessage("junk", "*"));
+    await board.refusedCount(seen + 1);
+    await sleep(400);
+    expect(await boxes()).toEqual(before);
+    expect(await board.shown("refused")).toBe(false);
+    await board.close();
+  }, 60_000);
+
   test("a box held to its floor keeps the countdown whole, and the floor is what the box keeps", async () => {
     const board = await closedWorstBoard("close-floor", {});
-    // More above the box than the window has room for: the main area's padding stands for it. It was
-    // 400 px while the notice of refused messages, 43 px with its gap, stayed above the controls
-    // after the close; a closed board shows none now (Issue #125), so the stand-in is that much less.
-    await board.page.evaluate(() => {
-      (document.querySelector('[data-shell="main"]') as HTMLElement).style.paddingTop = "360px";
-    });
     const problems: string[] = [];
     for (const size of [
       { width: 700, height: 520 },
@@ -875,6 +901,11 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
       { width: 900, height: 700 },
     ]) {
       await board.page.setViewportSize(size);
+      await settle(board);
+      // More above the box than the window has room for, by construction: the main area's padding
+      // leaves the box a little more than its floor, whatever the window and the fonts, which is
+      // less than the whole notice it would keep with room.
+      await board.page.evaluate(standInAbove);
       await settle(board);
       const states = await board.page.evaluate(measureStates, closing);
       for (const [state, now] of Object.entries(states)) {

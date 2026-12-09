@@ -310,20 +310,10 @@ describe("Issue #106: the notice goes on a reload, and a refusal that is not the
 });
 
 describe("Issue #125: on a closed board the notice of refused messages does not show", () => {
-  const boxes = async (board: Board) => ({
-    keep: await board.part("closing-keep").boundingBox(),
-    now: await board.part("closing-now").boundingBox(),
-  });
-
-  test("at 700x520 a message the page posts after the agent's close counts, is written to the console, and moves neither Keep it on screen nor Close now", async () => {
+  test("a message the page posts after the agent's close is counted and written to the console, and the notice does not show", async () => {
     const { ask, board, frame } = await openProbe("n125-closed");
-    await board.page.setViewportSize({ width: 700, height: 520 });
     await world.session.update(ask.askId, [{ action: "close", reason: "I have what I need." }]);
     await until(() => board.shown("closing-bar"), "the countdown");
-    await sleep(400);
-    const before = await boxes(board);
-    expect(before.keep).not.toBeNull();
-    expect(before.now).not.toBeNull();
     const lines = world.consoleLines.length;
 
     await frame.evaluate(() => parent.postMessage("junk", "*"));
@@ -337,7 +327,6 @@ describe("Issue #125: on a closed board the notice of refused messages does not 
     expect(world.consoleLines.slice(lines).some((line) => line.includes("not-a-message x1"))).toBe(
       true,
     );
-    expect(await boxes(board)).toEqual(before);
     await board.close();
   });
 
