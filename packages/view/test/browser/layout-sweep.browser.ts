@@ -861,9 +861,11 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
 
   test("a box held to its floor keeps the countdown whole, and the floor is what the box keeps", async () => {
     const board = await closedWorstBoard("close-floor", {});
-    // More above the box than the window has room for: the main area's padding stands for it.
+    // More above the box than the window has room for: the main area's padding stands for it. It was
+    // 400 px while the notice of refused messages, 43 px with its gap, stayed above the controls
+    // after the close; a closed board shows none now (Issue #125), so the stand-in is that much less.
     await board.page.evaluate(() => {
-      (document.querySelector('[data-shell="main"]') as HTMLElement).style.paddingTop = "400px";
+      (document.querySelector('[data-shell="main"]') as HTMLElement).style.paddingTop = "360px";
     });
     const problems: string[] = [];
     for (const size of [
