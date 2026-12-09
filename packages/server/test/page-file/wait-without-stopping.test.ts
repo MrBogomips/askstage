@@ -4,11 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PAGES_FOLDER } from "@askstage/contract";
 import { pictureLink, readLink } from "../../src/board-host/link-requests.ts";
-import { AskCore } from "../../src/core/index.ts";
 import { linkFilesOf } from "../../src/link-files.ts";
 import { pageFilesOf } from "../../src/page-files.ts";
 import { PNG_RGB_3X2 } from "../board-host/picture-fixtures.ts";
-import { ASK_ID, askOf, fakePorts } from "../core/fakes.ts";
 
 // Issue #127: a read that has to wait for a file written a moment ago waits without stopping the
 // session process. A 1 ms timer is the witness: a blocked thread lets it fire once or not at all,
@@ -44,7 +42,6 @@ const timed = async <T>(run: () => Promise<T>) => {
 };
 
 const MANY = 10;
-const PAGED = { id: "paged", title: "Which one?" };
 const PAGE = `${PAGES_FOLDER}/wait.html`;
 
 describe("the wait for a file written a moment ago does not stop the process", () => {
@@ -58,39 +55,6 @@ describe("the wait for a file written a moment ago does not stop the process", (
     expect(ticks).toBeGreaterThan(MANY);
     const read = call.read(PAGE);
     expect(read.ok && Buffer.from(read.bytes).toString()).toBe("<p>just written</p>");
-  });
-
-  test("an ask that declares a page just written", async () => {
-    const root = project();
-    writeFileSync(join(root, PAGE), "<p>just written</p>");
-    const core = new AskCore({ ...fakePorts().ports, pages: pageFilesOf(root) });
-    const { result, ticks } = await timed(() =>
-      core.ask(askOf({ questions: [PAGED], pages: [{ file: PAGE, questions: ["paged"] }] })),
-    );
-    expect(result).toMatchObject({ kind: "created" });
-    expect(ticks).toBeGreaterThan(MANY);
-  });
-
-  test("an update that declares a page rewritten a moment ago", async () => {
-    const root = project();
-    writeFileSync(join(root, PAGE), "<p>first</p>");
-    const core = new AskCore({ ...fakePorts().ports, pages: pageFilesOf(root) });
-    await Bun.sleep(80);
-    const first = await core.ask(
-      askOf({ questions: [PAGED], pages: [{ file: PAGE, questions: ["paged"] }] }),
-    );
-    expect(first).toMatchObject({ kind: "created" });
-    writeFileSync(join(root, PAGE), "<p>second</p>");
-    const request = {
-      askId: ASK_ID,
-      actions: [{ action: "page", file: PAGE, questions: ["paged"] }],
-    };
-    const { result, ticks } = await timed(async () => {
-      const pages = await core.readyPages(request);
-      return core.update(request, pages);
-    });
-    expect(result).toMatchObject({ kind: "updated", applied: [{ action: "page", rev: 2 }] });
-    expect(ticks).toBeGreaterThan(MANY);
   });
 
   test("a linked Markdown file and a picture, read for the view", async () => {

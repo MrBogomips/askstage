@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ASK_ID, created, createdPaged, DELIVERY, OTHER, PROBE } from "./fakes.ts";
+import { AskCore, type PageFiles } from "../../src/core/index.ts";
+import { ASK_ID, created, createdPaged, DELIVERY, OTHER, PROBE, pagedAskOf } from "./fakes.ts";
 
 // Issue #127: a page written a moment ago is waited for before the synchronous step that builds the
 // ask or applies the update, never inside it. ask-core asks the call's page files to have the files
@@ -55,5 +56,45 @@ describe("the page files a call has ready", () => {
     });
     expect(outcome).toMatchObject({ kind: "updated" });
     expect(pageFiles.calls()).toBe(2);
+  });
+
+  // Issue #127: what the core awaits while a page is waited for is the call's `prepare`, so the
+  // process goes on: a timer fires while an ask and an update wait, and each ends as it would.
+  test("an ask and an update wait for their files without stopping the process", async () => {
+    const { ports } = await createdPaged();
+    const waiting: PageFiles = {
+      read: ports.pages.read,
+      forCall: () => {
+        const call = ports.pages.forCall?.();
+        if (call === undefined) throw new Error("the page files have no call");
+        return {
+          read: call.read,
+          prepare: async (files) => {
+            await Bun.sleep(40);
+            await call.prepare?.(files);
+          },
+        };
+      },
+    };
+    const slow = new AskCore({ ...ports, pages: waiting });
+    let ticks = 0;
+    const timer = setInterval(() => {
+      ticks++;
+    }, 1);
+    try {
+      const outcome = await slow.ask(pagedAskOf({ askId: "slow-ask-x7k2" }));
+      expect(outcome).toMatchObject({ kind: "created" });
+      const afterAsk = ticks;
+      expect(afterAsk).toBeGreaterThan(10);
+      const request = {
+        askId: "slow-ask-x7k2",
+        actions: [{ action: "page", file: OTHER, questions: ["rollout"] }],
+      };
+      const pages = await slow.readyPages(request);
+      expect(ticks - afterAsk).toBeGreaterThan(10);
+      expect(slow.update(request, pages)).toMatchObject({ kind: "updated" });
+    } finally {
+      clearInterval(timer);
+    }
   });
 });
