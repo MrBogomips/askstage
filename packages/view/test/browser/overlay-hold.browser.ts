@@ -46,7 +46,8 @@ afterAll(async () => {
 });
 
 const VIEWPORT = { width: 700, height: 420 };
-const CHANGED = "changed since you read the value";
+// The words of the mark; its whole sentence is its title and its accessible name.
+const CHANGED = "changed · read again";
 
 const answer = (value: unknown) => ({
   askstage: 1,
@@ -171,6 +172,7 @@ async function readyBoard(label: string, read: boolean) {
   const frame = await board.pageFrame("rollout");
   await post(frame, answer("keep"));
   const row = board.row("rollout");
+  await board.pinDrawer();
   await row.waitFor();
   if (read) await row.locator("summary").click();
   await until(async () => !(await board.sendHeld()), "Send to be free");

@@ -101,6 +101,8 @@ describe("at rest", () => {
 describe("the tab says what is ready", () => {
   test("a new answer: 'n ready', the dot, and two pulses; the page's change shows 'n changed' once read", async () => {
     const { board, frame } = await open();
+    // The browsers of the suite run with reduced motion; here the motion is asked for.
+    await board.page.emulateMedia({ reducedMotion: "no-preference" });
     await post(frame, answer("keep"));
     await until(async () => (await tabText(board)) === "1 ready", "the tab to say 1 ready");
     expect(await attr(board, "drawer-tab", "data-dot")).toBe("ready");
@@ -266,9 +268,21 @@ describe("the second after the pinning, and the cards to be shown (T-4)", () => 
     await sleep(100);
     expect(await events(ask)).toEqual([]);
     expect(await board.text("send-note")).toContain("not been shown");
+    // A jump to the end leaves the middle unseen: the card has to be read through, a step at a time.
     await board.part("rows").evaluate((rows) => {
       rows.scrollTop = rows.scrollHeight;
     });
+    await sleep(300);
+    expect(await attr(board, "send", "aria-disabled")).toBe("true");
+    await board.part("rows").evaluate((rows) => {
+      rows.scrollTop = 0;
+    });
+    for (let step = 0; step < 40; step++) {
+      await board.part("rows").evaluate((rows) => {
+        rows.scrollTop += 16;
+      });
+      await sleep(40);
+    }
     await until(
       async () => (await attr(board, "send", "aria-disabled")) === "false",
       "Send to be free",
@@ -408,7 +422,11 @@ describe("the header's Send", () => {
 describe("a closed session", () => {
   test("the tab and the drawer are gone", async () => {
     const { ask, board } = await open();
-    await world.session.close(ask);
+    await world.session.update(ask.askId, [{ action: "close", reason: "I have what I need." }]);
+    await until(
+      () => board.page.evaluate(() => document.documentElement.hasAttribute("data-closed")),
+      "the board to close",
+    );
     await until(async () => !(await board.part("drawer-tab").isVisible()), "the tab to go");
     expect(await board.part("drawer-panel").isVisible()).toBe(false);
     await board.close();

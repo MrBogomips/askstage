@@ -46,7 +46,8 @@ afterAll(async () => {
 });
 
 const VENDOR = "http://links.test/vendor?x=1#top";
-const CHANGED = "changed since you read the value";
+// The words of the mark; its whole sentence is its title and its accessible name.
+const CHANGED = "changed · read again";
 let counter = 0;
 
 /**
@@ -623,6 +624,7 @@ describe("F8: the holds when the dialog closes", () => {
       const frame = await board.pageFrame("rollout");
       await post(frame, answer("keep"));
       const row = board.row("rollout");
+      await board.pinDrawer();
       await row.waitFor();
       await row.locator("summary").click();
       await until(async () => !(await board.sendHeld()), "Send to be free");

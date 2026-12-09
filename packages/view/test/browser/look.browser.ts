@@ -94,11 +94,13 @@ async function boardWithTwoReady(label: string) {
   const board = await Board.open(world, ask);
   await board.select("retention");
   await board.page.click('[data-option="d30"]');
+  await board.pinDrawer();
   await board.row("retention").waitFor();
   // The page's question is shown last, so its frame stays for the test to post from.
   await board.select("rollout");
   const frame = await board.readyFrame("rollout");
   await post(frame, answer({ order: ["canary", "all"] }));
+  await board.pinDrawer();
   await board.row("rollout").waitFor();
   await until(
     async () => (await board.text("send-all")) === "Send 2 answers",

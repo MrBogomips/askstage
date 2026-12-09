@@ -185,13 +185,14 @@ textarea.as-field,
 /* Main area */
 
 .as-main {
+  --main-gap: min(var(--space-3), 2vh);
   display: flex;
   flex: 1 1 440px;
   flex-direction: column;
   /* Below the room its parts need, what overflows goes out at the top: the controls at the foot stay
      where they are, whatever a page or the agent puts above them (T-4). */
   justify-content: flex-end;
-  gap: min(var(--space-3), 2vh);
+  gap: var(--main-gap);
   min-width: 280px;
   min-height: 0;
   padding: min(var(--space-4), 3vh) var(--space-4);
@@ -485,7 +486,7 @@ pre.as-value {
   }
 
   .as-main {
-    gap: 4px;
+    --main-gap: 4px;
     padding: 4px 8px;
   }
 

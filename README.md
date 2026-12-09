@@ -51,7 +51,7 @@ Ask me on AskStage with a page that compares the yearly cost as a chart.
 
 1. The agent writes the page under `.askstage/pages/` in your project and asks. Your browser opens
    the board.
-2. Work on the page. Each answer it hands over shows in the answers bar as "Ready to send".
+2. Work on the page. Each answer it hands over shows in the answers drawer as "Ready to send".
 3. **Send** hands your answers to the agent. **Postpone** keeps a question for later; **Decline**
    says you will not answer it. Nothing reaches the agent until you send.
 4. Use the chat on the right to ask the agent something, or **Ask for a change** to have it rewrite

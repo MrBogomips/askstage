@@ -273,7 +273,10 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(cmds).toContain("justify-content: space-between");
     expect(cmds).not.toContain("margin-left");
     const send = ruleOf(drawer, '.as-drawer-cmds .as-btn[data-variant="primary"]');
-    expect(send).toContain("min-width: 17ch");
+    // A width that no label gives: the same for "Send these answers" and "Send these 12 answers".
+    expect(send).toContain("flex: 0 1 24ch");
+    expect(send).toContain("min-width: 0");
+    expect(ruleOf(drawer, ".as-drawer")).toContain("margin-top: calc(-1 * var(--main-gap))");
     expect(ruleOf(drawer, ".as-drawer-cmds .as-btn")).toContain("white-space: nowrap");
     // The panel is capped at 46% of the main area, and no less than its floor; the cards scroll in
     // their own box, the head and the commands do not.

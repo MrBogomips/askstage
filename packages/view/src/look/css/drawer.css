@@ -19,6 +19,8 @@
   flex: 0 10000 auto;
   flex-direction: column;
   min-height: 0;
+  /* The drawer touches the page frame: it takes back the gap the main area puts between its parts. */
+  margin-top: calc(-1 * var(--main-gap));
 }
 
 /* Open, the drawer is as tall as its cards, up to 46% of the main area (its floor, when that is
@@ -256,10 +258,14 @@
   white-space: nowrap;
 }
 
+/* Send's width is no label's: it is the same for "Send these answers" and "Send these 12 answers",
+   and gives way to Decline… and Postpone in a narrow window. */
 .as-drawer-cmds .as-btn[data-variant="primary"] {
-  min-width: 17ch;
+  flex: 0 1 24ch;
+  min-width: 0;
   overflow: hidden;
   font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
 }
 
 /* A command that waits keeps its ink, dimmed: Send until every card is shown, and every command
@@ -318,10 +324,6 @@
 
   .as-drawer-cmds .as-btn {
     padding-inline: 10px;
-  }
-
-  .as-drawer-cmds .as-btn[data-variant="primary"] {
-    min-width: 0;
   }
 
   .as-page-bar {

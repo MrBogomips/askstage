@@ -186,6 +186,7 @@ describe("D2: an answer that is not well formed", () => {
     const hidden = "ok\u{E0049}\u{E0047}\u{E004E}​";
     await post(frame, answer({ value: { note: hidden }, summary: "A value with hidden text" }));
     const row = board.row("rollout");
+    await board.pinDrawer();
     await row.waitFor();
     const value = (await row.locator('[data-shell="value-text"]').textContent()) ?? "";
     expect(value).toContain("ok⟨U+E0049⟩⟨U+E0047⟩⟨U+E004E⟩⟨U+200B⟩");
@@ -212,6 +213,7 @@ describe("D2: an answer that is not well formed", () => {
     const markup = '<img src=x onerror="document.title=1"><b>bold</b>';
     await post(frame, answer({ value: { order: ["eu", "us"] }, summary: markup }));
     const row = board.row("rollout");
+    await board.pinDrawer();
     await row.waitFor();
     const shown = await row.evaluate((node) => ({
       text: node.querySelector('[data-shell="row-summary"]')?.textContent,
