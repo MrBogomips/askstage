@@ -13,6 +13,7 @@ import {
   boardPath,
   PAGE_HEADERS,
   parseBoardRoute,
+  type RevealAs,
 } from "@askstage/contract";
 import { gateRefusal, isLoopbackHost } from "./gate.ts";
 import type { HostCore } from "./index.ts";
@@ -49,6 +50,8 @@ export type HttpDeps = {
   readonly closed: () => boolean;
   /** Where the picture route saves; without it, `/m/` names no route. */
   readonly pictures?: HostPictures;
+  /** How a saved picture could be shown in the file manager, or undefined where it is not offered. */
+  readonly revealAs?: () => RevealAs | undefined;
 };
 
 type Answer = { readonly status: number; readonly contentType: string };
@@ -227,8 +230,12 @@ export const handleRequest = (
   };
   const picture = pictureTarget(deps, request);
   if (picture !== undefined) {
-    const { tokens, core } = deps;
-    replyToPicture({ core, tokens, pictures: picture.pictures }, request, picture.askId)
+    const { tokens, core, revealAs } = deps;
+    replyToPicture(
+      { core, tokens, pictures: picture.pictures, ...(revealAs === undefined ? {} : { revealAs }) },
+      request,
+      picture.askId,
+    )
       .then(fromPicture, (error: unknown) => ({ ...failed(error), close: true as const }))
       .then((reply) => send(request, response, reply))
       .catch(deps.report);

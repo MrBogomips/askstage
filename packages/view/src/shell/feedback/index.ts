@@ -4,6 +4,7 @@
 // menu's fixed words.
 
 import type { BoardFeedback } from "@askstage/contract";
+import type { Reply } from "../connection.ts";
 import { Legend } from "../legend.ts";
 import { FeedbackDialog } from "./dialog.ts";
 import { HelpMenu } from "./help.ts";
@@ -19,6 +20,8 @@ export type FeedbackDeps = {
   readonly sessionClosed: () => boolean;
   /** Called when the Help menu, the legend or the dialog closes: each may have covered the answers bar. */
   readonly overlayClosed: () => void;
+  /** Asks the session process to show the saved session picture numbered `picture` in the file manager. */
+  readonly reveal: (picture: number) => Promise<Reply>;
 };
 
 export class Feedback {
@@ -30,6 +33,7 @@ export class Feedback {
       askId: deps.askId,
       token: deps.token,
       overlayClosed: deps.overlayClosed,
+      reveal: deps.reveal,
     });
     const legend = new Legend({
       closed: deps.sessionClosed,

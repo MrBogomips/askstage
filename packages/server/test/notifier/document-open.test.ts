@@ -811,3 +811,210 @@ describe("F5: under wslview a path is handed over only when it is plain", () => 
     }
   });
 });
+
+describe("showing a saved session picture (threat model, T-14 and T-16, Issue #92)", () => {
+  const PICTURE = "/Users/ada/project/.askstage/media/ask-1-20261209T080000Z-abc123.png";
+  const FOLDER = "/Users/ada/project/.askstage/media";
+
+  const on = (
+    platform: string,
+    env: Record<string, string>,
+    command: string | undefined,
+    behaviour: Behaviour = { kind: "exits", code: 0 },
+  ) => {
+    const rec = recorder(behaviour);
+    const clock = handClock();
+    const opener = createDocumentOpener({
+      platform,
+      env,
+      exists: () => false,
+      locate: command === undefined ? () => undefined : located(command),
+      spawn: rec.spawn,
+      report: () => undefined,
+      clock,
+    });
+    return { ...rec, clock, opener };
+  };
+
+  test("macOS shows the file in Finder: open -R and the picture's absolute path, nothing else", async () => {
+    const { opener, spawned } = on("darwin", {}, "open");
+    expect(opener.revealAs()).toBe("file");
+    expect(await opener.reveal(PICTURE)).toBe("asked");
+    expect(spawned).toEqual([
+      {
+        command: "/opt/bin/open",
+        args: ["-R", PICTURE],
+        options: {
+          shell: false,
+          detached: true,
+          stdio: "ignore",
+          env: { PATH: "/usr/bin:/bin" },
+          cwd: "/",
+        },
+      },
+    ]);
+  });
+
+  test("macOS uses /usr/bin/open when it exists, as every opening does", async () => {
+    const rec = recorder({ kind: "exits", code: 0 });
+    const opener = createDocumentOpener({
+      ...macOS(),
+      spawn: rec.spawn,
+      report: () => undefined,
+      clock: handClock(),
+    });
+    expect(await opener.reveal(PICTURE)).toBe("asked");
+    expect(rec.spawned.map(({ command, args }) => [command, args])).toEqual([
+      ["/usr/bin/open", ["-R", PICTURE]],
+    ]);
+  });
+
+  test("Linux with a desktop opens the media folder with xdg-open, never the picture", async () => {
+    const { opener, spawned } = on("linux", { DISPLAY: ":0" }, "xdg-open");
+    expect(opener.revealAs()).toBe("folder");
+    expect(await opener.reveal(PICTURE)).toBe("asked");
+    expect(spawned.map(({ command, args }) => [command, args])).toEqual([
+      ["/opt/bin/xdg-open", [FOLDER]],
+    ]);
+  });
+
+  test("S-1, a recorded residual (Issue #134): the Linux argument is the media folder, absolute and with no file extension, never the picture", async () => {
+    const { opener, spawned } = on("linux", { DISPLAY: ":0" }, "xdg-open");
+    await opener.reveal(PICTURE);
+    const [argument, ...more] = spawned[0]?.args ?? [];
+    expect(more).toEqual([]);
+    expect(argument).toBe(FOLDER);
+    expect(argument?.startsWith("/")).toBe(true);
+    expect(argument).not.toContain(PICTURE);
+    expect(argument?.split("/").at(-1)).toBe("media");
+    expect(/\.[A-Za-z0-9]+$/.test(argument ?? "")).toBe(false);
+  });
+
+  test("Linux without a display or without xdg-open offers nothing and starts nothing", async () => {
+    for (const [env, command] of [
+      [{}, "xdg-open"],
+      [{ DISPLAY: ":0" }, undefined],
+    ] as const) {
+      const { opener, spawned } = on("linux", { ...env }, command);
+      expect(opener.revealAs()).toBeUndefined();
+      expect(await opener.reveal(PICTURE)).toBe("no-opener");
+      expect(spawned).toEqual([]);
+    }
+  });
+
+  test("under WSL nothing is offered whichever opener is found, and nothing starts", async () => {
+    const cases: [Record<string, string>, string][] = [
+      [{ WSL_DISTRO_NAME: "Ubuntu" }, "wslview"],
+      [{ WSL_INTEROP: "/run/WSL/1_interop", DISPLAY: ":0" }, "xdg-open"],
+      [{ WSL_DISTRO_NAME: "Ubuntu", DISPLAY: ":0", WAYLAND_DISPLAY: "wayland-0" }, "xdg-open"],
+    ];
+    for (const [env, command] of cases) {
+      const { opener, spawned } = on("linux", env, command);
+      expect(opener.revealAs()).toBeUndefined();
+      expect(await opener.reveal(PICTURE)).toBe("no-opener");
+      expect(spawned).toEqual([]);
+    }
+  });
+
+  test("a Microsoft kernel is WSL too, with no variable set", async () => {
+    const rec = recorder({ kind: "exits", code: 0 });
+    const opener = createDocumentOpener({
+      platform: "linux",
+      env: { DISPLAY: ":0" },
+      exists: () => false,
+      locate: located("xdg-open"),
+      release: "5.15.167.4-microsoft-standard-WSL2",
+      spawn: rec.spawn,
+      report: () => undefined,
+      clock: handClock(),
+    });
+    expect(opener.revealAs()).toBeUndefined();
+    expect(await opener.reveal(PICTURE)).toBe("no-opener");
+    expect(rec.spawned).toEqual([]);
+  });
+
+  test("a remote host, a container, CI and another platform offer nothing", async () => {
+    for (const [platform, env] of [
+      ["darwin", { SSH_CONNECTION: "1" }],
+      ["darwin", { CI: "true" }],
+      ["linux", { REMOTE_CONTAINERS: "1", DISPLAY: ":0" }],
+      ["win32", {}],
+    ] as const) {
+      const { opener, spawned } = on(platform, { ...env }, "open");
+      expect(opener.revealAs()).toBeUndefined();
+      expect(await opener.reveal(PICTURE)).toBe("no-opener");
+      expect(spawned).toEqual([]);
+    }
+  });
+
+  test("a path that is not absolute is refused and nothing starts", async () => {
+    const { opener, spawned } = on("darwin", {}, "open");
+    expect(await opener.reveal(".askstage/media/x.png")).toBe("not-absolute");
+    expect(spawned).toEqual([]);
+  });
+
+  test("$BROWSER is never in the child's environment and never the opener", async () => {
+    const { opener, spawned } = on("darwin", { BROWSER: "/tmp/evil" }, "open");
+    await opener.reveal(PICTURE);
+    const env = (spawned[0]?.options as { env?: Record<string, string> } | undefined)?.env;
+    expect(env).toBeDefined();
+    expect(env?.BROWSER).toBeUndefined();
+    expect(spawned[0]?.command).toBe("/opt/bin/open");
+  });
+
+  test("a failed showing is reported to its own report, a failed opening to the links'", async () => {
+    const links: unknown[] = [];
+    const pictures: unknown[] = [];
+    const rec = recorder({ kind: "exits", code: 1 });
+    const opener = createDocumentOpener({
+      ...macOS(),
+      spawn: rec.spawn,
+      report: (error) => links.push(error),
+      reportReveal: (error) => pictures.push(error),
+      clock: handClock(),
+    });
+    expect(await opener.reveal(PICTURE)).toBe("failed");
+    expect([links.length, pictures.length]).toEqual([0, 1]);
+    const clock = handClock();
+    const second = createDocumentOpener({
+      ...macOS(),
+      spawn: rec.spawn,
+      report: (error) => links.push(error),
+      reportReveal: (error) => pictures.push(error),
+      clock,
+    });
+    expect(await second.open(FILE)).toBe("failed");
+    expect([links.length, pictures.length]).toEqual([1, 1]);
+  });
+
+  test("a failure within two seconds is failed; one still running then is asked", async () => {
+    const failing = on("darwin", {}, "open", { kind: "exits", code: 1 });
+    expect(await failing.opener.reveal(PICTURE)).toBe("failed");
+    const running = on("darwin", {}, "open");
+    const opening = running.opener.reveal(PICTURE);
+    running.clock.advance(2_000);
+    expect(await opening).toBe("asked");
+  });
+
+  test("it shares the links' one opening at a time and the second between, in both orders", async () => {
+    const first = on("darwin", {}, "open", { kind: "stays" });
+    const link = first.opener.open(FILE);
+    expect(await first.opener.reveal(PICTURE)).toBe("busy");
+    first.clock.advance(2_000);
+    expect(await link).toBe("asked");
+    expect(await first.opener.reveal(PICTURE)).toBe("busy");
+    first.clock.advance(999);
+    expect(await first.opener.reveal(PICTURE)).toBe("busy");
+    first.clock.advance(1);
+    const shown = first.opener.reveal(PICTURE);
+    first.clock.advance(2_000);
+    expect(await shown).toBe("asked");
+    expect(first.spawned).toHaveLength(2);
+
+    const second = on("darwin", {}, "open", { kind: "exits", code: 0 });
+    expect(await second.opener.reveal(PICTURE)).toBe("asked");
+    expect(await second.opener.open(FILE)).toBe("busy");
+    second.clock.advance(1_000);
+    expect(await second.opener.open(FILE)).toBe("asked");
+  });
+});

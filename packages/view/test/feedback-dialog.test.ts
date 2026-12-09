@@ -1,9 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { MEDIA_FOLDER } from "@askstage/contract";
 import { Window } from "happy-dom";
+import type { Reply } from "../src/shell/connection.ts";
+import { say } from "../src/shell/dom.ts";
 import { NotATab } from "../src/shell/feedback/capture.ts";
 import { FeedbackDialog } from "../src/shell/feedback/dialog.ts";
 import { FEEDBACK_MARKUP } from "../src/shell/feedback/markup.ts";
+import type { HoldClock } from "../src/shell/links/hold.ts";
 import { queueDialogClose } from "./queued-close.ts";
 
 // The feedback dialog's tell of its close (threat model, T-4, Rules): the board hears of every close
@@ -42,12 +45,25 @@ let told: number;
 let take: () => Promise<void>;
 let feedback: FeedbackDialog;
 let opened: string[];
+// The tests outside the hold's own describe press the control at once: their clock has no hold running.
+const spent: HoldClock = {
+  now: () => 0,
+  after: (_ms, run) => {
+    run();
+    return () => undefined;
+  },
+};
+
+let revealed: number[];
+let revealReply: () => Promise<Reply>;
 
 beforeEach(() => {
   doc.body.innerHTML = `<div data-shell="root"></div>${FEEDBACK_MARKUP}`;
   told = 0;
   take = () => Promise.resolve();
   opened = [];
+  revealed = [];
+  revealReply = async () => ({ type: "done" }) as Reply;
   (window as unknown as { open: unknown }).open = (address: string) => void opened.push(address);
   feedback = new FeedbackDialog({
     askId: "ask-1",
@@ -56,6 +72,11 @@ beforeEach(() => {
       told += 1;
     },
     take: () => take(),
+    clock: spent,
+    reveal: (picture) => {
+      revealed.push(picture);
+      return revealReply();
+    },
   });
   feedback.heard(DRAFT);
 });
@@ -171,7 +192,13 @@ describe("the rest of the dialog the tell sits in", () => {
     part("feedback-close").click();
     sessionStorageSeen(1);
     doc.body.innerHTML = `<div data-shell="root"></div>${FEEDBACK_MARKUP}`;
-    const later = new FeedbackDialog({ askId: "ask-1", token: "t", overlayClosed: () => {} });
+    const later = new FeedbackDialog({
+      askId: "ask-1",
+      token: "t",
+      overlayClosed: () => {},
+      clock: spent,
+      reveal: async () => ({ type: "done" }) as Reply,
+    });
     later.heard(DRAFT);
     expect(later.hasDraft).toBe(true);
     expect(dialog().open).toBe(false);
@@ -237,6 +264,361 @@ describe("the rest of the dialog the tell sits in", () => {
     take = () => Promise.reject(new NotATab("a screen"));
     await capture();
     expect(part("feedback-note").textContent).toContain("share this tab");
+  });
+});
+
+/** A picture kept, Continue pressed, and the session's answer to the save. */
+const savedWith = async (answer: unknown, path = `${MEDIA_FOLDER}/shot-1.png`) => {
+  globals.fetch = async () => ({
+    ok: true,
+    status: 201,
+    json: async () => ({ path, ...(answer as object) }),
+  });
+  (part("shot-preview") as unknown as { toBlob: unknown }).toBlob = (done: (b: Blob) => void) =>
+    done(new Blob(["png"]));
+  await capture();
+  part("feedback-continue").click();
+  await flush();
+  await flush();
+};
+
+const control = () => part("feedback-reveal") as HTMLButtonElement;
+
+describe("showing the saved picture (EXPERIENCE.md, Feedback, step 5; Issue #92)", () => {
+  const PATH = `${MEDIA_FOLDER}/shot-1.png`;
+
+  test("is hidden before anything is saved, and while the save is under way", async () => {
+    expect(control().hidden).toBe(true);
+    let release: (value: unknown) => void = () => undefined;
+    globals.fetch = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    (part("shot-preview") as unknown as { toBlob: unknown }).toBlob = (done: (b: Blob) => void) =>
+      done(new Blob(["png"]));
+    await capture();
+    part("feedback-continue").click();
+    await flush();
+    expect(part("feedback-saved").textContent).toBe("Saving the picture in the project…");
+    expect(control().hidden).toBe(true);
+    release({ ok: true, status: 201, json: async () => ({ path: PATH }) });
+    await flush();
+    await flush();
+    expect(part("feedback-saved").textContent).toContain(PATH);
+  });
+
+  test.each([
+    ["file", "Show in Finder"],
+    ["folder", "Open its folder"],
+  ] as const)(
+    "when the session offers it as %s the control reads %s, beside the line that names the path",
+    async (as, label) => {
+      await savedWith({ reveal: { key: 4, as } });
+      expect(part("feedback-saved").textContent).toBe(
+        `Drop the picture saved at ${PATH} into the Issue.`,
+      );
+      expect(control().hidden).toBe(false);
+      expect(control().textContent).toBe(label);
+      expect(control().closest("[data-shell='feedback']")).not.toBeNull();
+    },
+  );
+
+  test("is absent where the session offers nothing, and the line with the path stays", async () => {
+    await savedWith({});
+    expect(control().hidden).toBe(true);
+    expect(part("feedback-saved").textContent).toContain(PATH);
+  });
+
+  test.each([
+    ["no number", { as: "file" }],
+    ["a number that is not a positive integer", { key: 0, as: "file" }],
+    ["a fractional number", { key: 1.5, as: "file" }],
+    ["a number as text", { key: "1", as: "file" }],
+    ["a way that is not file or folder", { key: 1, as: "open" }],
+    ["no way", { key: 1 }],
+    ["something that is not an object", "yes"],
+  ])("an answer with %s offers no control", async (_, reveal) => {
+    await savedWith({ reveal });
+    expect(control().hidden).toBe(true);
+  });
+
+  test("a press asks the session to show that picture by its number, and says nothing when it is done", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    control().click();
+    await flush();
+    expect(revealed).toEqual([4]);
+    expect(part("feedback-note").hidden).toBe(true);
+    expect(control().hidden).toBe(false);
+    expect(control().disabled).toBe(false);
+  });
+
+  test("a second press while the first is waiting sends nothing", async () => {
+    let release: (reply: Reply) => void = () => undefined;
+    await savedWith({ reveal: { key: 4, as: "folder" } });
+    revealReply = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    control().click();
+    control().click();
+    expect(revealed).toEqual([4]);
+    expect(control().disabled).toBe(true);
+    release({ type: "done" } as Reply);
+    await flush();
+    expect(control().disabled).toBe(false);
+  });
+
+  test.each([
+    ["a refusal", async () => ({ type: "refused", reason: "open-failed" }) as unknown as Reply],
+    ["an offline board", async () => ({ type: "offline" }) as unknown as Reply],
+    [
+      "a request that cannot be sent",
+      async (): Promise<Reply> => {
+        throw new Error("down");
+      },
+    ],
+  ])(
+    "%s says the folder could not be opened and where the picture is, and keeps the control",
+    async (_, reply) => {
+      await savedWith({ reveal: { key: 4, as: "file" } });
+      revealReply = reply;
+      control().click();
+      await flush();
+      expect(part("feedback-note").hidden).toBe(false);
+      expect(part("feedback-note").textContent).toBe(
+        `The folder could not be opened. The picture is at ${PATH}.`,
+      );
+      expect(control().hidden).toBe(false);
+      expect(control().disabled).toBe(false);
+    },
+  );
+
+  test("a later success clears the failure", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    revealReply = async () => ({ type: "refused" }) as unknown as Reply;
+    control().click();
+    await flush();
+    revealReply = async () => ({ type: "done" }) as Reply;
+    control().click();
+    await flush();
+    expect(part("feedback-note").hidden).toBe(true);
+  });
+
+  test("a showing that succeeds leaves another note alone, such as Continue's refusal", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    (part("feedback-title") as HTMLInputElement).value = "  ";
+    part("feedback-continue").click();
+    expect(part("feedback-note").textContent).toBe("Not opened: the title is empty.");
+    control().click();
+    await flush();
+    expect(revealed).toEqual([4]);
+    expect(part("feedback-note").textContent).toBe("Not opened: the title is empty.");
+  });
+
+  test("a picture removed has no control, and no late answer brings a note back", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    let release: (reply: Reply) => void = () => undefined;
+    revealReply = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    control().click();
+    part("shot-remove").click();
+    expect(control().hidden).toBe(true);
+    release({ type: "refused" } as unknown as Reply);
+    await flush();
+    expect(part("feedback-note").hidden).toBe(true);
+    expect(control().hidden).toBe(true);
+    expect(part("feedback-saved").textContent).toContain("delete it there");
+  });
+
+  test("a picture removed takes its failure note with it, and leaves another note alone", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    revealReply = async () => ({ type: "refused" }) as unknown as Reply;
+    control().click();
+    await flush();
+    expect(part("feedback-note").hidden).toBe(false);
+    part("shot-remove").click();
+    expect(part("feedback-note").hidden).toBe(true);
+    await savedWith({ reveal: { key: 5, as: "file" } });
+    say(part("feedback-note"), "Not opened: the title is empty.");
+    part("shot-remove").click();
+    expect(part("feedback-note").textContent).toBe("Not opened: the title is empty.");
+  });
+
+  test("a picture taken again has no control until the new one is saved, and then names the new number", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    await capture();
+    expect(control().hidden).toBe(true);
+    globals.fetch = async () => ({
+      ok: true,
+      status: 201,
+      json: async () => ({ path: `${MEDIA_FOLDER}/shot-2.png`, reveal: { key: 5, as: "file" } }),
+    });
+    part("feedback-continue").click();
+    await flush();
+    await flush();
+    expect(control().hidden).toBe(false);
+    control().click();
+    await flush();
+    expect(revealed).toEqual([5]);
+  });
+
+  test("a save the session refuses has no control", async () => {
+    (part("shot-preview") as unknown as { toBlob: unknown }).toBlob = (done: (b: Blob) => void) =>
+      done(new Blob(["png"]));
+    await capture();
+    globals.fetch = async () => ({ ok: false, status: 413, json: async () => ({}) });
+    part("feedback-continue").click();
+    await flush();
+    await flush();
+    expect(control().hidden).toBe(true);
+  });
+
+  test("a picture saved while it was replaced has no control for the stale file", async () => {
+    let release: (value: unknown) => void = () => undefined;
+    globals.fetch = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    (part("shot-preview") as unknown as { toBlob: unknown }).toBlob = (done: (b: Blob) => void) =>
+      done(new Blob(["png"]));
+    await capture();
+    part("feedback-continue").click();
+    await capture();
+    release({
+      ok: true,
+      status: 201,
+      json: async () => ({ path: PATH, reveal: { key: 4, as: "file" } }),
+    });
+    await flush();
+    await flush();
+    expect(control().hidden).toBe(true);
+    expect(part("feedback-saved").textContent).toContain("replaced");
+  });
+});
+
+describe("T-14: the control is held for a second after it is drawn (Issue #92)", () => {
+  // A clock moved by hand, so the second is crossed without waiting.
+  const hand = () => {
+    let now = 5_000;
+    const timers: { at: number; run: () => void }[] = [];
+    const clock: HoldClock = {
+      now: () => now,
+      after: (ms, run) => {
+        const timer = { at: now + ms, run };
+        timers.push(timer);
+        return () => void timers.splice(timers.indexOf(timer) >>> 0, 1);
+      },
+    };
+    const advance = (ms: number) => {
+      now += ms;
+      for (const timer of timers.filter((t) => t.at <= now)) {
+        timers.splice(timers.indexOf(timer), 1);
+        timer.run();
+      }
+    };
+    return { clock, advance };
+  };
+  let time: ReturnType<typeof hand>;
+
+  beforeEach(() => {
+    time = hand();
+    doc.body.innerHTML = `<div data-shell="root"></div>${FEEDBACK_MARKUP}`;
+    revealed = [];
+    feedback = new FeedbackDialog({
+      askId: "ask-1",
+      token: "t".repeat(22),
+      overlayClosed: () => {},
+      take: () => take(),
+      clock: time.clock,
+      reveal: (picture) => {
+        revealed.push(picture);
+        return revealReply();
+      },
+    });
+    feedback.heard(DRAFT);
+  });
+
+  test("a press within the second does nothing, with the control marked aria-disabled", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    expect(control().getAttribute("aria-disabled")).toBe("true");
+    control().click();
+    time.advance(999);
+    control().click();
+    expect(revealed).toEqual([]);
+    expect(part("feedback-note").hidden).toBe(true);
+  });
+
+  test("a press after the second is sent, and the control reads as live again", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    time.advance(1_000);
+    expect(control().hasAttribute("aria-disabled")).toBe(false);
+    control().click();
+    await flush();
+    expect(revealed).toEqual([4]);
+  });
+
+  test("a press at the place Continue stood, as the row appears, is the one that is ignored", async () => {
+    await savedWith({ reveal: { key: 4, as: "folder" } });
+    // The click that saved the picture was on Continue; a second one, aimed there, lands here.
+    control().click();
+    expect(revealed).toEqual([]);
+    time.advance(1_000);
+    control().click();
+    await flush();
+    expect(revealed).toEqual([4]);
+  });
+
+  test("S-5: a dialog opened again, by a newer draft or by Help, holds the saved picture's control again", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    time.advance(1_000);
+    part("feedback-close").click();
+    feedback.heard({ ...DRAFT, rev: 2, title: "[bug] Second" });
+    expect(dialog().open).toBe(true);
+    expect(control().getAttribute("aria-disabled")).toBe("true");
+    control().click();
+    expect(revealed).toEqual([]);
+    time.advance(1_000);
+    expect(control().hasAttribute("aria-disabled")).toBe(false);
+    control().click();
+    await flush();
+    expect(revealed).toEqual([4]);
+    // Help's "Open your drafted Issue" opens it again the same way.
+    part("feedback-close").click();
+    time.advance(1_000);
+    feedback.open();
+    expect(control().getAttribute("aria-disabled")).toBe("true");
+    control().click();
+    await flush();
+    expect(revealed).toEqual([4]);
+  });
+
+  test("a dialog opened with no saved picture has no hold to start", () => {
+    part("feedback-close").click();
+    feedback.open();
+    expect(control().hidden).toBe(true);
+    expect(control().hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  test("a picture saved again holds its new control again", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    time.advance(1_000);
+    await capture();
+    globals.fetch = async () => ({
+      ok: true,
+      status: 201,
+      json: async () => ({ path: `${MEDIA_FOLDER}/shot-2.png`, reveal: { key: 5, as: "file" } }),
+    });
+    part("feedback-continue").click();
+    await flush();
+    await flush();
+    control().click();
+    expect(revealed).toEqual([]);
+    time.advance(1_000);
+    control().click();
+    await flush();
+    expect(revealed).toEqual([5]);
   });
 });
 

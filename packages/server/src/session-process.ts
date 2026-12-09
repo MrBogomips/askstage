@@ -133,6 +133,7 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
         platform: options.platform,
         env: options.env,
         report: reportAs("opening a linked file failed"),
+        reportReveal: reportAs("showing a saved picture failed"),
         clock,
         projectRoot: projectDir,
         ...(options.release === undefined ? {} : { release: options.release }),

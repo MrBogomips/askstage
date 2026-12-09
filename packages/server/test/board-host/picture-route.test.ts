@@ -9,7 +9,7 @@ import {
   PICTURE_TOKEN_HEADER,
   picturePath,
 } from "@askstage/contract";
-import type { HostPictures } from "../../src/board-host/index.ts";
+import type { HostPictures, LinkOpener } from "../../src/board-host/index.ts";
 import { isLoopbackAddress, replyToPicture } from "../../src/board-host/pictures.ts";
 import { type Answer, freeRange, PLAIN, request, startHost } from "./helpers.ts";
 
@@ -27,17 +27,19 @@ const recording = (answer?: Awaited<ReturnType<HostPictures["save"]>>) => {
   const pictures: HostPictures = {
     save: async (id, bytes) => {
       calls.push({ askId: id, bytes });
-      return answer ?? { kind: "saved", path: `${MEDIA_FOLDER}/${id}-x.png` };
+      return answer ?? { kind: "saved", path: `${MEDIA_FOLDER}/${id}-x.png`, key: 3 };
     },
+    locate: () => ({ kind: "unknown" }),
   };
   return { calls, pictures };
 };
 
-const hostWith = async (pictures?: HostPictures) => {
+const hostWith = async (pictures?: HostPictures, opener?: LinkOpener) => {
   const fixture = startHost({
     ports: await freeRange(1),
     tokens: [token],
     ...(pictures ? { pictures } : {}),
+    ...(opener ? { opener } : {}),
   });
   const { port } = await fixture.ask(askId);
   return { fixture, port };
@@ -83,6 +85,50 @@ describe("a session picture sent to the board listener", () => {
     } finally {
       await fixture.host.close();
     }
+  });
+
+  describe("says whether showing the picture is offered (Issue #92)", () => {
+    const opener = (as: "file" | "folder" | undefined): LinkOpener => ({
+      open: async () => "asked",
+      reveal: async () => "asked",
+      revealAs: () => as,
+    });
+
+    test.each([
+      ["macOS", "file"],
+      ["a Linux desktop", "folder"],
+    ] as const)(
+      "on %s the answer names the picture's number and how it is shown (%s)",
+      async (_, as) => {
+        const { pictures } = recording();
+        const { fixture, port } = await hostWith(pictures, opener(as));
+        try {
+          const answer = await post(port);
+          expect(answer.status).toBe(BOARD_RESPONSES.pictureSaved.status);
+          expect(JSON.parse(answer.body)).toEqual({
+            path: `${MEDIA_FOLDER}/${askId}-x.png`,
+            reveal: { key: 3, as },
+          });
+        } finally {
+          await fixture.host.close();
+        }
+      },
+    );
+
+    test.each([
+      ["an opener that offers nothing (WSL, no desktop opener)", opener(undefined)],
+      ["an opener that cannot show", { open: async () => "asked" } as LinkOpener],
+      ["no opener", undefined],
+    ])("with %s the answer is the path alone", async (_, given) => {
+      const { pictures } = recording();
+      const { fixture, port } = await hostWith(pictures, given);
+      try {
+        const answer = await post(port);
+        expect(JSON.parse(answer.body)).toEqual({ path: `${MEDIA_FOLDER}/${askId}-x.png` });
+      } finally {
+        await fixture.host.close();
+      }
+    });
   });
 
   test.each([
@@ -173,6 +219,7 @@ describe("a session picture sent to the board listener", () => {
       save: async () => {
         throw new Error("broken");
       },
+      locate: () => ({ kind: "unknown" }),
     };
     const { fixture, port } = await hostWith(pictures);
     try {

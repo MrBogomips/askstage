@@ -35,6 +35,7 @@ import {
   pagePath,
   type ReadRequest,
   type RefusalReason,
+  type RevealRequest,
   type ShellRequest,
   THREAD_WINDOW,
   type TicketRequest,
@@ -59,6 +60,7 @@ import {
 } from "./messages.ts";
 import type { PageTickets } from "./page-tickets.ts";
 import { presenceOf } from "./presence.ts";
+import { type RevealServing, revealPicture } from "./reveal.ts";
 import type { BoardTokens } from "./tokens.ts";
 import { agentMessage, originMessage } from "./who-and-where.ts";
 
@@ -257,10 +259,10 @@ const idOf = (value: unknown): number | undefined => {
 };
 
 // The requests of the shell that are commands on the ask: a ticket, the preferences and a link's
-// requests are answered by the host itself.
+// requests and the showing of a saved picture are answered by the host itself.
 type ShellCommandRequest = Exclude<
   ShellRequest,
-  TicketRequest | PreferencesRequest | ReadRequest | OpenRequest | PictureRequest
+  TicketRequest | PreferencesRequest | ReadRequest | OpenRequest | PictureRequest | RevealRequest
 >;
 
 // What a postpone or a decline names, as ask-core takes it: the schema holds that exactly one of the
@@ -331,6 +333,8 @@ export type BoardsDeps = {
   /** The link files and the opener the shell's `read` and `open` requests use. */
   readonly links?: LinkServing["links"];
   readonly opener?: LinkServing["opener"];
+  /** The picture store the `reveal` request looks a saved session picture up in. */
+  readonly pictures?: RevealServing["pictures"];
   /** Milliseconds, for the count of a connection's requests for linked files; the runtime's by default. */
   readonly now?: () => number;
 };
@@ -354,6 +358,7 @@ export class Boards {
   readonly #projectDir: string | undefined;
   readonly #look: (() => Promise<LookMessage | undefined>) | undefined;
   readonly #serving: LinkServing;
+  readonly #revealing: RevealServing;
   readonly #now: () => number;
   // The count of each ask's requests for linked files: shared by its connections, and kept as it
   // stands when another takes the board over. Made at the ask's first request and dropped with it.
@@ -375,6 +380,7 @@ export class Boards {
     this.#projectDir = deps.projectDir;
     this.#look = deps.look;
     this.#serving = { core: deps.core, links: deps.links, opener: deps.opener };
+    this.#revealing = { pictures: deps.pictures, opener: deps.opener };
     this.#now = deps.now ?? Date.now;
   }
 
@@ -649,8 +655,20 @@ export class Boards {
     else if (request.type === "preferences") this.#preferences(connection, request);
     else if (request.type === "read" || request.type === "picture") {
       this.#linkRequest(connection, request as ReadRequest | PictureRequest);
-    } else if (request.type === "open") this.#openFile(connection, request);
-    else this.#shell(connection, request as ShellCommandRequest);
+    } else if (request.type === "open") {
+      this.#answerLater(connection, () =>
+        openLink(this.#serving, connection.askId, request, connection.local),
+      );
+    } else if (request.type === "reveal") {
+      this.#answerLater(connection, () =>
+        revealPicture(
+          this.#revealing,
+          connection.askId,
+          request as RevealRequest,
+          connection.local,
+        ),
+      );
+    } else this.#shell(connection, request as ShellCommandRequest);
   }
 
   // A `read` or a `picture`: counted for the connection before anything is read, and refused as
@@ -680,13 +698,13 @@ export class Boards {
     return budget;
   }
 
-  // An `open` request: the opener answers after a moment (up to two seconds), so the reply goes out
-  // when it is known, and only if this socket is still the ask's live board: one that closed or
-  // moved meanwhile gets nothing, and a failure is reported, never thrown.
-  #openFile(connection: Connection, request: OpenRequest): void {
+  // An `open` or a `reveal` request: the opener answers after a moment (up to two seconds), so the
+  // reply goes out when it is known, and only if this socket is still the ask's live board: one
+  // that closed or moved meanwhile gets nothing, and a failure is reported, never thrown.
+  #answerLater(connection: Connection, answer: () => Promise<HostMessage>): void {
     const run = async () => {
       try {
-        const reply = await openLink(this.#serving, connection.askId, request, connection.local);
+        const reply = await answer();
         if (connection.phase === "live" && !this.#closing) this.#send(connection, reply);
       } catch (error) {
         this.#report(error);

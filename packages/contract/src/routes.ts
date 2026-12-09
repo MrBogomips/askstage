@@ -101,7 +101,8 @@ export const BOARD_RESPONSES = {
   spentPage: { status: 404, contentType: TEXT },
   /**
    * `/m/`: the picture saved; the body is `{"path": "<file>"}`, the file relative to the session
-   * project root, under `MEDIA_FOLDER`.
+   * project root, under `MEDIA_FOLDER`, with `"reveal": {"key": <n>, "as": "file" | "folder"}` when
+   * the session process can show it in the file manager (`PictureSavedBody`, Issue #92).
    */
   pictureSaved: { status: 201, contentType: "application/json; charset=utf-8" },
   /** `/m/`: a body that is not a PNG, by its `Content-Type` or by its signature. */
