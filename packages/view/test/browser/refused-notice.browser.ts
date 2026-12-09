@@ -4,6 +4,7 @@
 // and never shows on a closed board. Read from the notice and the console, as authority.browser.ts does.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import { BOARD_PROTOCOL_VERSION } from "@askstage/contract";
 import {
   Board,
@@ -209,6 +210,93 @@ describe("Issue #105: a loss that is not the page's is not blamed on it", () => 
         world.consoleLines.slice(before).some((line) => line.includes("unknown-question x1")),
       "the console line with the session's reason",
     );
+    await board.close();
+  });
+});
+
+describe("Issue #106: the notice goes on a reload, and a refusal that is not the shown page's posts no state", () => {
+  test("an agent's update to a new revision loads the page again, and the notice of the old one goes", async () => {
+    const source = await Bun.file(join(import.meta.dir, "pages", "delivery.html")).text();
+    const file = world.session.writePage("n106-rewrite.html", source);
+    const ask = await world.session.ask({
+      askId: "n106-rewrite-1",
+      questions: [
+        { id: "guarantee", title: "Delivery guarantee" },
+        { id: "retries", title: "Retry policy" },
+      ],
+      pages: [{ file, questions: ["guarantee", "retries"] }],
+    });
+    const board = await Board.open(world, ask);
+    const first = await board.pageFrame("guarantee");
+    // The delivery page has no probe: its frame posts as the page would.
+    await first.evaluate((message) => parent.postMessage(message, "*"), answer());
+    await until(() => board.shown("refused"), "the notice");
+    expect(await board.refused()).toEqual({ count: 1, reasons: ["not-covered"] });
+
+    world.session.writePage("n106-rewrite.html", source.replace("Revision A", "Revision B"));
+    await world.session.update(ask.askId, [
+      { action: "page", file, questions: ["guarantee", "retries"] },
+    ]);
+    await until(
+      async () => (await board.text("page-head")).includes("revision 2"),
+      "revision 2 to be shown",
+    );
+    await until(async () => {
+      const frame = board.frames()[0];
+      if (frame === undefined || frame === first) return undefined;
+      return (await shellSaid(frame).catch(() => [])).some((message) => message.type === "state");
+    }, "the new frame to be ready");
+    await expectNoNotice(board);
+    await board.close();
+  });
+
+  test("'Load the page again' after a frame navigated clears the notice of the frame it replaces", async () => {
+    const { board, frame } = await openProbe("n106-again");
+    await post(frame, answer({ question: "guarantee" }));
+    await until(() => board.shown("refused"), "the notice");
+    await frame.evaluate(() => location.reload()).catch(() => "navigated away");
+    await until(() => board.shown("page-trouble"), "the shell to report the navigation");
+    await board.part("reload").click();
+    await board.readyFrame("rollout");
+    await expectNoNotice(board);
+    await board.close();
+  });
+
+  test("a refusal that is not of the page shown posts no state to the page now shown", async () => {
+    const { ask, board, frame } = await openProbe("n106-nostate");
+    const before = world.consoleLines.length;
+    await post(frame, answer({ summary: "the first" }));
+    await until(() => board.draftOf("rollout"), "the draft");
+    board.hold("board");
+    await board.clickSend();
+    await until(
+      async () => (await world.session.collect(ask)).events.length > 0,
+      "the answer to reach the agent",
+    );
+    // The page still posts for a question the session holds as answered: the shell, not yet told by
+    // the held board news, passes it on, and the session's refusal is held back.
+    board.hold("refused");
+    await post(frame, answer({ value: 2, summary: "after it was sent" }));
+    await until(
+      () => board.down.some((message) => message.type === "refused"),
+      "the session's refusal",
+    );
+    board.release("board");
+    const other = await board.pageFrame("guarantee");
+    const states = async () =>
+      (await shellSaid(other)).filter((message) => message.type === "state").length;
+    const known = await states();
+    board.release("refused");
+    await until(
+      () =>
+        world.consoleLines.slice(before).some((line) => /AskStage refused .* locked x1/.test(line)),
+      "the console line",
+      15_000,
+    );
+    // Longer than the gap the shell waits to say `state` after a burst of refusals.
+    await sleep(700);
+    expect(await states()).toBe(known);
+    await expectNoNotice(board);
     await board.close();
   });
 });
