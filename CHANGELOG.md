@@ -23,6 +23,10 @@ All notable changes to AskStage are listed here, newest first. Each release has 
   window.
 - A message from another window is ignored without a notice, and a page's refusals are told in
   plain words.
+- The notice of a page's refused messages clears when the next page fails or loads slowly, an
+  answer lost with the connection is no longer told as a refusal, an endless poster of refused
+  messages no longer floods the console, and after the agent's close a refused message no longer
+  moves "Close now" under the pointer.
 - The look message's theme name follows the view's rule.
 - The example pages hold at the bounds of the design tokens.
 - The release branch is pushed with a deploy key, and a ruleset refuses updates to everyone else.
