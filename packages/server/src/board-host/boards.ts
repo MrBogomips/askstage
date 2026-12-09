@@ -363,6 +363,8 @@ export class Boards {
   // The count of each ask's requests for linked files: shared by its connections, and kept as it
   // stands when another takes the board over. Made at the ask's first request and dropped with it.
   readonly #budgets = new Map<string, LinkBudget>();
+  // The ask's link requests in the order they came: the tail of the chain each one waits on.
+  readonly #linkQueues = new Map<string, Promise<void>>();
   // Set when the host starts closing: no socket is accepted or heard from then.
   #closing = false;
 
@@ -656,11 +658,11 @@ export class Boards {
     else if (request.type === "read" || request.type === "picture") {
       this.#linkRequest(connection, request as ReadRequest | PictureRequest);
     } else if (request.type === "open") {
-      this.#answerLater(connection, () =>
+      void this.#answerLater(connection, () =>
         openLink(this.#serving, connection.askId, request, connection.local),
       );
     } else if (request.type === "reveal") {
-      this.#answerLater(connection, () =>
+      void this.#answerLater(connection, () =>
         revealPicture(
           this.#revealing,
           connection.askId,
@@ -671,24 +673,28 @@ export class Boards {
     } else this.#shell(connection, request as ShellCommandRequest);
   }
 
-  // A `read` or a `picture`: counted for the connection before anything is read, and refused as
-  // `link-busy` when the connection has asked faster than the count fills (`link-budget.ts`); what
-  // the request then reads is taken from the count after it.
+  // A `read` or a `picture`: one at a time for the ask, each counted just before it reads and
+  // charged for its bytes when it ends (`link-budget.ts`), so that a read that waits for a file
+  // changed a moment ago lets no burst past the count: the next request is counted only after the
+  // one before has been charged. It is refused as `link-busy` when the ask has asked faster than
+  // the count fills. The reply goes out when it is known, and only if this socket is still the
+  // ask's live board; the board matches it by the request's id.
   #linkRequest(connection: Connection, request: ReadRequest | PictureRequest): void {
-    const budget = this.#budgetOf(connection.askId);
-    if (!budget.take()) {
-      this.#send(connection, busyRefusal(request));
-      return;
-    }
-    const spend = (bytes: number) => budget.spend(bytes);
-    // The reads may wait for a file changed a moment ago, so the reply goes out when it is known,
-    // and only if this socket is still the ask's live board; the board matches it by the request's
-    // id, not by its place in the stream.
-    this.#answerLater(connection, () =>
-      request.type === "read"
-        ? readLink(this.#serving, connection.askId, request, spend)
-        : pictureLink(this.#serving, connection.askId, request, spend),
+    const { askId } = connection;
+    const queued = (this.#linkQueues.get(askId) ?? Promise.resolve()).then(() =>
+      this.#answerLater(connection, async () => {
+        const budget = this.#budgetOf(askId);
+        if (!budget.take()) return busyRefusal(request);
+        const spend = (bytes: number) => budget.spend(bytes);
+        return request.type === "read"
+          ? await readLink(this.#serving, askId, request, spend)
+          : await pictureLink(this.#serving, askId, request, spend);
+      }),
     );
+    this.#linkQueues.set(askId, queued);
+    void queued.then(() => {
+      if (this.#linkQueues.get(askId) === queued) this.#linkQueues.delete(askId);
+    });
   }
 
   #budgetOf(askId: string): LinkBudget {
@@ -703,7 +709,7 @@ export class Boards {
   // An `open` or a `reveal` request: the opener answers after a moment (up to two seconds), so the
   // reply goes out when it is known, and only if this socket is still the ask's live board: one
   // that closed or moved meanwhile gets nothing, and a failure is reported, never thrown.
-  #answerLater(connection: Connection, answer: () => Promise<HostMessage>): void {
+  #answerLater(connection: Connection, answer: () => Promise<HostMessage>): Promise<void> {
     const run = async () => {
       try {
         const reply = await answer();
@@ -712,7 +718,7 @@ export class Boards {
         this.#report(error);
       }
     };
-    void run();
+    return run();
   }
 
   // A page ticket for the page's current revision: the frame's address, or a refusal.
