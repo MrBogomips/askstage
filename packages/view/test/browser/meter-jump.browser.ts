@@ -272,6 +272,30 @@ describe("Next question after Send", () => {
     await board.close();
   });
 
+  test("on: the line goes when the agent retitles the question it names", async () => {
+    const board = await open(["a", "b", "c"]);
+    const moved = board.part("moved");
+    await turnOn(board);
+    await answerAndSend(board, "a");
+    await until(
+      async () => /^Question 2 · /.test((await moved.textContent()) ?? ""),
+      "the move to be announced",
+    );
+    await world.session.update(`meter-${count}`, [
+      { action: "change", questionId: "b", title: "Question b, reworded" },
+    ]);
+    await until(
+      async () =>
+        (
+          (await board.page.locator('[data-shell="question"][data-question="b"]').textContent()) ??
+          ""
+        ).includes("reworded"),
+      "the new title in the list",
+    );
+    expect((await moved.textContent()) ?? "").toBe("");
+    await board.close();
+  });
+
   test("on: in a window under 700 px with the chat open, a Send from the header's list is announced where a reader can find it", async () => {
     const board = await open(["a", "b", "c"]);
     await turnOn(board);
