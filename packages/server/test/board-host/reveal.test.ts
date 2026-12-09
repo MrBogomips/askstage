@@ -98,6 +98,23 @@ describe("reveal", () => {
     );
   });
 
+  test("works on a closed ask: the closing screen's Report a bug still shows a saved picture", async () => {
+    const { pictures } = store();
+    const { opener: given, shown } = opener();
+    await withBoard(
+      async ({ board }) => {
+        await board.send(shell("close", 1));
+        expect(await board.next()).toMatchObject({ type: "done", id: 1 });
+        await nextState(board);
+        await board.next();
+        await board.send(shell("reveal", 2, { picture: KEY }));
+        expect(await board.next()).toMatchObject({ type: "done", id: 2 });
+        expect(shown).toEqual([PICTURE]);
+      },
+      { pictures, opener: given },
+    );
+  });
+
   test("a number the ask was not given is refused as unknown-picture, and nothing starts", async () => {
     const { pictures } = store();
     const { opener: given, shown } = opener();
