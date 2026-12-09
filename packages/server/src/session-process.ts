@@ -150,8 +150,8 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
     showing: createNotifier({
       platform: options.platform,
       env: options.env,
-      projectRoot: projectDir,
       ...options.notifier,
+      projectRoot: projectDir,
       ...(options.release === undefined ? {} : { release: options.release }),
       report: reportAs("opening the board failed"),
       launch: host.launch,
