@@ -132,7 +132,7 @@ describe("the next question after a Send", () => {
 describe("the words that announce the move (Issue #111)", () => {
   test("are the question's number and title, by its place in the ask", () => {
     const shown = board(["answered", "open"]);
-    expect(movedWords(shown, "q1")).toBe("Question 2 · Question 1");
+    expect(movedWords(shown, "q1")).toEqual({ lead: "Question 2 · ", title: "Question 1" });
   });
 
   test("are nothing for a question the ask does not have", () => {

@@ -37,7 +37,6 @@ ${HEADER_MARKUP}
       <div data-shell="page-trouble" class="as-warn" role="alert" hidden></div>
       <div data-shell="page-body" class="as-frame-body"></div>
     </section>
-    <p data-shell="moved" class="as-visually-hidden" role="status" aria-live="polite"></p>
     <p data-shell="refused" class="as-warn" role="status" data-count="0" data-reasons="" data-foreign="0" hidden></p>
     <section data-shell="answers" class="as-answers" aria-label="Answers ready to send">
       <ul data-shell="rows" class="as-answer-list"></ul>
@@ -55,6 +54,7 @@ ${HEADER_MARKUP}
 </div>
 <div data-shell="ended" class="as-notice as-ended-note" role="alert" hidden></div>
 ${FEEDBACK_MARKUP}
+<p data-shell="moved" class="as-visually-hidden" role="status" aria-live="polite"></p>
 </div>`;
 
 /**

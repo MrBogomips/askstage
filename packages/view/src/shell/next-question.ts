@@ -25,9 +25,17 @@ export const nextQuestionAfterSend = (
   return after.find((entry) => entry.state === "open" || entry.state === "postponed")?.question.id;
 };
 
-/** What a screen reader hears when the selection moves by itself: "Question 2 · Which?" (Issue #111). */
-export const movedWords = (board: Board, id: string): string | undefined => {
+/**
+ * What a screen reader hears when the selection moves by itself, "Question 2 · Which?" (Issue #111),
+ * in two parts: the shell's words, and the agent's title, which the shell sets in a `bdi`.
+ */
+export const movedWords = (
+  board: Board,
+  id: string,
+): { readonly lead: string; readonly title: string } | undefined => {
   const at = board.document.questions.findIndex((question) => question.id === id);
   const question = questionOf(board, id);
-  return question === undefined ? undefined : `Question ${at + 1} · ${question.title}`;
+  return question === undefined
+    ? undefined
+    : { lead: `Question ${at + 1} · `, title: question.title };
 };

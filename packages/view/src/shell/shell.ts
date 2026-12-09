@@ -14,7 +14,7 @@ import { BoardExtras, HELD_NOTE, MENU_OPEN_NOTE } from "./board-extras.ts";
 import { ChatColumn } from "./chat.ts";
 import { drawClosedNotice } from "./closed-notice.ts";
 import { BoardConnection, type Reply, type Request } from "./connection.ts";
-import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
+import { el, OFFLINE_NOTE, part, say, theirs } from "./dom.ts";
 import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
 import { keepHeaderFit } from "./header-fit.ts";
@@ -277,7 +277,7 @@ export class Shell {
   #select(questionId: string): void {
     this.#active = questionId;
     // The user's own move is not announced, and what was said of the last move is no longer true.
-    part("moved").textContent = "";
+    part("moved").replaceChildren();
     this.#render();
   }
 
@@ -300,7 +300,10 @@ export class Shell {
     if (next === undefined) return;
     this.#active = next;
     // Announced once, politely; focus is left where it was (Issue #111).
-    part("moved").textContent = movedWords(board, next) ?? "";
+    const words = movedWords(board, next);
+    part("moved").replaceChildren(
+      ...(words === undefined ? [] : [words.lead, theirs(words.title)]),
+    );
   }
 
   // ---- The page frame and the plain form ----

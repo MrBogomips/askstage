@@ -243,9 +243,32 @@ describe("Next question after Send", () => {
       async () => /^Question 2 · \S/.test((await moved.textContent()) ?? ""),
       "the move to be announced",
     );
+    // The agent's title is isolated for direction (threat model, T-10).
+    expect(await moved.locator("bdi").textContent()).toBe("Question b");
     // A click in the list is the user's own move: nothing is announced for it.
     await board.select("c");
     expect((await moved.textContent()) ?? "").toBe("");
+    await board.close();
+  });
+
+  test("on: in a window under 700 px with the chat open, a Send from the header's list is announced where a reader can find it", async () => {
+    const board = await open(["a", "b", "c"]);
+    await turnOn(board);
+    await board.select("a");
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => board.draftOf("a") !== undefined, "the draft of a");
+    await board.page.setViewportSize({ width: 600, height: 800 });
+    await board.part("chat-toggle").click();
+    expect(await board.part("root").getAttribute("data-chat")).toBe("open");
+    await board.part("send-all").click();
+    await board.part("list-send").click();
+    await until(
+      async () => /^Question 2 · /.test((await board.part("moved").textContent()) ?? ""),
+      "the move to be announced",
+    );
+    expect(
+      await board.part("moved").evaluate((node) => node.getClientRects().length),
+    ).toBeGreaterThan(0);
     await board.close();
   });
 
