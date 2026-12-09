@@ -503,6 +503,7 @@ describe("F8: the holds when the view closes", () => {
       await sleep(1400);
       // The second has run out, but the swapped card was not in view: Send stays held for that.
       expect(await board.sendHeld()).toBe(true);
+      expect(await board.text("send-note")).not.toContain("Not sent");
       if (how === "Escape") await board.page.keyboard.press("Escape");
       else await board.part("links-doc-close").click();
       await until(async () => !(await viewOf(board).isVisible()), "the view to close");

@@ -330,8 +330,8 @@
     padding-bottom: 0;
   }
 
-  /* The tab's hit area reaches into the main area's padding, so that has the room for it. */
+  /* The tab's click area reaches into the main area's padding, so that has the room for it. */
   .as-main {
-    padding-bottom: 8px;
+    padding-bottom: max(4px, calc(var(--target) - var(--tab-height)));
   }
 }

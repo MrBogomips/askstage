@@ -66,6 +66,11 @@ export class Drawer {
     return this.state.open;
   }
 
+  /** Whether something covers the board now, so that no card counts as shown. */
+  covered(): boolean {
+    return this.#covered();
+  }
+
   /** Whether every command is held now: the second after the pinning. */
   commandsHeld(): boolean {
     return this.state.commandsHeld(this.#clock.now());

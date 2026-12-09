@@ -764,7 +764,7 @@ export class Shell {
   #end(why: keyof typeof ENDED_TEXT): void {
     this.#ended = true;
     this.#dropSlot();
-    this.#answers.drawer.close(false);
+    this.#answers.end();
     part("work").hidden = true;
     // A seam for the brand screens: why the board ended, beside the words that say it.
     part("root").dataset.ended = why;

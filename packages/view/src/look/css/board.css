@@ -196,6 +196,8 @@ textarea.as-field,
   min-width: 280px;
   min-height: 0;
   padding: min(var(--space-4), 3vh) var(--space-4);
+  /* Room under the page for the tab's click area, whatever the spacing tokens say (drawer.css). */
+  padding-bottom: max(min(var(--space-4), 3vh), calc(var(--target) - var(--tab-height)));
   /* The main area never scrolls: its controls stay at its foot (threat model, T-4;
      shell-seams.md, Layout rule). What grows above them scrolls in its own box. */
   overflow: hidden;

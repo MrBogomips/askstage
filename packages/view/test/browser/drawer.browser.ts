@@ -5,6 +5,8 @@
 // and the sizes where the tab and the commands must stay reachable.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { Board, newAsk, post, sleep, startWorld, stopWorld, until, type World } from "./harness.ts";
 
 let world: World;
@@ -77,24 +79,56 @@ describe("at rest", () => {
     await board.close();
   });
 
-  test("the tab's click area is 44 px high and never goes into the page", async () => {
-    const { board } = await open();
-    const area = await board.page.evaluate(() => {
+  const reachBelow = (board: Board) =>
+    board.page.evaluate(() => {
       const tab = document.querySelector('[data-shell="drawer-tab"]') as HTMLElement;
       const rect = tab.getBoundingClientRect();
-      const after = getComputedStyle(tab, "::after");
+      const x = rect.left + rect.width / 2;
+      const target = innerHeight <= 519 || innerWidth <= 479 ? 36 : 44;
+      const reach = target - rect.height;
+      const at = (y: number) => {
+        const found = document.elementFromPoint(x, y);
+        return found === tab || tab.contains(found);
+      };
       return {
-        top: rect.top,
-        bottom: rect.bottom,
-        reach: Number.parseFloat(after.bottom),
-        page: (document.querySelector('[data-shell="page"]') as HTMLElement).getBoundingClientRect()
+        top: at(rect.top + 3),
+        low: at(rect.bottom + reach - 1.5),
+        above: at(rect.top - 3),
+        past: at(rect.bottom + reach + 3),
+        main: (document.querySelector('[data-shell="main"]') as HTMLElement).getBoundingClientRect()
           .bottom,
+        lowY: rect.bottom + reach - 1.5,
       };
     });
-    // The area ends below the tab by the 14 px that make it as high as a control, and starts at the tab.
-    expect(area.reach).toBeCloseTo(-14, 0);
-    expect(area.bottom - area.top + 14).toBeCloseTo(44, 0);
+  test("the tab's click area is as high as a control, reaches below the page's edge and never into the page", async () => {
+    const { board } = await open();
+    const found = await reachBelow(board);
+    expect(found.top).toBe(true);
+    expect(found.low).toBe(true);
+    expect(found.above).toBe(false);
+    expect(found.past).toBe(false);
+    expect(found.lowY).toBeLessThanOrEqual(found.main);
     await board.close();
+  });
+
+  test("with every space token at zero the click area is still whole: the main area keeps room for it", async () => {
+    const file = join(world.session.project, ".askstage", "tokens.json");
+    mkdirSync(join(world.session.project, ".askstage"), { recursive: true });
+    writeFileSync(
+      file,
+      JSON.stringify({
+        tokens: Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`space-${n}`, "0px"])),
+      }),
+    );
+    try {
+      const { board } = await open();
+      const found = await reachBelow(board);
+      expect(found.low).toBe(true);
+      expect(found.lowY).toBeLessThanOrEqual(found.main);
+      await board.close();
+    } finally {
+      rmSync(file, { force: true });
+    }
   });
 });
 
@@ -232,6 +266,21 @@ describe("the second after the pinning, and the cards to be shown (T-4)", () => 
     await until(async () => (await events(ask)).length === 1, "the answer to reach the agent");
     // Sent: the drawer closes and the focus is on the tab.
     await until(async () => !(await board.part("drawer-panel").isVisible()), "the drawer to close");
+    await board.close();
+  });
+
+  test("a double click on Send, once it is free, sends once: what the second click meets after the drawer closed sends nothing", async () => {
+    const { ask, board, frame } = await open();
+    await post(frame, answer("keep"));
+    await until(async () => (await tabText(board)) === "1 ready", "1 ready");
+    await board.waitSendFree();
+    const box = await board.part("send").boundingBox();
+    if (box === null) throw new Error("no Send");
+    await board.page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+    await until(async () => (await events(ask)).length === 1, "the answer to be sent");
+    await sleep(500);
+    expect(await events(ask)).toHaveLength(1);
+    expect(board.sent("send")).toBe(1);
     await board.close();
   });
 

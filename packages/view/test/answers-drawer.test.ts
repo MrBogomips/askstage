@@ -335,6 +335,47 @@ describe("Postpone and Decline…", () => {
   });
 });
 
+describe("what a script can do to a drawer that is not as the user left it", () => {
+  test("a click on Postpone or Decline… of a drawer that is not pinned does nothing", async () => {
+    draw(["a"]);
+    part("postpone").click();
+    part("decline").click();
+    await flush();
+    expect(requests).toEqual([]);
+    expect(doc.querySelector('[data-shell="decline-dialog"]')).toBeNull();
+  });
+
+  test("the standing note of cards not shown is not raised while something covers the board", () => {
+    draw(["a"]);
+    covered = true;
+    tab().click();
+    advance(5_000);
+    drawer.render(current, ["a", "b"], "page.html");
+    expect(part("send-note").hidden).toBe(true);
+    covered = false;
+    drawer.render(current, ["a", "b"], "page.html");
+    expect(part("send-note").textContent).toBe(UNSHOWN_NOTE);
+  });
+
+  test("the note of cards not shown is no refusal: it does not begin as one", () => {
+    expect(UNSHOWN_NOTE.startsWith("Not sent")).toBe(false);
+  });
+
+  test("an ended board has no drawer open and no Decline dialog", async () => {
+    draw(["a"]);
+    tab().click();
+    advance(5_000);
+    part("decline").click();
+    await flush();
+    const dialog = doc.querySelector('[data-shell="decline-dialog"]') as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    drawer.end();
+    expect(dialog.open).toBe(false);
+    expect(drawer.drawer.open).toBe(false);
+    expect(requests).toEqual([]);
+  });
+});
+
 describe("pages", () => {
   test("another page closes the drawer and the count of what was shown starts again", () => {
     draw(["a"]);

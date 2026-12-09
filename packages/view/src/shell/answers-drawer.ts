@@ -106,6 +106,12 @@ export class AnswersDrawer {
     this.#redraw();
   }
 
+  /** The board ended (the session is over, another tab holds the board): nothing stays open. */
+  end(): void {
+    this.drawer.close(false);
+    this.#decline.shellClose();
+  }
+
   /** The header's Send, when every ready answer is of the page shown: the drawer opens pinned. */
   pin(): void {
     this.drawer.pin();
@@ -201,7 +207,8 @@ export class AnswersDrawer {
   #drawStanding(rows: readonly BarRow[], pinned: boolean): void {
     const note = part("send-note");
     const waiting = pinned && rows.length > 0 && this.drawer.unshown() > 0;
-    if (waiting && note.hidden) say(note, UNSHOWN_NOTE);
+    // Not while something covers the board: a note that shows brings the main area back from the chat.
+    if (waiting && note.hidden && !this.drawer.covered()) say(note, UNSHOWN_NOTE);
     else if (!waiting && !note.hidden && note.textContent === UNSHOWN_NOTE) say(note, undefined);
   }
 
@@ -285,7 +292,8 @@ export class AnswersDrawer {
   }
 
   async #postpone(): Promise<void> {
-    if (this.drawer.commandsHeld()) return;
+    // A script's click on a command of a drawer that is not pinned: the buttons are inert, and so is this.
+    if (!this.drawer.pinned || this.drawer.commandsHeld()) return;
     const questions = this.#targets();
     if (await this.#settle("postponing", questions, { type: "postpone", questions })) {
       this.drawer.close(true);
@@ -293,7 +301,7 @@ export class AnswersDrawer {
   }
 
   async #askDecline(): Promise<void> {
-    if (this.drawer.commandsHeld()) return;
+    if (!this.drawer.pinned || this.drawer.commandsHeld()) return;
     const board = this.#hooks.board();
     const questions = this.#targets();
     if (board === undefined || questions.length === 0) return;

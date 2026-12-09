@@ -194,7 +194,12 @@ const marksOf = async (board: Board) =>
 for (const [name, overlay] of Object.entries(OVERLAYS)) {
   for (const [how, close] of Object.entries(overlay.closers)) {
     test(`T-4: a page swaps an answer under the open ${name} (${how} closes it): Send is held, answered with its notice, and the row carries its mark`, async () => {
-      const { ask, board, frame } = await readyBoard(`overlay-${slug(name)}`, true);
+      // The header's Send lists the answers only when one is ready on another page too.
+      const { ask, board, frame } = await readyBoard(
+        `overlay-${slug(name)}`,
+        true,
+        name === "list of Send n answers",
+      );
       await overlay.open(board);
       expect(await overlay.isOpen(board)).toBe(true);
       await post(frame, answer("delete"));
@@ -313,7 +318,7 @@ const focusedPart = (board: Board) =>
   board.page.evaluate(() => document.activeElement?.getAttribute("data-shell") ?? "");
 
 /** Tab until the focus is on a part of the shell, at most `steps` presses. */
-async function tabTo(board: Board, name: string, steps = 12): Promise<void> {
+async function tabTo(board: Board, name: string, steps = 30): Promise<void> {
   for (let step = 0; step < steps; step++) {
     await board.page.keyboard.press("Tab");
     if ((await focusedPart(board)) === name) return;
@@ -435,7 +440,11 @@ describe("a Send or a Close that the session refuses leaves the board open and t
 
   for (const [name, opener] of Object.entries(OPENERS)) {
     test(`${name}: an answer swapped under its list makes the session refuse its Send; the bar's Send is then held`, async () => {
-      const { ask, board, frame } = await readyBoard(`list-refused-${slug(name)}`, true);
+      const { ask, board, frame } = await readyBoard(
+        `list-refused-${slug(name)}`,
+        true,
+        opener.open === "send-all",
+      );
       await board.part(opener.open).click();
       await board.part("list-dialog").waitFor({ state: "visible" });
       await post(frame, answer("delete"));

@@ -305,6 +305,10 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     const drawer = await read("drawer.css");
     expect(ruleOf(drawer, ".as-drawer-tab")).toContain("height: var(--tab-height)");
     expect(ruleOf(drawer, ".as-drawer-tab")).toContain("bottom: 100%");
+    // The room for the click area under the page is the main area's, whatever the spacing tokens say.
+    expect(ruleOf(await read("board.css"), ".as-main")).toContain(
+      "padding-bottom: max(min(var(--space-4), 3vh), calc(var(--target) - var(--tab-height)))",
+    );
     // Below the tab's edge by what the target adds to it; while the drawer is open, no further than the tab.
     expect(ruleOf(drawer, ".as-drawer-tab::after")).toContain(
       "inset: 0 0 calc(var(--tab-height) - var(--target))",
