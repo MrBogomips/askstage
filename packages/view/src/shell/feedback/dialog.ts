@@ -164,10 +164,14 @@ export class FeedbackDialog {
     this.#show();
   }
 
-  /** Every opening, the first and the one after a Capture: the board has not heard of its close yet. */
+  /**
+   * Every opening, the first and the one after a Capture: the board has not heard of its close yet.
+   * A control for a saved picture is drawn again with the dialog, so it is held again (T-14).
+   */
   #show(): void {
     this.#told = false;
     this.#dialog.showModal();
+    if (this.#reveal !== undefined) this.#hold.start([part("feedback-reveal")]);
   }
 
   #tell(): void {

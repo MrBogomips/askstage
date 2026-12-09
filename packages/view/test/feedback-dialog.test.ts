@@ -570,6 +570,37 @@ describe("T-14: the control is held for a second after it is drawn (Issue #92)",
     expect(revealed).toEqual([4]);
   });
 
+  test("S-5: a dialog opened again, by a newer draft or by Help, holds the saved picture's control again", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    time.advance(1_000);
+    part("feedback-close").click();
+    feedback.heard({ ...DRAFT, rev: 2, title: "[bug] Second" });
+    expect(dialog().open).toBe(true);
+    expect(control().getAttribute("aria-disabled")).toBe("true");
+    control().click();
+    expect(revealed).toEqual([]);
+    time.advance(1_000);
+    expect(control().hasAttribute("aria-disabled")).toBe(false);
+    control().click();
+    await flush();
+    expect(revealed).toEqual([4]);
+    // Help's "Open your drafted Issue" opens it again the same way.
+    part("feedback-close").click();
+    time.advance(1_000);
+    feedback.open();
+    expect(control().getAttribute("aria-disabled")).toBe("true");
+    control().click();
+    await flush();
+    expect(revealed).toEqual([4]);
+  });
+
+  test("a dialog opened with no saved picture has no hold to start", () => {
+    part("feedback-close").click();
+    feedback.open();
+    expect(control().hidden).toBe(true);
+    expect(control().hasAttribute("aria-disabled")).toBe(false);
+  });
+
   test("a picture saved again holds its new control again", async () => {
     await savedWith({ reveal: { key: 4, as: "file" } });
     time.advance(1_000);
