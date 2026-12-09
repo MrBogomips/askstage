@@ -745,12 +745,12 @@ pre.as-value {
   gap: var(--space-3);
 }
 
-/* The line takes what the control leaves, down to 16rem; under that the control goes below it. */
 /* With nothing in it to show it takes no place, not even the gap the dialog puts between its parts. */
 .as-saved:not(:has(> :not([hidden]))) {
   display: none;
 }
 
+/* The line takes what the control leaves, down to 16rem; under that the control goes below it. */
 .as-saved > .as-notice {
   flex: 1 1 16rem;
   min-width: 0;

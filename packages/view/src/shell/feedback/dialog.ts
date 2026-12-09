@@ -13,6 +13,7 @@ import {
 } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { part, say } from "../dom.ts";
+import { Hold, type HoldClock } from "../links/hold.ts";
 import { canCapture, NotATab, pngOf, takePicture } from "./capture.ts";
 import { DraftState, handOver } from "./hand-over.ts";
 
@@ -28,6 +29,8 @@ export type DialogDeps = {
    * (board protocol 1.5): the one request the dialog makes of it, by that number and never a path.
    */
   readonly reveal: (picture: number) => Promise<Reply>;
+  /** The time the hold on the control reads; the system's by default. */
+  readonly clock?: HoldClock;
 };
 
 /** What the control is called, by how the session shows the picture (EXPERIENCE.md, Feedback, step 5). */
@@ -81,6 +84,12 @@ export class FeedbackDialog {
   #savedPath: string | undefined;
   /** How the session offered to show the saved picture, and by which number: with `#savedPath`, never apart. */
   #reveal: NonNullable<PictureSavedBody["reveal"]> | undefined;
+  /**
+   * The control is held for a second after it is drawn (threat model, T-14, as a link's is, T-16):
+   * the save makes its row appear, which can put it where Continue stood when it was pressed, so a
+   * second press aimed at Continue does nothing.
+   */
+  readonly #hold: Hold;
   /** A request to show it is waiting for its answer: a second press meanwhile sends none. */
   #revealing = false;
   /** A save in progress: a second Continue meanwhile starts none. */
@@ -99,6 +108,7 @@ export class FeedbackDialog {
   constructor(deps: DialogDeps) {
     this.#deps = deps;
     this.#state = new DraftState(readSeen(deps.askId));
+    this.#hold = new Hold(deps.clock);
     for (const name of ["feedback-title", "feedback-body"]) {
       part(name).addEventListener("input", () => this.#state.edited());
     }
@@ -121,7 +131,7 @@ export class FeedbackDialog {
     part("feedback-continue").addEventListener("click", () => this.#continue());
     part("capture").addEventListener("click", () => void this.#capture());
     part("shot-remove").addEventListener("click", () => this.#keepPicture(false));
-    part("feedback-reveal").addEventListener("click", () => void this.#showPicture());
+    part("feedback-reveal").addEventListener("click", (event) => void this.#showPicture(event));
     part("shot-zoom").addEventListener("click", () => this.#zoom(!this.#zoomed));
   }
 
@@ -234,6 +244,8 @@ export class FeedbackDialog {
     const control = part<HTMLButtonElement>("feedback-reveal");
     control.hidden = offer === undefined;
     control.textContent = offer === undefined ? "" : REVEAL_LABELS[offer.as];
+    if (offer === undefined) this.#hold.clear();
+    else this.#hold.start([control]);
   }
 
   /**
@@ -242,7 +254,8 @@ export class FeedbackDialog {
    * folder could not be opened and where the picture is, and the control stays. An answer that
    * comes after the picture was removed or replaced says nothing: the control is gone.
    */
-  async #showPicture(): Promise<void> {
+  async #showPicture(event: Event): Promise<void> {
+    if (this.#hold.blocks(event)) return;
     const offer = this.#reveal;
     const path = this.#savedPath;
     if (offer === undefined || path === undefined || this.#revealing) return;

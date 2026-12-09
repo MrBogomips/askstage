@@ -547,6 +547,14 @@ describe("the session picture", () => {
       }, "the save");
       return { board, ask, path };
     };
+    /** Presses the control once its hold is over. */
+    const showIt = async (board: Board) => {
+      await until(
+        async () => (await board.part("feedback-reveal").getAttribute("aria-disabled")) === null,
+        "the hold on the control",
+      );
+      await board.part("feedback-reveal").click();
+    };
     const reveals = (board: Board) => board.up.filter((message) => message.type === "reveal");
 
     test("on macOS the control reads Show in Finder, and a press shows the file the session saved", async () => {
@@ -556,7 +564,7 @@ describe("the session picture", () => {
       expect(await board.text("feedback-reveal")).toBe("Show in Finder");
       const before = JSON.stringify(await world.session.collect(ask));
       const shown = world.session.revealed().length;
-      await board.part("feedback-reveal").click();
+      await showIt(board);
       await until(() => world.session.revealed().length === shown + 1, "the showing");
       expect(world.session.revealed().at(-1)).toBe(join(realpathSync(world.session.project), path));
       // The request names the picture by its number, and no path rides on it.
@@ -578,7 +586,7 @@ describe("the session picture", () => {
       world.session.revealing("folder");
       const { board, path } = await savedPicture("reveal-folder");
       expect(await board.text("feedback-reveal")).toBe("Open its folder");
-      await board.part("feedback-reveal").click();
+      await showIt(board);
       await until(() => reveals(board).length === 1, "the request");
       expect(await board.text("feedback-saved")).toContain(path);
       await board.page.close();
@@ -597,7 +605,7 @@ describe("the session picture", () => {
     test("a file manager that cannot be started is told in plain words, with the path, and the control stays", async () => {
       world.session.revealing("file", "failed");
       const { board, path } = await savedPicture("reveal-failed");
-      await board.part("feedback-reveal").click();
+      await showIt(board);
       await until(() => board.shown("feedback-note"), "the note");
       expect(await board.text("feedback-note")).toBe(
         `The folder could not be opened. The picture is at ${path}.`,
@@ -606,33 +614,60 @@ describe("the session picture", () => {
       await board.page.close();
     });
 
-    test("U-1: the control's box never overlaps Continue's, at a normal width and at 360 px", async () => {
+    test("U-1, F-1: where the control lands on Continue's place it is held for a second, so a press there starts nothing", async () => {
       world.session.revealing("file");
       for (const [width, height] of [
+        [1024, 768],
+        [700, 800],
+        [480, 800],
         [1100, 900],
         [360, 800],
       ] as const) {
-        const { board, ask } = await boardFor(`reveal-overlap-${width}`);
+        const { board, ask } = await boardFor(`reveal-hold-${width}`);
         await board.page.setViewportSize({ width, height });
         await drafted(board, ask);
         await board.part("capture").click();
         await until(() => board.shown("shot-preview"), "the preview");
-        const popup = await popupOf(board.page, () => board.part("feedback-continue").click());
+        // Continue's box as it is at the press: the press is the mouse's, at its centre, with no
+        // scrolling after the box is read.
+        await board.part("feedback-continue").scrollIntoViewIfNeeded();
+        const at = await board.part("feedback-continue").boundingBox();
+        if (at === null) throw new Error("Continue has no box");
+        const popup = await popupOf(board.page, () =>
+          board.page.mouse.click(at.x + at.width / 2, at.y + at.height / 2),
+        );
         await popup.close();
         await until(
           async () => (await board.text("feedback-saved")).startsWith("Drop"),
           "the save",
         );
-        await board.part("feedback-reveal").scrollIntoViewIfNeeded();
         const control = await board.part("feedback-reveal").boundingBox();
-        const next = await board.part("feedback-continue").boundingBox();
-        if (control === null || next === null) throw new Error("a control has no box");
-        const apart =
-          control.x + control.width <= next.x ||
-          next.x + next.width <= control.x ||
-          control.y + control.height <= next.y ||
-          next.y + next.height <= control.y;
-        expect({ width, apart }).toEqual({ width, apart: true });
+        if (control === null) throw new Error("the control has no box");
+        const overlap =
+          control.x < at.x + at.width &&
+          at.x < control.x + control.width &&
+          control.y < at.y + at.height &&
+          at.y < control.y + control.height;
+        const shown = world.session.revealed().length;
+        if (overlap) {
+          // A second press, aimed at Continue, within the hold: it lands on the control.
+          const x = Math.max(control.x, at.x) + 2;
+          const y = Math.max(control.y, at.y) + 2;
+          const hit = await board.page.evaluate(
+            ([px, py]) =>
+              document.elementFromPoint(px as number, py as number)?.getAttribute("data-shell"),
+            [x, y],
+          );
+          expect(hit).toBe("feedback-reveal");
+          expect(await board.part("feedback-reveal").getAttribute("aria-disabled")).toBe("true");
+          await board.page.mouse.click(x, y);
+          await sleep(300);
+          expect(reveals(board)).toHaveLength(0);
+          expect(world.session.revealed()).toHaveLength(shown);
+        }
+        // The hold ends: the control then does what it says.
+        await showIt(board);
+        await until(() => reveals(board).length === 1, "the request");
         await board.page.close();
       }
     });
@@ -672,7 +707,7 @@ describe("the session picture", () => {
       const { board, path } = await savedPicture("reveal-gone");
       rmSync(join(world.session.project, path));
       const shown = world.session.revealed().length;
-      await board.part("feedback-reveal").click();
+      await showIt(board);
       await until(() => board.shown("feedback-note"), "the note");
       expect(await board.text("feedback-note")).toBe(
         `The folder could not be opened. The picture is at ${path}.`,

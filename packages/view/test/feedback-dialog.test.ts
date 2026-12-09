@@ -6,6 +6,7 @@ import { say } from "../src/shell/dom.ts";
 import { NotATab } from "../src/shell/feedback/capture.ts";
 import { FeedbackDialog } from "../src/shell/feedback/dialog.ts";
 import { FEEDBACK_MARKUP } from "../src/shell/feedback/markup.ts";
+import type { HoldClock } from "../src/shell/links/hold.ts";
 import { queueDialogClose } from "./queued-close.ts";
 
 // The feedback dialog's tell of its close (threat model, T-4, Rules): the board hears of every close
@@ -44,6 +45,15 @@ let told: number;
 let take: () => Promise<void>;
 let feedback: FeedbackDialog;
 let opened: string[];
+// The tests outside the hold's own describe press the control at once: their clock has no hold running.
+const spent: HoldClock = {
+  now: () => 0,
+  after: (_ms, run) => {
+    run();
+    return () => undefined;
+  },
+};
+
 let revealed: number[];
 let revealReply: () => Promise<Reply>;
 
@@ -62,6 +72,7 @@ beforeEach(() => {
       told += 1;
     },
     take: () => take(),
+    clock: spent,
     reveal: (picture) => {
       revealed.push(picture);
       return revealReply();
@@ -185,6 +196,7 @@ describe("the rest of the dialog the tell sits in", () => {
       askId: "ask-1",
       token: "t",
       overlayClosed: () => {},
+      clock: spent,
       reveal: async () => ({ type: "done" }) as Reply,
     });
     later.heard(DRAFT);
@@ -483,6 +495,99 @@ describe("showing the saved picture (EXPERIENCE.md, Feedback, step 5; Issue #92)
     await flush();
     expect(control().hidden).toBe(true);
     expect(part("feedback-saved").textContent).toContain("replaced");
+  });
+});
+
+describe("T-14: the control is held for a second after it is drawn (Issue #92)", () => {
+  // A clock moved by hand, so the second is crossed without waiting.
+  const hand = () => {
+    let now = 5_000;
+    const timers: { at: number; run: () => void }[] = [];
+    const clock: HoldClock = {
+      now: () => now,
+      after: (ms, run) => {
+        const timer = { at: now + ms, run };
+        timers.push(timer);
+        return () => void timers.splice(timers.indexOf(timer) >>> 0, 1);
+      },
+    };
+    const advance = (ms: number) => {
+      now += ms;
+      for (const timer of timers.filter((t) => t.at <= now)) {
+        timers.splice(timers.indexOf(timer), 1);
+        timer.run();
+      }
+    };
+    return { clock, advance };
+  };
+  let time: ReturnType<typeof hand>;
+
+  beforeEach(() => {
+    time = hand();
+    doc.body.innerHTML = `<div data-shell="root"></div>${FEEDBACK_MARKUP}`;
+    revealed = [];
+    feedback = new FeedbackDialog({
+      askId: "ask-1",
+      token: "t".repeat(22),
+      overlayClosed: () => {},
+      take: () => take(),
+      clock: time.clock,
+      reveal: (picture) => {
+        revealed.push(picture);
+        return revealReply();
+      },
+    });
+    feedback.heard(DRAFT);
+  });
+
+  test("a press within the second does nothing, with the control marked aria-disabled", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    expect(control().getAttribute("aria-disabled")).toBe("true");
+    control().click();
+    time.advance(999);
+    control().click();
+    expect(revealed).toEqual([]);
+    expect(part("feedback-note").hidden).toBe(true);
+  });
+
+  test("a press after the second is sent, and the control reads as live again", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    time.advance(1_000);
+    expect(control().hasAttribute("aria-disabled")).toBe(false);
+    control().click();
+    await flush();
+    expect(revealed).toEqual([4]);
+  });
+
+  test("a press at the place Continue stood, as the row appears, is the one that is ignored", async () => {
+    await savedWith({ reveal: { key: 4, as: "folder" } });
+    // The click that saved the picture was on Continue; a second one, aimed there, lands here.
+    control().click();
+    expect(revealed).toEqual([]);
+    time.advance(1_000);
+    control().click();
+    await flush();
+    expect(revealed).toEqual([4]);
+  });
+
+  test("a picture saved again holds its new control again", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    time.advance(1_000);
+    await capture();
+    globals.fetch = async () => ({
+      ok: true,
+      status: 201,
+      json: async () => ({ path: `${MEDIA_FOLDER}/shot-2.png`, reveal: { key: 5, as: "file" } }),
+    });
+    part("feedback-continue").click();
+    await flush();
+    await flush();
+    control().click();
+    expect(revealed).toEqual([]);
+    time.advance(1_000);
+    control().click();
+    await flush();
+    expect(revealed).toEqual([5]);
   });
 });
 
