@@ -17,6 +17,7 @@ import { BoardConnection, type Reply, type Request } from "./connection.ts";
 import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
 import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
+import { keepHeaderFit } from "./header-fit.ts";
 import { Links } from "./links/index.ts";
 import { listView } from "./list-view.ts";
 import {
@@ -103,6 +104,8 @@ export class Shell {
   readonly #links: Links;
   /** Measures the closing notice's floor again (`notice-floor.ts`). */
   readonly #noticeFloor: () => void;
+  /** Measures the header's type in the look's face again (`header-fit.ts`). */
+  readonly #headerFit: () => void;
 
   constructor(location: Location) {
     const askId = location.pathname.split("/")[2] ?? "";
@@ -128,6 +131,8 @@ export class Shell {
         refused: (message) => this.#refusedOutright(message),
         look: (message) => {
           this.#extras.look(message);
+          // A face a token file names changes what the header's words measure.
+          this.#headerFit();
           // The look is sent at every connect, after the close too: its spacing pads the notice's box.
           this.#noticeFloor();
         },
@@ -181,6 +186,7 @@ export class Shell {
         }),
     });
     this.#noticeFloor = keepNoticeFloor(part("notice-box"), part("notice"), part("closing-bar"));
+    this.#headerFit = keepHeaderFit(part("header"));
     this.#wireControls();
     this.#watchTheme();
   }

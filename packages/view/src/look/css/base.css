@@ -69,6 +69,8 @@
 .as-msg-author,
 .as-countdown {
   font-family: var(--font-mono);
+  /* Not the header's adjustment, which is measured on the sans words (header-fit.ts). */
+  font-size-adjust: none;
   font-size: var(--text-label);
   font-weight: 400;
   letter-spacing: var(--tracking);
@@ -104,6 +106,7 @@
 .as-wordmark {
   color: var(--text);
   font-family: var(--font-brand);
+  font-size-adjust: none;
   font-size: 20px;
   letter-spacing: -0.01em;
   white-space: nowrap;

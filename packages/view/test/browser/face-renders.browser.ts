@@ -3,7 +3,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Browser, Page } from "playwright";
-import { faceRenders, launchBrowser, sweepFaceRenders } from "./harness.ts";
+import { faceRenders, launchBrowser, SWEEP_FACES, sweepFacesRender } from "./harness.ts";
 import { type Sink, startSink } from "./sink.ts";
 
 let sink: Sink;
@@ -29,11 +29,12 @@ describe("faceRenders", () => {
     expect(await faceRenders(page, "Zapfino")).toBe(true);
   });
 
-  // The sweep files skip their set on this answer: on a Mac it must be true, or the set never runs.
+  // The sweep files skip their sets on this answer: on a Mac every face must be there, or its sets
+  // never run; a face that is not there is left out, never counted as drawn.
   test.skipIf(process.platform !== "darwin")(
-    "the sweep's own check finds its face on a Mac",
+    "the sweep's own check finds all its faces on a Mac",
     async () => {
-      expect(await sweepFaceRenders()).toBe(true);
+      expect([...(await sweepFacesRender())].sort()).toEqual(Object.values(SWEEP_FACES).sort());
     },
   );
 });

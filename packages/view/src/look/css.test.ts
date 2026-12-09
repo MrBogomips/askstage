@@ -345,6 +345,24 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(head).not.toContain("flex-wrap: wrap");
   });
 
+  test("the header's type in a small window follows the measure, and the mono and brand parts opt out (Issue #117)", async () => {
+    const header = await read("header.css");
+    // The adjustment the shell measures (`header-fit.ts`) is applied under 700 px wide or 520 px high
+    // only: the media condition is the header's small window, and the base rule sets none.
+    expect(header).toMatch(
+      /@media \(max-width: 699\.98px\), \(max-height: 519\.98px\) \{\s*\.as-header \{[^}]*font-size-adjust: var\(--header-adjust, none\);/,
+    );
+    expect(ruleOf(header, ".as-header")).not.toContain("font-size-adjust");
+    // The adjustment is measured on the sans words and inherited: what is set in the mono or brand
+    // face opts out where it is set.
+    const base = await read("base.css");
+    expect(ruleOf(base, ".as-countdown")).toContain("font-size-adjust: none");
+    expect(ruleOf(base, ".as-wordmark")).toContain("font-size-adjust: none");
+    const menus = await read("menus.css");
+    expect(ruleOf(menus, ".as-menu-label")).toContain("font-size-adjust: none");
+    expect(ruleOf(menus, ".as-menu-about")).toContain("font-size-adjust: none");
+  });
+
   test("the header wraps at every width, the same on this machine and over the network", async () => {
     const header = await read("header.css");
     const rule = ruleOf(header, ".as-header");

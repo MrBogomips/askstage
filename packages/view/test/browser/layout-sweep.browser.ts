@@ -17,17 +17,24 @@ import {
   Board,
   post,
   reachedOverNetwork,
-  SWEEP_FACE,
+  SWEEP_FACES,
   sleep,
   startWorld,
   stopWorld,
-  sweepFaceRenders,
+  sweepFacesRender,
   until,
   type World,
 } from "./harness.ts";
 import { installWorstProgress } from "./header-probe.ts";
 
-type TokenSet = { readonly name: string; readonly tokens: Record<string, string> };
+type TokenSet = {
+  readonly name: string;
+  readonly tokens: Record<string, string>;
+  /** The sweep face the set names: it runs only where the face renders. */
+  readonly face?: string;
+  /** The set is not run for the agent's close: another set of the same kind of face covers it. */
+  readonly sweepOnly?: boolean;
+};
 
 /** The largest size a token file may give each space token (DESIGN.md, section 3). */
 const WIDEST_SPACE = Object.fromEntries(
@@ -43,16 +50,60 @@ const PROBLEMS = Object.fromEntries(
 );
 
 // Decided once, before the tests register: where the face is missing, its sets are skipped.
-const ZAPFINO = await sweepFaceRenders();
+const FACES = await sweepFacesRender();
 
 const TOKEN_SETS: readonly TokenSet[] = [
   { name: "default tokens", tokens: {} },
   { name: "zero spacing", tokens: NO_SPACE },
   { name: "widest spacing with Verdana", tokens: { ...WIDEST_SPACE, "font-sans": "Verdana" } },
-  // A font far wider and taller than any text face; where it is missing the set is skipped (`ZAPFINO`).
+  // A font far wider and taller than any text face; where it is missing the set is skipped (`FACES`).
   {
     name: "widest spacing with Zapfino",
-    tokens: { ...WIDEST_SPACE, "font-sans": `"${SWEEP_FACE}"` },
+    tokens: { ...WIDEST_SPACE, "font-sans": `"${SWEEP_FACES.tall}"` },
+    face: SWEEP_FACES.tall,
+  },
+  // Symbol faces, whose letters are as wide as their digits: they wrapped the header's rows and the
+  // countdown's buttons (Issue #117).
+  {
+    name: "default spacing with Bodoni Ornaments",
+    tokens: { "font-sans": `"${SWEEP_FACES.ornaments}"` },
+    face: SWEEP_FACES.ornaments,
+  },
+  {
+    name: "default spacing with Webdings",
+    tokens: { "font-sans": `"${SWEEP_FACES.symbols}"` },
+    face: SWEEP_FACES.symbols,
+  },
+  {
+    name: "widest spacing with Webdings",
+    tokens: { ...WIDEST_SPACE, "font-sans": `"${SWEEP_FACES.symbols}"` },
+    face: SWEEP_FACES.symbols,
+    sweepOnly: true,
+  },
+  // Faces whose letters are wider than their digits: the header wraps by its letters.
+  {
+    name: "default spacing with Wingdings 3",
+    tokens: { "font-sans": `"${SWEEP_FACES.symbols3}"` },
+    face: SWEEP_FACES.symbols3,
+  },
+  {
+    name: "widest spacing with Wingdings 3",
+    tokens: { ...WIDEST_SPACE, "font-sans": `"${SWEEP_FACES.symbols3}"` },
+    face: SWEEP_FACES.symbols3,
+    sweepOnly: true,
+  },
+  {
+    name: "default spacing with Wingdings 2",
+    tokens: { "font-sans": `"${SWEEP_FACES.symbols2}"` },
+    face: SWEEP_FACES.symbols2,
+    sweepOnly: true,
+  },
+  // A text face narrower than the board's: held at every size, and the measure does not enlarge its type.
+  {
+    name: "default spacing with Arial Narrow",
+    tokens: { "font-sans": `"${SWEEP_FACES.narrow}"` },
+    face: SWEEP_FACES.narrow,
+    sweepOnly: true,
   },
 ];
 
@@ -443,7 +494,7 @@ const SET_SLUG = (set: TokenSet) => set.name.replaceAll(" ", "-");
 
 describe("T-4: the answers' controls at every size, with the worst above them", () => {
   for (const set of TOKEN_SETS) {
-    test.skipIf(set.tokens["font-sans"] === `"${SWEEP_FACE}"` && !ZAPFINO)(
+    test.skipIf(set.face !== undefined && !FACES.has(set.face))(
       `${set.name}: in the window, hit-testable and in the places the quiet board has them, from ${CLAIMED.width}x${CLAIMED.height} up`,
       async () => {
         writeTokens(set.tokens);
@@ -524,6 +575,157 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
   }
 });
 
+describe("T-4: the measure never enlarges a face whose words are narrower than the board's", () => {
+  // The factor is capped at 1: only a wider face is shrunk (Issue #117). A face that lacks the header's
+  // letters can still be drawn larger through its fallback glyphs, which this does not claim (T-14).
+  test.skipIf(!FACES.has(SWEEP_FACES.narrow))(
+    "Arial Narrow: the header's words are as wide as they are with the shell's own sizing switched off",
+    async () => {
+      writeTokens({ "font-sans": `"${SWEEP_FACES.narrow}"` });
+      const { board } = await quietBoard("narrow-face");
+      rmSync(tokenFile(), { force: true });
+      const widths: Record<string, number[]> = {};
+      for (const size of [
+        { width: 360, height: 420 },
+        { width: 699, height: 420 },
+        { width: 900, height: 519 },
+      ]) {
+        await board.page.setViewportSize(size);
+        await settle(board);
+        widths[`${size.width}x${size.height}`] = await board.page.evaluate(() => {
+          const header = document.querySelector('[data-shell="header"]') as HTMLElement;
+          const words = () =>
+            ["help", "send-all"].map((name) =>
+              Math.round(
+                (
+                  document.querySelector(`[data-shell="${name}"]`) as HTMLElement
+                ).getBoundingClientRect().width,
+              ),
+            );
+          const shown = words();
+          header.style.setProperty("font-size-adjust", "none");
+          const plain = words();
+          header.style.removeProperty("font-size-adjust");
+          return [...shown, ...plain];
+        });
+      }
+      await board.close();
+      for (const [size, [help, send, plainHelp, plainSend]] of Object.entries(widths)) {
+        expect([size, help, send]).toEqual([size, plainHelp, plainSend]);
+      }
+    },
+    60_000,
+  );
+});
+
+describe("T-4: the header's adjustment reaches only the sans parts", () => {
+  // The adjustment is measured on the header's sans words and inherited, so the parts in another
+  // face (the wordmark, a mono label) must not take it: they keep their width (Issue #117).
+  test.skipIf(!FACES.has(SWEEP_FACES.tall))(
+    "Zapfino at 900x500: the wordmark and a menu label are as wide as they are with the adjustment off",
+    async () => {
+      writeTokens({ "font-sans": `"${SWEEP_FACES.tall}"` });
+      const { board } = await quietBoard("sans-parts");
+      rmSync(tokenFile(), { force: true });
+      await board.page.setViewportSize({ width: 900, height: 500 });
+      await settle(board);
+      await board.part("view").click();
+      const widths = await board.page.evaluate(() => {
+        const header = document.querySelector('[data-shell="header"]') as HTMLElement;
+        const label = [...document.querySelectorAll<HTMLElement>(".as-menu-label")].find(
+          (node) => node.getBoundingClientRect().width > 0,
+        ) as HTMLElement;
+        const wordmark = document.querySelector<HTMLElement>(".as-wordmark") as HTMLElement;
+        const words = document.querySelector<HTMLElement>('[data-shell="help"]') as HTMLElement;
+        // The width of the text itself, not of a box: a block's box does not follow its text.
+        const read = () =>
+          [wordmark, label, words].map((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return range.getBoundingClientRect().width;
+          });
+        const adjust = header.style.getPropertyValue("--header-adjust");
+        const on = read();
+        header.style.setProperty("font-size-adjust", "none");
+        const off = read();
+        header.style.removeProperty("font-size-adjust");
+        return { adjust, on, off };
+      });
+      await board.close();
+      // The adjustment is set, and it acts on the sans words (Help is narrower with it on).
+      expect(widths.adjust).not.toBe("");
+      expect(widths.on[2]).toBeLessThan(widths.off[2] as number);
+      // The wordmark and the label keep the width of their text.
+      for (const index of [0, 1]) {
+        expect(widths.on[index]).toBeGreaterThan(0);
+        expect(widths.on[index]).toBeCloseTo(widths.off[index] as number, 1);
+      }
+    },
+    60_000,
+  );
+});
+
+describe("T-4: the header's fit is measured again when the face changes", () => {
+  const adjustOf = (board: Board) =>
+    board.page.evaluate(() =>
+      (document.querySelector('[data-shell="header"]') as HTMLElement).style.getPropertyValue(
+        "--header-adjust",
+      ),
+    );
+  const fontsReady = (board: Board) =>
+    board.page.evaluate(() => document.fonts.ready.then(() => 1));
+
+  test.skipIf(!FACES.has(SWEEP_FACES.symbols))(
+    "a look that arrives with a wider face sets the adjustment, with the font-load trigger switched off",
+    async () => {
+      rmSync(tokenFile(), { force: true });
+      // Only the shell's own call on the look can measure: the page's font set tells nothing.
+      const { board } = await openBoard("fit-look", async (page) => {
+        await page.addInitScript(() => {
+          Object.defineProperty(document.fonts, "addEventListener", { value: () => {} });
+        });
+      });
+      await board.page.setViewportSize({ width: 400, height: 420 });
+      await fontsReady(board);
+      await settle(board);
+      expect(await adjustOf(board)).toBe("");
+      const look = board.down.findLast((message) => message.type === "look") as unknown as {
+        scalars: Record<string, string>;
+      };
+      expect(look).toBeDefined();
+      board.tell({
+        ...look,
+        scalars: { ...look.scalars, "font-sans": `"${SWEEP_FACES.symbols}"` },
+      } as never);
+      await until(async () => (await adjustOf(board)) !== "", "the adjustment");
+      // And the board's own face again takes it off.
+      board.tell(look as never);
+      await until(async () => (await adjustOf(board)) === "", "the adjustment taken off");
+      await board.close();
+    },
+    60_000,
+  );
+
+  test.skipIf(!FACES.has(SWEEP_FACES.symbols))(
+    "the font set's loadingdone measures again, with no look arriving",
+    async () => {
+      rmSync(tokenFile(), { force: true });
+      const { board } = await openBoard("fit-fonts");
+      await board.page.setViewportSize({ width: 400, height: 420 });
+      await fontsReady(board);
+      expect(await adjustOf(board)).toBe("");
+      // The face changes under the shell, as a late font load would change what a face measures.
+      await board.page.evaluate((face) => {
+        document.documentElement.style.setProperty("--font-sans", `"${face}"`);
+        document.fonts.dispatchEvent(new Event("loadingdone"));
+      }, SWEEP_FACES.symbols);
+      await until(async () => (await adjustOf(board)) !== "", "the adjustment");
+      await board.close();
+    },
+    60_000,
+  );
+});
+
 describe("T-4: the countdown of the agent's close, with the worst above it", () => {
   // The notice and the countdown are the first parts of the main area, so they are what an overflow
   // would cut first. Every size of the sweep from 360 px wide: the sizes where the tallest face
@@ -582,8 +784,8 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
   };
 
   // The widest spacing runs in Verdana too, so a machine without Zapfino (CI) still checks it.
-  for (const set of TOKEN_SETS) {
-    test.skipIf(set.tokens["font-sans"] === `"${SWEEP_FACE}"` && !ZAPFINO)(
+  for (const set of TOKEN_SETS.filter((set) => set.sweepOnly !== true)) {
+    test.skipIf(set.face !== undefined && !FACES.has(set.face))(
       `${set.name}: Keep it on screen and Close now are in the window and take a click, with the connection lost, on this machine and over the network`,
       async () => {
         const board = await closedWorstBoard(`close-${SET_SLUG(set)}`, set.tokens);
