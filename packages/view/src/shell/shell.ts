@@ -165,6 +165,7 @@ export class Shell {
       closed: () => this.#ended || this.#state?.closed !== undefined,
       sessionClosed: () => this.#state?.closed !== undefined,
       overlayClosed: () => this.#extras.overlayClosed(),
+      reveal: (picture) => this.#connection.request({ type: "reveal", picture }),
     });
     this.#links = new Links({
       open: (key) => this.#connection.request({ type: "open", key }),

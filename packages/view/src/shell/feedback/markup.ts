@@ -70,7 +70,10 @@ export const FEEDBACK_MARKUP = `<dialog data-shell="feedback" class="as-dialog" 
       <button data-shell="shot-remove" class="as-btn" type="button" hidden>Remove</button>
     </div>
     <p data-shell="feedback-note" class="as-warn" role="status" hidden></p>
-    <p data-shell="feedback-saved" class="as-notice" role="status" hidden></p>
+    <div class="as-saved">
+      <p data-shell="feedback-saved" class="as-notice" role="status" hidden></p>
+      <button data-shell="feedback-reveal" class="as-btn" type="button" hidden></button>
+    </div>
     <p class="as-small as-muted">Nothing is sent from here.</p>
     <div class="as-dialog-actions">
       <button data-shell="feedback-close" class="as-btn" type="button">Close</button>

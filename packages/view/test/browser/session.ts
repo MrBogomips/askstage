@@ -77,6 +77,13 @@ export type Session = {
   readonly subagentFinishes: (agent: Subagent) => Promise<void>;
   /** The files the session's stand-in document opener was asked to open, in order. */
   readonly opened: () => string[];
+  /**
+   * How the stand-in opener shows a saved session picture from now on: `file` (Finder), `folder`
+   * (a Linux desktop) or `none` (not offered, as under WSL); `outcome` `failed` makes a showing fail.
+   */
+  readonly revealing: (as: "file" | "folder" | "none", outcome?: "asked" | "failed") => void;
+  /** The picture files the stand-in opener was asked to show, in order. */
+  readonly revealed: () => string[];
   /** Writes a page file under `.askstage/pages/`. */
   readonly writePage: (name: string, html: string) => string;
   /** Copies a file in as a page. */
@@ -162,6 +169,8 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
   const home = join(scratch, "home");
   const stubs = join(scratch, "stubs");
   const openedLog = join(scratch, "opened.log");
+  const revealControl = join(scratch, "reveal.json");
+  const revealedLog = join(scratch, "revealed.log");
   const runtime = mkdtempSync("/tmp/abs-");
   for (const folder of [join(project, PAGES_FOLDER), home, stubs]) {
     mkdirSync(folder, { recursive: true });
@@ -182,6 +191,8 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
       CLAUDE_PROJECT_DIR: project,
       BROWSER: join(stubs, "browser"),
       ASKSTAGE_TEST_OPENED: openedLog,
+      ASKSTAGE_TEST_REVEAL: revealControl,
+      ASKSTAGE_TEST_REVEALED: revealedLog,
       ...(options.configHome === undefined ? {} : { XDG_CONFIG_HOME: options.configHome }),
     },
     stderr: "pipe",
@@ -265,6 +276,10 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
     fetchQuestion: (askId, questionId) => call("fetch", { askId, questionId }),
     opened: () =>
       existsSync(openedLog) ? readFileSync(openedLog, "utf8").split("\n").filter(Boolean) : [],
+    revealing: (as, outcome = "asked") =>
+      writeFileSync(revealControl, JSON.stringify({ as, outcome })),
+    revealed: () =>
+      existsSync(revealedLog) ? readFileSync(revealedLog, "utf8").split("\n").filter(Boolean) : [],
     writePage: (name, html) => {
       const path = join(project, PAGES_FOLDER, name);
       mkdirSync(join(path, ".."), { recursive: true });

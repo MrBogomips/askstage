@@ -6,9 +6,12 @@ import {
   type BoardFeedback,
   MEDIA_FOLDER,
   PICTURE_TOKEN_HEADER,
+  type PictureSavedBody,
   picturePath,
+  type RevealAs,
   withPictures,
 } from "@askstage/contract";
+import type { Reply } from "../connection.ts";
 import { part, say } from "../dom.ts";
 import { canCapture, NotATab, pngOf, takePicture } from "./capture.ts";
 import { DraftState, handOver } from "./hand-over.ts";
@@ -20,6 +23,35 @@ export type DialogDeps = {
   readonly overlayClosed: () => void;
   /** Draws one frame of the shared tab on the canvas; the browser's own sharing unless a test gives one. */
   readonly take?: (canvas: HTMLCanvasElement) => Promise<void>;
+  /**
+   * Asks the session process to show the saved picture it numbered `picture` in the file manager
+   * (board protocol 1.5): the one request the dialog makes of it, by that number and never a path.
+   */
+  readonly reveal: (picture: number) => Promise<Reply>;
+};
+
+/** What the control is called, by how the session shows the picture (EXPERIENCE.md, Feedback, step 5). */
+const REVEAL_LABELS: Readonly<Record<RevealAs, string>> = {
+  file: "Show in Finder",
+  folder: "Open its folder",
+};
+
+/** Said when the file manager could not be started; the path is the one the dialog names. */
+const revealFailed = (path: string): string =>
+  `The folder could not be opened. The picture is at ${path}.`;
+
+/**
+ * The offer to show the saved picture in the session's answer, or undefined when there is none or
+ * it is not exactly a positive integer number and one of the two ways.
+ */
+const revealOf = (
+  body: Partial<PictureSavedBody>,
+): NonNullable<PictureSavedBody["reveal"]> | undefined => {
+  const offer: unknown = body.reveal;
+  if (typeof offer !== "object" || offer === null) return undefined;
+  const { key, as } = offer as { key?: unknown; as?: unknown };
+  if (typeof key !== "number" || !Number.isSafeInteger(key) || key < 1) return undefined;
+  return as === "file" || as === "folder" ? { key, as } : undefined;
 };
 
 const SAVED_PATH = new RegExp(`^${MEDIA_FOLDER.replaceAll(".", "\\.")}/[\\w.-]+\\.png$`);
@@ -47,6 +79,10 @@ export class FeedbackDialog {
   #picture = false;
   /** The kept picture's file once saved: Continue again does not save it twice. */
   #savedPath: string | undefined;
+  /** How the session offered to show the saved picture, and by which number: with `#savedPath`, never apart. */
+  #reveal: NonNullable<PictureSavedBody["reveal"]> | undefined;
+  /** A request to show it is waiting for its answer: a second press meanwhile sends none. */
+  #revealing = false;
   /** A save in progress: a second Continue meanwhile starts none. */
   #saving = false;
   /** Counts each picture taken or removed: a save that ends after a change saved another one. */
@@ -85,6 +121,7 @@ export class FeedbackDialog {
     part("feedback-continue").addEventListener("click", () => this.#continue());
     part("capture").addEventListener("click", () => void this.#capture());
     part("shot-remove").addEventListener("click", () => this.#keepPicture(false));
+    part("feedback-reveal").addEventListener("click", () => void this.#showPicture());
     part("shot-zoom").addEventListener("click", () => this.#zoom(!this.#zoomed));
   }
 
@@ -175,9 +212,54 @@ export class FeedbackDialog {
       if (!dialog.open) this.#show();
     }
     this.#orphaned(this.#savedPath, "replaced");
-    this.#savedPath = undefined;
+    this.#forgetSaved();
     say(part("feedback-saved"), this.#orphanNote());
     this.#keepPicture(true);
+  }
+
+  /** The saved picture is no longer the one kept: there is no path to name and nothing to show. */
+  #forgetSaved(): void {
+    // Its failure note names that file: it goes with the picture; any other note stays.
+    const note = part("feedback-note");
+    if (this.#savedPath !== undefined && note.textContent === revealFailed(this.#savedPath)) {
+      say(note, undefined);
+    }
+    this.#savedPath = undefined;
+    this.#setReveal(undefined);
+  }
+
+  /** Draws the control for the offer, or takes it away. */
+  #setReveal(offer: NonNullable<PictureSavedBody["reveal"]> | undefined): void {
+    this.#reveal = offer;
+    const control = part<HTMLButtonElement>("feedback-reveal");
+    control.hidden = offer === undefined;
+    control.textContent = offer === undefined ? "" : REVEAL_LABELS[offer.as];
+  }
+
+  /**
+   * Asks the session process to show the saved picture, by its number. Whatever does not end in
+   * `done` (a refusal, a board that is offline, a request that could not be made) says that the
+   * folder could not be opened and where the picture is, and the control stays. An answer that
+   * comes after the picture was removed or replaced says nothing: the control is gone.
+   */
+  async #showPicture(): Promise<void> {
+    const offer = this.#reveal;
+    const path = this.#savedPath;
+    if (offer === undefined || path === undefined || this.#revealing) return;
+    this.#revealing = true;
+    const control = part<HTMLButtonElement>("feedback-reveal");
+    control.disabled = true;
+    let shown = false;
+    try {
+      shown = (await this.#deps.reveal(offer.key)).type === "done";
+    } catch {
+      shown = false;
+    } finally {
+      this.#revealing = false;
+      control.disabled = false;
+    }
+    if (this.#reveal !== offer) return;
+    say(part("feedback-note"), shown ? undefined : revealFailed(path));
   }
 
   /** A saved picture the dialog no longer keeps: its file stays, and the dialog says where. */
@@ -218,7 +300,7 @@ export class FeedbackDialog {
     this.#saveAgain = false;
     if (!keep) {
       this.#orphaned(this.#savedPath, "removed");
-      this.#savedPath = undefined;
+      this.#forgetSaved();
       say(part("feedback-saved"), this.#orphanNote());
     }
     if (!keep) this.#zoom(false);
@@ -268,7 +350,8 @@ export class FeedbackDialog {
         cache: "no-store",
         referrerPolicy: "no-referrer",
       });
-      const path = response.ok ? ((await response.json()) as { path?: unknown }).path : undefined;
+      const body = response.ok ? ((await response.json()) as Partial<PictureSavedBody>) : {};
+      const path: unknown = body.path;
       if (typeof path !== "string" || !SAVED_PATH.test(path)) {
         const why = SAVE_FAILED[response.status] ?? `the session answered ${response.status}`;
         say(saved, `The picture was not saved: ${why}.${this.#orphanTail()}`);
@@ -282,6 +365,7 @@ export class FeedbackDialog {
         return;
       }
       this.#savedPath = path;
+      this.#setReveal(revealOf(body));
       say(saved, `Drop the picture saved at ${path} into the Issue.${this.#orphanTail()}`);
       this.#orphans = [];
     } catch {

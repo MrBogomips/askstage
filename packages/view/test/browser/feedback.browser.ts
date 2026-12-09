@@ -4,7 +4,7 @@
 // the session picture from a stubbed screen capture, and where it is saved.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { DOCS_URL, ISSUE_NEW_URL, MEDIA_FOLDER, SOURCE_URL } from "@askstage/contract";
 import type { Page } from "playwright";
@@ -530,6 +530,106 @@ describe("the session picture", () => {
     expect(readdirSync(media).filter((name) => name.startsWith(ask.askId))).toHaveLength(1);
     for (const popup of popups) await popup.close();
     await board.page.close();
+  });
+
+  describe("shows the saved picture in the file manager (Issue #92)", () => {
+    /** A drafted dialog, a picture taken and, after Continue, saved: the path the dialog names. */
+    const savedPicture = async (label: string) => {
+      const { board, ask } = await boardFor(label);
+      await drafted(board, ask);
+      await board.part("capture").click();
+      await until(() => board.shown("shot-preview"), "the preview");
+      const popup = await popupOf(board.page, () => board.part("feedback-continue").click());
+      await popup.close();
+      const path = await until(async () => {
+        const text = await board.text("feedback-saved");
+        return /saved at (\S+) into the Issue\.$/.exec(text)?.[1];
+      }, "the save");
+      return { board, ask, path };
+    };
+    const reveals = (board: Board) => board.up.filter((message) => message.type === "reveal");
+
+    test("on macOS the control reads Show in Finder, and a press shows the file the session saved", async () => {
+      world.session.revealing("file");
+      const { board, ask, path } = await savedPicture("reveal-file");
+      expect(await board.shown("feedback-reveal")).toBe(true);
+      expect(await board.text("feedback-reveal")).toBe("Show in Finder");
+      const before = JSON.stringify(await world.session.collect(ask));
+      const shown = world.session.revealed().length;
+      await board.part("feedback-reveal").click();
+      await until(() => world.session.revealed().length === shown + 1, "the showing");
+      expect(world.session.revealed().at(-1)).toBe(join(realpathSync(world.session.project), path));
+      // The request names the picture by its number, and no path rides on it.
+      expect(reveals(board)).toHaveLength(1);
+      const sent = reveals(board)[0] as Record<string, unknown>;
+      expect(Object.keys(sent).sort()).toEqual(["id", "picture", "type", "version"]);
+      expect(sent.picture).toBe(1);
+      await until(
+        () => board.down.some((message) => message.type === "done" && message.id === sent.id),
+        "the answer",
+      );
+      expect(await board.shown("feedback-note")).toBe(false);
+      // The agent is told nothing.
+      expect(JSON.stringify(await world.session.collect(ask))).toBe(before);
+      await board.page.close();
+    });
+
+    test("on a Linux desktop it reads Open its folder", async () => {
+      world.session.revealing("folder");
+      const { board, path } = await savedPicture("reveal-folder");
+      expect(await board.text("feedback-reveal")).toBe("Open its folder");
+      await board.part("feedback-reveal").click();
+      await until(() => reveals(board).length === 1, "the request");
+      expect(await board.text("feedback-saved")).toContain(path);
+      await board.page.close();
+    });
+
+    test("where the session cannot do it (WSL, no desktop opener) there is no control, and the line with the path stays", async () => {
+      world.session.revealing("none");
+      const { board, path } = await savedPicture("reveal-none");
+      expect(await board.shown("feedback-reveal")).toBe(false);
+      expect(await board.text("feedback-saved")).toBe(
+        `Drop the picture saved at ${path} into the Issue.`,
+      );
+      await board.page.close();
+    });
+
+    test("a file manager that cannot be started is told in plain words, with the path, and the control stays", async () => {
+      world.session.revealing("file", "failed");
+      const { board, path } = await savedPicture("reveal-failed");
+      await board.part("feedback-reveal").click();
+      await until(() => board.shown("feedback-note"), "the note");
+      expect(await board.text("feedback-note")).toBe(
+        `The folder could not be opened. The picture is at ${path}.`,
+      );
+      expect(await board.shown("feedback-reveal")).toBe(true);
+      await board.page.close();
+    });
+
+    test("a picture removed has no control, and one taken again has it only once saved", async () => {
+      world.session.revealing("file");
+      const { board } = await savedPicture("reveal-removed");
+      await board.part("shot-remove").click();
+      expect(await board.shown("feedback-reveal")).toBe(false);
+      await board.part("capture").click();
+      await until(() => board.shown("shot-preview"), "the preview");
+      expect(await board.shown("feedback-reveal")).toBe(false);
+      await board.page.close();
+    });
+
+    test("a picture that is gone from the folder is refused, and the dialog says where it was", async () => {
+      world.session.revealing("file");
+      const { board, path } = await savedPicture("reveal-gone");
+      rmSync(join(world.session.project, path));
+      const shown = world.session.revealed().length;
+      await board.part("feedback-reveal").click();
+      await until(() => board.shown("feedback-note"), "the note");
+      expect(await board.text("feedback-note")).toBe(
+        `The folder could not be opened. The picture is at ${path}.`,
+      );
+      expect(world.session.revealed()).toHaveLength(shown);
+      await board.page.close();
+    });
   });
 
   test("over LAN there is no Capture", async () => {

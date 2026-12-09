@@ -737,6 +737,18 @@ pre.as-value {
   border-radius: var(--radius-control);
 }
 
+/* The line that says where the saved picture is, and the control that shows it in the file manager. */
+.as-saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.as-saved > .as-notice {
+  flex: 1 1 auto;
+}
+
 .as-shot-preview {
   flex: 0 0 96px;
   height: 60px;
