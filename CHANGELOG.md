@@ -3,6 +3,23 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.1.1
+
+### Fixed
+
+- The board's connection to its session carries the token: a connection without it is refused
+  before it holds a place, so a local process can no longer fill the waiting connections and keep
+  boards out (security).
+- The browser opener, desktop notices and the programs they start are found only in absolute PATH
+  folders; `BROWSER` is used as a full path or looked up by name, and a relative path is refused
+  (security).
+- Waiting for a page file to settle no longer stops the session process, and a page refused for
+  changing too often is reported with its own reason.
+- The "Send n answers" button keeps its width in any font, and an automatic move to the next
+  question is announced to screen readers.
+- The document-review example keeps a comment typed before the shell echoes it, and the example
+  checker matches the shell's labels as whole phrases.
+
 ## 1.1.0
 
 ### Added
