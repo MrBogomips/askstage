@@ -683,7 +683,9 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
 
   test("while the page has room to give, the box keeps its whole notice and the page gives way", async () => {
     // Sizes where the notice fits whole beside a page smaller than it prefers: were the box to give
-    // way first, its text would scroll while the page kept its room.
+    // way first, its text would scroll while the page kept its room. The page has no floor of its
+    // own (EXPERIENCE, What gives way), and how much of it is left depends on the system's fonts:
+    // a page above 0 px shows the size still tests this case.
     const board = await closedWorstBoard("close-page-first", {});
     const problems: string[] = [];
     for (const size of [
@@ -702,7 +704,8 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
             `${at}: the notice scrolls (${now.closing?.hidden} px) with the page at ${now.page} px`,
           );
         }
-        if (now.page < 20) problems.push(`${at}: the page is ${now.page} px`);
+        if (now.page <= 0)
+          problems.push(`${at}: the page has no room left, so this size tests nothing`);
       }
     }
     await board.close();
