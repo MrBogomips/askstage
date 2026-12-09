@@ -445,6 +445,18 @@ export class Board {
     for (const message of this.#queue.splice(0)) this.#client?.send(message);
   }
 
+  /** Drops the shell's connection, as a network that goes: the shell opens it again after a while. */
+  async drop(): Promise<void> {
+    await this.#client?.close();
+  }
+
+  /** The id of the last request of one type the shell sent. */
+  lastRequestId(type: string): number {
+    const request = this.up.findLast((message) => message.type === type);
+    if (request === undefined) throw new Error(`the shell sent no ${type}`);
+    return request.id;
+  }
+
   /** Says a message to the shell as the session process would, on the shell's own socket. */
   tell(message: Message): void {
     this.#client?.send(JSON.stringify(message));

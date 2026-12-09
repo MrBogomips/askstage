@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { LINE_GAP_MS, RefusalTally, refusalNotice, refusalPhrase } from "../src/shell/refusals.ts";
+import {
+  isPageReason,
+  LINE_GAP_MS,
+  RefusalTally,
+  refusalNotice,
+  refusalPhrase,
+  UNKEPT_NOTICE,
+} from "../src/shell/refusals.ts";
 
 // T-5, R-3: a page that floods the shell with refused messages costs it a bounded time per message.
 // Issue #93: a message from another window is counted, never told to the user.
@@ -170,13 +177,13 @@ describe("Issue #93: what the user is told of a refused message", () => {
     ["closed", "an answer after the session closed"],
     ["outdated-page", "an answer from an earlier version of the page or question"],
     ["outdated-question", "an answer from an earlier version of the page or question"],
-    ["stale", "an answer the session refused"],
-    // Neither the page nor the session refused these: the connection dropped, or its reply was not one
-    // AskStage knows. The notice must not blame the page (review of Issue #93).
-    ["offline", "an answer lost when the connection dropped"],
-    ["unexpected", "an answer AskStage could not confirm it kept"],
   ] as const)("%s is %s", (reason, phrase) => {
     expect(refusalPhrase(reason)).toBe(phrase);
+  });
+
+  test("a word outside the contract's table has the plain fallback, never its own text", () => {
+    expect(refusalPhrase("stale")).toBe("an answer the session refused");
+    expect(refusalPhrase("offline")).toBe("an answer the session refused");
   });
 
   test("the notice has a fixed form: the count, each phrase once in the order first seen, a closing line", () => {
@@ -203,5 +210,76 @@ describe("Issue #93: what the user is told of a refused message", () => {
     for (const code of codes.filter((code) => code.includes("-"))) {
       expect(text).not.toContain(code);
     }
+  });
+});
+
+describe("Issue #105: a loss that is not the page's is not its refusal", () => {
+  test("isPageReason is true for the reasons of the contract's table and for nothing else", () => {
+    for (const reason of [
+      "foreign-source",
+      "not-a-message",
+      "wrong-version",
+      "unknown-type",
+      "question",
+      "summary",
+      "not-json",
+      "too-deep",
+      "too-large",
+      "not-covered",
+      "locked",
+      "closed",
+      "outdated-page",
+      "outdated-question",
+    ]) {
+      expect(isPageReason(reason), reason).toBe(true);
+    }
+    for (const reason of ["offline", "unexpected", "stale", "unknown-question", "no-draft", ""]) {
+      expect(isPageReason(reason), reason).toBe(false);
+    }
+  });
+
+  test("an answer the session could not keep for a cause outside the table is told in the notice's own words, not counted as the page's", () => {
+    const tally = new RefusalTally();
+    tally.addUnkept("unknown-question");
+    expect(tally.count).toBe(0);
+    expect(tally.reasons).toEqual([]);
+    expect(tally.unkept).toBe(1);
+    // It is a burst of the page shown, so the notice shows; the console line carries the session's reason.
+    expect(tally.takeBurst(0)).toEqual({
+      total: 1,
+      page: 1,
+      line: "AskStage refused 1 message(s) in all: unknown-question x1",
+    });
+  });
+
+  test("the session's reason is bounded and shows only plain characters in the console line", () => {
+    const tally = new RefusalTally();
+    tally.addUnkept(`x${"y".repeat(200)}\nsecret "value"`);
+    const line = tally.takeBurst(0).line;
+    expect(line.length).toBeLessThan(120);
+    expect(line).not.toMatch(/[\n"]/);
+  });
+
+  test("the notice's own wording; with refusals of the page too, both sentences and one closing line", () => {
+    expect(UNKEPT_NOTICE).toBe(
+      "AskStage could not keep an answer of this page. The answers below are what AskStage holds.",
+    );
+    expect(refusalNotice(0, [], 1)).toBe(UNKEPT_NOTICE);
+    expect(refusalNotice(2, ["locked"], 1)).toBe(
+      "This page sent 2 message(s) AskStage did not take: an answer to a question already sent or declined. AskStage could not keep an answer of this page. The answers below are what AskStage holds.",
+    );
+    expect(refusalNotice(2, ["locked"])).toBe(
+      "This page sent 2 message(s) AskStage did not take: an answer to a question already sent or declined. The answers below are what AskStage holds.",
+    );
+  });
+
+  test("a loss that is not of the page shown (the connection) only counts for the console, and resetPage clears the unkept", () => {
+    const tally = new RefusalTally();
+    tally.addElsewhere("offline");
+    expect(tally.unkept).toBe(0);
+    tally.addUnkept("stale");
+    tally.resetPage();
+    expect(tally.unkept).toBe(0);
+    expect(tally.takeBurst(0).page).toBe(0);
   });
 });

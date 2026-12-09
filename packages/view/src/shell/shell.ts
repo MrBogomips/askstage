@@ -40,7 +40,7 @@ import { OverLongMemory } from "./plain-overlong.ts";
 import { bindPreferences, feedPreferences, preferenceStore } from "./preferences.ts";
 import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
-import { RefusalTally, refusalNotice } from "./refusals.ts";
+import { isPageReason, RefusalTally, refusalNotice } from "./refusals.ts";
 import { showCurrent } from "./strip-scroll.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
@@ -573,7 +573,17 @@ export class Shell {
       // a new frame of the same page, after the user left it and came back, sent nothing.
       const from = this.#draftSlots.get(draft);
       const shown = from !== undefined && this.#slot === from;
-      this.#refuse(reasonOf(reply) as BridgeRefusal, shown);
+      const reason = reasonOf(reply);
+      if (isPageReason(reason)) {
+        this.#refuse(reason, shown);
+        return;
+      }
+      // Not the page's refusal (Issue #105): a connection that dropped is told by its own line, and a
+      // reply AskStage does not know, or a reason outside the contract's table, by the notice's own words.
+      const lost = reason === "offline";
+      if (lost || !shown) this.#refusals.addElsewhere(reason);
+      else this.#refusals.addUnkept(reason);
+      this.#afterRefusal(shown && !lost);
     });
   }
 
@@ -585,13 +595,18 @@ export class Shell {
   #refuse(reason: BridgeRefusal, ofShownPage = true): void {
     if (ofShownPage) this.#refusals.add(reason);
     else this.#refusals.addElsewhere(reason);
+    this.#afterRefusal(reason !== "foreign-source" && ofShownPage);
+  }
+
+  /** The end of the burst is waited for; the page gets `state` once for it, when it is owed one. */
+  #afterRefusal(owesState: boolean): void {
     if (this.#refusalTimer === undefined) {
       this.#refusalTimer = setTimeout(() => {
         this.#refusalTimer = undefined;
         this.#tellRefusals();
       }, DRAFT_GAP_MS);
     }
-    if (reason === "foreign-source" || !ofShownPage || this.#stateTimer !== undefined) return;
+    if (!owesState || this.#stateTimer !== undefined) return;
     this.#stateTimer = setTimeout(() => {
       this.#stateTimer = undefined;
       this.#postState();
@@ -610,7 +625,11 @@ export class Shell {
     notice.dataset.count = String(this.#refusals.count);
     notice.dataset.reasons = this.#refusals.reasons.join(",");
     notice.dataset.foreign = String(this.#refusals.foreign);
-    if (burst.page > 0) say(notice, refusalNotice(this.#refusals.count, this.#refusals.reasons));
+    if (burst.page > 0)
+      say(
+        notice,
+        refusalNotice(this.#refusals.count, this.#refusals.reasons, this.#refusals.unkept),
+      );
   }
 
   /** One console line: now, or, when it must wait, once the gap since the last one has passed. */

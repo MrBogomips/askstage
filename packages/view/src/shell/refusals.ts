@@ -24,10 +24,38 @@ const PHRASES: Readonly<Record<string, string>> = {
   closed: "an answer after the session closed",
   "outdated-page": EARLIER_VERSION,
   "outdated-question": EARLIER_VERSION,
-  // Not refusals of the page or the session: the shell's own connection (Issue #93's review).
-  offline: "an answer lost when the connection dropped",
-  unexpected: "an answer AskStage could not confirm it kept",
 };
+
+/**
+ * The reasons of the page contract's table (section 5.2): the only ones the notice's counts and
+ * `data-reasons` carry. A loss that is not in it is not the page's refusal (Issue #105).
+ */
+const PAGE_REASONS = new Set<string>([
+  "foreign-source",
+  "not-a-message",
+  "wrong-version",
+  "unknown-type",
+  "question",
+  "summary",
+  "not-json",
+  "too-deep",
+  "too-large",
+  "not-covered",
+  "locked",
+  "closed",
+  "outdated-page",
+  "outdated-question",
+] satisfies readonly BridgeRefusal[]);
+
+/** Whether `reason` is one of the page contract's table. */
+export function isPageReason(reason: string): reason is BridgeRefusal {
+  return PAGE_REASONS.has(reason);
+}
+
+const KEPT_LINE = "The answers below are what AskStage holds.";
+
+/** What the user is told of an answer AskStage could not keep for a cause that is not the page's. */
+export const UNKEPT_NOTICE = `AskStage could not keep an answer of this page. ${KEPT_LINE}`;
 
 const OTHER = "an answer the session refused";
 
@@ -36,11 +64,22 @@ export function refusalPhrase(reason: string): string {
   return Object.hasOwn(PHRASES, reason) ? (PHRASES[reason] as string) : OTHER;
 }
 
-/** The notice of refusals from the page: its form is fixed, so it cannot grow with a flood. */
-export function refusalNotice(count: number, reasons: readonly string[]): string {
-  const what = [...new Set(reasons.map(refusalPhrase))].join("; ");
-  return `This page sent ${count} message(s) AskStage did not take: ${what}. The answers below are what AskStage holds.`;
+/**
+ * The notice of refusals from the page, and of answers AskStage could not keep (`unkept`): its
+ * form is fixed, so it cannot grow with a flood.
+ */
+export function refusalNotice(count: number, reasons: readonly string[], unkept = 0): string {
+  const sentences: string[] = [];
+  if (count > 0 || unkept === 0) {
+    const what = [...new Set(reasons.map(refusalPhrase))].join("; ");
+    sentences.push(`This page sent ${count} message(s) AskStage did not take: ${what}.`);
+  }
+  if (unkept > 0) sentences.push("AskStage could not keep an answer of this page.");
+  return [...sentences, KEPT_LINE].join(" ");
 }
+
+/** A reason of the session in the console line: plain characters, bounded. */
+const forConsole = (reason: string): string => reason.replace(/[^a-z0-9-]/gi, "?").slice(0, 40);
 
 /** The least time between two console lines while bursts follow one another (Issue #107). */
 export const LINE_GAP_MS = 1000;
@@ -62,17 +101,23 @@ export interface Burst {
  */
 export class RefusalTally {
   #count = 0;
+  #unkept = 0;
   #foreign = 0;
   readonly #reasons = new Set<BridgeRefusal>();
-  readonly #burst = new Map<BridgeRefusal, number>();
+  readonly #burst = new Map<string, number>();
   /** What bursts have counted since the last line was written: the next line stands for all of it. */
-  readonly #pending = new Map<BridgeRefusal, number>();
+  readonly #pending = new Map<string, number>();
   #lastLineAt = Number.NEGATIVE_INFINITY;
   #burstPage = 0;
 
   /** How many messages of the page shown were refused. */
   get count(): number {
     return this.#count;
+  }
+
+  /** How many answers of the page shown AskStage could not keep for a cause that is not the page's. */
+  get unkept(): number {
+    return this.#unkept;
   }
 
   /** How many messages that did not come from the page's frame were refused, in all. */
@@ -97,19 +142,31 @@ export class RefusalTally {
     this.#tick(reason);
   }
 
-  /** A refusal that is not of the page shown: only the console hears of it. */
-  addElsewhere(reason: BridgeRefusal): void {
-    this.#tick(reason);
+  /**
+   * An answer of the page shown that AskStage could not keep for a cause that is not the page's (a
+   * reply it does not know, a session's reason outside the contract's table): the notice says so in
+   * its own words, and the console names the session's reason. The page's counts do not move.
+   */
+  addUnkept(reason: string): void {
+    this.#unkept += 1;
+    this.#burstPage += 1;
+    this.#tick(forConsole(reason));
+  }
+
+  /** A refusal or a loss that is not of the page shown: only the console hears of it. */
+  addElsewhere(reason: string): void {
+    this.#tick(forConsole(reason));
   }
 
   /** The page shown goes: its count and reasons start again; the burst's line keeps what it had. */
   resetPage(): void {
     this.#count = 0;
+    this.#unkept = 0;
     this.#burstPage = 0;
     this.#reasons.clear();
   }
 
-  #tick(reason: BridgeRefusal): void {
+  #tick(reason: string): void {
     this.#burst.set(reason, (this.#burst.get(reason) ?? 0) + 1);
   }
 
