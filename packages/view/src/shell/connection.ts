@@ -68,6 +68,13 @@ export type ConnectionOptions = {
   readonly token: string;
   readonly events: ConnectionEvents;
   readonly open?: (url: string, protocols: readonly string[]) => SocketLike;
+  /**
+   * Asks the host about the board's own link, for a socket that closed without ever having opened,
+   * which is all a browser shows of a refused upgrade. Resolves true when the host answers that the
+   * link is not this session's; false when it answers otherwise; rejects when it cannot be reached.
+   * Asked once per run of failures once the host has answered, and again while it cannot be reached.
+   */
+  readonly probe?: () => Promise<boolean>;
   readonly timers?: {
     readonly set: (run: () => void, ms: number) => unknown;
   };
@@ -84,6 +91,9 @@ export class BoardConnection {
   #retryMs = RETRY_FIRST_MS;
   /** Set once the board moved, was discarded or refused the token: no reopening then. */
   #ended = false;
+  /** Whether the host has answered the probe in this run of failures: it is asked no more then. */
+  #probed = false;
+  #probing = false;
 
   constructor(options: ConnectionOptions) {
     this.#options = options;
@@ -110,7 +120,10 @@ export class BoardConnection {
     // The upgrade carries the token as a subprotocol value, which the host checks before it holds a
     // socket; the first message carries it again (Issue #9).
     const socket = open(this.#options.url, boardSocketProtocols(this.#options.token));
+    let opened = false;
     socket.addEventListener("open", () => {
+      opened = true;
+      this.#probed = false;
       this.#socket = socket;
       this.#retryMs = RETRY_FIRST_MS;
       socket.send(
@@ -123,10 +136,12 @@ export class BoardConnection {
       this.#options.events.live(true);
     });
     socket.addEventListener("message", (event: MessageEvent) => this.#receive(event.data));
-    socket.addEventListener("close", (event: CloseEvent) => this.#closed(socket, event.code));
+    socket.addEventListener("close", (event: CloseEvent) =>
+      this.#closed(socket, event.code, opened),
+    );
   }
 
-  #closed(socket: SocketLike, code: number): void {
+  #closed(socket: SocketLike, code: number, opened: boolean): void {
     if (this.#socket === socket) this.#socket = undefined;
     for (const [id, settle] of this.#pending) settle({ type: "offline", id });
     this.#pending.clear();
@@ -134,9 +149,38 @@ export class BoardConnection {
     if (final || code === BOARD_CLOSE_CODES.refused) this.#ended = true;
     if (this.#ended) return;
     this.#options.events.live(false);
+    if (!opened) this.#probe();
     const set = this.#options.timers?.set ?? ((run, ms) => setTimeout(run, ms));
-    set(() => this.#open(), this.#retryMs);
+    set(() => {
+      if (!this.#ended) this.#open();
+    }, this.#retryMs);
     this.#retryMs = Math.min(this.#retryMs * 2, RETRY_MAX_MS);
+  }
+
+  // A refused upgrade shows the browser nothing but a close: the host is asked about the board's own
+  // link. A link that is not this session's, such as a tab of a session that is over reaching a new
+  // one on the same port, ends like a refused `connect`; any other answer or none keeps the retry.
+  #probe(): void {
+    const probe = this.#options.probe;
+    if (probe === undefined || this.#probed || this.#probing) return;
+    this.#probing = true;
+    probe().then(
+      (notThisSession) => {
+        this.#probing = false;
+        this.#probed = true;
+        if (!notThisSession || this.#ended) return;
+        this.#ended = true;
+        this.#options.events.refused({
+          version: BOARD_PROTOCOL_VERSION,
+          type: "refused",
+          reason: "token",
+          detail: "the host does not know this board's link",
+        });
+      },
+      () => {
+        this.#probing = false;
+      },
+    );
   }
 
   #receive(data: unknown): void {

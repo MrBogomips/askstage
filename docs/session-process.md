@@ -94,8 +94,13 @@ the board on `127.0.0.1`.
   and answers 403 to a missing or wrong one, to an unknown ask and to an offer without `askstage`,
   before the upgrade, so no socket is held and `WAITING_SOCKETS_MAX` cannot be filled without the
   token; the host selects `askstage` (`handleProtocols`, `board-host/index.ts`). The header's value is
-  read and never written to a log or a report. The board protocol's version is unchanged: the upgrade
-  is not one of its messages.
+  read and never written to a log or a report. A browser shows a refused upgrade only as a close
+  that never opened, so `BoardConnection` (`view/src/shell/connection.ts`) then asks the host about
+  the board's own link with a `HEAD` of it (`probe`, from `shell.ts`): a 403 means the link is not
+  this session's, and the shell ends with the refusal for the token as a refused `connect` does;
+  once the host has answered, no more is asked in that run of failures, and a failed request keeps
+  the retry and is asked again. The board protocol's version is unchanged: the upgrade is not one of
+  its messages.
 - **The board protocol** (`packages/contract/src/schemas/board-protocol/`). The first message,
   `connect`, carries the token again; every request after it carries an `id` and is answered by `done`,
   `issued` (for `ticket`) or `refused`. The process also sends, among others, `board`, `state`,

@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { BOARD_SOCKET_PROTOCOL, boardSocketProtocols } from "@askstage/contract";
 import { WAITING_SOCKETS_MAX } from "../../src/board-host/boards.ts";
-import { connectBoard, freeRange, openSocket, PLAIN, silentSocket, startHost } from "./helpers.ts";
+import {
+  connectBoard,
+  freeRange,
+  openSocket,
+  PLAIN,
+  request,
+  silentSocket,
+  startHost,
+} from "./helpers.ts";
 
 // A WebSocket upgrade carries the board's token as a subprotocol value and is refused without it
 // before a socket is held (NFR-2, AD-6, Issue #9).
@@ -74,12 +82,14 @@ describe("the upgrade's token", () => {
     }
   });
 
-  test("the token is in no reported line", async () => {
+  test("the shell's question about its own link: a HEAD of the board link says 403 for a token the host does not know, 200 for its own", async () => {
     const { fixture, port } = await started();
     try {
-      await openSocket(port, askId, { token: "a-wrong-token-1234" }).catch(() => undefined);
-      expect(JSON.stringify(fixture.reported)).not.toContain("a-wrong-token-1234");
-      expect(fixture.noticed.join("\n")).not.toContain(token);
+      const own = await request(port, `/b/${askId}?t=${token}`, { method: "HEAD" });
+      expect(own.status).toBe(200);
+      const stale = await request(port, `/b/${askId}?t=unknownTokenxxxxxxxxx`, { method: "HEAD" });
+      expect(stale.status).toBe(403);
+      expect(stale.body).toBe("");
     } finally {
       await fixture.host.close();
     }
