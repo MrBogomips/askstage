@@ -530,18 +530,45 @@ export class Board {
 
   /** The user's click on a part, now: also while a button is held, which Playwright's own click waits out. */
   async clickNow(name: string): Promise<void> {
+    // The commands of the answers are in the drawer, which a user pins first.
+    if (DRAWER_COMMANDS.includes(name)) await this.pinDrawer();
     const box = await this.part(name).boundingBox();
     if (box === null) throw new Error(`no ${name} to click`);
     await this.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   }
 
-  /** The user's click on "Send", once the button would send. */
+  /** The user's click on the drawer's tab: pinned, with its commands there (held for a second). */
+  async pinDrawer(): Promise<void> {
+    if ((await this.part("answers").getAttribute("data-pinned")) === null) {
+      await this.part("drawer-tab").click();
+    }
+    await this.part("drawer-panel").waitFor({ state: "visible" });
+  }
+
+  /** True while the drawer is pinned and its commands are free: the second after the pinning is over. */
+  async drawerFree(): Promise<boolean> {
+    return this.page.evaluate(() => {
+      const send = document.querySelector('[data-shell="send"]') as HTMLButtonElement;
+      const drawer = document.querySelector('[data-shell="answers"]') as HTMLElement;
+      return drawer.hasAttribute("data-pinned") && send.getAttribute("aria-disabled") !== "true";
+    });
+  }
+
+  /** The user's click on "Send", once the button would send: the drawer pinned, its second over. */
   async clickSend(): Promise<void> {
+    await this.pinDrawer();
     await until(async () => !(await this.sendHeld()), "Send to be free");
     await this.part("send").click();
   }
 
-  /** The answers bar's row of a question. */
+  /** The user's click on Postpone or Decline…, once the commands are free: the drawer pinned, its second over. */
+  async command(name: "postpone" | "decline" | "send"): Promise<void> {
+    await this.pinDrawer();
+    await until(async () => (await this.part(name).getAttribute("aria-disabled")) !== "true", `${name} to be free`);
+    await this.part(name).click();
+  }
+
+  /** The drawer's card of a question. */
   row(questionId: string): Locator {
     return this.page.locator(`[data-shell="row"][data-question="${questionId}"]`);
   }
@@ -550,6 +577,9 @@ export class Board {
     await this.page.close();
   }
 }
+
+/** The parts of the drawer that act on the answers. */
+const DRAWER_COMMANDS = ["send", "postpone", "decline"];
 
 /** The project's real path, for a test that names a file by it. */
 export const projectOf = (world: World): string => realpathSync(world.session.project);

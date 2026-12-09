@@ -92,7 +92,7 @@ describe("a question of the rail", () => {
     );
     await choose(board, "ready");
     await board.select("later");
-    await board.part("postpone").click();
+    await board.command("postpone");
     await until(
       async () => (await item(board, "later").getAttribute("data-state")) === "postponed",
       "postponed",
@@ -188,7 +188,8 @@ describe("a step of the strip", () => {
   });
 });
 
-const CONTROLS = ["send-all", "send", "decline", "postpone", "close"];
+// The controls at rest: the drawer's commands are there once it is pinned, and a page left closes it.
+const CONTROLS = ["send-all", "drawer-tab", "close"];
 const placesOf = async (board: Board) =>
   Object.fromEntries(
     await Promise.all(CONTROLS.map(async (name) => [name, await box(board.part(name))] as const)),
