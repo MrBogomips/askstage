@@ -152,6 +152,19 @@ describe("the widest digit of the face (Issue #132)", () => {
     expect(set({ "1": 15 })).toBe('"Send 111 answers"');
     expect(set({ "8": 12 })).toBe("");
   });
+
+  test("is unset again when a later look makes 8 the widest", () => {
+    const page = new Window().document as unknown as Document;
+    const header = page.createElement("header");
+    page.body.append(header);
+    let wide: Record<string, number> = { "1": 15 };
+    const measure: Measure = { width: (f, t) => digits(wide).width(f, t), ch: () => 0 };
+    const run = keepHeaderFit(header, { measure, family: () => "f" });
+    expect(header.style.getPropertyValue("--send-sizer")).toBe('"Send 111 answers"');
+    wide = { "8": 15 };
+    run();
+    expect(header.style.getPropertyValue("--send-sizer")).toBe("");
+  });
 });
 
 describe("the measure in a document", () => {
