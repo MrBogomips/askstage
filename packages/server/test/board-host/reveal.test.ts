@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { MEDIA_FOLDER } from "@askstage/contract";
+import { WebSocket } from "ws";
 import type { HostPictures, LinkOpener } from "../../src/board-host/index.ts";
 import { type BoardSocket, connectBoard, freeRange, PLAIN, startHost, version } from "./helpers.ts";
 import { expectHostMessage, nextState, shell } from "./protocol-requests.ts";
@@ -244,6 +245,45 @@ describe("reveal", () => {
       },
       { pictures, opener: given },
     );
+  });
+
+  test("an opening that ends after another tab took the board over is sent to neither tab", async () => {
+    const { pictures } = store();
+    let release: (outcome: "asked") => void = () => undefined;
+    const given: LinkOpener = {
+      open: async () => "asked",
+      revealAs: () => "file",
+      reveal: () => new Promise((resolve) => (release = resolve)),
+    };
+    const host = startHost({ ports: await freeRange(1), pictures, opener: given });
+    // Every `done` the host tries to write to any socket, as `ws` is handed it: a socket that is
+    // closing drops it silently, so the wire alone cannot show an answer that was tried.
+    const attempted: string[] = [];
+    const send = WebSocket.prototype.send;
+    WebSocket.prototype.send = function (this: WebSocket, ...args: Parameters<typeof send>) {
+      if (String(args[0]).includes('"type":"done"')) attempted.push(String(args[0]));
+      return send.apply(this, args);
+    } as typeof send;
+    try {
+      const { port, askId, token } = await host.ask(PLAIN.askId);
+      const first = await connectBoard(port, askId, token);
+      await first.send(shell("reveal", 1, { picture: KEY }));
+      await Bun.sleep(50);
+      const second = await connectBoard(port, askId, token);
+      expect(await first.next()).toMatchObject({ type: "moved" });
+      await first.closed();
+      release("asked");
+      await Bun.sleep(100);
+      // The older tab's request was answered after it had moved: nothing of it reaches either.
+      expect(attempted).toEqual([]);
+      expect(first.types).not.toContain("done");
+      expect(first.pending).toEqual([]);
+      expect(second.types).not.toContain("done");
+      expect(host.reported).toEqual([]);
+    } finally {
+      WebSocket.prototype.send = send;
+      await host.host.close();
+    }
   });
 
   test("a store or an opener that throws is reported, and the board stays open", async () => {
