@@ -392,6 +392,17 @@ describe("showing the saved picture (EXPERIENCE.md, Feedback, step 5; Issue #92)
     expect(part("feedback-note").hidden).toBe(true);
   });
 
+  test("a showing that succeeds leaves another note alone, such as Continue's refusal", async () => {
+    await savedWith({ reveal: { key: 4, as: "file" } });
+    (part("feedback-title") as HTMLInputElement).value = "  ";
+    part("feedback-continue").click();
+    expect(part("feedback-note").textContent).toBe("Not opened: the title is empty.");
+    control().click();
+    await flush();
+    expect(revealed).toEqual([4]);
+    expect(part("feedback-note").textContent).toBe("Not opened: the title is empty.");
+  });
+
   test("a picture removed has no control, and no late answer brings a note back", async () => {
     await savedWith({ reveal: { key: 4, as: "file" } });
     let release: (reply: Reply) => void = () => undefined;

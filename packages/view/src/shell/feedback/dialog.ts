@@ -259,7 +259,10 @@ export class FeedbackDialog {
       control.disabled = false;
     }
     if (this.#reveal !== offer) return;
-    say(part("feedback-note"), shown ? undefined : revealFailed(path));
+    const note = part("feedback-note");
+    if (!shown) say(note, revealFailed(path));
+    // A success takes away only its own earlier failure, never another note (Continue's refusal).
+    else if (note.textContent === revealFailed(path)) say(note, undefined);
   }
 
   /** A saved picture the dialog no longer keeps: its file stays, and the dialog says where. */
