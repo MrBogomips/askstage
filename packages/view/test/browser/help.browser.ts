@@ -155,6 +155,7 @@ describe("the legend (Issue #75)", () => {
     expect(await legendWords(board)).toEqual([
       "Sent",
       "Ready to send",
+      "Ready · changed",
       "Open",
       "Postponed",
       "Declined",
@@ -218,7 +219,7 @@ describe("the legend (Issue #75)", () => {
         .part("legend")
         .locator(".as-legend-icon .as-icon")
         .evaluateAll((all) => all.map((icon) => icon.getBoundingClientRect().width));
-      expect(icons).toEqual([16, 16, 16, 16, 16, 16]);
+      expect(icons).toEqual([16, 16, 16, 16, 16, 16, 16]);
       await board.close();
     }
   });
@@ -251,6 +252,7 @@ describe("the legend (Issue #75)", () => {
     expect(await legendWords(board)).toEqual([
       "Sent",
       "Ready to send",
+      "Ready · changed",
       "Not answered",
       "Postponed",
       "Declined",
@@ -266,7 +268,7 @@ describe("the legend (Issue #75)", () => {
     board.tell({ version: BOARD_PROTOCOL_VERSION, type: "discarded", reason: "session-exit" });
     await until(() => board.part("root").getAttribute("data-ended"), "the board to end");
     await openLegend(board);
-    expect((await legendWords(board)).length).toBe(6);
+    expect((await legendWords(board)).length).toBe(7);
     await board.part("legend-close").click();
     await focusBackOnHelp(board.page);
     await board.close();
