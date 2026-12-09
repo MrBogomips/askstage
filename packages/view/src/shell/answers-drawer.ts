@@ -12,7 +12,7 @@ import { DeclineDialog } from "./decline-dialog.ts";
 import { OFFLINE_NOTE, part, say } from "./dom.ts";
 import { Drawer, type DrawerOptions } from "./drawer.ts";
 import { tabOf } from "./drawer-model.ts";
-import { type Board, barRowsOf, isOpenToAnswer, questionOf } from "./model.ts";
+import { type Board, barRowsOf, isOpenToAnswer, questionOf, statusOf } from "./model.ts";
 import { HELD_NOTE, MENU_OPEN_NOTE, UNSHOWN_NOTE } from "./notes.ts";
 
 export type AnswersHooks = {
@@ -150,6 +150,8 @@ export class AnswersDrawer {
         row.questionId,
         row.number,
         questionOf(board, row.questionId)?.title,
+        // The page was rewritten under a draft: the card says it is from an earlier version.
+        statusOf(board, row.questionId)?.draft?.outdated === true,
         marks.marksOf(row.questionId, now),
         this.#open.has(row.questionId),
       ]),

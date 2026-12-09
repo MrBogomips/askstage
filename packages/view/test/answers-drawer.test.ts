@@ -172,6 +172,18 @@ describe("the tab", () => {
     source = "plain";
   });
 
+  test("a page rewritten under a draft makes its card say so, with no other change to it", () => {
+    source = "page";
+    draw(["a"]);
+    expect(part("rows").textContent).not.toContain("earlier version of the page");
+    current = board(["a"]);
+    const draft = (current.state.questions[0] as { draft: { outdated: boolean } }).draft;
+    draft.outdated = true;
+    drawer.render(current, ["a", "b"], "page.html");
+    expect(part("rows").textContent).toContain("earlier version of the page");
+    source = "plain";
+  });
+
   test("an empty drawer says why", () => {
     draw([]);
     expect(part("rows").textContent).toContain("No answer is ready on this page yet");

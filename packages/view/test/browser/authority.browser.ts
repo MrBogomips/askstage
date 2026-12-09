@@ -623,7 +623,7 @@ describe("D11: the plain form keeps what the user did", () => {
       ).sameNode = true;
     });
     await board.page.click('[data-option="eu"]');
-    await bar(board).waitFor();
+    await bar(board).waitFor({ state: "attached" });
     await sleep(300);
     const kept = await board.page.evaluate(
       () =>
@@ -697,7 +697,7 @@ describe("D11: the plain form keeps what the user did", () => {
   test("D11: a long summary is cut between characters", async () => {
     const { board } = await openPlain("d11-long");
     await board.page.click('[data-option="eu"]');
-    await bar(board).waitFor();
+    await bar(board).waitFor({ state: "attached" });
     const emoji = String.fromCodePoint(0x1f600);
     await board.part("plain-free").fill(`${"x".repeat(197)}${emoji}${emoji}`);
     await board.part("plain-free").press("Tab");
@@ -714,7 +714,7 @@ describe("D11: the plain form keeps what the user did", () => {
   test("D11: an answer the session refuses is said, and the form goes back to the answer that is held", async () => {
     const { ask, board } = await openPlain("d11-refused");
     await board.page.click('[data-option="eu"]');
-    await bar(board).waitFor();
+    await bar(board).waitFor({ state: "attached" });
     // The agent rewords the question, and the board document that says so is held back from the
     // shell: its form still shows the earlier wording, so its next answer names that wording.
     board.hold("board");
@@ -788,7 +788,7 @@ describe("D11: the plain form keeps what the user did", () => {
       await free.blur();
     };
     await board.page.click('[data-option="eu"]');
-    await bar(board).waitFor();
+    await bar(board).waitFor({ state: "attached" });
     const paste = "x".repeat(20_000);
     await typed(paste);
     await until(async () => board.shown("plain-note"), "the notice that the answer is too long");

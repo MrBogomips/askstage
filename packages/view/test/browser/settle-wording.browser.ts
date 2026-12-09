@@ -59,7 +59,7 @@ describe.each([
     await rewordHeldBack(ask, board);
     // The form still shows the earlier wording.
     expect(await board.text("plain-text")).toBe("Which regions?");
-    await board.part(button).click();
+    await board.command(button);
     await until(async () => board.shown("send-note"), "the notice of a refused click");
     const note = await board.text("send-note");
     expect(note).toContain("reworded");
@@ -74,7 +74,7 @@ describe.each([
         document.querySelector('[data-shell="plain-text"]')?.textContent === "Which regions now?",
     );
     // The new wording is open, and one more click settles it.
-    await board.part(button).click();
+    await board.command(button);
     await until(() => statusOf(board) !== "open", `the question to be ${button}d`);
     await board.close();
   });

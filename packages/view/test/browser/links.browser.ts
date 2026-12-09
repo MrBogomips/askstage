@@ -707,10 +707,10 @@ describe("the layout and the keyboard", () => {
       if (bar === null || head === null || links === null || change === null) {
         throw new Error(`a part of the bar is missing at ${width}`);
       }
-      // One row: the three share a line, the bar is as tall as a button and no part leaves it.
+      // One row: the three share a line, the bar is as tall as a button and the 6 px of room above the page, and no part leaves it.
       expect(Math.abs(links.top - change.top)).toBeLessThan(2);
       expect(Math.abs(head.top - bar.top)).toBeLessThan(14);
-      expect(bar.bottom - bar.top).toBeLessThan(54);
+      expect(bar.bottom - bar.top).toBeLessThan(60);
       expect(links.right).toBeLessThanOrEqual(change.left + 1);
       expect(head.right).toBeLessThanOrEqual(links.left + 1);
       expect(change.right).toBeLessThanOrEqual(bar.right + 1);
@@ -756,7 +756,7 @@ describe("the layout and the keyboard", () => {
         const readonly = rect(".as-frame-readonly");
         const sandbox = rect(".as-frame-sandbox");
         return {
-          oneRow: bar !== null && bar.height < 54,
+          oneRow: bar !== null && bar.height < 60,
           linksInBar:
             bar !== null &&
             links !== null &&
@@ -793,7 +793,7 @@ describe("the layout and the keyboard", () => {
           document.querySelector(`[data-shell="${name}"]`)?.getBoundingClientRect().top ?? -1;
         const bar = document.querySelector('[data-shell="page-bar"]')?.getBoundingClientRect();
         return {
-          height: (bar?.height ?? 0) < 54,
+          height: (bar?.height ?? 0) < 60,
           line: Math.abs(top("links-open") - top("page-head")) < 14,
           shown: top("links-open") > 0,
         };
