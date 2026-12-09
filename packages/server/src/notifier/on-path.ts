@@ -94,7 +94,7 @@ export const findOnPath = (
 export const FALLBACK_CHILD_PATH = "/usr/bin:/bin";
 
 /**
- * The `PATH` of the document opener's child: the session's `usableFolders` with the same rule the
+ * The `PATH` of an opener's child (the document opener's and the browser opener's): the session's `usableFolders` with the same rule the
  * opener's own search applies (absolute, outside the project), in the session's order. `xdg-open`
  * and `wslview` are scripts that start helpers by bare name, so a project folder on `PATH` (an
  * activated virtual environment) or a relative entry would run a program the agent wrote. When
