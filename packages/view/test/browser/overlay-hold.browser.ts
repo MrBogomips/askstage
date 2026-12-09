@@ -227,8 +227,9 @@ for (const [name, overlay] of Object.entries(OVERLAYS)) {
     const held = await board.text("list-held");
     expect(held).toContain("a page changed them a moment ago");
     expect(held).toContain("Rollout order");
+    // The answer typed in the shell is listed, so the list can send it; the page's stays out.
     expect(await board.part("list-dialog").locator('[data-shell="list-send"]').isDisabled()).toBe(
-      true,
+      false,
     );
     expect((await world.session.collect(ask)).events).toEqual([]);
     await board.close();
