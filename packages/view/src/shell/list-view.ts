@@ -45,8 +45,10 @@ export const listView = (
   select: (questionId: string) => void,
   /** The questions the user asked a change for and the agent is still rewriting. */
   changeAsked: ReadonlySet<string> = new Set(),
+  /** The ready answers the page changed after the user read their value: "Ready · changed". */
+  changed: ReadonlySet<string> = new Set(),
 ): readonly HTMLElement[] =>
-  topicsOf(board).map((group) => {
+  topicsOf(board, changed).map((group) => {
     const head = el(
       "h2",
       { "data-shell": "topic-head", class: "as-topic" },

@@ -1,5 +1,5 @@
-// The answers bar's hold and marks (page contract, section 5.2; threat model, T-4): after a page
-// hands over or changes an answer, "Send" is held for a moment and the row says it just changed;
+// The answers drawer's hold and marks (page contract, section 5.2; threat model, T-4): after a page
+// hands over or changes an answer, "Send" is held for a moment and the card says it just changed;
 // once the user has opened an answer's value, every later answer for that question is marked as
 // changed since it was read. Pure: the caller passes the time.
 
@@ -9,7 +9,7 @@ export const SEND_HOLD_MS = 1_000;
 /** How long a row says that it just changed: longer than the hold, so the mark outlasts the wait. */
 export const FRESH_MS = 5_000;
 
-/** A row of the bar: the question, the draft number the session gave, and where it came from. */
+/** A row of the drawer or of a list of answers: the question, the draft number the session gave, and where it came from. */
 export type BarRow = {
   readonly questionId: string;
   readonly number: number;
@@ -32,7 +32,7 @@ export class AnswerMarks {
   readonly #read = new Map<string, number>();
 
   /**
-   * The rows the bar shows now. A row new to the bar, or with another draft number, changed now;
+   * The rows the drawer shows now. A row new to the drawer, or with another draft number, changed now;
    * only a page's answer is held: an answer typed in the shell changed under the user's own hand.
    */
   paint(rows: readonly BarRow[], now: number): void {
@@ -70,6 +70,20 @@ export class AnswerMarks {
     return read !== undefined && read !== number;
   }
 
+  /**
+   * The questions among these drafts whose value the user read, and whose draft is another one now:
+   * the list says "Ready · changed" of them, and the drawer's tab counts them (Issue #154).
+   */
+  changedAmong(
+    drafts: readonly { readonly questionId: string; readonly number: number }[],
+  ): ReadonlySet<string> {
+    return new Set(
+      drafts
+        .filter((draft) => this.readAnother(draft.questionId, draft.number))
+        .map((d) => d.questionId),
+    );
+  }
+
   /** Forgets what the user read of questions that are no longer open to an answer. */
   forget(questionIds: Iterable<string>): void {
     for (const id of questionIds) this.#read.delete(id);
@@ -88,7 +102,7 @@ export class AnswerMarks {
     return this.#holdUntil() > now;
   }
 
-  /** When the bar next needs drawing again (a hold or a fresh mark ending), or none. */
+  /** When the drawer next needs drawing again (a hold or a fresh mark ending), or none. */
   nextTurn(now: number): number | undefined {
     const turns = [...this.#painted.values()]
       .flatMap(({ changedAt }) => [changedAt + SEND_HOLD_MS, changedAt + FRESH_MS])

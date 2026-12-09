@@ -30,6 +30,13 @@ const rowsOf = (closed: boolean): readonly Row[] => [
     word: "Ready to send",
     meaning: "Answered here, not sent yet.",
   },
+  {
+    // The list's and the drawer's tab only: the meter has no segment for it.
+    segment: null,
+    icon: "ready",
+    word: "Ready · changed",
+    meaning: "The page changed the answer after you read its value. Read it again before you send.",
+  },
   closed
     ? {
         segment: "unanswered",

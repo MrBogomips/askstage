@@ -17,7 +17,7 @@ import { drawHeader, endHeader } from "./header-state.ts";
 import { formOf } from "./list-form.ts";
 import { lookOf } from "./look-of.ts";
 import { boardMenus } from "./menu.ts";
-import { type Board, barRowsOf } from "./model.ts";
+import { allRowsOf, type Board, shownWith } from "./model.ts";
 import { mediaQueries, narrowForm } from "./narrow-model.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
 import { Splitters } from "./splitters.ts";
@@ -54,13 +54,6 @@ export const HELD_NOTE =
 /** What "Send" says when it found a menu open over the answers: the menu closed, nothing was sent. */
 export const MENU_OPEN_NOTE =
   "Not sent: a menu was open over the answers. Read the answers above, then send again.";
-
-/** Every unsent answer of the board, in the ask's order. */
-export const allRowsOf = (board: Board): readonly BarRow[] =>
-  barRowsOf(
-    board,
-    board.document.questions.map((question) => question.id),
-  );
 
 export class BoardExtras {
   readonly #hooks: ShellHooks;

@@ -100,3 +100,26 @@ describe("D8: an answer changed since the user read its value", () => {
     expect(marks.marksOf("a", 1_000).changedSinceRead).toBe(false);
   });
 });
+
+describe("Ready · changed: the questions whose draft is not the one the user read", () => {
+  test("only a question the user read, and whose draft is another number now", () => {
+    const marks = new AnswerMarks();
+    marks.read("a", 1);
+    marks.read("b", 2);
+    const rows = [
+      { questionId: "a", number: 2 },
+      { questionId: "b", number: 2 },
+      { questionId: "c", number: 5 },
+    ];
+    expect([...marks.changedAmong(rows)]).toEqual(["a"]);
+  });
+
+  test("it does not depend on the page shown: the record outlives the card", () => {
+    const marks = new AnswerMarks();
+    marks.read("a", 1);
+    marks.paint([], 0);
+    expect(marks.changedAmong([{ questionId: "a", number: 3 }]).has("a")).toBe(true);
+    marks.forget(["a"]);
+    expect(marks.changedAmong([{ questionId: "a", number: 3 }]).size).toBe(0);
+  });
+});

@@ -51,6 +51,14 @@ describe("the rows", () => {
         meaning: "Answered here, not sent yet.",
       },
       {
+        segment: null,
+        dash: "–",
+        icon: "ready",
+        word: "Ready · changed",
+        meaning:
+          "The page changed the answer after you read its value. Read it again before you send.",
+      },
+      {
         segment: "open",
         dash: null,
         icon: "unanswered",
@@ -83,8 +91,8 @@ describe("the rows", () => {
 
   test("once the session is closed, Not answered stands in place of Open", () => {
     const rows = legendRows(true).map(cells);
-    expect(rows).toHaveLength(6);
-    expect(rows[2]).toEqual({
+    expect(rows).toHaveLength(7);
+    expect(rows[3]).toEqual({
       segment: "unanswered",
       dash: null,
       icon: "unanswered",
@@ -145,7 +153,7 @@ describe("the dialog", () => {
     legend.open();
     const heads = [...part("legend").querySelectorAll("thead th")].map((th) => th.textContent);
     expect(heads).toEqual(["Meter", "List", "State"]);
-    expect(part("legend").querySelectorAll("tbody tr")).toHaveLength(6);
+    expect(part("legend").querySelectorAll("tbody tr")).toHaveLength(7);
     expect(part("legend").querySelector(".as-legend-foot")?.textContent).toBe(
       "The meter has one segment for each question, in the list’s order. Point at a segment to see its question.",
     );
@@ -158,12 +166,12 @@ describe("the dialog", () => {
     legend.open();
     const words = () =>
       [...part("legend").querySelectorAll(".as-legend-word")].map((word) => word.textContent);
-    expect(words()[2]).toBe("Open");
+    expect(words()[3]).toBe("Open");
     (part("legend") as HTMLDialogElement).close();
     closed = true;
     legend.open();
-    expect(words()[2]).toBe("Not answered");
-    expect(part("legend").querySelectorAll("tbody tr")).toHaveLength(6);
+    expect(words()[3]).toBe("Not answered");
+    expect(part("legend").querySelectorAll("tbody tr")).toHaveLength(7);
   });
 
   test("Close shuts it and the focus goes back to Help", async () => {

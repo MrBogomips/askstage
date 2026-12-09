@@ -1,8 +1,10 @@
-// The answers bar, drawn from the board (the list is `list-view.ts`). The shell's own words and marks come
-// first; the agent's and the page's text follow, each in an element of its own.
+// The rows of the list of "Send n answers", drawn from the board (the answers drawer's cards are
+// `card-view.ts`, the question list `list-view.ts`). The shell's own words and marks come first; the
+// agent's and the page's text follow, each in an element of its own.
 
 import type { AnswerMarks, BarRow } from "./answers.ts";
 import { el, theirs } from "./dom.ts";
+import { marksView, originOf } from "./marks-view.ts";
 import { type Board, questionOf, statusOf } from "./model.ts";
 import { valueView } from "./value-view.ts";
 
@@ -17,15 +19,6 @@ export type BarOptions = {
   readonly toggled: (questionId: string, number: number, open: boolean) => void;
 };
 
-const ORIGIN_TEXT = {
-  plain: "Typed in the shell",
-  page: "Produced by the page",
-  outdated: "Produced by an earlier version of the page",
-} as const;
-
-/** The mark of origin as the look names it (DESIGN.md, section 6). */
-const ORIGIN_MARK = { plain: "shell", page: "page", outdated: "earlier" } as const;
-
 /** One line per draft of the questions shown: the marks, the summary, and the value on request. */
 export const barView = (options: BarOptions): readonly HTMLElement[] =>
   options.rows.map((row) => {
@@ -33,50 +26,11 @@ export const barView = (options: BarOptions): readonly HTMLElement[] =>
     const draft = statusOf(board, row.questionId)?.draft;
     const question = questionOf(board, row.questionId);
     if (draft === undefined || question === undefined) return el("li");
-    const origin = draft.source === "plain" ? "plain" : draft.outdated ? "outdated" : "page";
+    const origin = originOf(draft);
     const { changedSinceRead, fresh } = marks.marksOf(row.questionId, now);
     const value = valueView(draft.value);
     // The mark of origin and the value view are not optional (threat model, T-4).
-    const shellMarks = el(
-      "span",
-      { "data-shell": "marks", class: "as-answer-marks" },
-      el(
-        "span",
-        {
-          "data-shell": "origin",
-          class: "as-mark",
-          "data-mark": ORIGIN_MARK[origin],
-          "data-origin": origin,
-        },
-        ORIGIN_TEXT[origin],
-      ),
-    );
-    if (changedSinceRead) {
-      shellMarks.append(
-        el(
-          "span",
-          { "data-shell": "mark", class: "as-mark", "data-mark": "changed" },
-          "changed since you read the value: read it again",
-        ),
-      );
-    } else if (fresh) {
-      shellMarks.append(
-        el(
-          "span",
-          { "data-shell": "mark", class: "as-mark", "data-mark": "fresh" },
-          "just changed",
-        ),
-      );
-    }
-    if (value.found) {
-      shellMarks.append(
-        el(
-          "span",
-          { "data-shell": "mark", class: "as-mark as-warn", "data-mark": "hidden-text" },
-          "the value holds characters that do not show: they are spelled out in the value",
-        ),
-      );
-    }
+    const shellMarks = marksView({ origin, changedSinceRead, fresh, hiddenText: value.found });
     const details = el("details", { "data-shell": "value", class: "as-value" });
     details.open = options.open.has(row.questionId);
     const opener = el("summary", {}, "Value the agent will receive");
