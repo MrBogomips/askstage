@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PAGE_LIMITS, PAGES_FOLDER } from "@askstage/contract";
+import { type Looks, REAL_LOOKS } from "../../src/file-looks.ts";
 import {
   type ChildPath,
   makeFolders,
@@ -211,6 +212,37 @@ describe("readPageFile", () => {
   });
 });
 
+describe("a refusal for a file that kept changing (Issue #128)", () => {
+  const CHANGING = { ok: false, reason: "not-a-file", changing: true } as const;
+
+  test("a file still young after the wait, which a clock that does not move never settles, says it kept changing", async () => {
+    const { root, pages } = project();
+    writeFileSync(join(pages, "busy.html"), "<p>busy</p>");
+    const frozen = REAL_LOOKS.now();
+    const looks: Looks = { ...REAL_LOOKS, now: () => frozen, sleep: () => undefined };
+    expect(await readPageFile(root, page("busy.html"), openConfined, looks)).toEqual(CHANGING);
+  });
+
+  test("a change time ahead of the clock says so in the same way", async () => {
+    const { root, pages } = project();
+    writeFileSync(join(pages, "ahead.html"), "<p>ahead</p>");
+    const looks: Looks = { ...REAL_LOOKS, now: () => REAL_LOOKS.now() - 3_600_000_000_000n };
+    expect(await readPageFile(root, page("ahead.html"), openConfined, looks)).toEqual(CHANGING);
+  });
+
+  test("a file with a second name, a folder and a link are refused without it: they are link problems", async () => {
+    const { root, pages } = project();
+    writeFileSync(join(root, "outside.html"), "<p>outside</p>");
+    linkSync(join(root, "outside.html"), join(pages, "hard.html"));
+    symlinkSync(join(root, "outside.html"), join(pages, "soft.html"));
+    mkdirSync(join(pages, "dir.html"));
+    await Bun.sleep(80);
+    for (const name of ["hard.html", "soft.html", "dir.html"]) {
+      expect(await readPageFile(root, page(name))).toEqual({ ok: false, reason: "not-a-file" });
+    }
+  });
+});
+
 describe("pageFilesOf", () => {
   test("a call's prepare reads through the project root, waiting for a page just written", async () => {
     const { root, pages } = project();
@@ -226,7 +258,11 @@ describe("pageFilesOf", () => {
   test("a read that no prepare came before never waits: a page just written is refused", () => {
     const { root, pages } = project();
     writeFileSync(join(pages, "x.html"), "<p>inside</p>");
-    expect(pageFilesOf(root).read(page("x.html"))).toEqual({ ok: false, reason: "not-a-file" });
+    expect(pageFilesOf(root).read(page("x.html"))).toEqual({
+      ok: false,
+      reason: "not-a-file",
+      changing: true,
+    });
     expect(pageFilesOf(root).read("../x.html")).toEqual({ ok: false, reason: "invalid-path" });
   });
 

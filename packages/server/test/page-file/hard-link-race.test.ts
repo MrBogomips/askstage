@@ -291,7 +291,7 @@ describe("D5 (Issue #122), the wait that the reads of one call share", () => {
     // The clock has moved on while the first was waited for: touch the second, so that it is young.
     touch("b.html", w);
     await call.prepare?.([B]);
-    expect(call.read(B)).toEqual({ ok: false, reason: "not-a-file" });
+    expect(call.read(B)).toEqual({ ok: false, reason: "not-a-file", changing: true });
     expect(w.machine.waited).toBe(waited);
   });
 
@@ -347,6 +347,7 @@ describe("D5 (Issue #122), the wait that the reads of one call share", () => {
       expect(await links.readBytes(`${LINK_FOLDER}/b.png`, 1_024)).toEqual({
         ok: false,
         reason: "not-a-file",
+        changing: true,
       });
       expect(w.machine.waited).toBe(waited);
     });

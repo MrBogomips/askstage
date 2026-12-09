@@ -725,7 +725,7 @@ export class AskCore {
         path: `/pages/${index}/file`,
         field,
         expected,
-        message: `${field}: ${pageReadDetail(file, read.reason)}`,
+        message: `${field}: ${pageReadDetail(file, read)}`,
       });
     });
     return problems.length === 0 ? body : { kind: "invalid", problems };

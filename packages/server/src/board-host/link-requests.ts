@@ -60,6 +60,12 @@ const NOT_NAMED = "the document does not name that target now";
 const NOT_FOLLOWED = "the target is not a file of the project of the kind this request takes";
 const NOT_A_PICTURE = "the file is not a picture of its type, or is larger than the view shows";
 
+// The same reason as a missing file, with a detail that says the file kept changing (Issue #128).
+const CHANGING: [RefusalReason, string] = [
+  "link-missing",
+  "the file kept changing while it was read, or its change time is ahead of the clock: try again once it is written",
+];
+
 const readRefusals: Readonly<Record<LinkReadRefusal | "too-large", [RefusalReason, string]>> = {
   "invalid-path": ["link-missing", MISSING],
   "not-found": ["link-missing", MISSING],
@@ -125,7 +131,8 @@ const documentAt = async (
   spend: Spend,
 ): Promise<Reached | HostMessage> => {
   const read = (await links?.read(file)) ?? { ok: false, reason: "not-found" as const };
-  if (!read.ok) return refused(request, readRefusals[read.reason]);
+  if (!read.ok)
+    return refused(request, read.changing === true ? CHANGING : readRefusals[read.reason]);
   spend(read.bytes);
   return { file, text: read.text };
 };
@@ -206,7 +213,8 @@ export const pictureLink = async (
     ok: false,
     reason: "not-found" as const,
   };
-  if (!read.ok) return refused(request, readRefusals[read.reason]);
+  if (!read.ok)
+    return refused(request, read.changing === true ? CHANGING : readRefusals[read.reason]);
   spend(read.bytes.length);
   const extension = (linkFileExtension(target.file) ?? "") as keyof typeof LINK_PICTURE_TYPES;
   const checked = checkPicture(extension, read.bytes);

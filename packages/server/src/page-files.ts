@@ -44,6 +44,9 @@ export type ConfinedOpener = (
 
 const refused = (reason: PageFileRefusal): PageFileRead => ({ ok: false, reason });
 
+/** A `not-a-file` for a file that kept changing, or whose change time is ahead of the clock (Issue #128). */
+const CHANGING: PageFileRead = { ok: false, reason: "not-a-file", changing: true };
+
 /** darwin: fail with ELOOP when any component of the path is a symbolic link. */
 const O_NOFOLLOW_ANY = 0x20000000;
 
@@ -194,12 +197,7 @@ export function readPageFile(
   budget?: WaitBudget,
 ): Promise<PageFileRead> {
   if (!isPagePath(file)) return Promise.resolve(refused("invalid-path"));
-  return settled(
-    pageAttempt(projectRoot, file.split("/"), open, looks),
-    refused("not-a-file"),
-    looks,
-    budget,
-  );
+  return settled(pageAttempt(projectRoot, file.split("/"), open, looks), CHANGING, looks, budget);
 }
 
 /**
@@ -214,7 +212,7 @@ export function readPageFileNow(
 ): PageFileRead {
   if (!isPagePath(file)) return refused("invalid-path");
   const result = pageAttempt(projectRoot, file.split("/"), open, looks)(looks.now());
-  return isFresh(result) ? refused("not-a-file") : result;
+  return isFresh(result) ? CHANGING : result;
 }
 
 // The open, the looks and the read of one attempt, on the clock as it was just before the open.
@@ -314,7 +312,7 @@ export function readOpened(
   if (!first.isFile() || first.nlink !== 1n) return refused("not-a-file");
   // A stamp from a clock that is ahead is refused at once; a stamp that a later change could share
   // is no proof that no change came, and is waited for.
-  if (isAhead(first.ctimeNs, looks.now())) return refused("not-a-file");
+  if (isAhead(first.ctimeNs, looks.now())) return CHANGING;
   if (before < settledAt(first.ctimeNs))
     return { fresh: true, settledAt: settledAt(first.ctimeNs) };
   if (first.size > BigInt(limit)) return refused("too-large");
@@ -333,7 +331,9 @@ export function readOpened(
   const oneName = named !== null && named.nlink === 1n && last.nlink === 1n;
   const untouched =
     named !== null && named.ctimeNs === first.ctimeNs && last.ctimeNs === first.ctimeNs;
-  if (!sameFile || !oneName || !untouched) return refused("not-a-file");
+  if (!sameFile || !oneName) return refused("not-a-file");
+  // The same file with one name, and its change time moved while it was read: it kept changing.
+  if (!untouched) return CHANGING;
   const bytes = new Uint8Array(buffer.subarray(0, length));
   if (text) {
     try {

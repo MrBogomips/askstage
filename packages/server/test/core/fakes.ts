@@ -93,7 +93,7 @@ export const fakeClock = (start = CLOCK_START): FakeClock => {
  * does not hold is `not-found`. Every read is logged, so a test can see when a file was read.
  */
 export const fakePages = (initial: Readonly<Record<string, string>> = {}) => {
-  const files = new Map<string, Uint8Array | PageFileRefusal>();
+  const files = new Map<string, Uint8Array | PageFileRefusal | PageFileRefused>();
   const reads: string[] = [];
   const write = (file: string, text: string) => {
     files.set(file, new TextEncoder().encode(text));
@@ -111,6 +111,7 @@ export const fakePages = (initial: Readonly<Record<string, string>> = {}) => {
       const held = files.get(file);
       if (held === undefined) return { ok: false, reason: "not-found" };
       if (typeof held === "string") return { ok: false, reason: held };
+      if (!(held instanceof Uint8Array)) return { ok: false, reason: held.reason, changing: true };
       return { ok: true, bytes: held };
     };
   // What each call asked to have ready before its reads: the call's number and the files.
@@ -136,11 +137,13 @@ export const fakePages = (initial: Readonly<Record<string, string>> = {}) => {
     calls: () => calls,
     write,
     /** From now on a read of `file` is refused with `reason`. */
-    refuse: (file: string, reason: PageFileRefusal) => {
-      files.set(file, reason);
+    refuse: (file: string, reason: PageFileRefusal, changing = false) => {
+      files.set(file, changing ? { reason } : reason);
     },
   };
 };
+
+type PageFileRefused = { readonly reason: PageFileRefusal };
 
 export type FakePages = ReturnType<typeof fakePages>;
 

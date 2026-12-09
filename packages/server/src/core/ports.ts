@@ -85,7 +85,11 @@ export type PageFileRefusal =
 
 export type PageFileRead =
   | { readonly ok: true; readonly bytes: Uint8Array }
-  | { readonly ok: false; readonly reason: PageFileRefusal };
+  /**
+   * `changing` marks a `not-a-file` that is no problem of links: the file kept changing while it
+   * was read, or its change time is ahead of the clock (Issue #128). The reason stays the same.
+   */
+  | { readonly ok: false; readonly reason: PageFileRefusal; readonly changing?: true };
 
 /**
  * The page files an ask or an update declares, read once, when they are declared, confined to the
@@ -136,12 +140,17 @@ export type LinkReadRefusal = LinkFileRefusal | "too-large" | "not-text";
  */
 export type LinkFileRead =
   | { readonly ok: true; readonly text: string; readonly bytes: number }
-  | { readonly ok: false; readonly reason: LinkReadRefusal };
+  /** `changing`: the file kept changing while it was read, as `PageFileRead`'s. */
+  | { readonly ok: false; readonly reason: LinkReadRefusal; readonly changing?: true };
 
 /** The bytes of a linked file as they are now, for a picture; no check that they are text. */
 export type LinkFileBytes =
   | { readonly ok: true; readonly bytes: Uint8Array }
-  | { readonly ok: false; readonly reason: LinkFileRefusal | "too-large" };
+  | {
+      readonly ok: false;
+      readonly reason: LinkFileRefusal | "too-large";
+      readonly changing?: true;
+    };
 
 /** The absolute path the system's opener is given, after the check made again, or why not. */
 export type LinkFilePath =

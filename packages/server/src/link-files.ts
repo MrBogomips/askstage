@@ -81,10 +81,13 @@ const regular = (fd: number, looks: Looks): boolean => {
 
 const NOT_A_FILE = { ok: false, reason: "not-a-file" } as const;
 
+// A `not-a-file` for a file that kept changing, or whose change time is ahead of the clock.
+const CHANGING = { ok: false, reason: "not-a-file", changing: true } as const;
+
 // The bytes of a linked file, or why not.
 type Got =
   | { readonly ok: true; readonly bytes: Uint8Array }
-  | { readonly ok: false; readonly reason: LinkReadRefusal };
+  | { readonly ok: false; readonly reason: LinkReadRefusal; readonly changing?: true };
 
 /**
  * The link files of a session over its project root; with none, every look is refused as
@@ -123,7 +126,7 @@ export const linkFilesOf = (
           const opened = openLink(projectRoot, file, open);
           if (!opened.ok) return opened;
           const root = projectRoot as string;
-          return withLink(
+          return withLink<Got | Fresh>(
             opened,
             ({ fd, segments }): Got | Fresh => {
               const result = readOpened(
@@ -138,12 +141,13 @@ export const linkFilesOf = (
               return {
                 ok: false,
                 reason: result.reason === "invalid-path" ? "not-a-file" : result.reason,
+                ...(result.changing === true ? { changing: true as const } : {}),
               };
             },
             NOT_A_FILE,
           );
         },
-        NOT_A_FILE,
+        CHANGING,
         looks,
         budget,
       );
@@ -161,7 +165,11 @@ export const linkFilesOf = (
       const got = await readFile(file, limit, false);
       if (got.ok) return got;
       // Not text is no reason here: the check that says it is not made.
-      return { ok: false, reason: got.reason === "not-text" ? "not-a-file" : got.reason };
+      return {
+        ok: false,
+        reason: got.reason === "not-text" ? "not-a-file" : got.reason,
+        ...(got.changing === true ? { changing: true as const } : {}),
+      };
     };
     return { read, readBytes, absolutePath };
   };
