@@ -136,7 +136,8 @@ The look reads state from attributes and never from text.
 | `question-state`, `strip` steps | `data-changed` | present on a `ready` state whose answer the page changed after the user read its value ("Ready · changed") |
 | `origin` | `data-mark` | the look's names: `shell` (typed in the shell), `page`, `earlier` (an earlier revision of the page) |
 | `mark` | `data-mark` | `changed`, `fresh`, `hidden-text` |
-| `send` | `disabled`, `aria-disabled` | disabled with no answer or once closed; `aria-disabled="true"` during the hold, when a click is answered by `send-note` |
+| `send` | `disabled`, `aria-disabled` | disabled with no answer or once closed; `aria-disabled="true"` during the hold of a second after the pinning (a click does nothing), during the hold after an answer changed (a click is answered by `send-note`) and while a card has not been in view while the drawer was pinned (a click is answered by `send-note`) |
+| `postpone`, `decline` | `aria-disabled` | `aria-disabled="true"` during the hold of a second after the pinning, when a click or a key does nothing; free after it |
 | `page-body` | `data-plain` | internal: which form is drawn. Not a seam |
 
 ## 4. Custom properties

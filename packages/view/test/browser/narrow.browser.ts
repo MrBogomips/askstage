@@ -206,8 +206,7 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     await board.part("composer-text").focus();
     // The shell says it in `send-note`, as after a Send the session refused.
     await board.part("send-note").evaluate((note) => {
-      note.textContent =
-        "Not sent: the connection is lost. Read the answers above, then send again.";
+      note.textContent = "Not sent: the connection is lost. Read the answers, then send again.";
       (note as HTMLElement).hidden = false;
     });
     await until(

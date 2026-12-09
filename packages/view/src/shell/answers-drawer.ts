@@ -288,7 +288,7 @@ export class AnswersDrawer {
         reply.type === "refused" && (reply.reason === "stale" || reply.reason === "no-draft")
           ? "an answer changed as you clicked"
           : `the session refused it (${reasonOf(reply)})`;
-      say(part("send-note"), `Not sent: ${why}. Read the answers above, then send again.`);
+      say(part("send-note"), `Not sent: ${why}. Read the answers, then send again.`);
     });
   }
 
