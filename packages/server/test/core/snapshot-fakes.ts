@@ -2,16 +2,23 @@
 // Snapshot port beside push delivery's record table, and one ask played through the user's
 // commands and the agent's updates on a core whose clock the test sets.
 
-import {
-  AskCore,
-  type CoreEvent,
-  type HeaderPorts,
-  type Origin,
-  type SnapshotData,
-  type SnapshotPorts,
-  type SnapshotWriter,
+import type {
+  CoreEvent,
+  HeaderPorts,
+  Origin,
+  SnapshotData,
+  SnapshotPorts,
+  SnapshotWriter,
 } from "../../src/core/index.ts";
-import { ASK_ID, askOf, type FakeOptions, fakeClock, fakePorts, tryAnswer } from "./fakes.ts";
+import {
+  ASK_ID,
+  askOf,
+  type FakeOptions,
+  fakeClock,
+  fakePorts,
+  TestCore,
+  tryAnswer,
+} from "./fakes.ts";
 import { callOf, fakeRecordTable } from "./push-fakes.ts";
 
 /** The folder the Snapshots go to, and the path the fake writer gives. */
@@ -63,7 +70,7 @@ export const snapshotCoreWith = (options: SnapshotFakeOptions = {}) => {
   const fakes = fakePorts(options);
   const table = fakeRecordTable();
   const { snapshots, header } = options;
-  const core = new AskCore({
+  const core = new TestCore({
     ...fakes.ports,
     records: table.port,
     ...(header === undefined ? {} : { header }),

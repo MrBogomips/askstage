@@ -2,17 +2,17 @@
 // table does, and a notifier that records its notices.
 
 import { RECORD_HOLD_MS, RECORD_TIMEOUT_MS } from "@askstage/contract";
-import {
-  type AgentRecords,
+import type {
+  AgentRecords,
   AskCore,
-  type Binding,
-  type CallIdentity,
-  type CoreEvent,
-  type CorePorts,
-  type Notice,
-  type Origin,
+  Binding,
+  CallIdentity,
+  CoreEvent,
+  CorePorts,
+  Notice,
+  Origin,
 } from "../../src/core/index.ts";
-import { type FakeOptions, fakePorts } from "./fakes.ts";
+import { type FakeOptions, fakePorts, TestCore } from "./fakes.ts";
 
 /** A hook's record as the table keeps it, the Claude Code identifiers already mapped to a key. */
 export type FakeRecord = {
@@ -126,7 +126,7 @@ export const pushCoreWith = (options: PushFakeOptions = {}) => {
   const notices: Notice[] = [];
   const diagnosed: string[] = [];
   const header = options.header;
-  const core = new AskCore({
+  const core = new TestCore({
     ...fakes.ports,
     ...(header === undefined
       ? {}

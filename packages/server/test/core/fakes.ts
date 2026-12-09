@@ -26,6 +26,7 @@ import {
   type ShellCommand,
   type ShellCommandOutcome,
   type Showing,
+  type UpdateOutcome,
 } from "../../src/core/index.ts";
 
 export type Calls = string[];
@@ -93,7 +94,7 @@ export const fakeClock = (start = CLOCK_START): FakeClock => {
  * does not hold is `not-found`. Every read is logged, so a test can see when a file was read.
  */
 export const fakePages = (initial: Readonly<Record<string, string>> = {}) => {
-  const files = new Map<string, Uint8Array | PageFileRefusal>();
+  const files = new Map<string, Uint8Array | PageFileRefusal | PageFileRefused>();
   const reads: string[] = [];
   const write = (file: string, text: string) => {
     files.set(file, new TextEncoder().encode(text));
@@ -111,27 +112,39 @@ export const fakePages = (initial: Readonly<Record<string, string>> = {}) => {
       const held = files.get(file);
       if (held === undefined) return { ok: false, reason: "not-found" };
       if (typeof held === "string") return { ok: false, reason: held };
+      if (!(held instanceof Uint8Array)) return { ok: false, reason: held.reason, changing: true };
       return { ok: true, bytes: held };
     };
+  // What each call asked to have ready before its reads: the call's number and the files.
+  const prepared: { call: number; files: string[] }[] = [];
   const port: PageFiles = {
     read: readerOf(0),
     forCall: () => {
       calls++;
-      return { read: readerOf(calls) };
+      const call = calls;
+      return {
+        read: readerOf(call),
+        prepare: async (files) => {
+          prepared.push({ call, files: [...files] });
+        },
+      };
     },
   };
   return {
     port,
+    prepared,
     reads,
     readCalls,
     calls: () => calls,
     write,
     /** From now on a read of `file` is refused with `reason`. */
-    refuse: (file: string, reason: PageFileRefusal) => {
-      files.set(file, reason);
+    refuse: (file: string, reason: PageFileRefusal, changing = false) => {
+      files.set(file, changing ? { reason } : reason);
     },
   };
 };
+
+type PageFileRefused = { readonly reason: PageFileRefusal };
 
 export type FakePages = ReturnType<typeof fakePages>;
 
@@ -223,9 +236,27 @@ export const fakePorts = (options: FakeOptions = {}) => {
   return { ports, calls, opened, reported, clock, pageFiles, linkChecks };
 };
 
+/**
+ * ask-core for the tests that call `update` directly: with no page files given, the update reads
+ * through the pages port as a call with nothing prepared. The tool never does this: `update`
+ * takes its pages from `readyPages` (Issue #127).
+ */
+export class TestCore extends AskCore {
+  readonly #pages: PageFiles;
+
+  constructor(ports: CorePorts) {
+    super(ports);
+    this.#pages = ports.pages;
+  }
+
+  override update(request: unknown, pages: PageFiles = this.#pages): UpdateOutcome {
+    return super.update(request, pages);
+  }
+}
+
 export const coreWith = (options: FakeOptions = {}) => {
   const fakes = fakePorts(options);
-  const core = new AskCore(fakes.ports);
+  const core = new TestCore(fakes.ports);
   const heard: CoreEvent[] = [];
   core.subscribe((event) => heard.push(event));
   return { core, heard, ...fakes };
@@ -452,5 +483,5 @@ export const act = (core: AskCore, askId: string, command: ShellCommand): UserEv
 export const CLOSE: CloseAction = { action: "close", reason: "I have what I need." };
 
 /** The agent closes the ask. */
-export const closeByAgent = (core: AskCore, askId: string, reason = CLOSE.reason) =>
+export const closeByAgent = (core: TestCore, askId: string, reason = CLOSE.reason) =>
   core.update({ askId, actions: [{ action: "close", reason }] });

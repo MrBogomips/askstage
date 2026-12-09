@@ -26,6 +26,11 @@ const REFUSALS: readonly string[] = [
 export const fakeLinkFiles = (initial: Readonly<Record<string, string | Uint8Array>> = {}) => {
   const files = new Map<string, string | Uint8Array | LinkReadRefusal>();
   const looks: string[] = [];
+  // How long a read takes: a reader that waits for a file changed a moment ago (Issue #127).
+  let delayMs = 0;
+  const slow = async () => {
+    if (delayMs > 0) await Bun.sleep(delayMs);
+  };
   for (const [file, text] of Object.entries(initial)) files.set(file, text);
   const refusalOf = (
     held: string | Uint8Array | LinkReadRefusal | undefined,
@@ -57,14 +62,16 @@ export const fakeLinkFiles = (initial: Readonly<Record<string, string | Uint8Arr
         ? { ok: true }
         : { ok: false, reason };
     },
-    read: (file): LinkFileRead => {
+    read: async (file): Promise<LinkFileRead> => {
       looks.push(`read ${file}`);
+      await slow();
       const held = files.get(file);
       const reason = refusalOf(held);
       return reason === undefined ? textOf(held as string | Uint8Array) : { ok: false, reason };
     },
-    readBytes: (file, limit): LinkFileBytes => {
+    readBytes: async (file, limit): Promise<LinkFileBytes> => {
       looks.push(`bytes ${file}`);
+      await slow();
       const held = files.get(file);
       const reason = refusalOf(held);
       if (reason === "not-text") return { ok: true, bytes: new Uint8Array([0xff, 0xfe]) };
@@ -88,6 +95,10 @@ export const fakeLinkFiles = (initial: Readonly<Record<string, string | Uint8Arr
   return {
     port,
     looks,
+    /** From now on every read of a file's content takes `ms` more. */
+    delay: (ms: number) => {
+      delayMs = ms;
+    },
     /** Writes or replaces a file's text, or makes the file fail as `reason` says. */
     write: (file: string, held: string | Uint8Array | LinkReadRefusal) => files.set(file, held),
     remove: (file: string) => files.delete(file),

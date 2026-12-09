@@ -73,8 +73,8 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
     const result = files(root).check(file);
     return result.ok ? "ok" : result.reason;
   };
-  const readOf = (root: string, file: string) => {
-    const result = files(root).read(file);
+  const readOf = async (root: string, file: string) => {
+    const result = await files(root).read(file);
     return result.ok ? "read" : result.reason;
   };
   const pathOf = (root: string, file: string) => {
@@ -187,53 +187,57 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
   });
 
   describe("the read for the Markdown view", () => {
-    test("F2: returns the file's text as it is now, each time", () => {
+    test("F2: returns the file's text as it is now, each time", async () => {
       const root = project();
       const file = join(root, "docs", "a.md");
       writeFileSync(file, "# First\n\ncafé ✓\n");
-      expect(files(root).read("docs/a.md")).toEqual({
+      expect(await files(root).read("docs/a.md")).toEqual({
         ok: true,
         text: "# First\n\ncafé ✓\n",
         bytes: Buffer.byteLength("# First\n\ncafé ✓\n"),
       });
       writeFileSync(file, "# Second\n");
-      expect(files(root).read("docs/a.md")).toEqual({ ok: true, text: "# Second\n", bytes: 9 });
+      expect(await files(root).read("docs/a.md")).toEqual({
+        ok: true,
+        text: "# Second\n",
+        bytes: 9,
+      });
       writeFileSync(file, "");
-      expect(files(root).read("docs/a.md")).toEqual({ ok: true, text: "", bytes: 0 });
+      expect(await files(root).read("docs/a.md")).toEqual({ ok: true, text: "", bytes: 0 });
     });
 
-    test("F2: takes a file of exactly the limit and refuses one byte more as too-large", () => {
+    test("F2: takes a file of exactly the limit and refuses one byte more as too-large", async () => {
       const root = project();
       writeFileSync(join(root, "docs", "limit.md"), "x".repeat(LINK_VIEW_BYTES));
       writeFileSync(join(root, "docs", "over.md"), "x".repeat(LINK_VIEW_BYTES + 1));
-      const limit = files(root).read("docs/limit.md");
+      const limit = await files(root).read("docs/limit.md");
       expect(limit.ok && limit.text.length).toBe(LINK_VIEW_BYTES);
-      expect(readOf(root, "docs/over.md")).toBe("too-large");
+      expect(await readOf(root, "docs/over.md")).toBe("too-large");
     });
 
-    test("F2: refuses bytes that are not UTF-8 as not-text", () => {
+    test("F2: refuses bytes that are not UTF-8 as not-text", async () => {
       const root = project();
       writeFileSync(join(root, "docs", "binary.md"), Buffer.from([0x23, 0x20, 0xff, 0xfe]));
       writeFileSync(join(root, "docs", "cut.md"), Buffer.from([0x23, 0x20, 0xe2, 0x9c]));
-      expect(readOf(root, "docs/binary.md")).toBe("not-text");
-      expect(readOf(root, "docs/cut.md")).toBe("not-text");
+      expect(await readOf(root, "docs/binary.md")).toBe("not-text");
+      expect(await readOf(root, "docs/cut.md")).toBe("not-text");
     });
 
-    test("F2: refuses what the check refuses, with the same reasons, never throwing", () => {
+    test("F2: refuses what the check refuses, with the same reasons, never throwing", async () => {
       const root = project();
       writeFileSync(join(root, "secret.md"), "secret");
       linkSync(join(root, "secret.md"), join(root, "docs", "hard.md"));
       symlinkSync(join(root, "secret.md"), join(root, "docs", "link.md"));
       mkdirSync(join(root, "docs", "folder.md"));
-      expect(readOf(root, "docs/hard.md")).toBe("not-a-file");
-      expect(readOf(root, "docs/link.md")).toBe("not-a-file");
-      expect(readOf(root, "docs/folder.md")).toBe("not-a-file");
-      expect(readOf(root, "docs/missing.md")).toBe("not-found");
-      expect(readOf(root, "docs/a.html")).toBe("invalid-path");
-      expect(readOf(join(root, "gone"), "docs/a.md")).toBe("not-found");
+      expect(await readOf(root, "docs/hard.md")).toBe("not-a-file");
+      expect(await readOf(root, "docs/link.md")).toBe("not-a-file");
+      expect(await readOf(root, "docs/folder.md")).toBe("not-a-file");
+      expect(await readOf(root, "docs/missing.md")).toBe("not-found");
+      expect(await readOf(root, "docs/a.html")).toBe("invalid-path");
+      expect(await readOf(join(root, "gone"), "docs/a.md")).toBe("not-found");
     });
 
-    test("F2: a name swapped for a symbolic link after the declaration is refused: the open is made again", () => {
+    test("F2: a name swapped for a symbolic link after the declaration is refused: the open is made again", async () => {
       const root = project();
       const outside = temporaryFolder("askstage-outside-");
       writeFileSync(join(outside, "secret.md"), "outside");
@@ -241,20 +245,20 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
       expect(checkOf(root, "docs/a.md")).toBe("ok");
       unlinkSync(join(root, "docs", "a.md"));
       symlinkSync(join(outside, "secret.md"), join(root, "docs", "a.md"));
-      expect(readOf(root, "docs/a.md")).toBe("not-a-file");
+      expect(await readOf(root, "docs/a.md")).toBe("not-a-file");
       expect(pathOf(root, "docs/a.md")).toBe("not-a-file");
     });
 
-    test("F2: a folder swapped for a link to another folder is refused at its position", () => {
+    test("F2: a folder swapped for a link to another folder is refused at its position", async () => {
       const root = project();
       const outside = temporaryFolder("askstage-outside-");
       writeFileSync(join(outside, "a.md"), "outside");
       mkdirSync(join(root, "docs", "sub"));
       writeFileSync(join(root, "docs", "sub", "a.md"), "inside");
-      expect(readOf(root, "docs/sub/a.md")).toBe("read");
+      expect(await readOf(root, "docs/sub/a.md")).toBe("read");
       rmSync(join(root, "docs", "sub"), { recursive: true });
       symlinkSync(outside, join(root, "docs", "sub"));
-      expect(readOf(root, "docs/sub/a.md")).toBe("not-a-file");
+      expect(await readOf(root, "docs/sub/a.md")).toBe("not-a-file");
     });
   });
 
@@ -294,16 +298,16 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
     });
   });
 
-  test("with no project root, every look is refused as not-found", () => {
+  test("with no project root, every look is refused as not-found", async () => {
     const none = files(undefined);
     expect(none.check("docs/a.md")).toEqual({ ok: false, reason: "not-found" });
-    expect(none.read("docs/a.md")).toEqual({ ok: false, reason: "not-found" });
+    expect(await none.read("docs/a.md")).toEqual({ ok: false, reason: "not-found" });
     expect(none.absolutePath("docs/a.md")).toEqual({ ok: false, reason: "not-found" });
   });
 });
 
 describe("a platform that is neither darwin nor linux", () => {
-  test("F2: every look is refused: no link can be refused at every position there", () => {
+  test("F2: every look is refused: no link can be refused at every position there", async () => {
     const root = project();
     writeFileSync(join(root, "docs", "x.md"), "inside");
     const files = linkFilesOf(root);
@@ -311,7 +315,7 @@ describe("a platform that is neither darwin nor linux", () => {
     Object.defineProperty(process, "platform", { value: "win32", configurable: true });
     try {
       expect(files.check("docs/x.md")).toEqual({ ok: false, reason: "not-a-file" });
-      expect(files.read("docs/x.md")).toEqual({ ok: false, reason: "not-a-file" });
+      expect(await files.read("docs/x.md")).toEqual({ ok: false, reason: "not-a-file" });
       expect(files.absolutePath("docs/x.md")).toEqual({ ok: false, reason: "not-a-file" });
     } finally {
       if (platform) Object.defineProperty(process, "platform", platform);

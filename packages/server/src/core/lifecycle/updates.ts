@@ -86,9 +86,18 @@ const READ_FAILED: Record<string, string> = {
   "not-text": "is not UTF-8 text",
 };
 
-/** Why a page file cannot be read, for the agent. */
-export const pageReadDetail = (file: string, reason: string): string =>
-  `the page file "${file}" ${READ_FAILED[reason] ?? "cannot be read"}`;
+const KEPT_CHANGING =
+  "kept changing while it was read, or its change time is ahead of the clock: write the file once, then declare it again";
+
+/**
+ * Why a page file cannot be read, for the agent. A `changing` refusal keeps the reason
+ * `not-a-file` and says what happened and what to do (Issue #128); the others are worded by reason.
+ */
+export const pageReadDetail = (
+  file: string,
+  read: { readonly reason: string; readonly changing?: boolean },
+): string =>
+  `the page file "${file}" ${read.changing === true ? KEPT_CHANGING : (READ_FAILED[read.reason] ?? "cannot be read")}`;
 
 const missing = (body: Body, id: string): Step =>
   refused(
@@ -175,7 +184,7 @@ const page = (body: Body, action: PageAction, paged: Set<string>, context: Updat
     }
   }
   const read = context.pages.read(action.file);
-  if (!read.ok) return refused(pageReadDetail(action.file, read.reason));
+  if (!read.ok) return refused(pageReadDetail(action.file, read));
   // The page takes the questions it lists from wherever they were shown.
   takeOff(body, action.questions, action.file);
   const record = newPage(body, action.file, action.questions, read.bytes);

@@ -29,6 +29,8 @@ export type Walk = {
   host: ReturnType<typeof startHost>;
   board: BoardSocket;
   keys: Record<string, number>;
+  /** Another socket for the same ask. */
+  reopen: () => Promise<BoardSocket>;
 };
 
 export const withWalk = async (
@@ -45,7 +47,7 @@ export const withWalk = async (
     const keys = Object.fromEntries(
       (view.document.links ?? []).map((link) => [link.name, link.key]),
     );
-    await run({ host, board, keys });
+    await run({ host, board, keys, reopen: () => connectBoard(port, askId, token) });
   } finally {
     await host.host.close();
   }

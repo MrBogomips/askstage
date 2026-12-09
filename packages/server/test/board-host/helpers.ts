@@ -13,10 +13,34 @@ import {
   type HostPictures,
   type LinkOpener,
 } from "../../src/board-host/index.ts";
-import { AskCore, type Clock, type CorePorts } from "../../src/core/index.ts";
+import {
+  AskCore,
+  type Clock,
+  type CorePorts,
+  type PageFiles,
+  type UpdateOutcome,
+} from "../../src/core/index.ts";
 import { type FakeLinkFiles, fakeLinkFiles } from "./link-files-fake.ts";
 import { type FakePages, fakePages } from "./page-files-fake.ts";
 import { TEST_SHELL } from "./test-shell.ts";
+
+/**
+ * ask-core for the tests that call `update` directly: with no page files given, the update reads
+ * through the pages port as a call with nothing prepared (the tool takes its pages from
+ * `readyPages`, Issue #127).
+ */
+export class TestCore extends AskCore {
+  readonly #pages: PageFiles;
+
+  constructor(ports: CorePorts) {
+    super(ports);
+    this.#pages = ports.pages;
+  }
+
+  override update(request: unknown, pages: PageFiles = this.#pages): UpdateOutcome {
+    return super.update(request, pages);
+  }
+}
 
 /** The board protocol's version, as every message names it. */
 export const version = BOARD_PROTOCOL_VERSION;
@@ -164,7 +188,7 @@ export const freeRange = async (count: number): Promise<{ first: number; last: n
 
 export type TestHost = {
   readonly host: BoardHost;
-  readonly core: AskCore;
+  readonly core: TestCore;
   readonly reported: unknown[];
   /** The lines the host asked to be written to standard error. */
   readonly noticed: string[];
@@ -239,7 +263,7 @@ export const startHost = (
   const tickets = [...(options.tickets ?? [])];
   const pages = fakePages(options.pages ?? PAGE_FILES);
   const linkFiles = fakeLinkFiles(options.linkFiles);
-  let core: AskCore | undefined;
+  let core: TestCore | undefined;
   const host = createBoardHost({
     shell: TEST_SHELL,
     core: () => {
@@ -269,7 +293,7 @@ export const startHost = (
     ...(options.noHostLinks ? {} : { links: linkFiles.port }),
     ...(options.opener ? { opener: options.opener } : {}),
   });
-  const created = new AskCore({
+  const created = new TestCore({
     address: host.address,
     pages: pages.port,
     links: linkFiles.port,

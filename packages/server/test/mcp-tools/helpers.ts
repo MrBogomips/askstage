@@ -283,6 +283,7 @@ export const fakeCore = (options: FakeCoreOptions = {}): FakeCore => {
       calls.push("discardAll");
       return 0;
     },
+    readyPages: async () => ({ read: () => ({ ok: false, reason: "not-found" }) }),
     update: (request) => {
       calls.push("update");
       return options.update?.(request) ?? { kind: "invalid", problems: [] };

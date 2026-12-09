@@ -85,21 +85,28 @@ export type PageFileRefusal =
 
 export type PageFileRead =
   | { readonly ok: true; readonly bytes: Uint8Array }
-  | { readonly ok: false; readonly reason: PageFileRefusal };
+  /**
+   * `changing` marks a `not-a-file` that is no problem of links: the file kept changing while it
+   * was read, or its change time is ahead of the clock (Issue #128). The reason stays the same.
+   */
+  | { readonly ok: false; readonly reason: PageFileRefusal; readonly changing?: true };
 
 /**
  * The page files an ask or an update declares, read once, when they are declared, confined to the
  * project's pages folder. The session entry point implements it; ask-core never touches a file.
- * It is synchronous so that an update reads and applies with nothing in between.
+ * `read` is synchronous so that an update reads and applies with nothing in between; a page that
+ * was written a moment ago must be waited for, and that wait is `prepare`'s, made before.
  */
 export type PageFiles = {
   read(file: string): PageFileRead;
   /**
-   * The same files for one call of `ask` or `update`: the reads of one call share one wait for a
-   * page that was written a moment ago, and no other call's reads take part. Without it, the
-   * port's own `read` is used.
+   * The same files for one call of `ask` or `update`: `prepare` reads the files the call names and
+   * waits, without stopping the process, for a page that was written a moment ago (one wait for
+   * the call; no other call's reads take part), and the call's `read` then answers from what it
+   * read. Without it, the port's own `read` is used, which never waits.
    */
   forCall?(): PageFiles;
+  prepare?(files: readonly string[]): Promise<void>;
 };
 
 /**
@@ -133,12 +140,17 @@ export type LinkReadRefusal = LinkFileRefusal | "too-large" | "not-text";
  */
 export type LinkFileRead =
   | { readonly ok: true; readonly text: string; readonly bytes: number }
-  | { readonly ok: false; readonly reason: LinkReadRefusal };
+  /** `changing`: the file kept changing while it was read, as `PageFileRead`'s. */
+  | { readonly ok: false; readonly reason: LinkReadRefusal; readonly changing?: true };
 
 /** The bytes of a linked file as they are now, for a picture; no check that they are text. */
 export type LinkFileBytes =
   | { readonly ok: true; readonly bytes: Uint8Array }
-  | { readonly ok: false; readonly reason: LinkFileRefusal | "too-large" };
+  | {
+      readonly ok: false;
+      readonly reason: LinkFileRefusal | "too-large";
+      readonly changing?: true;
+    };
 
 /** The absolute path the system's opener is given, after the check made again, or why not. */
 export type LinkFilePath =
@@ -150,13 +162,23 @@ export type LinkFilePath =
  * Markdown view, the bytes of a picture and the path for the opener. Both look at the file again at that moment.
  */
 export type LinkFileAccess = {
-  read(file: string): LinkFileRead;
+  /**
+   * Asynchronous: a file changed a moment ago is waited for, without stopping the process (Issue
+   * #127).
+   */
+  read(file: string): Promise<LinkFileRead>;
   /**
    * The file's bytes as they are now, at most `limit`, by the same rules and the same open as
    * `read` but with no check that they are UTF-8 (board protocol 1.4: a picture).
    */
-  readBytes(file: string, limit: number): LinkFileBytes;
+  readBytes(file: string, limit: number): Promise<LinkFileBytes>;
   absolutePath(file: string): LinkFilePath;
+  /**
+   * The same files for one request of the shell: the reads of the request (the documents on its
+   * walk, then the picture) share one wait for a file changed a moment ago, and no other request's
+   * reads take part. Without it, each read has a wait of its own.
+   */
+  forRequest?(): LinkFileAccess;
 };
 
 /** All three: what the entry point makes, and hands to ask-core and to board-host in their parts. */

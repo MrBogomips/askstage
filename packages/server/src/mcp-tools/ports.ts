@@ -4,7 +4,7 @@ import type { AskCore } from "../core/index.ts";
 
 /**
  * The part of ask-core the tools use; the waiting `collect`'s report of the agent status is
- * optional, so test fakes may leave it out.
+ * optional, so test fakes may leave it out. `readyPages` is the `update`'s wait for its page files and is required: without it a page written a moment ago is refused.
  */
 export type ToolCore = Pick<
   AskCore,
@@ -22,6 +22,7 @@ export type ToolCore = Pick<
   | "ownerRefusal"
   | "setClientVersion"
   | "snapshot"
+  | "readyPages"
 > &
   Partial<Pick<AskCore, "waitStarted" | "takeNotices">>;
 

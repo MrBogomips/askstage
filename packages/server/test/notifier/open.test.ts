@@ -1,5 +1,14 @@
-import { afterAll, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createNotifier, onPathOf, type Spawn } from "../../src/notifier/index.ts";
@@ -39,7 +48,7 @@ const macOS = (env: Readonly<Record<string, string>> = {}) => ({
   platform: "darwin",
   env,
   exists: () => false,
-  onPath: (command: string) => command === "open",
+  locate: (command: string) => (command === "open" ? "/usr/bin/open" : undefined),
   // These tests are about the opener: the link it is given passes through unchanged.
   launch: (link: string) => link,
 });
@@ -50,7 +59,11 @@ describe("the opener", () => {
     const reported: unknown[] = [];
     createNotifier({ ...macOS(), spawn, report: (error) => reported.push(error) }).open(LINK);
     expect(spawned).toEqual([
-      { command: "open", args: [LINK], options: { shell: false, detached: true, stdio: "ignore" } },
+      {
+        command: "/usr/bin/open",
+        args: [LINK],
+        options: { shell: false, detached: true, stdio: "ignore" },
+      },
     ]);
     expect(unrefs).toEqual([1]);
     expect(reported).toEqual([]);
@@ -147,6 +160,91 @@ describe("the check", () => {
 
 const folder = mkdtempSync(join(tmpdir(), "askstage-opener-"));
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+describe("the opener's file (Issue #113, threat model T-15)", () => {
+  let before = "";
+  let root = "";
+
+  const executable = (dir: string, name: string): string => {
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, name);
+    writeFileSync(file, "#!/bin/sh\n");
+    chmodSync(file, 0o755);
+    return file;
+  };
+
+  const linux = (PATH: string, projectRoot?: string) => {
+    const { spawn, spawned } = fakeSpawn();
+    const reported: unknown[] = [];
+    const notifier = createNotifier({
+      platform: "linux",
+      env: { PATH, DISPLAY: ":0" },
+      exists: () => false,
+      launch: (link) => link,
+      spawn,
+      report: (error) => reported.push(error),
+      ...(projectRoot === undefined ? {} : { projectRoot }),
+    });
+    return { notifier, spawned, reported };
+  };
+
+  beforeEach(() => {
+    before = process.cwd();
+    root = realpathSync(mkdtempSync(join(tmpdir(), "askstage-opener-file-")));
+    process.chdir(root);
+  });
+
+  afterEach(() => {
+    process.chdir(before);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  test("a relative PATH entry holding the opener is not found: nothing can be shown, nothing starts", async () => {
+    executable(join(root, "bin"), "xdg-open");
+    for (const PATH of ["bin", "./bin", ".", ":bin", "bin:/nowhere"]) {
+      const { notifier, spawned, reported } = linux(PATH);
+      expect(await notifier.check()).toMatchObject({ showable: false, reason: "no-browser" });
+      notifier.open(LINK);
+      expect(spawned).toEqual([]);
+      expect(String((reported[0] as { code?: string }).code)).toBe("NO_BOARD_OPENER");
+    }
+  });
+
+  test("with a relative entry first, the absolute entry's file is the one started, by its absolute path", () => {
+    executable(join(root, "bin"), "xdg-open");
+    const system = executable(join(root, "system"), "xdg-open");
+    const { notifier, spawned } = linux(`bin:${join(root, "system")}`);
+    notifier.open(LINK);
+    expect(spawned.map(({ command, args }) => ({ command, args }))).toEqual([
+      { command: system, args: [LINK] },
+    ]);
+  });
+
+  test("an absolute entry inside the project is not looked in either", () => {
+    executable(join(root, "project", "bin"), "xdg-open");
+    const system = executable(join(root, "system"), "xdg-open");
+    const { notifier, spawned } = linux(
+      `${join(root, "project", "bin")}:${join(root, "system")}`,
+      join(root, "project"),
+    );
+    notifier.open(LINK);
+    expect(spawned.map(({ command }) => command)).toEqual([system]);
+  });
+
+  test("macOS's own open is started when it exists, whatever PATH holds", () => {
+    executable(join(root, "bin"), "open");
+    const { spawn, spawned } = fakeSpawn();
+    createNotifier({
+      platform: "darwin",
+      env: { PATH: "bin" },
+      exists: (path) => path === "/usr/bin/open",
+      launch: (link) => link,
+      spawn,
+      report: () => undefined,
+    }).open(LINK);
+    expect(spawned.map(({ command }) => command)).toEqual(["/usr/bin/open"]);
+  });
+});
 
 describe("PATH lookup", () => {
   test("finds an executable file in a PATH folder, and nothing else", () => {
