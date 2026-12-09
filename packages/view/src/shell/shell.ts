@@ -309,6 +309,13 @@ export class Shell {
       this.#loadingPage = undefined;
       return;
     }
+    // The user moved to a page of another file: the frame of the page left goes now, and its notice
+    // with it, whether or not the next page loads (Issue #103). The same file at another revision
+    // stays until its new frame is issued: it is loaded again, not left.
+    if (slot !== undefined && slot.file !== page.file) {
+      this.#dropSlot();
+      part("page-body").replaceChildren();
+    }
     // A slot already loading this revision keeps loading.
     if (this.#loadingPage === `${page.file}:${page.rev}`) return;
     this.#loadPage(board, page);
@@ -651,6 +658,9 @@ export class Shell {
   /** The notice speaks of the page shown: when its frame goes, its count and reasons go with it. */
   #forgetRefusals(): void {
     this.#refusals.resetPage();
+    // The `state` a refusal of the page left was owed to that page, not to the one that comes next.
+    clearTimeout(this.#stateTimer);
+    this.#stateTimer = undefined;
     const notice = part("refused");
     notice.dataset.count = "0";
     notice.dataset.reasons = "";

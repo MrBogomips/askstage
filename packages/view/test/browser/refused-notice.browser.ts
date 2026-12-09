@@ -58,6 +58,97 @@ async function answerOnItsWay(board: Board, frame: Awaited<ReturnType<typeof ope
   return board.lastRequestId("draft");
 }
 
+describe("Issue #103: the notice goes as soon as the user selects a question of another page", () => {
+  const refuseOnce = async (
+    board: Board,
+    frame: Awaited<ReturnType<typeof openProbe>>["frame"],
+  ) => {
+    await post(frame, answer({ question: "guarantee" }));
+    await until(() => board.shown("refused"), "the notice");
+  };
+
+  test("a slow ticket: the notice and the frame of the page left are gone at once, and the page that loads later starts at nothing", async () => {
+    const { board, frame } = await openProbe("n103-slow");
+    await refuseOnce(board, frame);
+    board.hold("issued");
+    await board.select("guarantee");
+    await until(async () => !(await board.shown("refused")), "the notice to go");
+    expect(await board.refused()).toEqual({ count: 0, reasons: [] });
+    expect(board.frames()).toEqual([]);
+    board.release();
+    await board.readyFrame("guarantee");
+    await expectNoNotice(board);
+    await board.close();
+  });
+
+  test("a refused ticket: the notice is gone, the page's trouble is said, and nothing of the page left stays", async () => {
+    const { board, frame } = await openProbe("n103-refused");
+    await refuseOnce(board, frame);
+    board.hold("issued");
+    await board.select("guarantee");
+    await until(() => board.sent("ticket") >= 2, "the ticket request");
+    board.tell({
+      version: BOARD_PROTOCOL_VERSION,
+      id: board.lastRequestId("ticket"),
+      type: "refused",
+      reason: "unknown-page",
+    });
+    await until(
+      async () => (await board.text("page-trouble")).startsWith("The page could not be loaded"),
+      "the page's trouble",
+    );
+    await expectNoNotice(board);
+    expect(board.frames()).toEqual([]);
+    await board.close();
+  });
+
+  test("back to the first page while the second's ticket is slow: a fresh frame of the first, and the second's late ticket is dropped", async () => {
+    const { board, frame } = await openProbe("n103-back");
+    await refuseOnce(board, frame);
+    board.hold("issued");
+    await board.select("guarantee");
+    await until(async () => !(await board.shown("refused")), "the notice to go");
+    await board.select("rollout");
+    board.release();
+    const again = await board.readyFrame("rollout");
+    expect(again).not.toBe(frame);
+    await sleep(300);
+    expect(board.frames().length).toBe(1);
+    await expectNoNotice(board);
+    await board.close();
+  });
+
+  test("an answer of the page left, refused after the user selected another page that is still loading, goes to the console only", async () => {
+    const { ask, board, frame } = await openProbe("n103-late");
+    const before = world.consoleLines.length;
+    await post(frame, answer({ summary: "the first" }));
+    await until(() => board.draftOf("rollout"), "the draft");
+    board.hold("board");
+    await board.clickSend();
+    await until(
+      async () => (await world.session.collect(ask)).events.length > 0,
+      "the answer to reach the agent",
+    );
+    board.hold("refused");
+    await post(frame, answer({ value: 2, summary: "after it was sent" }));
+    await until(() => board.down.some((message) => message.type === "board"), "the board's news");
+    board.hold("issued");
+    await board.select("guarantee");
+    await until(() => board.sent("ticket") >= 2, "the ticket request");
+    board.release();
+    await until(
+      () =>
+        world.consoleLines.slice(before).some((line) => /AskStage refused .* locked x1/.test(line)),
+      "the console line",
+      15_000,
+    );
+    await board.readyFrame("guarantee");
+    await sleep(500);
+    await expectNoNotice(board);
+    await board.close();
+  });
+});
+
 describe("Issue #105: a loss that is not the page's is not blamed on it", () => {
   test("a connection that drops while an answer is on its way is told by 'Connection lost' only", async () => {
     const { board, frame } = await openProbe("n105-offline");
