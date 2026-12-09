@@ -140,15 +140,12 @@ const documentAt = async (
 // The document at the end of the way, read now: the link's own file when there is no `via`, or the
 // file the targets lead to, each document read at this moment from the declared link on.
 const walked = async (
-  serving: LinkServing,
   links: LinkFileAccess | undefined,
-  askId: string,
+  start: string,
   request: ReadRequest | PictureRequest,
   spend: Spend,
 ): Promise<Reached | HostMessage> => {
-  const link = named(serving, askId, request, ["markdown"]);
-  if ("type" in link) return link;
-  let file = link.file;
+  let file = start;
   // A way never passes a file twice: the declared one and each one reached are on it.
   const onTheWay = new Set([file]);
   for (const target of request.via ?? []) {
@@ -167,6 +164,21 @@ const walked = async (
   return documentAt(links, request, file, spend);
 };
 
+// The reads of a request may wait, and the agent may replace its links meanwhile: once they are
+// done, the request's link must still be the one it started from (the same number, the same file),
+// else the documents it read are not sent (a link the agent replaced takes its documents with it).
+const unlessReplaced = (
+  serving: LinkServing,
+  askId: string,
+  request: ReadRequest | PictureRequest,
+  start: string,
+  reply: HostMessage,
+): HostMessage => {
+  const again = named(serving, askId, request, ["markdown"]);
+  if ("type" in again) return again;
+  return again.file === start ? reply : refused(request, ["unknown-link", UNKNOWN]);
+};
+
 /**
  * The text of a linked Markdown file as it is now, or why not; with `via`, of the file the document
  * walk reaches, named in the answer. Asynchronous: a file changed a moment ago is waited for without
@@ -178,14 +190,19 @@ export const readLink = async (
   request: ReadRequest,
   spend: Spend = () => undefined,
 ): Promise<HostMessage> => {
-  const reached = await walked(serving, requestLinks(serving), askId, request, spend);
-  if ("type" in reached) return reached;
-  return documentMessage(
-    request.id,
-    request.key,
-    reached.text,
-    request.via === undefined ? undefined : reached.file,
-  );
+  const link = named(serving, askId, request, ["markdown"]);
+  if ("type" in link) return link;
+  const reached = await walked(requestLinks(serving), link.file, request, spend);
+  const reply =
+    "type" in reached
+      ? reached
+      : documentMessage(
+          request.id,
+          request.key,
+          reached.text,
+          request.via === undefined ? undefined : reached.file,
+        );
+  return unlessReplaced(serving, askId, request, link.file, reply);
 };
 
 /**
@@ -199,8 +216,20 @@ export const pictureLink = async (
   request: PictureRequest,
   spend: Spend = () => undefined,
 ): Promise<HostMessage> => {
-  const links = requestLinks(serving);
-  const document = await walked(serving, links, askId, request, spend);
+  const link = named(serving, askId, request, ["markdown"]);
+  if ("type" in link) return link;
+  const reply = await pictureReply(requestLinks(serving), link.file, request, spend);
+  return unlessReplaced(serving, askId, request, link.file, reply);
+};
+
+// The picture the document at the end of the way names, or the refusal.
+const pictureReply = async (
+  links: LinkFileAccess | undefined,
+  start: string,
+  request: PictureRequest,
+  spend: Spend,
+): Promise<HostMessage> => {
+  const document = await walked(links, start, request, spend);
   if ("type" in document) return document;
   if (!documentWritesTarget(document.text, request.target)) {
     return refused(request, ["link-not-named", NOT_NAMED]);

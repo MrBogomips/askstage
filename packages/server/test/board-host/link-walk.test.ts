@@ -4,7 +4,8 @@ import {
   LINK_BUDGET_BYTES_PER_TOKEN,
   LINK_BUDGET_CAPACITY,
 } from "../../src/board-host/link-budget.ts";
-import { PLAIN, version } from "./helpers.ts";
+import { type BoardSocket, PLAIN, version } from "./helpers.ts";
+import { PNG_RGB_3X2 } from "./picture-fixtures.ts";
 import { expectHostMessage, nextState, shell } from "./protocol-requests.ts";
 import { refusedFor, withWalk } from "./walk-board.ts";
 
@@ -486,6 +487,58 @@ describe("the link the walk starts from", () => {
       await board.next();
       await board.send(shell("read", 2, { key: keys.Plan, via: ["risks.md"] }));
       await refusedFor(board, 2, "unknown-link");
+    });
+  });
+
+  describe("a link the agent replaces while the reads wait takes its documents with it", () => {
+    const replaced = [{ action: "links", links: [{ name: "Other", file: "plan.md" }] }];
+    const PICTURES = { "plan.md": "# Plan\n\n![flow](img/flow.png)", "img/flow.png": PNG_RGB_3X2 };
+
+    // The next message that answers request `id`, whatever state messages come before it.
+    const answerTo = async (board: BoardSocket, id: number) => {
+      for (let at = 0; at < 10; at += 1) {
+        const message = expectHostMessage(await board.next()) as { id?: number };
+        if (message.id === id) return message;
+      }
+      throw new Error(`no answer to request ${id}`);
+    };
+
+    test("a read of the link's own document", async () => {
+      await withWalk(FILES, async ({ host, board, keys }) => {
+        host.linkFiles.delay(60);
+        await board.send(shell("read", 1, { key: keys.Plan }));
+        await Bun.sleep(20);
+        expect(host.core.update({ askId: PLAIN.askId, actions: replaced }).kind).toBe("updated");
+        expect(await answerTo(board, 1)).toMatchObject({ type: "refused", reason: "unknown-link" });
+      });
+    });
+
+    test("a read with via, whose documents are read one after another", async () => {
+      await withWalk(FILES, async ({ host, board, keys }) => {
+        host.linkFiles.delay(40);
+        await board.send(shell("read", 1, { key: keys.Plan, via: ["risks.md", "deep/more.md"] }));
+        await Bun.sleep(60);
+        expect(host.core.update({ askId: PLAIN.askId, actions: replaced }).kind).toBe("updated");
+        expect(await answerTo(board, 1)).toMatchObject({ type: "refused", reason: "unknown-link" });
+      });
+    });
+
+    test("a picture", async () => {
+      await withWalk(PICTURES, async ({ host, board, keys }) => {
+        host.linkFiles.delay(60);
+        await board.send(shell("picture", 1, { key: keys.Plan, target: "img/flow.png" }));
+        await Bun.sleep(20);
+        expect(host.core.update({ askId: PLAIN.askId, actions: replaced }).kind).toBe("updated");
+        expect(await answerTo(board, 1)).toMatchObject({ type: "refused", reason: "unknown-link" });
+      });
+    });
+
+    test("and with nobody replacing anything, the same requests are answered", async () => {
+      await withWalk(PICTURES, async ({ host, board, keys }) => {
+        host.linkFiles.delay(20);
+        await board.send(shell("picture", 1, { key: keys.Plan, target: "img/flow.png" }));
+        expect(await answerTo(board, 1)).toMatchObject({ type: "picture" });
+      });
     });
   });
 
