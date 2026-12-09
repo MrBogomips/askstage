@@ -7,7 +7,7 @@ These notes say what the feedback dialog offers once a session picture is saved.
 - **Find the picture without searching for it.** After "Continue on GitHub ↗" saves the picture, the dialog says where it is, and beside that line:
   - on macOS, "Show in Finder" opens Finder with the picture selected;
   - on Linux with a desktop, "Open its folder" opens `.askstage/media/` in the file manager.
-  Drag the picture from there onto the GitHub Issue.
+  Drag the picture from there onto the GitHub Issue. The control is dimmed for one second after it appears, and a press in that second does nothing: it can stand where "Continue on GitHub ↗" was, and a second press meant for Continue should not open the file manager.
 
 ## When the control is not there
 

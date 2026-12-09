@@ -256,8 +256,11 @@ describe("reveal", () => {
       reveal: () => new Promise((resolve) => (release = resolve)),
     };
     const host = startHost({ ports: await freeRange(1), pictures, opener: given });
-    // Every `done` the host tries to write to any socket, as `ws` is handed it: a socket that is
-    // closing drops it silently, so the wire alone cannot show an answer that was tried.
+    // Every `done` handed to `ws`, on any socket. What this pins is the outcome: no tab, old or new,
+    // gets an answer to the older tab's request. It does not single out `#answerLater`'s check of the
+    // connection's phase: the older socket is already closed when the opening ends, and `#send` drops
+    // a message to a socket that is not open before `ws` sees it, so that check cannot be told apart
+    // from the socket's own state here.
     const attempted: string[] = [];
     const send = WebSocket.prototype.send;
     WebSocket.prototype.send = function (this: WebSocket, ...args: Parameters<typeof send>) {
