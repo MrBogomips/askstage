@@ -32,7 +32,7 @@ import {
   statusOf,
 } from "./model.ts";
 import { overNetwork, showNetwork } from "./network.ts";
-import { nextQuestionAfterSend } from "./next-question.ts";
+import { movedWords, nextQuestionAfterSend } from "./next-question.ts";
 import { keepNoticeFloor } from "./notice-floor.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
 import { plainForm, plainKeyOf } from "./plain-form.ts";
@@ -276,6 +276,8 @@ export class Shell {
 
   #select(questionId: string): void {
     this.#active = questionId;
+    // The user's own move is not announced, and what was said of the last move is no longer true.
+    part("moved").textContent = "";
     this.#render();
   }
 
@@ -295,7 +297,10 @@ export class Shell {
     const board = this.#board;
     if (pending === undefined || board === undefined || this.#active !== pending.from) return;
     const next = nextQuestionAfterSend(board, pending.from, pending.sent);
-    if (next !== undefined) this.#active = next;
+    if (next === undefined) return;
+    this.#active = next;
+    // Announced once, politely; focus is left where it was (Issue #111).
+    part("moved").textContent = movedWords(board, next) ?? "";
   }
 
   // ---- The page frame and the plain form ----

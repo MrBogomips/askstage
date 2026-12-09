@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Board } from "../src/shell/model.ts";
-import { nextQuestionAfterSend } from "../src/shell/next-question.ts";
+import { movedWords, nextQuestionAfterSend } from "../src/shell/next-question.ts";
 import { DEFAULT_PREFERENCES } from "../src/shell/preferences.ts";
 
 // Next question after Send (EXPERIENCE.md, View; FR-25): when the question shown is no longer open to
@@ -126,5 +126,16 @@ describe("the next question after a Send", () => {
     expect(
       after(board(["answered", "answered", "answered", "open"], { pages }), "q0", ["q1", "q2"]),
     ).toBe("q3");
+  });
+});
+
+describe("the words that announce the move (Issue #111)", () => {
+  test("are the question's number and title, by its place in the ask", () => {
+    const shown = board(["answered", "open"]);
+    expect(movedWords(shown, "q1")).toBe("Question 2 · Question 1");
+  });
+
+  test("are nothing for a question the ask does not have", () => {
+    expect(movedWords(board(["open"]), "nope")).toBeUndefined();
   });
 });

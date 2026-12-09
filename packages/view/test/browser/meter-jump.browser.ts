@@ -232,6 +232,23 @@ describe("Next question after Send", () => {
     await board.close();
   });
 
+  test("on: the move is announced once, politely, in the live region; a user's own selection is not announced", async () => {
+    const board = await open(["a", "b", "c"]);
+    const moved = board.part("moved");
+    expect(await moved.getAttribute("aria-live")).toBe("polite");
+    await turnOn(board);
+    await answerAndSend(board, "a");
+    await until(async () => (await current(board)) === "b", "the selection to move to b");
+    await until(
+      async () => /^Question 2 · \S/.test((await moved.textContent()) ?? ""),
+      "the move to be announced",
+    );
+    // A click in the list is the user's own move: nothing is announced for it.
+    await board.select("c");
+    expect((await moved.textContent()) ?? "").toBe("");
+    await board.close();
+  });
+
   test("on: a question ready to send is skipped, and the list wraps to the first", async () => {
     const board = await open(["a", "b", "c", "d"]);
     await turnOn(board);
