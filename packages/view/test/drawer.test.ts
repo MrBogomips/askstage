@@ -79,13 +79,6 @@ beforeEach(() => {
   });
 });
 
-const pointer = (
-  target: HTMLElement,
-  type: "pointerenter" | "pointerleave",
-  pointerType = "mouse",
-) =>
-  target.dispatchEvent(new window.MouseEvent(type, { bubbles: false }) as unknown as Event) &&
-  Object.assign(target, {});
 const enter = (pointerType = "mouse") => {
   const event = new window.Event("pointerenter") as unknown as Event & { pointerType: string };
   event.pointerType = pointerType;
@@ -96,8 +89,7 @@ const leave = (pointerType = "mouse") => {
   event.pointerType = pointerType;
   part("answers").dispatchEvent(event);
 };
-void pointer;
-const escape = () =>
+const pressEscape = () =>
   doc.dispatchEvent(
     new window.KeyboardEvent("keydown", {
       key: "Escape",
@@ -260,19 +252,19 @@ describe("closing", () => {
 
   test("Escape closes a pinned drawer and a preview, the focus to the tab", () => {
     tab().click();
-    escape();
+    pressEscape();
     expect(drawer.open).toBe(false);
     expect(doc.activeElement).toBe(tab());
     enter();
     advance(150);
-    escape();
+    pressEscape();
     expect(drawer.open).toBe(false);
   });
 
   test("Escape belongs to the dialog or the menu or the chat that is open over it", () => {
     tab().click();
     covered = true;
-    escape();
+    pressEscape();
     expect(drawer.pinned).toBe(true);
   });
 

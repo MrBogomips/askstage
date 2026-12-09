@@ -17,7 +17,7 @@ import { drawHeader, endHeader } from "./header-state.ts";
 import { formOf } from "./list-form.ts";
 import { lookOf } from "./look-of.ts";
 import { boardMenus } from "./menu.ts";
-import { allRowsOf, type Board, shownWith } from "./model.ts";
+import { allRowsOf, type Board } from "./model.ts";
 import { mediaQueries, narrowForm } from "./narrow-model.ts";
 import { HELD_NOTE, MENU_OPEN_NOTE } from "./notes.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
