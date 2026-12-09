@@ -12,6 +12,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Page } from "playwright";
 import {
   Board,
   post,
@@ -90,19 +91,44 @@ type State = {
   readonly cutNotices: readonly string[];
   /** The notices whose top is above the main area's top: cut there by its clip. */
   readonly aboveMain: readonly string[];
+  /** What the box of the closing notice measures: the floor the shell set and the parts of it. */
+  readonly closing?: Closing;
+};
+type Closing = {
+  readonly floor: number;
+  readonly box: number;
+  readonly frame: number;
+  readonly line: number;
+  /** How much of the notice's text its box does not show: what it scrolls for. */
+  readonly hidden: number;
+  readonly gap: number;
+  readonly bar: number;
+  readonly barInside: boolean;
+  readonly buttonsWhole: boolean;
+  /**
+   * What the box needs to hold the whole of what must not scroll away: its frame, the sentence, a
+   * line of the reason, the visible counts, the gap and the countdown's row.
+   */
+  readonly needed: number;
+  /** The visible counts lie wholly inside what the notice shows of itself. */
+  readonly countsInside: boolean;
+  /** How far the reason's height is from a whole number of its lines, in px; 0 with no reason. */
+  readonly reasonOff: number;
 };
 type SizeReport = Record<string, State>;
 
 /**
  * Runs in the page at its present size: the controls in each state asked for. A state is the
  * network (this machine or over it), the token-files list (closed or open) and, for the worst
- * board, the connection lost. The page leaves each as it found it.
+ * board, the connection lost. The page leaves each as it found it. A board the agent closed waits
+ * two frames in each state, for the shell to measure its notice again as it does when the room
+ * changes (`notice-floor.ts`).
  */
-function measureStates(wanted: {
+async function measureStates(wanted: {
   readonly lost: boolean;
   readonly open: readonly boolean[];
   readonly controls: readonly string[];
-}): SizeReport {
+}): Promise<SizeReport> {
   const part = (name: string) => document.querySelector<HTMLElement>(`[data-shell="${name}"]`);
   const root = part("root") as HTMLElement;
   const network = part("network") as HTMLElement;
@@ -175,11 +201,73 @@ function measureStates(wanted: {
         }
       }
     }
+    // The box of the closing notice: the floor the shell measured for it, and what it holds.
+    let closing: Closing | undefined;
+    const boxNode = part("notice-box");
+    const noticeNode = part("notice");
+    if (boxNode !== null && !boxNode.hidden && noticeNode !== null && !noticeNode.hidden) {
+      const boxRect = boxNode.getBoundingClientRect();
+      const boxStyle = getComputedStyle(boxNode);
+      const clipBottom = boxRect.bottom - Number.parseFloat(boxStyle.borderBottomWidth);
+      const bar = part("closing-bar");
+      const barRect = bar?.getBoundingClientRect();
+      const buttons = ["closing-keep", "closing-now"].map((name) =>
+        part(name)?.getBoundingClientRect(),
+      );
+      const part_ = (selector: string) => noticeNode.querySelector<HTMLElement>(selector);
+      const counts = [
+        ...noticeNode.querySelectorAll<HTMLElement>(".as-notice-long, .as-notice-short"),
+      ].find((node) => getComputedStyle(node).display !== "none");
+      const countsRect = counts?.getBoundingClientRect();
+      const shownRect = noticeNode.getBoundingClientRect();
+      const lineHeight = Number.parseFloat(getComputedStyle(noticeNode).lineHeight);
+      const frameSize = [
+        boxStyle.borderTopWidth,
+        boxStyle.borderBottomWidth,
+        boxStyle.paddingTop,
+        boxStyle.paddingBottom,
+      ].reduce((sum, value) => sum + Number.parseFloat(value), 0);
+      const reasonNode = part_(".as-notice-reason");
+      const reasonLines =
+        reasonNode === null ? 0 : reasonNode.getBoundingClientRect().height / lineHeight;
+      closing = {
+        reasonOff: Math.abs(reasonLines - Math.round(reasonLines)) * lineHeight,
+        needed:
+          frameSize +
+          (part_("strong")?.getBoundingClientRect().height ?? lineHeight) +
+          (part_(".as-notice-reason") === null ? 0 : lineHeight) +
+          (countsRect?.height ?? 0) +
+          (Number.parseFloat(boxStyle.rowGap) || 0) +
+          (barRect?.height ?? 0),
+        countsInside:
+          countsRect === undefined ||
+          (countsRect.top >= shownRect.top - 0.5 &&
+            countsRect.bottom <= Math.min(shownRect.bottom, clipBottom) + 0.5),
+        floor: Number.parseFloat(boxNode.style.getPropertyValue("--notice-floor")),
+        box: boxRect.height,
+        frame: [
+          boxStyle.borderTopWidth,
+          boxStyle.borderBottomWidth,
+          boxStyle.paddingTop,
+          boxStyle.paddingBottom,
+        ].reduce((sum, value) => sum + Number.parseFloat(value), 0),
+        line: Number.parseFloat(getComputedStyle(noticeNode).lineHeight),
+        hidden: Math.max(0, noticeNode.scrollHeight - noticeNode.clientHeight),
+        gap: Number.parseFloat(boxStyle.rowGap) || 0,
+        bar: barRect?.height ?? 0,
+        barInside: barRect !== undefined && barRect.bottom <= clipBottom + 0.5,
+        buttonsWhole: buttons.every(
+          (rect) =>
+            rect !== undefined && rect.top >= boxRect.top - 0.5 && rect.bottom <= clipBottom + 0.5,
+        ),
+      };
+    }
     return {
       boxes,
       unreachable,
       cutNotices,
       aboveMain,
+      ...(closing === undefined ? {} : { closing }),
       mainOverflow: Math.max(
         Math.round(main.scrollHeight - main.clientHeight),
         Math.round(clipped),
@@ -221,6 +309,12 @@ function measureStates(wanted: {
     restoreProgress = probe();
   }
   const out: SizeReport = {};
+  const frames = async (): Promise<void> => {
+    if (part("notice-box")?.hidden !== false) return;
+    await new Promise<void>((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => done())),
+    );
+  };
   if (wanted.lost) {
     connection.hidden = false;
     connection.textContent = "Connection lost: trying again…";
@@ -233,6 +327,7 @@ function measureStates(wanted: {
     else delete root.dataset.network;
     for (const open of wanted.open) {
       note.open = open;
+      await frames();
       out[`${lan ? "network" : "loopback"}${open ? ", token files open" : ""}`] = report();
     }
   }
@@ -268,7 +363,7 @@ const tokenFile = () => join(world.session.project, ".askstage", "tokens.json");
 let askCount = 0;
 
 /** An ask of 12 questions on one page, with titles as long as an agent may write them. */
-async function openBoard(label: string) {
+async function openBoard(label: string, before?: (page: Page) => Promise<void>) {
   askCount += 1;
   const file = world.session.copyPage(
     `sweep-${askCount}.html`,
@@ -282,7 +377,7 @@ async function openBoard(label: string) {
     })),
     pages: [{ file, questions: [...ids] }],
   });
-  const board = await Board.open(world, ask);
+  const board = await Board.open(world, ask, before === undefined ? {} : { before });
   await board.page.setViewportSize({ width: 1280, height: 800 });
   await installWorstProgress(board.page);
   return { ask, board, frame: await board.pageFrame("q0") };
@@ -302,8 +397,8 @@ async function quietBoard(label: string) {
 }
 
 /** The worst board: a full bar with an open value, refused messages, a long status. */
-async function worstBoard(label: string) {
-  const { ask, board, frame } = await openBoard(`${label}-worst`);
+async function worstBoard(label: string, before?: (page: Page) => Promise<void>) {
+  const { ask, board, frame } = await openBoard(`${label}-worst`, before);
   for (const id of ids) {
     await post(frame, answerOf(id, { note: `the value of ${id} `.repeat(30) }, `Answer for ${id}`));
   }
@@ -421,49 +516,88 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
 
 describe("T-4: the countdown of the agent's close, with the worst above it", () => {
   // The notice and the countdown are the first parts of the main area, so they are what an overflow
-  // would cut first: the sizes where the tallest face leaves the main area short, and the
-  // smallest window.
-  const SIZES_OF_THE_CLOSE = [
-    { width: 700, height: 520 },
-    { width: 760, height: 530 },
-    { width: 700, height: 420 },
-    { width: 360, height: 420 },
-    // Where the notice says its counts short (Issue #81), and the widths between.
-    { width: 480, height: 420 },
-    { width: 699, height: 700 },
-    { width: 900, height: 420 },
-    { width: 1439, height: 519 },
-    { width: 1280, height: 600 },
-  ];
+  // would cut first. Every size of the sweep from 360 px wide: the sizes where the tallest face
+  // leaves the main area short, where the counts are said short (Issue #81), where the countdown's
+  // row wraps differently, and the smallest window.
+  const SIZES_OF_THE_CLOSE = SIZES.filter((size) => size.width >= CLAIMED.width);
+
+  /** The board with the worst above the controls, which the agent has closed, its countdown running. */
+  const closedWorstBoard = async (
+    label: string,
+    tokens: Record<string, string>,
+    before?: (page: Page) => Promise<void>,
+  ) => {
+    writeTokens(tokens);
+    const { ask, board } = await worstBoard(label, before);
+    rmSync(tokenFile(), { force: true });
+    await world.session.update(ask.askId, [
+      { action: "close", reason: "I have what I need. ".repeat(20) },
+    ]);
+    await until(() => board.shown("closing-bar"), "the countdown");
+    return board;
+  };
+  const closing = { lost: true, open: [false, true], controls: ["closing-keep", "closing-now"] };
+  /** What the box must hold: its frame, a line of the notice, the gap and the countdown's row. */
+  const floorOf = (box: Closing) => box.frame + box.line + box.gap + box.bar;
+
+  /** What a state of the closed worst board holds against the layout rule. */
+  const problemsOf = (at: string, now: State): string[] => {
+    const problems: string[] = [];
+    if (now.unreachable.length > 0) problems.push(`${at}: ${now.unreachable.join(", ")}`);
+    // The notice keeps a line, inside its box, above the countdown's row.
+    if (now.cutNotices.length > 0) problems.push(`${at}: ${now.cutNotices.join(", ")}`);
+    // The notice's first line is in view, and what is above the controls fits the main area
+    // (Issue #116): the clip at the main area's top cuts nothing of it.
+    if (now.aboveMain.length > 0) problems.push(`${at}: ${now.aboveMain.join(", ")}`);
+    if (now.mainOverflow > 1) problems.push(`${at}: main overflows by ${now.mainOverflow}`);
+    // The shell's floor for the box is what the box keeps, and the box holds it whole.
+    const box = now.closing;
+    if (box === undefined) return [...problems, `${at}: no box for the notice`];
+    if (Math.abs(box.floor - floorOf(box)) > 0.6) {
+      problems.push(`${at}: floor ${box.floor} px, measured ${floorOf(box)} px`);
+    }
+    if (!box.barInside || !box.buttonsWhole) problems.push(`${at}: the countdown is cut`);
+    // The reason is a whole number of lines, so that its last line shows its ellipsis.
+    if (box.reasonOff > 0.5) {
+      problems.push(`${at}: the reason is cut through a line (${box.reasonOff} px)`);
+    }
+    // Wherever the sentence, a line of the reason, the counts and the countdown fit the box, the
+    // counts are in view: only the reason gives way before them (Issue #116).
+    if (box.box + 0.5 >= box.needed && !box.countsInside) {
+      problems.push(
+        `${at}: the counts scroll out of a box of ${box.box} px that needs ${box.needed} px`,
+      );
+    }
+    return problems;
+  };
+
   // The widest spacing runs in Verdana too, so a machine without Zapfino (CI) still checks it.
-  for (const set of [TOKEN_SETS[0], TOKEN_SETS[2], TOKEN_SETS[3]] as TokenSet[]) {
+  for (const set of TOKEN_SETS) {
     test(`${set.name}: Keep it on screen and Close now are in the window and take a click, with the connection lost, on this machine and over the network`, async () => {
       if (set.name.includes("Zapfino") && !(await zapfinoRuns(world))) return;
-      writeTokens(set.tokens);
-      const { ask, board } = await worstBoard(`close-${SET_SLUG(set)}`);
-      rmSync(tokenFile(), { force: true });
-      await world.session.update(ask.askId, [
-        { action: "close", reason: "I have what I need. ".repeat(20) },
-      ]);
-      await until(() => board.shown("closing-bar"), "the countdown");
-      // While the countdown runs: both buttons show. The sizes take far less than its 15 s.
+      const board = await closedWorstBoard(`close-${SET_SLUG(set)}`, set.tokens);
+      // The countdown runs 15 s, which the sizes take longer than: "Keep it on screen" stops it, and
+      // the board is then put back as it was while it counted (both buttons, the countdown's words),
+      // which the test checks against the layout it had.
+      await board.page.setViewportSize({ width: 700, height: 520 });
+      await settle(board);
+      const counting = await barAndBox(board);
+      await board.part("closing-keep").click();
+      await board.page.evaluate(() => {
+        const part = (name: string) =>
+          document.querySelector(`[data-shell="${name}"]`) as HTMLElement;
+        part("closing-keep").hidden = false;
+        part("closing-countdown").textContent = "Closing in 15 s";
+      });
+      await settle(board);
+      expect(await barAndBox(board)).toEqual(counting);
       const problems: string[] = [];
       for (const size of SIZES_OF_THE_CLOSE) {
         await board.page.setViewportSize(size);
         await settle(board);
-        const states = await board.page.evaluate(measureStates, {
-          lost: true,
-          open: [false, true],
-          controls: ["closing-keep", "closing-now"],
-        });
+        const states = await board.page.evaluate(measureStates, closing);
         for (const [state, now] of Object.entries(states)) {
-          if (now.unreachable.length > 0) {
-            problems.push(`${size.width}x${size.height}, ${state}: ${now.unreachable.join(", ")}`);
-          }
-          // The notice keeps a line, inside its box, above the countdown's row.
-          if (now.cutNotices.length > 0) {
-            problems.push(`${size.width}x${size.height}, ${state}: ${now.cutNotices.join(", ")}`);
-          }
+          problems.push(...problemsOf(`${size.width}x${size.height}, ${state}`, now));
         }
       }
       expect(await board.shown("closing-keep")).toBe(true);
@@ -471,8 +605,148 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
       expect(await board.shown("close")).toBe(false);
       await board.close();
       expect(problems).toEqual([]);
-    }, 120_000);
+    }, 400_000);
   }
+
+  /** The countdown's row and its box as laid out: what the frozen countdown must keep. */
+  const barAndBox = (board: Board) =>
+    board.page.evaluate(() => {
+      const size = (name: string) => {
+        const rect = (
+          document.querySelector(`[data-shell="${name}"]`) as HTMLElement
+        ).getBoundingClientRect();
+        return [Math.round(rect.width * 10) / 10, Math.round(rect.height * 10) / 10];
+      };
+      return { bar: size("closing-bar"), box: size("notice-box") };
+    });
+
+  test("while the countdown is counting: Keep it on screen and Close now are in the window, whole, in the sizes of the close", async () => {
+    // The sizes where the countdown's row wraps three ways and the notice has least room, run on a
+    // board whose countdown is still counting (they take far less than its 15 s).
+    const board = await closedWorstBoard("close-counting", {});
+    const problems: string[] = [];
+    for (const size of [
+      { width: 700, height: 520 },
+      { width: 760, height: 530 },
+      { width: 700, height: 420 },
+      { width: 360, height: 420 },
+    ]) {
+      await board.page.setViewportSize(size);
+      await settle(board);
+      const states = await board.page.evaluate(measureStates, closing);
+      for (const [state, now] of Object.entries(states)) {
+        problems.push(...problemsOf(`${size.width}x${size.height}, ${state}`, now));
+      }
+    }
+    expect(await board.shown("closing-keep")).toBe(true);
+    expect(await board.text("closing-countdown")).toMatch(/^Closing in \d+ s$/);
+    await board.close();
+    expect(problems).toEqual([]);
+  }, 60_000);
+
+  test("a box held to its floor keeps the countdown whole, and the floor is what the box keeps", async () => {
+    const board = await closedWorstBoard("close-floor", {});
+    // More above the box than the window has room for: the main area's padding stands for it.
+    await board.page.evaluate(() => {
+      (document.querySelector('[data-shell="main"]') as HTMLElement).style.paddingTop = "400px";
+    });
+    const problems: string[] = [];
+    for (const size of [
+      { width: 700, height: 520 },
+      { width: 760, height: 530 },
+      { width: 1280, height: 600 },
+      { width: 900, height: 700 },
+    ]) {
+      await board.page.setViewportSize(size);
+      await settle(board);
+      const states = await board.page.evaluate(measureStates, closing);
+      for (const [state, now] of Object.entries(states)) {
+        const at = `${size.width}x${size.height}, ${state}`;
+        const box = now.closing;
+        if (box === undefined) problems.push(`${at}: no box for the notice`);
+        else {
+          if (Math.abs(box.box - box.floor) > 0.6) {
+            problems.push(`${at}: the box is ${box.box} px, its floor ${box.floor} px`);
+          }
+          if (Math.abs(box.floor - floorOf(box)) > 0.6) {
+            problems.push(`${at}: floor ${box.floor} px, measured ${floorOf(box)} px`);
+          }
+          if (!box.barInside || !box.buttonsWhole) problems.push(`${at}: the countdown is cut`);
+          if (box.hidden < box.line) problems.push(`${at}: the notice gave up no text`);
+        }
+        if (now.unreachable.length > 0) problems.push(`${at}: ${now.unreachable.join(", ")}`);
+      }
+    }
+    await board.close();
+    expect(problems).toEqual([]);
+  }, 60_000);
+
+  test("while the page has room to give, the box keeps its whole notice and the page gives way", async () => {
+    // Sizes where the notice fits whole beside a page smaller than it prefers: were the box to give
+    // way first, its text would scroll while the page kept its room. The page has no floor of its
+    // own (EXPERIENCE, What gives way), and how much of it is left depends on the system's fonts:
+    // a page above 0 px shows the size still tests this case.
+    const board = await closedWorstBoard("close-page-first", {});
+    const problems: string[] = [];
+    for (const size of [
+      { width: 760, height: 600 },
+      { width: 900, height: 600 },
+      { width: 1280, height: 520 },
+      { width: 1280, height: 600 },
+    ]) {
+      await board.page.setViewportSize(size);
+      await settle(board);
+      const states = await board.page.evaluate(measureStates, closing);
+      for (const [state, now] of Object.entries(states)) {
+        const at = `${size.width}x${size.height}, ${state}`;
+        if ((now.closing?.hidden ?? 1) > 1) {
+          problems.push(
+            `${at}: the notice scrolls (${now.closing?.hidden} px) with the page at ${now.page} px`,
+          );
+        }
+        if (now.page <= 0)
+          problems.push(`${at}: the page has no room left, so this size tests nothing`);
+      }
+    }
+    await board.close();
+    expect(problems).toEqual([]);
+  }, 60_000);
+
+  test("a look that arrives after the close measures the floor again", async () => {
+    // With no ResizeObserver in the page, only the shell's own calls measure the floor: the drawing
+    // of the closed board, and the look. (With one, a look that changes the spacing also resizes the
+    // main area, and the observer measures it whatever the look's handler does.)
+    const board = await closedWorstBoard("close-look", {}, async (page) => {
+      await page.addInitScript(() => {
+        window.ResizeObserver = class {
+          observe(): void {}
+          unobserve(): void {}
+          disconnect(): void {}
+        };
+      });
+    });
+    await board.page.setViewportSize({ width: 1280, height: 600 });
+    await settle(board);
+    const floor = () =>
+      board.page.evaluate(() =>
+        Number.parseFloat(
+          (
+            document.querySelector('[data-shell="notice-box"]') as HTMLElement
+          ).style.getPropertyValue("--notice-floor"),
+        ),
+      );
+    const before = await floor();
+    expect(before).toBeGreaterThan(0);
+    // The session process sends the look at every connect; this one changes only the spacing that
+    // pads the box (12 px to 18 px, above and below).
+    const look = board.down.findLast((message) => message.type === "look") as unknown as {
+      scalars: Record<string, string>;
+    };
+    expect(look).toBeDefined();
+    board.tell({ ...look, scalars: { ...look.scalars, "space-3": "18px" } } as never);
+    await until(async () => Math.abs((await floor()) - (before + 12)) < 0.6, "the floor again");
+    await board.close();
+  }, 60_000);
 });
 
 describe("T-4: a click aimed at Postpone never declines, whatever the page sends meanwhile", () => {

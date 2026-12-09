@@ -285,14 +285,38 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
   test("the closing notice's box is a grid of two rows that is never shorter than they need", async () => {
     const notice = await read("notice.css");
     const box = ruleOf(notice, ".as-notice-box");
-    // A line of the notice and the countdown's row, wrapped or not: the box clips what leaves it, but
-    // is not a scroll container, so its own minimum is what its rows need (threat model, T-4).
+    // A line of the notice and the countdown's row, wrapped or not: the box clips what leaves it and
+    // is not a scroll container. Its floor is the measure the shell sets (`notice-floor.ts`); a
+    // browser's own minimum for a grid is its whole height, which is the notice cut at the main
+    // area's top in a short window (threat model, T-4). With no measure the box keeps that minimum.
     expect(box).toContain("display: grid");
     expect(box).toContain("grid-template-rows: minmax(1lh, auto)");
     expect(box).toContain("overflow: clip");
-    expect(box).toContain("min-height: auto");
+    expect(box).toContain("min-height: var(--notice-floor, auto)");
+    // The box gives up its text after the page has given up its room, as it did when it could not
+    // shrink at all: while it shows, the page shrinks by a weight far above the box's, and below the
+    // notices' (shell-seams.md, Layout rule).
+    expect(box).toContain("flex: 0 1 auto");
+    expect(ruleOf(notice, ".as-main:has(> .as-notice-box:not([hidden])) > .as-frame")).toContain(
+      "flex-shrink: 100000",
+    );
     // The notice gives way and scrolls; the countdown's row is whole.
-    expect(ruleOf(notice, ".as-notice-box > .as-notice-text")).toContain("overflow: auto");
+    const text = ruleOf(notice, ".as-notice-box > .as-notice-text");
+    expect(text).toContain("overflow: auto");
+    // Inside it the reason gives way before the counts do: to a line, and the sentence and the counts
+    // keep their size (Issue #116).
+    expect(text).toContain("display: flex");
+    expect(text).toContain("flex-direction: column");
+    const reason = ruleOf(notice, ".as-notice-box > .as-notice-text > .as-notice-reason");
+    expect(reason).toContain("flex: 0 1 auto");
+    expect(reason).toContain("min-height: 1lh");
+    // The lines it keeps are the whole lines the box has room for, which the shell sets (`notice-floor.ts`).
+    expect(ruleOf(notice, ".as-notice-reason")).toContain(
+      "-webkit-line-clamp: var(--notice-lines, 3)",
+    );
+    expect(ruleOf(notice, ".as-notice-box > .as-notice-text > :not(.as-notice-reason)")).toContain(
+      "flex: none",
+    );
     expect(notice).not.toMatch(/\.as-closing-bar\s*\{[^}]*overflow/);
     // Of the two counts the look shows one by the window, and a small window keeps the reason on a line.
     expect(ruleOf(notice, ".as-notice-short")).toContain("display: none");

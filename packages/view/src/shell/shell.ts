@@ -32,6 +32,7 @@ import {
 } from "./model.ts";
 import { overNetwork, showNetwork } from "./network.ts";
 import { nextQuestionAfterSend } from "./next-question.ts";
+import { keepNoticeFloor } from "./notice-floor.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
 import { plainForm, plainKeyOf } from "./plain-form.ts";
 import { OverLongMemory } from "./plain-overlong.ts";
@@ -100,6 +101,8 @@ export class Shell {
   readonly #overLong = new OverLongMemory();
   readonly #chat: ChatColumn;
   readonly #links: Links;
+  /** Measures the closing notice's floor again (`notice-floor.ts`). */
+  readonly #noticeFloor: () => void;
 
   constructor(location: Location) {
     const askId = location.pathname.split("/")[2] ?? "";
@@ -123,7 +126,11 @@ export class Shell {
         discarded: () => this.#end("discarded"),
         moved: () => this.#end("moved"),
         refused: (message) => this.#refusedOutright(message),
-        look: (message) => this.#extras.look(message),
+        look: (message) => {
+          this.#extras.look(message);
+          // The look is sent at every connect, after the close too: its spacing pads the notice's box.
+          this.#noticeFloor();
+        },
         live: (live) => {
           // A seam for the look: the connection's state, beside the words that say it.
           part("root").dataset.connection = live ? "live" : "lost";
@@ -173,6 +180,7 @@ export class Shell {
           target,
         }),
     });
+    this.#noticeFloor = keepNoticeFloor(part("notice-box"), part("notice"), part("closing-bar"));
     this.#wireControls();
     this.#watchTheme();
   }
@@ -231,6 +239,8 @@ export class Shell {
     this.#links.render(board.document, shownWith(board, active));
     this.#postState();
     this.#extras.render(board, active, this.#chat.marks.questions);
+    // After the extras have shown the countdown's row: the floor holds the row as it is laid out.
+    if (board.state.closed !== undefined) this.#noticeFloor();
     this.#showSelected(active);
   }
 
