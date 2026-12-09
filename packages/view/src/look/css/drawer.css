@@ -21,6 +21,13 @@
   min-height: 0;
 }
 
+/* Open, the drawer is as tall as its cards, up to 46% of the main area (its floor, when that is
+   more); past it the cards scroll in their own box. The head and the commands keep their size. */
+.as-drawer[data-open] {
+  min-height: var(--drawer-floor);
+  max-height: max(var(--drawer-floor), 46%);
+}
+
 .as-drawer-tab {
   position: absolute;
   right: 12px;
@@ -93,6 +100,7 @@
 
 .as-drawer-panel {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: var(--space-2);
   max-height: 0;
@@ -102,7 +110,6 @@
   pointer-events: none;
   transition:
     max-height var(--time-drawer) var(--ease),
-    min-height var(--time-drawer) var(--ease),
     visibility var(--time-drawer) var(--ease);
 }
 
@@ -110,11 +117,8 @@
   outline: none;
 }
 
-/* Open, the panel is as tall as its cards, up to 46% of the main area (the floor, when that is less);
-   past it the cards scroll in their own box. The head and the commands keep their size. */
 .as-drawer[data-open] .as-drawer-panel {
-  min-height: var(--drawer-floor);
-  max-height: max(var(--drawer-floor), 46cqh);
+  max-height: 100vh;
   padding: 0 0 4px;
   visibility: visible;
   pointer-events: auto;
@@ -221,6 +225,8 @@
   box-shadow: var(--shadow-well);
 }
 
+/* Above the panel, so that it shows with the drawer closed too: a Send from the header's list
+   that the session refused says so here. */
 .as-drawer-note {
   flex: 0 1000000 auto;
   min-height: var(--note-floor);
@@ -269,8 +275,8 @@
   color: var(--muted);
 }
 
-/* The preview holds no command, and says nothing of a Send. */
-.as-drawer:not([data-pinned]) :is(.as-drawer-cmds, .as-drawer-note) {
+/* The preview holds no command. */
+.as-drawer:not([data-pinned]) .as-drawer-cmds {
   display: none;
 }
 
@@ -316,6 +322,10 @@
 
   .as-drawer-cmds .as-btn[data-variant="primary"] {
     min-width: 0;
+  }
+
+  .as-page-bar {
+    padding-bottom: 0;
   }
 
   /* The tab's hit area reaches into the main area's padding, so that has the room for it. */

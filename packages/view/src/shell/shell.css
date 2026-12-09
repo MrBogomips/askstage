@@ -215,15 +215,20 @@ body {
 }
 [data-shell="drawer-panel"] {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: var(--space-2);
   max-height: 0;
+  min-height: 0;
   overflow: hidden;
   visibility: hidden;
 }
-[data-shell="answers"][data-open] [data-shell="drawer-panel"] {
+/* Open, the drawer is as tall as its cards, up to 46% of the main area; past it they scroll. */
+[data-shell="answers"][data-open] {
   max-height: 46%;
-  min-height: 0;
+}
+[data-shell="answers"][data-open] [data-shell="drawer-panel"] {
+  max-height: 100vh;
   visibility: visible;
 }
 [data-shell="drawer-head"] {
@@ -238,7 +243,7 @@ body {
   font-size: inherit;
 }
 /* The preview holds no command. */
-[data-shell="answers"]:not([data-pinned]) :is([data-shell="actions"], [data-shell="send-note"]) {
+[data-shell="answers"]:not([data-pinned]) [data-shell="actions"] {
   display: none;
 }
 [data-shell="rows"] {

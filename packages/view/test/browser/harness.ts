@@ -564,7 +564,10 @@ export class Board {
   /** The user's click on Postpone or Decline…, once the commands are free: the drawer pinned, its second over. */
   async command(name: "postpone" | "decline" | "send"): Promise<void> {
     await this.pinDrawer();
-    await until(async () => (await this.part(name).getAttribute("aria-disabled")) !== "true", `${name} to be free`);
+    await until(
+      async () => (await this.part(name).getAttribute("aria-disabled")) !== "true",
+      `${name} to be free`,
+    );
     await this.part(name).click();
   }
 

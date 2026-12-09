@@ -57,8 +57,11 @@ export class AnswersDrawer {
       ...hooks.drawer,
       changed: () => this.#redraw(),
       stale: () => {
-        // What the drawer said of its cards goes with it: a refusal the session gave stays.
-        say(part("send-note"), undefined);
+        // What the drawer said of its own state goes with it; a refusal the session gave stays.
+        const note = part("send-note");
+        if ([HELD_NOTE, MENU_OPEN_NOTE, UNSHOWN_NOTE].includes(note.textContent ?? "")) {
+          say(note, undefined);
+        }
       },
     });
     this.#decline = new DeclineDialog({
@@ -183,10 +186,8 @@ export class AnswersDrawer {
     send.disabled = rows.length === 0 || closed;
     // While held, or while a card has not been shown, the button stays clickable, so that the click
     // can be answered; it keeps its ink, dimmed.
-    send.setAttribute(
-      "aria-disabled",
-      String(held || this.#hooks.marks.held(now) || this.drawer.unshown() > 0),
-    );
+    const waiting = this.drawer.pinned && this.drawer.unshown() > 0;
+    send.setAttribute("aria-disabled", String(held || this.#hooks.marks.held(now) || waiting));
     send.textContent = rows.length > 1 ? `Send these ${rows.length} answers` : "Send these answers";
     const open = this.#shownOpen().length > 0;
     for (const name of ["postpone", "decline"]) {

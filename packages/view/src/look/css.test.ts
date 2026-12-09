@@ -277,22 +277,21 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(ruleOf(drawer, ".as-drawer-cmds .as-btn")).toContain("white-space: nowrap");
     // The panel is capped at 46% of the main area, and no less than its floor; the cards scroll in
     // their own box, the head and the commands do not.
-    expect(ruleOf(drawer, ".as-drawer[data-open] .as-drawer-panel")).toContain(
-      "max-height: max(var(--drawer-floor), 46cqh)",
+    expect(ruleOf(drawer, ".as-drawer[data-open]")).toContain(
+      "max-height: max(var(--drawer-floor), 46%)",
     );
     const cards = ruleOf(drawer, ".as-drawer-cards");
     expect(cards).toContain("overflow: auto");
     expect(cards).toContain("min-height: 24px");
     expect(ruleOf(drawer, ".as-drawer-head")).toContain("flex: none");
     expect(ruleOf(drawer, ".as-drawer-cmds")).toContain("flex: none");
-    expect(ruleOf(await read("board.css"), ".as-main")).toContain("container-type: size");
     // The drawer gives way before the page, and a notice before the drawer.
     expect(ruleOf(drawer, ".as-drawer")).toContain("flex: 0 10000 auto");
     const board = await read("board.css");
     expect(ruleOf(board, ".as-notice")).toContain("flex: 0 1000000 auto");
     expect(ruleOf(board, ".as-main > .as-warn")).toContain("flex: 0 1000000 auto");
     // The preview holds no command.
-    expect(drawer).toContain(".as-drawer:not([data-pinned]) :is(.as-drawer-cmds, .as-drawer-note)");
+    expect(drawer).toContain(".as-drawer:not([data-pinned]) .as-drawer-cmds {");
     // The strip keeps to two rows of steps and scrolls past them.
     const list = await read("list.css");
     expect(ruleOf(list, ".as-strip")).toContain("max-height: 136px");

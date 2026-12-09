@@ -199,8 +199,6 @@ textarea.as-field,
      shell-seams.md, Layout rule). What grows above them scrolls in its own box. */
   overflow: hidden;
   background: var(--surface);
-  /* The pinned drawer's cap is a share of this box's height (`cqh`, drawer.css). */
-  container-type: size;
 }
 
 /* A notice gives way before the drawer does: what Send sends keeps its room (T-4). The note of a
