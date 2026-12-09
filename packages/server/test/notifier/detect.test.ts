@@ -108,11 +108,17 @@ const ROWS: readonly (Omit<Row, "expected"> & {
     expected: opener("/opt/my browser/firefox"),
   },
   {
-    what: "a relative BROWSER path is taken as written too",
+    what: "a relative BROWSER path (./x) shows no board: it would start from /, not the project",
     platform: "darwin",
     env: { BROWSER: "./bin/firefox" },
-    path: ["open"],
-    expected: opener("./bin/firefox"),
+    path: ["open", "firefox"],
+    expected: unavailable("no-browser", /BROWSER.*relative path/),
+  },
+  {
+    what: "a relative BROWSER path (bin/x) shows no board, with CI set too",
+    platform: "linux",
+    env: { CI: "true", BROWSER: "bin/firefox" },
+    expected: unavailable("no-browser", /BROWSER.*relative path/),
   },
   {
     what: "a bare BROWSER is the absolute file found on PATH, before open (Issue #140)",

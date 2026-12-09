@@ -23,8 +23,8 @@ export type DetectionInput = {
 
 export type Detection =
   /**
-   * `opener` is an absolute file, except a `BROWSER` with a `/` in it, which is the user's command
-   * as written; a bare `BROWSER` is the absolute file `locate` found.
+   * `opener` is an absolute file, except an absolute `BROWSER`, which is the user's command as
+   * written; a bare `BROWSER` is the absolute file `locate` found, and a relative path is refused.
    */
   | { readonly showable: true; readonly opener: string }
   | { readonly showable: false; readonly reason: UnavailableReason; readonly detail: string };
@@ -66,8 +66,8 @@ const unshowable = (reason: UnavailableReason, detail: string): Unshowable => ({
 /**
  * Whether a board can be shown, and with which opener. The opener of the platform is an absolute
  * file, never a bare name (Issue #113, threat model T-15): `/usr/bin/open` on macOS when it exists,
- * else the one `locate` finds. `BROWSER` is the user's own command: with a `/` in it, taken as
- * written; a bare name is looked up as the platform's opener is (Issue #140), and a board cannot be
+ * else the one `locate` finds. `BROWSER` is the user's own command: that is an absolute path,
+ * taken as written; a relative path is refused; a bare name is looked up as the platform's opener is (Issue #140), and a board cannot be
  * shown when it is not found.
  */
 export const detect = ({ platform, env, exists, locate, release }: DetectionInput): Detection => {
@@ -85,7 +85,14 @@ export const detect = ({ platform, env, exists, locate, release }: DetectionInpu
   }
   // `BROWSER` is one command, never split: a path as written, a bare name as the file found.
   if (browser !== "") {
-    if (browser.includes("/")) return { showable: true, opener: browser };
+    if (browser.startsWith("/")) return { showable: true, opener: browser };
+    if (browser.includes("/")) {
+      // The opener starts in `/`, so a relative path would not mean what the user wrote.
+      return unshowable(
+        "no-browser",
+        "BROWSER names a relative path; give its full path or a name on PATH",
+      );
+    }
     const file = locate(browser);
     return file === undefined
       ? unshowable("no-browser", "the command BROWSER names is not on PATH")

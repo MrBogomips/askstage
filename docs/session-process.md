@@ -75,9 +75,10 @@ the board on `127.0.0.1`.
   `PATH` outside the project (`locateOnPath`, `on-path.ts`; `/usr/bin/open` on macOS when it exists),
   and is started by the absolute file found, never by a bare name (Issue #113). Its child gets the
   session's environment with a `PATH` of only those folders (`childPathOf`; `/usr/bin:/bin` when none
-  is left) and the working folder `/` (Issue #140). A `BROWSER` with a `/` in it is the user's own
-  command and is taken as written; a bare `BROWSER` is looked up by the same rule, and a board cannot
-  be shown (`no-browser`) when it is not found (Issue #140). The system notification's notifier
+  is left) and the working folder `/` (Issue #140). An absolute `BROWSER` is the user's own
+  command and is taken as written; a bare `BROWSER` is looked up by the same rule, and a relative
+  path such as `./x` is refused, since the child starts in `/`; a board cannot be shown
+  (`no-browser`) when it is refused or not found (Issue #140). The system notification's notifier
   (`notifier/notices.ts`: `notify-send` on Linux, `osascript` on macOS) is found by the same rule,
   with the project's root the entry point gives, and is started, its `--help` run included, by the
   absolute file found; without one a single diagnostic is written and nothing starts (Issue #140).
