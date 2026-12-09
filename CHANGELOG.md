@@ -3,6 +3,30 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.1.0
+
+### Added
+
+- Named links on an ask and on a question. A link to a Markdown file opens in a built-in Markdown
+  view, with the project's pictures and links between Markdown files; other files open in their
+  application.
+- A click on a segment of the progress meter selects its question, and "Next question after Send"
+  in the View menu moves on by itself once you send.
+- The feedback dialog shows the saved session picture in the file manager (Finder on macOS, the
+  media folder on Linux).
+
+### Fixed
+
+- The page-file reader refuses a hard link added and removed during a read (security).
+- In a short window, the agent's closing notice keeps its first line and its countdown in view.
+- A symbol font named by a token file no longer cuts the main area or the countdown in a small
+  window.
+- A message from another window is ignored without a notice, and a page's refusals are told in
+  plain words.
+- The look message's theme name follows the view's rule.
+- The example pages hold at the bounds of the design tokens.
+- The release branch is pushed with a deploy key, and a ruleset refuses updates to everyone else.
+
 ## 1.0.0
 
 The first release. Your coding agent asks you questions on a local board in your browser, writes
