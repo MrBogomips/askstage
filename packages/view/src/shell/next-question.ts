@@ -1,7 +1,7 @@
 // Next question after Send (EXPERIENCE.md, section 1, "View"; FR-25). Pure: the shell calls it when
 // the user's preference is on and a Send has been applied.
 
-import { type Board, isOpenToAnswer, shownWith, topicsOf } from "./model.ts";
+import { type Board, isOpenToAnswer, questionOf, shownWith, topicsOf } from "./model.ts";
 
 /**
  * The question to select after a Send of the answers of `sent` (question IDs), or undefined when the
@@ -23,4 +23,19 @@ export const nextQuestionAfterSend = (
   if (shown.some((id) => isOpenToAnswer(board, id))) return undefined;
   const after = [...entries.slice(at + 1), ...entries.slice(0, at)];
   return after.find((entry) => entry.state === "open" || entry.state === "postponed")?.question.id;
+};
+
+/**
+ * What a screen reader hears when the selection moves by itself, "Question 2 · Which?" (Issue #111),
+ * in two parts: the shell's words, and the agent's title, which the shell sets in a `bdi`.
+ */
+export const movedWords = (
+  board: Board,
+  id: string,
+): { readonly lead: string; readonly title: string } | undefined => {
+  const at = board.document.questions.findIndex((question) => question.id === id);
+  const question = questionOf(board, id);
+  return question === undefined
+    ? undefined
+    : { lead: `Question ${at + 1} · `, title: question.title };
 };

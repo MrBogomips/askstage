@@ -57,6 +57,12 @@ const WIDEST_ZAPFINO = {
   ...WIDEST,
   tokens: { ...WIDEST.tokens, "font-sans": `"${SWEEP_FACES.tall}"` },
 };
+// A face whose "8" is not its widest digit (Issue #132): the Send button must keep its width as the
+// count changes, with the digits as wide as that face makes them.
+const BODONI = {
+  ...WIDEST,
+  tokens: { "font-sans": `"${SWEEP_FACES.ornaments}"` },
+};
 const NARROWEST = {
   tokens: { "space-1": "0px", "space-2": "0px", "space-3": "0px", "space-4": "0px" },
 };
@@ -357,8 +363,12 @@ describe("the header at every width (threat model, T-4, T-8)", () => {
       ["no spacing", NARROWEST],
       ["the widest tokens (Verdana, 24 letters in a theme name)", WIDEST],
       ["the widest tokens with a wider font", WIDEST_ZAPFINO],
+      ["a face whose 8 is not its widest digit", BODONI],
     ] as const) {
-      test.skipIf(tokens === WIDEST_ZAPFINO && !FACES.has(SWEEP_FACES.tall))(
+      test.skipIf(
+        (tokens === WIDEST_ZAPFINO && !FACES.has(SWEEP_FACES.tall)) ||
+          (tokens === BODONI && !FACES.has(SWEEP_FACES.ornaments)),
+      )(
         `on ${network} with ${name}, no text moves a control, every control is wholly in the window and not covered, no count changes the rows, and the network notice is whole`,
         async () => {
           if (tokens !== undefined) writeTokens(tokens);

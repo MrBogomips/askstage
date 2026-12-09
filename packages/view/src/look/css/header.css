@@ -98,7 +98,8 @@
   padding-left: 24px;
   overflow: hidden;
   visibility: hidden;
-  content: "Send 888 answers";
+  /* The shell sets --send-sizer when another digit is the face's widest (Issue #132). */
+  content: var(--send-sizer, "Send 888 answers");
 }
 
 /* With no answer ready the header's one filled control is an outline with quiet words, never the

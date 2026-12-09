@@ -54,6 +54,7 @@ ${HEADER_MARKUP}
 </div>
 <div data-shell="ended" class="as-notice as-ended-note" role="alert" hidden></div>
 ${FEEDBACK_MARKUP}
+<p data-shell="moved" class="as-visually-hidden" role="status" aria-live="polite"></p>
 </div>`;
 
 /**

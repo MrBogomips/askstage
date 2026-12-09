@@ -232,6 +232,91 @@ describe("Next question after Send", () => {
     await board.close();
   });
 
+  test("on: the move is announced once, politely, in the live region; a user's own selection is not announced", async () => {
+    const board = await open(["a", "b", "c"]);
+    const moved = board.part("moved");
+    expect(await moved.getAttribute("aria-live")).toBe("polite");
+    await turnOn(board);
+    await answerAndSend(board, "a");
+    await until(async () => (await current(board)) === "b", "the selection to move to b");
+    await until(
+      async () => /^Question 2 · \S/.test((await moved.textContent()) ?? ""),
+      "the move to be announced",
+    );
+    // The agent's title is isolated for direction (threat model, T-10).
+    expect(await moved.locator("bdi").textContent()).toBe("Question b");
+    // A click in the list is the user's own move: nothing is announced for it.
+    await board.select("c");
+    expect((await moved.textContent()) ?? "").toBe("");
+    await board.close();
+  });
+
+  test("on: the line goes when the agent deletes the question it names, and stays when the tab comes back into view", async () => {
+    const board = await open(["a", "b", "c"]);
+    const moved = board.part("moved");
+    await turnOn(board);
+    await answerAndSend(board, "a");
+    await until(
+      async () => /^Question 2 · /.test((await moved.textContent()) ?? ""),
+      "the move to be announced",
+    );
+    await board.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await board.page.waitForTimeout(200);
+    expect(await moved.textContent()).toBe("Question 2 · Question b");
+    await world.session.update(`meter-${count}`, [{ action: "delete", questionId: "b" }]);
+    await until(
+      async () => (await board.page.locator('[data-question="b"]').count()) === 0,
+      "b to go",
+    );
+    expect((await moved.textContent()) ?? "").toBe("");
+    await board.close();
+  });
+
+  test("on: the line goes when the agent retitles the question it names", async () => {
+    const board = await open(["a", "b", "c"]);
+    const moved = board.part("moved");
+    await turnOn(board);
+    await answerAndSend(board, "a");
+    await until(
+      async () => /^Question 2 · /.test((await moved.textContent()) ?? ""),
+      "the move to be announced",
+    );
+    await world.session.update(`meter-${count}`, [
+      { action: "change", questionId: "b", title: "Question b, reworded" },
+    ]);
+    await until(
+      async () =>
+        (
+          (await board.page.locator('[data-shell="question"][data-question="b"]').textContent()) ??
+          ""
+        ).includes("reworded"),
+      "the new title in the list",
+    );
+    expect((await moved.textContent()) ?? "").toBe("");
+    await board.close();
+  });
+
+  test("on: in a window under 700 px with the chat open, a Send from the header's list is announced where a reader can find it", async () => {
+    const board = await open(["a", "b", "c"]);
+    await turnOn(board);
+    await board.select("a");
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => board.draftOf("a") !== undefined, "the draft of a");
+    await board.page.setViewportSize({ width: 600, height: 800 });
+    await board.part("chat-toggle").click();
+    expect(await board.part("root").getAttribute("data-chat")).toBe("open");
+    await board.part("send-all").click();
+    await board.part("list-send").click();
+    await until(
+      async () => /^Question 2 · /.test((await board.part("moved").textContent()) ?? ""),
+      "the move to be announced",
+    );
+    expect(
+      await board.part("moved").evaluate((node) => node.getClientRects().length),
+    ).toBeGreaterThan(0);
+    await board.close();
+  });
+
   test("on: a question ready to send is skipped, and the list wraps to the first", async () => {
     const board = await open(["a", "b", "c", "d"]);
     await turnOn(board);
