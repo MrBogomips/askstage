@@ -74,10 +74,13 @@ export {
 export {
   BOARD_RESPONSES,
   BOARD_ROUTES,
+  BOARD_SOCKET_PROTOCOL,
+  BOARD_SOCKET_TOKEN_PREFIX,
   BOARD_TOKEN_QUERY,
   type BoardRoute,
   boardLink,
   boardPath,
+  boardSocketProtocols,
   LAUNCH_TICKET_LIFETIME_MS,
   LAUNCH_TICKET_PATTERN,
   launchLink,

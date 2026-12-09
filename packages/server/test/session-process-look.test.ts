@@ -46,7 +46,7 @@ const userHome = (text?: string): string => {
 
 const connect = async (board: string): Promise<BoardSocket> => {
   const link = new URL(board);
-  const socket = await openSocket(Number(link.port), ASK_ID);
+  const socket = await openSocket(Number(link.port), ASK_ID, { token: link.searchParams.get("t") });
   socket.send({ version, type: "connect", token: link.searchParams.get("t") });
   expect(await socket.next()).toMatchObject({ type: "board" });
   expect(await socket.next()).toMatchObject({ type: "state" });

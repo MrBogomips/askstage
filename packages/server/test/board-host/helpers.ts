@@ -4,7 +4,12 @@
 
 import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import { connect, type Socket } from "node:net";
-import { BOARD_HOST, BOARD_PROTOCOL_VERSION, type LookMessage } from "@askstage/contract";
+import {
+  BOARD_HOST,
+  BOARD_PROTOCOL_VERSION,
+  boardSocketProtocols,
+  type LookMessage,
+} from "@askstage/contract";
 import WebSocket from "ws";
 import type { SocketLimits } from "../../src/board-host/boards.ts";
 import {
@@ -445,17 +450,29 @@ const waitFor = async <T>(probe: () => T | undefined, what: string): Promise<T> 
   }
 };
 
-/** Opens `/ws/<askId>` with the board page's `Origin`, unless `origin` says otherwise. */
+/**
+ * Opens `/ws/<askId>` with the board page's `Origin`, unless `origin` says otherwise, and the
+ * subprotocols the shell offers with `token` (the plain ask's unless given; `null` offers none).
+ * `protocols` replaces the offer as it is.
+ */
 export const openSocket = async (
   port: number,
   askId: string,
-  options: { origin?: string | null; host?: string; to?: string } = {},
+  options: {
+    origin?: string | null;
+    host?: string;
+    to?: string;
+    token?: string | null;
+    protocols?: readonly string[];
+  } = {},
 ): Promise<BoardSocket> => {
   const host = options.host ?? `${BOARD_HOST}:${port}`;
   const origin = options.origin === undefined ? `http://${host}` : options.origin;
   // `to` is the address the socket connects to, 127.0.0.1 unless a test reaches another interface.
   const target = options.to?.includes(":") ? `[${options.to}]` : (options.to ?? BOARD_HOST);
-  const socket = new WebSocket(`ws://${target}:${port}/ws/${askId}`, {
+  const token = options.token === undefined ? PLAIN.token : options.token;
+  const protocols = options.protocols ?? (token === null ? [] : boardSocketProtocols(token));
+  const socket = new WebSocket(`ws://${target}:${port}/ws/${askId}`, [...protocols], {
     headers: { Host: host },
     ...(origin === null ? {} : { origin }),
   });
@@ -525,6 +542,7 @@ export const rawUpgrade = (
   port: number,
   askId: string,
   trailing: Buffer = Buffer.alloc(0),
+  token: string = PLAIN.token,
 ): Promise<RawPeer> =>
   new Promise((resolve, reject) => {
     let ended = false;
@@ -537,6 +555,7 @@ export const rawUpgrade = (
         "Connection: Upgrade",
         "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
         "Sec-WebSocket-Version: 13",
+        `Sec-WebSocket-Protocol: ${boardSocketProtocols(token).join(", ")}`,
         "",
         "",
       ].join("\r\n");
@@ -562,14 +581,22 @@ export const rawUpgrade = (
     });
   });
 
-/** The status an upgrade to `/ws/<askId>` is refused with, or "open" when it is accepted. */
+/**
+ * The status an upgrade to `/ws/<askId>` is refused with, or "open" when it is accepted; it offers
+ * the subprotocols of `token`, the plain ask's unless given (`null`: none).
+ */
 export const upgradeStatus = (
   port: number,
   path: string,
   headers: Readonly<Record<string, string>>,
+  token: string | null = PLAIN.token,
 ): Promise<number | "open"> =>
   new Promise((resolve, reject) => {
-    const socket = new WebSocket(`ws://${BOARD_HOST}:${port}${path}`, { headers });
+    const socket = new WebSocket(
+      `ws://${BOARD_HOST}:${port}${path}`,
+      token === null ? [] : [...boardSocketProtocols(token)],
+      { headers },
+    );
     socket.once("open", () => {
       socket.terminate();
       resolve("open");
@@ -600,7 +627,7 @@ export const connectBoard = async (
   token: string,
   options: { host?: string; to?: string } = {},
 ): Promise<BoardSocket> => {
-  const board = await openSocket(port, askId, options);
+  const board = await openSocket(port, askId, { ...options, token });
   await board.send({ version, type: "connect", token });
   const opening = [await board.next(), await board.next()] as { type: string }[];
   if (opening[0]?.type !== "board" || opening[1]?.type !== "state") {
@@ -610,7 +637,11 @@ export const connectBoard = async (
 };
 
 // A WebSocket client that completes the opening handshake and then never answers a close frame.
-export const silentSocket = (port: number, path: string): Promise<Socket> =>
+export const silentSocket = (
+  port: number,
+  path: string,
+  token: string | null = PLAIN.token,
+): Promise<Socket> =>
   new Promise((resolve, reject) => {
     const socket = connect({ host: BOARD_HOST, port }, () => {
       socket.write(
@@ -622,6 +653,9 @@ export const silentSocket = (port: number, path: string): Promise<Socket> =>
           "Connection: Upgrade",
           "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
           "Sec-WebSocket-Version: 13",
+          ...(token === null
+            ? []
+            : [`Sec-WebSocket-Protocol: ${boardSocketProtocols(token).join(", ")}`]),
           "",
           "",
         ].join("\r\n"),

@@ -103,6 +103,7 @@ export const composePush = (
   const showing = createNotifier({
     platform,
     env,
+    projectRoot: projectDir,
     ...(options.release === undefined ? {} : { release: options.release }),
     report: reportAs("opening the board failed"),
     launch: context.launch,
@@ -110,6 +111,7 @@ export const composePush = (
   const notices = createNotices({
     platform,
     env,
+    projectRoot: projectDir,
     ...(options.release === undefined ? {} : { release: options.release }),
     project: basename(projectDir),
     open: showing.open,

@@ -94,7 +94,7 @@ export const findOnPath = (
 export const FALLBACK_CHILD_PATH = "/usr/bin:/bin";
 
 /**
- * The `PATH` of the document opener's child: the session's `usableFolders` with the same rule the
+ * The `PATH` of an opener's child (the document opener's and the browser opener's): the session's `usableFolders` with the same rule the
  * opener's own search applies (absolute, outside the project), in the session's order. `xdg-open`
  * and `wslview` are scripts that start helpers by bare name, so a project folder on `PATH` (an
  * activated virtual environment) or a relative entry would run a program the agent wrote. When
@@ -107,19 +107,9 @@ export const childPathOf = (env: Environment, projectRoot?: string): string => {
 };
 
 /**
- * Whether a command is an executable file in one of `PATH`'s folders, a relative one too: the rule
- * of the system notification's `notify-send`, which is started by its bare name. The openers
- * (the browser's and the document's) use `locateOnPath` instead.
- */
-export const onPathOf =
-  (env: Environment) =>
-  (command: string): boolean =>
-    findOnPath(env, command, false) !== undefined;
-
-/**
- * The absolute executable file of a command in `PATH`'s absolute folders, for the browser opener and
- * the document opener; with the project's root, never one of the project's (threat model, T-15,
- * T-16).
+ * The absolute executable file of a command in `PATH`'s absolute folders, for the browser opener,
+ * the document opener and the system notification's notifier; with the project's root, never one of
+ * the project's (threat model, T-15, T-16).
  */
 export const locateOnPath =
   (env: Environment, projectRoot?: string) =>

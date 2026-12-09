@@ -8,6 +8,8 @@ import { type IncomingMessage, type ServerResponse, STATUS_CODES } from "node:ht
 import type { Duplex } from "node:stream";
 import {
   BOARD_RESPONSES,
+  BOARD_SOCKET_PROTOCOL,
+  BOARD_SOCKET_TOKEN_PREFIX,
   BOARD_TOKEN_QUERY,
   type BoardRoute,
   boardPath,
@@ -270,9 +272,22 @@ const refuseUpgrade = (socket: Duplex, status: number): void => {
 export const isLocalConnection = (request: IncomingMessage): boolean =>
   isLoopbackHost(request.headers.host) && isLoopbackAddress(request.socket.localAddress);
 
+// The board token an upgrade offers: the value after the prefix in the one subprotocol that has it,
+// when the fixed protocol is offered too, which the host selects so that a browser accepts the answer.
+const upgradeToken = (request: IncomingMessage): string | undefined => {
+  const header = request.headers["sec-websocket-protocol"];
+  if (header === undefined) return undefined;
+  const offered = header.split(",").map((protocol) => protocol.trim());
+  if (!offered.includes(BOARD_SOCKET_PROTOCOL)) return undefined;
+  return offered
+    .find((p) => p.startsWith(BOARD_SOCKET_TOKEN_PREFIX))
+    ?.slice(BOARD_SOCKET_TOKEN_PREFIX.length);
+};
+
 /**
- * Passes a WebSocket upgrade at `/ws/<askId>` that clears the gate to `accept`; refuses any other.
- * The socket is accepted for any well-formed ask ID: its first message must carry the token.
+ * Passes a WebSocket upgrade at `/ws/<askId>` that clears the gate and offers that ask's board
+ * token in its subprotocols to `accept`; refuses any other, before a socket is held. The first
+ * message carries the token again.
  */
 export const handleUpgrade = (
   deps: HttpDeps,
@@ -289,6 +304,8 @@ export const handleUpgrade = (
     const { route: target } = targetOf(request.url);
     if (target?.kind !== "socket" || deps.closed()) {
       refuseUpgrade(socket, BOARD_RESPONSES.notFound.status);
+    } else if (!deps.tokens.opens(target.askId, upgradeToken(request) ?? "")) {
+      refuseUpgrade(socket, BOARD_RESPONSES.refused.status);
     } else {
       accept(target.askId, isLocalConnection(request));
     }

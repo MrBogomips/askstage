@@ -8,8 +8,10 @@ export const BOARD_ROUTES = {
   /** `GET /b/<askId>?t=<token>`: the board page. */
   board: "/b/",
   /**
-   * The WebSocket upgrade at `/ws/<askId>`, accepted for any well-formed ask ID once `Host` and
-   * `Origin` pass: the token travels in the first message, which is where a wrong one is refused.
+   * The WebSocket upgrade at `/ws/<askId>`: once `Host` and `Origin` pass, it is accepted only with
+   * the ask's board token in its subprotocols (`boardSocketProtocols`), and refused without it
+   * before a socket is held; the first message carries the token again, where a wrong one is told
+   * so (Issue #9).
    */
   socket: "/ws/",
   /**
@@ -31,6 +33,18 @@ export const BOARD_ROUTES = {
    */
   pictures: "/m/",
 } as const;
+
+/** The subprotocol the host selects on a board's socket. */
+export const BOARD_SOCKET_PROTOCOL = "askstage";
+
+/** What precedes the board token in the subprotocol that carries it; the token is base64url, a valid subprotocol token. */
+export const BOARD_SOCKET_TOKEN_PREFIX = "askstage.t.";
+
+/** The subprotocols a board's socket offers: the fixed one, which the host selects, and the token's. */
+export const boardSocketProtocols = (token: string): readonly string[] => [
+  BOARD_SOCKET_PROTOCOL,
+  `${BOARD_SOCKET_TOKEN_PREFIX}${token}`,
+];
 
 /** The header that carries the board token to the picture route. */
 export const PICTURE_TOKEN_HEADER = "X-AskStage-Token";

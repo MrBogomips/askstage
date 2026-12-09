@@ -36,7 +36,7 @@ type Asked = Awaited<ReturnType<TestHost["ask"]>>;
 
 // A board connected and accepted: its board document and state taken.
 const connected = async ({ port, askId: id, token: boardToken }: Asked) => {
-  const socket = await openSocket(port, id);
+  const socket = await openSocket(port, id, { token: boardToken });
   socket.send({ version, type: "connect", token: boardToken });
   expect(await socket.next()).toMatchObject({ type: "board" });
   expect(await socket.next()).toMatchObject({ type: "state" });

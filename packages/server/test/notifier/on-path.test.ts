@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { findOnPath, locateOnPath, onPathOf } from "../../src/notifier/on-path.ts";
+import { findOnPath, locateOnPath } from "../../src/notifier/on-path.ts";
 
 // Where a command is on PATH (threat model, T-16): the document opener looks only in absolute
 // folders and gets an absolute file; the browser opener keeps its old rule.
@@ -67,11 +67,10 @@ describe("the document opener's lookup", () => {
   });
 });
 
-describe("the browser opener's lookup keeps its rule", () => {
-  test("a relative entry still counts, as it did", () => {
+describe("the search without the absolute-only rule", () => {
+  test("a relative entry counts there, and never through locateOnPath", () => {
     executable(join(root, "bin"), "open");
-    expect(onPathOf({ PATH: "bin" })("open")).toBe(true);
-    expect(onPathOf({ PATH: "." })("open")).toBe(false);
+    expect(locateOnPath({ PATH: "bin" })("open")).toBeUndefined();
     expect(findOnPath({ PATH: "bin" }, "open", false)).toBe(join("bin", "open"));
     expect(findOnPath({ PATH: "bin" }, "open", true)).toBeUndefined();
   });
@@ -127,10 +126,9 @@ describe("T-1: the document opener never runs a program of the project", () => {
     expect(lookup("xdg-open")).toBeUndefined();
   });
 
-  test("with no project root the lookup is the one it was; the browser opener's lookup does not know the project", () => {
+  test("with no project root the lookup is the one it was", () => {
     const file = executable(join(project(), "bin"), "xdg-open");
     expect(locateOnPath({ PATH: join(project(), "bin") })("xdg-open")).toBe(file);
-    expect(onPathOf({ PATH: join(project(), "bin") })("xdg-open")).toBe(true);
   });
 
   test("a project root that cannot be read is still kept out, by its own name", () => {

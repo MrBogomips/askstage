@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { BOARD_PROTOCOL_VERSION, PAGE_HEADERS } from "@askstage/contract";
+import { BOARD_PROTOCOL_VERSION, boardSocketProtocols, PAGE_HEADERS } from "@askstage/contract";
 import {
   Board,
   CONTROL,
@@ -54,7 +54,10 @@ async function bareSocketHears(
 ): Promise<Record<string, unknown>[]> {
   const origin = new URL(ask.board).origin;
   // Bun's WebSocket takes the headers a browser would send.
+  // It offers the token as the shell does, so the upgrade is accepted; it never sends `connect`.
+  const token = new URL(ask.board).searchParams.get("t") ?? "";
   const socket = new WebSocket(`ws://${new URL(ask.board).host}/ws/${ask.askId}`, {
+    protocols: [...boardSocketProtocols(token)],
     headers: { Origin: origin },
   } as never);
   const heard: string[] = [];
@@ -179,13 +182,16 @@ describe("A: delivery", () => {
     // A page of a foreign origin: the browser sends its Origin, and the upgrade is refused.
     const foreign = await controlPage(world);
     const opened = await foreign.evaluate(
-      (url) =>
+      ({ url, protocols }) =>
         new Promise<string>((resolve) => {
-          const socket = new WebSocket(url);
+          const socket = new WebSocket(url, protocols);
           socket.onopen = () => resolve("open");
           socket.onerror = () => resolve("refused");
         }),
-      `ws://${new URL(ask.board).host}/ws/${ask.askId}`,
+      {
+        url: `ws://${new URL(ask.board).host}/ws/${ask.askId}`,
+        protocols: [...boardSocketProtocols(new URL(ask.board).searchParams.get("t") ?? "")],
+      },
     );
     await foreign.close();
     expect(opened).toBe("refused");

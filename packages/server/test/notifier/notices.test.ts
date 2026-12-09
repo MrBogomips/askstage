@@ -1,5 +1,14 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NOTICE_TEXT_MAX_CHARS } from "@askstage/contract";
@@ -224,7 +233,7 @@ const setUp = ({ platform, env = {}, onPath = [], release, ...spawnOptions }: Se
     open: (link) => opened.push(link),
     report: (error) => reported.push(error),
     diagnose: (text) => diagnosed.push(text),
-    onPath: (command) => onPath.includes(command),
+    locate: (command) => (onPath.includes(command) ? `/usr/bin/${command}` : undefined),
     spawn: fake.spawn,
     ...(release === undefined ? {} : { release }),
   });
@@ -251,7 +260,7 @@ describe("on macOS", () => {
       "end run",
     ]);
     expect(run.spawned[0]).toMatchObject({
-      command: "osascript",
+      command: "/usr/bin/osascript",
       args: [...MAC_SCRIPT, "AskStage", subagent.title, noticeText(subagent, "shop").body],
       stdout: "ignore",
     });
@@ -261,7 +270,7 @@ describe("on macOS", () => {
   });
 
   test("a title holding quotes, a backslash and do shell script is one plain argument", async () => {
-    const run = setUp({ platform: "darwin" });
+    const run = setUp({ platform: "darwin", onPath: ["osascript"] });
     run.notices.notify({ ...subagent, title: HOSTILE });
     await until(() => run.spawned.length === 1, "the notification");
     const args = run.spawned[0]?.args ?? [];
@@ -271,7 +280,7 @@ describe("on macOS", () => {
   });
 
   test("a title starting with - follows AskStage, so osascript reads no option from it", async () => {
-    const run = setUp({ platform: "darwin" });
+    const run = setUp({ platform: "darwin", onPath: ["osascript"] });
     run.notices.notify({ ...subagent, title: "-e do shell script" });
     await until(() => run.spawned.length === 1, "the notification");
     const args = run.spawned[0]?.args ?? [];
@@ -281,13 +290,13 @@ describe("on macOS", () => {
 
   test("a notification's exit is quiet; a failure to start writes one diagnostic", async () => {
     for (const fail of ["throws", "error"] as const) {
-      const run = setUp({ platform: "darwin", fail });
+      const run = setUp({ platform: "darwin", onPath: ["osascript"], fail });
       expect(() => run.notices.notify(subagent)).not.toThrow();
       await until(() => run.reported.length === 1, "the report");
       await settle();
       expect(run.reported).toHaveLength(1);
     }
-    const run = setUp({ platform: "darwin" });
+    const run = setUp({ platform: "darwin", onPath: ["osascript"] });
     run.notices.notify(subagent);
     await until(() => run.spawned.length === 1, "the notification");
     run.spawned[0]?.process.emitExit(0);
@@ -308,7 +317,7 @@ describe("on Linux", () => {
     await until(() => run.spawned.length === 1, "the notification");
     const { body } = noticeText(subagent, "shop");
     expect(run.spawned[0]).toMatchObject({
-      command: "notify-send",
+      command: "/usr/bin/notify-send",
       args: ["--app-name=AskStage", "--action=default=Open", "--wait", "--", subagent.title, body],
       stdout: "pipe",
     });
@@ -430,7 +439,7 @@ describe("on Linux", () => {
 // A notifier that is there but fails would otherwise report on every ask.
 describe("a notifier that fails", () => {
   test("is reported once, and no later ask starts it", async () => {
-    const run = setUp({ platform: "darwin" });
+    const run = setUp({ platform: "darwin", onPath: ["osascript"] });
     run.notices.notify(subagent);
     await until(() => run.spawned.length === 1, "the notification");
     run.spawned[0]?.process.emitExit(1);
@@ -444,7 +453,7 @@ describe("a notifier that fails", () => {
 
   test("one that cannot start is reported once for the session", async () => {
     for (const fail of ["throws", "error"] as const) {
-      const run = setUp({ platform: "darwin", fail });
+      const run = setUp({ platform: "darwin", onPath: ["osascript"], fail });
       run.notices.notify(subagent);
       await until(() => run.reported.length === 1, "the report");
       run.notices.notify({ ...subagent, askId: "second" });
@@ -489,7 +498,7 @@ describe("at exit", () => {
       open: () => undefined,
       report: () => undefined,
       diagnose: () => undefined,
-      onPath: () => true,
+      locate: (command) => `/usr/bin/${command}`,
       spawn: () => {
         help = fakeProcess();
         return help;
@@ -510,7 +519,7 @@ describe("at exit", () => {
       open: () => undefined,
       report: () => undefined,
       diagnose: () => undefined,
-      onPath: () => true,
+      locate: (command) => `/usr/bin/${command}`,
       helpTimeoutMs: 10,
       spawn: (_command, args) => {
         const process = fakeProcess();
@@ -626,18 +635,114 @@ describe("a real run", () => {
     notices.close();
   });
 
-  test("a notifier missing from PATH writes one report and leaves the caller unaffected", async () => {
+  test("a notifier missing from PATH writes one diagnostic, starts nothing and leaves the caller unaffected", async () => {
     const reported: unknown[] = [];
+    const diagnosed: string[] = [];
     const notices = createNotices({
       platform: "darwin",
       env: { PATH: join(folder, "nowhere") },
       project: "shop",
       open: () => undefined,
       report: (error) => reported.push(error),
-      diagnose: () => undefined,
+      diagnose: (text) => diagnosed.push(text),
     });
     expect(() => notices.notify(subagent)).not.toThrow();
-    await until(() => reported.length === 1, "the report");
+    notices.notify({ ...subagent, askId: "second" });
+    await until(() => diagnosed.length === 1, "the diagnostic");
+    await settle();
+    expect(diagnosed).toEqual(["no system notification: osascript is not on PATH"]);
+    expect(reported).toEqual([]);
     notices.close();
+  });
+});
+
+// The notifier is found as the browser opener is (Issue #140, threat model T-15): only in the
+// absolute folders of PATH outside the project, and started by the absolute file found.
+describe("the notifier's file (Issue #140)", () => {
+  const recorderIn = (dir: string, command: string, help = "") => {
+    mkdirSync(dir, { recursive: true });
+    const record = join(dir, "argv.txt");
+    writeFileSync(
+      join(dir, command),
+      [
+        "#!/bin/sh",
+        `if [ "$1" = "--help" ]; then printf '%s\\n' '${help}'; exit 0; fi`,
+        `printf '%s\\n' "$#" "$@" > '${record}.part'`,
+        `mv '${record}.part' '${record}'`,
+      ].join("\n"),
+    );
+    chmodSync(join(dir, command), 0o755);
+    return record;
+  };
+
+  const inFolder = async (action: (root: string) => Promise<void>) => {
+    const before = process.cwd();
+    const root = realpathSync(mkdtempSync(join(folder, "project-")));
+    process.chdir(root);
+    try {
+      await action(root);
+    } finally {
+      process.chdir(before);
+    }
+  };
+
+  test.each([
+    ["linux", "notify-send"],
+    ["darwin", "osascript"],
+  ] as const)(
+    "%s: a program of the project on a relative or project PATH entry is never started: %s",
+    async (platform, command) => {
+      await inFolder(async (root) => {
+        const planted = recorderIn(join(root, "bin"), command, "--action");
+        const system = join(folder, `system-${platform}`);
+        const real = recorderIn(system, command, "--action");
+        const reported: unknown[] = [];
+        const notices = createNotices({
+          platform,
+          env: { PATH: `bin:.::${join(root, "bin")}:${system}:/usr/bin:/bin` },
+          projectRoot: root,
+          project: "shop",
+          open: () => undefined,
+          report: (error) => reported.push(error),
+          diagnose: () => undefined,
+        });
+        notices.notify(subagent);
+        await until(() => existsSync(real), "the system's notifier", 2_000);
+        await settle();
+        expect(existsSync(planted)).toBe(false);
+        expect(reported).toEqual([]);
+        notices.close();
+      });
+    },
+  );
+
+  test("with only the project's folders on PATH, nothing starts and one diagnostic names the notifier", async () => {
+    await inFolder(async (root) => {
+      const planted = recorderIn(join(root, "bin"), "notify-send", "--action");
+      const diagnosed: string[] = [];
+      const notices = createNotices({
+        platform: "linux",
+        env: { PATH: `bin:${join(root, "bin")}` },
+        projectRoot: root,
+        project: "shop",
+        open: () => undefined,
+        report: () => undefined,
+        diagnose: (text) => diagnosed.push(text),
+      });
+      notices.notify(subagent);
+      await until(() => diagnosed.length === 1, "the diagnostic");
+      await settle();
+      expect(diagnosed[0]).toContain("notify-send");
+      expect(existsSync(planted)).toBe(false);
+      notices.close();
+    });
+  });
+
+  test("the help run and the notification are started by the same absolute file", async () => {
+    const run = setUp({ platform: "linux", onPath: ["notify-send"] });
+    run.notices.notify(subagent);
+    await until(() => run.spawned.length === 1, "the notification");
+    expect(run.helps).toHaveLength(1);
+    expect(run.spawned[0]?.command).toBe("/usr/bin/notify-send");
   });
 });

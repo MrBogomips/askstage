@@ -399,14 +399,11 @@ describe("before connect is accepted (D4: no request without the token)", () => 
     }
   });
 
-  test("a connect for an ask this session does not hold is refused for its token", async () => {
+  test("an upgrade for an ask this session does not hold is refused before a socket is held", async () => {
     const fixture = startHost({ ports: await freeRange(1), tokens: [token] });
     try {
       const { port } = await fixture.ask(askId);
-      const socket = await openSocket(port, "never-asked");
-      await socket.send({ version, type: "connect", token });
-      expect(await socket.next()).toMatchObject({ type: "refused", reason: "token" });
-      expect(await socket.closed()).toBe(BOARD_CLOSE_CODES.refused);
+      await expect(openSocket(port, "never-asked")).rejects.toThrow("403");
     } finally {
       await fixture.host.close();
     }

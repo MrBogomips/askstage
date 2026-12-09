@@ -8,6 +8,7 @@ import { createServer, type Server } from "node:http";
 import {
   BOARD_HOST,
   BOARD_PORT_RANGE,
+  BOARD_SOCKET_PROTOCOL,
   BOARD_TOKEN_QUERY,
   boardLink,
   checkLan,
@@ -214,6 +215,8 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
     // ws 8.22's `closeTimeout`, which its type declarations do not name yet.
     const socketOptions: ServerOptions & { readonly closeTimeout: number } = {
       noServer: true,
+      // The upgrade was accepted only with the fixed protocol offered: it is the one selected.
+      handleProtocols: () => BOARD_SOCKET_PROTOCOL,
       maxPayload: MESSAGE_MAX_BYTES,
       closeTimeout: CLOSE_GRACE_MS,
     };

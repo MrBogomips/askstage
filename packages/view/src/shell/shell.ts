@@ -3,6 +3,7 @@
 // Drafts live in the session process; the shell draws what it last heard and sends what it showed.
 
 import {
+  BOARD_RESPONSES,
   type BoardDocument,
   type BoardPage,
   type BridgeRefusal,
@@ -118,6 +119,17 @@ export class Shell {
     this.#connection = new BoardConnection({
       url: `${scheme}://${location.host}/ws/${askId}`,
       token,
+      // A refused upgrade shows only a close: the board's own link tells whether the host knows it
+      // (403 is the invalid-link answer; a HEAD costs no page).
+      probe: async () =>
+        (
+          await fetch(location.href, {
+            method: "HEAD",
+            cache: "no-store",
+            credentials: "omit",
+            referrerPolicy: "no-referrer",
+          })
+        ).status === BOARD_RESPONSES.invalidLink.status,
       events: {
         board: (document) => {
           this.#document = document;
@@ -847,6 +859,9 @@ export class Shell {
     part("work").hidden = true;
     // A seam for the brand screens: why the board ended, beside the words that say it.
     part("root").dataset.ended = why;
+    // A board that ends before its connection ever opened (the token's refusal found by asking the
+    // host) has said the connection was lost: nothing is being tried again.
+    say(part("connection"), undefined);
     say(part("ended"), `${ENDED_TEXT[why]} ${ENDED_TAB}`);
     this.#extras.ended();
     this.#links.ended();
