@@ -12,7 +12,7 @@ AskStage è un unico plugin di Claude Code. Una volta installato, l'agente di og
 | Claude Code 2.1.311 o successivo | AskStage è un plugin di Claude Code e comunica con il suo agente. Con una versione precedente AskStage non crea nessuna bacheca: all'agente viene detto di farti la domanda in un altro modo e di dirti di aggiornare Claude Code. |
 | Node.js 24.22.1 o successivo, nel tuo `PATH` | Il plugin gira sul `node` che trova lì. I gestori di versioni come Volta funzionano: il plugin esegue il vero eseguibile di Node dietro lo shim. |
 | macOS, Linux, oppure Windows tramite WSL | Le piattaforme supportate da AskStage. |
-| Un browser sullo stesso computer | La bacheca si apre nel tuo browser predefinito. AskStage lo avvia con `open` su macOS, con `wslview` o `explorer.exe` sotto WSL e con `xdg-open` su Linux con un display. Se la variabile d'ambiente `BROWSER` è impostata, AskStage esegue invece quel comando. |
+| Un browser sullo stesso computer | La bacheca si apre nel tuo browser predefinito. AskStage lo avvia con `open` su macOS, con `wslview` o `explorer.exe` sotto WSL e con `xdg-open` su Linux con un display. Se la variabile d'ambiente `BROWSER` è impostata, AskStage esegue invece quel comando: indicane il percorso completo, o un nome che trova nelle cartelle assolute del tuo `PATH` fuori dal progetto. |
 
 AskStage non apre una bacheca quando Claude Code gira via SSH, in un codespace di GitHub, in un container, o su una macchina di CI dove `BROWSER` non è impostata. In quel caso all'agente viene detto che non si può mostrare nessuna bacheca, con la variabile o il file che l'ha deciso, e l'agente ti fa la domanda in un altro modo.
 

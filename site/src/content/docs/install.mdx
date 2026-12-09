@@ -12,7 +12,7 @@ AskStage is one Claude Code plugin. Once it is installed, the agent of every Cla
 | Claude Code 2.1.311 or later | AskStage is a plugin of Claude Code and talks to its agent. On an older version AskStage creates no board: the agent is told to ask you another way and to tell you to update Claude Code. |
 | Node.js 24.22.1 or later, on your `PATH` | The plugin runs on the `node` it finds there. Version managers such as Volta work: the plugin runs the real Node binary behind the shim. |
 | macOS, Linux, or Windows through WSL | The platforms AskStage supports. |
-| A browser on the same machine | The board opens in your default browser. AskStage starts it with `open` on macOS, `wslview` or `explorer.exe` under WSL, and `xdg-open` on Linux with a display. If the `BROWSER` environment variable is set, AskStage runs that command instead. |
+| A browser on the same machine | The board opens in your default browser. AskStage starts it with `open` on macOS, `wslview` or `explorer.exe` under WSL, and `xdg-open` on Linux with a display. If the `BROWSER` environment variable is set, AskStage runs that command instead: give its full path, or a name it finds in the absolute folders of your `PATH` outside the project. |
 
 AskStage does not open a board when Claude Code runs over SSH, in a GitHub codespace, in a container, or on a CI machine where `BROWSER` is not set. The agent is then told that no board can be shown, with the variable or file that decided it, and asks you another way.
 
