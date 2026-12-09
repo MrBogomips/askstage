@@ -73,10 +73,11 @@ beforeEach(() => {
   });
 });
 
-const key = (name: string, type = "keydown") =>
-  part("decline-reason").dispatchEvent(
+const key = (name: string, type = "keydown", repeat = false, target = "decline-reason") =>
+  part(target).dispatchEvent(
     new window.KeyboardEvent(type, {
       key: name,
+      repeat,
       bubbles: true,
       cancelable: true,
     }) as unknown as Event,
@@ -143,6 +144,25 @@ describe("the hold of a second from the opening", () => {
     advance(500);
     key("Enter");
     expect(await settled).toEqual({ reason: "not mine" });
+  });
+
+  test("a held Enter never declines: repeated keydowns before and after the second leave the dialog open (X-3)", async () => {
+    const settled = dialog.ask(INFO);
+    advance(400);
+    key("Enter", "keydown", true);
+    advance(700);
+    expect(part("decline-confirm").getAttribute("aria-disabled")).toBe("false");
+    for (let n = 0; n < 5; n++) {
+      key("Enter", "keydown", true);
+      // On the button a held Enter would click it: the default of a repeated key is prevented.
+      const held = key("Enter", "keydown", true, "decline-confirm");
+      expect(held).toBe(false);
+    }
+    expect((part("decline-dialog") as HTMLDialogElement).open).toBe(true);
+    expect(told).toBe(0);
+    // A fresh press of Enter in the field still declines.
+    key("Enter");
+    expect(await settled).toEqual({});
   });
 
   test("a key that ends a composition of text is not Enter", async () => {

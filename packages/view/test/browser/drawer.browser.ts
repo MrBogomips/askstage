@@ -207,6 +207,46 @@ describe("the preview and the pinning", () => {
     await board.close();
   });
 
+  for (const [width, height] of [
+    [1280, 800],
+    [360, 420],
+  ] as const) {
+    test(`a click without moving, after the pointer rested on the tab until the preview opened, pins it, at ${width}x${height} (R-4)`, async () => {
+      const { board, frame } = await open(width, height);
+      await post(frame, answer("keep"));
+      await until(async () => (await tabText(board)) === "1 ready", "1 ready");
+      const tab = await board.part("drawer-tab").boundingBox();
+      if (tab === null) throw new Error("no tab");
+      await board.page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2);
+      await board.part("drawer-panel").waitFor({ state: "visible" });
+      expect(await attr(board, "answers", "data-pinned")).toBeNull();
+      // The page moved under the pointer: the click lands in the preview, not on the tab.
+      await board.page.mouse.down();
+      await board.page.mouse.up();
+      await until(async () => (await attr(board, "answers", "data-pinned")) !== null, "the pin");
+      expect(await attr(board, "send", "aria-disabled")).toBe("true");
+      expect(await board.part("row").locator("details[open]").count()).toBe(0);
+      expect(board.sent("send")).toBe(0);
+      await board.close();
+    });
+  }
+
+  test("pointing at the note under the page, with the drawer closed, opens nothing (R-3)", async () => {
+    const { board } = await open();
+    await board.page.evaluate(() => {
+      const note = document.querySelector('[data-shell="send-note"]') as HTMLElement;
+      note.textContent = "Not sent: a note for the test.";
+      note.hidden = false;
+    });
+    const box = await board.part("send-note").boundingBox();
+    if (box === null) throw new Error("no note");
+    await board.page.mouse.move(box.x + 10, box.y + box.height / 2);
+    await sleep(600);
+    expect(await board.part("drawer-panel").isVisible()).toBe(false);
+    expect(await attr(board, "answers", "data-open")).toBeNull();
+    await board.close();
+  });
+
   test("a click pins it: the cards push the page, the commands appear, Escape closes it with the focus on the tab", async () => {
     const { board, frame } = await open();
     await post(frame, answer("keep"));

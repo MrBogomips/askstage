@@ -79,15 +79,16 @@ beforeEach(() => {
   });
 });
 
-const enter = (pointerType = "mouse") => {
+// The pointing is at the tab and at the panel, not at the section (the note in it is neither).
+const enter = (pointerType = "mouse", at = "drawer-tab") => {
   const event = new window.Event("pointerenter") as unknown as Event & { pointerType: string };
   event.pointerType = pointerType;
-  part("answers").dispatchEvent(event);
+  part(at).dispatchEvent(event);
 };
-const leave = (pointerType = "mouse") => {
+const leave = (pointerType = "mouse", at = "drawer-tab") => {
   const event = new window.Event("pointerleave") as unknown as Event & { pointerType: string };
   event.pointerType = pointerType;
-  part("answers").dispatchEvent(event);
+  part(at).dispatchEvent(event);
 };
 const pressEscape = () =>
   doc.dispatchEvent(
@@ -169,6 +170,30 @@ describe("the preview", () => {
     expect(drawer.open).toBe(true);
   });
 
+  test("pointing at the note, or at the section outside the tab and the panel, opens nothing (R-3)", () => {
+    const note = part("send-note");
+    note.hidden = false;
+    const event = new window.Event("pointerenter") as unknown as Event & { pointerType: string };
+    event.pointerType = "mouse";
+    note.dispatchEvent(event);
+    part("answers").dispatchEvent(event);
+    advance(1_000);
+    expect(drawer.open).toBe(false);
+  });
+
+  test("moving from the tab to the panel keeps the preview open (R-3)", () => {
+    enter();
+    advance(150);
+    leave("mouse", "drawer-tab");
+    advance(100);
+    enter("mouse", "drawer-panel");
+    advance(2_000);
+    expect(drawer.open).toBe(true);
+    leave("mouse", "drawer-panel");
+    advance(450);
+    expect(drawer.open).toBe(false);
+  });
+
   test("nothing opens while the board is covered", () => {
     covered = true;
     enter();
@@ -200,6 +225,73 @@ describe("pinning", () => {
     expect(drawer.commandsHeld()).toBe(true);
   });
 
+  test("a click anywhere in a preview pins it and does nothing else: no card opens, no button acts (R-4)", () => {
+    enter();
+    advance(150);
+    const opened: string[] = [];
+    for (const name of ["drawer-close", "drawer-head", "rows"]) {
+      part(name).addEventListener("click", () => opened.push(name));
+    }
+    const row = doc.createElement("div");
+    row.setAttribute("data-shell", "row");
+    part("rows").append(row);
+    let rowClicks = 0;
+    row.addEventListener("click", () => void rowClicks++);
+    row.click();
+    expect(drawer.pinned).toBe(true);
+    expect(drawer.commandsHeld()).toBe(true);
+    expect(rowClicks).toBe(0);
+    expect(opened).toEqual([]);
+    // Pinned, a click on the close control is the close control's again once the hold has run out.
+    advance(1_000);
+    part("drawer-close").click();
+    expect(drawer.open).toBe(false);
+  });
+
+  test("a click on the close control or the head of a preview pins it, closes nothing (R-4)", () => {
+    enter();
+    advance(150);
+    part("drawer-close").click();
+    expect(drawer.open).toBe(true);
+    expect(drawer.pinned).toBe(true);
+  });
+
+  test("a click on the empty room of a preview, the panel itself, pins it (R-4)", () => {
+    enter();
+    advance(150);
+    part("drawer-panel").click();
+    expect(drawer.pinned).toBe(true);
+  });
+
+  test("a held key never acts: a repeated Enter on the tab, Pin, the close control or a command is ignored (X-3)", () => {
+    for (const name of [
+      "drawer-tab",
+      "drawer-pin",
+      "drawer-close",
+      "send",
+      "postpone",
+      "decline",
+    ]) {
+      const prevented = !part(name).dispatchEvent(
+        new window.KeyboardEvent("keydown", {
+          key: "Enter",
+          repeat: true,
+          bubbles: true,
+          cancelable: true,
+        }) as unknown as Event,
+      );
+      expect([name, prevented]).toEqual([name, true]);
+    }
+    const first = part("drawer-tab").dispatchEvent(
+      new window.KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      }) as unknown as Event,
+    );
+    expect(first).toBe(true);
+  });
+
   test("the second click of a double click on the tab closes nothing", () => {
     tab().click();
     tab().click();
@@ -214,7 +306,7 @@ describe("pinning", () => {
     tab().click();
     advance(1_000);
     part("drawer-pin").click();
-    expect(drawer.mode).toBe("preview");
+    expect(drawer.state.mode).toBe("preview");
     expect(part("actions").hasAttribute("inert")).toBe(true);
     part("drawer-pin").click();
     expect(drawer.pinned).toBe(true);
@@ -236,6 +328,18 @@ describe("pinning", () => {
     advance(1_000);
     drawer.pin();
     expect(drawer.commandsHeld()).toBe(false);
+  });
+});
+
+describe("disposed", () => {
+  test("a resize callback after dispose sets no timer and draws nothing (finding 7)", () => {
+    const before = changed;
+    drawer.dispose();
+    window.dispatchEvent(new window.Event("resize"));
+    enter();
+    advance(1_000);
+    expect(drawer.open).toBe(false);
+    expect(changed).toBe(before);
   });
 });
 

@@ -75,11 +75,6 @@ export class AnswersDrawer {
     part("decline").addEventListener("click", () => void this.#askDecline());
   }
 
-  /** The answers drawn now, as "Send" names them. */
-  get rows(): readonly BarRow[] {
-    return this.#rows;
-  }
-
   /**
    * The board was drawn. `pageKey` names the page shown (or the plain question): another one closes
    * the drawer and starts the count of what was shown over (EXPERIENCE.md, Answers drawer).
@@ -216,13 +211,13 @@ export class AnswersDrawer {
     else if (!waiting && !note.hidden && note.textContent === UNSHOWN_NOTE) say(note, undefined);
   }
 
-  /** The next time the drawer needs drawing again: a hold or a fresh mark ending. */
   /** Stops what the drawer set going: its timer and the document's listeners. */
   dispose(): void {
     clearTimeout(this.#turn);
     this.drawer.dispose();
   }
 
+  /** The next time the drawer needs drawing again: a hold or a fresh mark ending. */
   #schedule(now: number): void {
     clearTimeout(this.#turn);
     const turn = this.#hooks.marks.nextTurn(now);

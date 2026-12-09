@@ -6,7 +6,7 @@
 // view `drawer-seen.ts`.
 
 import { part } from "./dom.ts";
-import { type DrawerMode, DrawerState, PREVIEW_CLOSE_MS, PREVIEW_OPEN_MS } from "./drawer-model.ts";
+import { DrawerState, PREVIEW_CLOSE_MS, PREVIEW_OPEN_MS } from "./drawer-model.ts";
 import { type Rect, ShownRecord, visibleSpan } from "./drawer-seen.ts";
 import { type HoldClock, systemHoldClock } from "./links/hold.ts";
 
@@ -52,10 +52,6 @@ export class Drawer {
     this.#clock = options.clock ?? systemHoldClock;
     this.#covered = options.covered ?? coveredNow;
     this.#wire();
-  }
-
-  get mode(): DrawerMode {
-    return this.state.mode;
   }
 
   get pinned(): boolean {
@@ -257,32 +253,83 @@ export class Drawer {
   }
 
   #wire(): void {
-    const drawer = part("answers");
-    drawer.addEventListener("pointerenter", (event) => {
-      if (event.pointerType === "touch") return;
-      this.#inside = true;
-      this.#cancelLeave();
-      if (this.state.open) return;
-      this.#cancelEnter();
-      this.#cancelEnter = this.#clock.after(PREVIEW_OPEN_MS, () => {
-        if (!this.#inside || this.state.open || this.#covered()) return;
-        this.state.preview();
-        this.#sync();
-      });
-    });
-    drawer.addEventListener("pointerleave", (event) => {
-      if (event.pointerType === "touch") return;
-      this.#inside = false;
-      this.#cancelEnter();
-      if (this.state.mode === "preview") this.#scheduleLeave();
-    });
-    part("drawer-tab").addEventListener("click", () => {
-      this.#cancelEnter();
-      this.#press();
-    });
-    part("drawer-pin").addEventListener("click", () => this.#togglePin());
-    part("drawer-close").addEventListener("click", () => this.close(true));
     const { signal } = this.#listeners;
+    const drawer = part("answers");
+    const tab = part("drawer-tab");
+    const panel = part("drawer-panel");
+    // The pointing is the tab's and the panel's, not the section's: the note in the section, under
+    // the page, is neither (a pointer on it opens nothing), and a pointer that moves from the tab to
+    // the panel is back before the preview's delay to close it has run.
+    for (const zone of [tab, panel]) {
+      zone.addEventListener(
+        "pointerenter",
+        (event) => {
+          if (event.pointerType === "touch") return;
+          this.#inside = true;
+          this.#cancelLeave();
+          if (this.state.open) return;
+          this.#cancelEnter();
+          this.#cancelEnter = this.#clock.after(PREVIEW_OPEN_MS, () => {
+            if (!this.#inside || this.state.open || this.#covered()) return;
+            this.state.preview();
+            this.#sync();
+          });
+        },
+        { signal },
+      );
+      zone.addEventListener(
+        "pointerleave",
+        (event) => {
+          if (event.pointerType === "touch") return;
+          this.#inside = false;
+          this.#cancelEnter();
+          if (this.state.mode === "preview") this.#scheduleLeave();
+        },
+        { signal },
+      );
+    }
+    // A click anywhere in a preview (its head, its cards, its empty room) pins it, as a click on
+    // the tab does, and does nothing else: the page moved under a pointer that rested on the tab,
+    // so the click lands in the preview, not on the tab. Nothing in it acts on that click.
+    panel.addEventListener(
+      "click",
+      (event) => {
+        if (this.state.mode !== "preview") return;
+        event.stopPropagation();
+        event.preventDefault();
+        this.#cancelEnter();
+        this.#press();
+      },
+      { capture: true, signal },
+    );
+    tab.addEventListener(
+      "click",
+      () => {
+        this.#cancelEnter();
+        this.#press();
+      },
+      { signal },
+    );
+    part("drawer-pin").addEventListener("click", () => this.#togglePin(), { signal });
+    part("drawer-close").addEventListener("click", () => this.close(true), { signal });
+    // A held key never acts (threat model, T-4): the repeat of Enter would click a button again,
+    // after its hold, and would pin, unpin or close.
+    for (const name of [
+      "drawer-tab",
+      "drawer-pin",
+      "drawer-close",
+      "send",
+      "postpone",
+      "decline",
+    ]) {
+      part(name).addEventListener(
+        "keydown",
+        (event) => {
+          if (event.repeat) event.preventDefault();
+        },
+        { signal },
+      );
+    }
     document.addEventListener(
       "keydown",
       (event) => {
@@ -294,17 +341,16 @@ export class Drawer {
       { signal },
     );
     // What is in view changes with the scroll of the cards and with every resize that moves them.
-    part("rows").addEventListener("scroll", () => this.recheck());
+    part("rows").addEventListener("scroll", () => this.recheck(), { signal });
     addEventListener("resize", () => this.recheck(), { signal });
-    drawer.addEventListener("transitionend", () => this.recheck());
+    drawer.addEventListener("transitionend", () => this.recheck(), { signal });
     document.addEventListener("visibilitychange", () => this.recheck(), { signal });
     if (typeof ResizeObserver !== "undefined") {
       const watch = new ResizeObserver(() => this.recheck());
       for (const name of ["rows", "drawer-panel", "main"]) watch.observe(part(name));
+      signal.addEventListener("abort", () => watch.disconnect());
     }
-    part("drawer-tab").addEventListener("animationend", () =>
-      part("drawer-tab").removeAttribute("data-pulse"),
-    );
+    tab.addEventListener("animationend", () => tab.removeAttribute("data-pulse"), { signal });
     this.#apply();
   }
 }

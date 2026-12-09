@@ -183,8 +183,15 @@ export class DeclineDialog {
     );
     confirm.addEventListener("click", () => this.#confirm());
     cancel.addEventListener("click", () => this.#cancelled());
+    // A held key never acts (threat model, T-4): a repeat of Enter must not decline once the hold
+    // is over, in the field, where the focus starts, or on a button, where it would click.
+    for (const control of [reason, confirm, cancel] as HTMLElement[]) {
+      control.addEventListener("keydown", (event) => {
+        if (event.repeat) event.preventDefault();
+      });
+    }
     reason.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" || event.isComposing) return;
+      if (event.key !== "Enter" || event.isComposing || event.repeat) return;
       event.preventDefault();
       this.#confirm();
     });
