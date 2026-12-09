@@ -40,7 +40,7 @@ import { OverLongMemory } from "./plain-overlong.ts";
 import { bindPreferences, feedPreferences, preferenceStore } from "./preferences.ts";
 import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
-import { RefusalTally, refusalNotice } from "./refusals.ts";
+import { isPageReason, RefusalTally, refusalNotice } from "./refusals.ts";
 import { showCurrent } from "./strip-scroll.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
@@ -83,6 +83,8 @@ export class Shell {
   readonly #draftSlots = new WeakMap<Draft, PageSlot>();
   /** The notice of refusals waits for the burst's end: drawing it is not paid per message. */
   #refusalTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The console line that waits for the gap between two lines (Issue #107). */
+  #lineTimer: ReturnType<typeof setTimeout> | undefined;
   #stateTimer: ReturnType<typeof setTimeout> | undefined;
   #turnTimer: ReturnType<typeof setTimeout> | undefined;
   #shownAnswers: readonly { questionId: string; draft: number }[] = [];
@@ -307,6 +309,13 @@ export class Shell {
       this.#loadingPage = undefined;
       return;
     }
+    // The user moved to a page of another file: the frame of the page left goes now, and its notice
+    // with it, whether or not the next page loads (Issue #103). The same file at another revision
+    // stays until its new frame is issued: it is loaded again, not left.
+    if (slot !== undefined && slot.file !== page.file) {
+      this.#dropSlot();
+      part("page-body").replaceChildren();
+    }
     // A slot already loading this revision keeps loading.
     if (this.#loadingPage === `${page.file}:${page.rev}`) return;
     this.#loadPage(board, page);
@@ -320,6 +329,16 @@ export class Shell {
     this.#loadingPage = `${page.file}:${page.rev}`;
     delete part("page-body").dataset.plain;
     say(part("page-trouble"), undefined);
+    // With no frame shown the head names the page asked for, without a revision until its ticket is
+    // issued: a slow or refused ticket is about this page, not the one left.
+    if (this.#slot === undefined) {
+      drawPageHead(part("page-head"), {
+        kind: "page",
+        file: page.file,
+        questions: this.#numbersOf(page.questions),
+        readOnly: this.#board?.state.closed !== undefined,
+      });
+    }
     void this.#connection.request({ type: "ticket", file: page.file }).then((reply) => {
       if (loading !== this.#loading) return;
       this.#loadingPage = undefined;
@@ -502,6 +521,8 @@ export class Shell {
     });
     notice.hidden = false;
     box.hidden = false;
+    // A closed board shows no notice of refused messages (Issue #125): its counts stay for the tests.
+    say(part("refused"), undefined);
     if (this.#slot !== undefined) this.#slot.frame.inert = true;
   }
 
@@ -571,7 +592,17 @@ export class Shell {
       // a new frame of the same page, after the user left it and came back, sent nothing.
       const from = this.#draftSlots.get(draft);
       const shown = from !== undefined && this.#slot === from;
-      this.#refuse(reasonOf(reply) as BridgeRefusal, shown);
+      const reason = reasonOf(reply);
+      if (isPageReason(reason)) {
+        this.#refuse(reason, shown);
+        return;
+      }
+      // Not the page's refusal (Issue #105): a connection that dropped is told by its own line, and a
+      // reply AskStage does not know, or a reason outside the contract's table, by the notice's own words.
+      const lost = reason === "offline";
+      if (lost || !shown) this.#refusals.addElsewhere(reason);
+      else this.#refusals.addUnkept(reason);
+      this.#afterRefusal(shown && !lost);
     });
   }
 
@@ -583,13 +614,18 @@ export class Shell {
   #refuse(reason: BridgeRefusal, ofShownPage = true): void {
     if (ofShownPage) this.#refusals.add(reason);
     else this.#refusals.addElsewhere(reason);
+    this.#afterRefusal(reason !== "foreign-source" && ofShownPage);
+  }
+
+  /** The end of the burst is waited for; the page gets `state` once for it, when it is owed one. */
+  #afterRefusal(owesState: boolean): void {
     if (this.#refusalTimer === undefined) {
       this.#refusalTimer = setTimeout(() => {
         this.#refusalTimer = undefined;
         this.#tellRefusals();
       }, DRAFT_GAP_MS);
     }
-    if (reason === "foreign-source" || !ofShownPage || this.#stateTimer !== undefined) return;
+    if (!owesState || this.#stateTimer !== undefined) return;
     this.#stateTimer = setTimeout(() => {
       this.#stateTimer = undefined;
       this.#postState();
@@ -601,19 +637,40 @@ export class Shell {
    * of them, and one console line, never any of a message's data.
    */
   #tellRefusals(): void {
-    const burst = this.#refusals.takeBurst();
+    const burst = this.#refusals.takeBurst(performance.now());
+    this.#writeLine(burst.line);
     if (burst.total === 0) return;
     const notice = part("refused");
     notice.dataset.count = String(this.#refusals.count);
     notice.dataset.reasons = this.#refusals.reasons.join(",");
     notice.dataset.foreign = String(this.#refusals.foreign);
-    if (burst.page > 0) say(notice, refusalNotice(this.#refusals.count, this.#refusals.reasons));
-    console.info(burst.line);
+    // On a closed board the notice stays away, so a page's message cannot move the closing notice's
+    // buttons under the pointer (threat model, T-4; Issue #125); the counts and the console still hear.
+    if (burst.page > 0 && this.#board?.state.closed === undefined)
+      say(
+        notice,
+        refusalNotice(this.#refusals.count, this.#refusals.reasons, this.#refusals.unkept),
+      );
+  }
+
+  /** One console line: now, or, when it must wait, once the gap since the last one has passed. */
+  #writeLine(line: string): void {
+    if (line !== "") console.info(line);
+    if (this.#lineTimer !== undefined) return;
+    const due = this.#refusals.lineDueIn(performance.now());
+    if (due === undefined) return;
+    this.#lineTimer = setTimeout(() => {
+      this.#lineTimer = undefined;
+      this.#writeLine(this.#refusals.flushLine(performance.now()));
+    }, due);
   }
 
   /** The notice speaks of the page shown: when its frame goes, its count and reasons go with it. */
   #forgetRefusals(): void {
     this.#refusals.resetPage();
+    // The `state` a refusal of the page left was owed to that page, not to the one that comes next.
+    clearTimeout(this.#stateTimer);
+    this.#stateTimer = undefined;
     const notice = part("refused");
     notice.dataset.count = "0";
     notice.dataset.reasons = "";

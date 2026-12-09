@@ -322,18 +322,59 @@ describe("D3: a message from another window", () => {
         parent.postMessage({ askstage: 1, type: "send" }, "*");
     });
     await board.refusedCount(40);
-    await sleep(400);
-    const lines = world.consoleLines
-      .slice(before)
-      .filter((line) => line.includes("AskStage refused"));
-    // One line for the burst (two when it straddled the shell's gap), never one per message.
-    expect(lines.length).toBeGreaterThanOrEqual(1);
-    expect(lines.length).toBeLessThanOrEqual(2);
-    const counted = lines.map((line) =>
-      /^AskStage refused (\d+) message\(s\) in all: unknown-type x(\d+)$/.exec(line),
+    const lines = () =>
+      world.consoleLines.slice(before).filter((line) => line.includes("AskStage refused"));
+    const counted = () =>
+      lines().map((line) =>
+        /^AskStage refused (\d+) message\(s\) in all: unknown-type x(\d+)$/.exec(line),
+      );
+    // A line that waited for the gap stands for the rest: wait for all 40 to be told.
+    await until(
+      async () => counted().reduce((sum, found) => sum + Number(found?.[1] ?? 0), 0) >= 40,
+      "the console to hold all 40",
+      5_000,
     );
-    expect(counted.every((found) => found !== null && found[1] === found[2])).toBe(true);
-    expect(counted.reduce((sum, found) => sum + Number(found?.[1] ?? 0), 0)).toBe(40);
+    // One line for the burst (two when it straddled the shell's gap), never one per message.
+    expect(lines().length).toBeGreaterThanOrEqual(1);
+    expect(lines().length).toBeLessThanOrEqual(2);
+    expect(counted().every((found) => found !== null && found[1] === found[2])).toBe(true);
+    expect(counted().reduce((sum, found) => sum + Number(found?.[1] ?? 0), 0)).toBe(40);
+    await board.close();
+  });
+});
+
+describe("Issue #107: a page that posts without pause writes a line a second at most", () => {
+  test("bursts that follow one another make at most one console line a second, and the lines count every refusal", async () => {
+    const { board, frame } = await openProbe("n107-cap");
+    const before = world.consoleLines.length;
+    // About 2.6 s of messages, one every 25 ms: a burst every 150 ms, so some 17 bursts.
+    const posted = await frame.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let count = 0;
+          const timer = setInterval(() => {
+            parent.postMessage({ askstage: 1, type: "send" }, "*");
+            count += 1;
+            if (count >= 104) {
+              clearInterval(timer);
+              resolve(count);
+            }
+          }, 25);
+        }),
+    );
+    const lines = () =>
+      world.consoleLines.slice(before).filter((line) => line.includes("AskStage refused"));
+    const told = () =>
+      lines().reduce(
+        (sum, line) => sum + Number(/^AskStage refused (\d+) message\(s\)/.exec(line)?.[1] ?? 0),
+        0,
+      );
+    // The last line waits for the gap at most: every refusal is told in the end.
+    await until(async () => told() === posted, "the lines to carry every refusal", 5_000);
+    // Uncapped there would be one for each of some 17 bursts; capped, one for each second and the last.
+    expect(lines().length).toBeLessThanOrEqual(5);
+    expect(lines().length).toBeGreaterThanOrEqual(2);
+    expect((await board.refused()).count).toBe(posted);
     await board.close();
   });
 });

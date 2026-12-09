@@ -24,10 +24,38 @@ const PHRASES: Readonly<Record<string, string>> = {
   closed: "an answer after the session closed",
   "outdated-page": EARLIER_VERSION,
   "outdated-question": EARLIER_VERSION,
-  // Not refusals of the page or the session: the shell's own connection (Issue #93's review).
-  offline: "an answer lost when the connection dropped",
-  unexpected: "an answer AskStage could not confirm it kept",
 };
+
+/**
+ * The reasons of the page contract's table (section 5.2): the only ones the notice's counts and
+ * `data-reasons` carry. A loss that is not in it is not the page's refusal (Issue #105).
+ */
+const PAGE_REASONS = new Set<string>([
+  "foreign-source",
+  "not-a-message",
+  "wrong-version",
+  "unknown-type",
+  "question",
+  "summary",
+  "not-json",
+  "too-deep",
+  "too-large",
+  "not-covered",
+  "locked",
+  "closed",
+  "outdated-page",
+  "outdated-question",
+] satisfies readonly BridgeRefusal[]);
+
+/** Whether `reason` is one of the page contract's table. */
+export function isPageReason(reason: string): reason is BridgeRefusal {
+  return PAGE_REASONS.has(reason);
+}
+
+const KEPT_LINE = "The answers below are what AskStage holds.";
+
+/** What the user is told of an answer AskStage could not keep for a cause that is not the page's. */
+export const UNKEPT_NOTICE = `AskStage could not keep an answer of this page. ${KEPT_LINE}`;
 
 const OTHER = "an answer the session refused";
 
@@ -36,19 +64,33 @@ export function refusalPhrase(reason: string): string {
   return Object.hasOwn(PHRASES, reason) ? (PHRASES[reason] as string) : OTHER;
 }
 
-/** The notice of refusals from the page: its form is fixed, so it cannot grow with a flood. */
-export function refusalNotice(count: number, reasons: readonly string[]): string {
-  const what = [...new Set(reasons.map(refusalPhrase))].join("; ");
-  return `This page sent ${count} message(s) AskStage did not take: ${what}. The answers below are what AskStage holds.`;
+/**
+ * The notice of refusals from the page, and of answers AskStage could not keep (`unkept`): its
+ * form is fixed, so it cannot grow with a flood.
+ */
+export function refusalNotice(count: number, reasons: readonly string[], unkept = 0): string {
+  const sentences: string[] = [];
+  if (count > 0 || unkept === 0) {
+    const what = [...new Set(reasons.map(refusalPhrase))].join("; ");
+    sentences.push(`This page sent ${count} message(s) AskStage did not take: ${what}.`);
+  }
+  if (unkept > 0) sentences.push("AskStage could not keep an answer of this page.");
+  return [...sentences, KEPT_LINE].join(" ");
 }
 
-/** What one burst of refusals was, for the console. */
+/** A reason of the session in the console line: plain characters, bounded. */
+const forConsole = (reason: string): string => reason.replace(/[^a-z0-9-]/gi, "?").slice(0, 40);
+
+/** The least time between two console lines while bursts follow one another (Issue #107). */
+export const LINE_GAP_MS = 1000;
+
+/** What one burst of refusals was, for the notice and the console. */
 export interface Burst {
   /** Every refusal of the burst, `foreign-source` included. */
   readonly total: number;
   /** Those of the page shown now. */
   readonly page: number;
-  /** The console line, empty when the burst had none. */
+  /** The console line to write now; empty when the burst had none or the line must wait (`lineDueIn`). */
   readonly line: string;
 }
 
@@ -59,14 +101,23 @@ export interface Burst {
  */
 export class RefusalTally {
   #count = 0;
+  #unkept = 0;
   #foreign = 0;
   readonly #reasons = new Set<BridgeRefusal>();
-  readonly #burst = new Map<BridgeRefusal, number>();
+  readonly #burst = new Map<string, number>();
+  /** What bursts have counted since the last line was written: the next line stands for all of it. */
+  readonly #pending = new Map<string, number>();
+  #lastLineAt = Number.NEGATIVE_INFINITY;
   #burstPage = 0;
 
   /** How many messages of the page shown were refused. */
   get count(): number {
     return this.#count;
+  }
+
+  /** How many answers of the page shown AskStage could not keep for a cause that is not the page's. */
+  get unkept(): number {
+    return this.#unkept;
   }
 
   /** How many messages that did not come from the page's frame were refused, in all. */
@@ -91,34 +142,66 @@ export class RefusalTally {
     this.#tick(reason);
   }
 
-  /** A refusal that is not of the page shown: only the console hears of it. */
-  addElsewhere(reason: BridgeRefusal): void {
-    this.#tick(reason);
+  /**
+   * An answer of the page shown that AskStage could not keep for a cause that is not the page's (a
+   * reply it does not know, a session's reason outside the contract's table): the notice says so in
+   * its own words, and the console names the session's reason. The page's counts do not move.
+   */
+  addUnkept(reason: string): void {
+    this.#unkept += 1;
+    this.#burstPage += 1;
+    this.#tick(forConsole(reason));
+  }
+
+  /** A refusal or a loss that is not of the page shown: only the console hears of it. */
+  addElsewhere(reason: string): void {
+    this.#tick(forConsole(reason));
   }
 
   /** The page shown goes: its count and reasons start again; the burst's line keeps what it had. */
   resetPage(): void {
     this.#count = 0;
+    this.#unkept = 0;
     this.#burstPage = 0;
     this.#reasons.clear();
   }
 
-  #tick(reason: BridgeRefusal): void {
+  #tick(reason: string): void {
     this.#burst.set(reason, (this.#burst.get(reason) ?? 0) + 1);
   }
 
-  /** The refusals since the last burst, and a fresh start: the line names each reason, never a message's data. */
-  takeBurst(): Burst {
+  /**
+   * The burst ends at `now` (ms): the notice's counts, and the console line when one may be written.
+   * A burst after a quiet second writes its line at once; while bursts follow one another, at most
+   * one line a `LINE_GAP_MS` is written and it stands for every refusal since the last one.
+   */
+  takeBurst(now: number): Burst {
     let total = 0;
-    for (const count of this.#burst.values()) total += count;
-    const reasons = [...this.#burst].map(([reason, count]) => `${reason} x${count}`).join(", ");
-    const burst: Burst = {
-      total,
-      page: this.#burstPage,
-      line: total === 0 ? "" : `AskStage refused ${total} message(s) in all: ${reasons}`,
-    };
+    for (const [reason, count] of this.#burst) {
+      total += count;
+      this.#pending.set(reason, (this.#pending.get(reason) ?? 0) + count);
+    }
+    const page = this.#burstPage;
     this.#burst.clear();
     this.#burstPage = 0;
-    return burst;
+    return { total, page, line: this.flushLine(now) };
+  }
+
+  /** The pending console line if the gap since the last one has passed, else none (it stays pending). */
+  flushLine(now: number): string {
+    if (this.#pending.size === 0 || now - this.#lastLineAt < LINE_GAP_MS) return "";
+    let total = 0;
+    for (const count of this.#pending.values()) total += count;
+    // The line names each reason, never a message's data.
+    const reasons = [...this.#pending].map(([reason, count]) => `${reason} x${count}`).join(", ");
+    this.#pending.clear();
+    this.#lastLineAt = now;
+    return `AskStage refused ${total} message(s) in all: ${reasons}`;
+  }
+
+  /** How long until the pending line may be written; none when nothing is pending. */
+  lineDueIn(now: number): number | undefined {
+    if (this.#pending.size === 0) return undefined;
+    return Math.max(0, LINE_GAP_MS - (now - this.#lastLineAt));
   }
 }

@@ -308,7 +308,7 @@ export class Board {
   #client: WebSocketRoute | undefined;
   /** The types of reply held back from the shell, and what has been held. */
   readonly #held = new Set<string>();
-  #queue: string[] = [];
+  #queue: { type: string; text: string }[] = [];
 
   private constructor(
     readonly world: World,
@@ -343,7 +343,8 @@ export class Board {
       server.onMessage((message) => {
         const parsed: Message = JSON.parse(String(message));
         board.down.push(parsed);
-        if (board.#held.has(parsed.type)) board.#queue.push(String(message));
+        if (board.#held.has(parsed.type))
+          board.#queue.push({ type: parsed.type, text: String(message) });
         else client.send(message);
       });
     });
@@ -439,10 +440,28 @@ export class Board {
     this.#held.add(type);
   }
 
-  /** Gives the shell what was held back, in order, and holds nothing any more. */
-  release(): void {
-    this.#held.clear();
-    for (const message of this.#queue.splice(0)) this.#client?.send(message);
+  /**
+   * Gives the shell what was held back, in order, and holds nothing any more; with a `type`, only
+   * the replies of that type are given and held no longer, the rest stays held.
+   */
+  release(type?: string): void {
+    if (type === undefined) this.#held.clear();
+    else this.#held.delete(type);
+    const given = this.#queue.filter((item) => type === undefined || item.type === type);
+    this.#queue = this.#queue.filter((item) => !given.includes(item));
+    for (const item of given) this.#client?.send(item.text);
+  }
+
+  /** Drops the shell's connection, as a network that goes: the shell opens it again after a while. */
+  async drop(): Promise<void> {
+    await this.#client?.close();
+  }
+
+  /** The id of the last request of one type the shell sent. */
+  lastRequestId(type: string): number {
+    const request = this.up.findLast((message) => message.type === type);
+    if (request === undefined) throw new Error(`the shell sent no ${type}`);
+    return request.id;
   }
 
   /** Says a message to the shell as the session process would, on the shell's own socket. */
