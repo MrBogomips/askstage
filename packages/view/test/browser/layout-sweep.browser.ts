@@ -98,7 +98,7 @@ const TOKEN_SETS: readonly TokenSet[] = [
     face: SWEEP_FACES.symbols2,
     sweepOnly: true,
   },
-  // A text face narrower than the board's: held at every size, and its type is not enlarged.
+  // A text face narrower than the board's: held at every size, and the measure does not enlarge its type.
   {
     name: "default spacing with Arial Narrow",
     tokens: { "font-sans": `"${SWEEP_FACES.narrow}"` },
@@ -575,8 +575,9 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
   }
 });
 
-describe("T-4: the header's type in a small window is never enlarged", () => {
-  // A face narrower than the board's keeps its size: only a wider face is shrunk (Issue #117).
+describe("T-4: the measure never enlarges a face whose words are narrower than the board's", () => {
+  // The factor is capped at 1: only a wider face is shrunk (Issue #117). A face that lacks the header's
+  // letters can still be drawn larger through its fallback glyphs, which this does not claim (T-14).
   test.skipIf(!FACES.has(SWEEP_FACES.narrow))(
     "Arial Narrow: the header's words are as wide as they are with the shell's own sizing switched off",
     async () => {

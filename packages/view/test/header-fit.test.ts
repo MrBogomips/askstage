@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Window } from "happy-dom";
 import { SCALARS } from "../src/look/tokens.ts";
 import {
   BOARD_FACE,
   domMeasure,
+  HEADER_PHRASES,
   HEADER_WORDS,
   keepHeaderFit,
   type Measure,
@@ -158,5 +161,32 @@ describe("the measure in a document", () => {
     });
     expect(header.style.getPropertyValue("--header-adjust")).toBe("");
     expect(heard).toEqual(["loadingdone"]);
+  });
+});
+
+describe("the words the header is measured on", () => {
+  const sources = (dir: string, extension: string): string[] =>
+    readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter(
+        (entry) =>
+          entry.isFile() &&
+          entry.name.endsWith(extension) &&
+          !entry.name.endsWith(".test.ts") &&
+          entry.name !== "header-fit.ts",
+      )
+      .map((entry) => readFileSync(join(entry.parentPath, entry.name), "utf8"));
+  const text = [
+    ...sources(join(import.meta.dir, "../src/shell"), ".ts"),
+    ...sources(join(import.meta.dir, "../src/look/css"), ".css"),
+  ].join("\n");
+
+  test("each phrase is in the shell's own sources, so a word that changes is noticed here", () => {
+    for (const phrase of HEADER_PHRASES)
+      expect([phrase, text.includes(phrase)]).toEqual([phrase, true]);
+  });
+
+  test("the measured string is the phrases, one space between them", () => {
+    expect(HEADER_WORDS).toBe(HEADER_PHRASES.join(" "));
+    expect(HEADER_PHRASES.length).toBeGreaterThan(0);
   });
 });

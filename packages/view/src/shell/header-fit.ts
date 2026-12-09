@@ -4,17 +4,35 @@
 // takes the room the main area needs. In a window under 700 px wide or 520 px high the look draws the
 // header's type smaller by `font-size-adjust` (`header.css`), by the factor measured here: the width
 // of the header's own words in the board's face over their width in the header's face, never above 1.
-// A face whose words are narrower than the board's keeps its size; the board's own face is not
-// changed. The look reads the result as `--header-adjust`; unset, the header is drawn as it is.
+// The factor is capped at 1: a face whose words are narrower than the board's keeps its size, and the
+// board's own face is not changed. What the cap does not hold is a face that lacks the header's
+// letters: the words are measured in fallback fonts, but each fallback glyph is drawn scaled by its
+// own digit width, so such a face can still be drawn larger through them (threat model, T-14). The
+// look reads the result as `--header-adjust`; unset, the header is drawn as it is.
 
 import { SCALARS } from "../look/tokens.ts";
 
 /** The board's own face: what the header is laid out in when no token file names another. */
 export const BOARD_FACE = SCALARS["font-sans"];
 
-/** The header's own words in a small window, as they are said in the widest states. */
-export const HEADER_WORDS =
-  "Send 888 answers Send answers Chat Help Close Agent working Connection lost: trying again… On the network · unencrypted";
+/**
+ * The header's own words in a small window, as they are said in the widest states: the controls'
+ * labels, the status's state, the connection's words and the network notice. A test finds each in the
+ * shell's sources, so that a change of a word is a change here.
+ */
+export const HEADER_PHRASES = [
+  "Send 888 answers",
+  "Send answers",
+  "Chat",
+  "Help",
+  "Close",
+  "Agent working",
+  "Connection lost: trying again…",
+  "On the network · unencrypted",
+] as const;
+
+/** The phrases as one string, which is what the two faces are measured on. */
+export const HEADER_WORDS: string = HEADER_PHRASES.join(" ");
 
 /**
  * The factor that makes the header's words in a face as wide as they are in the board's: the board's
@@ -92,6 +110,8 @@ export const keepHeaderFit = (header: HTMLElement, seams: Seams = {}): (() => vo
       measure.width(face, HEADER_WORDS),
     );
     const ch = measure.ch(face);
+    // A scale of 1 is no adjustment at all, so a narrower face is never enlarged by it; a face with
+    // no digit width to scale by is left as it is.
     if (scale >= 1 || !(ch > 0)) {
       header.style.removeProperty("--header-adjust");
       return;
