@@ -7,6 +7,7 @@ import {
   BOARD_CLOSE_CODES,
   BOARD_PROTOCOL_VERSION,
   type BoardDocument,
+  boardSocketProtocols,
   type DiscardReason,
   type DocumentMessage,
   type DoneMessage,
@@ -66,7 +67,7 @@ export type ConnectionOptions = {
   readonly url: string;
   readonly token: string;
   readonly events: ConnectionEvents;
-  readonly open?: (url: string) => SocketLike;
+  readonly open?: (url: string, protocols: readonly string[]) => SocketLike;
   readonly timers?: {
     readonly set: (run: () => void, ms: number) => unknown;
   };
@@ -102,8 +103,13 @@ export class BoardConnection {
   }
 
   #open(): void {
-    const open = this.#options.open ?? ((url: string) => new WebSocket(url) as SocketLike);
-    const socket = open(this.#options.url);
+    const open =
+      this.#options.open ??
+      ((url: string, protocols: readonly string[]) =>
+        new WebSocket(url, [...protocols]) as SocketLike);
+    // The upgrade carries the token as a subprotocol value, which the host checks before it holds a
+    // socket; the first message carries it again (Issue #9).
+    const socket = open(this.#options.url, boardSocketProtocols(this.#options.token));
     socket.addEventListener("open", () => {
       this.#socket = socket;
       this.#retryMs = RETRY_FIRST_MS;

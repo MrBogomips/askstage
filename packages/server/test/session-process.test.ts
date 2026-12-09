@@ -82,7 +82,7 @@ describe("the composed session process", () => {
     const page = await request(port, `${link.pathname}${link.search}`);
     expect(page.status).toBe(BOARD_RESPONSES.boardPage.status);
 
-    const board = await openSocket(port, asked.askId);
+    const board = await openSocket(port, asked.askId, { token });
     board.send({ version, type: "connect", token });
     expect(await board.next()).toMatchObject({
       type: "board",
@@ -132,7 +132,7 @@ describe("the composed session process", () => {
     const asked = await run.call("ask", composedAsk("sigint-board"));
     const link = new URL(asked.board);
     const port = Number(link.port);
-    const board = await openSocket(port, asked.askId);
+    const board = await openSocket(port, asked.askId, { token: link.searchParams.get("t") });
     board.send({ version, type: "connect", token: link.searchParams.get("t") });
     await board.next();
     await board.next();
@@ -209,7 +209,9 @@ describe("the ask lifecycle in the composed session process", () => {
     const run = await start({ BROWSER: script }, CLAUDE_CODE, time.clock);
     const asked = await run.call("ask", threeQuestions("grace-board-k4p2"));
     const link = new URL(asked.board);
-    const board = await openSocket(Number(link.port), asked.askId);
+    const board = await openSocket(Number(link.port), asked.askId, {
+      token: link.searchParams.get("t"),
+    });
     board.send({ version, type: "connect", token: link.searchParams.get("t") });
     expect(await board.next()).toMatchObject({ type: "board" });
     expect(await board.next()).toMatchObject({ type: "state", state: "waiting" });
@@ -287,7 +289,9 @@ describe("the ask lifecycle in the composed session process", () => {
     const run = await start({ BROWSER: script }, CLAUDE_CODE, time.clock);
     const asked = await run.call("ask", threeQuestions("gone-discard-k4p2"));
     const link = new URL(asked.board);
-    const board = await openSocket(Number(link.port), asked.askId);
+    const board = await openSocket(Number(link.port), asked.askId, {
+      token: link.searchParams.get("t"),
+    });
     board.send({ version, type: "connect", token: link.searchParams.get("t") });
     expect(await board.next()).toMatchObject({ type: "board" });
     expect(await board.next()).toMatchObject({ type: "state" });
@@ -330,7 +334,9 @@ describe("the ask lifecycle in the composed session process", () => {
     const run = await start({ BROWSER: script, ...overrides }, CLAUDE_CODE, time.clock);
     const asked = await run.call("ask", composedAsk("no-override-board"));
     const link = new URL(asked.board);
-    const board = await openSocket(Number(link.port), asked.askId);
+    const board = await openSocket(Number(link.port), asked.askId, {
+      token: link.searchParams.get("t"),
+    });
     board.send({ version, type: "connect", token: link.searchParams.get("t") });
     await board.next();
     await board.next();
@@ -369,7 +375,9 @@ describe("a waiting collect and the chat", () => {
     const run = await start({ BROWSER: script });
     const asked = await run.call("ask", threeQuestions("chat-wake-q7v3"));
     const link = new URL(asked.board);
-    const board = await openSocket(Number(link.port), asked.askId);
+    const board = await openSocket(Number(link.port), asked.askId, {
+      token: link.searchParams.get("t"),
+    });
     board.send({ version, type: "connect", token: link.searchParams.get("t") });
     expect(await board.next()).toMatchObject({ type: "board" });
     expect(await board.next()).toMatchObject({ type: "state", state: "waiting" });
@@ -445,7 +453,7 @@ describe("Snapshots in the composed session process", () => {
     const asked = await run.call("ask", composedAsk("snapshot-board-r7t2"));
     const link = new URL(asked.board);
     const token = link.searchParams.get("t") ?? "";
-    const board = await openSocket(Number(link.port), asked.askId);
+    const board = await openSocket(Number(link.port), asked.askId, { token });
     board.send({ version, type: "connect", token });
     expect(await board.next()).toMatchObject({ type: "board" });
     expect(await board.next()).toMatchObject({ type: "state", state: "waiting" });

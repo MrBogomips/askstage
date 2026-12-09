@@ -19,7 +19,7 @@ import {
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { BOARD_PROTOCOL_VERSION, TOOL_DEFINITIONS } from "@askstage/contract";
+import { BOARD_PROTOCOL_VERSION, boardSocketProtocols, TOOL_DEFINITIONS } from "@askstage/contract";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import WebSocket from "ws";
@@ -214,9 +214,11 @@ describe("the built bundle, through the start script", () => {
   test("serves a page once, at the ticket the board asked for (A4), with the page headers", async () => {
     const url = boardUrl();
     const issued = await new Promise<Record<string, unknown>>((resolve, reject) => {
-      const socket = new WebSocket(`ws://${url.host}/ws/${ASK_ID}`, {
-        headers: { Origin: url.origin },
-      });
+      const socket = new WebSocket(
+        `ws://${url.host}/ws/${ASK_ID}`,
+        [...boardSocketProtocols(url.searchParams.get("t") ?? "")],
+        { headers: { Origin: url.origin } },
+      );
       const version = BOARD_PROTOCOL_VERSION;
       socket.on("open", () => {
         socket.send(JSON.stringify({ version, type: "connect", token: url.searchParams.get("t") }));
@@ -259,9 +261,19 @@ describe("the built bundle, through the start script", () => {
     expect((await get(url, { Origin: "http://evil.example" })).status).toBeGreaterThanOrEqual(400);
   });
 
-  test("refuses a socket from a foreign origin, and takes the token in the first message", async () => {
+  test("refuses a socket from a foreign origin or without the token, and takes the token in the first message too", async () => {
     const url = boardUrl();
     const socketUrl = `ws://${url.host}/ws/${ASK_ID}`;
+    const tokenless = await new Promise<number>((resolve) => {
+      const socket = new WebSocket(socketUrl, { headers: { Origin: url.origin } });
+      socket.on("unexpected-response", (_req, res) => resolve(res.statusCode ?? 0));
+      socket.on("open", () => {
+        socket.close();
+        resolve(101);
+      });
+      socket.on("error", () => resolve(-1));
+    });
+    expect(tokenless).toBe(403);
     const refused = await new Promise<number>((resolve) => {
       const socket = new WebSocket(socketUrl, { headers: { Origin: "http://evil.example" } });
       socket.on("unexpected-response", (_req, res) => resolve(res.statusCode ?? 0));
@@ -274,7 +286,13 @@ describe("the built bundle, through the start script", () => {
     expect(refused).toBeGreaterThanOrEqual(400);
 
     const first = await new Promise<Record<string, unknown>>((resolve, reject) => {
-      const socket = new WebSocket(socketUrl, { headers: { Origin: url.origin } });
+      const socket = new WebSocket(
+        socketUrl,
+        [...boardSocketProtocols(url.searchParams.get("t") ?? "")],
+        {
+          headers: { Origin: url.origin },
+        },
+      );
       socket.on("open", () =>
         socket.send(
           JSON.stringify({

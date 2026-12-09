@@ -108,6 +108,7 @@ describe("the look message", () => {
 const wired = () => {
   const sockets: {
     sent: unknown[];
+    protocols: readonly string[];
     listeners: Record<string, (event: never) => void>;
   }[] = [];
   const heard: { name: string; args: unknown[] }[] = [];
@@ -130,8 +131,8 @@ const wired = () => {
     url: "ws://x",
     token: "the-token",
     events,
-    open: () => {
-      const made: (typeof sockets)[number] = { sent: [], listeners: {} };
+    open: (_url, protocols) => {
+      const made: (typeof sockets)[number] = { sent: [], protocols, listeners: {} };
       sockets.push(made);
       return {
         send: (text) => made.sent.push(JSON.parse(text)),
@@ -158,6 +159,15 @@ const wired = () => {
 };
 
 describe("the connection", () => {
+  test("opens its socket offering the fixed protocol and the token's, again at each reopening", () => {
+    const { at, sockets, close, waits } = wired();
+    expect(at(0).protocols).toEqual(["askstage", "askstage.t.the-token"]);
+    close(1006);
+    waits[0]?.run();
+    expect(sockets).toHaveLength(2);
+    expect(at(1).protocols).toEqual(["askstage", "askstage.t.the-token"]);
+  });
+
   test("says connect with the token as soon as the socket opens, and is live", () => {
     const { at, open, heard } = wired();
     open();

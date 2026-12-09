@@ -67,7 +67,7 @@ describe("a token per board", () => {
   });
 
   test("a WebSocket with another ask's token is refused and closed, receiving nothing of either ask", async () => {
-    const socket = await openSocket(port, one.askId);
+    const socket = await openSocket(port, one.askId, { token: one.token });
     socket.send({ version, type: "connect", token: two.token });
     expect(await socket.next()).toMatchObject({ type: "refused", reason: "token" });
     expect(await socket.closed()).toBe(BOARD_CLOSE_CODES.refused);
@@ -192,17 +192,11 @@ describe("Host and Origin", () => {
   test("a cross-site WebSocket is refused before any message", async () => {
     const path = `/ws/${one.askId}`;
     const host = `127.0.0.1:${port}`;
-    expect(await upgradeStatus(port, path, { Host: host, Origin: "http://attacker.example" })).toBe(
-      403,
-    );
-    expect(await upgradeStatus(port, path, { Host: host })).toBe(403);
-    expect(
-      await upgradeStatus(port, path, {
-        Host: "attacker.example",
-        Origin: "http://attacker.example",
-      }),
-    ).toBe(403);
-    expect(await upgradeStatus(port, path, { Host: host, Origin: `http://${host}` })).toBe("open");
+    const as = (headers: Record<string, string>) => upgradeStatus(port, path, headers, one.token);
+    expect(await as({ Host: host, Origin: "http://attacker.example" })).toBe(403);
+    expect(await as({ Host: host })).toBe(403);
+    expect(await as({ Host: "attacker.example", Origin: "http://attacker.example" })).toBe(403);
+    expect(await as({ Host: host, Origin: `http://${host}` })).toBe("open");
   });
 
   test("an upgrade at a path that is not a board socket is refused", async () => {
@@ -249,7 +243,7 @@ describe("the invalid-link page", () => {
   });
 
   test("a discarded ask's token no longer opens its socket", async () => {
-    const socket = await openSocket(gone.port, gone.askId);
+    const socket = await openSocket(gone.port, gone.askId, { token: gone.token });
     socket.send({ version, type: "connect", token: gone.token });
     expect(await socket.next()).toMatchObject({ type: "refused", reason: "token" });
     expect(await socket.closed()).toBe(BOARD_CLOSE_CODES.refused);

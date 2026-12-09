@@ -86,7 +86,9 @@ describe("a new ask", () => {
       boardTarget(String(first.board)),
     );
     const link = new URL(first.board);
-    const board = await openSocket(Number(link.port), first.askId);
+    const board = await openSocket(Number(link.port), first.askId, {
+      token: link.searchParams.get("t"),
+    });
     board.send({ version, type: "connect", token: link.searchParams.get("t") });
     await board.next();
     await board.next();

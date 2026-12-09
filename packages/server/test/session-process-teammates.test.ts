@@ -87,7 +87,7 @@ const askAs = async (
     "claudecode/toolUseId": toolUseId,
   });
   const link = new URL(asked.board);
-  const board = await openSocket(Number(link.port), askId);
+  const board = await openSocket(Number(link.port), askId, { token: link.searchParams.get("t") });
   board.send({ version, type: "connect", token: link.searchParams.get("t") });
   await board.next();
   await board.next();

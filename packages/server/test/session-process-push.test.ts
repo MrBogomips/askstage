@@ -227,7 +227,9 @@ describe("who asked, and the agent status", () => {
   // The ask's board, connected and past its board document and state.
   const connected = async (board: string) => {
     const link = new URL(board);
-    const socket = await openSocket(Number(link.port), ASK_ID);
+    const socket = await openSocket(Number(link.port), ASK_ID, {
+      token: link.searchParams.get("t"),
+    });
     socket.send({ version, type: "connect", token: link.searchParams.get("t") });
     await socket.next();
     await socket.next();

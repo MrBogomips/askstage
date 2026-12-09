@@ -332,7 +332,7 @@ describe("the largest board", () => {
     const fixture = startHost({ ports: await freeRange(1), projectDir });
     try {
       const { big, port, bigToken } = await largestAsk(fixture);
-      const tab = await openSocket(port, big);
+      const tab = await openSocket(port, big, { token: bigToken });
       await tab.send({ version, type: "connect", token: bigToken });
       expect(await tab.next()).toMatchObject({ type: "board" });
       expect(await tab.next()).toMatchObject({ type: "state" });
