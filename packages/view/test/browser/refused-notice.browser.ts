@@ -76,8 +76,13 @@ describe("Issue #103: the notice goes as soon as the user selects a question of 
     await until(async () => !(await board.shown("refused")), "the notice to go");
     expect(await board.refused()).toEqual({ count: 0, reasons: [] });
     expect(board.frames()).toEqual([]);
+    // The head names the page selected, not the one left, and no revision before one is issued.
+    expect(await board.text("page-head")).toContain("delivery.html");
+    expect(await board.text("page-head")).not.toContain("probe.html");
+    expect(await board.text("page-head")).not.toContain("revision");
     board.release();
     await board.readyFrame("guarantee");
+    expect(await board.text("page-head")).toContain("revision");
     await expectNoNotice(board);
     await board.close();
   });
@@ -100,6 +105,9 @@ describe("Issue #103: the notice goes as soon as the user selects a question of 
     );
     await expectNoNotice(board);
     expect(board.frames()).toEqual([]);
+    // "The page could not be loaded" is about the page selected: its file is in the head.
+    expect(await board.text("page-head")).toContain("delivery.html");
+    expect(await board.text("page-head")).not.toContain("probe.html");
     await board.close();
   });
 

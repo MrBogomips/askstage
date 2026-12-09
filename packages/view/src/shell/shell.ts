@@ -329,6 +329,16 @@ export class Shell {
     this.#loadingPage = `${page.file}:${page.rev}`;
     delete part("page-body").dataset.plain;
     say(part("page-trouble"), undefined);
+    // With no frame shown the head names the page asked for, without a revision until its ticket is
+    // issued: a slow or refused ticket is about this page, not the one left.
+    if (this.#slot === undefined) {
+      drawPageHead(part("page-head"), {
+        kind: "page",
+        file: page.file,
+        questions: this.#numbersOf(page.questions),
+        readOnly: this.#board?.state.closed !== undefined,
+      });
+    }
     void this.#connection.request({ type: "ticket", file: page.file }).then((reply) => {
       if (loading !== this.#loading) return;
       this.#loadingPage = undefined;

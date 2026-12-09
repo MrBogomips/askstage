@@ -11,7 +11,8 @@ export type PageHead =
   | {
       readonly kind: "page";
       readonly file: string;
-      readonly rev: number;
+      /** Not known until the page's ticket is issued: the head then names no revision. */
+      readonly rev?: number;
       /** The numbers of the questions the page answers, in the list's order. */
       readonly questions: readonly number[];
       /** The session is closed: the head says "Read-only". */
@@ -72,6 +73,8 @@ const draw = (head: HTMLElement, spec: PageHead): void => {
       ["as-fh-qlong", `${many ? "Questions" : "Question"} ${numbers}`],
       ["as-fh-qshort", `Q ${numbers}`],
     ),
-    el("span", { class: "as-fh-meta as-fh-revision" }, `revision ${spec.rev}`),
+    ...(spec.rev === undefined
+      ? []
+      : [el("span", { class: "as-fh-meta as-fh-revision" }, `revision ${spec.rev}`)]),
   );
 };
