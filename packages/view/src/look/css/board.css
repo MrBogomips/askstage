@@ -89,7 +89,7 @@
 .as-btn.as-quiet:hover,
 .as-btn.as-quiet[aria-expanded="true"] {
   border-color: transparent;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--line) 55%, transparent);
   color: var(--text);
 }
 
@@ -198,17 +198,14 @@ textarea.as-field,
   /* The main area never scrolls: its controls stay at its foot (threat model, T-4;
      shell-seams.md, Layout rule). What grows above them scrolls in its own box. */
   overflow: hidden;
+  background: var(--surface);
+  /* The pinned drawer's cap is a share of this box's height (`cqh`, drawer.css). */
+  container-type: size;
 }
 
-/* A notice gives way before the answers' rows do: what Send sends keeps its room (T-4). The note
-   of a refused click, in the answers bar, gives way the same way. */
+/* A notice gives way before the drawer does: what Send sends keeps its room (T-4). The note of a
+   refused click, in the drawer, gives way the same way (drawer.css). */
 .as-main > .as-warn {
-  flex: 0 1000000 auto;
-  min-height: var(--note-floor);
-  overflow: auto;
-}
-
-.as-answers > .as-warn {
   flex: 0 1000000 auto;
   min-height: var(--note-floor);
   overflow: auto;
@@ -228,25 +225,38 @@ textarea.as-field,
 
 /* Page frame */
 
+/* The frame is the shell's, in its colour; the body of it, where the agent's page or the plain
+   question sits, is `ground` and recessed (DESIGN.md, section 1, Shadows). The frame gives way last,
+   down to the height of the drawer's tab (shell-seams.md, Layout rule). */
 .as-frame {
   display: flex;
   flex: 1 1 min(120px, 20vh);
   flex-direction: column;
-  /* No minimum height: the page prefers `min(120px, 20vh)`, takes what is left, and gives way last,
-     to nothing (shell-seams.md, Layout rule). */
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--ground);
+  min-height: var(--tab-height);
+  background: transparent;
 }
 
 .as-frame-body {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
   border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--ground);
+}
+
+/* The recess is drawn over the page's own pixels, and takes no input: the page gets no event from it. */
+.as-frame-body::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: var(--shadow-recess);
+  content: "";
+  pointer-events: none;
 }
 
 .as-frame-body > iframe {
@@ -350,49 +360,13 @@ textarea.as-field,
   max-width: 70ch;
 }
 
-/* Answers bar */
+/* Answers: the cards of the drawer (drawer.css) and the rows of the dialog's list */
 
-/* A column: the rows, the note, the controls. In the main area it gives way after the notices, to
-   what its controls, its padding and, while they show, one row and a note need, and no less: the
-   rows shrink to 24 px and scroll in their own box, and the controls keep their place at the foot
-   (threat model, T-4). The floor is written from the tokens it is made of. */
+/* The list a dialog shows: a column of rows, not a box of its own. */
 .as-answers {
-  --answers-pad: 10px;
-  --answers-gap: min(var(--space-2), 1.6vh);
-  --actions-gap: min(var(--space-2), 1.6vh);
-  --has-rows: 0px;
-  --has-note: 0px;
   display: flex;
-  flex: 0 1 auto;
   flex-direction: column;
-  gap: var(--answers-gap);
-  min-height: 0;
-  padding: var(--answers-pad) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--ground);
-}
-
-.as-main > .as-answers {
-  flex: 0 10000 auto;
-  min-height: calc(
-    2px +
-    2 *
-    var(--answers-pad) +
-    2 *
-    var(--target) +
-    var(--actions-gap) +
-    var(--has-rows) +
-    var(--has-note)
-  );
-}
-
-.as-main > .as-answers:has(> .as-answer-list > *) {
-  --has-rows: calc(24px + var(--answers-gap));
-}
-
-.as-main > .as-answers:has(> .as-warn:not([hidden])) {
-  --has-note: calc(var(--note-floor) + var(--answers-gap));
+  gap: var(--space-2);
 }
 
 .as-answer-list {
@@ -486,29 +460,6 @@ pre.as-value {
   white-space: pre-wrap;
 }
 
-/* The controls: a grid of two rows, Decline with its reason, then Postpone with Send, the second
-   column taking what is left. The first column is as wide as its two labels, which no page
-   changes; the second has no width a label gives it, so it does not wrap, and no count in "Send
-   these 12 answers" moves a control (threat model, T-4). */
-.as-actions {
-  display: grid;
-  flex: none;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--actions-gap);
-  align-items: center;
-  width: min(100%, 56ch);
-}
-
-.as-actions > .as-field {
-  min-width: 0;
-}
-
-.as-actions > .as-btn[data-variant="primary"] {
-  min-width: 0;
-  overflow: hidden;
-  font-variant-numeric: tabular-nums;
-}
-
 /* A narrow or short window, under 480 px wide or under 520 px high: the controls are 36 px high
    and the strip is one compact row, so the answers' controls keep their place and stay in view
    (T-4). The queries are the script's too (`narrow-model.ts`). */
@@ -540,17 +491,9 @@ pre.as-value {
     padding: 4px 8px;
   }
 
-  .as-answers {
-    --answers-pad: 4px;
-    --answers-gap: 2px;
-    --actions-gap: 4px;
-    padding-inline: 8px;
-  }
-
   /* A notice keeps one line, and scrolls for the rest. */
   .as-notice,
-  .as-main > .as-warn,
-  .as-answers > .as-warn {
+  .as-main > .as-warn {
     min-height: var(--note-floor);
     padding: 2px 8px;
   }
@@ -566,7 +509,7 @@ pre.as-value {
   min-width: 230px;
   max-width: 560px;
   padding: var(--space-3);
-  background: var(--ground);
+  background: var(--surface);
   contain: size;
 }
 
@@ -588,7 +531,7 @@ pre.as-value {
   padding: var(--space-2) 10px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: var(--ground);
   overflow-wrap: anywhere;
 }
 
@@ -709,12 +652,6 @@ pre.as-value {
   margin-top: var(--space-1);
 }
 
-.as-dialog .as-answers {
-  border: 0;
-  padding: 0;
-  background: transparent;
-}
-
 .as-dialog .as-value > pre {
   background: var(--ground);
 }
@@ -781,11 +718,11 @@ pre.as-value {
   opacity: 0.5;
 }
 
-:root[data-closed] :is(.as-composer, .as-actions) {
+:root[data-closed] .as-composer {
   display: none;
 }
 
-/* Closed with nothing left in it, the answers bar is not drawn as an empty box. */
-:root[data-closed] .as-answers:not(:has(.as-answer)) {
+/* Closed: the tab and the drawer are gone with the commands (EXPERIENCE.md, Layout). */
+:root[data-closed] .as-drawer {
   display: none;
 }

@@ -22,6 +22,11 @@ export const KEYFRAMES: Readonly<Record<string, readonly string[]>> = {
   "as-enter-right": ["from", "opacity: 0", "transform: translateX(32px)"],
   "as-enter-up": ["from", "opacity: 0", "transform: translateY(24px)"],
   "as-pulse": ["50%", "opacity: 0.3"],
+  /** The answers drawer's tab, when a new answer becomes ready while the drawer is closed. */
+  "as-tab-pulse": [
+    "50%",
+    "box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink-1) 35%, transparent)",
+  ],
 };
 
 const MARK: readonly Omit<Step, "delay">[] = [
@@ -81,6 +86,11 @@ export const BOARD_ENTRANCE: readonly Step[] = [
 
 export const STATUS_PULSE_MS = 1600;
 export const HOVER_MS = 150;
+/** The answers drawer opens and closes by its height in this time, pushing the page frame. */
+export const DRAWER_MS = 200;
+/** The tab pulses twice, each pulse this long: 0.9 s in all. */
+export const TAB_PULSE_MS = 450;
+export const TAB_PULSES = 2;
 
 /** When the last of some steps ends. */
 export const endOf = (steps: readonly Step[]): number =>

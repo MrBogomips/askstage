@@ -38,7 +38,7 @@ ${HEADER_MARKUP}
       <div data-shell="page-trouble" class="as-warn" role="alert" hidden></div>
       <div data-shell="page-body" class="as-frame-body"></div>
     </section>
-    <section data-shell="answers" class="as-answers as-drawer" aria-label="Answers on this page">
+    <section data-shell="answers" class="as-drawer" aria-label="Answers on this page">
       <button data-shell="drawer-tab" class="as-drawer-tab" type="button" aria-expanded="false" aria-controls="as-drawer-panel" data-dot="none"><span class="as-drawer-dot" aria-hidden="true"></span><span class="as-visually-hidden">Answers: </span><span data-shell="drawer-tab-text">No answers ready</span>${iconMarkup("chevron", "s")}</button>
       <div data-shell="drawer-panel" id="as-drawer-panel" class="as-drawer-panel" role="region" aria-label="Answers on this page" tabindex="-1">
         <div data-shell="drawer-head" class="as-drawer-head" inert>

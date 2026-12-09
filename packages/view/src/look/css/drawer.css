@@ -1,0 +1,325 @@
+/*
+ * The answers drawer (DESIGN.md, section 1, "Answers drawer"; EXPERIENCE.md, Layout; threat model,
+ * T-4). A tab on the page frame's bottom edge, near its right corner; pointed at, it opens a preview
+ * of the cards, which holds no command; pinned, it pushes the page frame and holds the commands, at
+ * its foot at every height. The panel opens and closes by its height, in `--time-drawer`. The shell
+ * draws over the page frame only the tab; the page's recess is the frame's own (board.css).
+ */
+
+.as-shell {
+  --tab-height: 30px;
+  /* What the pinned drawer keeps when the cards give way to one line: its head, one card line, the
+     commands and their spacing. */
+  --drawer-floor: calc(var(--target) + 34px + 24px + 16px);
+}
+
+.as-drawer {
+  position: relative;
+  display: flex;
+  flex: 0 10000 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.as-drawer-tab {
+  position: absolute;
+  right: 12px;
+  bottom: 100%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--tab-height);
+  min-height: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-small);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--time-hover) var(--ease);
+}
+
+/* The area for a click is as tall as a control: it reaches down past the page frame's edge, into the
+   main area's padding, never into the page; while the drawer is open it ends where the drawer begins. */
+.as-drawer-tab::after {
+  position: absolute;
+  inset: 0 0 calc(var(--tab-height) - var(--target));
+  content: "";
+}
+
+.as-drawer[data-open] .as-drawer-tab::after {
+  inset: 0;
+}
+
+.as-drawer-tab:hover {
+  border-color: var(--ink-1);
+}
+
+.as-drawer-tab .as-icon {
+  transform: rotate(180deg);
+  transition: transform var(--time-hover) var(--ease);
+}
+
+.as-drawer[data-open] .as-drawer-tab .as-icon {
+  transform: none;
+}
+
+/* The dot says it by shape as well as colour: a ring (none), a disc (ready), a disc with a ring (changed). */
+.as-drawer-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.as-drawer-tab[data-dot="ready"] .as-drawer-dot {
+  border-color: var(--ink-1);
+  background: var(--ink-1);
+}
+
+.as-drawer-tab[data-dot="changed"] .as-drawer-dot {
+  border-color: var(--warn);
+  background: var(--warn);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3px var(--warn);
+}
+
+.as-drawer-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 0;
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    max-height var(--time-drawer) var(--ease),
+    min-height var(--time-drawer) var(--ease),
+    visibility var(--time-drawer) var(--ease);
+}
+
+.as-drawer-panel:focus {
+  outline: none;
+}
+
+/* Open, the panel is as tall as its cards, up to 46% of the main area (the floor, when that is less);
+   past it the cards scroll in their own box. The head and the commands keep their size. */
+.as-drawer[data-open] .as-drawer-panel {
+  min-height: var(--drawer-floor);
+  max-height: max(var(--drawer-floor), 46cqh);
+  padding: 0 0 4px;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.as-drawer-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding-top: 6px;
+}
+
+.as-drawer-head > .as-label {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Pin and the close control are controls like any other: 44 px high, 36 in a small window. */
+.as-drawer-head .as-btn {
+  min-height: var(--target);
+  padding: 0 12px;
+  font-size: var(--text-small);
+}
+
+.as-drawer-head .as-btn[aria-pressed="true"] {
+  background: var(--ground);
+  box-shadow: inset 0 0 0 2px var(--ink-1);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* One card for each answer, as many to a row as fit; they scroll in their own box. */
+.as-drawer-cards {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));
+  gap: var(--space-3);
+  align-content: start;
+  min-height: 24px;
+  margin: 0 -4px;
+  padding: 4px;
+  overflow: auto;
+  list-style: none;
+}
+
+.as-drawer-empty {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.as-card {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px var(--space-3) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
+.as-card .as-answer-marks {
+  flex: none;
+}
+
+.as-card-title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.as-card-title > bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What the agent's page produced sits in a recessed well: the page frame's own language, small. */
+.as-well {
+  padding: var(--space-2) 10px;
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  box-shadow: var(--shadow-well);
+}
+
+.as-card .as-value {
+  flex: none;
+}
+
+.as-card .as-value > pre {
+  max-height: 120px;
+  background: var(--ground);
+  box-shadow: var(--shadow-well);
+}
+
+.as-drawer-note {
+  flex: 0 1000000 auto;
+  min-height: var(--note-floor);
+  max-height: 3.2em;
+  margin: 0;
+  overflow: auto;
+}
+
+/* The commands keep their place at the foot, whatever the cards hold: one row, Decline… and Postpone
+   at the left, Send at the right, each with a width no label changes (threat model, T-4). */
+.as-drawer-cmds {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.as-drawer-cmd-group {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.as-drawer-cmds .as-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.as-drawer-cmds .as-btn[data-variant="primary"] {
+  min-width: 17ch;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A command that waits keeps its ink, dimmed: Send until every card is shown, and every command
+   in the second after the pinning. */
+.as-drawer-cmds .as-btn[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+/* "Send these answers" cannot act when no answer is ready: a fill of `line` and `muted` words, not
+   the ink dimmed. */
+.as-drawer-cmds .as-btn[data-variant="primary"]:disabled {
+  background: var(--line);
+  color: var(--muted);
+}
+
+/* The preview holds no command, and says nothing of a Send. */
+.as-drawer:not([data-pinned]) :is(.as-drawer-cmds, .as-drawer-note) {
+  display: none;
+}
+
+.as-drawer:not([data-pinned]) .as-drawer-head > .as-label {
+  color: var(--text);
+}
+
+/* The Decline dialog */
+
+.as-decline-list {
+  max-height: 30vh;
+  margin: 0;
+  padding-left: var(--space-4);
+  overflow: auto;
+}
+
+.as-dialog .as-free {
+  max-width: none;
+}
+
+.as-dialog .as-btn[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+/* A narrow or short window: the spacing is fixed, whatever the tokens say. */
+@media (max-width: 699.98px), (max-height: 519.98px) {
+  .as-shell {
+    --drawer-floor: calc(var(--target) + 24px + 24px + 8px);
+  }
+
+  .as-drawer-tab {
+    right: 8px;
+  }
+
+  .as-drawer-head {
+    min-height: 28px;
+    padding-top: 2px;
+  }
+
+  .as-drawer-cmds .as-btn {
+    padding-inline: 10px;
+  }
+
+  .as-drawer-cmds .as-btn[data-variant="primary"] {
+    min-width: 0;
+  }
+
+  /* The tab's hit area reaches into the main area's padding, so that has the room for it. */
+  .as-main {
+    padding-bottom: 8px;
+  }
+}

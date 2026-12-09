@@ -17,6 +17,7 @@ const SHELL_SHEETS = [
   "status.css",
   "chat.css",
   "notice.css",
+  "drawer.css",
   "header.css",
 ];
 const GENERATED = { "tokens.css": tokensCss(), "motion.css": motionCss() };
@@ -120,8 +121,9 @@ describe("the hand-written sheets", () => {
       expect(css).not.toMatch(/(?<![\w.#-])\d*\.?\d+m?s\b/);
       const transitions = [...css.matchAll(/transition:([^;]+);/g)].map((m) => m[1] as string);
       for (const value of transitions) {
+        // The drawer's own movement has its time in the table too (`DRAWER_MS`).
         for (const part of value.split(","))
-          expect(part).toContain("var(--time-hover) var(--ease)");
+          expect(part).toMatch(/var\(--time-(?:hover|drawer)\) var\(--ease\)/);
       }
     }
     expect(FIXED["time-hover"]).toBe(`${HOVER_MS}ms`);
@@ -166,9 +168,10 @@ describe("the tokens' sheet", () => {
       expect(root).toContain(`--${name}: ${lower(value)}`);
     }
     for (const [name, value] of Object.entries({ ...SCALARS, ...FIXED })) {
-      expect(root).toContain(`--${name}: ${value}`);
+      expect(root).toContain(`--${name}: ${value}`.replace(": \n", ":\n"));
     }
     expect(root).toContain("color-scheme: dark");
+    expect(root).toContain("--shade: rgba(0, 0, 0, 0.65)");
   });
 
   test("light is stated by attribute and, with no attribute, by the system's preference", () => {
@@ -176,6 +179,7 @@ describe("the tokens' sheet", () => {
     const byAttribute = blockOf(css, ':root[data-mode="light"]');
     for (const [name, value] of light) expect(byAttribute).toContain(`--${name}: ${lower(value)}`);
     expect(byAttribute).toContain("color-scheme: light");
+    expect(byAttribute).toContain("--shade: rgba(0, 0, 0, 0.16)");
     expect(css).toContain("@media (prefers-color-scheme: light) {\n  :root:not([data-mode]) {");
   });
 
@@ -247,39 +251,119 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     return css.slice(start, css.indexOf("}", start));
   };
 
-  test("the main area does not scroll and the page has no minimum height of the look's", async () => {
+  test("the main area does not scroll and the page's least height is the drawer's tab", async () => {
     const board = await read("board.css");
     expect(ruleOf(board, ".as-main")).toContain("overflow: hidden");
-    // The page prefers the shell's size for it and has no floor of the look's.
+    // The page prefers the shell's size for it and gives way last, down to the tab's height.
     const frame = ruleOf(board, ".as-frame");
     expect(frame).toContain("flex: 1 1 min(120px, 20vh)");
-    expect(frame.match(/min-height: [^;]+/g)).toEqual(["min-height: 0"]);
+    expect(frame.match(/min-height: [^;]+/g)).toEqual(["min-height: var(--tab-height)"]);
+    expect(await read("drawer.css")).toContain("--tab-height: 30px;");
     // No rule of the main area itself, in any query, makes it scroll; its notices scroll in their own box.
     expect(board).not.toMatch(/\.as-main\s*\{[^}]*overflow(?:-y)?:\s*(?:auto|scroll)/);
   });
 
-  test("no label sizes a control of the answers' controls, and the bar gives way", async () => {
+  test("no label sizes a command of the drawer, the commands keep their place and the cards give way", async () => {
+    const drawer = await read("drawer.css");
+    // The commands are one row: Decline… and Postpone at the left, Send at the right; nothing in it
+    // wraps, and no width is given by a label.
+    const cmds = ruleOf(drawer, ".as-drawer-cmds");
+    expect(cmds).toContain("display: flex");
+    expect(cmds).toContain("flex-wrap: nowrap");
+    expect(cmds).toContain("justify-content: space-between");
+    expect(cmds).not.toContain("margin-left");
+    const send = ruleOf(drawer, '.as-drawer-cmds .as-btn[data-variant="primary"]');
+    expect(send).toContain("min-width: 17ch");
+    expect(ruleOf(drawer, ".as-drawer-cmds .as-btn")).toContain("white-space: nowrap");
+    // The panel is capped at 46% of the main area, and no less than its floor; the cards scroll in
+    // their own box, the head and the commands do not.
+    expect(ruleOf(drawer, ".as-drawer[data-open] .as-drawer-panel")).toContain(
+      "max-height: max(var(--drawer-floor), 46cqh)",
+    );
+    const cards = ruleOf(drawer, ".as-drawer-cards");
+    expect(cards).toContain("overflow: auto");
+    expect(cards).toContain("min-height: 24px");
+    expect(ruleOf(drawer, ".as-drawer-head")).toContain("flex: none");
+    expect(ruleOf(drawer, ".as-drawer-cmds")).toContain("flex: none");
+    expect(ruleOf(await read("board.css"), ".as-main")).toContain("container-type: size");
+    // The drawer gives way before the page, and a notice before the drawer.
+    expect(ruleOf(drawer, ".as-drawer")).toContain("flex: 0 10000 auto");
     const board = await read("board.css");
-    // The controls are a grid of two rows whose second column takes what is left: it does not wrap,
-    // and nothing in it has a width that a label gives it.
-    const actions = ruleOf(board, ".as-actions");
-    expect(actions).toContain("display: grid");
-    expect(actions).toContain("grid-template-columns: auto minmax(0, 1fr)");
-    expect(actions).not.toContain("flex-wrap");
-    expect(actions).not.toContain("margin-left");
-    expect(ruleOf(board, ".as-actions > .as-field")).toContain("min-width: 0");
-    const send = ruleOf(board, '.as-actions > .as-btn[data-variant="primary"]');
-    expect(send).toContain("min-width: 0");
-    expect(send).not.toMatch(/\d(?:ch|px)/);
-    expect(ruleOf(board, ".as-answers")).toContain("flex: 0 1 auto");
-    // A notice gives way before the rows of what Send sends, and the rows before the page.
     expect(ruleOf(board, ".as-notice")).toContain("flex: 0 1000000 auto");
     expect(ruleOf(board, ".as-main > .as-warn")).toContain("flex: 0 1000000 auto");
-    expect(ruleOf(board, ".as-main > .as-answers")).toContain("flex: 0 10000 auto");
+    // The preview holds no command.
+    expect(drawer).toContain(".as-drawer:not([data-pinned]) :is(.as-drawer-cmds, .as-drawer-note)");
     // The strip keeps to two rows of steps and scrolls past them.
     const list = await read("list.css");
     expect(ruleOf(list, ".as-strip")).toContain("max-height: 136px");
     expect(ruleOf(list, ".as-strip")).toContain("overflow-y: auto");
+  });
+
+  test("the tab: 30 px drawn, a click area as high as a control that never goes into the page, 44 px, 36 in a small window", async () => {
+    const drawer = await read("drawer.css");
+    expect(ruleOf(drawer, ".as-drawer-tab")).toContain("height: var(--tab-height)");
+    expect(ruleOf(drawer, ".as-drawer-tab")).toContain("bottom: 100%");
+    // Below the tab's edge by what the target adds to it; while the drawer is open, no further than the tab.
+    expect(ruleOf(drawer, ".as-drawer-tab::after")).toContain(
+      "inset: 0 0 calc(var(--tab-height) - var(--target))",
+    );
+    expect(ruleOf(drawer, ".as-drawer[data-open] .as-drawer-tab::after")).toContain("inset: 0");
+    // Pin and the close control are controls like any other.
+    expect(ruleOf(drawer, ".as-drawer-head .as-btn")).toContain("min-height: var(--target)");
+    expect(FIXED.target).toBe("44px");
+  });
+
+  test("the frame is `surface`, the page's body `ground` and recessed, and only what the agent made is (DESIGN.md, section 1)", async () => {
+    const board = await read("board.css");
+    for (const [sheet, selector] of [
+      ["base.css", ".as-shell"],
+      ["header.css", ".as-header"],
+      ["list.css", ".as-rail"],
+      ["list.css", ".as-strip"],
+      ["board.css", ".as-main"],
+      ["board.css", ".as-chat"],
+      ["drawer.css", ".as-drawer-tab"],
+    ] as const) {
+      expect(ruleOf(await read(sheet), selector)).toContain("background: var(--surface)");
+    }
+    expect(ruleOf(board, ".as-frame-body")).toContain("background: var(--ground)");
+    const recess = ruleOf(board, ".as-frame-body::after");
+    expect(recess).toContain("box-shadow: var(--shadow-recess)");
+    // It draws and takes no input: the page gets no event from it.
+    expect(recess).toContain("pointer-events: none");
+    // A user's message sits on `ground`, the agent's has none of its own.
+    expect(ruleOf(board, ".as-msg")).toContain("background: var(--ground)");
+    expect(ruleOf(board, '.as-msg[data-from="agent"]')).toContain("background: transparent");
+    expect(ruleOf(await read("drawer.css"), ".as-well")).toContain(
+      "box-shadow: var(--shadow-well)",
+    );
+    // The recess is used by that one rule, the wells by the summary and the value (DESIGN.md: "and only that").
+    const sheets = await Promise.all(SHELL_SHEETS.map(read));
+    const uses = (token: string): number =>
+      sheets.reduce(
+        (n, css) => n + (css.match(new RegExp(`var\\(--${token}\\)`, "g"))?.length ?? 0),
+        0,
+      );
+    expect(uses("shadow-recess")).toBe(1);
+    expect(uses("shadow-well")).toBe(2);
+  });
+
+  test("a list item and a value of a segmented choice take `ground` when pointed at, flat; a quiet button keeps `line` at 55%", async () => {
+    const list = await read("list.css");
+    const hover = ruleOf(list, ".as-question:hover,\n.as-step:hover");
+    expect(hover).toContain("background: var(--ground)");
+    expect(hover).not.toContain("box-shadow");
+    const seg = ruleOf(await read("menus.css"), ".as-seg > button:hover");
+    expect(seg).toContain("background: var(--ground)");
+    expect(seg).not.toContain("box-shadow");
+    // The frame of a segmented choice is `surface`, so that the value pointed at shows against it.
+    expect(ruleOf(await read("menus.css"), ".as-seg")).toContain("background: var(--surface)");
+    expect(
+      ruleOf(
+        await read("board.css"),
+        '.as-btn.as-quiet:hover,\n.as-btn.as-quiet[aria-expanded="true"]',
+      ),
+    ).toContain("background: color-mix(in srgb, var(--line) 55%, transparent)");
   });
 
   test("the closing notice's box is a grid of two rows that is never shorter than they need", async () => {

@@ -3,7 +3,7 @@
 // all made from it. Names are the ones `docs/DESIGN.md` lists and `docs/page-contract.md` hands to
 // a page.
 
-import { HOVER_MS } from "./schedule.ts";
+import { DRAWER_MS, HOVER_MS } from "./schedule.ts";
 
 export const MODES = ["dark", "light"] as const;
 export type Mode = (typeof MODES)[number];
@@ -130,7 +130,26 @@ export const FIXED: Readonly<Record<string, string>> = {
   target: "44px",
   ease: "cubic-bezier(0.2, 0.8, 0.2, 1)",
   "time-hover": `${HOVER_MS}ms`,
+  "time-drawer": `${DRAWER_MS}ms`,
   "shadow-raised": "0 12px 32px rgba(0, 0, 0, 0.28)",
+  // What comes from the agent is recessed (DESIGN.md, section 1, Shadows): the page frame's body on
+  // its four edges, and the wells that hold an answer's summary and value. The shade is in `SHADE`.
+  "recess-line": "color-mix(in srgb, var(--text) 10%, transparent)",
+  "recess-edge": "color-mix(in srgb, var(--shade) 55%, transparent)",
+  // One shadow to a line, as the formatter keeps a list of shadows in a generated sheet.
+  "shadow-recess": `
+    inset 0 3px 9px var(--shade),
+    inset 0 -2px 7px var(--recess-edge),
+    inset 3px 0 7px var(--recess-edge),
+    inset -3px 0 7px var(--recess-edge),
+    inset 0 0 0 1px var(--recess-line)`,
+  "shadow-well": "inset 0 2px 5px var(--shade), inset 0 0 0 1px var(--recess-line)",
+};
+
+/** The shade of the recess, by mode: black at 65% in dark, at 16% in light. */
+export const SHADE: Readonly<Record<Mode, string>> = {
+  dark: "rgba(0, 0, 0, 0.65)",
+  light: "rgba(0, 0, 0, 0.16)",
 };
 
 /** The look after the token files: what the shell applies, and what a page's tokens come from. */

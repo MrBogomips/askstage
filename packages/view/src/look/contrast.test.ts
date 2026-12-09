@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import { contrast, findings, isHexColour, PAIRS } from "./contrast.ts";
 import { BRAND, BRAND_PAIRS, coloursOf, DEFAULT_LOOK, MODES, PRESETS } from "./tokens.ts";
 
@@ -83,6 +84,62 @@ describe("every theme, dark and light (NFR-10)", () => {
     ]);
     expect(found[0]?.ratio).toBeLessThan(4.5);
   });
+});
+
+describe("what is pointed at (NFR-10, DESIGN.md section 1)", () => {
+  const cases = PRESETS.flatMap((theme) =>
+    MODES.map((mode) => [theme.name, mode, theme.id] as const),
+  );
+  const folder = join(import.meta.dir, "css");
+
+  test("a list item and a value of a segmented choice take `ground`, flat, in the sheets", async () => {
+    const list = await Bun.file(join(folder, "list.css")).text();
+    const menus = await Bun.file(join(folder, "menus.css")).text();
+    expect(list).toMatch(
+      /\.as-question:hover,\n\.as-step:hover \{\n {2}background: var\(--ground\);\n\}/,
+    );
+    expect(menus).toMatch(/\.as-seg > button:hover \{\n {2}background: var\(--ground\);\n\}/);
+  });
+
+  // The text of a list item or a value is `text`, `body`, `muted` or `ink-1` (the current one): the pairs
+  // above hold them on `ground` in every theme and mode, and that is where they sit when pointed at.
+  test.each(cases)(
+    "%s %s: every text colour of a pointed-at item is checked on ground",
+    (_n, mode, id) => {
+      const colours = coloursOf(DEFAULT_LOOK, id, mode);
+      for (const fore of ["text", "body", "muted", "ink-1"] as const) {
+        expect(PAIRS.some((pair) => pair.fore === fore && pair.back === "ground")).toBe(true);
+        expect(contrast(colours[fore], colours.ground)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
+  // A quiet button keeps `line` at 55% over the frame: `body` is its text (DESIGN.md: 8.7:1 light, 11:1 dark).
+  test.each(MODES)(
+    "%s: a quiet button's `body` on `line` at 55% over `surface` keeps its ratio",
+    (mode) => {
+      const colours = coloursOf(DEFAULT_LOOK, "neutral", mode);
+      const mix = (a: string, b: string): string => {
+        const value = (hex: string, at: number): number =>
+          Number.parseInt(
+            hex
+              .slice(1)
+              .padStart(6, "0")
+              .slice(at, at + 2),
+            16,
+          );
+        return `#${[0, 2, 4]
+          .map((at) =>
+            Math.round(value(a, at) * 0.55 + value(b, at) * 0.45)
+              .toString(16)
+              .padStart(2, "0"),
+          )
+          .join("")}`;
+      };
+      const ground = mix(colours.line, colours.surface);
+      expect(contrast(colours.body, ground)).toBeGreaterThanOrEqual(mode === "light" ? 8.5 : 10.5);
+    },
+  );
 });
 
 describe("the brand screens", () => {

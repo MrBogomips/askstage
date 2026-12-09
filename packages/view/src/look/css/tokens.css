@@ -10,7 +10,17 @@
   --target: 44px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --time-hover: 150ms;
+  --time-drawer: 200ms;
   --shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.28);
+  --recess-line: color-mix(in srgb, var(--text) 10%, transparent);
+  --recess-edge: color-mix(in srgb, var(--shade) 55%, transparent);
+  --shadow-recess:
+    inset 0 3px 9px var(--shade),
+    inset 0 -2px 7px var(--recess-edge),
+    inset 3px 0 7px var(--recess-edge),
+    inset -3px 0 7px var(--recess-edge),
+    inset 0 0 0 1px var(--recess-line);
+  --shadow-well: inset 0 2px 5px var(--shade), inset 0 0 0 1px var(--recess-line);
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-brand: "Hanken Grotesk", system-ui, sans-serif;
@@ -33,6 +43,7 @@
   --warn: #fbbf24;
   --ink-1: #fafafa;
   --on-ink: #18181b;
+  --shade: rgba(0, 0, 0, 0.65);
 }
 
 :root[data-mode="light"] {
@@ -47,6 +58,7 @@
   --warn: #92400e;
   --ink-1: #18181b;
   --on-ink: #fafafa;
+  --shade: rgba(0, 0, 0, 0.16);
 }
 
 @media (prefers-color-scheme: light) {
@@ -62,6 +74,7 @@
     --warn: #92400e;
     --ink-1: #18181b;
     --on-ink: #fafafa;
+    --shade: rgba(0, 0, 0, 0.16);
   }
 }
 
