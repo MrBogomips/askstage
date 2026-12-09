@@ -217,6 +217,30 @@ describe("a page's side of the messages", () => {
     expect(problems).toContain(`has a control labelled "Postpone", which belongs to the shell`);
   });
 
+  test("the shell's own labels fail, marked or not; an option that only starts with one passes", async () => {
+    const labels = [
+      "Close session",
+      "Close now",
+      "Send these answers",
+      "Send these 3 answers",
+      "Chat with the agent",
+      "Send \u2713",
+      "\u2713 Send",
+      "\u2713\uFE0F Send answers",
+    ];
+    const page = broken(
+      `<title>Delivery guarantee</title>`,
+      `<title>Delivery guarantee</title>${labels.map((label) => `<button>${label}</button>`).join("")}<button title="Decline"></button><button>Send a reminder</button><button>Close the account</button>`,
+    );
+    const problems = await pageProblems(page, GUARANTEE);
+    for (const label of [...labels, "Decline"]) {
+      expect(problems).toContain(`has a control labelled "${label}", which belongs to the shell`);
+    }
+    expect(problems.filter((problem) => /belongs to the shell/.test(problem))).toHaveLength(
+      labels.length + 1,
+    );
+  });
+
   test("a password field without a cap fails", async () => {
     const page = broken(
       `<title>Delivery guarantee</title>`,
