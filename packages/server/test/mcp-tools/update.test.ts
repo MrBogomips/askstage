@@ -1,7 +1,11 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { ERROR_TEXT_MAX_CHARS, RESULT_VERSIONS, SCHEMA_IDS } from "@askstage/contract";
 import { validateAgainst } from "@askstage/contract/validate";
 import type { AskCore, CoreEvent, UpdateOutcome } from "../../src/core/index.ts";
+import { pageFilesOf } from "../../src/page-files.ts";
 import {
   ASK_ID,
   answerOnBoard,
@@ -565,6 +569,38 @@ describe("updates over ask-core", () => {
     const result = await callRaw("update", { askId: ASK_ID, actions });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain("a list of 1 to 50 actions");
+    await close();
+  });
+});
+
+// Issue #127: the tool waits for a page written a moment ago before ask-core applies the update. On
+// the real files and the real clock a page written just before the call is young, and the update
+// that declares it is applied with the bytes just written, not refused.
+describe("the update tool and a page written just before the call", () => {
+  const made: string[] = [];
+  afterAll(() => {
+    for (const folder of made) rmSync(folder, { recursive: true, force: true });
+  });
+
+  test("declares the page with the bytes just written", async () => {
+    const root = mkdtempSync(join(tmpdir(), "askstage-update-tool-"));
+    made.push(root);
+    mkdirSync(join(root, ".askstage", "pages"), { recursive: true });
+    const file = ".askstage/pages/fresh.html";
+    const { core, call, close } = await realSession(realCore({ pages: pageFilesOf(root) }));
+    await call("ask", { askId: ASK_ID, questions: [plainQuestion("q1", "First?")] });
+    writeFileSync(join(root, file), "<p>just written</p>");
+    const updated = await call("update", {
+      askId: ASK_ID,
+      actions: [{ action: "page", file, questions: ["q1"] }],
+    });
+    expect(updated).toMatchObject({
+      state: "waiting",
+      applied: [{ action: "page", file, rev: 1 }],
+    });
+    expect(Buffer.from(core.page(ASK_ID, file)?.bytes ?? []).toString()).toBe(
+      "<p>just written</p>",
+    );
     await close();
   });
 });

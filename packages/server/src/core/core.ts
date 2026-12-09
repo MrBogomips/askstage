@@ -394,7 +394,7 @@ export class AskCore {
    * none. It appends no event; the subscribers hear `document`, `state` and `closed` once it
    * applies.
    */
-  update(request: unknown, pages: PageFiles = this.#ports.pages): UpdateOutcome {
+  update(request: unknown, pages: PageFiles): UpdateOutcome {
     const checked = validateUpdateRequest(request);
     if (!checked.ok) return { kind: "invalid", problems: checked.problems };
     const { askId, actions } = checked.value;

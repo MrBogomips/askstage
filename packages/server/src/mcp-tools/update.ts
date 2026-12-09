@@ -66,7 +66,7 @@ export const handleUpdate: ToolHandler = async ({ core }, args, context) => {
   if (refused !== undefined) return refused;
   // A page written a moment ago is waited for here, without stopping the process; the update itself
   // is then applied in one synchronous step.
-  const pages = await core.readyPages?.(args ?? {});
+  const pages = await core.readyPages(args ?? {});
   const outcome = core.update(args ?? {}, pages);
   return resultOf(
     core.epoch,
