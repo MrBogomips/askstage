@@ -8,9 +8,9 @@
 
 .as-shell {
   --tab-height: 30px;
-  /* What the pinned drawer keeps when the cards give way to one line: its head, one card line, the
-     commands and their spacing. */
-  --drawer-floor: calc(var(--target) + 34px + 24px + 16px);
+  /* What the pinned panel keeps when the cards give way to one line: its head (a control and the
+     room above it), one card line, the commands, their spacing and the panel's own padding. */
+  --drawer-floor: calc(var(--target) * 2 + 6px + 24px + 16px + 4px);
 }
 
 .as-drawer {
@@ -26,8 +26,14 @@
 /* Open, the drawer is as tall as its cards, up to 46% of the main area (its floor, when that is
    more); past it the cards scroll in their own box. The head and the commands keep their size. */
 .as-drawer[data-open] {
-  min-height: var(--drawer-floor);
-  max-height: max(var(--drawer-floor), 46%);
+  --drawer-min: var(--drawer-floor);
+  min-height: var(--drawer-min);
+  max-height: max(var(--drawer-min), 46%);
+}
+
+/* A note shown in it keeps its one line on top of that. */
+.as-drawer[data-open]:has(.as-drawer-note:not([hidden])) {
+  --drawer-min: calc(var(--drawer-floor) + var(--note-floor));
 }
 
 .as-drawer-tab {
@@ -310,7 +316,7 @@
 /* A narrow or short window: the spacing is fixed, whatever the tokens say. */
 @media (max-width: 699.98px), (max-height: 519.98px) {
   .as-shell {
-    --drawer-floor: calc(var(--target) + 24px + 24px + 8px);
+    --drawer-floor: calc(var(--target) * 2 + 2px + 24px + 16px + 4px);
   }
 
   .as-drawer-tab {
@@ -318,7 +324,7 @@
   }
 
   .as-drawer-head {
-    min-height: 28px;
+    min-height: 0;
     padding-top: 2px;
   }
 

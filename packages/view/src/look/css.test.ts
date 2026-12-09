@@ -281,8 +281,11 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     // The panel is capped at 46% of the main area, and no less than its floor; the cards scroll in
     // their own box, the head and the commands do not.
     expect(ruleOf(drawer, ".as-drawer[data-open]")).toContain(
-      "max-height: max(var(--drawer-floor), 46%)",
+      "max-height: max(var(--drawer-min), 46%)",
     );
+    // A note in the drawer keeps its line on top of the floor, so that the cap never squeezes the
+    // head or the commands.
+    expect(drawer).toContain(".as-drawer[data-open]:has(.as-drawer-note:not([hidden]))");
     const cards = ruleOf(drawer, ".as-drawer-cards");
     expect(cards).toContain("overflow: auto");
     expect(cards).toContain("min-height: 24px");
