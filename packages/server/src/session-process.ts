@@ -33,6 +33,7 @@ import {
   createNotifier,
   type DocumentOpener,
   type Environment,
+  type NotifierOptions,
 } from "./notifier/index.ts";
 import { pageFilesOf } from "./page-files.ts";
 import { preferenceStorage } from "./preferences-file.ts";
@@ -83,6 +84,11 @@ export type SessionProcessOptions = {
    * give another; the entry point gives none.
    */
   readonly documentOpener?: DocumentOpener;
+  /**
+   * The files the board opener looks at and the start it makes: the system's by default. Only tests
+   * give others; the entry point gives none.
+   */
+  readonly notifier?: Pick<NotifierOptions, "exists" | "spawn">;
 };
 
 /** Issue #14: the line a replayed launch link writes, in words that say what to do. */
@@ -145,6 +151,7 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
       platform: options.platform,
       env: options.env,
       projectRoot: projectDir,
+      ...options.notifier,
       ...(options.release === undefined ? {} : { release: options.release }),
       report: reportAs("opening the board failed"),
       launch: host.launch,
