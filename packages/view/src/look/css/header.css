@@ -220,6 +220,19 @@
   }
 }
 
+/* A face whose words are wider than the board's is drawn smaller here, by the factor the shell
+   measures (`header-fit.ts`, `--header-adjust`): the controls and the two notices wrap as they do in
+   the board's own face and the header keeps its height (threat model, T-4). A narrower face keeps its
+   size, and so does the board's own. The sans parts only: the mono and brand faces opt out where they
+   are set (`font-size-adjust: none`). What the measure does not cover is in T-14 (a face whose
+   header words wrap differently from its reference string, one that lacks the header's characters,
+   a browser without `font-size-adjust`). */
+@media (max-width: 699.98px), (max-height: 519.98px) {
+  .as-header {
+    font-size-adjust: var(--header-adjust, none);
+  }
+}
+
 @media (max-width: 699.98px) {
   .as-header > .as-chat-toggle:not([hidden]) {
     display: inline-flex;

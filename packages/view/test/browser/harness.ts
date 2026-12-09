@@ -160,21 +160,38 @@ export const faceRenders = (page: Page, name: string): Promise<boolean> =>
     );
   }, name);
 
-/** The tallest face the sweeps name; a set that names it is meaningful only where it renders. */
-export const SWEEP_FACE = "Zapfino";
+/**
+ * The faces the sweeps name, one constant for each: the tallest and widest (a script face), four
+ * symbol faces (Issue #117) and a narrow text face. All ship with macOS. A set that names one is
+ * meaningful only where it renders.
+ */
+export const SWEEP_FACES = {
+  tall: "Zapfino",
+  ornaments: "Bodoni Ornaments",
+  symbols: "Webdings",
+  // Their letters are wider than their digits: the header wraps by its letters (Issue #117).
+  symbols3: "Wingdings 3",
+  symbols2: "Wingdings 2",
+  // A text face with narrow digits and narrow letters: the header's type must not grow in it.
+  narrow: "Arial Narrow",
+} as const;
 
 /**
- * Whether the sweeps' tallest face (Zapfino) is on this machine, decided once with a browser of its
- * own, with `faceRenders`. A test file awaits it at its top level, before its tests register, and
- * registers the tests that name the face with `test.skipIf(!present)`: where the face is missing
- * (CI's runner) a set that names it would run in the fallback face and prove nothing, so the run's
- * totals count it as skipped, never as passed.
+ * The sweeps' faces that are on this machine, decided once with a browser of its own, with
+ * `faceRenders`. A test file awaits it at its top level, before its tests register, and registers
+ * the tests that name a face with `test.skipIf(!faces.has(face))`: where a face is missing (CI's
+ * runner) a set that names it would run in the fallback face and prove nothing, so the run's totals
+ * count it as skipped, never as passed.
  */
-export async function sweepFaceRenders(): Promise<boolean> {
+export async function sweepFacesRender(): Promise<ReadonlySet<string>> {
   const browser = await chromium.launch({ channel: "chromium", headless: true });
   try {
     const page = await browser.newPage();
-    return await faceRenders(page, SWEEP_FACE);
+    const found = new Set<string>();
+    for (const face of Object.values(SWEEP_FACES)) {
+      if (await faceRenders(page, face)) found.add(face);
+    }
+    return found;
   } finally {
     await browser.close();
   }
