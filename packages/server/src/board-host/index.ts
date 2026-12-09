@@ -116,7 +116,7 @@ export {
   type Run,
   readParentArgv,
 } from "./local-api/index.ts";
-export type { HostPictures } from "./pictures.ts";
+export type { HostPictures, PictureLocated } from "./pictures.ts";
 export type { BoardShell } from "./shell.ts";
 
 export type BoardHost = {
@@ -206,6 +206,7 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       ...(options.look ? { look: options.look } : {}),
       ...(options.links === undefined ? {} : { links: options.links }),
       ...(options.opener === undefined ? {} : { opener: options.opener }),
+      ...(options.pictures === undefined ? {} : { pictures: options.pictures }),
       now: store.now,
     });
     // A live board's largest message; before `connect`, `Boards` holds a socket to far less. A close
@@ -228,6 +229,10 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       lanHosts: () => lanHosts,
       closed: () => closed,
       ...(options.pictures === undefined ? {} : { pictures: options.pictures }),
+      // Whether the picture's answer offers showing it: the opener's, read at each answer.
+      ...(options.opener?.revealAs === undefined
+        ? {}
+        : { revealAs: () => options.opener?.revealAs?.() }),
     };
     const make = (): Server => {
       const server = createServer((request, response) => handleRequest(deps, request, response));

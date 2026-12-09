@@ -23,6 +23,7 @@ import {
   type PictureRequest,
   type ReadRequest,
   type RefusalReason,
+  type RevealAs,
   resolveLinkTarget,
 } from "@askstage/contract";
 import type { LinkFileAccess, LinkFileRefusal, LinkReadRefusal } from "../core/index.ts";
@@ -36,6 +37,13 @@ export type LinkOpening = "asked" | "failed" | "no-opener" | "busy" | "not-absol
 /** What opens a file in the application the system has for it. Never throws. */
 export type LinkOpener = {
   open(path: string): Promise<LinkOpening>;
+  /**
+   * How a saved session picture is shown on this machine, or undefined where it is not offered
+   * (Issue #92). Without it, nothing is shown.
+   */
+  revealAs?(): RevealAs | undefined;
+  /** Shows the picture at an absolute path in the file manager, in the way `revealAs` says. Never throws. */
+  reveal?(path: string): Promise<LinkOpening>;
 };
 
 export type LinkServing = {

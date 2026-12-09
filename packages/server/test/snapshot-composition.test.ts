@@ -244,3 +244,66 @@ describe("the session pictures, composed the same way", () => {
     ]);
   });
 });
+
+describe("showing a saved picture: the look at the file again (threat model, T-14, Issue #92)", () => {
+  const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+  const ASK = "offer-k3x9";
+
+  const saved = async () => {
+    const project = fresh("reveal");
+    const pictures = composePictures({ env: { CLAUDE_PROJECT_DIR: project }, stderr: () => {} });
+    const one = await pictures.save(ASK, PNG);
+    if (one.kind !== "saved") throw new Error(`not saved: ${one.kind}`);
+    return { project, pictures, one, file: join(realpathSync(project), one.path) };
+  };
+
+  test("a picture this run saved is found at its absolute path under .askstage/media", async () => {
+    const { pictures, one, file } = await saved();
+    expect(pictures.locate(ASK, one.key)).toEqual({ kind: "found", path: file });
+    expect(file).toContain("/.askstage/media/");
+  });
+
+  test("a number the run did not give, or another ask's, is unknown, whatever is on disk", async () => {
+    const { pictures, one } = await saved();
+    expect(pictures.locate(ASK, one.key + 1)).toEqual({ kind: "unknown" });
+    expect(pictures.locate("other-ask-m2p4", one.key)).toEqual({ kind: "unknown" });
+    expect(pictures.locate(ASK, 0)).toEqual({ kind: "unknown" });
+  });
+
+  test("a picture removed is missing", async () => {
+    const { pictures, one, file } = await saved();
+    rmSync(file);
+    expect(pictures.locate(ASK, one.key)).toEqual({ kind: "missing" });
+  });
+
+  test("a picture replaced by a symbolic link, to a file or out of the project, is missing", async () => {
+    const { pictures, one, file } = await saved();
+    const outside = join(fresh("elsewhere"), "other.png");
+    writeFileSync(outside, PNG);
+    rmSync(file);
+    symlinkSync(outside, file);
+    expect(pictures.locate(ASK, one.key)).toEqual({ kind: "missing" });
+  });
+
+  test("a picture replaced by a folder is missing", async () => {
+    const { pictures, one, file } = await saved();
+    rmSync(file);
+    mkdirSync(file);
+    expect(pictures.locate(ASK, one.key)).toEqual({ kind: "missing" });
+  });
+
+  test("a media folder replaced by a link out of the project is missing", async () => {
+    const { project, pictures, one } = await saved();
+    const elsewhere = fresh("elsewhere");
+    writeFileSync(join(elsewhere, basename(one.path)), PNG);
+    const media = join(realpathSync(project), ".askstage", "media");
+    rmSync(media, { recursive: true });
+    symlinkSync(elsewhere, media);
+    expect(pictures.locate(ASK, one.key)).toEqual({ kind: "missing" });
+  });
+
+  test("without a session project root nothing was saved, so nothing is found", () => {
+    const pictures = composePictures({ env: {}, stderr: () => {} });
+    expect(pictures.locate(ASK, 1)).toEqual({ kind: "unknown" });
+  });
+});

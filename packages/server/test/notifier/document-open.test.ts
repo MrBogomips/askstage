@@ -944,7 +944,9 @@ describe("showing a saved session picture (threat model, T-14 and T-16, Issue #9
   test("$BROWSER is never in the child's environment and never the opener", async () => {
     const { opener, spawned } = on("darwin", { BROWSER: "/tmp/evil" }, "open");
     await opener.reveal(PICTURE);
-    expect((spawned[0]?.options as { env: Record<string, string> }).env.BROWSER).toBeUndefined();
+    const env = (spawned[0]?.options as { env?: Record<string, string> } | undefined)?.env;
+    expect(env).toBeDefined();
+    expect(env?.BROWSER).toBeUndefined();
     expect(spawned[0]?.command).toBe("/opt/bin/open");
   });
 

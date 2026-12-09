@@ -153,3 +153,62 @@ describe("a session picture", () => {
     ]);
   });
 });
+
+describe("the pictures an ask saved in this run (Issue #92)", () => {
+  const savedOf = async (store: ReturnType<typeof storeIn>["store"], askId = ASK_ID) => {
+    const saved = await store.save(askId, PNG);
+    if (saved.kind !== "saved") throw new Error(`not saved: ${saved.kind}`);
+    return saved;
+  };
+
+  test("each gets a number from 1 in its ask, and the number finds the file the save named", async () => {
+    const { store } = storeIn(freshProject());
+    const one = await savedOf(store);
+    const two = await savedOf(store);
+    const other = await savedOf(store, "other-ask-m2p4");
+    expect([one.key, two.key, other.key]).toEqual([1, 2, 1]);
+    expect(store.find(ASK_ID, 1)).toBe(one.path);
+    expect(store.find(ASK_ID, 2)).toBe(two.path);
+    expect(store.find("other-ask-m2p4", 1)).toBe(other.path);
+  });
+
+  test("pictures sent together get numbers of their own", async () => {
+    const { store } = storeIn(freshProject());
+    const saved = await Promise.all([savedOf(store), savedOf(store), savedOf(store)]);
+    expect(new Set(saved.map(({ key }) => key)).size).toBe(3);
+    for (const { key, path } of saved) expect(store.find(ASK_ID, key)).toBe(path);
+  });
+
+  test("a number the ask was not given, a number of another ask and anything else find nothing", async () => {
+    const { store } = storeIn(freshProject());
+    await savedOf(store);
+    expect(store.find(ASK_ID, 2)).toBeUndefined();
+    expect(store.find("other-ask-m2p4", 1)).toBeUndefined();
+    for (const key of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(store.find(ASK_ID, key)).toBeUndefined();
+    }
+  });
+
+  test("a failed write has no number, and the next picture takes the next one", async () => {
+    const project = freshProject();
+    const { store } = storeIn(project, {
+      fs: {
+        open: async () => {
+          throw Object.assign(new Error("denied"), { code: "EACCES" });
+        },
+      },
+    });
+    expect((await store.save(ASK_ID, PNG)).kind).toBe("failed");
+    expect(store.find(ASK_ID, 1)).toBeUndefined();
+    const { store: working } = storeIn(project);
+    expect((await savedOf(working)).key).toBe(1);
+  });
+
+  test("a store of a later run knows none of an earlier run's pictures", async () => {
+    const project = freshProject();
+    const { store } = storeIn(project);
+    await savedOf(store);
+    const { store: later } = storeIn(project);
+    expect(later.find(ASK_ID, 1)).toBeUndefined();
+  });
+});

@@ -5,27 +5,49 @@
 // under `MEDIA_FOLDER` and counts it. Every check on the headers comes before the body is read.
 
 import type { IncomingMessage } from "node:http";
-import { BOARD_RESPONSES, FEEDBACK_LIMITS, PICTURE_TOKEN_HEADER } from "@askstage/contract";
+import {
+  BOARD_RESPONSES,
+  FEEDBACK_LIMITS,
+  PICTURE_TOKEN_HEADER,
+  type PictureSavedBody,
+  type RevealAs,
+} from "@askstage/contract";
 import { isLoopbackHost } from "./gate.ts";
 import type { HostCore } from "./index.ts";
 import type { BoardTokens } from "./tokens.ts";
 
-/** Where the route saves a picture: the `snapshot` unit's picture store, which the entry point wires. */
+/** A saved picture as it is now, for the board's `reveal` request. */
+export type PictureLocated =
+  /** The picture's absolute path, the file looked at again: it is still where it was written, a plain file, no link on its path. */
+  | { readonly kind: "found"; readonly path: string }
+  /** The number is not one of the pictures this run saved for the ask. */
+  | { readonly kind: "unknown" }
+  /** The picture is no longer there, or no longer a plain file under the media folder. */
+  | { readonly kind: "missing" };
+
+/**
+ * Where the route saves a picture, and what it keeps of the ones it saved: the `snapshot` unit's
+ * picture store, which the entry point wires, with the look at the file again (Issue #92).
+ */
 export type HostPictures = {
   save(
     askId: string,
     bytes: Uint8Array,
   ): Promise<
-    | { readonly kind: "saved"; readonly path: string }
+    | { readonly kind: "saved"; readonly path: string; readonly key: number }
     | { readonly kind: "spent" }
     | { readonly kind: "failed" }
   >;
+  /** The picture this run saved for the ask under that number, looked at again now. Never throws. */
+  locate(askId: string, key: number): PictureLocated;
 };
 
 export type PictureDeps = {
   readonly core: Pick<HostCore, "board">;
   readonly tokens: BoardTokens;
   readonly pictures: HostPictures;
+  /** How the picture could be shown in the file manager, or undefined where it is not offered. */
+  readonly revealAs?: () => RevealAs | undefined;
 };
 
 type Answer = { readonly status: number; readonly contentType: string };
@@ -107,8 +129,10 @@ export const replyToPicture = async (
   const saved = await deps.pictures.save(askId, bytes);
   if (saved.kind === "spent") return plain(BOARD_RESPONSES.picturesSpent);
   if (saved.kind === "failed") return plain(BOARD_RESPONSES.pictureNotSaved);
-  return {
-    answer: BOARD_RESPONSES.pictureSaved,
-    body: `${JSON.stringify({ path: saved.path })}\n`,
+  const as = deps.revealAs?.();
+  const body: PictureSavedBody = {
+    path: saved.path,
+    ...(as === undefined ? {} : { reveal: { key: saved.key, as } }),
   };
+  return { answer: BOARD_RESPONSES.pictureSaved, body: `${JSON.stringify(body)}\n` };
 };
