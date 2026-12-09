@@ -745,8 +745,10 @@ pre.as-value {
   gap: var(--space-3);
 }
 
+/* The line takes what the control leaves, down to 16rem; under that the control goes below it. */
 .as-saved > .as-notice {
-  flex: 1 1 auto;
+  flex: 1 1 16rem;
+  min-width: 0;
 }
 
 .as-shot-preview {
