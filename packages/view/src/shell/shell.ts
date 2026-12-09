@@ -504,6 +504,8 @@ export class Shell {
     });
     notice.hidden = false;
     box.hidden = false;
+    // A closed board shows no notice of refused messages (Issue #125): its counts stay for the tests.
+    say(part("refused"), undefined);
     if (this.#slot !== undefined) this.#slot.frame.inert = true;
   }
 
@@ -625,7 +627,9 @@ export class Shell {
     notice.dataset.count = String(this.#refusals.count);
     notice.dataset.reasons = this.#refusals.reasons.join(",");
     notice.dataset.foreign = String(this.#refusals.foreign);
-    if (burst.page > 0)
+    // On a closed board the notice stays away, so a page's message cannot move the closing notice's
+    // buttons under the pointer (threat model, T-4; Issue #125); the counts and the console still hear.
+    if (burst.page > 0 && this.#board?.state.closed === undefined)
       say(
         notice,
         refusalNotice(this.#refusals.count, this.#refusals.reasons, this.#refusals.unkept),
