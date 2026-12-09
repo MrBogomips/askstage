@@ -155,6 +155,8 @@ type State = {
   readonly mainOverflow: number;
   readonly workOverflow: number;
   readonly page: number;
+  /** The pinned drawer is as short as it goes: its floor (the page gives way only after that). */
+  readonly drawerAtFloor: boolean;
   readonly cutNotices: readonly string[];
   /** The notices whose top is above the main area's top: cut there by its clip. */
   readonly aboveMain: readonly string[];
@@ -225,10 +227,7 @@ async function measureStates(wanted: {
         continue;
       }
       const hit = document.elementFromPoint(x + width / 2, y + height / 2);
-      if (hit !== node && !node.contains(hit))
-        unreachable.push(
-          `${name} (covered by ${(hit as HTMLElement | null)?.outerHTML.slice(0, 90)})`,
-        );
+      if (hit !== node && !node.contains(hit)) unreachable.push(`${name} (covered)`);
     }
     const main = part("main") as HTMLElement;
     const work = part("work") as HTMLElement;
@@ -245,31 +244,6 @@ async function measureStates(wanted: {
     // whole line. The padding below is what it gives up.
     const cutNotices: string[] = [];
     const aboveMain: string[] = [];
-    if (clipped > 1) {
-      cutNotices.push(
-        "DBGM " +
-          innerWidth +
-          "x" +
-          innerHeight +
-          JSON.stringify([
-            frame.top,
-            frame.bottom,
-            ...[...main.children].map((c) => [
-              c.getAttribute("data-shell"),
-              Math.round(c.getBoundingClientRect().top * 10) / 10,
-              Math.round(c.getBoundingClientRect().bottom * 10) / 10,
-            ]),
-            ...[...(part("answers")?.children ?? [])].map((c) => [
-              "a:" + c.getAttribute("data-shell"),
-              Math.round(c.getBoundingClientRect().top * 10) / 10,
-              Math.round(c.getBoundingClientRect().bottom * 10) / 10,
-            ]),
-            getComputedStyle(part("answers") as Element).getPropertyValue("--drawer-fit"),
-            getComputedStyle(part("answers") as Element).minHeight,
-            getComputedStyle(part("answers") as Element).maxHeight,
-          ]),
-      );
-    }
     for (const name of ["notice", "refused", "send-note"]) {
       const node = part(name) as HTMLElement | null;
       if (node === null || node.hidden || node.clientHeight === 0) continue;
@@ -357,9 +331,13 @@ async function measureStates(wanted: {
         ),
       };
     }
+    const drawer = part("answers") as HTMLElement;
     return {
       boxes,
       unreachable,
+      drawerAtFloor:
+        drawer.getBoundingClientRect().height <=
+        Number.parseFloat(getComputedStyle(drawer).minHeight) + 1,
       cutNotices,
       aboveMain,
       ...(closing === undefined ? {} : { closing }),
@@ -588,9 +566,10 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
           for (const [state, now] of Object.entries(base)) {
             if (now.unreachable.length > 0)
               found.push(`quiet ${state}: ${now.unreachable.join(", ")}`);
-            // With the bar quiet the page keeps the size the shell prefers for it, `min(120px, 20vh)`.
+            // With the drawer quiet the page keeps the size the shell prefers for it, `min(120px,
+            // 20vh)`; the pinned drawer gives way to its floor before the page is asked to.
             const preferred = Math.min(120, size.height * 0.2);
-            if (now.page < preferred - 1) {
+            if (now.page < preferred - 1 && !now.drawerAtFloor) {
               found.push(
                 `quiet ${state}: the page is ${Math.round(now.page)} px, under ${Math.round(preferred)}`,
               );
