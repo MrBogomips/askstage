@@ -76,6 +76,7 @@
   // ---- The page ----
   const fields = new Map();
   const unechoed = new Set(); // comments typed whose echo `state` has not brought back yet
+  const known = new Set(); // the answers this page posted, which `state` may still echo
   for (const section of SECTIONS) {
     const block = document.createElement("section");
     const heading = document.createElement("h2");
@@ -92,7 +93,7 @@
       unechoed.add(section.id);
       handOver(chosen());
     });
-    field.addEventListener("change", render);
+    field.addEventListener("change", () => render(false)); // leaving a field is no news from the shell
     fields.set(section.id, field);
     block.append(heading, text, field);
     document.getElementById("document").append(block);
@@ -109,6 +110,7 @@
       return text ? [{ section: section.id, text }] : [];
     });
     const count = comments.length === 1 ? "1 comment" : `${comments.length} comments`;
+    if (!isLocked(QUESTION)) known.add(JSON.stringify({ decision, comments }));
     answer(QUESTION, { decision, comments }, `${DECISIONS[decision]}, ${count}`);
   }
   for (const button of decisionButtons) {
@@ -118,8 +120,19 @@
     });
   }
 
+  // A `state` that is final, or holds an answer this page never posted, shows the shell took none of
+  // the typed comments: `state` takes over.
+  function reconcile() {
+    if (unechoed.size === 0) return;
+    if (isLocked(QUESTION) || !known.has(JSON.stringify(held()))) {
+      unechoed.clear();
+      known.clear();
+    }
+  }
+
   let shown = null; // the answer the last render drew
-  function render() {
+  function render(fromShell = true) {
+    if (fromShell) reconcile();
     const value = held();
     const locked = isLocked(QUESTION);
     for (const button of decisionButtons) {
@@ -132,7 +145,7 @@
       if (unechoed.has(id) && held === field.value.trim()) unechoed.delete(id);
       // A comment the user typed stays theirs until `state` echoes it; then `state` takes over.
       // Comments typed before the decision have no answer yet: they stay until the shell drops one.
-      if (document.activeElement !== field && !unechoed.has(id) && (value || shown)) field.value = held;
+      if (document.activeElement !== field && !unechoed.has(id) && (value || shown || locked)) field.value = held;
       field.disabled = locked;
     }
     shown = value;

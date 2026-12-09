@@ -133,4 +133,58 @@ describe("examples", () => {
       await page.close();
     }
   });
+
+  // A comment the shell never took must not stay on show once the question is final.
+  describe("document-review.html shows what the shell holds once the question is final", () => {
+    const questions = [{ id: "adr-0007", title: "Approve ADR 0007", topic: "Review" }];
+    const old = {
+      value: { decision: "approve", comments: [] },
+      summary: "Approved, 0 comments",
+      sent: false,
+    };
+    type Field = {
+      focus(): void;
+      blur(): void;
+      value: string;
+      dispatchEvent(event: unknown): boolean;
+    };
+    const typed = async (after: (page: Awaited<ReturnType<typeof openPage>>) => Promise<void>) => {
+      const html = readFileSync(join(EXAMPLES, "document-review.html"), "utf8");
+      const page = await openPage(html);
+      try {
+        await page.say(stateOf(questions, () => ({ answer: old })));
+        const field = page.document.querySelector("textarea") as unknown as Field;
+        field.focus();
+        field.value = "Typed.";
+        field.dispatchEvent(new page.window.Event("input", { bubbles: true }));
+        field.blur();
+        field.dispatchEvent(new page.window.Event("change", { bubbles: true }));
+        await page.settle();
+        expect(field.value).toBe("Typed.");
+        await after(page);
+        return (page.document.querySelector("textarea") as unknown as Field).value;
+      } finally {
+        await page.close();
+      }
+    };
+
+    test("a state that answers it with the old answer", async () => {
+      const shown = await typed((page) =>
+        page.say(stateOf(questions, () => ({ answer: old, status: "answered" }))),
+      );
+      expect(shown).toBe("");
+    });
+
+    test("a state that still holds the old answer, open", async () => {
+      const shown = await typed((page) => page.say(stateOf(questions, () => ({ answer: old }))));
+      expect(shown).toBe("");
+    });
+
+    test("a closed session", async () => {
+      const shown = await typed((page) =>
+        page.say({ askstage: 1, type: "closed", by: "user", reason: "done" }),
+      );
+      expect(shown).toBe("");
+    });
+  });
 });

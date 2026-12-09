@@ -9,7 +9,8 @@
 // whose second candidate is remote pass it. The page's policy still blocks every such load, so
 // what passes is an example that breaks in the browser, not a leak; a review of a new example
 // looks for them. Labels that imitate the shell's controls are caught in a button's text, value,
-// `aria-label` or `title`, as a whole phrase ("Send a reminder" is an option); an `aria-labelledby`,
+// `aria-label` or `title`, as the shell's own whole phrases ("Send", "Send these answers", "Close
+// session", "Chat with the agent"...; "Send a reminder" is an option); an `aria-labelledby`,
 // an `<img alt>` inside a button, an `<a>` or a clickable `<div>` without a role are not.
 
 import { Window } from "happy-dom";
@@ -232,9 +233,13 @@ const TIMER_CAP_MS = 5;
 // every click would otherwise keep the checker clicking for ever.
 const MAX_GROWTH = 100;
 // Labels of the shell's own controls, which a page must not imitate (section 4.6).
-// A label is the whole phrase, with an optional mark before it: "Send a reminder" is an option.
-const SHELL_CONTROL =
-  /^\s*(?:[\p{S}\p{P}]\s*)?(?:send(?:\s+(?:\d+\s+)?answers?)?|postpone|decline|close|chat)\s*[.!?…]?\s*$/iu;
+// The shell's labels (docs/EXPERIENCE.md), each a whole phrase, with a run of marks and variation
+// selectors allowed before or after: "Send a reminder" and "Close the account" are options.
+const MARKS = String.raw`(?:[\p{S}\p{P}\uFE0E\uFE0F]|\s)*`;
+const SHELL_CONTROL = new RegExp(
+  `^${MARKS}(?:send(?:\\s+(?:these\\s+)?(?:\\d+\\s+)?answers?)?|close(?:\\s+(?:session|now))?|chat(?:\\s+with\\s+the\\s+agent)?|postpone|decline)${MARKS}$`,
+  "iu",
+);
 const CONTROLS = "input, select, textarea, button[aria-pressed], [aria-checked], [data-id]";
 const CLICKABLE =
   "button, [role=button], input[type=button], input[type=submit], input[type=reset]";
