@@ -636,8 +636,13 @@ describe("T-4: the header's adjustment reaches only the sans parts", () => {
         ) as HTMLElement;
         const wordmark = document.querySelector<HTMLElement>(".as-wordmark") as HTMLElement;
         const words = document.querySelector<HTMLElement>('[data-shell="help"]') as HTMLElement;
+        // The width of the text itself, not of a box: a block's box does not follow its text.
         const read = () =>
-          [wordmark, label, words].map((node) => node.getBoundingClientRect().width);
+          [wordmark, label, words].map((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return range.getBoundingClientRect().width;
+          });
         const adjust = header.style.getPropertyValue("--header-adjust");
         const on = read();
         header.style.setProperty("font-size-adjust", "none");
@@ -649,8 +654,11 @@ describe("T-4: the header's adjustment reaches only the sans parts", () => {
       // The adjustment is set, and it acts on the sans words (Help is narrower with it on).
       expect(widths.adjust).not.toBe("");
       expect(widths.on[2]).toBeLessThan(widths.off[2] as number);
-      expect(widths.on[0]).toBeCloseTo(widths.off[0] as number, 1);
-      expect(widths.on[1]).toBeCloseTo(widths.off[1] as number, 1);
+      // The wordmark and the label keep the width of their text.
+      for (const index of [0, 1]) {
+        expect(widths.on[index]).toBeGreaterThan(0);
+        expect(widths.on[index]).toBeCloseTo(widths.off[index] as number, 1);
+      }
     },
     60_000,
   );
