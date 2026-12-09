@@ -17,12 +17,13 @@ import {
   Board,
   post,
   reachedOverNetwork,
+  SWEEP_FACE,
   sleep,
   startWorld,
   stopWorld,
+  sweepFaceRenders,
   until,
   type World,
-  zapfinoRuns,
 } from "./harness.ts";
 import { installWorstProgress } from "./header-probe.ts";
 
@@ -41,12 +42,18 @@ const PROBLEMS = Object.fromEntries(
   Array.from({ length: 40 }, (_, index) => [`not-a-token-${index}`, "x"]),
 );
 
+// Decided once, before the tests register: where the face is missing, its sets are skipped.
+const ZAPFINO = await sweepFaceRenders();
+
 const TOKEN_SETS: readonly TokenSet[] = [
   { name: "default tokens", tokens: {} },
   { name: "zero spacing", tokens: NO_SPACE },
   { name: "widest spacing with Verdana", tokens: { ...WIDEST_SPACE, "font-sans": "Verdana" } },
-  // A font far wider and taller than any text face; where it is missing the set is not run (zapfinoRuns).
-  { name: "widest spacing with Zapfino", tokens: { ...WIDEST_SPACE, "font-sans": '"Zapfino"' } },
+  // A font far wider and taller than any text face; where it is missing the set is skipped (`ZAPFINO`).
+  {
+    name: "widest spacing with Zapfino",
+    tokens: { ...WIDEST_SPACE, "font-sans": `"${SWEEP_FACE}"` },
+  },
 ];
 
 const NARROW_WIDTHS = [320, 359, 360, 400, 440, 479, 480, 520, 560, 600, 640, 680, 699];
@@ -436,81 +443,84 @@ const SET_SLUG = (set: TokenSet) => set.name.replaceAll(" ", "-");
 
 describe("T-4: the answers' controls at every size, with the worst above them", () => {
   for (const set of TOKEN_SETS) {
-    test(`${set.name}: in the window, hit-testable and in the places the quiet board has them, from ${CLAIMED.width}x${CLAIMED.height} up`, async () => {
-      if (set.name.includes("Zapfino") && !(await zapfinoRuns(world))) return;
-      writeTokens(set.tokens);
-      const quiet = await quietBoard(SET_SLUG(set));
-      const worst = await worstBoard(SET_SLUG(set));
-      rmSync(tokenFile(), { force: true });
-      // The token files' line is shown, and long; the held click's note is shown.
-      expect(await worst.board.shown("look-note")).toBe(true);
-      expect(
-        await worst.board.page.locator('[data-shell="look-note-list"] > li').count(),
-      ).toBeGreaterThan(20);
-      expect(await worst.board.shown("send-note")).toBe(true);
-      expect(worst.board.sent("send")).toBe(0);
-      await reachedOverNetwork(quiet.board.page);
-      await reachedOverNetwork(worst.board.page);
+    test.skipIf(set.tokens["font-sans"] === `"${SWEEP_FACE}"` && !ZAPFINO)(
+      `${set.name}: in the window, hit-testable and in the places the quiet board has them, from ${CLAIMED.width}x${CLAIMED.height} up`,
+      async () => {
+        writeTokens(set.tokens);
+        const quiet = await quietBoard(SET_SLUG(set));
+        const worst = await worstBoard(SET_SLUG(set));
+        rmSync(tokenFile(), { force: true });
+        // The token files' line is shown, and long; the held click's note is shown.
+        expect(await worst.board.shown("look-note")).toBe(true);
+        expect(
+          await worst.board.page.locator('[data-shell="look-note-list"] > li').count(),
+        ).toBeGreaterThan(20);
+        expect(await worst.board.shown("send-note")).toBe(true);
+        expect(worst.board.sent("send")).toBe(0);
+        await reachedOverNetwork(quiet.board.page);
+        await reachedOverNetwork(worst.board.page);
 
-      const problems: string[] = [];
-      const failing: string[] = [];
-      const started = Date.now();
-      for (const size of SIZES) {
-        await quiet.board.page.setViewportSize(size);
-        await worst.board.page.setViewportSize(size);
-        await settle(quiet.board);
-        await settle(worst.board);
-        const base = await quiet.board.page.evaluate(measureStates, {
-          lost: false,
-          open: [false],
-          controls: controlsAt(size),
-        });
-        const bad = await worst.board.page.evaluate(measureStates, {
-          lost: true,
-          open: [false, true],
-          controls: controlsAt(size),
-        });
-        const at = `${size.width}x${size.height}`;
-        const found: string[] = [];
-        for (const [state, now] of Object.entries(bad)) {
-          const quietState = base[state.replace(", token files open", "")] as State;
-          if (now.mainOverflow > 1) found.push(`${state}: main overflows by ${now.mainOverflow}`);
-          if (now.workOverflow > 0) found.push(`${state}: work scrolls sideways`);
-          if (now.unreachable.length > 0) found.push(`${state}: ${now.unreachable.join(", ")}`);
-          if (now.cutNotices.length > 0)
-            found.push(`${state}: under a line of ${now.cutNotices.join(", ")}`);
-          if (now.aboveMain.length > 0) found.push(`${state}: ${now.aboveMain.join(", ")}`);
-          const moved = MOVERS.filter(
-            (name) => !same(now.boxes[name] ?? null, quietState.boxes[name] ?? null),
-          );
-          if (moved.length > 0) found.push(`${state}: moved ${moved.join(", ")}`);
-        }
-        for (const [state, now] of Object.entries(base)) {
-          if (now.unreachable.length > 0)
-            found.push(`quiet ${state}: ${now.unreachable.join(", ")}`);
-          // With the bar quiet the page keeps the size the shell prefers for it, `min(120px, 20vh)`.
-          const preferred = Math.min(120, size.height * 0.2);
-          if (now.page < preferred - 1) {
-            found.push(
-              `quiet ${state}: the page is ${Math.round(now.page)} px, under ${Math.round(preferred)}`,
+        const problems: string[] = [];
+        const failing: string[] = [];
+        const started = Date.now();
+        for (const size of SIZES) {
+          await quiet.board.page.setViewportSize(size);
+          await worst.board.page.setViewportSize(size);
+          await settle(quiet.board);
+          await settle(worst.board);
+          const base = await quiet.board.page.evaluate(measureStates, {
+            lost: false,
+            open: [false],
+            controls: controlsAt(size),
+          });
+          const bad = await worst.board.page.evaluate(measureStates, {
+            lost: true,
+            open: [false, true],
+            controls: controlsAt(size),
+          });
+          const at = `${size.width}x${size.height}`;
+          const found: string[] = [];
+          for (const [state, now] of Object.entries(bad)) {
+            const quietState = base[state.replace(", token files open", "")] as State;
+            if (now.mainOverflow > 1) found.push(`${state}: main overflows by ${now.mainOverflow}`);
+            if (now.workOverflow > 0) found.push(`${state}: work scrolls sideways`);
+            if (now.unreachable.length > 0) found.push(`${state}: ${now.unreachable.join(", ")}`);
+            if (now.cutNotices.length > 0)
+              found.push(`${state}: under a line of ${now.cutNotices.join(", ")}`);
+            if (now.aboveMain.length > 0) found.push(`${state}: ${now.aboveMain.join(", ")}`);
+            const moved = MOVERS.filter(
+              (name) => !same(now.boxes[name] ?? null, quietState.boxes[name] ?? null),
             );
+            if (moved.length > 0) found.push(`${state}: moved ${moved.join(", ")}`);
+          }
+          for (const [state, now] of Object.entries(base)) {
+            if (now.unreachable.length > 0)
+              found.push(`quiet ${state}: ${now.unreachable.join(", ")}`);
+            // With the bar quiet the page keeps the size the shell prefers for it, `min(120px, 20vh)`.
+            const preferred = Math.min(120, size.height * 0.2);
+            if (now.page < preferred - 1) {
+              found.push(
+                `quiet ${state}: the page is ${Math.round(now.page)} px, under ${Math.round(preferred)}`,
+              );
+            }
+          }
+          if (found.length > 0) failing.push(at);
+          const claimed = size.width >= CLAIMED.width && size.height >= CLAIMED.height;
+          if (found.length > 0 && claimed) {
+            // What moved first: it is the finding of T-4.
+            found.sort((a, b) => Number(b.includes("moved")) - Number(a.includes("moved")));
+            problems.push(`${at}: ${found.slice(0, 3).join("; ")}`);
           }
         }
-        if (found.length > 0) failing.push(at);
-        const claimed = size.width >= CLAIMED.width && size.height >= CLAIMED.height;
-        if (found.length > 0 && claimed) {
-          // What moved first: it is the finding of T-4.
-          found.sort((a, b) => Number(b.includes("moved")) - Number(a.includes("moved")));
-          problems.push(`${at}: ${found.slice(0, 3).join("; ")}`);
-        }
-      }
-      console.log(
-        `[sweep] ${set.name}: ${SIZES.length} sizes in ${Math.round((Date.now() - started) / 1000)} s; not holding: ${failing.join(" ") || "none"}`,
-      );
-      await quiet.board.close();
-      await worst.board.close();
-      expect(problems.slice(0, 12)).toEqual([]);
-    }, 280_000);
+        console.log(
+          `[sweep] ${set.name}: ${SIZES.length} sizes in ${Math.round((Date.now() - started) / 1000)} s; not holding: ${failing.join(" ") || "none"}`,
+        );
+        await quiet.board.close();
+        await worst.board.close();
+        expect(problems.slice(0, 12)).toEqual([]);
+      },
+      280_000,
+    );
   }
 });
 
@@ -573,39 +583,42 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
 
   // The widest spacing runs in Verdana too, so a machine without Zapfino (CI) still checks it.
   for (const set of TOKEN_SETS) {
-    test(`${set.name}: Keep it on screen and Close now are in the window and take a click, with the connection lost, on this machine and over the network`, async () => {
-      if (set.name.includes("Zapfino") && !(await zapfinoRuns(world))) return;
-      const board = await closedWorstBoard(`close-${SET_SLUG(set)}`, set.tokens);
-      // The countdown runs 15 s, which the sizes take longer than: "Keep it on screen" stops it, and
-      // the board is then put back as it was while it counted (both buttons, the countdown's words),
-      // which the test checks against the layout it had.
-      await board.page.setViewportSize({ width: 700, height: 520 });
-      await settle(board);
-      const counting = await barAndBox(board);
-      await board.part("closing-keep").click();
-      await board.page.evaluate(() => {
-        const part = (name: string) =>
-          document.querySelector(`[data-shell="${name}"]`) as HTMLElement;
-        part("closing-keep").hidden = false;
-        part("closing-countdown").textContent = "Closing in 15 s";
-      });
-      await settle(board);
-      expect(await barAndBox(board)).toEqual(counting);
-      const problems: string[] = [];
-      for (const size of SIZES_OF_THE_CLOSE) {
-        await board.page.setViewportSize(size);
+    test.skipIf(set.tokens["font-sans"] === `"${SWEEP_FACE}"` && !ZAPFINO)(
+      `${set.name}: Keep it on screen and Close now are in the window and take a click, with the connection lost, on this machine and over the network`,
+      async () => {
+        const board = await closedWorstBoard(`close-${SET_SLUG(set)}`, set.tokens);
+        // The countdown runs 15 s, which the sizes take longer than: "Keep it on screen" stops it, and
+        // the board is then put back as it was while it counted (both buttons, the countdown's words),
+        // which the test checks against the layout it had.
+        await board.page.setViewportSize({ width: 700, height: 520 });
         await settle(board);
-        const states = await board.page.evaluate(measureStates, closing);
-        for (const [state, now] of Object.entries(states)) {
-          problems.push(...problemsOf(`${size.width}x${size.height}, ${state}`, now));
+        const counting = await barAndBox(board);
+        await board.part("closing-keep").click();
+        await board.page.evaluate(() => {
+          const part = (name: string) =>
+            document.querySelector(`[data-shell="${name}"]`) as HTMLElement;
+          part("closing-keep").hidden = false;
+          part("closing-countdown").textContent = "Closing in 15 s";
+        });
+        await settle(board);
+        expect(await barAndBox(board)).toEqual(counting);
+        const problems: string[] = [];
+        for (const size of SIZES_OF_THE_CLOSE) {
+          await board.page.setViewportSize(size);
+          await settle(board);
+          const states = await board.page.evaluate(measureStates, closing);
+          for (const [state, now] of Object.entries(states)) {
+            problems.push(...problemsOf(`${size.width}x${size.height}, ${state}`, now));
+          }
         }
-      }
-      expect(await board.shown("closing-keep")).toBe(true);
-      // The agent has closed the session: the header's Close is gone (EXPERIENCE.md, section 1).
-      expect(await board.shown("close")).toBe(false);
-      await board.close();
-      expect(problems).toEqual([]);
-    }, 400_000);
+        expect(await board.shown("closing-keep")).toBe(true);
+        // The agent has closed the session: the header's Close is gone (EXPERIENCE.md, section 1).
+        expect(await board.shown("close")).toBe(false);
+        await board.close();
+        expect(problems).toEqual([]);
+      },
+      400_000,
+    );
   }
 
   /** The countdown's row and its box as laid out: what the frozen countdown must keep. */

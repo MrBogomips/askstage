@@ -1,9 +1,9 @@
 // `faceRenders`: whether a named font face draws in this browser, so that a sweep set that names a
-// face runs only where the face is there and says so where it is not.
+// face runs only where the face is there and is registered as skipped where it is not.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Browser, Page } from "playwright";
-import { faceRenders, launchBrowser } from "./harness.ts";
+import { faceRenders, launchBrowser, sweepFaceRenders } from "./harness.ts";
 import { type Sink, startSink } from "./sink.ts";
 
 let sink: Sink;
@@ -28,4 +28,12 @@ describe("faceRenders", () => {
   test.skipIf(process.platform !== "darwin")("Zapfino renders on a Mac", async () => {
     expect(await faceRenders(page, "Zapfino")).toBe(true);
   });
+
+  // The sweep files skip their set on this answer: on a Mac it must be true, or the set never runs.
+  test.skipIf(process.platform !== "darwin")(
+    "the sweep's own check finds its face on a Mac",
+    async () => {
+      expect(await sweepFaceRenders()).toBe(true);
+    },
+  );
 });

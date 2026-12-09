@@ -160,20 +160,24 @@ export const faceRenders = (page: Page, name: string): Promise<boolean> =>
     );
   }, name);
 
+/** The tallest face the sweeps name; a set that names it is meaningful only where it renders. */
+export const SWEEP_FACE = "Zapfino";
+
 /**
- * Whether Zapfino, the tallest face the sweeps name, is on this machine. Where it is not (CI's
- * runner), a set that names it runs in the fallback face and proves nothing: the caller returns at
- * once, and this says so, so that a skipped run is never read as a pass.
+ * Whether the sweeps' tallest face (Zapfino) is on this machine, decided once with a browser of its
+ * own, with `faceRenders`. A test file awaits it at its top level, before its tests register, and
+ * registers the tests that name the face with `test.skipIf(!present)`: where the face is missing
+ * (CI's runner) a set that names it would run in the fallback face and prove nothing, so the run's
+ * totals count it as skipped, never as passed.
  */
-export async function zapfinoRuns(world: World): Promise<boolean> {
-  const page = await world.context.newPage();
+export async function sweepFaceRenders(): Promise<boolean> {
+  const browser = await chromium.launch({ channel: "chromium", headless: true });
   try {
-    if (await faceRenders(page, "Zapfino")) return true;
+    const page = await browser.newPage();
+    return await faceRenders(page, SWEEP_FACE);
   } finally {
-    await page.close();
+    await browser.close();
   }
-  console.log("[sweep] Zapfino is not on this machine: the set was not run");
-  return false;
 }
 
 /** The session, the sink and the browser, with the two fixture pages in the project. */

@@ -14,11 +14,12 @@ import {
   newAsk,
   reachedOverNetwork,
   recordingContext,
+  SWEEP_FACE,
   startWorld,
   stopWorld,
+  sweepFaceRenders,
   until,
   type World,
-  zapfinoRuns,
 } from "./harness.ts";
 import { installWorstProgress } from "./header-probe.ts";
 
@@ -49,8 +50,10 @@ const WIDEST = {
   themes: { ["W".repeat(24)]: { dark: { "ink-1": "#F5B942" } } },
 };
 // A font that is far wider than any text face. Where it is missing the face falls back and the run
-// would prove nothing: the test does not run it and says so (`zapfinoRuns`).
-const WIDEST_ZAPFINO = { ...WIDEST, tokens: { ...WIDEST.tokens, "font-sans": '"Zapfino"' } };
+// would prove nothing: the test is skipped (`ZAPFINO`).
+// Decided once, before the tests register.
+const ZAPFINO = await sweepFaceRenders();
+const WIDEST_ZAPFINO = { ...WIDEST, tokens: { ...WIDEST.tokens, "font-sans": `"${SWEEP_FACE}"` } };
 const NARROWEST = {
   tokens: { "space-1": "0px", "space-2": "0px", "space-3": "0px", "space-4": "0px" },
 };
@@ -352,38 +355,40 @@ describe("the header at every width (threat model, T-4, T-8)", () => {
       ["the widest tokens (Verdana, 24 letters in a theme name)", WIDEST],
       ["the widest tokens with a wider font", WIDEST_ZAPFINO],
     ] as const) {
-      test(`on ${network} with ${name}, no text moves a control, every control is wholly in the window and not covered, no count changes the rows, and the network notice is whole`, async () => {
-        if (tokens === WIDEST_ZAPFINO && !(await zapfinoRuns(world))) return;
-        if (tokens !== undefined) writeTokens(tokens);
-        try {
-          const board = await Board.open(world, await newAsk(world, `header-${network}`));
-          if (tokens !== undefined && "themes" in tokens) {
-            await until(
-              async () =>
-                (await board.part("theme").locator('[role="menuitemradio"]').count()) === 6,
-              "the added theme in the menu",
-            );
-            // The theme's name is in the View menu and sizes nothing in the header.
-            await board.part("view").click();
-            await board
-              .part("theme")
-              .locator(`[data-theme="${"W".repeat(24)}"]`)
-              .click();
-            await board.part("view").click();
+      test.skipIf(tokens === WIDEST_ZAPFINO && !ZAPFINO)(
+        `on ${network} with ${name}, no text moves a control, every control is wholly in the window and not covered, no count changes the rows, and the network notice is whole`,
+        async () => {
+          if (tokens !== undefined) writeTokens(tokens);
+          try {
+            const board = await Board.open(world, await newAsk(world, `header-${network}`));
+            if (tokens !== undefined && "themes" in tokens) {
+              await until(
+                async () =>
+                  (await board.part("theme").locator('[role="menuitemradio"]').count()) === 6,
+                "the added theme in the menu",
+              );
+              // The theme's name is in the View menu and sizes nothing in the header.
+              await board.part("view").click();
+              await board
+                .part("theme")
+                .locator(`[data-theme="${"W".repeat(24)}"]`)
+                .click();
+              await board.part("view").click();
+            }
+            if (network === "lan") await reachedOverNetwork(board.page);
+            await installWorstProgress(board.page);
+            const failures = await sweepSizes(board, {
+              lan: network === "lan",
+              checkRows: tokens === undefined,
+              state: "open",
+            });
+            expect(failures).toEqual([]);
+            await board.close();
+          } finally {
+            noTokens();
           }
-          if (network === "lan") await reachedOverNetwork(board.page);
-          await installWorstProgress(board.page);
-          const failures = await sweepSizes(board, {
-            lan: network === "lan",
-            checkRows: tokens === undefined,
-            state: "open",
-          });
-          expect(failures).toEqual([]);
-          await board.close();
-        } finally {
-          noTokens();
-        }
-      });
+        },
+      );
     }
   }
 });
