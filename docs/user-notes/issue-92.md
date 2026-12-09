@@ -18,3 +18,4 @@ These notes say what the feedback dialog offers once a session picture is saved.
 ## What can go wrong
 
 - **"The folder could not be opened."** The file manager did not start. The picture is still at the path the dialog names; open it by hand. Try again a second later: one opening runs at a time.
+- **The same words when the file is gone.** If you delete or replace the saved file by hand, or restart the session, the control cannot show it and says the same; AskStage shows only a picture it saved itself in this session.

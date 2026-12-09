@@ -103,6 +103,18 @@ the board on `127.0.0.1`.
   digit, space, `.`, `_`, `-` or `/` is refused as `link-name` before anything starts (`wslview`
   gives the name to PowerShell, and `xdg-open` there may hand it to a Windows program); one opening at a time and a second between two. The entry point gives the host both
   (`session-process.ts`).
+- **A saved picture's showing** (board protocol 1.5, Issue #92; `board-host/reveal.ts`). The
+  picture store (`snapshot/pictures.ts`) numbers each session picture it writes for an ask, from 1,
+  and keeps the numbers in memory for the run; the picture route answers `{path}` and, when the
+  opener can show a picture (`revealAs`), the number and how it is shown. The board's `reveal`
+  request names a picture by that number only. It is refused unless the connection came to a
+  loopback address with a loopback `Host`, as `open`; the file is looked at again by
+  `composePictures` (`snapshot-composition.ts`: `openConfined` from the session project root, no
+  link at any position, a regular file by its descriptor) before the one opener
+  (`notifier/document-open.ts`, whose one-at-a-time and one-second state the links share) is asked:
+  `open -R <picture>` on macOS, `xdg-open <the .askstage/media folder>` on Linux, nothing under WSL
+  or where no opener is found. Nothing of it is told to the agent or written to standard error
+  (threat model, T-13, T-14).
 
 ## The hooks and push delivery
 
