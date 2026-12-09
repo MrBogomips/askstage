@@ -401,7 +401,8 @@ export class Ask {
       throw new Error(`update: the ask is ${this.state}`);
     }
     const context: UpdateContext = {
-      pages: files.pages,
+      // The call's own files: its reads share one wait for a page written a moment ago.
+      pages: files.pages.forCall?.() ?? files.pages,
       ...(files.links === undefined ? {} : { links: files.links }),
       when,
       isChatCursor: (cursor) => this.#log.isChat(cursor),

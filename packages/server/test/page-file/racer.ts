@@ -1,18 +1,14 @@
 // Swaps a page file, or a folder on its path, for a link to something outside, as fast as it can,
 // while the test reads the page in a loop: claim D5 asserts that the reader never returns outside
 // content. Started by races.test.ts in a child process.
-//   bun racer.ts hardlink|linkonly|folder|both <pages folder> <outside file> <outside folder> <milliseconds>
+//   bun racer.ts hardlink|linkonly|folder|both <pages folder> <outside file> <outside folder> <milliseconds> [extension]
 
 import { linkSync, renameSync, symlinkSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 
-const [mode, pages, outsideFile, outsideFolder, duration] = process.argv.slice(2) as [
-  string,
-  string,
-  string,
-  string,
-  string,
-];
+const [mode, pages, outsideFile, outsideFolder, duration, extension = "html"] = process.argv.slice(
+  2,
+) as [string, string, string, string, string, string?];
 const until = Date.now() + Number(duration);
 
 const quietly = (run: () => void): void => {
@@ -25,7 +21,7 @@ const quietly = (run: () => void): void => {
 
 /** The page swapped for a hard link to the outside file, then put back. */
 const hardlink = (): void => {
-  const file = join(pages, "race.html");
+  const file = join(pages, `race.${extension}`);
   quietly(() => linkSync(outsideFile, `${file}.link`));
   quietly(() => renameSync(file, `${file}.real`));
   quietly(() => renameSync(`${file}.link`, file));
@@ -36,7 +32,7 @@ const hardlink = (): void => {
 
 /** Nothing but the link and its removal, as tight as it goes: the name is the outside file or nothing. */
 const linkonly = (): void => {
-  const file = join(pages, "linkonly.html");
+  const file = join(pages, `linkonly.${extension}`);
   quietly(() => linkSync(outsideFile, file));
   quietly(() => unlinkSync(file));
 };

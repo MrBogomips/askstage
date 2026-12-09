@@ -10,17 +10,25 @@ import {
   type BigIntStats,
   closeSync,
   constants,
-  fstatSync,
   lstatSync,
   mkdirSync,
   openSync,
-  readSync,
   realpathSync,
 } from "node:fs";
 import { sep } from "node:path";
 import { isPagePath, PAGE_LIMITS } from "@askstage/contract";
 import type { PageFileRead, PageFileRefusal, PageFiles } from "./core/index.ts";
 import { errorCode } from "./file-errors.ts";
+import {
+  callBudget,
+  type Fresh,
+  isAhead,
+  type Looks,
+  REAL_LOOKS,
+  settled,
+  settledAt,
+  type WaitBudget,
+} from "./file-looks.ts";
 
 export type ConfinedOpen =
   | { readonly ok: true; readonly fd: number; readonly path: string }
@@ -163,33 +171,69 @@ export function makeFolders(projectRoot: string, segments: readonly string[]): b
  * points to.
  *
  * A hard link cannot be refused by the open: it is the same file under a second name, inside the
- * pages folder, so the path is clean. It is refused by three looks at the file instead. The opened
- * file must be a regular file with one name. The name, looked up again through real folders after
- * the read, must lead to the same file, still with one name. And the file's change time (ctime)
- * must be the same at all three looks. A hard link added and removed between two looks would pass
- * the first two tests, since the name can go between a look-up and the look, but every link and
- * every removal sets the change time. This rests on a file system whose change time moves at each
- * such step (APFS: nanoseconds; on Linux only the CI race test speaks to it); where it is coarser, two steps inside one tick are not
- * seen (threat model, R-6).
+ * pages folder, so the path is clean. It is refused by looks at the file instead, and the looks
+ * rest on its change time (ctime), which every link, removal, rename and write sets. The clock
+ * is read just before the open. The opened file must be a regular file with one name, and its
+ * ctime must be older than that reading by more than the file system's step (`settledAt`): the
+ * file then has had no change since before the open, so the name led to it with one name at the
+ * open. Whatever changes after that, such as a link added and removed as fast as a second process
+ * can, leaves a ctime that is different (while the stamps lag the clock by less than the margin;
+ * R-6): the name, looked up again through real folders after the read, must lead to the same file
+ * with one name and the same ctime, and so must the descriptor once more. A file whose ctime is
+ * too young is waited for once, and opened again; a file that is changed all the time is refused.
+ * A ctime of equal value in two looks proves nothing without the first test, since a link and its
+ * removal inside one step leave the same
+ * value (Issue #122; threat model T-6, R-6).
  */
-export function readPageFile(projectRoot: string, file: unknown): PageFileRead {
+export function readPageFile(
+  projectRoot: string,
+  file: unknown,
+  open: ConfinedOpener = openConfined,
+  looks: Looks = REAL_LOOKS,
+  budget?: WaitBudget,
+): PageFileRead {
   if (!isPagePath(file)) return refused("invalid-path");
   const segments = file.split("/");
-  const opened = openConfined(projectRoot, segments, constants.O_RDONLY);
-  if (!opened.ok) return refused(opened.reason === "not-found" ? "not-found" : "not-a-file");
-  try {
-    return readOpened(opened.fd, () => namedNow(projectRoot, segments));
-  } catch {
-    return refused("not-a-file");
-  } finally {
-    closeSync(opened.fd);
-  }
+  return settled(
+    (before): PageFileRead | Fresh => {
+      const opened = open(projectRoot, segments, constants.O_RDONLY);
+      if (!opened.ok) return refused(opened.reason === "not-found" ? "not-found" : "not-a-file");
+      try {
+        return readOpened(
+          opened.fd,
+          () => namedNow(projectRoot, segments, open, looks),
+          before,
+          PAGE_LIMITS.pageBytes,
+          looks,
+        );
+      } catch {
+        return refused("not-a-file");
+      } finally {
+        closeSync(opened.fd);
+      }
+    },
+    refused("not-a-file"),
+    looks,
+    budget,
+  );
 }
 
-/** The page files of a session: with no project root, there is nowhere to read from. */
-export function pageFilesOf(projectRoot: string | undefined): PageFiles {
+/**
+ * The page files of a session: with no project root, there is nowhere to read from. The reads of
+ * one call of `ask` or `update` come from `forCall()` and share one wait for a page that was
+ * written a moment ago (`WaitBudget`); a read made outside a call may wait on its own. `open` and
+ * `looks` are the seams of the tests.
+ */
+export function pageFilesOf(
+  projectRoot: string | undefined,
+  open: ConfinedOpener = openConfined,
+  looks: Looks = REAL_LOOKS,
+): PageFiles {
   if (projectRoot === undefined) return { read: () => refused("not-found") };
-  return { read: (file) => readPageFile(projectRoot, file) };
+  const reading = (budget?: WaitBudget): PageFiles => ({
+    read: (file) => readPageFile(projectRoot, file, open, looks, budget),
+  });
+  return { ...reading(), forCall: () => reading(callBudget()) };
 }
 
 /**
@@ -200,44 +244,54 @@ export function namedNow(
   projectRoot: string,
   segments: readonly string[],
   open: ConfinedOpener = openConfined,
+  looks: Looks = REAL_LOOKS,
 ): BigIntStats | null {
   const again = open(projectRoot, segments, constants.O_RDONLY);
   if (!again.ok) return null;
   try {
-    return fstatSync(again.fd, { bigint: true });
+    return looks.fstat(again.fd);
   } finally {
     closeSync(again.fd);
   }
 }
 
 /**
- * The three looks and the read, on a file already opened by `openConfined`: the rules of a page file,
- * at `limit` bytes (a page's by default, a linked Markdown file's for the view). Used by the link
+ * The looks and the read, on a file already opened by `openConfined`: the rules of a page file,
+ * at `limit` bytes (a page's for a page, a linked Markdown file's for the view). Used by the link
  * files too, so that one reader holds every file the session process opens for the agent. The
  * bytes must be UTF-8 unless `text` is false, which a picture's bytes need; every other rule holds.
+ * `before` is the clock read just before the open; a file too young for it to prove anything
+ * comes back as `Fresh`, for `settled` to wait out and open again.
  */
 export function readOpened(
   fd: number,
   namedNowOf: () => BigIntStats | null,
-  limit: number = PAGE_LIMITS.pageBytes,
+  before: bigint,
+  limit: number,
+  looks: Looks = REAL_LOOKS,
   text = true,
-): PageFileRead {
-  const first = fstatSync(fd, { bigint: true });
+): PageFileRead | Fresh {
+  const first = looks.fstat(fd);
   // A folder, a FIFO or a device is refused here, on the descriptor; a second name means a hard
   // link, which could be a file from anywhere on the same file system.
   if (!first.isFile() || first.nlink !== 1n) return refused("not-a-file");
+  // A stamp from a clock that is ahead is refused at once; a stamp that a later change could share
+  // is no proof that no change came, and is waited for.
+  if (isAhead(first.ctimeNs, looks.now())) return refused("not-a-file");
+  if (before < settledAt(first.ctimeNs))
+    return { fresh: true, settledAt: settledAt(first.ctimeNs) };
   if (first.size > BigInt(limit)) return refused("too-large");
   // The size can grow after the look: the read stops one byte past the limit whatever it said.
   const buffer = Buffer.alloc(limit + 1);
   let length = 0;
   for (;;) {
-    const read = readSync(fd, buffer, length, buffer.length - length, null);
+    const read = looks.read(fd, buffer, length, buffer.length - length);
     if (read === 0) break;
     length += read;
     if (length > limit) return refused("too-large");
   }
   const named = namedNowOf();
-  const last = fstatSync(fd, { bigint: true });
+  const last = looks.fstat(fd);
   const sameFile = named !== null && named.dev === first.dev && named.ino === first.ino;
   const oneName = named !== null && named.nlink === 1n && last.nlink === 1n;
   const untouched =
