@@ -49,6 +49,8 @@ export class AnswersDrawer {
   /** The questions that had an answer ready when the page was last drawn: a new one pulses the tab. */
   #known = new Set<string>();
   #signature = "";
+  /** A command's request is out: the session has not answered it yet. */
+  #busy = false;
   #turn: ReturnType<typeof setTimeout> | undefined;
 
   constructor(hooks: AnswersHooks) {
@@ -252,19 +254,24 @@ export class AnswersDrawer {
     }
     // The second after the pinning: the command does nothing at all, as it looks.
     if (this.drawer.commandsHeld()) return;
-    if (this.drawer.unshown() > 0) {
-      say(part("send-note"), UNSHOWN_NOTE);
-      return;
-    }
+    // An answer that changed a moment ago is told first: the card was not shown for that reason.
     if (marks.held(performance.now())) {
       say(part("send-note"), HELD_NOTE);
+      return;
+    }
+    if (this.drawer.unshown() > 0) {
+      say(part("send-note"), UNSHOWN_NOTE);
       return;
     }
     // The question shown now is where a move after this Send starts from, whatever the user selects
     // before the reply comes.
     const from = this.#hooks.active();
     const answers = rows.map((row) => ({ questionId: row.questionId, draft: row.number }));
+    // A second click while the session has not answered the first sends no second request.
+    if (this.#busy) return;
+    this.#busy = true;
     void this.#hooks.request({ type: "send", answers }).then((reply) => {
+      this.#busy = false;
       if (reply.type === "done") {
         this.#hooks.sent(
           from,
@@ -335,8 +342,11 @@ export class AnswersDrawer {
    * refuses it whole when one has been reworded since. True when it was done.
    */
   async #settle(what: string, questions: readonly unknown[], request: Request): Promise<boolean> {
-    if (questions.length === 0) return false;
-    const reply = await this.#hooks.request(request);
+    if (questions.length === 0 || this.#busy) return false;
+    this.#busy = true;
+    const reply = await this.#hooks.request(request).finally(() => {
+      this.#busy = false;
+    });
     if (reply.type === "refused" && reply.reason === "outdated-question") {
       say(
         part("send-note"),

@@ -545,6 +545,17 @@ export class Board {
     await this.part("drawer-panel").waitFor({ state: "visible" });
   }
 
+  /** True while the drawer is pinned and Postpone and Decline… are free: the second after the pinning is over. */
+  async commandsFree(): Promise<boolean> {
+    return this.page.evaluate(() => {
+      const postpone = document.querySelector('[data-shell="postpone"]') as HTMLButtonElement;
+      const drawer = document.querySelector('[data-shell="answers"]') as HTMLElement;
+      return (
+        drawer.hasAttribute("data-pinned") && postpone.getAttribute("aria-disabled") !== "true"
+      );
+    });
+  }
+
   /** True while the drawer is pinned and its commands are free: the second after the pinning is over. */
   async drawerFree(): Promise<boolean> {
     return this.page.evaluate(() => {
@@ -578,7 +589,13 @@ export class Board {
   /** Pins the drawer and waits until Send would send: the second over, every card shown, no hold. */
   async waitSendFree(): Promise<void> {
     await this.showAllCards();
-    await until(async () => !(await this.sendHeld()), "Send to be free");
+    // A card that a layout in progress hid from the first sweep is shown by the next.
+    let sweeps = 0;
+    await until(async () => {
+      if (!(await this.sendHeld())) return true;
+      if (++sweeps % 10 === 0) await this.showAllCards();
+      return false;
+    }, "Send to be free");
   }
 
   /** The user's click on "Send", once the button would send: the drawer pinned, its second over. */

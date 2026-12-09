@@ -369,7 +369,7 @@ describe("the Decline dialog", () => {
     const { ask, board } = await open();
     await board.select("retention");
     await board.part("drawer-tab").click();
-    await until(async () => await board.drawerFree(), "the commands to be free");
+    await until(async () => await board.commandsFree(), "the commands to be free");
     await board.part("decline").click();
     const dialog = board.part("decline-dialog");
     await dialog.waitFor({ state: "visible" });
@@ -411,7 +411,7 @@ describe("Postpone", () => {
     const { ask, board } = await open();
     await board.select("retention");
     await board.part("drawer-tab").click();
-    await until(async () => await board.drawerFree(), "the commands to be free");
+    await until(async () => await board.commandsFree(), "the commands to be free");
     await board.part("postpone").click();
     await until(
       async () => (await events(ask)).length === 1,

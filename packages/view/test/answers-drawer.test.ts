@@ -221,6 +221,17 @@ describe("Send", () => {
     expect(drawer.drawer.open).toBe(false);
   });
 
+  test("a second click while the session has not answered the first sends no second request", async () => {
+    draw(["a"]);
+    tab().click();
+    advance(5_000);
+    showAll();
+    part("send").click();
+    part("send").click();
+    await flush();
+    expect(requests).toHaveLength(1);
+  });
+
   test("a card not yet shown holds Send, and a click says so", async () => {
     draw(["a"]);
     tab().click();

@@ -513,11 +513,9 @@ describe("F8: the holds when the view closes", () => {
       await board.part("links-close").click();
       await until(async () => !(await dialogOf(board).isVisible()), "the dialog to close");
       await board.clickNow("send");
-      // The swapped card was not in view when the view closed, and the hold began again with it:
-      // a click is answered, and Send sends nothing.
       await until(
-        async () => (await board.text("send-note")).includes("not been shown"),
-        "the notice of the card not shown",
+        async () => (await board.text("send-note")).includes("a moment ago"),
+        "the notice of the hold",
       );
       expect((await world.session.collect(ask)).events).toEqual([]);
       await board.close();

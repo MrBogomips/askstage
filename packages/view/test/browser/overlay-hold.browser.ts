@@ -303,9 +303,12 @@ async function pressInFrame(board: Board, menu: string): Promise<void> {
     x <= over.x + over.width &&
     y >= over.y &&
     y <= over.y + over.height;
+  // The drawer's tab hangs at the frame's bottom right: the points keep to the left and the middle.
+  const middle = frame.y + frame.height / 2;
   const points = [
-    [frame.x + frame.width - 12, frame.y + frame.height - 12],
     [frame.x + 12, frame.y + frame.height - 12],
+    [frame.x + 12, middle],
+    [frame.x + frame.width - 12, middle],
     [frame.x + frame.width - 12, frame.y + 12],
     [frame.x + 12, frame.y + 12],
   ] as const;
@@ -347,6 +350,8 @@ describe("a menu left open over the answers bar (threat model, T-4, Rules)", () 
 
   test("the page swaps the answer under the open View menu, a second passes, the user presses in the frame and Tabs to Send: Enter is held, and nothing is sent", async () => {
     const { ask, board, frame } = await readyBoard("menu-frame-tab", true);
+    // Tab reaches Send once the drawer is pinned.
+    await board.pinDrawer();
     await board.part("view").click();
     await post(frame, answer("delete"));
     await sleep(1400);
