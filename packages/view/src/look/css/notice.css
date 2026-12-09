@@ -21,9 +21,6 @@
   --bar-pad: 10px;
   display: grid;
   grid-template-rows: minmax(1lh, auto);
-  /* The column is the box's width, never the widest of what is in it: a button whose words are wider
-     than the box, in a wide face, would else widen the column and run past the window's edge. */
-  grid-template-columns: minmax(0, 1fr);
   row-gap: 10px;
   /* Not a scroll container. A browser's own minimum for a grid is its whole height, so the box could
      never give way and a short window cut the notice at the main area's top: the shell measures
