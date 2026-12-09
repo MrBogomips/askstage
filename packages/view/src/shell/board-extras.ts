@@ -19,6 +19,7 @@ import { lookOf } from "./look-of.ts";
 import { boardMenus } from "./menu.ts";
 import { allRowsOf, type Board, shownWith } from "./model.ts";
 import { mediaQueries, narrowForm } from "./narrow-model.ts";
+import { HELD_NOTE, MENU_OPEN_NOTE } from "./notes.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
 import { Splitters } from "./splitters.ts";
 import { showCurrent } from "./strip-scroll.ts";
@@ -28,12 +29,16 @@ import { ViewMenu } from "./view-menu.ts";
 export type ShellHooks = {
   readonly request: (request: Request) => Promise<Reply>;
   readonly select: (questionId: string) => void;
-  /** The bar's record of what the user read: the lists share it. */
+  /** The drawer's record of what the user read: the lists share it. */
   readonly marks: AnswerMarks;
-  /** Draws the answers bar again, so its hold and its marks show what the holds now say. */
+  /** Draws the answers drawer again, so its hold and its marks show what the holds now say. */
   readonly redrawBar: () => void;
   /** A Send of this list was applied by the session (Issue #91). */
   readonly sent: (from: string | undefined, questionIds: readonly string[]) => void;
+  /** The header's Send for answers of the page shown: the drawer opens pinned (Issue #154). */
+  readonly pinDrawer: () => void;
+  /** The questions the page shown holds, or the plain question alone. */
+  readonly shownWith: () => readonly string[];
 };
 
 /** How long the board waits for the token files' look before it shows with the defaults. */
@@ -46,14 +51,6 @@ const SOURCE_TEXT = { user: "Your token file", project: "The project's token fil
 
 const reasonOf = (reply: Reply): string =>
   reply.type === "refused" ? reply.reason : reply.type === "offline" ? "offline" : "unexpected";
-
-/** What "Send" says inside the hold that follows a page's change. */
-export const HELD_NOTE =
-  "Not sent: an answer changed a moment ago. Read the answers above, then send again.";
-
-/** What "Send" says when it found a menu open over the answers: the menu closed, nothing was sent. */
-export const MENU_OPEN_NOTE =
-  "Not sent: a menu was open over the answers. Read the answers above, then send again.";
 
 export class BoardExtras {
   readonly #hooks: ShellHooks;
@@ -119,7 +116,7 @@ export class BoardExtras {
   }
 
   /**
-   * "Send" found a menu open: it may be covering the answers bar, where a page swapped an answer
+   * "Send" found a menu open: it may be covering the answers drawer, where a page swapped an answer
    * unseen. The menu closes, which starts the holds again, and true says the Send is not to go
    * through (threat model, T-4).
    */
@@ -136,6 +133,11 @@ export class BoardExtras {
     // screen that started on the defaults lifts at once, as for a key (Issue #35).
     if (this.#started && !this.#appearance.animate) this.#brand.liftActivation();
     this.#start();
+  }
+
+  /** The main area comes back from the chat, if the chat has its place (the header's Send, Issue #154). */
+  showMain(): void {
+    this.#chatPanel.showMain();
   }
 
   /** "Ask for a change" in a narrow window: the chat shows before the composer takes focus. */
@@ -230,9 +232,9 @@ export class BoardExtras {
 
   /**
    * Something the shell drew over the board at the user's request (a menu, the legend, the
-   * feedback dialog) closed. It may have covered the answers bar and "Send", so the hold of every
+   * feedback dialog) closed. It may have covered the answers drawer and "Send", so the hold of every
    * unsent answer of a page starts again at once: both "Send"s check it when they are clicked. The
-   * bar is drawn again to show it, and only the bar: while a pointer button is down (a press
+   * drawer is drawn again to show it, and only the drawer: while a pointer button is down (a press
    * outside a menu closed it) the drawing waits until it is up, since a press and a release on
    * elements that were replaced between them make no click (threat model, T-4).
    */
@@ -248,7 +250,7 @@ export class BoardExtras {
           once: true,
           capture: true,
         });
-        // A release outside the window may never reach the document: the bar is drawn by then.
+        // A release outside the window may never reach the document: the drawer is drawn by then.
         setTimeout(() => this.#redraw(), 600);
       }
     } else this.#hooks.redrawBar();
@@ -271,7 +273,15 @@ export class BoardExtras {
     const strip = part("strip");
     strip.hidden = form !== "strip";
     strip.replaceChildren(
-      ...(form === "strip" ? stripView(board, active, this.#hooks.select, this.#changeAsked) : []),
+      ...(form === "strip"
+        ? stripView(
+            board,
+            active,
+            this.#hooks.select,
+            this.#changeAsked,
+            this.#hooks.marks.changedAmong(allRowsOf(board)),
+          )
+        : []),
     );
     // The strip's own box shows the step of the page in view, and nothing outside it moves.
     showCurrent(strip);
@@ -332,7 +342,17 @@ export class BoardExtras {
       const held = this.#hooks.marks.held(performance.now());
       return say(part("send-note"), held ? HELD_NOTE : MENU_OPEN_NOTE);
     }
-    const { included, held } = this.#split(allRowsOf(board));
+    // The answers are shown in the main area: where the chat has its place, it gives it back first.
+    this.showMain();
+    const everything = allRowsOf(board);
+    const shown = this.#hooks.shownWith();
+    if (everything.length > 0 && everything.every((row) => shown.includes(row.questionId))) {
+      // Every ready answer is of the page shown: the drawer shows them, pinned, and its Send is held
+      // and waits for each card to be in view; nothing is listed or sent from here.
+      this.#hooks.pinDrawer();
+      return;
+    }
+    const { included, held } = this.#split(everything);
     const choice = await askWithList({
       title: included.length === 1 ? "Send 1 answer?" : `Send ${included.length} answers?`,
       intro:

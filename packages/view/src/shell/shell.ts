@@ -11,20 +11,21 @@ import {
   type RefusedMessage,
 } from "@askstage/contract";
 import { AnswerMarks } from "./answers.ts";
-import { BoardExtras, HELD_NOTE, MENU_OPEN_NOTE } from "./board-extras.ts";
+import { AnswersDrawer } from "./answers-drawer.ts";
+import { BoardExtras } from "./board-extras.ts";
 import { ChatColumn } from "./chat.ts";
 import { drawClosedNotice } from "./closed-notice.ts";
 import { BoardConnection, type Reply, type Request } from "./connection.ts";
-import { el, OFFLINE_NOTE, part, say, theirs } from "./dom.ts";
+import { el, part, say, theirs } from "./dom.ts";
 import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
 import { keepHeaderFit } from "./header-fit.ts";
 import { Links } from "./links/index.ts";
 import { listView } from "./list-view.ts";
 import {
+  allRowsOf,
   type Board,
   type BoardState,
-  barRowsOf,
   isOpenToAnswer,
   pageOf,
   pageStateOf,
@@ -45,7 +46,6 @@ import { isPageReason, RefusalTally, refusalNotice } from "./refusals.ts";
 import { showCurrent } from "./strip-scroll.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
-import { barView } from "./views.ts";
 
 type Draft = Extract<Request, { type: "draft" }>;
 
@@ -76,7 +76,6 @@ export class Shell {
   /** Counts page loads: a ticket that comes back after another load began is dropped. */
   #loading = 0;
   readonly #marks = new AnswerMarks();
-  readonly #open = new Set<string>();
   readonly #trickle = new Trickle<Draft>((draft) => this.#sendDraft(draft), {
     set: (run, ms) => setTimeout(run, ms),
     clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
@@ -89,8 +88,6 @@ export class Shell {
   /** The console line that waits for the gap between two lines (Issue #107). */
   #lineTimer: ReturnType<typeof setTimeout> | undefined;
   #stateTimer: ReturnType<typeof setTimeout> | undefined;
-  #turnTimer: ReturnType<typeof setTimeout> | undefined;
-  #shownAnswers: readonly { questionId: string; draft: number }[] = [];
   #ended = false;
   /**
    * A Send applied with "Next question after Send" on: the question selected when the Send was
@@ -103,6 +100,8 @@ export class Shell {
   readonly #produced = new Set<string>();
   /** What the look adds: themes, the list's forms, the header's Send, the brand screens. */
   readonly #extras: BoardExtras;
+  /** The answers drawer: its cards, its tab and its commands (`answers-drawer.ts`). */
+  readonly #answers: AnswersDrawer;
   readonly #feedback: Feedback;
   readonly #overLong = new OverLongMemory();
   readonly #chat: ChatColumn;
@@ -165,6 +164,19 @@ export class Shell {
       marks: this.#marks,
       redrawBar: () => this.#redrawBar(),
       sent: (from, sent) => this.#sentAnswers(from, sent),
+      pinDrawer: () => this.#answers.pin(),
+      shownWith: () => this.#shownIds(),
+    });
+    this.#answers = new AnswersDrawer({
+      board: () => this.#board,
+      active: () => this.#active,
+      request: (request) => this.#connection.request(request),
+      marks: this.#marks,
+      menuClosed: () => this.#extras.menuClosed(),
+      overlayClosed: () => this.#extras.overlayClosed(),
+      sent: (from, sent) => this.#sentAnswers(from, sent),
+      redrawPlain: () => this.#redrawPlain(),
+      read: () => this.#drawLists(),
     });
     // Over the network, in plain HTTP: the header says so (threat model, T-8).
     showNetwork(part("root"), part("network"), location.hostname);
@@ -249,18 +261,7 @@ export class Shell {
     document.title = `${board.document.title} · AskStage`;
     drawProgress(part("progress"), progressOf(board), (id) => this.#select(id));
     this.#chat.render(board, active);
-    part("list").replaceChildren(
-      ...listView(
-        board,
-        active,
-        // The user's own click in the rail leaves the rail where the user put it.
-        (id) => {
-          this.#railAt = id;
-          this.#select(id);
-        },
-        this.#chat.marks.questions,
-      ),
-    );
+    this.#drawRail(board, active);
     const page = pageOf(board, active);
     if (page === undefined) this.#showPlain(board, active);
     else this.#showPage(board, page);
@@ -274,6 +275,38 @@ export class Shell {
     // After the extras have shown the countdown's row: the floor holds the row as it is laid out.
     if (board.state.closed !== undefined) this.#noticeFloor();
     this.#showSelected(active);
+  }
+
+  /** The rail, with the answers the page changed after the user read them marked as such. */
+  #drawRail(board: Board, active: string): void {
+    part("list").replaceChildren(
+      ...listView(
+        board,
+        active,
+        // The user's own click in the rail leaves the rail where the user put it.
+        (id) => {
+          this.#railAt = id;
+          this.#select(id);
+        },
+        this.#chat.marks.questions,
+        this.#marks.changedAmong(allRowsOf(board)),
+      ),
+    );
+  }
+
+  /** The user read a value: the lists show "Ready · changed" of what the page changes after it. */
+  #drawLists(): void {
+    const board = this.#board;
+    const active = this.#active;
+    if (board === undefined || active === undefined || this.#ended) return;
+    if (part("list").childElementCount > 0) this.#drawRail(board, active);
+    this.#extras.render(board, active, this.#chat.marks.questions);
+  }
+
+  /** The questions shown with the selected one: its page's, or the plain question alone. */
+  #shownIds(): readonly string[] {
+    const board = this.#board;
+    return board === undefined || this.#active === undefined ? [] : shownWith(board, this.#active);
   }
 
   /** The question the rail was last brought to: a move of the selection brings it again. */
@@ -498,49 +531,15 @@ export class Shell {
     });
   }
 
-  // ---- The answers bar ----
+  // ---- The answers drawer ----
 
   #renderBar(board: Board, shown: readonly string[]): void {
-    const rows = barRowsOf(board, shown);
-    const now = performance.now();
-    this.#marks.paint(rows, now);
     this.#overLong.retain(board.document.questions.filter((q) => isOpenToAnswer(board, q.id)));
     this.#marks.forget(
       board.document.questions.filter((q) => !isOpenToAnswer(board, q.id)).map((q) => q.id),
     );
-    part("rows").replaceChildren(
-      ...barView({
-        board,
-        rows,
-        marks: this.#marks,
-        now,
-        open: this.#open,
-        toggled: (questionId, number, open) => {
-          if (open) this.#open.add(questionId);
-          else this.#open.delete(questionId);
-          this.#marks.read(questionId, number);
-          say(part("send-note"), undefined);
-          this.#renderBar(board, shown);
-        },
-      }),
-    );
-    // "Send" names the answers as they are drawn here; the session refuses any it no longer holds.
-    this.#shownAnswers = rows.map((row) => ({ questionId: row.questionId, draft: row.number }));
-    const send = part<HTMLButtonElement>("send");
-    const closed = board.state.closed !== undefined;
-    send.disabled = rows.length === 0 || closed;
-    // During the hold the button stays clickable, so that the click can be answered.
-    send.setAttribute("aria-disabled", String(this.#marks.held(now)));
-    send.textContent = rows.length > 1 ? `Send these ${rows.length} answers` : "Send these answers";
-    const open = this.#shownOpen().length > 0;
-    part<HTMLButtonElement>("postpone").disabled = !open;
-    part<HTMLButtonElement>("decline").disabled = !open;
-    part<HTMLInputElement>("decline-reason").disabled = !open;
-    clearTimeout(this.#turnTimer);
-    const turn = this.#marks.nextTurn(now);
-    if (turn !== undefined) {
-      this.#turnTimer = setTimeout(() => this.#renderBar(board, shown), turn - now + 20);
-    }
+    const active = this.#active ?? "";
+    this.#answers.render(board, shown, pageOf(board, active)?.file ?? `plain:${active}`);
   }
 
   #renderClosed(board: Board): void {
@@ -745,51 +744,9 @@ export class Shell {
   // ---- The shell's own controls ----
 
   #wireControls(): void {
-    part("send").addEventListener("click", () => this.#send());
-    // Postpone and Decline apply to the shown page's questions still open to an answer, or to the
-    // plain question shown (EXPERIENCE.md, Answering, step 4), each at the wording shown.
-    part("postpone").addEventListener("click", () => {
-      void this.#settle("postponing", (questions) => ({ type: "postpone", questions }));
-    });
-    part("decline").addEventListener("click", () => {
-      const input = part<HTMLInputElement>("decline-reason");
-      const reason = input.value.trim();
-      void this.#settle("declining", (questions) => ({
-        type: "decline",
-        questions,
-        ...(reason === "" ? {} : { reason }),
-      })).then((done) => {
-        if (done) input.value = "";
-      });
-    });
-    // Close asks first when answers are ready and not sent (Issue #3).
+    // Close asks first when answers are ready and not sent (Issue #3). Send, Postpone and Decline
+    // are the answers drawer's own (`answers-drawer.ts`).
     part("close").addEventListener("click", () => void this.#extras.close());
-  }
-
-  /**
-   * One request for every open question shown, each with the wording the user sees: the session
-   * refuses it whole when one has been reworded since. True when it was done.
-   */
-  async #settle(
-    what: string,
-    request: (questions: { questionId: string; wording: number }[]) => Request,
-  ): Promise<boolean> {
-    const board = this.#board;
-    const questions = this.#shownOpen().flatMap((questionId) => {
-      const question = board === undefined ? undefined : questionOf(board, questionId);
-      return question === undefined ? [] : [{ questionId, wording: question.wording }];
-    });
-    if (questions.length === 0) return false;
-    const reply = await this.#connection.request(request(questions));
-    if (reply.type === "refused" && reply.reason === "outdated-question") {
-      say(
-        part("send-note"),
-        `Not done: ${what} was refused, the question was reworded as you clicked. Read the new wording, then try again.`,
-      );
-    } else this.#tell(what)(reply);
-    // The session changed what it holds, or refused to: the form shows that, not what it produced.
-    this.#redrawPlain();
-    return reply.type === "done";
   }
 
   /** The plain form is drawn again from what the session holds, whatever it produced itself. */
@@ -797,55 +754,6 @@ export class Shell {
     delete part("page-body").dataset.plain;
     this.#produced.clear();
     this.#render();
-  }
-
-  /** The questions shown with the selected one that are still open to an answer. */
-  #shownOpen(): readonly string[] {
-    const board = this.#board;
-    if (board === undefined || this.#active === undefined) return [];
-    return shownWith(board, this.#active).filter((id) => isOpenToAnswer(board, id));
-  }
-
-  #send(): void {
-    const board = this.#board;
-    if (board === undefined || this.#shownAnswers.length === 0) return;
-    // A menu still open may cover this bar: it closes, which starts the holds, and nothing is sent.
-    if (this.#extras.menuClosed()) {
-      say(part("send-note"), this.#marks.held(performance.now()) ? HELD_NOTE : MENU_OPEN_NOTE);
-      return;
-    }
-    if (this.#marks.held(performance.now())) {
-      say(part("send-note"), HELD_NOTE);
-      return;
-    }
-    // The question shown now is where a move after this Send starts from, whatever the user selects
-    // before the reply comes.
-    const from = this.#active;
-    const answers = this.#shownAnswers;
-    void this.#connection.request({ type: "send", answers }).then((reply) => {
-      if (reply.type === "done") {
-        this.#sentAnswers(
-          from,
-          answers.map((answer) => answer.questionId),
-        );
-        return say(part("send-note"), undefined);
-      }
-      // The request may have left before the connection dropped: the shell cannot know.
-      if (reply.type === "offline") return say(part("send-note"), OFFLINE_NOTE);
-      const why =
-        reply.type === "refused" && (reply.reason === "stale" || reply.reason === "no-draft")
-          ? "an answer changed as you clicked"
-          : `the session refused it (${reasonOf(reply)})`;
-      say(part("send-note"), `Not sent: ${why}. Read the answers above, then send again.`);
-    });
-  }
-
-  /** What the user asked for and the session refused is said, never dropped without a word. */
-  #tell(what: string): (reply: Reply) => void {
-    return (reply) => {
-      if (reply.type === "done") return;
-      say(part("send-note"), `Not done: ${what} was refused (${reasonOf(reply)}).`);
-    };
   }
 
   #refusedOutright(message: RefusedMessage): void {
@@ -856,6 +764,7 @@ export class Shell {
   #end(why: keyof typeof ENDED_TEXT): void {
     this.#ended = true;
     this.#dropSlot();
+    this.#answers.drawer.close(false);
     part("work").hidden = true;
     // A seam for the brand screens: why the board ended, beside the words that say it.
     part("root").dataset.ended = why;

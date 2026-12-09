@@ -39,7 +39,14 @@ export const narrowForm = (form: ListForm, narrow: boolean): ListForm => (narrow
 export const statusStandsIn = (narrow: boolean): "chat-status" | "header-slot" =>
   narrow ? "header-slot" : "chat-status";
 
-export type ChatEvent = "toggle" | "escape" | "ask-change" | "window" | "main-speaks" | "ended";
+export type ChatEvent =
+  | "toggle"
+  | "escape"
+  | "ask-change"
+  | "window"
+  | "main-speaks"
+  | "send-all"
+  | "ended";
 
 /**
  * Whether the chat shows in place of the main area after an event. Only a narrow window has the
@@ -52,6 +59,7 @@ export const chatOpenAfter = (open: boolean, event: ChatEvent, narrow: boolean):
       return !open;
     case "escape":
     case "main-speaks":
+    case "send-all":
     case "ended":
       return false;
     case "ask-change":

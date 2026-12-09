@@ -39,6 +39,8 @@ export const cardView = (options: CardOptions): readonly HTMLElement[] =>
         "data-shell": "row",
         class: "as-answer as-card",
         "data-question": row.questionId,
+        // The draft the card shows: what the user is shown is told by it (`drawer-seen.ts`).
+        "data-draft": String(row.number),
         "data-origin": origin,
       },
       marksView({ origin, changedSinceRead, fresh, hiddenText: value.found }),

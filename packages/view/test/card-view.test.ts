@@ -68,6 +68,7 @@ describe("the shape of a card", () => {
     expect(li.dataset.shell).toBe("row");
     expect(li.className).toBe("as-answer as-card");
     expect(li.dataset.question).toBe("q2");
+    expect(li.dataset.draft).toBe("4");
     expect(
       [...li.children].map((child) => (child as HTMLElement).dataset.shell ?? child.className),
     ).toEqual(["marks", "as-card-title", "row-summary", "value"]);
