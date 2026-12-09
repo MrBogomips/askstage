@@ -73,14 +73,30 @@ the board on `127.0.0.1`.
   links and page tickets by digest, each of its kind. The browser opener (`notifier/detect.ts`,
   `index.ts`) is found by the same rule as the document opener, only in the absolute folders of
   `PATH` outside the project (`locateOnPath`, `on-path.ts`; `/usr/bin/open` on macOS when it exists),
-  and is started by the absolute file found, never by a bare name (Issue #113; a `BROWSER` command is
-  the user's own and is taken as written). The system opener receives a launch link,
+  and is started by the absolute file found, never by a bare name (Issue #113). Its child gets the
+  session's environment with a `PATH` of only those folders (`childPathOf`; `/usr/bin:/bin` when none
+  is left) and the working folder `/` (Issue #140). A `BROWSER` with a `/` in it is the user's own
+  command and is taken as written; a bare `BROWSER` is looked up by the same rule, and a board cannot
+  be shown (`no-browser`) when it is not found (Issue #140). The system notification's notifier
+  (`notifier/notices.ts`: `notify-send` on Linux, `osascript` on macOS) is found by the same rule,
+  with the project's root the entry point gives, and is started, its `--help` run included, by the
+  absolute file found; without one a single diagnostic is written and nothing starts (Issue #140).
+  The system opener receives a launch link,
   `/o/<ticket>`, never the board's link, whose token any local account could read in a process's
   arguments: one live per ask, used once, living `LAUNCH_TICKET_LIFETIME_MS` (60 seconds), redirected
   once to the board's link. A page's document is served once at `/p/<ticket>`, with up to
   `PAGE_TICKETS_PER_ASK` (100) live tickets per ask.
+- **The upgrade's token** (Issue #9). The shell opens `/ws/<askId>` offering the subprotocols
+  `askstage` and `askstage.t.<token>` (`boardSocketProtocols`, `contract/src/routes.ts`; the token is
+  base64url, a valid subprotocol token). After the `Host` and `Origin` gate, `handleUpgrade`
+  (`board-host/http.ts`) compares the token with the ask's in constant time (`BoardTokens.opens`)
+  and answers 403 to a missing or wrong one, to an unknown ask and to an offer without `askstage`,
+  before the upgrade, so no socket is held and `WAITING_SOCKETS_MAX` cannot be filled without the
+  token; the host selects `askstage` (`handleProtocols`, `board-host/index.ts`). The header's value is
+  read and never written to a log or a report. The board protocol's version is unchanged: the upgrade
+  is not one of its messages.
 - **The board protocol** (`packages/contract/src/schemas/board-protocol/`). The first message,
-  `connect`, carries the token; every request after it carries an `id` and is answered by `done`,
+  `connect`, carries the token again; every request after it carries an `id` and is answered by `done`,
   `issued` (for `ticket`) or `refused`. The process also sends, among others, `board`, `state`,
   `closed`, `discarded`, `moved`, `presence` and `agent` (`index.ts` lists them all). One tab holds an ask's socket: a second takes it at once, and the first
   gets `moved` and close code 4409.
