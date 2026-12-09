@@ -606,6 +606,56 @@ describe("the session picture", () => {
       await board.page.close();
     });
 
+    test("U-1: the control's box never overlaps Continue's, at a normal width and at 360 px", async () => {
+      world.session.revealing("file");
+      for (const [width, height] of [
+        [1100, 900],
+        [360, 800],
+      ] as const) {
+        const { board, ask } = await boardFor(`reveal-overlap-${width}`);
+        await board.page.setViewportSize({ width, height });
+        await drafted(board, ask);
+        await board.part("capture").click();
+        await until(() => board.shown("shot-preview"), "the preview");
+        const popup = await popupOf(board.page, () => board.part("feedback-continue").click());
+        await popup.close();
+        await until(
+          async () => (await board.text("feedback-saved")).startsWith("Drop"),
+          "the save",
+        );
+        await board.part("feedback-reveal").scrollIntoViewIfNeeded();
+        const control = await board.part("feedback-reveal").boundingBox();
+        const next = await board.part("feedback-continue").boundingBox();
+        if (control === null || next === null) throw new Error("a control has no box");
+        const apart =
+          control.x + control.width <= next.x ||
+          next.x + next.width <= control.x ||
+          control.y + control.height <= next.y ||
+          next.y + next.height <= control.y;
+        expect({ width, apart }).toEqual({ width, apart: true });
+        await board.page.close();
+      }
+    });
+
+    test("the row that holds the saved line and the control adds no space before a picture is saved", async () => {
+      for (const [width, height] of [
+        [1100, 900],
+        [360, 800],
+      ] as const) {
+        const { board, ask } = await boardFor(`reveal-empty-${width}`);
+        await board.page.setViewportSize({ width, height });
+        await drafted(board, ask);
+        const body = board.page.locator(".as-dialog-body").first();
+        const withRow = (await body.boundingBox())?.height ?? 0;
+        await board.page.evaluate(() => {
+          for (const row of document.querySelectorAll<HTMLElement>(".as-saved")) row.remove();
+        });
+        const without = (await body.boundingBox())?.height ?? 0;
+        expect({ width, withRow }).toEqual({ width, withRow: without });
+        await board.page.close();
+      }
+    });
+
     test("a picture removed has no control, and one taken again has it only once saved", async () => {
       world.session.revealing("file");
       const { board } = await savedPicture("reveal-removed");
