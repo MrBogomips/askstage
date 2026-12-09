@@ -19,8 +19,13 @@ const isLocked = (id) => {
 const answer = (id, value, summary) => {
   if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
 };
+let applied = [];
 const applyTheme = (theme) => {
-  for (const [name, value] of Object.entries(theme?.tokens ?? {})) document.documentElement.style.setProperty(`--${name}`, value);
+  const root = document.documentElement.style;
+  const tokens = theme?.tokens ?? {};
+  for (const name of applied) if (!Object.hasOwn(tokens, name)) root.removeProperty(`--${name}`);
+  for (const [name, value] of Object.entries(tokens)) root.setProperty(`--${name}`, value);
+  applied = Object.keys(tokens);
 };
 addEventListener("message", (event) => {
   if (event.source !== parent || event.data?.askstage !== 1) return;
@@ -71,7 +76,7 @@ say({ type: "ready" });
 
 ## Look
 
-- Set the shell's tokens as CSS custom properties (`applyTheme` above) and write the CSS with them, with dark defaults until the first `state`: `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, `font-sans`, `font-mono`, `font-brand`, `radius-control`, `radius-panel`, `space-1` to `space-6`. Give each use a fallback (`var(--space-2, 8px)`): it is what shows before the first `state`, and a value the shell cannot vouch for is left out. A page may ignore them.
+- Set the shell's tokens as CSS custom properties (`applyTheme` above) and write the CSS with them, with dark defaults until the first `state`: `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, `font-sans`, `font-mono`, `font-brand`, `radius-control`, `radius-panel`, `space-1` to `space-6`. Give each use a fallback (`var(--space-2, 8px)`): it is what shows before the first `state`, and a value the shell cannot vouch for is left out. A token the latest `state` no longer holds goes back to that fallback, because `applyTheme` removes it. A space may be `0px` and a radius `24px`, so keep a floor on the padding of a text field, a control and any bordered box that holds text (`padding: max(var(--space-2, 8px), 6px)`), or its text touches the border or the corner clips it. Floor the gaps between rows and buttons the same way (`gap: max(var(--space-2, 8px), 4px)`). A page may ignore them.
 - A font token is family names only. The shell's own fonts are not available in the page's frame, so a page that names `font-brand` or `font-mono` gets the fallback families of the list, and a token may hold one family the frame does not have: end every font stack with a generic family outside the `var()` (`var(--font-sans, system-ui), sans-serif`). The type sizes, the line height, the tracking, the easing, the durations, the target size, the shadow and `animation` are not sent: write those in the page.
 - Targets at least 44 px high, every control usable from the keyboard, text on `ground` or `surface` in `text`, `body` or `muted`.
 - Draw charts as inline SVG: a bar or line chart is a few dozen lines, needs no library and follows the tokens.
@@ -84,6 +89,7 @@ The page's policy and sandbox block these: plan without them.
 - Cookies, `localStorage`, `sessionStorage`, IndexedDB: nothing survives a reload except what `state` brings back.
 - Forms, `alert`, `confirm`, `prompt`, new windows or tabs, downloads, nested frames, workers, camera, microphone, location, full screen.
 - Controls named "Send", "Postpone", "Decline", "Close" or a chat: the user is told to trust only the shell's.
+- Open a link, or see one: the ask's `links` are the shell's to show. Refer to one by its name, in words ("see Requirements, under Links").
 
 ## Libraries
 

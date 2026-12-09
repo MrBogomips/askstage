@@ -10,14 +10,14 @@
   h1 { margin: 0 0 4px; font-size: 18px; color: var(--text); }
   p { margin: 0 0 12px; }
   .muted { color: var(--muted); }
-  ol { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: var(--space-2, 8px); }
-  li { display: grid; grid-template-columns: 2ch 1fr auto; gap: var(--space-3, 12px); align-items: center; padding: var(--space-2, 8px) var(--space-3, 12px); border: 1px solid var(--line); border-radius: var(--radius-panel, 8px); background: var(--surface); }
+  ol { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: max(var(--space-2, 8px), 4px); }
+  li { display: grid; grid-template-columns: 2ch 1fr auto; gap: max(var(--space-3, 12px), 4px); align-items: center; padding: max(var(--space-2, 8px), 6px) max(var(--space-3, 12px), 6px); border: 1px solid var(--line); border-radius: var(--radius-panel, 8px); background: var(--surface); }
   li .rank { color: var(--muted); font-variant-numeric: tabular-nums; }
   li strong { color: var(--text); display: block; }
   li small { color: var(--muted); }
-  button { min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--ground); color: var(--text); font: inherit; cursor: pointer; }
+  button { min-width: 44px; min-height: 44px; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--ground); color: var(--text); font: inherit; cursor: pointer; }
   button:disabled { cursor: default; opacity: .4; }
-  .keep { padding: 0 var(--space-3, 12px); }
+  .keep { padding: 0 max(var(--space-3, 12px), 6px); }
   .keep[aria-pressed="true"] { background: var(--ink-1); color: var(--on-ink); border-color: var(--ink-1); }
 </style>
 </head>
@@ -49,8 +49,13 @@
   const answer = (id, value, summary) => {
     if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
   };
+  let applied = [];
   const applyTheme = (theme) => {
-    for (const [name, value] of Object.entries(theme?.tokens ?? {})) document.documentElement.style.setProperty(`--${name}`, value);
+    const root = document.documentElement.style;
+    const tokens = theme?.tokens ?? {};
+    for (const name of applied) if (!Object.hasOwn(tokens, name)) root.removeProperty(`--${name}`);
+    for (const [name, value] of Object.entries(tokens)) root.setProperty(`--${name}`, value);
+    applied = Object.keys(tokens);
   };
   addEventListener("message", (event) => {
     if (event.source !== parent || event.data?.askstage !== 1) return;
