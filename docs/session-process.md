@@ -70,7 +70,11 @@ the board on `127.0.0.1`.
   the request's origin in `frame-src`), the page policy of the page contract, section 4, on
   `/p/<ticket>` (`PAGE_POLICY`), and a plain policy on everything else (`PLAIN_POLICY`).
 - **Single-use credentials** (threat model, T-15). `TicketStore` (`ticket-store.ts`) holds launch
-  links and page tickets by digest, each of its kind. The system opener receives a launch link,
+  links and page tickets by digest, each of its kind. The browser opener (`notifier/detect.ts`,
+  `index.ts`) is found by the same rule as the document opener, only in the absolute folders of
+  `PATH` outside the project (`locateOnPath`, `on-path.ts`; `/usr/bin/open` on macOS when it exists),
+  and is started by the absolute file found, never by a bare name (Issue #113; a `BROWSER` command is
+  the user's own and is taken as written). The system opener receives a launch link,
   `/o/<ticket>`, never the board's link, whose token any local account could read in a process's
   arguments: one live per ask, used once, living `LAUNCH_TICKET_LIFETIME_MS` (60 seconds), redirected
   once to the board's link. A page's document is served once at `/p/<ticket>`, with up to

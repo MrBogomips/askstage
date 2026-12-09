@@ -1,4 +1,4 @@
-// Where a command is on `PATH`, for the opener's detection rule and the notification's notifier.
+// Where a command is on `PATH`, for the openers' detection rules and the notification's notifier.
 
 import { accessSync, constants, realpathSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
@@ -107,8 +107,9 @@ export const childPathOf = (env: Environment, projectRoot?: string): string => {
 };
 
 /**
- * Whether a command is an executable file in one of `PATH`'s folders, a relative one too: the
- * browser opener's rule, which is left as it was.
+ * Whether a command is an executable file in one of `PATH`'s folders, a relative one too: the rule
+ * of the system notification's `notify-send`, which is started by its bare name. The openers
+ * (the browser's and the document's) use `locateOnPath` instead.
  */
 export const onPathOf =
   (env: Environment) =>
@@ -116,8 +117,9 @@ export const onPathOf =
     findOnPath(env, command, false) !== undefined;
 
 /**
- * The absolute executable file of a command in `PATH`'s absolute folders, for the document opener;
- * with the project's root, never one of the project's (threat model, T-16).
+ * The absolute executable file of a command in `PATH`'s absolute folders, for the browser opener and
+ * the document opener; with the project's root, never one of the project's (threat model, T-15,
+ * T-16).
  */
 export const locateOnPath =
   (env: Environment, projectRoot?: string) =>

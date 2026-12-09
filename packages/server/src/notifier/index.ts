@@ -8,7 +8,7 @@ import { spawn as spawnProcess } from "node:child_process";
 import { statSync } from "node:fs";
 import type { BoardShowing } from "../core/index.ts";
 import { type Detection, detect, type Environment } from "./detect.ts";
-import { onPathOf } from "./on-path.ts";
+import { locateOnPath } from "./on-path.ts";
 
 export {
   type Detection,
@@ -68,7 +68,10 @@ export type NotifierOptions = {
    */
   readonly launch: (link: string) => string | undefined;
   readonly exists?: (path: string) => boolean;
-  readonly onPath?: (command: string) => boolean;
+  /** The absolute executable file of a command on `PATH`'s absolute folders; `locateOnPath` by default. */
+  readonly locate?: (command: string) => string | undefined;
+  /** The project's root: a program of the project is never taken for the opener (T-15, T-16). */
+  readonly projectRoot?: string;
   /** The kernel's release (`os.release()`): WSL's names Microsoft. None reads as not WSL's. */
   readonly release?: string;
   readonly spawn?: Spawn;
@@ -107,7 +110,7 @@ export const createNotifier = (options: NotifierOptions): BoardShowing => {
       platform: options.platform,
       env: options.env,
       exists: options.exists ?? fileExists,
-      onPath: options.onPath ?? onPathOf(options.env),
+      locate: options.locate ?? locateOnPath(options.env, options.projectRoot),
       ...(options.release === undefined ? {} : { release: options.release }),
     });
   return {

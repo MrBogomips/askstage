@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { type Detection, detect } from "../../src/notifier/index.ts";
 
 // When no board can be shown: the detection rule as a table over the platform, the environment, the
-// two marker files and `PATH`, row by row in the rule's order. There is no container opt-in, so a
+// two marker files and the openers found on `PATH`, row by row in the rule's order. There is no container opt-in, so a
 // container never shows a board.
 
 type Row = {
@@ -107,7 +107,13 @@ const ROWS: readonly (Omit<Row, "expected"> & {
     path: ["open"],
     expected: opener("firefox --new-tab"),
   },
-  { what: "open on macOS", platform: "darwin", path: ["open"], expected: opener("open") },
+  { what: "open on macOS", platform: "darwin", path: ["open"], expected: opener("/usr/bin/open") },
+  {
+    what: "macOS's own open when it is there, whatever PATH holds",
+    platform: "darwin",
+    files: ["/usr/bin/open"],
+    expected: opener("/usr/bin/open"),
+  },
   {
     what: "macOS without open",
     platform: "darwin",
@@ -118,35 +124,35 @@ const ROWS: readonly (Omit<Row, "expected"> & {
     platform: "linux",
     env: { WSL_DISTRO_NAME: "Ubuntu", DISPLAY: ":0" },
     path: ["wslview", "explorer.exe", "xdg-open"],
-    expected: opener("wslview"),
+    expected: opener("/usr/bin/wslview"),
   },
   {
     what: "explorer.exe under WSL",
     platform: "linux",
     env: { WSL_INTEROP: "/run/WSL/1_interop" },
     path: ["explorer.exe", "xdg-open"],
-    expected: opener("explorer.exe"),
+    expected: opener("/usr/bin/explorer.exe"),
   },
   {
     what: "xdg-open under WSL with a display",
     platform: "linux",
     env: { WSL_DISTRO_NAME: "Ubuntu", WAYLAND_DISPLAY: "wayland-0" },
     path: ["xdg-open"],
-    expected: opener("xdg-open"),
+    expected: opener("/usr/bin/xdg-open"),
   },
   {
     what: "xdg-open with DISPLAY",
     platform: "linux",
     env: { DISPLAY: ":0" },
     path: ["xdg-open"],
-    expected: opener("xdg-open"),
+    expected: opener("/usr/bin/xdg-open"),
   },
   {
     what: "xdg-open with WAYLAND_DISPLAY",
     platform: "linux",
     env: { WAYLAND_DISPLAY: "wayland-0" },
     path: ["xdg-open"],
-    expected: opener("xdg-open"),
+    expected: opener("/usr/bin/xdg-open"),
   },
   // WSL by the kernel's release, when the variables are not there (a session started with a cleaned
   // environment).
@@ -156,7 +162,7 @@ const ROWS: readonly (Omit<Row, "expected"> & {
     env: { DISPLAY: ":0" },
     release: "5.15.167.4-microsoft-standard-WSL2",
     path: ["wslview", "xdg-open"],
-    expected: opener("wslview"),
+    expected: opener("/usr/bin/wslview"),
   },
   {
     what: "the kernel's release names Microsoft in any case",
@@ -164,7 +170,7 @@ const ROWS: readonly (Omit<Row, "expected"> & {
     env: {},
     release: "4.4.0-19041-Microsoft",
     path: ["explorer.exe"],
-    expected: opener("explorer.exe"),
+    expected: opener("/usr/bin/explorer.exe"),
   },
   {
     what: "an ordinary kernel release is not WSL: xdg-open, though wslview is there",
@@ -172,21 +178,21 @@ const ROWS: readonly (Omit<Row, "expected"> & {
     env: { DISPLAY: ":0" },
     release: "6.8.0-45-generic",
     path: ["wslview", "xdg-open"],
-    expected: opener("xdg-open"),
+    expected: opener("/usr/bin/xdg-open"),
   },
   {
     what: "no kernel release is not WSL either",
     platform: "linux",
     env: { DISPLAY: ":0" },
     path: ["wslview", "xdg-open"],
-    expected: opener("xdg-open"),
+    expected: opener("/usr/bin/xdg-open"),
   },
   {
     what: "a release that names Microsoft is no WSL off Linux",
     platform: "darwin",
     release: "5.15.167.4-microsoft-standard-WSL2",
     path: ["open"],
-    expected: opener("open"),
+    expected: opener("/usr/bin/open"),
   },
   {
     what: "Linux with xdg-open but no display",
@@ -208,7 +214,7 @@ const ROWS: readonly (Omit<Row, "expected"> & {
     platform: "darwin",
     env: { SSH_CONNECTION: "", SSH_TTY: "", CODESPACES: "", DEVCONTAINER: "", CI: "" },
     path: ["open"],
-    expected: opener("open"),
+    expected: opener("/usr/bin/open"),
   },
 ];
 
@@ -223,7 +229,7 @@ describe("the detection rule", () => {
           looked.push(file);
           return (row.files ?? []).includes(file);
         },
-        onPath: (command) => (row.path ?? []).includes(command),
+        locate: (command) => ((row.path ?? []).includes(command) ? `/usr/bin/${command}` : undefined),
         ...(row.release === undefined ? {} : { release: row.release }),
       });
       if ("detail" in row.expected && row.expected.detail instanceof RegExp) {
@@ -250,7 +256,7 @@ describe("the detection rule", () => {
         looked.push(file);
         return false;
       },
-      onPath: () => false,
+      locate: () => undefined,
     });
     expect(looked.sort()).toEqual(["/.dockerenv", "/run/.containerenv"]);
   });

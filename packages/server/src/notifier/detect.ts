@@ -13,15 +13,16 @@ export type DetectionInput = {
   /** `process.platform`. */
   readonly platform: string;
   readonly env: Environment;
-  /** Whether a file exists; asked only of the container marker files. */
+  /** Whether a file exists; asked of the container marker files and of macOS's own opener. */
   readonly exists: (path: string) => boolean;
-  /** Whether a command is found on `PATH`. */
-  readonly onPath: (command: string) => boolean;
+  /** The absolute executable file of a command on `PATH`'s absolute folders, or undefined. */
+  readonly locate: (command: string) => string | undefined;
   /** The kernel's release (`os.release()`), read for Microsoft's mark; none reads as not WSL's. */
   readonly release?: string;
 };
 
 export type Detection =
+  /** `opener` is an absolute file, except `BROWSER`, which is the user's command as written. */
   | { readonly showable: true; readonly opener: string }
   | { readonly showable: false; readonly reason: UnavailableReason; readonly detail: string };
 
@@ -32,6 +33,9 @@ const CI_VARIABLES = ["CI", "GITHUB_ACTIONS"] as const;
 const WSL_VARIABLES = ["WSL_DISTRO_NAME", "WSL_INTEROP"] as const;
 const DISPLAY_VARIABLES = ["DISPLAY", "WAYLAND_DISPLAY"] as const;
 const WSL_OPENERS = ["wslview", "explorer.exe"] as const;
+
+/** macOS's own opener, used when it is there whatever `PATH` says. */
+export const MACOS_OPENER = "/usr/bin/open";
 
 // An empty variable counts as unset.
 const isSet = (env: Environment, name: string) => (env[name] ?? "") !== "";
@@ -56,8 +60,12 @@ const unshowable = (reason: UnavailableReason, detail: string): Unshowable => ({
   detail,
 });
 
-/** Whether a board can be shown, and with which opener. */
-export const detect = ({ platform, env, exists, onPath, release }: DetectionInput): Detection => {
+/**
+ * Whether a board can be shown, and with which opener. The opener of the platform is an absolute
+ * file, never a bare name (Issue #113, threat model T-15): `/usr/bin/open` on macOS when it exists,
+ * else the one `locate` finds; `BROWSER` is the user's own command and is taken as written.
+ */
+export const detect = ({ platform, env, exists, locate, release }: DetectionInput): Detection => {
   const set = (name: string) => isSet(env, name);
   const remote = REMOTE_VARIABLES.find(set);
   if (remote !== undefined) return unshowable("remote-host", `${remote} is set`);
@@ -73,16 +81,19 @@ export const detect = ({ platform, env, exists, onPath, release }: DetectionInpu
   // `BROWSER` is one command, never split.
   if (browser !== "") return { showable: true, opener: browser };
   if (platform === "darwin") {
-    return onPath("open")
-      ? { showable: true, opener: "open" }
-      : unshowable("no-browser", "BROWSER is not set and open is not on PATH");
+    const open = exists(MACOS_OPENER) ? MACOS_OPENER : locate("open");
+    return open === undefined
+      ? unshowable("no-browser", "BROWSER is not set and open is not on PATH")
+      : { showable: true, opener: open };
   }
   if (platform !== "linux") {
     return unshowable("no-browser", `BROWSER is not set and ${platform} has no opener`);
   }
   if (isWsl(env, platform, release)) {
-    const wsl = WSL_OPENERS.find(onPath);
-    if (wsl !== undefined) return { showable: true, opener: wsl };
+    for (const command of WSL_OPENERS) {
+      const file = locate(command);
+      if (file !== undefined) return { showable: true, opener: file };
+    }
   }
   if (!DISPLAY_VARIABLES.some(set)) {
     return unshowable(
@@ -90,9 +101,10 @@ export const detect = ({ platform, env, exists, onPath, release }: DetectionInpu
       "BROWSER is not set, and xdg-open needs DISPLAY or WAYLAND_DISPLAY, neither of which is set",
     );
   }
-  return onPath("xdg-open")
-    ? { showable: true, opener: "xdg-open" }
-    : unshowable("no-browser", "BROWSER is not set and xdg-open is not on PATH");
+  const xdg = locate("xdg-open");
+  return xdg === undefined
+    ? unshowable("no-browser", "BROWSER is not set and xdg-open is not on PATH")
+    : { showable: true, opener: xdg };
 };
 
 /** What `detectDocumentOpener` reads of the machine. */
@@ -115,9 +127,6 @@ export type DocumentDetection =
   /** `opener` is an absolute file: the opener is never started by a bare name. */
   | { readonly showable: true; readonly opener: string; readonly kind: DocumentOpenerKind }
   | { readonly showable: false; readonly reason: UnavailableReason; readonly detail: string };
-
-/** macOS's own opener, used when it is there whatever `PATH` says. */
-export const MACOS_OPENER = "/usr/bin/open";
 
 /**
  * Whether the system can open a file for the user, and with which opener (threat model, T-16): the
