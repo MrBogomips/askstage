@@ -8,7 +8,7 @@ import { spawn as spawnProcess } from "node:child_process";
 import { statSync } from "node:fs";
 import type { BoardShowing } from "../core/index.ts";
 import { type Detection, detect, type Environment } from "./detect.ts";
-import { locateOnPath } from "./on-path.ts";
+import { childPathOf, locateOnPath } from "./on-path.ts";
 
 export {
   type Detection,
@@ -40,7 +40,7 @@ export {
   OSASCRIPT_SCRIPT,
   type SystemNotices,
 } from "./notices.ts";
-export { findOnPath, locateOnPath, onPathOf } from "./on-path.ts";
+export { findOnPath, locateOnPath } from "./on-path.ts";
 
 /** The part of a started process the opener uses. */
 export type Started = {
@@ -52,7 +52,13 @@ export type Started = {
 export type Spawn = (
   command: string,
   args: readonly string[],
-  options: { shell: false; detached: true; stdio: "ignore" },
+  options: {
+    shell: false;
+    detached: true;
+    stdio: "ignore";
+    env: Readonly<Record<string, string>>;
+    cwd: string;
+  },
 ) => Started;
 
 export type NotifierOptions = {
@@ -88,6 +94,20 @@ export class NoLaunchLinkError extends Error {
   override readonly name = "NoLaunchLinkError";
   readonly code = "NO_LAUNCH_LINK";
 }
+
+/** The opener's working folder: never the project, where a bare name or `.` could be the agent's. */
+const CHILD_CWD = "/";
+
+// The session's environment for the opener's child, with a `PATH` of only the absolute folders
+// outside the project: `xdg-open` and `wslview` are scripts that start helpers by bare name (T-15).
+const childEnvironment = (env: Environment, projectRoot: string | undefined) => {
+  const kept: Record<string, string> = {};
+  for (const [name, value] of Object.entries(env)) {
+    if (value !== undefined) kept[name] = value;
+  }
+  kept.PATH = childPathOf(env, projectRoot);
+  return kept;
+};
 
 const fileExists = (path: string): boolean => {
   try {
@@ -128,6 +148,8 @@ export const createNotifier = (options: NotifierOptions): BoardShowing => {
           shell: false,
           detached: true,
           stdio: "ignore",
+          env: childEnvironment(options.env, options.projectRoot),
+          cwd: CHILD_CWD,
         });
         started.on("error", (error) => options.report(error));
         started.unref();

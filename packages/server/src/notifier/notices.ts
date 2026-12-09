@@ -9,15 +9,17 @@
 //   board with the board opener.
 // - WSL, and any other platform: no notification yet.
 //
-// A missing notifier writes one diagnostic, and one that fails is reported once, after which the
-// session shows no more notifications; either way the ask is unaffected. The notifier's children
-// still running are killed at exit.
+// The notifier is found as the browser opener is (Issue #140, threat model T-15): only in the
+// absolute folders of `PATH` outside the project, and started by the absolute file found, so a
+// program of the project under its name is never started. A missing notifier writes one diagnostic,
+// and one that fails is reported once, after which the session shows no more notifications; either
+// way the ask is unaffected. The notifier's children still running are killed at exit.
 
 import { spawn as spawnProcess } from "node:child_process";
 import type { Notice, Notices } from "../core/index.ts";
 import { type Environment, isWsl } from "./detect.ts";
 import { type NoticeText, noticeText } from "./notice-text.ts";
-import { onPathOf } from "./on-path.ts";
+import { locateOnPath } from "./on-path.ts";
 
 /** The AppleScript `osascript` runs, one `-e` each: it reads the title and body from `argv`. */
 export const OSASCRIPT_SCRIPT = [
@@ -32,7 +34,9 @@ export const NOTIFY_SEND_HELP_TIMEOUT_MS = 2_000;
 const APP_NAME = "AskStage";
 const DEFAULT_ACTION = "default";
 const NOTIFY_SEND = "notify-send";
+const OSASCRIPT = "osascript";
 const MISSING_NOTIFY_SEND = "no system notification: notify-send is not on PATH";
+const MISSING_OSASCRIPT = "no system notification: osascript is not on PATH";
 
 /** One started notifier process, as the notices use it. */
 export type NoticeProcess = {
@@ -67,7 +71,10 @@ export type NoticesOptions = {
   readonly report: (error: unknown) => void;
   /** AskStage's own fixed text, such as a missing notifier. */
   readonly diagnose: (text: string) => void;
-  readonly onPath?: (command: string) => boolean;
+  /** The project's root: a program of the project is never taken for the notifier (T-15). */
+  readonly projectRoot?: string;
+  /** The absolute executable file of a command on `PATH`'s absolute folders; `locateOnPath` by default. */
+  readonly locate?: (command: string) => string | undefined;
   /** The kernel's release (`os.release()`): WSL's names Microsoft. None reads as not WSL's. */
   readonly release?: string;
   readonly spawn?: NoticeSpawn;
@@ -93,8 +100,8 @@ export class NotifierExitError extends Error {
 }
 
 type Plan =
-  | { readonly kind: "osascript" }
-  | { readonly kind: "notify-send"; readonly actions: boolean }
+  | { readonly kind: "osascript"; readonly file: string }
+  | { readonly kind: "notify-send"; readonly file: string; readonly actions: boolean }
   | { readonly kind: "none" };
 
 /** `osascript`'s arguments: the constant script, then `AskStage`, so no later one is an option. */
@@ -163,7 +170,7 @@ const systemSpawn: NoticeSpawn = (command, args, { env, stdout }) => {
 export const createNotices = (options: NoticesOptions): SystemNotices => {
   const { platform, env, project, open, report, diagnose } = options;
   const spawn = options.spawn ?? systemSpawn;
-  const onPath = options.onPath ?? onPathOf(env);
+  const locate = options.locate ?? locateOnPath(env, options.projectRoot);
   const helpTimeoutMs = options.helpTimeoutMs ?? NOTIFY_SEND_HELP_TIMEOUT_MS;
   const children = new Set<NoticeProcess>();
   let closed = false;
@@ -179,11 +186,12 @@ export const createNotices = (options: NoticesOptions): SystemNotices => {
 
   // Starts a notifier and keeps it until it ends; a failure is reported once for the session.
   const start = (
-    command: string,
+    name: string,
+    file: string,
     args: readonly string[],
     stdout: "pipe" | "ignore",
   ): NoticeProcess => {
-    const child = spawn(command, args, { env, stdout });
+    const child = spawn(file, args, { env, stdout });
     children.add(child);
     let ended = false;
     const end = (failure?: unknown) => {
@@ -194,17 +202,17 @@ export const createNotices = (options: NoticesOptions): SystemNotices => {
     };
     child.onError((error) => end(error));
     child.onExit((code) =>
-      end(code === null || code === 0 ? undefined : new NotifierExitError(command, code)),
+      end(code === null || code === 0 ? undefined : new NotifierExitError(name, code)),
     );
     return child;
   };
 
   // Whether `notify-send --help` lists `--action`, read to the end of its output, which can come
   // after its exit; a help that fails or takes too long does not.
-  const helpListsActions = (): Promise<boolean> =>
+  const helpListsActions = (file: string): Promise<boolean> =>
     new Promise((resolve) => {
       let listed = false;
-      const child = spawn(NOTIFY_SEND, ["--help"], { env, stdout: "pipe" });
+      const child = spawn(file, ["--help"], { env, stdout: "pipe" });
       children.add(child);
       const done = (actions: boolean) => {
         clearTimeout(timer);
@@ -223,24 +231,31 @@ export const createNotices = (options: NoticesOptions): SystemNotices => {
     });
 
   const resolvePlan = async (): Promise<Plan> => {
-    if (platform === "darwin") return { kind: "osascript" };
+    if (platform === "darwin") {
+      const file = locate(OSASCRIPT);
+      if (file !== undefined) return { kind: "osascript", file };
+      diagnose(MISSING_OSASCRIPT);
+      return { kind: "none" };
+    }
     if (platform !== "linux" || isWsl(env, platform, options.release)) return { kind: "none" };
-    if (!onPath(NOTIFY_SEND)) {
+    const file = locate(NOTIFY_SEND);
+    if (file === undefined) {
       diagnose(MISSING_NOTIFY_SEND);
       return { kind: "none" };
     }
-    return { kind: "notify-send", actions: await helpListsActions() };
+    return { kind: "notify-send", file, actions: await helpListsActions(file) };
   };
   let planned: Promise<Plan> | undefined;
 
   const show = (plan: Plan, text: NoticeText, link: string): void => {
     if (closed || failed || plan.kind === "none") return;
     if (plan.kind === "osascript") {
-      start("osascript", osascriptArgs(text), "ignore");
+      start(OSASCRIPT, plan.file, osascriptArgs(text), "ignore");
       return;
     }
     const child = start(
       NOTIFY_SEND,
+      plan.file,
       notifySendArgs(text, plan.actions),
       plan.actions ? "pipe" : "ignore",
     );

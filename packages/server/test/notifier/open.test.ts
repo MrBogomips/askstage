@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createNotifier, onPathOf, type Spawn } from "../../src/notifier/index.ts";
+import { createNotifier, locateOnPath, type Spawn } from "../../src/notifier/index.ts";
 
 // Opening a board in the browser: the opener starts with an argument
 // vector, never through a shell, returns at once and never throws; with `spawn` faked, then once
@@ -62,7 +62,13 @@ describe("the opener", () => {
       {
         command: "/usr/bin/open",
         args: [LINK],
-        options: { shell: false, detached: true, stdio: "ignore" },
+        options: {
+          shell: false,
+          detached: true,
+          stdio: "ignore",
+          env: { PATH: "/usr/bin:/bin" },
+          cwd: "/",
+        },
       },
     ]);
     expect(unrefs).toEqual([1]);
@@ -78,9 +84,9 @@ describe("the opener", () => {
 
   test("takes BROWSER as one command, never split", () => {
     const { spawn, spawned } = fakeSpawn();
-    const env = { BROWSER: "firefox --new-tab" };
+    const env = { BROWSER: "/opt/my browser/firefox --new-tab" };
     createNotifier({ ...macOS(env), spawn, report: () => undefined }).open(LINK);
-    expect(spawned[0]?.command).toBe("firefox --new-tab");
+    expect(spawned[0]?.command).toBe("/opt/my browser/firefox --new-tab");
     expect(spawned[0]?.args).toEqual([LINK]);
   });
 
@@ -246,6 +252,96 @@ describe("the opener's file (Issue #113, threat model T-15)", () => {
   });
 });
 
+describe("the opener's child and a bare BROWSER (Issue #140, threat model T-15)", () => {
+  let before = "";
+  let root = "";
+  let project = "";
+  let system = "";
+
+  const executable = (dir: string, name: string): string => {
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, name);
+    writeFileSync(file, "#!/bin/sh\n");
+    chmodSync(file, 0o755);
+    return file;
+  };
+
+  const started = (env: Record<string, string>) => {
+    const { spawn, spawned } = fakeSpawn();
+    const reported: unknown[] = [];
+    const notifier = createNotifier({
+      platform: "linux",
+      env: { DISPLAY: ":0", HOME: "/home/ada", ...env },
+      exists: () => false,
+      launch: (link) => link,
+      projectRoot: project,
+      spawn,
+      report: (error) => reported.push(error),
+    });
+    return { notifier, spawned, reported };
+  };
+
+  beforeEach(() => {
+    before = process.cwd();
+    root = realpathSync(mkdtempSync(join(tmpdir(), "askstage-opener-child-")));
+    project = join(root, "project");
+    system = join(root, "system");
+    mkdirSync(project);
+    process.chdir(project);
+  });
+
+  afterEach(() => {
+    process.chdir(before);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  test("the child's PATH is the absolute folders outside the project, and it starts in /", () => {
+    const xdg = executable(system, "xdg-open");
+    const venv = join(project, ".venv", "bin");
+    mkdirSync(venv, { recursive: true });
+    const { notifier, spawned } = started({ PATH: `bin:.:${venv}::${system}` });
+    notifier.open(LINK);
+    expect(spawned[0]?.command).toBe(xdg);
+    expect(spawned[0]?.options).toEqual({
+      shell: false,
+      detached: true,
+      stdio: "ignore",
+      env: { DISPLAY: ":0", HOME: "/home/ada", PATH: system },
+      cwd: "/",
+    });
+  });
+
+  test("a BROWSER that is a bare name is the absolute file found outside the project, never the project's", () => {
+    const planted = executable(join(project, "bin"), "my-browser");
+    const real = executable(system, "my-browser");
+    const { notifier, spawned } = started({
+      BROWSER: "my-browser",
+      PATH: `bin:${join(project, "bin")}:${system}`,
+    });
+    notifier.open(LINK);
+    expect(spawned.map(({ command }) => command)).toEqual([real]);
+    expect(real).not.toBe(planted);
+  });
+
+  test("a bare BROWSER found only in the project shows no board and starts nothing", async () => {
+    executable(join(project, "bin"), "my-browser");
+    const { notifier, spawned, reported } = started({
+      BROWSER: "my-browser",
+      PATH: `bin:${join(project, "bin")}`,
+    });
+    expect(await notifier.check()).toMatchObject({ showable: false, reason: "no-browser" });
+    notifier.open(LINK);
+    expect(spawned).toEqual([]);
+    expect(String((reported[0] as { code?: string }).code)).toBe("NO_BOARD_OPENER");
+  });
+
+  test("a BROWSER with a slash is started as written", () => {
+    const { notifier, spawned } = started({ BROWSER: "/opt/b/browser", PATH: system });
+    notifier.open(LINK);
+    expect(spawned.map(({ command }) => command)).toEqual(["/opt/b/browser"]);
+  });
+});
+
 describe("PATH lookup", () => {
   test("finds an executable file in a PATH folder, and nothing else", () => {
     const tool = join(folder, "opener-tool");
@@ -253,11 +349,11 @@ describe("PATH lookup", () => {
     chmodSync(tool, 0o755);
     const plain = join(folder, "not-executable");
     writeFileSync(plain, "");
-    const onPath = onPathOf({ PATH: `/nowhere::${folder}` });
-    expect(onPath("opener-tool")).toBe(true);
-    expect(onPath("not-executable")).toBe(false);
-    expect(onPath("missing")).toBe(false);
-    expect(onPathOf({})("opener-tool")).toBe(false);
+    const locate = locateOnPath({ PATH: `/nowhere::${folder}` });
+    expect(locate("opener-tool")).toBe(tool);
+    expect(locate("not-executable")).toBeUndefined();
+    expect(locate("missing")).toBeUndefined();
+    expect(locateOnPath({})("opener-tool")).toBeUndefined();
   });
 });
 
