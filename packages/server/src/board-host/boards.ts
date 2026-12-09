@@ -44,7 +44,7 @@ import { type Problem, validateBoardMessage, validateLook } from "@askstage/cont
 import { type RawData, WebSocket } from "ws";
 import type { CoreEvent, ShellCommand, ShellCommandOutcome } from "../core/index.ts";
 import type { HostCore } from "./index.ts";
-import { LinkBudget } from "./link-budget.ts";
+import { LINK_BUDGET_CAPACITY, LinkBudget } from "./link-budget.ts";
 import { busyRefusal, type LinkServing, openLink, pictureLink, readLink } from "./link-requests.ts";
 import {
   boardMessage,
@@ -183,6 +183,10 @@ const FIRST_MESSAGE = "the first message on a board's socket is connect with its
 const NOT_THIS_SESSION = "the token does not open a board of this session";
 const NOT_JSON = "a board-protocol message is a JSON object in a text frame";
 const CONNECTED = "the board is already connected";
+
+// An ask's link requests: the tail of the chain each waits on, how many wait, and whether the ask
+// was discarded, which drops what is left.
+type LinkQueue = { tail: Promise<void>; waiting: number; discarded: boolean };
 
 type Connection = {
   readonly socket: WebSocket;
@@ -364,7 +368,7 @@ export class Boards {
   // stands when another takes the board over. Made at the ask's first request and dropped with it.
   readonly #budgets = new Map<string, LinkBudget>();
   // The ask's link requests in the order they came: the tail of the chain each one waits on.
-  readonly #linkQueues = new Map<string, Promise<void>>();
+  readonly #linkQueues = new Map<string, LinkQueue>();
   // Set when the host starts closing: no socket is accepted or heard from then.
   #closing = false;
 
@@ -435,7 +439,12 @@ export class Boards {
   /** ask-core's events, forwarded to the ask's live board. */
   hear(event: CoreEvent): void {
     // A discarded ask's count goes with it, whether or not a board is open.
-    if (event.type === "discarded") this.#budgets.delete(event.askId);
+    if (event.type === "discarded") {
+      this.#budgets.delete(event.askId);
+      const queue = this.#linkQueues.get(event.askId);
+      if (queue !== undefined) queue.discarded = true;
+      this.#linkQueues.delete(event.askId);
+    }
     const connection = this.#live.get(event.askId);
     if (connection === undefined) return;
     const handle = this.#heard[event.type] as (connection: Connection, event: CoreEvent) => void;
@@ -676,25 +685,44 @@ export class Boards {
   // A `read` or a `picture`: one at a time for the ask, each counted just before it reads and
   // charged for its bytes when it ends (`link-budget.ts`), so that a read that waits for a file
   // changed a moment ago lets no burst past the count: the next request is counted only after the
-  // one before has been charged. It is refused as `link-busy` when the ask has asked faster than
-  // the count fills. The reply goes out when it is known, and only if this socket is still the
-  // ask's live board; the board matches it by the request's id.
+  // one before has been charged. At most `LINK_BUDGET_CAPACITY` requests of an ask wait at once:
+  // one that comes when that many wait is refused as `link-busy` at once, since the count is
+  // decided at the head of the queue and could not refuse it for seconds. A request whose socket
+  // closed or whose ask was discarded while it waited is dropped, reading nothing and counting
+  // nothing. The reply goes out when it is known, and only if this socket is still the ask's live
+  // board; the board matches it by the request's id.
   #linkRequest(connection: Connection, request: ReadRequest | PictureRequest): void {
     const { askId } = connection;
-    const queued = (this.#linkQueues.get(askId) ?? Promise.resolve()).then(() =>
-      this.#answerLater(connection, async () => {
-        const budget = this.#budgetOf(askId);
-        if (!budget.take()) return busyRefusal(request);
-        const spend = (bytes: number) => budget.spend(bytes);
-        return request.type === "read"
-          ? await readLink(this.#serving, askId, request, spend)
-          : await pictureLink(this.#serving, askId, request, spend);
-      }),
-    );
-    this.#linkQueues.set(askId, queued);
-    void queued.then(() => {
-      if (this.#linkQueues.get(askId) === queued) this.#linkQueues.delete(askId);
+    let queue = this.#linkQueues.get(askId);
+    if (queue === undefined) {
+      queue = { tail: Promise.resolve(), waiting: 0, discarded: false };
+      this.#linkQueues.set(askId, queue);
+    }
+    if (queue.waiting >= LINK_BUDGET_CAPACITY) {
+      this.#send(connection, busyRefusal(request));
+      return;
+    }
+    const line = queue;
+    line.waiting += 1;
+    const job = line.tail.then(async () => {
+      try {
+        if (line.discarded || connection.phase !== "live" || this.#closing) return;
+        await this.#answerLater(connection, async () => {
+          const budget = this.#budgetOf(askId);
+          if (!budget.take()) return busyRefusal(request);
+          const spend = (bytes: number) => budget.spend(bytes);
+          return request.type === "read"
+            ? await readLink(this.#serving, askId, request, spend)
+            : await pictureLink(this.#serving, askId, request, spend);
+        });
+      } finally {
+        line.waiting -= 1;
+        if (line.waiting === 0 && this.#linkQueues.get(askId) === line) {
+          this.#linkQueues.delete(askId);
+        }
+      }
     });
+    line.tail = job;
   }
 
   #budgetOf(askId: string): LinkBudget {
