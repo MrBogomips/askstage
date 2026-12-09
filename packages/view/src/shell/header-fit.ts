@@ -42,6 +42,24 @@ export const HEADER_WORDS: string = HEADER_PHRASES.join(" ");
 export const scaleOf = (board: number, face: number): number =>
   Number.isFinite(board) && Number.isFinite(face) && board > 0 && face > board ? board / face : 1;
 
+/**
+ * The digit that measures widest in `family`, "8" when they tie or nothing measures: the Send button's
+ * sizer is three of it, so that the button keeps its width for any count in a face whose "8" is not
+ * its widest digit (threat model, T-4; Issue #132).
+ */
+export const widestDigit = (measure: Measure, family: string): string => {
+  let widest = "8";
+  let most = measure.width(family, widest);
+  for (const digit of "0123456789") {
+    const width = measure.width(family, digit);
+    if (Number.isFinite(width) && width > (Number.isFinite(most) ? most : 0)) {
+      widest = digit;
+      most = width;
+    }
+  }
+  return widest;
+};
+
 /** What a browser measures: a text's width in a family, and the family's `ch` as a part of its size. */
 export type Measure = {
   readonly width: (family: string, text: string) => number;
@@ -109,6 +127,10 @@ export const keepHeaderFit = (header: HTMLElement, seams: Seams = {}): (() => vo
       measure.width(BOARD_FACE, HEADER_WORDS),
       measure.width(face, HEADER_WORDS),
     );
+    // The Send button's sizer (`header.css`), unset while "8" is the widest digit.
+    const digit = widestDigit(measure, face);
+    if (digit === "8") header.style.removeProperty("--send-sizer");
+    else header.style.setProperty("--send-sizer", `"Send ${digit.repeat(3)} answers"`);
     const ch = measure.ch(face);
     // A scale of 1 is no adjustment at all, so a narrower face is never enlarged by it; a face with
     // no digit width to scale by is left as it is.

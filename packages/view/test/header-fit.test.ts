@@ -11,6 +11,7 @@ import {
   keepHeaderFit,
   type Measure,
   scaleOf,
+  widestDigit,
 } from "../src/shell/header-fit.ts";
 
 // The header's type in a small window (threat model, T-4; docs/shell-seams.md, Layout rule): a face
@@ -124,6 +125,32 @@ describe("keeping the header's fit", () => {
     widths.token = 1600;
     test_.loaded();
     expect(test_.adjust()).toBe("ch-width 0.5000");
+  });
+});
+
+describe("the widest digit of the face (Issue #132)", () => {
+  const digits = (wide: Record<string, number>): Measure => ({
+    width: (_family, text) => wide[text] ?? 10,
+    ch: () => 0,
+  });
+
+  test("is the digit that measures widest, and 8 when they tie or nothing measures", () => {
+    expect(widestDigit(digits({ "1": 15, "2": 15.5 }), "f")).toBe("2");
+    expect(widestDigit(digits({ "8": 12, "3": 12 }), "f")).toBe("8");
+    expect(widestDigit({ width: () => 0, ch: () => 0 }, "f")).toBe("8");
+    expect(widestDigit({ width: () => Number.NaN, ch: () => 0 }, "f")).toBe("8");
+  });
+
+  test("the Send button's sizer is three of them, and is not set while 8 is the widest", () => {
+    const set = (wide: Record<string, number>) => {
+      const page = new Window().document as unknown as Document;
+      const header = page.createElement("header");
+      page.body.append(header);
+      keepHeaderFit(header, { measure: digits(wide), family: () => "f" });
+      return header.style.getPropertyValue("--send-sizer");
+    };
+    expect(set({ "1": 15 })).toBe('"Send 111 answers"');
+    expect(set({ "8": 12 })).toBe("");
   });
 });
 
