@@ -259,6 +259,11 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(frame).toContain("flex: 1 1 min(120px, 20vh)");
     expect(frame.match(/min-height: [^;]+/g)).toEqual(["min-height: var(--tab-height)"]);
     expect(await read("drawer.css")).toContain("--tab-height: 30px;");
+    // Pinned, the drawer keeps its commands, its head and one card line, and the page frame may
+    // shrink to nothing (and clips what is left of it); closed or previewed it keeps the tab's height.
+    const pinned = ruleOf(board, ".as-main:has(> .as-drawer[data-pinned]) > .as-frame");
+    expect(pinned).toContain("min-height: 0");
+    expect(pinned).toContain("overflow: hidden");
     // No rule of the main area itself, in any query, makes it scroll; its notices scroll in their own box.
     expect(board).not.toMatch(/\.as-main\s*\{[^}]*overflow(?:-y)?:\s*(?:auto|scroll)/);
   });

@@ -163,6 +163,28 @@ describe("the tab says what is ready", () => {
   });
 });
 
+describe("the page frame's floor", () => {
+  const floorOf = (board: Board) =>
+    board.page.evaluate(() => {
+      const frame = document.querySelector('[data-shell="page"]') as HTMLElement;
+      return Number.parseFloat(getComputedStyle(frame).minHeight);
+    });
+
+  test("closed and previewed the frame keeps the tab's height; pinned it may reach nothing", async () => {
+    const { board } = await open();
+    expect(await floorOf(board)).toBe(30);
+    await board.part("drawer-tab").hover();
+    await board.part("drawer-panel").waitFor({ state: "visible" });
+    expect(await board.part("answers").getAttribute("data-pinned")).toBeNull();
+    expect(await floorOf(board)).toBe(30);
+    await board.pinDrawer();
+    expect(await floorOf(board)).toBe(0);
+    await board.page.keyboard.press("Escape");
+    await until(async () => (await floorOf(board)) === 30, "the floor to come back");
+    await board.close();
+  });
+});
+
 describe("the preview and the pinning", () => {
   test("pointing at the tab opens a preview that holds no command; leaving closes it", async () => {
     const { board, frame } = await open();

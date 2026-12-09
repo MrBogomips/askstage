@@ -24,6 +24,7 @@ None of its own. The hold of one second, the 46% share of the main area the draw
 
 - **Send is dimmed.** Within a second of pinning, within a second of a page changing an answer, or while a card has not been in view. The note above the drawer says which. Scroll the cards, or read a changed value again.
 - **Nothing opens when you point at the tab.** A touch screen has no pointing: click the tab. The preview also does not open while a menu or dialog of the shell is open over the board.
+- **The page is nearly gone while the drawer is pinned.** In a very small window the pinned drawer keeps its commands, its head and one card line first, and the page's frame gives way to it, down to nothing. Unpin or close the drawer and the page is back.
 - **The drawer closed by itself.** You showed another question; its page may have other answers. Pin it again from its tab.
 - **A refusal.** "Not sent: an answer changed as you clicked" means the page changed the answer between your click and the session; read the card again. Other refusals say what the session said.
 - **The tab is hard to hit in a very small window.** Its drawn size is 30 px high; its click area is 44 px (36 in a window under 480 px wide or under 520 px high) and reaches down past the page's edge, never into the page.

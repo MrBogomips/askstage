@@ -228,13 +228,21 @@ textarea.as-field,
 
 /* The frame is the shell's, in its colour; the body of it, where the agent's page or the plain
    question sits, is `ground` and recessed (DESIGN.md, section 1, Shadows). The frame gives way last,
-   down to the height of the drawer's tab (shell-seams.md, Layout rule). */
+   down to the height of the drawer's tab, and to nothing while the drawer is pinned (shell-seams.md,
+   Layout rule). */
 .as-frame {
   display: flex;
   flex: 1 1 min(120px, 20vh);
   flex-direction: column;
   min-height: var(--tab-height);
   background: transparent;
+}
+
+/* Pinned, the drawer keeps its commands, its head and one card line before the page keeps anything:
+   the frame may shrink to nothing, and clips what is left of it (threat model, T-4). */
+.as-main:has(> .as-drawer[data-pinned]) > .as-frame {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .as-frame-body {
