@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:board-protocol:picture-message",
+  "title": "Picture",
+  "description": "The bytes of a picture of the project, read now, as the answer to a picture request (minor 1.4): the request's id, the link's number, the media type taken from the file's extension, the bytes in base64 (at most 2 MiB of them, which is at most 2,796,204 characters) and the picture's size in pixels, as its header says (the view counts them, and sets nothing from them). Never SVG; never an animated picture.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "$ref": "urn:askstage:board-protocol:version"
+    },
+    "type": {
+      "const": "picture"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "key": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "mime": {
+      "enum": ["image/png", "image/jpeg", "image/gif", "image/webp"]
+    },
+    "data": {
+      "type": "string",
+      "maxLength": 2796204,
+      "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8192
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8192
+    }
+  },
+  "required": ["version", "type", "id", "key", "mime", "data", "width", "height"],
+  "additionalProperties": false
+}

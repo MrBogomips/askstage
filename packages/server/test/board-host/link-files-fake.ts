@@ -1,8 +1,10 @@
-// The link files' ports over an in-memory project, for the host's tests: file → text, or the reason
-// a read is refused. A file it does not hold is `not-found`. The path the opener is given names a
+// The link files' ports over an in-memory project, for the host's tests: file → text or bytes, or the
+// reason a read is refused. A file held as bytes (a picture) is read as bytes, and as text it is
+// text only when its bytes are UTF-8; a file held as text is read as bytes in UTF-8. A file it does not hold is `not-found`. The path the opener is given names a
 // made-up project root. Every look is logged.
 
 import type {
+  LinkFileBytes,
   LinkFileCheck,
   LinkFileRead,
   LinkFileRefusal,
@@ -21,13 +23,30 @@ const REFUSALS: readonly string[] = [
   "not-text",
 ];
 
-export const fakeLinkFiles = (initial: Readonly<Record<string, string>> = {}) => {
-  const files = new Map<string, string | LinkReadRefusal>();
+export const fakeLinkFiles = (initial: Readonly<Record<string, string | Uint8Array>> = {}) => {
+  const files = new Map<string, string | Uint8Array | LinkReadRefusal>();
   const looks: string[] = [];
   for (const [file, text] of Object.entries(initial)) files.set(file, text);
-  const refusalOf = (held: string | LinkReadRefusal | undefined): LinkReadRefusal | undefined => {
+  const refusalOf = (
+    held: string | Uint8Array | LinkReadRefusal | undefined,
+  ): LinkReadRefusal | undefined => {
     if (held === undefined) return "not-found";
+    if (typeof held !== "string") return undefined;
     return REFUSALS.includes(held as LinkReadRefusal) ? (held as LinkReadRefusal) : undefined;
+  };
+  const textOf = (held: string | Uint8Array): LinkFileRead => {
+    if (typeof held === "string") {
+      return { ok: true, text: held, bytes: Buffer.byteLength(held) };
+    }
+    try {
+      return {
+        ok: true,
+        text: new TextDecoder("utf-8", { fatal: true }).decode(held),
+        bytes: held.length,
+      };
+    } catch {
+      return { ok: false, reason: "not-text" };
+    }
   };
   const port: LinkFiles = {
     check: (file): LinkFileCheck => {
@@ -42,7 +61,18 @@ export const fakeLinkFiles = (initial: Readonly<Record<string, string>> = {}) =>
       looks.push(`read ${file}`);
       const held = files.get(file);
       const reason = refusalOf(held);
-      return reason === undefined ? { ok: true, text: String(held) } : { ok: false, reason };
+      return reason === undefined ? textOf(held as string | Uint8Array) : { ok: false, reason };
+    },
+    readBytes: (file, limit): LinkFileBytes => {
+      looks.push(`bytes ${file}`);
+      const held = files.get(file);
+      const reason = refusalOf(held);
+      if (reason === "not-text") return { ok: true, bytes: new Uint8Array([0xff, 0xfe]) };
+      if (reason !== undefined)
+        return { ok: false, reason: reason as LinkFileRefusal | "too-large" };
+      const bytes =
+        typeof held === "string" ? new TextEncoder().encode(held) : (held as Uint8Array);
+      return bytes.length > limit ? { ok: false, reason: "too-large" } : { ok: true, bytes };
     },
     absolutePath: (file) => {
       looks.push(`path ${file}`);
@@ -59,7 +89,7 @@ export const fakeLinkFiles = (initial: Readonly<Record<string, string>> = {}) =>
     port,
     looks,
     /** Writes or replaces a file's text, or makes the file fail as `reason` says. */
-    write: (file: string, held: string | LinkReadRefusal) => files.set(file, held),
+    write: (file: string, held: string | Uint8Array | LinkReadRefusal) => files.set(file, held),
     remove: (file: string) => files.delete(file),
   };
 };

@@ -40,7 +40,7 @@ One line each; the binding text is in the cited IDs.
 - **The shell never edits a page** (AD-8): a change to a page is the agent rewriting its file.
 - **No model call, no telemetry** (NFR-5, NFR-6): AskStage's own code calls no model and makes no outbound connection; feedback leaves through the user's browser.
 - **Minimal runtime** (NFR-7, AD-14): no served library set, no built-in widgets beyond the plain question, no TLS. The Markdown view (FR-27) shows a linked document and takes no answer.
-- **Links open on the user's act** (FR-26 to FR-28, AD-18): a link's file is read or opened, and its address opened, only by the user's act in the shell; the session process never opens an address, and starts the system's opener only for a connection to loopback and a type the page contract lists.
+- **Links open on the user's act** (FR-26 to FR-28, AD-18): a link's file is read or opened, and its address opened, only by the user's act in the shell, and so is a Markdown file a document in the view links to; a picture of the project comes with the document that names it; the session process never opens an address, and starts the system's opener only for a connection to loopback and a type the page contract lists.
 - **Licence** (NFR-8): MIT; dependencies pinned exactly.
 
 ## Working documents

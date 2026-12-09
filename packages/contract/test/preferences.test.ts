@@ -27,8 +27,8 @@ const paths = (result: Checked<unknown>) =>
 const L = PREFERENCE_LIMITS;
 
 describe("the board protocol's minor 1.3", () => {
-  test("is at 1.3: the `advance` key is an addition (Issue #91)", () => {
-    expect(BOARD_PROTOCOL_VERSION).toBe("1.3");
+  test("is past 1.3: the `advance` key is an addition of it (Issue #91)", () => {
+    expect(BOARD_PROTOCOL_VERSION).toBe("1.4");
   });
 });
 

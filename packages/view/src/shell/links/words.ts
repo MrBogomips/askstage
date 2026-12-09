@@ -77,6 +77,8 @@ export const openRefusal = (reason: string, file: string): Words => {
 /** In place of the document while its text is on its way. */
 export const READING = "Reading…";
 export const RELOAD = "Reload";
+/** The view's control that returns to the document the user came from. */
+export const BACK = "Back";
 export const DISMISS = "Dismiss";
 
 /** In place of the document when the builder threw (a lexer that ran out of stack, for one). */
@@ -89,7 +91,16 @@ export const PARTLY_UNFORMATTED =
 /** The bar at the foot of the view. The target is the document's own text, shown apart in a `bdi`. */
 export const BAR_GOES_TO = "This link goes to ";
 export const BAR_NOT_OPENED = "Not opened from here: ";
-export const BAR_WEB_ONLY = ". AskStage opens web addresses only.";
+export const BAR_WEB_ONLY = ". AskStage opens web addresses and the project's Markdown files only.";
+/** After the path of a Markdown file of the project the bar offers to read here. */
+export const BAR_FILE_AFTER = ", a file of your project.";
+/** The bar, when the way already holds eight files after the link's own. */
+export const BAR_NOT_FOLLOWED =
+  "Not followed: this would be the ninth file in a row from the session's link. Go back, or open the file from a link of its own.";
+/** The bar, when the document writes a link's address in a form the session process cannot find. */
+export const BAR_UNREAD_BEFORE = "Not followed: this document writes the address of ";
+export const BAR_UNREAD_AFTER =
+  " in a form AskStage does not read. Write it plainly, with no backslash and no character reference.";
 export const BAR_NO_HEADING_BEFORE = "This document has no heading for ";
 export const BAR_NO_HEADING_AFTER = ".";
 
@@ -103,6 +114,9 @@ export const TASK_OPEN = "Not done";
 /** The link is no longer one of the session's links: the agent replaced them. */
 export const UNKNOWN_LINK =
   "This link is no longer one of the session's links. Close to see the current ones.";
+
+/** A followed file the document no longer names (the agent rewrote it, or the file changed). */
+export const NOT_NAMED = "The document no longer links to this file.";
 
 /** The socket closed before the session sent the text. */
 export const READ_OFFLINE = "The board lost its connection to the session.";
@@ -121,6 +135,11 @@ export const readRefusal = (reason: string, network: boolean): string => {
       return "This file is not UTF-8 text.";
     case "unknown-link":
       return UNKNOWN_LINK;
+    case "link-not-named":
+    case "link-target":
+      return NOT_NAMED;
+    case "link-busy":
+      return "The session is busy reading linked files. Reload in a moment.";
     default:
       return `The session refused to read it (${reason}).`;
   }

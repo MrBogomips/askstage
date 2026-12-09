@@ -211,6 +211,10 @@ describe("requests reach the core as the page sent them", () => {
       expect(await socket.next()).toMatchObject({ type: "refused", id: 4, reason: "unknown-link" });
       await socket.send(shell("open", 5, { key: 1 }));
       expect(await socket.next()).toMatchObject({ type: "refused", id: 5, reason: "unknown-link" });
+      await socket.send(shell("read", 6, { key: 1, via: ["risks.md"] }));
+      expect(await socket.next()).toMatchObject({ type: "refused", id: 6, reason: "unknown-link" });
+      await socket.send(shell("picture", 7, { key: 1, target: "img/flow.png" }));
+      expect(await socket.next()).toMatchObject({ type: "refused", id: 7, reason: "unknown-link" });
       expect(fake.commands()).toEqual([]);
     } finally {
       await host.close();

@@ -68,11 +68,12 @@ describe("the schema sets' versions and owners", () => {
     // 1.2 of the tool envelopes and 1.3 of the board protocol: links (Issue #82). 1.2 of the input: links on the ask and on a question, and the update action `links` (Issue #82).
     // 1.2: the preferences, the agent's status, startedAt, `invalid` and the worded postpone and decline (board protocol).
     // 1.3: the `advance` preference (Issue #91).
+    // 1.4: what a document names: `via`, `file`, the `picture` request and message (Issue #124).
     for (const [set, version] of [
       [inputFormat, "1.2"],
       [outputFormat, "1.0"],
       [toolEnvelopes, "1.2"],
-      [boardProtocol, "1.3"],
+      [boardProtocol, "1.4"],
       [configurationSet, "1.0"],
     ] as const) {
       expect({ name: set.name, version: set.version }).toEqual({ name: set.name, version });

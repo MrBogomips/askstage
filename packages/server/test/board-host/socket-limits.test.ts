@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   BOARD_CLOSE_CODES,
   FEEDBACK_LIMITS,
+  LINK_PICTURE_BYTES,
   LINK_VIEW_BYTES,
   NAME_MAX_CHARS,
   originMessage,
@@ -13,13 +14,20 @@ import {
 } from "@askstage/contract";
 import { validateOrigin } from "@askstage/contract/validate";
 import {
+  LINK_PICTURE_MESSAGE_MAX_BYTES,
   LINK_TEXT_MESSAGE_MAX_BYTES,
   LOOK_OPENING_MAX_BYTES,
   MESSAGE_MAX_BYTES,
+  OPENING_MAX_BYTES,
   SEND_BUFFER_MAX_BYTES,
 } from "../../src/board-host/boards.ts";
 import { createBoardHost, type HostCore } from "../../src/board-host/index.ts";
-import { boardMessage, documentMessage, stateMessage } from "../../src/board-host/messages.ts";
+import {
+  boardMessage,
+  documentMessage,
+  pictureMessage,
+  stateMessage,
+} from "../../src/board-host/messages.ts";
 import { agentMessage } from "../../src/board-host/who-and-where.ts";
 import { fakeHostCore } from "./fake-core.ts";
 import {
@@ -271,16 +279,50 @@ describe("the largest board", () => {
       // reason, and page files beside a plain form), about 4.3 MB this opening cannot fill.
       // A Markdown file read at the largest size the view reads, every byte a control character
       // that JSON escapes to six, can follow the opening before the peer has read any of it.
-      const document = bytesOf(documentMessage(1, 1, "\u0001".repeat(LINK_VIEW_BYTES)));
-      expect(document).toBeLessThanOrEqual(LINK_TEXT_MESSAGE_MAX_BYTES);
-      expect(bytes + LOOK_OPENING_MAX_BYTES + MESSAGE_MAX_BYTES + document).toBeLessThanOrEqual(
-        SEND_BUFFER_MAX_BYTES,
+      // From minor 1.4 the answer names the file it read, a path of the most characters a link's
+      // file takes, each one JSON escapes to six.
+      const document = bytesOf(
+        documentMessage(
+          1,
+          1,
+          "\u0001".repeat(LINK_VIEW_BYTES),
+          "\u0001".repeat(PAGE_LIMITS.linkFileChars),
+        ),
       );
+      expect(document).toBeLessThanOrEqual(LINK_TEXT_MESSAGE_MAX_BYTES);
+      // A picture of the most bytes the view reads, in base64 (which JSON escapes nothing of), can
+      // follow it before the peer has read either: the shell asks for a document's pictures while
+      // the document is drawn.
+      const picture = bytesOf(
+        pictureMessage(
+          1,
+          1,
+          "image/png",
+          Buffer.alloc(LINK_PICTURE_BYTES, 7).toString("base64"),
+          8192,
+          8192,
+        ),
+      );
+      expect(picture).toBeLessThanOrEqual(LINK_PICTURE_MESSAGE_MAX_BYTES);
+      expect(
+        bytes + LOOK_OPENING_MAX_BYTES + MESSAGE_MAX_BYTES + document + picture,
+      ).toBeLessThanOrEqual(SEND_BUFFER_MAX_BYTES);
     } finally {
       await fixture.host.close();
       await rm(projectDir, { recursive: true, force: true });
     }
   }, 60_000);
+
+  test("the buffer's budget is the largest opening, a message of the board's own, and a read and a picture in flight", () => {
+    // What the opening built above leaves unused would hide a term dropped from the sum.
+    expect(SEND_BUFFER_MAX_BYTES).toBe(
+      OPENING_MAX_BYTES +
+        MESSAGE_MAX_BYTES +
+        LINK_TEXT_MESSAGE_MAX_BYTES +
+        LINK_PICTURE_MESSAGE_MAX_BYTES,
+    );
+    expect(LINK_PICTURE_MESSAGE_MAX_BYTES).toBeGreaterThan(2_796_204);
+  });
 
   test("opens whole with the default limits: its document and state fit the send buffer", async () => {
     // A project folder makes the host send the agent's status after the state, so the buffer is

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:board-protocol:document",
   "title": "Document",
-  "description": "The text of a linked Markdown file, read now, as the answer to a read request: the request's id, the link's number and the file's UTF-8 text (at most 512 KiB of it, which is at most 524,288 characters).",
+  "description": "The text of a linked Markdown file, read now, as the answer to a read request: the request's id, the link's number and the file's UTF-8 text (at most 512 KiB of it, which is at most 524,288 characters). From minor 1.4, `file` is the file's path from the project's root, given when the request had a `via`.",
   "type": "object",
   "properties": {
     "version": {
@@ -24,6 +24,11 @@
     "text": {
       "type": "string",
       "maxLength": 524288
+    },
+    "file": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
     }
   },
   "required": ["version", "type", "id", "key", "text"],

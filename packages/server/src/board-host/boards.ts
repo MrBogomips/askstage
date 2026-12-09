@@ -23,12 +23,14 @@ import {
   type DiscardReason,
   FEEDBACK_LIMITS,
   type HostMessage,
+  LINK_PICTURE_BYTES,
   LINK_VIEW_BYTES,
   LOOK_LIMITS,
   type LookMessage,
   type OpenRequest,
   PAGE_LIMITS,
   type PageMessage,
+  type PictureRequest,
   type PreferencesRequest,
   pagePath,
   type ReadRequest,
@@ -41,7 +43,8 @@ import { type Problem, validateBoardMessage, validateLook } from "@askstage/cont
 import { type RawData, WebSocket } from "ws";
 import type { CoreEvent, ShellCommand, ShellCommandOutcome } from "../core/index.ts";
 import type { HostCore } from "./index.ts";
-import { type LinkServing, openLink, readLink } from "./link-requests.ts";
+import { LinkBudget } from "./link-budget.ts";
+import { busyRefusal, type LinkServing, openLink, pictureLink, readLink } from "./link-requests.ts";
 import {
   boardMessage,
   closedMessage,
@@ -104,7 +107,7 @@ const ASK_LINKS_OPENING_MAX_BYTES =
   PAGE_LIMITS.askLinks *
   (6 * (PAGE_LIMITS.linkNameChars + Math.max(PAGE_LIMITS.linkUrlChars, PAGE_LIMITS.linkFileChars)) +
     128);
-const OPENING_MAX_BYTES =
+export const OPENING_MAX_BYTES =
   ASK_LINKS_OPENING_MAX_BYTES +
   PAGE_LIMITS.questions * QUESTION_OPENING_MAX_BYTES +
   LOOK_OPENING_MAX_BYTES +
@@ -116,18 +119,28 @@ const OPENING_MAX_BYTES =
 
 /**
  * What a `document` message weighs at most: the file's text read up to `LINK_VIEW_BYTES`, each byte
- * a control character that JSON escapes to six, and the envelope.
+ * a control character that JSON escapes to six, the path it names (minor 1.4) at the most characters
+ * a link's file takes, each escaped likewise, and the envelope.
  */
-export const LINK_TEXT_MESSAGE_MAX_BYTES = 6 * LINK_VIEW_BYTES + 1024;
+export const LINK_TEXT_MESSAGE_MAX_BYTES = 6 * (LINK_VIEW_BYTES + PAGE_LIMITS.linkFileChars) + 1024;
+
+/**
+ * What a `picture` message weighs at most (minor 1.4): a file read up to `LINK_PICTURE_BYTES` in
+ * base64, which JSON escapes nothing of, and the envelope.
+ */
+export const LINK_PICTURE_MESSAGE_MAX_BYTES = 4 * Math.ceil(LINK_PICTURE_BYTES / 3) + 1024;
 
 /**
  * The most a board's socket may hold unsent: a peer that keeps sending without reading the replies
  * is ended at this point, rather than growing the session process's memory. It holds the largest
- * opening an ask can have, its document and its state, so a board within the contract's bounds
- * always opens.
+ * opening an ask can have, its document and its state, with a message of the board's own largest, a
+ * read and a picture of a document in flight, so a board within the contract's bounds always opens.
  */
 export const SEND_BUFFER_MAX_BYTES =
-  OPENING_MAX_BYTES + MESSAGE_MAX_BYTES + LINK_TEXT_MESSAGE_MAX_BYTES;
+  OPENING_MAX_BYTES +
+  MESSAGE_MAX_BYTES +
+  LINK_TEXT_MESSAGE_MAX_BYTES +
+  LINK_PICTURE_MESSAGE_MAX_BYTES;
 
 /**
  * How long a socket may wait before its first message. The board page sends `connect` as soon as
@@ -247,7 +260,7 @@ const idOf = (value: unknown): number | undefined => {
 // requests are answered by the host itself.
 type ShellCommandRequest = Exclude<
   ShellRequest,
-  TicketRequest | PreferencesRequest | ReadRequest | OpenRequest
+  TicketRequest | PreferencesRequest | ReadRequest | OpenRequest | PictureRequest
 >;
 
 // What a postpone or a decline names, as ask-core takes it: the schema holds that exactly one of the
@@ -318,6 +331,8 @@ export type BoardsDeps = {
   /** The link files and the opener the shell's `read` and `open` requests use. */
   readonly links?: LinkServing["links"];
   readonly opener?: LinkServing["opener"];
+  /** Milliseconds, for the count of a connection's requests for linked files; the runtime's by default. */
+  readonly now?: () => number;
 };
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -339,6 +354,10 @@ export class Boards {
   readonly #projectDir: string | undefined;
   readonly #look: (() => Promise<LookMessage | undefined>) | undefined;
   readonly #serving: LinkServing;
+  readonly #now: () => number;
+  // The count of each ask's requests for linked files: shared by its connections, and kept as it
+  // stands when another takes the board over. Made at the ask's first request and dropped with it.
+  readonly #budgets = new Map<string, LinkBudget>();
   // Set when the host starts closing: no socket is accepted or heard from then.
   #closing = false;
 
@@ -356,6 +375,7 @@ export class Boards {
     this.#projectDir = deps.projectDir;
     this.#look = deps.look;
     this.#serving = { core: deps.core, links: deps.links, opener: deps.opener };
+    this.#now = deps.now ?? Date.now;
   }
 
   /**
@@ -406,6 +426,8 @@ export class Boards {
 
   /** ask-core's events, forwarded to the ask's live board. */
   hear(event: CoreEvent): void {
+    // A discarded ask's count goes with it, whether or not a board is open.
+    if (event.type === "discarded") this.#budgets.delete(event.askId);
     const connection = this.#live.get(event.askId);
     if (connection === undefined) return;
     const handle = this.#heard[event.type] as (connection: Connection, event: CoreEvent) => void;
@@ -625,10 +647,37 @@ export class Boards {
     if (!("id" in request) || request.type === "refused") this.#send(connection, request);
     else if (request.type === "ticket") this.#ticket(connection, request);
     else if (request.type === "preferences") this.#preferences(connection, request);
-    else if (request.type === "read") {
-      this.#send(connection, readLink(this.#serving, connection.askId, request));
+    else if (request.type === "read" || request.type === "picture") {
+      this.#linkRequest(connection, request as ReadRequest | PictureRequest);
     } else if (request.type === "open") this.#openFile(connection, request);
     else this.#shell(connection, request as ShellCommandRequest);
+  }
+
+  // A `read` or a `picture`: counted for the connection before anything is read, and refused as
+  // `link-busy` when the connection has asked faster than the count fills (`link-budget.ts`); what
+  // the request then reads is taken from the count after it.
+  #linkRequest(connection: Connection, request: ReadRequest | PictureRequest): void {
+    const budget = this.#budgetOf(connection.askId);
+    if (!budget.take()) {
+      this.#send(connection, busyRefusal(request));
+      return;
+    }
+    const spend = (bytes: number) => budget.spend(bytes);
+    this.#send(
+      connection,
+      request.type === "read"
+        ? readLink(this.#serving, connection.askId, request, spend)
+        : pictureLink(this.#serving, connection.askId, request, spend),
+    );
+  }
+
+  #budgetOf(askId: string): LinkBudget {
+    let budget = this.#budgets.get(askId);
+    if (budget === undefined) {
+      budget = new LinkBudget(this.#now);
+      this.#budgets.set(askId, budget);
+    }
+    return budget;
   }
 
   // An `open` request: the opener answers after a moment (up to two seconds), so the reply goes out

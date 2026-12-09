@@ -62,6 +62,7 @@ beforeEach(() => {
         return () => undefined;
       },
     },
+    picture: () => new Promise(() => undefined),
     read: async (key) => {
       reads.push(key);
       return { type: "document", version: "1.3", id: 1, key, text: answer } as never;

@@ -39,6 +39,7 @@ export {
   type Identity,
   type LinkChecks,
   type LinkFileAccess,
+  type LinkFileBytes,
   type LinkFileCheck,
   type LinkFilePath,
   type LinkFileRead,

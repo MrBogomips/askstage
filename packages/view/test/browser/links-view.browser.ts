@@ -350,7 +350,7 @@ describe("F4: a link of the document opens nothing", () => {
     await board.close();
   });
 
-  test("F4: a javascript: link, a mail address and another file are Not opened from here, and nothing runs", async () => {
+  test("F4: a javascript: link and a mail address are Not opened from here, and nothing runs", async () => {
     const board = await Board.open(world, await askOf(world, "f4-other"));
     await board.select("guarantee");
     await openView(board, "Design notes");
@@ -359,12 +359,11 @@ describe("F4: a link of the document opens nothing", () => {
     const cases: [string, string][] = [
       ["a script", "javascript:globalThis.__ran=1"],
       ["a mail", "mailto:team@example.com"],
-      ["a file", "docs/handbook.md"],
     ];
     for (const [name, target] of cases) {
       await bodyOf(board).getByRole("button", { name }).click();
       expect(await barOf(board).locator("p").textContent()).toBe(
-        `Not opened from here: ${target}. AskStage opens web addresses only.`,
+        `Not opened from here: ${target}. AskStage opens web addresses and the project's Markdown files only.`,
       );
       expect(await barOf(board).locator("a").count()).toBe(0);
       expect(await barOf(board).getByRole("button").allTextContents()).toEqual(["Dismiss"]);

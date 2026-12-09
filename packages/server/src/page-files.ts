@@ -213,12 +213,14 @@ export function namedNow(
 /**
  * The three looks and the read, on a file already opened by `openConfined`: the rules of a page file,
  * at `limit` bytes (a page's by default, a linked Markdown file's for the view). Used by the link
- * files too, so that one reader holds every file the session process opens for the agent.
+ * files too, so that one reader holds every file the session process opens for the agent. The
+ * bytes must be UTF-8 unless `text` is false, which a picture's bytes need; every other rule holds.
  */
 export function readOpened(
   fd: number,
   namedNowOf: () => BigIntStats | null,
   limit: number = PAGE_LIMITS.pageBytes,
+  text = true,
 ): PageFileRead {
   const first = fstatSync(fd, { bigint: true });
   // A folder, a FIFO or a device is refused here, on the descriptor; a second name means a hard
@@ -242,10 +244,12 @@ export function readOpened(
     named !== null && named.ctimeNs === first.ctimeNs && last.ctimeNs === first.ctimeNs;
   if (!sameFile || !oneName || !untouched) return refused("not-a-file");
   const bytes = new Uint8Array(buffer.subarray(0, length));
-  try {
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return refused("not-text");
+  if (text) {
+    try {
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      return refused("not-text");
+    }
   }
   return { ok: true, bytes };
 }

@@ -191,11 +191,15 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
       const root = project();
       const file = join(root, "docs", "a.md");
       writeFileSync(file, "# First\n\ncafé ✓\n");
-      expect(files(root).read("docs/a.md")).toEqual({ ok: true, text: "# First\n\ncafé ✓\n" });
+      expect(files(root).read("docs/a.md")).toEqual({
+        ok: true,
+        text: "# First\n\ncafé ✓\n",
+        bytes: Buffer.byteLength("# First\n\ncafé ✓\n"),
+      });
       writeFileSync(file, "# Second\n");
-      expect(files(root).read("docs/a.md")).toEqual({ ok: true, text: "# Second\n" });
+      expect(files(root).read("docs/a.md")).toEqual({ ok: true, text: "# Second\n", bytes: 9 });
       writeFileSync(file, "");
-      expect(files(root).read("docs/a.md")).toEqual({ ok: true, text: "" });
+      expect(files(root).read("docs/a.md")).toEqual({ ok: true, text: "", bytes: 0 });
     });
 
     test("F2: takes a file of exactly the limit and refuses one byte more as too-large", () => {

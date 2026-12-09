@@ -1,0 +1,61 @@
+// The elements of the Markdown view's dialog (EXPERIENCE.md, "Links", 5), made once and wired by
+// `view.ts`: the head (title, path, "Back", "Reload", "Open in its application", Close and the outcome
+// of that opening), the document's body, which scrolls, and the bar at the foot. "Back" and "Open in
+// its application" are not in the head until the view puts them there.
+
+import { el } from "../dom.ts";
+import { BACK, OPEN_IN_APP, RELOAD } from "./words.ts";
+
+const TITLE_ID = "as-doc-title";
+
+export type ViewParts = {
+  readonly dialog: HTMLDialogElement;
+  readonly title: HTMLElement;
+  readonly file: HTMLElement;
+  readonly body: HTMLElement;
+  readonly bar: HTMLElement;
+  readonly outcome: HTMLElement;
+  readonly reload: HTMLButtonElement;
+  readonly stepBack: HTMLButtonElement;
+  readonly openApp: HTMLButtonElement;
+  readonly close: HTMLButtonElement;
+};
+
+const button = (action: string, words: string): HTMLButtonElement =>
+  el("button", { type: "button", class: "as-btn", "data-action": action }, words);
+
+export const viewParts = (): ViewParts => {
+  const title = el("h2", { id: TITLE_ID, class: "as-dialog-title as-doc-title", tabindex: "-1" });
+  const file = el("p", { class: "as-doc-file" });
+  const stepBack = button("back", BACK);
+  const reload = button("reload", RELOAD);
+  const openApp = button("open", OPEN_IN_APP);
+  const close = el(
+    "button",
+    { "data-shell": "links-doc-close", class: "as-btn", type: "button" },
+    "Close",
+  );
+  const outcome = el("p", { class: "as-link-outcome", role: "status" });
+  const body = el("div", {
+    class: "as-doc-body",
+    tabindex: "0",
+    role: "region",
+    "aria-labelledby": TITLE_ID,
+  });
+  const bar = el("div", { class: "as-doc-bar", role: "status", hidden: "" });
+  const dialog = el(
+    "dialog",
+    { "data-shell": "links-doc", class: "as-dialog as-doc", "aria-labelledby": TITLE_ID },
+    el(
+      "div",
+      { class: "as-doc-head" },
+      title,
+      file,
+      el("div", { class: "as-doc-actions" }, reload, openApp, close),
+      outcome,
+    ),
+    body,
+    bar,
+  );
+  return { dialog, title, file, body, bar, outcome, reload, stepBack, openApp, close };
+};

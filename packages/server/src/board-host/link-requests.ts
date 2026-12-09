@@ -1,14 +1,34 @@
-// A link's two requests of the shell (board protocol 1.3; page contract, section 3.1; threat model
-// T-16): `read` answers the text of a linked Markdown file, `open` asks the system to open a linked
-// file in its application. Both name a declared link by its number, never a path, and both look at
-// ask-core's links as they are now, so a link the agent replaced is refused. Both work on a closed
-// ask. Nothing here tells the agent or a page. An `open` is refused unless the connection came to a
+// A link's requests of the shell (board protocol 1.3 and 1.4; page contract, section 3.1; threat
+// model T-16): `read` answers the text of a linked Markdown file, `picture` the bytes of a picture
+// the document open in the view names, `open` asks the system to open a linked file in its
+// application. All name a declared link by its number, never a path, and all look at ask-core's
+// links as they are now, so a link the agent replaced is refused. All work on a closed ask.
+// Nothing here tells the agent or a page. An `open` is refused unless the connection came to a
 // loopback address: the application would start on the machine that runs the session.
+//
+// What a document names (Issue #124, threat-model F9): a `read` with `via` and a `picture` start
+// from the declared link, every time, and for each target read the document it stands in as it is
+// then, refuse a target that text does not write as an address (`documentWritesTarget`), resolve it from that document's
+// folder with the contract's `resolveLinkTarget`, and go on only from a Markdown file. Nothing of a
+// walk is kept between requests, no key is minted, and a refusal names no path or target.
 
-import type { HostMessage, OpenRequest, ReadRequest, RefusalReason } from "@askstage/contract";
+import {
+  documentWritesTarget,
+  type HostMessage,
+  LINK_PICTURE_BYTES,
+  LINK_PICTURE_TYPES,
+  linkFileExtension,
+  type OpenRequest,
+  type PictureMime,
+  type PictureRequest,
+  type ReadRequest,
+  type RefusalReason,
+  resolveLinkTarget,
+} from "@askstage/contract";
 import type { LinkFileAccess, LinkFileRefusal, LinkReadRefusal } from "../core/index.ts";
 import type { HostCore } from "./index.ts";
-import { documentMessage, doneMessage, refusedMessage } from "./messages.ts";
+import { documentMessage, doneMessage, pictureMessage, refusedMessage } from "./messages.ts";
+import { checkPicture } from "./picture-header.ts";
 
 /** How the system's opener answered, as the board host needs it: `notifier`'s `DocumentOpening`. */
 export type LinkOpening = "asked" | "failed" | "no-opener" | "busy" | "not-absolute" | "link-name";
@@ -28,8 +48,11 @@ export type LinkServing = {
 
 const UNKNOWN = "the ask has no such link now: the agent may have replaced its links";
 const MISSING = "the file is no longer there, or no longer a plain file of the project";
+const NOT_NAMED = "the document does not name that target now";
+const NOT_FOLLOWED = "the target is not a file of the project of the kind this request takes";
+const NOT_A_PICTURE = "the file is not a picture of its type, or is larger than the view shows";
 
-const readRefusals: Readonly<Record<LinkReadRefusal, [RefusalReason, string]>> = {
+const readRefusals: Readonly<Record<LinkReadRefusal | "too-large", [RefusalReason, string]>> = {
   "invalid-path": ["link-missing", MISSING],
   "not-found": ["link-missing", MISSING],
   "not-a-file": ["link-missing", MISSING],
@@ -55,7 +78,7 @@ const refused = (request: { readonly id: number }, [reason, detail]: [RefusalRea
 const named = (
   serving: LinkServing,
   askId: string,
-  request: ReadRequest | OpenRequest,
+  request: ReadRequest | PictureRequest | OpenRequest,
   kinds: readonly string[],
 ) => {
   const found = serving.core.link(askId, request.key);
@@ -70,17 +93,112 @@ const named = (
   return { file: link.file };
 };
 
-/** The text of a linked Markdown file as it is now, or why not. */
+/** The refusal of a request for a linked file when its connection has no token left (`link-budget.ts`). */
+export const busyRefusal = (request: { readonly id: number }): HostMessage =>
+  refused(request, [
+    "link-busy",
+    "linked files were asked for faster than they are read: try again in a moment",
+  ]);
+
+/** What a request read, in bytes, for the connection's count (`link-budget.ts`). */
+export type Spend = (bytes: number) => void;
+
+type Reached = { readonly file: string; readonly text: string };
+
+// The document at the project path `file`, read now, or the refusal of the request.
+const documentAt = (
+  serving: LinkServing,
+  request: { readonly id: number },
+  file: string,
+  spend: Spend,
+): Reached | HostMessage => {
+  const read = serving.links?.read(file) ?? { ok: false, reason: "not-found" as const };
+  if (!read.ok) return refused(request, readRefusals[read.reason]);
+  spend(read.bytes);
+  return { file, text: read.text };
+};
+
+// The document at the end of the way, read now: the link's own file when there is no `via`, or the
+// file the targets lead to, each document read at this moment from the declared link on.
+const walked = (
+  serving: LinkServing,
+  askId: string,
+  request: ReadRequest | PictureRequest,
+  spend: Spend,
+): Reached | HostMessage => {
+  const link = named(serving, askId, request, ["markdown"]);
+  if ("type" in link) return link;
+  let file = link.file;
+  // A way never passes a file twice: the declared one and each one reached are on it.
+  const onTheWay = new Set([file]);
+  for (const target of request.via ?? []) {
+    const document = documentAt(serving, request, file, spend);
+    if ("type" in document) return document;
+    if (!documentWritesTarget(document.text, target)) {
+      return refused(request, ["link-not-named", NOT_NAMED]);
+    }
+    const next = resolveLinkTarget(file, target);
+    if (!next.ok || next.kind !== "markdown" || onTheWay.has(next.file)) {
+      return refused(request, ["link-target", NOT_FOLLOWED]);
+    }
+    onTheWay.add(next.file);
+    file = next.file;
+  }
+  return documentAt(serving, request, file, spend);
+};
+
+/**
+ * The text of a linked Markdown file as it is now, or why not; with `via`, of the file the document
+ * walk reaches, named in the answer.
+ */
 export const readLink = (
   serving: LinkServing,
   askId: string,
   request: ReadRequest,
+  spend: Spend = () => undefined,
 ): HostMessage => {
-  const link = named(serving, askId, request, ["markdown"]);
-  if ("type" in link) return link;
-  const read = serving.links?.read(link.file) ?? { ok: false, reason: "not-found" as const };
+  const reached = walked(serving, askId, request, spend);
+  if ("type" in reached) return reached;
+  return documentMessage(
+    request.id,
+    request.key,
+    reached.text,
+    request.via === undefined ? undefined : reached.file,
+  );
+};
+
+/**
+ * A picture the document at the end of `via` names, as it is now, or why not: the target resolved
+ * from that document, a picture type, the bytes read by the link files' rules at the picture limit,
+ * and the header held to the type and the size the view shows.
+ */
+export const pictureLink = (
+  serving: LinkServing,
+  askId: string,
+  request: PictureRequest,
+  spend: Spend = () => undefined,
+): HostMessage => {
+  const document = walked(serving, askId, request, spend);
+  if ("type" in document) return document;
+  if (!documentWritesTarget(document.text, request.target)) {
+    return refused(request, ["link-not-named", NOT_NAMED]);
+  }
+  const target = resolveLinkTarget(document.file, request.target);
+  if (!target.ok || target.kind !== "picture") {
+    return refused(request, ["link-target", NOT_FOLLOWED]);
+  }
+  const read = serving.links?.readBytes(target.file, LINK_PICTURE_BYTES) ?? {
+    ok: false,
+    reason: "not-found" as const,
+  };
   if (!read.ok) return refused(request, readRefusals[read.reason]);
-  return documentMessage(request.id, request.key, read.text);
+  spend(read.bytes.length);
+  const extension = (linkFileExtension(target.file) ?? "") as keyof typeof LINK_PICTURE_TYPES;
+  const checked = checkPicture(extension, read.bytes);
+  if (!checked.ok) return refused(request, ["link-picture", NOT_A_PICTURE]);
+  const mime: PictureMime = LINK_PICTURE_TYPES[extension];
+  const data = Buffer.from(read.bytes).toString("base64");
+  return pictureMessage(request.id, request.key, mime, data, checked.width, checked.height);
 };
 
 /**

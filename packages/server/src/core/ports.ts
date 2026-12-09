@@ -121,10 +121,18 @@ export type LinkChecks = {
 /** Why the text of a linked file cannot be read: the check's reasons, and the two of its size and type. */
 export type LinkReadRefusal = LinkFileRefusal | "too-large" | "not-text";
 
-/** The file's text as it is now, read through the same open as the check, or why not. */
+/**
+ * The file's text as it is now, read through the same open as the check, and the bytes it took, or
+ * why not.
+ */
 export type LinkFileRead =
-  | { readonly ok: true; readonly text: string }
+  | { readonly ok: true; readonly text: string; readonly bytes: number }
   | { readonly ok: false; readonly reason: LinkReadRefusal };
+
+/** The bytes of a linked file as they are now, for a picture; no check that they are text. */
+export type LinkFileBytes =
+  | { readonly ok: true; readonly bytes: Uint8Array }
+  | { readonly ok: false; readonly reason: LinkFileRefusal | "too-large" };
 
 /** The absolute path the system's opener is given, after the check made again, or why not. */
 export type LinkFilePath =
@@ -133,10 +141,15 @@ export type LinkFilePath =
 
 /**
  * What the board host asks of the link files when the user acts on a link: the text for the
- * Markdown view and the path for the opener. Both look at the file again at that moment.
+ * Markdown view, the bytes of a picture and the path for the opener. Both look at the file again at that moment.
  */
 export type LinkFileAccess = {
   read(file: string): LinkFileRead;
+  /**
+   * The file's bytes as they are now, at most `limit`, by the same rules and the same open as
+   * `read` but with no check that they are UTF-8 (board protocol 1.4: a picture).
+   */
+  readBytes(file: string, limit: number): LinkFileBytes;
   absolutePath(file: string): LinkFilePath;
 };
 

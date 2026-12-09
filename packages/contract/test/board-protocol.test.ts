@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  BOARD_MESSAGE_MAX_BYTES,
   BOARD_PROTOCOL_MESSAGES,
   BOARD_PROTOCOL_VERSION,
   boardProtocol,
@@ -92,6 +93,15 @@ const toHost = {
   // Minor 1.3: a linked Markdown file's text, and a file opened in its application (Issue #82).
   read: { version, type: "read", id: 11, key: 3 },
   open: { version, type: "open", id: 12, key: 4 },
+  // Minor 1.4: a picture the document open in the view names (Issue #124).
+  picture: {
+    version,
+    type: "picture",
+    id: 13,
+    key: 3,
+    via: ["plan.md"],
+    target: "img/flow.png",
+  },
 } as const;
 const toPage = {
   board: { version, type: "board", document },
@@ -117,6 +127,17 @@ const toPage = {
   moved: { version, type: "moved" },
   // Minor 1.3: the text of the file a `read` named.
   document: { version, type: "document", id: 11, key: 3, text: "# Requirements\n\nDraft 3.\n" },
+  // Minor 1.4: the bytes of a picture, as the answer to a `picture` request.
+  picture: {
+    version,
+    type: "picture",
+    id: 13,
+    key: 3,
+    mime: "image/png",
+    data: "iVBORw0KGgo=",
+    width: 3,
+    height: 2,
+  },
 } as const;
 
 const problemPaths = (result: Checked<unknown>) =>
@@ -126,7 +147,7 @@ const hostPaths = (message: unknown) => problemPaths(validateBoardMessage("toHos
 const pagePaths = (message: unknown) => problemPaths(validateBoardMessage("toPage", message));
 
 describe("the board protocol (owner board-host)", () => {
-  test("the message types are the shell's eleven requests to the host and the host's nine messages to the page", () => {
+  test("the message types are the shell's twelve requests to the host and the host's ten messages to the page", () => {
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toHost)).toEqual([
       "connect",
       "ticket",
@@ -139,6 +160,7 @@ describe("the board protocol (owner board-host)", () => {
       "preferences",
       "read",
       "open",
+      "picture",
     ]);
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toHost)).toEqual(Object.keys(toHost));
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toPage)).toEqual([
@@ -151,6 +173,7 @@ describe("the board protocol (owner board-host)", () => {
       "discarded",
       "moved",
       "document",
+      "picture",
     ]);
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toPage)).toEqual(Object.keys(toPage));
   });
@@ -159,7 +182,13 @@ describe("the board protocol (owner board-host)", () => {
     const held = new Set(boardProtocol.schemas.map((each) => (each as { $id: string }).$id));
     for (const direction of Object.values(BOARD_PROTOCOL_MESSAGES)) {
       for (const [type, id] of Object.entries(direction)) {
-        expect(String(id)).toBe(`urn:askstage:board-protocol:${type}`);
+        // One type, `picture`, goes both ways (the request, the answer): the answer's schema is
+        // `picture-message`, so that no `$id` is held twice.
+        const named =
+          direction === BOARD_PROTOCOL_MESSAGES.toPage && type === "picture"
+            ? "picture-message"
+            : type;
+        expect(String(id)).toBe(`urn:askstage:board-protocol:${named}`);
         expect(held.has(id)).toBe(true);
       }
     }
@@ -983,6 +1012,11 @@ describe("refused", () => {
     "open-failed",
     "open-busy",
     "link-name",
+    // Minor 1.4: what a document names (Issue #124).
+    "link-not-named",
+    "link-target",
+    "link-picture",
+    "link-busy",
   ];
 
   test.each(reasons)("a refusal for the reason %s validates", (reason) => {
@@ -1199,8 +1233,8 @@ describe("links (minor 1.3)", () => {
     },
   });
 
-  test("the protocol is at 1.3", () => {
-    expect(BOARD_PROTOCOL_VERSION).toBe("1.3");
+  test("the protocol is at 1.4: links came with 1.3, what a document names with 1.4", () => {
+    expect(BOARD_PROTOCOL_VERSION).toBe("1.4");
   });
 
   test("F1: the board's document carries the links of the ask and of each question, each with its key, kind and target", () => {
@@ -1269,5 +1303,128 @@ describe("links (minor 1.3)", () => {
     const text = "a".repeat(512 * 1024);
     expect(validateBoardMessage("toPage", { ...toPage.document, text }).ok).toBe(true);
     expect(pagePaths({ ...toPage.document, text: `${text}a` })).toEqual(["/text"]);
+  });
+});
+
+describe("what a document names (minor 1.4, Issue #124)", () => {
+  const LIMITS = { depth: 8, target: 1024 } as const;
+  const read = { ...toHost.read, via: ["plan.md", "../notes/risks.md"] };
+
+  test("`read` takes an optional `via` of 1 to 8 targets", () => {
+    expect(validateBoardMessage("toHost", toHost.read).ok).toBe(true);
+    expect(validateBoardMessage("toHost", read).ok).toBe(true);
+    const via = (count: number) => Array.from({ length: count }, (_, at) => `d${at}.md`);
+    expect(validateBoardMessage("toHost", { ...read, via: via(LIMITS.depth) }).ok).toBe(true);
+    expect(hostPaths({ ...read, via: via(LIMITS.depth + 1) })).toEqual(["/via"]);
+    expect(hostPaths({ ...read, via: [] })).toEqual(["/via"]);
+    expect(hostPaths({ ...read, via: "plan.md" })).toEqual(["/via"]);
+    expect(hostPaths({ ...read, via: [3] })).toEqual(["/via/0"]);
+    expect(hostPaths({ ...read, via: [""] })).toEqual(["/via/0"]);
+  });
+
+  test("a target is 1 to 1,024 characters, counted as code points", () => {
+    const target = (text: string) => ({ ...read, via: [text] });
+    expect(validateBoardMessage("toHost", target("a".repeat(LIMITS.target))).ok).toBe(true);
+    expect(hostPaths(target("a".repeat(LIMITS.target + 1)))).toEqual(["/via/0"]);
+    expect(validateBoardMessage("toHost", target("\u{1F600}".repeat(LIMITS.target))).ok).toBe(true);
+    expect(hostPaths(target("\u{1F600}".repeat(LIMITS.target + 1)))).toEqual(["/via/0"]);
+  });
+
+  test("`open` takes no `via` and no `target`: the opener is asked for a declared link's own file only", () => {
+    expect(hostPaths({ ...toHost.open, via: ["x.md"] })).toEqual(["/via"]);
+    expect(hostPaths({ ...toHost.open, target: "x.md" })).toEqual(["/target"]);
+  });
+
+  test("`read` takes no other field", () => {
+    expect(hostPaths({ ...read, target: "x.md" })).toEqual(["/target"]);
+    expect(hostPaths({ ...read, file: "x.md" })).toEqual(["/file"]);
+  });
+
+  test("the `document` message may name the file it answers with", () => {
+    expect(validateBoardMessage("toPage", { ...toPage.document, file: "notes/risks.md" }).ok).toBe(
+      true,
+    );
+    expect(pagePaths({ ...toPage.document, file: "" })).toEqual(["/file"]);
+    expect(pagePaths({ ...toPage.document, file: "f".repeat(513) })).toEqual(["/file"]);
+    expect(pagePaths({ ...toPage.document, file: 3 })).toEqual(["/file"]);
+  });
+
+  test("the `picture` request names a link, an optional way and a target", () => {
+    const request = toHost.picture;
+    expect(validateBoardMessage("toHost", request).ok).toBe(true);
+    const { via: _via, ...bare } = request;
+    expect(validateBoardMessage("toHost", bare).ok).toBe(true);
+    const { target: _target, ...noTarget } = request;
+    expect(hostPaths(noTarget)).toEqual(["/target"]);
+    const { key: _key, ...noKey } = request;
+    expect(hostPaths(noKey)).toEqual(["/key"]);
+    const { id: _id, ...noId } = request;
+    expect(hostPaths(noId)).toEqual(["/id"]);
+    expect(hostPaths({ ...request, key: 0 })).toEqual(["/key"]);
+    expect(hostPaths({ ...request, target: "" })).toEqual(["/target"]);
+    expect(hostPaths({ ...request, target: "a".repeat(LIMITS.target + 1) })).toEqual(["/target"]);
+    expect(validateBoardMessage("toHost", { ...request, target: "a".repeat(1024) }).ok).toBe(true);
+    expect(hostPaths({ ...request, via: [] })).toEqual(["/via"]);
+    expect(hostPaths({ ...request, via: Array.from({ length: 9 }, () => "a.md") })).toEqual([
+      "/via",
+    ]);
+    expect(hostPaths({ ...request, path: "img/flow.png" })).toEqual(["/path"]);
+  });
+
+  test("the largest `picture` request fits what the shell may send", () => {
+    // Nine targets of 1,024 characters, each one a control character JSON writes as six bytes, is
+    // more than any real request holds; the largest valid one is eight in `via` and one target.
+    const text = "\u0001".repeat(LIMITS.target);
+    const largest = { ...toHost.picture, via: Array(LIMITS.depth).fill(text), target: text };
+    expect(validateBoardMessage("toHost", largest).ok).toBe(true);
+    expect(new TextEncoder().encode(JSON.stringify(largest)).length).toBeLessThanOrEqual(
+      BOARD_MESSAGE_MAX_BYTES,
+    );
+  });
+
+  test("the `picture` message carries the media type and the bytes in base64", () => {
+    expect(validateBoardMessage("toPage", toPage.picture).ok).toBe(true);
+    for (const mime of ["image/png", "image/jpeg", "image/gif", "image/webp"]) {
+      expect(validateBoardMessage("toPage", { ...toPage.picture, mime }).ok).toBe(true);
+    }
+    for (const mime of ["image/svg+xml", "text/html", "image/bmp", "", "PNG"]) {
+      expect(pagePaths({ ...toPage.picture, mime })).toEqual(["/mime"]);
+    }
+    expect(pagePaths({ ...toPage.picture, data: 3 })).toEqual(["/data"]);
+    expect(pagePaths({ ...toPage.picture, data: "not base64!" })).toEqual(["/data"]);
+    const { mime: _m, ...noMime } = toPage.picture;
+    expect(pagePaths(noMime)).toEqual(["/mime"]);
+    const { data: _d, ...noData } = toPage.picture;
+    expect(pagePaths(noData)).toEqual(["/data"]);
+    expect(pagePaths({ ...toPage.picture, text: "x" })).toEqual(["/text"]);
+  });
+
+  test("the `picture` message says the picture's size: whole numbers, 1 to 8,192 on a side", () => {
+    expect(validateBoardMessage("toPage", { ...toPage.picture, width: 8192, height: 1 }).ok).toBe(
+      true,
+    );
+    expect(validateBoardMessage("toPage", { ...toPage.picture, width: 1, height: 8192 }).ok).toBe(
+      true,
+    );
+    for (const bad of [0, 8193, -1, 1.5, "3", null]) {
+      expect(pagePaths({ ...toPage.picture, width: bad })).toEqual(["/width"]);
+      expect(pagePaths({ ...toPage.picture, height: bad })).toEqual(["/height"]);
+    }
+    const { width: _w, ...noWidth } = toPage.picture;
+    expect(pagePaths(noWidth)).toEqual(["/width"]);
+    const { height: _h, ...noHeight } = toPage.picture;
+    expect(pagePaths(noHeight)).toEqual(["/height"]);
+  });
+
+  test("a picture of 2 MiB fits the message, one byte more does not", () => {
+    const encoded = (bytes: number) => Buffer.alloc(bytes, 7).toString("base64");
+    expect(
+      validateBoardMessage("toPage", { ...toPage.picture, data: encoded(2 * 1024 * 1024) }).ok,
+    ).toBe(true);
+    expect(pagePaths({ ...toPage.picture, data: encoded(2 * 1024 * 1024 + 3) })).toEqual(["/data"]);
+  });
+
+  test("a 1.3 `read` without `via` is a 1.4 `read`", () => {
+    expect(validateBoardMessage("toHost", { ...toHost.read, version: "1.3" }).ok).toBe(true);
   });
 });

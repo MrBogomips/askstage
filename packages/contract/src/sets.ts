@@ -51,8 +51,10 @@ export const SCHEMA_IDS = {
   snapshotRequest: "urn:askstage:tool-envelopes:snapshot-request",
   snapshotResult: "urn:askstage:tool-envelopes:snapshot-result",
   snapshotOutcome: "urn:askstage:tool-envelopes:snapshot-outcome",
-  ...BOARD_PROTOCOL_MESSAGES.toHost,
+  // `picture` goes both ways; the host's names the request, the page's is `pictureMessage`.
   ...BOARD_PROTOCOL_MESSAGES.toPage,
+  ...BOARD_PROTOCOL_MESSAGES.toHost,
+  pictureMessage: BOARD_PROTOCOL_MESSAGES.toPage.picture,
   configuration: "urn:askstage:configuration:config",
   preferencesFile: "urn:askstage:preferences-file:file",
 } as const;

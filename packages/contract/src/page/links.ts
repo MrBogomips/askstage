@@ -29,6 +29,19 @@ export const LINK_EXTENSIONS = [
 /** The extensions of a Markdown file, which the shell's built-in view can read. */
 export const MARKDOWN_EXTENSIONS = ["md", "markdown"] as const;
 
+/**
+ * The extensions of a picture the Markdown view shows, a subset of `LINK_EXTENSIONS`, each with its
+ * media type (board protocol 1.4, Issue #124). Never SVG: a picture of this list is drawn by the
+ * browser from data, and one that can hold script or markup is not.
+ */
+export const LINK_PICTURE_TYPES = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+} as const;
+
 /** What a link opens, derived from its target and never declared. */
 export type LinkKind = "web" | "markdown" | "document";
 
@@ -106,7 +119,7 @@ const EXTENSION = /^[A-Za-z0-9]+$/;
 
 // The extension of a file name, in lower case, when it is a plain ASCII one: no other letter ever
 // lower-cases into the list (the Kelvin sign into k, for one).
-const extensionOf = (name: string): string | undefined => {
+export const linkFileExtension = (name: string): string | undefined => {
   const dot = name.lastIndexOf(".");
   const extension = dot < 0 ? "" : name.slice(dot + 1);
   return EXTENSION.test(extension) ? extension.toLowerCase() : undefined;
@@ -164,7 +177,7 @@ export const linkFileFault = (file: unknown): string | undefined => {
     const fault = segmentFault(segment, at);
     if (fault !== undefined) return fault;
   }
-  if (!listed(extensionOf(segments.at(-1) ?? ""))) {
+  if (!listed(linkFileExtension(segments.at(-1) ?? ""))) {
     return `must end in one of ${LINK_EXTENSIONS.join(", ")} (any case)`;
   }
   return undefined;
@@ -181,7 +194,7 @@ export const linkKind = (link: {
   readonly file?: string;
 }): LinkKind => {
   if (link.url !== undefined) return "web";
-  const extension = extensionOf((link.file ?? "").split("/").at(-1) ?? "");
+  const extension = linkFileExtension((link.file ?? "").split("/").at(-1) ?? "");
   return (MARKDOWN_EXTENSIONS as readonly string[]).includes(extension ?? "")
     ? "markdown"
     : "document";
