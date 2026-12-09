@@ -12,7 +12,7 @@
 .as-page-bar {
   display: flex;
   align-items: center;
-  padding-bottom: 6px;
+  padding-bottom: 1px;
   container: bar / inline-size;
 }
 

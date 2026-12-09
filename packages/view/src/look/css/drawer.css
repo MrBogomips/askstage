@@ -9,8 +9,8 @@
 .as-shell {
   --tab-height: 30px;
   /* What the pinned panel keeps when the cards give way to one line: its head (a control and the
-     room above it), one card line, the commands, their spacing and the panel's own padding. */
-  --drawer-floor: calc(var(--target) * 2 + 6px + 24px + 16px + 4px);
+     room above it), one card line, the commands and their spacing. */
+  --drawer-floor: calc(var(--target) * 2 + 2px + 24px + 16px);
 }
 
 .as-drawer {
@@ -26,14 +26,16 @@
 /* Open, the drawer is as tall as its cards, up to 46% of the main area (its floor, when that is
    more); past it the cards scroll in their own box. The head and the commands keep their size. */
 .as-drawer[data-open] {
-  --drawer-min: var(--drawer-floor);
+  /* The shell measures the panel's parts as they are laid out (--drawer-fit); the sum of the
+     sheet's own is the least it can be before that. */
+  --drawer-min: max(var(--drawer-floor), var(--drawer-fit, 0px));
   min-height: var(--drawer-min);
   max-height: max(var(--drawer-min), 46%);
 }
 
 /* A note shown in it keeps its one line on top of that. */
 .as-drawer[data-open]:has(.as-drawer-note:not([hidden])) {
-  --drawer-min: calc(var(--drawer-floor) + var(--note-floor));
+  --drawer-min: calc(max(var(--drawer-floor), var(--drawer-fit, 0px)) + var(--note-floor));
 }
 
 .as-drawer-tab {
@@ -127,7 +129,6 @@
 
 .as-drawer[data-open] .as-drawer-panel {
   max-height: 100vh;
-  padding: 0 0 4px;
   visibility: visible;
   pointer-events: auto;
 }
@@ -138,7 +139,7 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 34px;
-  padding-top: 6px;
+  padding-top: 2px;
 }
 
 .as-drawer-head > .as-label {
@@ -256,11 +257,17 @@
 
 .as-drawer-cmd-group {
   display: flex;
+  flex: 0 1 auto;
   gap: var(--space-2);
+  min-width: 0;
 }
 
+/* Every command gives way with ellipsis when a font is wider than the window (T-4). */
 .as-drawer-cmds .as-btn {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -316,7 +323,7 @@
 /* A narrow or short window: the spacing is fixed, whatever the tokens say. */
 @media (max-width: 699.98px), (max-height: 519.98px) {
   .as-shell {
-    --drawer-floor: calc(var(--target) * 2 + 2px + 24px + 16px + 4px);
+    --drawer-floor: calc(var(--target) * 2 + 2px + 24px + 16px);
   }
 
   .as-drawer-tab {

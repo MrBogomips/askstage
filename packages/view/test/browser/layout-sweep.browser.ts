@@ -225,7 +225,10 @@ async function measureStates(wanted: {
         continue;
       }
       const hit = document.elementFromPoint(x + width / 2, y + height / 2);
-      if (hit !== node && !node.contains(hit)) unreachable.push(`${name} (covered)`);
+      if (hit !== node && !node.contains(hit))
+        unreachable.push(
+          `${name} (covered by ${(hit as HTMLElement | null)?.outerHTML.slice(0, 90)})`,
+        );
     }
     const main = part("main") as HTMLElement;
     const work = part("work") as HTMLElement;
@@ -242,6 +245,31 @@ async function measureStates(wanted: {
     // whole line. The padding below is what it gives up.
     const cutNotices: string[] = [];
     const aboveMain: string[] = [];
+    if (clipped > 1) {
+      cutNotices.push(
+        "DBGM " +
+          innerWidth +
+          "x" +
+          innerHeight +
+          JSON.stringify([
+            frame.top,
+            frame.bottom,
+            ...[...main.children].map((c) => [
+              c.getAttribute("data-shell"),
+              Math.round(c.getBoundingClientRect().top * 10) / 10,
+              Math.round(c.getBoundingClientRect().bottom * 10) / 10,
+            ]),
+            ...[...(part("answers")?.children ?? [])].map((c) => [
+              "a:" + c.getAttribute("data-shell"),
+              Math.round(c.getBoundingClientRect().top * 10) / 10,
+              Math.round(c.getBoundingClientRect().bottom * 10) / 10,
+            ]),
+            getComputedStyle(part("answers") as Element).getPropertyValue("--drawer-fit"),
+            getComputedStyle(part("answers") as Element).minHeight,
+            getComputedStyle(part("answers") as Element).maxHeight,
+          ]),
+      );
+    }
     for (const name of ["notice", "refused", "send-note"]) {
       const node = part(name) as HTMLElement | null;
       if (node === null || node.hidden || node.clientHeight === 0) continue;

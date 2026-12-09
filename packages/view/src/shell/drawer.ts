@@ -135,6 +135,7 @@ export class Drawer {
    * covers the board; called when something that decides it changed.
    */
   recheck(): void {
+    this.#fit();
     if (!this.state.pinned || this.#covered()) return;
     const cards = cardsOf();
     if (cards.length === 0) return;
@@ -151,6 +152,24 @@ export class Drawer {
       if (span !== undefined) this.#shown.add(keyOf(card), span);
     }
     if (this.unshown() !== before) this.#options.changed();
+  }
+
+  /**
+   * What the open panel keeps when the cards give way to one line: its head, one card line, the
+   * commands and the room between them, as they are laid out now (a font that is taller than the
+   * sheet expects makes them taller). The sheet's cap never takes less (threat model, T-4).
+   */
+  #fit(): void {
+    const panel = part("drawer-panel");
+    const style = getComputedStyle(panel);
+    const head = part("drawer-head").getBoundingClientRect().height;
+    const actions = part("actions").getBoundingClientRect().height;
+    if (head === 0 && actions === 0) return;
+    const rows = Number.parseFloat(getComputedStyle(part("rows")).minHeight) || 0;
+    const gap = Number.parseFloat(style.rowGap) || 0;
+    const padding = Number.parseFloat(style.paddingBottom) || 0;
+    const floor = Math.ceil(head + actions + rows + 2 * gap + padding);
+    part("answers").style.setProperty("--drawer-fit", `${floor}px`);
   }
 
   // ---- The modes ----
