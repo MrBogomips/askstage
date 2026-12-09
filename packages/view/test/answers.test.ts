@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { AnswerMarks, FRESH_MS, SEND_HOLD_MS } from "../src/shell/answers.ts";
 
-// The answers bar's hold and marks (page contract, section 5.2).
+// The answers drawer's hold and marks (page contract, section 5.2).
 
 const page = (questionId: string, number: number) =>
   ({ questionId, number, source: "page" }) as const;

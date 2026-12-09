@@ -963,12 +963,13 @@ describe("F8: what a page hands over under a followed document", () => {
     await board.pinDrawer();
     await row.waitFor();
     await row.locator("summary").click();
-    await until(async () => !(await board.sendHeld()), "Send to be free");
+    await board.waitSendFree();
     await openView(board, "Index", false);
     await followAndRead(board, "Plan");
     await post(frame, answer("delete"));
     await sleep(1_400);
-    expect(await board.sendHeld()).toBe(false);
+    // The second has run out, but the swapped card was not in view: Send stays held for that.
+    expect(await board.sendHeld()).toBe(true);
     await board.page.keyboard.press("Escape");
     await until(async () => !(await viewOf(board).isVisible()), "the view to close");
     expect(await dialogOf(board).isVisible()).toBe(true);

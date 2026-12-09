@@ -30,7 +30,7 @@ export type HelpDeps = {
   readonly openDraft: () => void;
   /** Opens the legend of the marks. */
   readonly openLegend: () => void;
-  /** Called after the menu closed: it may have covered the answers bar. */
+  /** Called after the menu closed: it may have covered the answers drawer. */
   readonly overlayClosed: () => void;
 };
 

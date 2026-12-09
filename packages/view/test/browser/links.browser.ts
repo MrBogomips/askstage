@@ -627,7 +627,7 @@ describe("F8: the holds when the dialog closes", () => {
       await board.pinDrawer();
       await row.waitFor();
       await row.locator("summary").click();
-      await until(async () => !(await board.sendHeld()), "Send to be free");
+      await board.waitSendFree();
       await openLinks(board);
       await post(frame, answer("delete"));
       // The hold runs out while the dialog stays open: the user cannot have seen the swap.

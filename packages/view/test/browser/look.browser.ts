@@ -94,14 +94,12 @@ async function boardWithTwoReady(label: string) {
   const board = await Board.open(world, ask);
   await board.select("retention");
   await board.page.click('[data-option="d30"]');
-  await board.pinDrawer();
-  await board.row("retention").waitFor();
+  await board.row("retention").waitFor({ state: "attached" });
   // The page's question is shown last, so its frame stays for the test to post from.
   await board.select("rollout");
   const frame = await board.readyFrame("rollout");
   await post(frame, answer({ order: ["canary", "all"] }));
-  await board.pinDrawer();
-  await board.row("rollout").waitFor();
+  await board.row("rollout").waitFor({ state: "attached" });
   await until(
     async () => (await board.text("send-all")) === "Send 2 answers",
     "the header to count two answers",
@@ -917,7 +915,7 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
   });
 
   test("a second click while the screen lifts reaches no control of the board (threat model, T-4)", async () => {
-    for (const target of ["close", "decline"]) {
+    for (const target of ["close", "drawer-tab"]) {
       const { board, context } = await openWithMotion(`look-activation-${target}`);
       const box = await board.part(target).boundingBox();
       if (box === null) throw new Error(`no ${target}`);
@@ -963,7 +961,8 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
     const painted = Date.now();
     await until(async () => (await screens(board.page, "activation")) === 0, "the screen gone");
     // Past the hold counted from the painting under the screen, and inside the one counted from
-    // the showing: Send is still held, and the header's Send leaves the answer out and names it.
+    // the showing: Send is still held, and the header's Send, the answer being of the page shown,
+    // pins the drawer, where Send is held too, and lists and sends nothing.
     await sleep(Math.max(0, painted + 1_100 - Date.now()));
     const seen = await board.page.evaluate(() => {
       const part = (name: string) => document.querySelector(`[data-shell="${name}"]`);
@@ -971,11 +970,12 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
       (part("send-all") as HTMLButtonElement).click();
       return {
         held,
-        leftOut: (part("list-held") as HTMLElement | null)?.hidden === false,
+        pinned: part("answers")?.hasAttribute("data-pinned") === true,
+        sendHeld: part("send")?.getAttribute("aria-disabled"),
         listed: document.querySelectorAll('[data-shell="list-dialog"] [data-shell="row"]').length,
       };
     });
-    expect(seen).toEqual({ held: "true", leftOut: true, listed: 0 });
+    expect(seen).toEqual({ held: "true", pinned: true, sendHeld: "true", listed: 0 });
     expect(board.sent("send")).toBe(0);
     await context.close();
   });

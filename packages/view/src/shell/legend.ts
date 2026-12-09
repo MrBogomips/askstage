@@ -107,7 +107,7 @@ export const legendRows = (closed: boolean): HTMLTableRowElement[] =>
 export type LegendDeps = {
   /** Whether the session is closed: its Open question is then Not answered. */
   readonly closed: () => boolean;
-  /** Called after the dialog closed, whatever closed it: it may have covered the answers bar. */
+  /** Called after the dialog closed, whatever closed it: it may have covered the answers drawer. */
   readonly overlayClosed: () => void;
 };
 

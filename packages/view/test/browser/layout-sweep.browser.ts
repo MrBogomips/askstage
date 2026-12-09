@@ -119,13 +119,22 @@ const SIZES = [
 /** The documents' claim: these sizes and larger (EXPERIENCE.md, "A narrow or short window"). */
 const CLAIMED = { width: 360, height: 420 };
 
-const CONTROLS = ["decline", "postpone", "send", "decline-reason", "close", "help", "send-all"];
+const CONTROLS = [
+  "decline",
+  "postpone",
+  "send",
+  "drawer-pin",
+  "drawer-close",
+  "close",
+  "help",
+  "send-all",
+];
 /** The controls to measure at a size: View is not shown under 480 px wide. */
 const controlsAt = (size: { width: number }) => [
   ...CONTROLS,
   ...(size.width >= 480 ? ["view"] : []),
 ];
-const MOVERS = ["decline", "postpone", "send", "decline-reason"];
+const MOVERS = ["decline", "postpone", "send"];
 
 // More than 16 questions, so that the header's meter is the dense one.
 const ids = Array.from({ length: 18 }, (_, index) => `q${index}`);
@@ -451,6 +460,8 @@ async function quietBoard(label: string) {
   const { ask, board, frame } = await openBoard(`${label}-quiet`);
   await post(frame, answerOf("q0", "yes"));
   await until(async () => (await board.page.locator('[data-shell="row"]').count()) === 1, "a row");
+  // The drawer is pinned: its commands are the controls the sweep keeps in view.
+  await board.pinDrawer();
   return { ask, board, frame };
 }
 
@@ -465,6 +476,7 @@ async function worstBoard(label: string, before?: (page: Page) => Promise<void>)
     "a row for each answer",
     15_000,
   );
+  await board.pinDrawer();
   await board.row("q3").locator("summary").click();
   for (const message of [
     "text",
@@ -476,7 +488,8 @@ async function worstBoard(label: string, before?: (page: Page) => Promise<void>)
     await post(frame, message);
   }
   await board.refusedCount(5);
-  // A click during the hold is answered with a note below the rows.
+  // A click after the second of the pinning, with cards not shown, is answered with a note above the drawer.
+  await sleep(1_200);
   await board.page.evaluate(() =>
     (document.querySelector('[data-shell="send"]') as HTMLButtonElement).click(),
   );
@@ -1020,6 +1033,7 @@ describe("T-4: a click aimed at Postpone never declines, whatever the page sends
         async () => (await board.page.locator('[data-shell="row"]').count()) === 1,
         "a row",
       );
+      await board.pinDrawer();
       await sleep(1_300);
       const old = await board.part("postpone").boundingBox();
       expect(old).not.toBeNull();
@@ -1041,40 +1055,31 @@ describe("T-4: a click aimed at Postpone never declines, whatever the page sends
   }
 });
 
-describe("the answers' controls: Decline and its reason above, Postpone and Send below", () => {
-  test("the markup and Tab order are Decline, the reason, Postpone, Send, and the grid puts the reason beside Decline", async () => {
+describe("the answers' controls: Decline… and Postpone at the left, Send at the right", () => {
+  test("the markup and Tab order are Decline…, Postpone, Send, in one row with Send at the right", async () => {
     const { board } = await openBoard("order");
     await board.page.setViewportSize({ width: 700, height: 800 });
     await settle(board);
+    await board.pinDrawer();
     const order = await board.page.evaluate(() =>
-      [...(document.querySelector('[data-shell="actions"]')?.children ?? [])].map((child) =>
+      [...document.querySelectorAll('[data-shell="actions"] [data-shell]')].map((child) =>
         child.getAttribute("data-shell"),
       ),
     );
-    expect(order).toEqual(["decline", "decline-reason", "postpone", "send"]);
+    expect(order).toEqual(["decline", "postpone", "send"]);
     // Tab walks them in that order.
     await board.part("decline").focus();
-    const walked: string[] = [];
-    for (let step = 0; step < 2; step++) {
-      await board.page.keyboard.press("Tab");
-      walked.push(
-        await board.page.evaluate(() => document.activeElement?.getAttribute("data-shell") ?? ""),
-      );
-    }
+    await board.page.keyboard.press("Tab");
+    expect(
+      await board.page.evaluate(() => document.activeElement?.getAttribute("data-shell")),
+    ).toBe("postpone");
     // (Send is disabled while no answer is ready, and Tab passes it.)
-    expect(walked).toEqual(["decline-reason", "postpone"]);
     const at = async (name: string) => (await board.part(name).boundingBox()) as Box2;
-    const [decline, reason, postpone, send] = [
-      await at("decline"),
-      await at("decline-reason"),
-      await at("postpone"),
-      await at("send"),
-    ];
-    expect(reason.y).toBe(decline.y);
-    expect(send.y).toBe(postpone.y);
-    expect(postpone.y).toBeGreaterThan(decline.y + decline.height - 1);
-    expect(postpone.x).toBe(decline.x);
-    expect(send.x).toBe(reason.x);
+    const [decline, postpone, send] = [await at("decline"), await at("postpone"), await at("send")];
+    expect(postpone.y).toBe(decline.y);
+    expect(send.y).toBe(decline.y);
+    expect(postpone.x).toBeGreaterThan(decline.x + decline.width - 1);
+    expect(send.x).toBeGreaterThan(postpone.x + postpone.width - 1);
     await board.close();
   });
 });

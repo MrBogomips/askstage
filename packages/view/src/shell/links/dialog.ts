@@ -35,7 +35,7 @@ import {
 export type LinksDialogDeps = {
   /** Asks the session process to open the file the link `key` names; the one request the dialog makes. */
   readonly open: (key: number) => Promise<Reply>;
-  /** Called after the dialog closed, whatever closed it: it may have covered the answers bar. */
+  /** Called after the dialog closed, whatever closed it: it may have covered the answers drawer. */
   readonly overlayClosed: () => void;
   /** Whether the board is reached over the network, where no file is opened. */
   readonly network: () => boolean;

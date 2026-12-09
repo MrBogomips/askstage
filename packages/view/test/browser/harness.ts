@@ -554,10 +554,36 @@ export class Board {
     });
   }
 
+  /**
+   * The user reads the cards: scrolls the cards' box through, a screen at a time, so that every card
+   * has been in view while the drawer is pinned (a card taller than the box needs the scroll).
+   */
+  async showAllCards(): Promise<void> {
+    await this.pinDrawer();
+    await this.part("rows").evaluate(async (rows) => {
+      const wait = () => new Promise<void>((done) => setTimeout(done, 70));
+      rows.scrollTop = 0;
+      await wait();
+      const step = Math.max(6, rows.clientHeight - 8);
+      for (let at = 0; at < rows.scrollHeight; at += step) {
+        rows.scrollTop = at;
+        await wait();
+      }
+      rows.scrollTop = rows.scrollHeight;
+      await wait();
+      rows.scrollTop = 0;
+    });
+  }
+
+  /** Pins the drawer and waits until Send would send: the second over, every card shown, no hold. */
+  async waitSendFree(): Promise<void> {
+    await this.showAllCards();
+    await until(async () => !(await this.sendHeld()), "Send to be free");
+  }
+
   /** The user's click on "Send", once the button would send: the drawer pinned, its second over. */
   async clickSend(): Promise<void> {
-    await this.pinDrawer();
-    await until(async () => !(await this.sendHeld()), "Send to be free");
+    await this.waitSendFree();
     await this.part("send").click();
   }
 

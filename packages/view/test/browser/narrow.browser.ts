@@ -314,18 +314,19 @@ describe("the chat in place of the main area, under 700 px wide", () => {
 
     await board.part("chat-toggle").click();
     expect(await board.sendHeld()).toBe(true);
-    // The header's Send leaves the answer out and names it, as under the activation screen.
+    // The answer is of the page shown, so the header's Send pins the drawer and sends nothing: Send
+    // there is held, from the pinning and from the answer's own hold, as under the activation screen.
     const seen = await board.page.evaluate(() => {
       const part = (name: string) => document.querySelector(`[data-shell="${name}"]`);
       (part("send-all") as HTMLButtonElement).click();
       return {
-        leftOut: (part("list-held") as HTMLElement | null)?.hidden === false,
+        pinned: part("answers")?.hasAttribute("data-pinned") === true,
+        held: part("send")?.getAttribute("aria-disabled"),
         listed: document.querySelectorAll('[data-shell="list-dialog"] [data-shell="row"]').length,
       };
     });
-    expect(seen).toEqual({ leftOut: true, listed: 0 });
+    expect(seen).toEqual({ pinned: true, held: "true", listed: 0 });
     expect(board.sent("send")).toBe(0);
-    await board.page.keyboard.press("Escape");
     // The hold is a moment, not for good.
     await until(async () => !(await board.sendHeld()), "the hold to end", 4_000);
     await board.close();

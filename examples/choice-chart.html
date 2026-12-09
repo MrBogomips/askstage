@@ -122,7 +122,7 @@
     if (state?.closed) status.textContent = "This session is closed.";
     else if (question?.status === "answered") status.textContent = "Sent. The answer is final.";
     else if (question?.status === "declined") status.textContent = "Declined.";
-    else status.textContent = held ? "Ready to send from the answers bar." : "Choose one option.";
+    else status.textContent = held ? "Ready to send from the answers drawer." : "Choose one option.";
   }
 
   render();

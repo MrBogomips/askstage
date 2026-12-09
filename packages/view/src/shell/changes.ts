@@ -1,6 +1,6 @@
 // When each unsent answer of the board last changed, whichever page shows it. "Send n answers" in
 // the header covers answers that are not on screen: one a page changed a moment ago is left out of
-// that Send and named (threat model, T-4, Rules), as the answers bar holds its own "Send".
+// that Send and named (threat model, T-4, Rules), as the answers drawer holds its own "Send".
 
 import { type BarRow, SEND_HOLD_MS } from "./answers.ts";
 

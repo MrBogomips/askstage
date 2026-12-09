@@ -114,10 +114,7 @@ describe("D8: Send sends what the answers bar shows", () => {
         async () => (await row.locator('[data-shell="value-text"]').textContent())?.includes(text),
         `the value view to show ${text}`,
       );
-    const free = async () => {
-      await board.pinDrawer();
-      await until(async () => !(await board.sendHeld()), "Send to be free");
-    };
+    const free = () => board.waitSendFree();
     const sentSoFar = async () => (await world.session.collect(ask)).events.length;
 
     // The drawer is pinned and its second is over. A page hands over an answer: for the next second

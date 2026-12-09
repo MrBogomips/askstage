@@ -496,12 +496,13 @@ describe("F8: the holds when the view closes", () => {
       await board.pinDrawer();
       await row.waitFor();
       await row.locator("summary").click();
-      await until(async () => !(await board.sendHeld()), "Send to be free");
+      await board.waitSendFree();
       await openView(board, "Design notes");
       await post(frame, answer("delete"));
       // The hold runs out while the view is open: the user cannot have seen the swap.
       await sleep(1400);
-      expect(await board.sendHeld()).toBe(false);
+      // The second has run out, but the swapped card was not in view: Send stays held for that.
+      expect(await board.sendHeld()).toBe(true);
       if (how === "Escape") await board.page.keyboard.press("Escape");
       else await board.part("links-doc-close").click();
       await until(async () => !(await viewOf(board).isVisible()), "the view to close");

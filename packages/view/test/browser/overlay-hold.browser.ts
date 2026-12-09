@@ -165,17 +165,23 @@ const OVERLAYS = {
 } as const;
 
 /** A board at 700x420 with a page answer the user has read, and the hold over. */
-async function readyBoard(label: string, read: boolean) {
+async function readyBoard(label: string, read: boolean, alsoPlain = false) {
   const ask = await newAsk(world, label);
   const board = await Board.open(world, ask);
   await board.page.setViewportSize(VIEWPORT);
+  if (alsoPlain) {
+    // An answer ready on another page too, so that the header's Send lists them.
+    await board.select("retention");
+    await board.page.click('[data-option="d30"]');
+    await until(async () => board.draftOf("retention") !== undefined, "the draft of retention");
+  }
   const frame = await board.pageFrame("rollout");
   await post(frame, answer("keep"));
   const row = board.row("rollout");
   await board.pinDrawer();
   await row.waitFor();
   if (read) await row.locator("summary").click();
-  await until(async () => !(await board.sendHeld()), "Send to be free");
+  await board.waitSendFree();
   return { ask, board, frame, row };
 }
 
@@ -208,7 +214,7 @@ for (const [name, overlay] of Object.entries(OVERLAYS)) {
   }
 
   test(`T-4: "Send n answers" in the header leaves out an answer changed under the ${name} and names it`, async () => {
-    const { ask, board, frame } = await readyBoard(`overlay-all-${slug(name)}`, false);
+    const { ask, board, frame } = await readyBoard(`overlay-all-${slug(name)}`, false, true);
     await overlay.open(board);
     await post(frame, answer("delete"));
     await sleep(1400);
@@ -408,7 +414,7 @@ test("a Send that finds a menu open over answers no page handed over is answered
   await board.page.setViewportSize(VIEWPORT);
   await board.select("retention");
   await board.page.click('[data-option="d30"]');
-  await until(async () => !(await board.sendHeld()), "Send to be free");
+  await board.waitSendFree();
   await board.part("view").click();
   await board.part("send").evaluate((send) => (send as HTMLElement).click());
   await until(

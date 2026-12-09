@@ -69,7 +69,7 @@ export type MarkdownViewDeps = {
   ) => Promise<Reply>;
   /** Asks the session process to open that file in its application (the board request `open`). */
   readonly open: (key: number) => Promise<Reply>;
-  /** Called after the view closed, whatever closed it: it may have covered the answers bar. */
+  /** Called after the view closed, whatever closed it: it may have covered the answers drawer. */
   readonly overlayClosed: () => void;
   /** Whether the board is reached over the network, where no file is opened. */
   readonly network: () => boolean;

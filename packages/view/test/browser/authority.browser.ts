@@ -764,7 +764,7 @@ describe("D11: the plain form keeps what the user did", () => {
       await until(() => (board.draftOf("regions") !== undefined) === held, `${step} to be held`);
     }
     expect(await chosen(board)).toEqual(["eu"]);
-    await board.part("postpone").click();
+    await board.command("postpone");
     await until(
       () =>
         board.lastState().questions.find((q: { id: string }) => q.id === "regions")?.status ===
@@ -864,7 +864,7 @@ describe("EXPERIENCE: Answering", () => {
     const ask = await newAsk(world, "postpone");
     const board = await Board.open(world, ask);
     await board.pageFrame("guarantee");
-    await board.part("postpone").click();
+    await board.command("postpone");
     await until(
       async () => (await world.session.collect(ask)).events.length >= 2,
       "both questions of the page to be postponed",
@@ -884,8 +884,14 @@ describe("EXPERIENCE: Answering", () => {
     const declining = await newAsk(world, "decline");
     const second = await Board.open(world, declining);
     await second.pageFrame("guarantee");
+    // Decline… asks first, in a dialog that takes the reason and holds "Decline n" for a second.
+    await second.command("decline");
     await second.part("decline-reason").fill("Not needed");
-    await second.part("decline").click();
+    await until(
+      async () => (await second.part("decline-confirm").getAttribute("aria-disabled")) === "false",
+      "the dialog's second to end",
+    );
+    await second.part("decline-confirm").click();
     await until(
       async () => (await world.session.collect(declining)).events.length >= 2,
       "both questions of the page to be declined",

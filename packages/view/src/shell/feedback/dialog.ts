@@ -20,7 +20,7 @@ import { DraftState, handOver } from "./hand-over.ts";
 export type DialogDeps = {
   readonly askId: string;
   readonly token: string;
-  /** Called after the dialog closed, whatever closed it: it may have covered the answers bar. */
+  /** Called after the dialog closed, whatever closed it: it may have covered the answers drawer. */
   readonly overlayClosed: () => void;
   /** Draws one frame of the shared tab on the canvas; the browser's own sharing unless a test gives one. */
   readonly take?: (canvas: HTMLCanvasElement) => Promise<void>;
@@ -205,7 +205,7 @@ export class FeedbackDialog {
   async #capture(): Promise<void> {
     say(part("feedback-note"), undefined);
     // The dialog steps aside, so that the picture shows the session and not the dialog over it.
-    // The answers bar is uncovered until the dialog shows again, so the board is told now, once:
+    // The answers drawer is uncovered until the dialog shows again, so the board is told now, once:
     // the close event that follows finds it told.
     const dialog = this.#dialog;
     this.#tell();
