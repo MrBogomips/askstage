@@ -53,7 +53,9 @@
         "link-not-named",
         "link-target",
         "link-picture",
-        "link-busy"
+        "link-busy",
+        "unknown-picture",
+        "picture-missing"
       ]
     },
     "detail": {

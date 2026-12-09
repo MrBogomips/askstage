@@ -43,6 +43,7 @@ import preferenceValues from "./preference-values.json" with { type: "json" };
 import preferences from "./preferences.json" with { type: "json" };
 import read from "./read.json" with { type: "json" };
 import refused from "./refused.json" with { type: "json" };
+import reveal from "./reveal.json" with { type: "json" };
 import send from "./send.json" with { type: "json" };
 import state from "./state.json" with { type: "json" };
 import ticket from "./ticket.json" with { type: "json" };
@@ -52,8 +53,10 @@ import version from "./version.json" with { type: "json" };
 // `advance` preference (Issue #91) and links (Issue #82): the board document's links, the requests
 // `read` and `open`, the message `document` and the refusals of a link. 1.4: what a document names
 // (Issue #124): `read` takes `via`, `document` names its `file`, the request `picture` and the message
-// `picture`, and the refusals `link-not-named`, `link-target`, `link-picture` and `link-busy`.
-export const BOARD_PROTOCOL_VERSION = "1.4";
+// `picture`, and the refusals `link-not-named`, `link-target`, `link-picture` and `link-busy`. 1.5: showing
+// a saved session picture (Issue #92): the request `reveal` and the refusals `unknown-picture` and
+// `picture-missing`.
+export const BOARD_PROTOCOL_VERSION = "1.5";
 
 /** The latest chat messages a `state` message carries. */
 export const THREAD_WINDOW = 50;
@@ -100,6 +103,8 @@ export const boardProtocol: SchemaSet = {
     // Minor 1.4: what a document names (Issue #124).
     picture,
     pictureMessage,
+    // Minor 1.5: showing a saved session picture (Issue #92).
+    reveal,
   ],
 };
 
@@ -132,6 +137,8 @@ export const BOARD_PROTOCOL_MESSAGES = {
     open: "urn:askstage:board-protocol:open",
     // Minor 1.4.
     picture: "urn:askstage:board-protocol:picture",
+    // Minor 1.5.
+    reveal: "urn:askstage:board-protocol:reveal",
   },
   toPage: {
     board: "urn:askstage:board-protocol:board",
@@ -221,6 +228,12 @@ export type PictureRequest = Request & {
   readonly target: string;
 };
 
+/**
+ * Minor 1.5: the session picture the feedback dialog saved, shown in the system's file manager.
+ * `picture` is the number the picture route answered with (`PictureSavedBody`), never a path.
+ */
+export type RevealRequest = Request & { readonly type: "reveal"; readonly picture: number };
+
 /** A request of the shell, after `connect`. */
 export type ShellRequest =
   | TicketRequest
@@ -233,7 +246,8 @@ export type ShellRequest =
   | PreferencesRequest
   | ReadRequest
   | OpenRequest
-  | PictureRequest;
+  | PictureRequest
+  | RevealRequest;
 
 export type PageMessage = ConnectMessage | ShellRequest;
 
@@ -452,7 +466,11 @@ export type RefusalReason =
   // Minor 1.4: the file is not a picture of its type, or declares more pixels than the view shows.
   | "link-picture"
   // Minor 1.4: the ask asked for linked files faster than the session process answers them.
-  | "link-busy";
+  | "link-busy"
+  // Minor 1.5: the number is not one of the pictures this ask saved in this run.
+  | "unknown-picture"
+  // Minor 1.5: the picture is no longer there, or no longer a plain file under the media folder.
+  | "picture-missing";
 
 export type RefusedMessage = Versioned & {
   readonly type: "refused";

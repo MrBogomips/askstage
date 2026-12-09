@@ -102,6 +102,8 @@ const toHost = {
     via: ["plan.md"],
     target: "img/flow.png",
   },
+  // Minor 1.5: the session picture the feedback dialog saved, shown in the file manager (Issue #92).
+  reveal: { version, type: "reveal", id: 14, picture: 2 },
 } as const;
 const toPage = {
   board: { version, type: "board", document },
@@ -147,7 +149,7 @@ const hostPaths = (message: unknown) => problemPaths(validateBoardMessage("toHos
 const pagePaths = (message: unknown) => problemPaths(validateBoardMessage("toPage", message));
 
 describe("the board protocol (owner board-host)", () => {
-  test("the message types are the shell's twelve requests to the host and the host's ten messages to the page", () => {
+  test("the message types are the shell's thirteen requests to the host and the host's ten messages to the page", () => {
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toHost)).toEqual([
       "connect",
       "ticket",
@@ -161,6 +163,7 @@ describe("the board protocol (owner board-host)", () => {
       "read",
       "open",
       "picture",
+      "reveal",
     ]);
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toHost)).toEqual(Object.keys(toHost));
     expect(Object.keys(BOARD_PROTOCOL_MESSAGES.toPage)).toEqual([
@@ -1017,6 +1020,9 @@ describe("refused", () => {
     "link-target",
     "link-picture",
     "link-busy",
+    // Minor 1.5: showing a saved session picture (Issue #92).
+    "unknown-picture",
+    "picture-missing",
   ];
 
   test.each(reasons)("a refusal for the reason %s validates", (reason) => {
@@ -1233,8 +1239,8 @@ describe("links (minor 1.3)", () => {
     },
   });
 
-  test("the protocol is at 1.4: links came with 1.3, what a document names with 1.4", () => {
-    expect(BOARD_PROTOCOL_VERSION).toBe("1.4");
+  test("the protocol is at 1.5: links came with 1.3, what a document names with 1.4, showing a saved picture with 1.5", () => {
+    expect(BOARD_PROTOCOL_VERSION).toBe("1.5");
   });
 
   test("F1: the board's document carries the links of the ask and of each question, each with its key, kind and target", () => {
@@ -1426,5 +1432,30 @@ describe("what a document names (minor 1.4, Issue #124)", () => {
 
   test("a 1.3 `read` without `via` is a 1.4 `read`", () => {
     expect(validateBoardMessage("toHost", { ...toHost.read, version: "1.3" }).ok).toBe(true);
+  });
+});
+
+describe("showing a saved session picture (minor 1.5, Issue #92)", () => {
+  test("the `reveal` request names a picture by its number and nothing else", () => {
+    const request = toHost.reveal;
+    expect(validateBoardMessage("toHost", request).ok).toBe(true);
+    expect(validateBoardMessage("toHost", { ...request, picture: MAX_ID }).ok).toBe(true);
+    expect(hostPaths({ ...request, picture: 0 })).toEqual(["/picture"]);
+    expect(hostPaths({ ...request, picture: "2" })).toEqual(["/picture"]);
+    expect(hostPaths({ ...request, picture: 1.5 })).toEqual(["/picture"]);
+    expect(hostPaths({ ...request, picture: MAX_ID + 1 })).toEqual(["/picture"]);
+    const { picture: _, ...bare } = request;
+    expect(hostPaths(bare)).toEqual(["/picture"]);
+  });
+
+  test("no path, file, address, key or way rides on it", () => {
+    const request = toHost.reveal;
+    for (const field of ["path", "file", "url", "key", "via", "target", "folder"]) {
+      expect(hostPaths({ ...request, [field]: "x" })).toEqual([`/${field}`]);
+    }
+  });
+
+  test("the version is checked as for every request", () => {
+    expect(validateBoardMessage("toHost", { ...toHost.reveal, version: "2.0" }).ok).toBe(false);
   });
 });

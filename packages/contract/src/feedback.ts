@@ -29,6 +29,23 @@ export const FEEDBACK_LIMITS = {
   picturesPerAsk: 20,
 } as const;
 
+/**
+ * How the system's file manager shows a saved session picture (Issue #92): `file` selects the
+ * picture in Finder (macOS), `folder` opens `.askstage/media/` in the desktop's file manager (Linux).
+ */
+export type RevealAs = "file" | "folder";
+
+/**
+ * The body of the picture route's answer once the picture is saved (`BOARD_RESPONSES.pictureSaved`):
+ * `path` is the file under `MEDIA_FOLDER`, relative to the project root; `reveal` is there only when
+ * the session process can show the picture in the file manager, with the number the board's
+ * `reveal` request names it by (board protocol 1.5) and how it is shown.
+ */
+export type PictureSavedBody = {
+  readonly path: string;
+  readonly reveal?: { readonly key: number; readonly as: RevealAs };
+};
+
 export type IssueKind = "bug" | "feedback";
 
 /** The agent's draft, as the `feedback` action carries it. */
