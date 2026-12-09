@@ -323,7 +323,7 @@ export class Shell {
     if (showCurrent(part("list"))) this.#railAt = active;
   }
 
-  /** The holds started again (an overlay closed): the bar shows them, nothing else is drawn. */
+  /** The holds started again (an overlay closed): the drawer shows them, nothing else is drawn. */
   #redrawBar(): void {
     const board = this.#board;
     if (board === undefined || this.#active === undefined || this.#ended) return;
