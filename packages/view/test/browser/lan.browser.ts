@@ -10,6 +10,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { boardSocketProtocols } from "@askstage/contract";
 import {
   Board,
   newAsk,
@@ -201,12 +202,15 @@ const raw = (
     sent.end();
   });
 
-const UPGRADE = {
+// The upgrade as the shell makes it, offering the board's token as the subprotocols (Issue #9): what
+// the rows below pass or fail is the `Host` and the `Origin`.
+const upgradeFor = (token: string) => ({
   connection: "Upgrade",
   upgrade: "websocket",
   "sec-websocket-version": "13",
   "sec-websocket-key": "c3Bpa2Utc3Bpa2Utc3Bpaw==",
-};
+  "sec-websocket-protocol": boardSocketProtocols(token).join(", "),
+});
 
 describe("C3, the LAN half: the Host check and the Origin check", () => {
   test("C3: in the browser, the configured name opens the board and a name nobody configured gets 403 with a valid token in the address", async () => {
@@ -249,6 +253,7 @@ describe("C3, the LAN half: the Host check and the Origin check", () => {
     const path = `${new URL(ask.board).pathname}${new URL(ask.board).search}`;
     const socketPath = `/ws/${ask.askId}`;
     const host = `${LAN_NAME}:${port}`;
+    const UPGRADE = upgradeFor(new URL(ask.board).searchParams.get("t") ?? "");
     const statuses = {
       configured: await raw(port, path, { host }),
       loopback: await raw(port, path, { host: `127.0.0.1:${port}` }),
