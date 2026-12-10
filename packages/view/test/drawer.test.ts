@@ -550,6 +550,16 @@ describe("what was shown", () => {
     expect(drawer.unshown()).toBe(1);
   });
 
+  test("a click in the page starts the count over", () => {
+    tab().click();
+    advance(1_000);
+    expect(drawer.unshown()).toBe(1);
+    part("page-body").dispatchEvent(new window.Event("pointerdown") as unknown as Event);
+    covered = true;
+    tab().click();
+    expect(drawer.unshown()).toBe(2);
+  });
+
   test("a card whose draft changed is another card: it has to be in view again", () => {
     tab().click();
     expect(drawer.unshown()).toBe(1);

@@ -9,7 +9,7 @@
 import { part } from "./dom.ts";
 import { DrawerState, PREVIEW_CLOSE_MS, PREVIEW_OPEN_MS } from "./drawer-model.ts";
 import { type Rect, ShownRecord, visibleSpan } from "./drawer-seen.ts";
-import { iconMarkup } from "./icons.ts";
+import { icon } from "./icon.ts";
 import { type HoldClock, systemHoldClock } from "./links/hold.ts";
 
 export type DrawerOptions = {
@@ -211,7 +211,7 @@ export class Drawer {
     tab.dataset.step = step;
     tab.title = next.words;
     part("drawer-tab-next").textContent = next.words;
-    part("drawer-tab-act").innerHTML = iconMarkup(next.icon, "s");
+    part("drawer-tab-act").replaceChildren(icon(next.icon, "s"));
     part("rows").toggleAttribute("inert", !open);
     part("actions").toggleAttribute("inert", !live);
   }
@@ -350,8 +350,11 @@ export class Drawer {
     addEventListener(
       "blur",
       () => {
-        const active = document.activeElement;
-        if (active instanceof HTMLIFrameElement && body.contains(active)) this.#pageClicked();
+        // One task later: at the blur itself Firefox still names the body as the focused element.
+        setTimeout(() => {
+          const active = document.activeElement;
+          if (active instanceof HTMLIFrameElement && body.contains(active)) this.#pageClicked();
+        }, 0);
       },
       { signal },
     );
