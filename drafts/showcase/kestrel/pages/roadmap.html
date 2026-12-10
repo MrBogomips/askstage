@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kestrel 3.0 · roadmap</title>
+<style>
+  :root { --ground: #09090B; --surface: #18181B; --line: #27272A; --edge: #3F3F46; --text: #FAFAFA; --body: #D4D4D8; --muted: #A1A1AA; --warn: #F59E0B; --ink-1: #FAFAFA; --on-ink: #18181B;
+          --c-checkout: #8B5CF6; --c-payments: #10B981; --c-mobile: #F43F5E; --c-platform: #0EA5E9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: var(--space-5, 24px); background: var(--ground); color: var(--body); font: 14px/1.5 var(--font-sans, system-ui), sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .eyebrow { margin: 0; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { margin: 2px 0 4px; font: 600 22px/1.25 var(--font-brand, var(--font-sans, system-ui)), sans-serif; color: var(--text); }
+  .lede { margin: 0; max-width: 60ch; }
+  .meter { min-width: 260px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-panel, 10px); background: var(--surface); }
+  .meter .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .meter b { font-size: 22px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .meter .bar { position: relative; height: 8px; margin-top: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, var(--c-platform), var(--c-checkout)); transition: width .35s cubic-bezier(.2,.8,.2,1); }
+  .meter.over .fill { background: var(--warn); }
+  .meter .note { margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .meter.over .note { color: var(--warn); }
+
+  .board { position: relative; border: 1px solid var(--line); border-radius: var(--radius-panel, 10px); background: var(--surface); overflow: hidden; }
+  .months, .lane { display: grid; grid-template-columns: 120px 1fr; }
+  .months { border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .months .cols { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .months .cols span { padding: 8px 10px; border-left: 1px solid var(--line); }
+  .lane { border-bottom: 1px solid var(--line); min-height: 112px; }
+  .lane:last-child { border-bottom: 0; }
+  .lane-name { display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: var(--text); font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .track { position: relative; background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: calc(100% / 6) 100%; }
+  .epic { position: absolute; height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; font: 500 12.5px/1 var(--font-sans, system-ui), sans-serif; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: transform .15s, background .2s, opacity .2s, box-shadow .2s; }
+  .epic:hover:not(:disabled) { transform: translateY(-1px); }
+  .epic:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .epic[aria-pressed="true"] { background: color-mix(in srgb, var(--hue) 78%, transparent); box-shadow: 0 6px 18px -8px var(--hue); color: #fff; }
+  .epic[aria-pressed="false"] { background: transparent; border: 1px dashed color-mix(in srgb, var(--hue) 70%, var(--line)); color: var(--muted); }
+  .epic .wk { margin-left: auto; padding-left: 8px; opacity: .85; font-variant-numeric: tabular-nums; }
+  .epic.late[aria-pressed="true"] { background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,.18) 6px 12px); }
+  .epic:disabled { cursor: default; }
+  .cut { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--text); pointer-events: none; opacity: .75; }
+  .cut span { position: absolute; bottom: 8px; left: 6px; padding: 2px 8px; border-radius: 99px; background: var(--text); color: var(--ground); font-size: 11px; font-weight: 600; white-space: nowrap; }
+  svg.deps { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  svg.deps path { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+  svg.deps path.broken { stroke: var(--warn); stroke-dasharray: none; }
+  svg.deps marker path { fill: var(--muted); stroke: none; }
+
+  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 12px; }
+  .legend i { display: inline-block; width: 22px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: middle; }
+  .warns { margin: 10px 0 0; padding: 0; list-style: none; color: var(--warn); font-size: 13px; }
+  .warns li::before { content: "▲ "; }
+  button.action { min-height: 44px; padding: max(var(--space-2, 8px), 6px) max(var(--space-4, 16px), 8px); border: 1px solid var(--edge, var(--line)); border-radius: var(--radius-control, 6px); background: var(--ink-1); color: var(--on-ink); font: 600 14px var(--font-sans, system-ui), sans-serif; cursor: pointer; }
+  button.action.ghost { background: transparent; color: var(--text); }
+  button.action:disabled { opacity: .5; cursor: default; }
+  #status { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <p class="eyebrow">Kestrel Checkout · H2 2027</p>
+    <h1>What ships in the 3.0 release?</h1>
+    <p class="lede">Click an epic to put it in or take it out. The 3.0 cut is on <b>31 October</b>; the team has <b>42 engineer-weeks</b> before it.</p>
+  </div>
+  <div class="meter" id="meter" aria-live="polite">
+    <div class="top"><span>Capacity used</span><span><b id="used">0</b> / 42 wk</span></div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="note" id="note"></div>
+  </div>
+</header>
+
+<div class="board" id="board">
+  <div class="months"><span></span><div class="cols"><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div></div>
+  <div id="lanes"></div>
+</div>
+
+<ul class="warns" id="warns"></ul>
+
+<div class="foot">
+  <div class="legend">
+    <span><i style="background: var(--c-checkout)"></i>In 3.0</span>
+    <span><i style="border: 1px dashed var(--muted)"></i>Later</span>
+    <span><i style="background: repeating-linear-gradient(135deg, var(--muted) 0 3px, transparent 3px 6px)"></i>Ends after the cut</span>
+    <span>⇢ depends on</span>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+    <span id="status" aria-live="polite"></span>
+    <button type="button" class="action ghost" id="suggested">Use the suggested scope</button>
+  </div>
+</div>
+
+<script>
+  // ---- What this page asks ----
+  const QUESTION = "scope";
+  const CAPACITY = 42;
+  const CUT_WEEK = 17.5; // weeks from 1 July: 31 October
+  const WEEKS = 26;
+  const LANES = [
+    { id: "checkout", name: "Checkout", hue: "var(--c-checkout)" },
+    { id: "payments", name: "Payments", hue: "var(--c-payments)" },
+    { id: "mobile", name: "Mobile", hue: "var(--c-mobile)" },
+    { id: "platform", name: "Platform", hue: "var(--c-platform)" },
+  ];
+  const EPICS = [
+    { id: "one-tap", lane: "checkout", row: 0, name: "One-tap checkout", start: 3, end: 12, weeks: 10, needs: "risk-v2" },
+    { id: "saved-carts", lane: "checkout", row: 1, name: "Saved carts across devices", start: 9, end: 17, weeks: 6 },
+    { id: "gift-cards", lane: "checkout", row: 0, name: "Gift cards", start: 14, end: 22, weeks: 5 },
+    { id: "wallets", lane: "payments", row: 0, name: "Wallet payments", start: 1, end: 9, weeks: 7 },
+    { id: "instalments", lane: "payments", row: 1, name: "Pay in instalments", start: 8, end: 20, weeks: 9, needs: "ledger" },
+    { id: "payouts", lane: "payments", row: 0, name: "Multi-currency payouts", start: 16, end: 26, weeks: 6 },
+    { id: "offline", lane: "mobile", row: 0, name: "Offline basket", start: 0, end: 6, weeks: 4 },
+    { id: "price-drop", lane: "mobile", row: 1, name: "Price-drop alerts", start: 6, end: 12, weeks: 3 },
+    { id: "widget", lane: "mobile", row: 0, name: "Home-screen widget", start: 18, end: 24, weeks: 3 },
+    { id: "risk-v2", lane: "platform", row: 0, name: "Risk engine v2", start: 0, end: 8, weeks: 6 },
+    { id: "ledger", lane: "platform", row: 1, name: "Event ledger", start: 3, end: 13, weeks: 7 },
+    { id: "observability", lane: "platform", row: 0, name: "Tracing everywhere", start: 11, end: 17, weeks: 3 },
+  ];
+  const SUGGESTED = ["one-tap", "risk-v2", "wallets", "offline", "price-drop", "ledger", "observability"];
+
+  // ---- The bridge ----
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let state = null;
+  const questionOf = (id) => state?.questions.find((question) => question.id === id);
+  const isLocked = (id) => {
+    const question = questionOf(id);
+    return !question || state.closed !== null || question.status === "answered" || question.status === "declined";
+  };
+  const answer = (id, value, summary) => {
+    if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
+  };
+  let applied = [];
+  const applyTheme = (theme) => {
+    const root = document.documentElement.style;
+    const tokens = theme?.tokens ?? {};
+    for (const name of applied) if (!Object.hasOwn(tokens, name)) root.removeProperty(`--${name}`);
+    for (const [name, value] of Object.entries(tokens)) root.setProperty(`--${name}`, value);
+    applied = Object.keys(tokens);
+  };
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1) return;
+    if (event.data.type === "state") {
+      state = event.data;
+      applyTheme(state.theme);
+      render();
+    } else if (event.data.type === "closed") {
+      state = { ...(state ?? { questions: [] }), closed: { by: event.data.by, reason: event.data.reason } };
+      render();
+    }
+  });
+
+  // ---- The page ----
+  const pct = (week) => `calc(${(week / WEEKS) * 100}% + 2px)`;
+  const width = (epic) => `calc(${((epic.end - epic.start) / WEEKS) * 100}% - 4px)`;
+  const buttons = new Map();
+  const lanes = document.getElementById("lanes");
+  for (const lane of LANES) {
+    const row = document.createElement("div");
+    row.className = "lane";
+    row.innerHTML = `<div class="lane-name"><span class="dot" style="background:${lane.hue}"></span>${lane.name}</div><div class="track"></div>`;
+    const track = row.querySelector(".track");
+    for (const epic of EPICS.filter((e) => e.lane === lane.id)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "epic" + (epic.end > CUT_WEEK ? " late" : "");
+      button.style.setProperty("--hue", lane.hue);
+      button.style.left = pct(epic.start);
+      button.style.width = width(epic);
+      button.style.top = `${18 + epic.row * 44}px`;
+      button.innerHTML = `<span>${epic.name}</span><span class="wk">${epic.weeks} wk</span>`;
+      button.title = `${epic.name}: ${epic.weeks} engineer-weeks`;
+      button.addEventListener("click", () => toggle(epic.id));
+      track.append(button);
+      buttons.set(epic.id, button);
+    }
+    lanes.append(row);
+  }
+  const board = document.getElementById("board");
+  const cut = document.createElement("div");
+  cut.className = "cut";
+  cut.style.left = `calc(120px + (100% - 120px) * ${CUT_WEEK / WEEKS})`;
+  cut.innerHTML = "<span>3.0 cut · 31 Oct</span>";
+  board.append(cut);
+  const svgNS = "http://www.w3.org/2000/svg";
+  const deps = document.createElementNS(svgNS, "svg");
+  deps.setAttribute("class", "deps");
+  deps.innerHTML = '<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>';
+  board.append(deps);
+
+  const heldEpics = () => {
+    const value = questionOf(QUESTION)?.answer?.value;
+    return Array.isArray(value?.epics) ? value.epics : null;
+  };
+  const totalOf = (ids) => EPICS.filter((e) => ids.includes(e.id)).reduce((sum, e) => sum + e.weeks, 0);
+  const send = (ids) => {
+    const ordered = EPICS.map((e) => e.id).filter((id) => ids.includes(id));
+    const weeks = totalOf(ordered);
+    answer(QUESTION, { epics: ordered, weeks }, `${ordered.length} epics in 3.0, ${weeks} of ${CAPACITY} engineer-weeks`);
+  };
+  function toggle(id) {
+    const current = heldEpics() ?? SUGGESTED;
+    send(current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
+  }
+  document.getElementById("suggested").addEventListener("click", () => send(SUGGESTED));
+
+  function drawDeps(ids) {
+    for (const old of deps.querySelectorAll("path.dep")) old.remove();
+    const box = board.getBoundingClientRect();
+    for (const epic of EPICS.filter((e) => e.needs)) {
+      const from = buttons.get(epic.needs).getBoundingClientRect();
+      const to = buttons.get(epic.id).getBoundingClientRect();
+      const x1 = from.right - box.left - 14, y1 = from.top - box.top;
+      const x2 = Math.min(Math.max(x1, to.left - box.left + 14), to.right - box.left - 14), y2 = to.bottom - box.top + 3;
+      const path = document.createElementNS(svgNS, "path");
+      path.setAttribute("class", "dep" + (ids.includes(epic.id) && !ids.includes(epic.needs) ? " broken" : ""));
+      path.setAttribute("d", `M${x1} ${y1} C${x1} ${y1 - 40}, ${x2} ${y2 + 40}, ${x2} ${y2}`);
+      path.setAttribute("marker-end", "url(#arr)");
+      deps.append(path);
+    }
+  }
+
+  function render() {
+    const held = heldEpics();
+    const ids = held ?? SUGGESTED;
+    const locked = isLocked(QUESTION);
+    for (const [id, button] of buttons) {
+      button.setAttribute("aria-pressed", String(ids.includes(id)));
+      button.disabled = locked;
+    }
+    document.getElementById("suggested").disabled = locked;
+    const used = totalOf(ids);
+    document.getElementById("used").textContent = used;
+    document.getElementById("fill").style.width = `${Math.min(100, (used / CAPACITY) * 100)}%`;
+    const meter = document.getElementById("meter");
+    meter.classList.toggle("over", used > CAPACITY);
+    document.getElementById("note").textContent = used > CAPACITY ? `${used - CAPACITY} weeks over: something has to wait` : `${CAPACITY - used} weeks of slack before the cut`;
+    const warns = [];
+    for (const epic of EPICS) {
+      if (!ids.includes(epic.id)) continue;
+      if (epic.needs && !ids.includes(epic.needs)) warns.push(`${epic.name} needs ${EPICS.find((e) => e.id === epic.needs).name}, which is out.`);
+      if (epic.end > CUT_WEEK) warns.push(`${epic.name} ends after the cut: it would ship half-done or move the date.`);
+    }
+    document.getElementById("warns").innerHTML = warns.map((w) => `<li>${w}</li>`).join("");
+    const question = questionOf(QUESTION);
+    const status = document.getElementById("status");
+    if (state?.closed) status.textContent = "This session is closed.";
+    else if (question?.status === "answered") status.textContent = "Sent: the scope is final.";
+    else if (question?.status === "declined") status.textContent = "Declined.";
+    else status.textContent = held ? "Ready to send from the answers drawer." : "Showing the suggested scope.";
+    requestAnimationFrame(() => drawDeps(ids));
+  }
+  addEventListener("resize", () => drawDeps(heldEpics() ?? SUGGESTED));
+
+  render();
+  say({ type: "ready" });
+</script>
+</body>
+</html>

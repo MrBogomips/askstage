@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-mode="view">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mock-up B · AskStage home</title>
+<link rel="stylesheet" href="platform.css">
+<link rel="stylesheet" href="mock.css">
+</head>
+<body>
+<p class="mock-note"><strong>Mock-up B</strong> · The product at work: the screenshot carousel in the hero. The copy is a placeholder and every link is inert. <a href="README.md">Compare the proposals</a></p>
+
+<header class="header">
+  <div class="wrap">
+    <a class="wordmark" href="#"><span><span class="mr">Mr</span><span class="bogomips">Bogomips</span></span></a>
+    <a class="site-name" href="#">AskStage</a>
+    <ul class="nav">
+      <li><a href="#">Install</a></li>
+      <li><a href="#">A first session</a></li>
+      <li><a href="#">Prompt gallery</a></li>
+      <li><a href="#">Answering</a></li>
+      <li><a href="#">Privacy</a></li>
+    </ul>
+    <div class="tools">
+      <span class="lang"><b>English</b> · <a href="#">Italiano</a></span>
+      <button class="toggle" type="button" id="mode" aria-pressed="false">Reading</button>
+      <button class="toggle" type="button" id="theme" aria-pressed="false">Light</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Better <b class="k1">questions</b>, better <b class="k2">answers</b>, better <b class="k3">work</b>.</h1>
+        <p class="tagline">Your agent gets the work right when your answers are right, and your answers are only as good as its questions. AskStage gives those questions a stage: each one shaped into a page you can see, click and talk over, with the spec and the code beside it.</p>
+        <div class="actions">
+          <a class="button primary" href="#">Install the plugin</a>
+          <a class="button" href="#">See the prompt gallery</a>
+        </div>
+        <p class="note">Claude Code plugin · documents AskStage 1.2.0 · MIT licence</p>
+      </div>
+      <div class="visual">
+    <div class="carousel" id="hero-gallery" aria-roledescription="carousel" aria-label="AskStage at work">
+      <div class="slides">
+      <figure class="slide" id="hero-gallery-s0" role="tabpanel" aria-label="1 of 5: A roadmap you can play with">
+        <div class="shot-frame">
+          <img class="on-dark" src="../showcase/shots/roadmap-dark.png" alt="AskStage board, dark theme: a roadmap you can play with" width="2880" height="1800">
+          <img class="on-light" src="../showcase/shots/roadmap-light.png" alt="AskStage board, light theme: a roadmap you can play with" width="2880" height="1800">
+        </div>
+        <figcaption><b>A roadmap you can play with</b><span>The agent drew the epics against the team's capacity: click one in or out and the meter, the dependencies and the 3.0 cut react. The chat stays beside it.</span></figcaption>
+      </figure>
+      <figure class="slide" id="hero-gallery-s1" role="tabpanel" aria-label="2 of 5: A diagram that cites its code" hidden>
+        <div class="shot-frame">
+          <img class="on-dark" src="../showcase/shots/sequence-source-dark.png" alt="AskStage board, dark theme: a diagram that cites its code" width="2880" height="1800">
+          <img class="on-light" src="../showcase/shots/sequence-source-light.png" alt="AskStage board, light theme: a diagram that cites its code" width="2880" height="1800">
+        </div>
+        <figcaption><b>A diagram that cites its code</b><span>Click a step of the flow to see what it carries and how it fails; the citation opens authorize.ts at lines 19 to 23, beside the question.</span></figcaption>
+      </figure>
+      <figure class="slide" id="hero-gallery-s2" role="tabpanel" aria-label="3 of 5: The spec, read in the board" hidden>
+        <div class="shot-frame">
+          <img class="on-dark" src="../showcase/shots/markdown-dark.png" alt="AskStage board, dark theme: the spec, read in the board" width="2880" height="1800">
+          <img class="on-light" src="../showcase/shots/markdown-light.png" alt="AskStage board, light theme: the spec, read in the board" width="2880" height="1800">
+        </div>
+        <figcaption><b>The spec, read in the board</b><span>What the agent links to opens next to the question: Markdown with its tables, source files at their lines.</span></figcaption>
+      </figure>
+      <figure class="slide" id="hero-gallery-s3" role="tabpanel" aria-label="4 of 5: Simple questions stay simple" hidden>
+        <div class="shot-frame">
+          <img class="on-dark" src="../showcase/shots/plain-dark.png" alt="AskStage board, dark theme: simple questions stay simple" width="2880" height="1800">
+          <img class="on-light" src="../showcase/shots/plain-light.png" alt="AskStage board, light theme: simple questions stay simple" width="2880" height="1800">
+        </div>
+        <figcaption><b>Simple questions stay simple</b><span>A question that needs only options gets a plain form drawn by AskStage, with the recommended choice marked.</span></figcaption>
+      </figure>
+      <figure class="slide" id="hero-gallery-s4" role="tabpanel" aria-label="5 of 5: Compare before you choose" hidden>
+        <div class="shot-frame">
+          <img class="on-dark" src="../showcase/shots/sequence-dark.png" alt="AskStage board, dark theme: compare before you choose" width="2880" height="1800">
+          <img class="on-light" src="../showcase/shots/sequence-light.png" alt="AskStage board, light theme: compare before you choose" width="2880" height="1800">
+        </div>
+        <figcaption><b>Compare before you choose</b><span>Two variants of the same flow, with their latency and their risk side by side: the answer is the one you pick.</span></figcaption>
+      </figure>
+      </div>
+      <div class="controls">
+        <button class="step-btn" type="button" data-step="-1" aria-label="Previous screenshot">←</button>
+        <ul class="tabs" role="tablist">
+        <li><button class="tab" type="button" role="tab" aria-controls="hero-gallery-s0" aria-selected="true">1 · Roadmap</button></li>
+        <li><button class="tab" type="button" role="tab" aria-controls="hero-gallery-s1" aria-selected="false">2 · Code</button></li>
+        <li><button class="tab" type="button" role="tab" aria-controls="hero-gallery-s2" aria-selected="false">3 · Spec</button></li>
+        <li><button class="tab" type="button" role="tab" aria-controls="hero-gallery-s3" aria-selected="false">4 · Plain</button></li>
+        <li><button class="tab" type="button" role="tab" aria-controls="hero-gallery-s4" aria-selected="false">5 · Compare</button></li>
+        </ul>
+        <button class="step-btn" type="button" data-step="1" aria-label="Next screenshot">→</button>
+        <span class="count" aria-live="polite">1 / 5</span>
+      </div>
+    </div>
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <h2>Better answers start with better questions</h2>
+      <p class="lede">A wall of terminal text asks you to rebuild the problem in your head. A stage hands it to you: the question shaped for how you decide, the context one click away, the agent a message away.</p>
+      <div class="grid four">
+        <div class="block"><h3>See the trade-off</h3><p>Roadmaps, sequence diagrams, charts, what-ifs with sliders, an order to set: the agent draws the question the way it is best understood.</p></div>
+        <div class="block ink-2"><h3>Context beside the question</h3><p>The spec, the ADR, the exact lines of code: what the question rests on opens next to it, never in another window you have to find.</p></div>
+        <div class="block ink-3"><h3>Talk it over first</h3><p>Ask the agent in the chat, or ask it to change the page: it rewrites the page and your drafts come back.</p></div>
+        <div class="block"><h3>Answer on your terms</h3><p>Drafts are kept until you send them. Postpone, decline, come back later: the agent keeps working and never answers for you.</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p class="lede">The agent writes the questions; AskStage gives them a standard frame and standard tools, focused in your browser, and hands your answers back.</p>
+      <div style="max-width: 720px"><svg class="flow" viewBox="0 0 600 470" role="img" aria-labelledby="flow-t flow-d">
+  <title id="flow-t">How a question reaches you and its answer goes back</title>
+  <desc id="flow-d">In the terminal your agent writes the questions as pages and sends one ask. In your browser AskStage frames them on a local board, where you look, click and chat. Your answers go back to the agent as JSON while it keeps working. Everything stays on 127.0.0.1, with zero outbound connections.</desc>
+  <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="tip" d="M0 0 10 5 0 10z"/></marker></defs>
+  <rect class="lane" x="4" y="4" width="262" height="410"/>
+  <rect class="lane" x="334" y="4" width="262" height="410"/>
+  <text class="lane-title" x="20" y="30">YOUR TERMINAL</text>
+  <text class="lane-title" x="350" y="30">YOUR BROWSER</text>
+
+  <rect class="box i1" x="20" y="52" width="230" height="96"/>
+  <text class="num t1" x="34" y="84">1</text>
+  <text class="title" x="60" y="82">The agent writes</text>
+  <text class="title" x="60" y="102">the stage</text>
+  <text class="sub" x="34" y="130">pages · links to spec and code</text>
+
+  <rect class="box i2" x="350" y="130" width="230" height="96"/>
+  <text class="num t2" x="364" y="162">2</text>
+  <text class="title" x="390" y="160">AskStage frames</text>
+  <text class="title" x="390" y="180">every question</text>
+  <text class="sub" x="364" y="208">list · page · answers · chat</text>
+
+  <rect class="box i3" x="350" y="250" width="230" height="96"/>
+  <text class="num t3" x="364" y="282">3</text>
+  <text class="title" x="390" y="280">You see, click</text>
+  <text class="title" x="390" y="300">and talk it over</text>
+  <text class="sub" x="364" y="328">diagrams · roadmaps · what-ifs</text>
+
+  <rect class="box i1" x="20" y="290" width="230" height="96"/>
+  <text class="num t1" x="34" y="322">4</text>
+  <text class="title" x="60" y="320">The agent acts</text>
+  <text class="title" x="60" y="340">on your answers</text>
+  <text class="sub" x="34" y="368">typed JSON, while it works</text>
+
+  <path class="wire" d="M250 100 H300 V178 H346" marker-end="url(#tip)"/>
+  <text class="wire-label" x="272" y="92">ask</text>
+  <path class="wire dash" d="M346 270 H300 V230 H254" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <text class="wire-label" x="270" y="222">chat</text>
+  <path class="wire" d="M350 330 H300 V352 H254" marker-end="url(#tip)"/>
+  <text class="wire-label" x="262" y="376">answers</text>
+  <path class="wire dash" d="M135 148 V286" marker-end="url(#tip)"/>
+  <text class="sub" x="145" y="222">keeps working</text>
+
+  <text class="foot" x="4" y="446">127.0.0.1 only · sandboxed pages · 0 outbound connections</text>
+</svg></div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <h2>Prompts that build a stage</h2>
+      <p class="lede">You describe the decision; the agent builds the page. Start any of these with <code>/askstage</code>.</p>
+      <div class="grid three">
+        <div class="prompt"><q>Plan the 3.0 release with me: put the epics on a timeline against the team's capacity and let me choose what ships.</q><p class="gets">You get <b>a roadmap</b> with a live capacity meter and the dependencies drawn.</p></div>
+        <div class="prompt ink-2"><q>Walk me through the checkout payment flow as a clickable sequence diagram, cite the code, and ask me where the fraud check runs.</q><p class="gets">You get <b>a sequence diagram</b> whose steps open the code beside the question.</p></div>
+        <div class="prompt ink-3"><q>Review the ADR on caching section by section: let me approve each one or send it back with a comment.</q><p class="gets">You get <b>a document review</b> with a verdict per section.</p></div>
+        <div class="prompt ink-3"><q>Compare three cache strategies on latency and monthly cost, with sliders for traffic and hit rate.</q><p class="gets">You get <b>a what-if</b> where the chart follows the sliders.</p></div>
+        <div class="prompt"><q>Rank the twelve open defects for the next sprint, and show me the effort of each.</q><p class="gets">You get <b>a ranking</b> you set with move buttons.</p></div>
+        <div class="prompt ink-2"><q>Before you refactor the auth module, ask me the five decisions you need, with the files each one touches.</q><p class="gets">You get <b>five linked questions</b>, each with its sources.</p></div>
+      </div>
+      <p style="margin-top: var(--space-32)"><a href="#">More prompts, and the boards they build →</a></p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <h2>One frame for every question</h2>
+      <p class="lede">The page is the agent's work; everything around it is AskStage's, the same in every session.</p>
+      <div class="anatomy">
+        <div class="shot-frame"><img class="on-dark" src="../showcase/shots/roadmap-dark.png" alt="The board: the question list, the agent's page, the answers bar and the chat" width="2880" height="1800"><img class="on-light" src="../showcase/shots/roadmap-light.png" alt="The board: the question list, the agent's page, the answers bar and the chat" width="2880" height="1800"></div>
+        <dl>
+          <div><dt><span class="mono">list</span>Every question, grouped by topic</dt><dd>Its state at a glance: open, ready to send, sent.</dd></div>
+          <div><dt><span class="mono">page</span>The agent's interface, sandboxed</dt><dd>It cannot reach the network, your files or your answers' controls.</dd></div>
+          <div><dt><span class="mono">answers</span>Send, postpone, decline</dt><dd>Only you act on your answers; drafts wait for you.</dd></div>
+          <div><dt><span class="mono">chat</span>The agent, a message away</dt><dd>Questions, change requests, and what it is doing now.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <h2>Yours, on your machine</h2>
+      <p class="lede">AskStage is a local shell, not a service.</p>
+      <ul class="figures">
+        <li><b>127.0.0.1</b><span>the board listens on loopback; your network only if you say so</span></li>
+        <li><b>0</b><span>outbound connections, no telemetry, no model calls of its own</span></li>
+        <li><b>1</b><span>Claude Code plugin, MIT licensed</span></li>
+        <li><b>5</b><span>tools for the agent: ask, update, collect, fetch, snapshot</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <h2>Give your next decision a stage</h2>
+      <p class="lede">Two commands in Claude Code, then type <code>/askstage</code>.</p>
+      <div class="code-title">Claude Code</div>
+<pre class="code"><span class="p">/plugin</span> marketplace add MrBogomips/claude-plugins
+<span class="p">/plugin</span> install askstage@mrbogomips</pre>
+      <div class="actions" style="margin-top: var(--space-32)">
+        <a class="button primary" href="#">Install</a>
+        <a class="button" href="#">Walk through a first session</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="links"><a href="#">GitHub</a><a href="#">Install</a><a href="#">Privacy and security</a><a href="#">Write question pages</a></div>
+  </div>
+</footer>
+
+<script>
+for (const [id, attr, on, offLabel, onLabel] of [
+  ["theme", "theme", "light", "Light", "Dark"],
+  ["mode", "mode", "reading", "Reading", "View"],
+]) {
+  const button = document.getElementById(id);
+  const sync = () => {
+    const active = document.documentElement.dataset[attr] === on;
+    button.setAttribute("aria-pressed", String(active));
+    button.textContent = active ? onLabel : offLabel;
+  };
+  button.addEventListener("click", () => {
+    const html = document.documentElement;
+    html.dataset[attr] = html.dataset[attr] === on ? (attr === "theme" ? "dark" : "view") : on;
+    sync();
+  });
+  sync();
+}
+// The carousel: manual only. Buttons, tabs and the arrow keys move it; nothing moves by itself.
+for (const root of document.querySelectorAll(".carousel")) {
+  const slides = [...root.querySelectorAll(".slide")];
+  const tabs = [...root.querySelectorAll(".tab")];
+  const count = root.querySelector(".count");
+  let at = 0;
+  const show = (i) => {
+    at = (i + slides.length) % slides.length;
+    slides.forEach((s, k) => (s.hidden = k !== at));
+    tabs.forEach((t, k) => t.setAttribute("aria-selected", String(k === at)));
+    count.textContent = `${at + 1} / ${slides.length}`;
+  };
+  tabs.forEach((t, k) => t.addEventListener("click", () => show(k)));
+  root.querySelectorAll(".step-btn").forEach((b) => b.addEventListener("click", () => show(at + Number(b.dataset.step))));
+  root.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { show(at + 1); tabs[at].focus(); }
+    if (e.key === "ArrowLeft") { show(at - 1); tabs[at].focus(); }
+  });
+}
+</script>
+</body>
+</html>

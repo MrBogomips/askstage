@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-tap checkout · risk check</title>
+<style>
+  :root { --ground: #09090B; --surface: #18181B; --line: #27272A; --edge: #3F3F46; --text: #FAFAFA; --body: #D4D4D8; --muted: #A1A1AA; --warn: #F59E0B; --ink-1: #FAFAFA; --on-ink: #18181B;
+          --accent: #8B5CF6; --ok: #10B981; --async: #0EA5E9; --risk: #F43F5E; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: var(--space-5, 24px); background: var(--ground); color: var(--body); font: 14px/1.5 var(--font-sans, system-ui), sans-serif; }
+  .eyebrow { margin: 0; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { margin: 2px 0 4px; font: 600 22px/1.25 var(--font-brand, var(--font-sans, system-ui)), sans-serif; color: var(--text); }
+  .lede { margin: 0 0 16px; max-width: 70ch; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .panel { border: 1px solid var(--line); border-radius: var(--radius-panel, 10px); background: var(--surface); }
+  .diagram { padding: 10px 6px 4px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px 10px; border-bottom: 1px solid var(--line); }
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 99px; background: var(--ground); }
+  .seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); font: 500 13px var(--font-sans, system-ui), sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink-1); color: var(--on-ink); }
+  .toolbar .hint { margin-left: auto; color: var(--muted); font-size: 12px; }
+  button.play { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: transparent; color: var(--text); font: 500 13px var(--font-sans, system-ui), sans-serif; cursor: pointer; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: var(--font-sans, system-ui), sans-serif; }
+  .actor rect { fill: var(--ground); stroke: var(--edge, var(--line)); }
+  .actor text { fill: var(--text); font-size: 12.5px; font-weight: 600; }
+  .life { stroke: var(--edge, var(--line)); stroke-dasharray: 3 5; }
+  .act { fill: color-mix(in srgb, var(--accent) 22%, var(--surface)); stroke: color-mix(in srgb, var(--accent) 60%, transparent); }
+  .msg { cursor: pointer; }
+  .msg .hit { fill: transparent; }
+  .msg line { stroke: var(--muted); stroke-width: 1.6; transition: stroke .2s, stroke-width .2s; }
+  .msg.reply line { stroke-dasharray: 5 4; }
+  .msg.async line { stroke: var(--async); stroke-dasharray: 2 4; }
+  .msg.risky line { stroke: var(--risk); }
+  .msg text { fill: var(--body); font-size: 12px; }
+  .msg .num { fill: var(--surface); stroke: var(--muted); }
+  .msg .numt { fill: var(--text); font-size: 10.5px; font-weight: 700; }
+  .msg:hover line, .msg:focus line { stroke: var(--text); stroke-width: 2.2; }
+  .msg:focus { outline: none; }
+  .msg.on line { stroke: var(--accent); stroke-width: 2.6; }
+  .msg.on .num { fill: var(--accent); stroke: var(--accent); }
+  .msg.on .numt { fill: #fff; }
+  .msg.on text.label { fill: var(--text); font-weight: 600; }
+  .msg.dim { opacity: .35; }
+  .frame rect { fill: color-mix(in srgb, var(--risk) 7%, transparent); stroke: color-mix(in srgb, var(--risk) 55%, transparent); stroke-dasharray: 6 4; }
+  .frame .tag { fill: var(--risk); }
+  .frame text { fill: #fff; font-size: 11px; font-weight: 700; }
+  .frame text.cond { fill: var(--risk); font-weight: 600; }
+  .lat { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  marker path { fill: var(--muted); }
+  #arr-on path { fill: var(--accent); }
+  #arr-async path { fill: var(--async); }
+  #arr-risk path { fill: var(--risk); }
+
+  .detail { padding: 16px; position: sticky; top: 12px; }
+  .detail .k { margin: 0; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  .detail h2 { margin: 2px 0 10px; color: var(--text); font-size: 16px; line-height: 1.3; }
+  .detail dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; }
+  .detail dt { color: var(--muted); }
+  .detail dd { margin: 0; color: var(--body); }
+  .detail code { font: 12px var(--font-mono, ui-monospace), monospace; color: var(--text); }
+  .cite { margin-top: 12px; width: 100%; min-height: 44px; padding: max(var(--space-2, 8px), 6px) 12px; border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--ground); color: var(--text); font: 500 13px var(--font-sans, system-ui), sans-serif; text-align: left; cursor: pointer; }
+  .cite::before { content: "↗ "; color: var(--accent); }
+
+  h3 { margin: 22px 0 8px; color: var(--text); font-size: 15px; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .options { grid-template-columns: 1fr; } }
+  .opt { min-height: 44px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-panel, 10px); background: var(--surface); color: var(--body); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+  .opt:hover:not(:disabled) { border-color: var(--edge, var(--muted)); }
+  .opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 10px 30px -14px var(--accent); }
+  .opt:disabled { cursor: default; opacity: .7; }
+  .opt b { display: block; color: var(--text); font-size: 15px; margin-bottom: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat small { display: block; color: var(--muted); font-size: 11px; }
+  .stat span { color: var(--text); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat span.bad { color: var(--warn); }
+  .lat-bar { height: 6px; margin-top: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .lat-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--ok), var(--accent)); }
+  #status { margin-top: 10px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<p class="eyebrow">Kestrel Checkout · architecture</p>
+<h1>One-tap checkout: where does the risk check run?</h1>
+<p class="lede">Click any step of the flow to see what it carries, what it costs and how it fails. Switch the variant to compare: the answer is the variant you choose below.</p>
+
+<div class="layout">
+  <div class="panel">
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Variant shown">
+        <button type="button" data-view="inline" aria-pressed="true">Inline check</button>
+        <button type="button" data-view="deferred" aria-pressed="false">Deferred check</button>
+      </div>
+      <button type="button" class="play" id="play">▶ Step through</button>
+      <span class="hint">Tip: use ← → to move between steps</span>
+    </div>
+    <div class="diagram"><svg id="seq" role="img" aria-label="Sequence diagram of one-tap checkout"></svg></div>
+  </div>
+  <aside class="panel detail" id="detail" aria-live="polite"></aside>
+</div>
+
+<h3>Your call</h3>
+<div class="options" id="options"></div>
+<p id="status" aria-live="polite"></p>
+
+<script>
+  // ---- What this page asks ----
+  const QUESTION = "risk";
+  const CAN_CITE = true; // a shell before 1.2 refuses `cite`: set false for it
+  const ACTORS = ["Shopper app", "Edge API", "Checkout", "Risk engine", "Payment provider", "Ledger"];
+  const STEP = {
+    tap:     { from: 0, to: 1, label: "POST /one-tap", ms: 90, carries: "Basket id, payment token, device fingerprint", fails: "Offline: the app keeps the basket and retries once.", cite: ["Checkout spec", { anchor: "the-flow" }] },
+    fwd:     { from: 1, to: 2, label: "authorizeOneTap()", ms: 20, carries: "Basket and token, after the session check", fails: "Timeout at 2 s: the app shows “Try again”.", cite: ["Authorize handler", { lines: "16-17" }] },
+    score:   { from: 2, to: 3, label: "score(order)", ms: 180, carries: "Order total, device, shopper history", fails: "Over 180 ms: the order is allowed and flagged for review.", cite: ["Authorize handler", { lines: "19-23" }] },
+    scored:  { from: 3, to: 2, label: "0.12 · allow", ms: 0, reply: true, carries: "A score from 0 (safe) to 1 (fraud)", fails: "Above 0.8 the order is refused before the money moves.", cite: ["Checkout spec", { anchor: "the-risk-check" }] },
+    auth:    { from: 2, to: 4, label: "authorize €84.90", ms: 340, carries: "Amount, currency, token, idempotency key", fails: "Declined card: the shopper picks another card.", cite: ["Authorize handler", { lines: "25-34" }] },
+    authed:  { from: 4, to: 2, label: "authorized", ms: 0, reply: true, carries: "Authorisation id, expires in 7 days", fails: "Lost reply: the idempotency key makes the retry safe.", cite: ["Authorize handler", { lines: "25-31" }] },
+    record:  { from: 2, to: 5, label: "append OrderPaid", ms: 0, async: true, carries: "Order id and amount, through the outbox", fails: "Ledger down: the outbox retries; the shopper never waits.", cite: ["Authorize handler", { lines: "36-37" }] },
+    ok:      { from: 2, to: 1, label: "201 Created", ms: 30, reply: true, carries: "Order id, delivery estimate", fails: "—", cite: null },
+    confirm: { from: 1, to: 0, label: "confirmation", ms: 160, reply: true, carries: "The confirmation screen", fails: "—", cite: ["Checkout spec", { anchor: "goals" }] },
+    lscore:  { from: 2, to: 3, label: "score(order)", ms: 0, async: true, carries: "The same inputs, after the shopper has the confirmation", fails: "Risk engine down: orders go to manual review.", cite: ["Authorize handler", { lines: "19-23" }] },
+    lscored: { from: 3, to: 2, label: "0.91 · fraud", ms: 0, reply: true, risky: true, carries: "A late score above 0.8", fails: "The money already moved: the order is voided.", cite: ["Checkout spec", { anchor: "the-risk-check" }] },
+    void:    { from: 2, to: 4, label: "void authorization", ms: 0, risky: true, carries: "Authorisation id", fails: "The shopper gets “Order cancelled”, about 0.4 % of orders.", cite: ["Checkout spec", { anchor: "the-risk-check" }] },
+  };
+  const VARIANTS = {
+    inline:   { label: "Inline check", steps: ["tap", "fwd", "score", "scored", "auth", "authed", "record", "ok", "confirm"], p95: 820, caught: "100 %", cancelled: "0 %", frame: null },
+    deferred: { label: "Deferred check", steps: ["tap", "fwd", "auth", "authed", "ok", "confirm", "record", "lscore", "lscored", "void"], p95: 640, caught: "0 %", cancelled: "0.4 %", frame: ["lscored", "void"] },
+  };
+
+  // ---- The bridge ----
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let state = null;
+  const questionOf = (id) => state?.questions.find((question) => question.id === id);
+  const isLocked = (id) => {
+    const question = questionOf(id);
+    return !question || state.closed !== null || question.status === "answered" || question.status === "declined";
+  };
+  const answer = (id, value, summary) => {
+    if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
+  };
+  let applied = [];
+  const applyTheme = (theme) => {
+    const root = document.documentElement.style;
+    const tokens = theme?.tokens ?? {};
+    for (const name of applied) if (!Object.hasOwn(tokens, name)) root.removeProperty(`--${name}`);
+    for (const [name, value] of Object.entries(tokens)) root.setProperty(`--${name}`, value);
+    applied = Object.keys(tokens);
+  };
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1) return;
+    if (event.data.type === "state") {
+      state = event.data;
+      applyTheme(state.theme);
+      render();
+    } else if (event.data.type === "closed") {
+      state = { ...(state ?? { questions: [] }), closed: { by: event.data.by, reason: event.data.reason } };
+      render();
+    }
+  });
+  const cite = (link, place = {}) => say({ type: "cite", link, ...place });
+
+  // ---- The page: view state is local, the answer comes from `state` ----
+  let view = "inline";
+  let selected = 2; // index of the step shown in the panel
+  let viewTouched = false;
+  let timer = null;
+  const svg = document.getElementById("seq");
+  const W = 760, TOP = 54, ROW = 44;
+  const colX = (i) => 62 + i * ((W - 124) / (ACTORS.length - 1));
+
+  function drawDiagram() {
+    const v = VARIANTS[view];
+    const H = TOP + v.steps.length * ROW + 30;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    let s = `<defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+      <marker id="arr-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+      <marker id="arr-async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+      <marker id="arr-risk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker></defs>`;
+    ACTORS.forEach((name, i) => {
+      const x = colX(i);
+      s += `<line class="life" x1="${x}" y1="${TOP - 8}" x2="${x}" y2="${H - 6}"/>`;
+      s += `<g class="actor"><rect x="${x - 56}" y="6" width="112" height="34" rx="8"/><text x="${x}" y="28" text-anchor="middle">${name}</text></g>`;
+    });
+    // Activation bar of Checkout while it holds the shopper
+    const holdEnd = v.steps.indexOf("ok");
+    s += `<rect class="act" x="${colX(2) - 5}" y="${TOP + ROW * 1 + 10}" width="10" height="${(holdEnd - 1) * ROW + 4}" rx="3"/>`;
+    if (v.frame) {
+      const a = v.steps.indexOf(v.frame[0]), b = v.steps.indexOf(v.frame[1]);
+      const y = TOP + a * ROW + 2, h = (b - a + 1) * ROW - 6;
+      s += `<g class="frame"><rect x="${colX(2) - 26}" y="${y}" width="${colX(4) - colX(2) + 52}" height="${h}" rx="6"/>
+            <rect class="tag" x="${colX(2) - 26}" y="${y}" width="30" height="17" rx="4"/><text x="${colX(2) - 11}" y="${y + 12}" text-anchor="middle">alt</text>
+            <text class="cond" x="${colX(2) + 10}" y="${y + 12}">[score &gt; 0.8]</text></g>`;
+    }
+    v.steps.forEach((key, i) => {
+      const st = STEP[key];
+      const y = TOP + i * ROW + 30;
+      const x1 = colX(st.from), x2 = colX(st.to);
+      const dir = x2 > x1 ? 1 : -1;
+      const cls = ["msg", st.reply && "reply", st.async && "async", st.risky && "risky", i === selected && "on", timer && i > selected && "dim"].filter(Boolean).join(" ");
+      const marker = i === selected ? "arr-on" : st.risky ? "arr-risk" : st.async ? "arr-async" : "arr";
+      const mid = (x1 + x2) / 2;
+      s += `<g class="${cls}" data-i="${i}" tabindex="0" role="button" aria-label="Step ${i + 1}: ${st.label}">
+        <rect class="hit" x="${Math.min(x1, x2)}" y="${y - 24}" width="${Math.abs(x2 - x1)}" height="32"/>
+        <line x1="${x1 + dir * 6}" y1="${y}" x2="${x2 - dir * 8}" y2="${y}" marker-end="url(#${marker})"/>
+        <text class="label" x="${mid}" y="${y - 7}" text-anchor="middle">${st.label}</text>
+        <circle class="num" cx="${x1 - dir * 15}" cy="${y}" r="8"/><text class="numt" x="${x1 - dir * 15}" y="${y + 3.5}" text-anchor="middle">${i + 1}</text>
+        ${st.ms ? `<text class="lat" x="${W - 6}" y="${y + 4}" text-anchor="end">${st.ms} ms</text>` : ""}
+      </g>`;
+    });
+    svg.innerHTML = s;
+    for (const g of svg.querySelectorAll(".msg")) {
+      g.addEventListener("click", () => select(Number(g.dataset.i)));
+      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(Number(g.dataset.i)); } });
+    }
+  }
+
+  function drawDetail() {
+    const key = VARIANTS[view].steps[selected];
+    const st = STEP[key];
+    const detail = document.getElementById("detail");
+    detail.innerHTML = `<p class="k">Step ${selected + 1} of ${VARIANTS[view].steps.length} · ${VARIANTS[view].label}</p>
+      <h2>${ACTORS[st.from]} → ${ACTORS[st.to]}<br><code>${st.label}</code></h2>
+      <dl><dt>Carries</dt><dd>${st.carries}</dd><dt>p95</dt><dd>${st.ms ? st.ms + " ms" : st.async ? "off the shopper’s path" : "in the call above"}</dd><dt>If it fails</dt><dd>${st.fails}</dd></dl>`;
+    if (CAN_CITE && st.cite) {
+      const [link, place] = st.cite;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "cite";
+      button.textContent = place.lines ? `${link}, lines ${place.lines.replace("-", " to ")}` : `${link}, section “${place.anchor.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())}”`;
+      button.addEventListener("click", () => cite(link, place));
+      detail.append(button);
+    }
+  }
+
+  function select(i) {
+    selected = Math.max(0, Math.min(VARIANTS[view].steps.length - 1, i));
+    drawDiagram();
+    drawDetail();
+    svg.querySelector(`.msg[data-i="${selected}"]`)?.focus({ preventScroll: true });
+  }
+  addEventListener("keydown", (e) => {
+    if (e.target.closest?.("button.opt")) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); select(selected + 1); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); select(selected - 1); }
+  });
+  function setView(next) {
+    view = next;
+    viewTouched = true;
+    selected = Math.min(selected, VARIANTS[view].steps.length - 1);
+    for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
+    drawDiagram();
+    drawDetail();
+  }
+  for (const b of document.querySelectorAll(".seg button")) b.addEventListener("click", () => setView(b.dataset.view));
+  document.getElementById("play").addEventListener("click", () => {
+    if (timer) return;
+    selected = 0;
+    drawDiagram(); drawDetail();
+    timer = setInterval(() => {
+      if (selected >= VARIANTS[view].steps.length - 1) { clearInterval(timer); timer = null; drawDiagram(); return; }
+      select(selected + 1);
+    }, 900);
+  });
+
+  const maxP95 = Math.max(...Object.values(VARIANTS).map((v) => v.p95));
+  const optButtons = Object.entries(VARIANTS).map(([id, v]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "opt";
+    button.dataset.id = id;
+    button.innerHTML = `<b>${v.label}</b><div class="stats">
+      <div class="stat"><small>p95 to confirmation</small><span>${v.p95} ms</span></div>
+      <div class="stat"><small>Fraud caught before payment</small><span class="${v.caught === "0 %" ? "bad" : ""}">${v.caught}</span></div>
+      <div class="stat"><small>Orders cancelled later</small><span class="${v.cancelled !== "0 %" ? "bad" : ""}">${v.cancelled}</span></div></div>
+      <div class="lat-bar"><i style="width:${(v.p95 / maxP95) * 100}%"></i></div>`;
+    button.addEventListener("click", () => {
+      answer(QUESTION, id, `${v.label}: ${v.p95} ms at p95, ${v.caught} of fraud caught before payment`);
+      setView(id);
+    });
+    document.getElementById("options").append(button);
+    return button;
+  });
+
+  function render() {
+    const question = questionOf(QUESTION);
+    const held = question?.answer?.value ?? null;
+    const locked = isLocked(QUESTION);
+    for (const b of optButtons) { b.setAttribute("aria-pressed", String(b.dataset.id === held)); b.disabled = locked; }
+    if (held && VARIANTS[held] && !viewTouched) { view = held; for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-pressed", String(b.dataset.view === view)); }
+    const status = document.getElementById("status");
+    if (state?.closed) status.textContent = "This session is closed.";
+    else if (question?.status === "answered") status.textContent = "Sent: the choice is final.";
+    else if (question?.status === "declined") status.textContent = "Declined.";
+    else status.textContent = held ? "Ready to send from the answers drawer." : "Choose one variant.";
+    drawDiagram();
+    drawDetail();
+  }
+
+  render();
+  say({ type: "ready" });
+</script>
+</body>
+</html>

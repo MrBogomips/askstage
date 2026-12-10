@@ -1,55 +1,174 @@
 ---
-title: "AskStage: una bacheca locale per le domande dell'agente"
-description: "AskStage mostra le domande del tuo agente di programmazione come pagine su una bacheca locale nel browser, conserva le tue risposte e le restituisce all'agente."
+title: "AskStage: domande migliori, risposte migliori, lavoro migliore"
+description: "AskStage dà un palcoscenico alle domande del tuo agente: pagine da vedere, cliccare e discutere nel browser, con la specifica e il codice accanto."
+landing: true
 ---
 
-Una domanda nel terminale funziona bene per una scelta semplice. Funziona male per cinque decisioni collegate, per un compromesso che preferiresti vedere come grafico, per un ordine di priorità da stabilire, per un documento da approvare sezione per sezione, o per una domanda di cui vuoi parlare prima di rispondere.
+import { Image } from "astro:assets";
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import LandingHero from "@mrbogomips/theme/components/LandingHero.astro";
+import LandingSection from "@mrbogomips/components/LandingSection.astro";
+import BlockGrid from "@mrbogomips/components/BlockGrid.astro";
+import Block from "@mrbogomips/components/Block.astro";
+import CycleDiagram from "@mrbogomips/components/CycleDiagram.astro";
+import CtaBand from "@mrbogomips/components/CtaBand.astro";
+import LinkCard from "@mrbogomips/components/LinkCard.astro";
+import roadmapDark from "../../../assets/screenshots/roadmap-dark.png";
+import roadmapLight from "../../../assets/screenshots/roadmap-light.png";
+import sourceDark from "../../../assets/screenshots/sequence-source-dark.png";
+import sourceLight from "../../../assets/screenshots/sequence-source-light.png";
+import specDark from "../../../assets/screenshots/markdown-dark.png";
+import specLight from "../../../assets/screenshots/markdown-light.png";
+import plainDark from "../../../assets/screenshots/plain-dark.png";
+import plainLight from "../../../assets/screenshots/plain-light.png";
+import compareDark from "../../../assets/screenshots/sequence-dark.png";
+import compareLight from "../../../assets/screenshots/sequence-light.png";
 
-AskStage dà a queste domande un posto tutto loro. Il tuo agente in Claude Code scrive l'interfaccia di ogni domanda come una pagina HTML. AskStage mostra le pagine su una **bacheca** nel tuo browser, accanto all'elenco delle domande e a una chat con l'agente. Conserva le tue risposte finché non le invii, poi le restituisce all'agente in JSON mentre l'agente continua a lavorare.
+<LandingHero
+  tagline="Il tuo agente fa bene il lavoro quando le tue risposte sono giuste, e le tue risposte valgono quanto le sue domande. AskStage dà a quelle domande un palcoscenico: ognuna diventa una pagina da vedere, cliccare e discutere, con la specifica e il codice accanto."
+  actions={[
+    { text: "Installa il plugin", href: "/askstage/it/install/" },
+    { text: "Vedi la galleria di prompt", href: "/askstage/it/prompts/" },
+  ]}
+  note="Plugin di Claude Code · documenta AskStage 1.2.0 · licenza MIT"
+>
+  Domande <b>migliori</b>, risposte <b>migliori</b>, lavoro <b>migliore</b>.
+  <Fragment slot="visual">
+    <CycleDiagram
+      title="Come una domanda arriva a te e la risposta torna indietro"
+      description="Avvii AskStage con /askstage. L'agente scrive le sue domande come pagine; AskStage le inquadra su una bacheca locale nel browser; tu guardi, clicchi e ne discuti; le risposte tornano all'agente in JSON mentre continua a lavorare. Tutto resta su 127.0.0.1."
+      steps={[
+        { name: "Tu chiedi", detail: "/askstage e la decisione" },
+        { name: "L'agente", detail: "scrive pagine e link" },
+        { name: "La bacheca", detail: "elenco · pagina · risposte · chat" },
+        { name: "Tu decidi", detail: "guardi, clicchi, discuti" },
+        { name: "Le risposte", detail: "JSON tipizzato, mentre lavora" },
+      ]}
+      centre={["127.0.0.1", "0 chiamate in uscita"]}
+    />
+  </Fragment>
+</LandingHero>
 
-AskStage gira sul tuo computer e si distribuisce come un unico plugin di Claude Code.
+<LandingSection
+  title="Risposte migliori nascono da domande migliori"
+  id="better-questions"
+  lede="Un muro di testo nel terminale ti chiede di ricostruire il problema a mente. Un palcoscenico te lo porge: la domanda costruita per come decidi, il contesto a un clic, l'agente a un messaggio di distanza."
+>
+  <BlockGrid>
+    <Block title="Vedi il compromesso" ink={1}>Roadmap, diagrammi di sequenza, grafici, simulazioni con cursori, un ordine da stabilire: l'agente disegna ogni domanda nel modo in cui si capisce meglio.</Block>
+    <Block title="Il contesto accanto alla domanda" ink={2}>La specifica, la nota di progetto, le righe esatte del codice: ciò su cui poggia una domanda si apre accanto a lei, non in una finestra da cercare.</Block>
+    <Block title="Prima parlane" ink={3}>Chiedi all'agente in chat, o chiedigli di cambiare la pagina: la riscrive e ti restituisce le risposte che avevi preparato.</Block>
+    <Block title="Rispondi alle tue condizioni" ink={1}>Le bozze aspettano finché non le invii. Rimanda, rifiuta, torna più tardi: l'agente continua a lavorare e non risponde mai al posto tuo.</Block>
+  </BlockGrid>
+</LandingSection>
 
-## <a id="looks" />Com'è fatta la bacheca
+<LandingSection
+  title="AskStage all'opera"
+  id="at-work"
+  lede="Una sessione di pianificazione di un team immaginario: una roadmap, un diagramma di sequenza che cita il suo codice, la specifica e una domanda semplice, su un'unica bacheca."
+>
+  <Tabs>
+    <TabItem label="Roadmap">
+      <Image class="light:sl-hidden" src={roadmapDark} alt="La bacheca di AskStage nel tema scuro: una pagina con gli epic su una linea del tempo, un indicatore di capacità di 37 settimane su 42, l'elenco delle domande a sinistra e la chat con l'agente a destra" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Image class="dark:sl-hidden" src={roadmapLight} alt="La bacheca di AskStage nel tema chiaro: una pagina con gli epic su una linea del tempo, un indicatore di capacità di 37 settimane su 42, l'elenco delle domande a sinistra e la chat con l'agente a destra" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
-La bacheca occupa una scheda del browser ed è divisa in quattro parti:
+      **Una roadmap con cui giocare.** L'agente ha disegnato gli epic rispetto alla capacità del team: aggiungine o togline uno, e l'indicatore, le dipendenze e la data di rilascio reagiscono. La chat resta accanto.
+    </TabItem>
+    <TabItem label="Codice">
+      <Image class="light:sl-hidden" src={sourceDark} alt="Un diagramma di sequenza di un pagamento nel tema scuro; la citazione del passo scelto ha aperto authorize.ts alle righe da 19 a 23 accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Image class="dark:sl-hidden" src={sourceLight} alt="Un diagramma di sequenza di un pagamento nel tema chiaro; la citazione del passo scelto ha aperto authorize.ts alle righe da 19 a 23 accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
-- **L'intestazione**, in alto: il logotipo AskStage, il titolo che l'agente ha dato alle sue domande, il tuo avanzamento ("1 of 5 sent", un indicatore con un segmento per ogni domanda e gli altri stati in cifre: "2 ready · 2 open"), il pulsante **Send n answers** (invia n risposte), **View** (vista: tema, modalità, forma dell'elenco, animazione, domanda successiva dopo l'invio), **Help** (aiuto) e, dopo un filetto, **Close session** (chiudi la sessione).
-- **L'elenco delle domande**, a sinistra come colonna laterale raggruppata per argomento, oppure in alto come striscia di passi quando le domande sono poche. Ogni domanda mostra il suo numero e il suo titolo e, sotto il titolo, con un'icona, il suo stato, come "Ready to send" (pronta da inviare) o "Sent" (inviata); una domanda ancora aperta mostra solo il titolo.
-- **L'area principale**, al centro. Mostra la pagina della domanda selezionata in un riquadro la cui testata è una sola riga: "Page by the agent", la parola "Sandboxed", il nome del file, la domanda a cui la pagina risponde, la sua revisione, **Links** quando l'agente ne ha allegati ([Link a documenti e pagine](/askstage/it/links/)) e **Ask for a change** (chiedi una modifica). Sotto la pagina c'è la **barra delle risposte**: una riga per ogni risposta pronta, con **Postpone** (rimanda), **Decline** (declina) e **Send these answers** (invia queste risposte; **Send these 3 answers** con tre risposte pronte).
-- **La chat**, a destra: in testa lo stato dell'agente (per esempio "Agent working"), poi i tuoi messaggi all'agente e le sue risposte.
+      **Un diagramma che cita il suo codice.** Clicca un passo del flusso per vedere cosa trasporta e come fallisce; la sua citazione apre il file sorgente alle righe giuste, accanto alla domanda.
+    </TabItem>
+    <TabItem label="Specifica">
+      <Image class="light:sl-hidden" src={specDark} alt="Una domanda semplice con tre opzioni nel tema scuro, e accanto la specifica collegata letta in Markdown" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Image class="dark:sl-hidden" src={specLight} alt="Una domanda semplice con tre opzioni nel tema chiaro, e accanto la specifica collegata letta in Markdown" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
-Una domanda che richiede solo un testo e qualche opzione non ha una pagina: AskStage la disegna da sé come domanda semplice, con le sue opzioni e una casella per una risposta libera.
+      **La specifica, letta nella bacheca.** Ciò che l'agente collega si apre accanto alla domanda: il Markdown con le sue tabelle, i file sorgente alle loro righe.
+    </TabItem>
+    <TabItem label="Semplice">
+      <Image class="light:sl-hidden" src={plainDark} alt="Una domanda semplice disegnata da AskStage nel tema scuro: tre opzioni, quella consigliata segnata, e una casella per una risposta libera" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Image class="dark:sl-hidden" src={plainLight} alt="Una domanda semplice disegnata da AskStage nel tema chiaro: tre opzioni, quella consigliata segnata, e una casella per una risposta libera" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
-La pagina nel riquadro è opera dell'agente; tutto ciò che le sta intorno è di AskStage. Inviare, rimandare, declinare, chiudere e la chat non sono mai dentro una pagina, quindi solo tu puoi agire sulle tue risposte. La [pagina sulla privacy e la sicurezza](/askstage/it/privacy/#pages) spiega che cosa una pagina può e non può fare.
+      **Le domande semplici restano semplici.** Una domanda che chiede solo di scegliere ha un modulo disegnato da AskStage, con la scelta consigliata segnata.
+    </TabItem>
+    <TabItem label="Confronto">
+      <Image class="light:sl-hidden" src={compareDark} alt="Due varianti di un flusso di pagamento confrontate nel tema scuro, con la loro latenza e la quota di frodi fermate prima del pagamento" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Image class="dark:sl-hidden" src={compareLight} alt="Due varianti di un flusso di pagamento confrontate nel tema chiaro, con la loro latenza e la quota di frodi fermate prima del pagamento" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
-## <a id="when" />Quando l'agente la usa
+      **Confronta prima di scegliere.** Due varianti dello stesso flusso, con latenza e rischio fianco a fianco: la risposta è quella che scegli.
+    </TabItem>
+  </Tabs>
+</LandingSection>
 
-La avvii tu: scrivi `/askstage`, e l'agente usa poi AskStage per:
+<LandingSection
+  title="Prompt che costruiscono un palcoscenico"
+  id="prompts"
+  lede="Tu descrivi la decisione; l'agente costruisce la pagina. Scrivi /askstage e ciò che ti serve: l'agente non può avviare AskStage da solo, quindi una bacheca si apre solo quando la chiedi tu."
+>
 
-- più domande che dipendono l'una dall'altra;
-- una scelta le cui conseguenze si capiscono meglio vedendole che leggendole: un grafico, una simulazione con cursori, un ordine da stabilire;
-- un documento o un piano da approvare o rimandare indietro, con commenti;
-- una decisione di cui potresti voler discutere prima in chat;
-- ogni volta che lo chiedi.
+```text
+/askstage pianifica con me il rilascio 3.0: metti gli epic su una linea del tempo
+rispetto alla capacità del team, mostra le dipendenze e fammi scegliere cosa esce
+```
 
-Una scelta semplice e che si spiega da sé resta nel terminale. Puoi cambiare questo equilibrio con la regola delle domande, un'impostazione che manda ad AskStage ogni domanda del terminale, oppure solo quelle che rimandano a un file o a un indirizzo web: vedi [la regola delle domande](/askstage/it/install/#asking-rule).
+```text
+/askstage mostrami il flusso di pagamento del checkout come diagramma di sequenza
+cliccabile, cita il codice di ogni passo e chiedimi dove va il controllo antifrode
+```
 
-Senza `/askstage` l'agente non apre una bacheca di propria iniziativa. Non risponde mai al posto tuo e non apre mai la bacheca da sé. È AskStage ad aprirla nel tuo browser quando l'agente lo chiede, e l'agente riceve solo le risposte che invii.
+Il primo costruisce la roadmap qui sopra, il secondo il diagramma di sequenza. [Altri prompt, e perché solo tu puoi scrivere `/askstage`](/askstage/it/prompts/).
 
-## <a id="need" />Che cosa ti serve
+</LandingSection>
 
-- Claude Code, con il plugin AskStage installato.
-- Node.js 24.22.1 o successivo nel tuo `PATH`.
-- macOS, Linux, oppure Windows tramite WSL.
-- Un browser sullo stesso computer di Claude Code. AskStage non apre una bacheca quando Claude Code gira via SSH, in un container o in un codespace; in quel caso l'agente ti fa la domanda in un altro modo.
+<LandingSection
+  title="Una cornice per ogni domanda"
+  id="frame"
+  lede="La pagina è il lavoro dell'agente; tutto ciò che la circonda è di AskStage, uguale in ogni sessione."
+>
+  <BlockGrid>
+    <Block title="Ogni domanda, raggruppata" code="elenco" ink={1}>Lo stato di ogni domanda a colpo d'occhio: aperta, pronta da inviare, inviata.</Block>
+    <Block title="La pagina dell'agente, isolata" code="pagina" ink={2}>Non raggiunge la rete, i tuoi file né i comandi delle tue risposte.</Block>
+    <Block title="Invia, rimanda, rifiuta" code="risposte" ink={3}>Solo tu agisci sulle tue risposte, e le bozze ti aspettano.</Block>
+    <Block title="L'agente, a un messaggio" code="chat" ink={1}>Domande, richieste di modifica, e ciò che l'agente sta facendo.</Block>
+  </BlockGrid>
+</LandingSection>
 
-[Installazione](/askstage/it/install/) riporta i dettagli e spiega come verificare che il plugin funzioni.
+<LandingSection
+  title="Tuo, sul tuo computer"
+  id="local"
+  lede="AskStage è un guscio locale, non un servizio."
+>
+  <BlockGrid>
+    <Block title="127.0.0.1" ink={1}>La bacheca ascolta solo in locale; sulla tua rete solo se la attivi.</Block>
+    <Block title="0 chiamate in uscita" ink={2}>Nessuna telemetria, e nessuna chiamata a un modello tutta sua.</Block>
+    <Block title="1 plugin" ink={3}>Un solo plugin di Claude Code, con licenza MIT.</Block>
+    <Block title="5 strumenti" ink={1}>Per l'agente: ask, update, collect, fetch e snapshot.</Block>
+  </BlockGrid>
+</LandingSection>
 
-## <a id="next" />Dove andare adesso
+<CtaBand
+  title="Dai un palcoscenico alla tua prossima decisione"
+  note="Due comandi in Claude Code, poi scrivi /askstage."
+  actions={[
+    { text: "Installa", href: "/askstage/it/install/" },
+    { text: "Segui una prima sessione", href: "/askstage/it/first-session/" },
+  ]}
+  id="install"
+>
 
-- [Installa AskStage](/askstage/it/install/) e verifica che funzioni.
-- [Segui una prima sessione](/askstage/it/first-session/), dalla domanda dell'agente alla chiusura.
-- [Rispondi alle domande](/askstage/it/answering/): pagine, domande semplici, la barra delle risposte, le richieste di modifica.
-- [Leggi ciò a cui l'agente rimanda](/askstage/it/links/): documenti, file Markdown e pagine web, aperti solo quando premi un comando.
-- [Leggi il modello di privacy e sicurezza](/askstage/it/privacy/) prima di aprire la bacheca da un altro dispositivo.
-- [Scrivi pagine di domande](/askstage/it/page-authors/), se scrivi pagine o insegni a un agente a scriverle.
+```text title="Claude Code"
+/plugin marketplace add MrBogomips/claude-plugins
+/plugin install askstage@mrbogomips
+```
+
+</CtaBand>
+
+<LandingSection title="Dove andare adesso" id="next">
+  <BlockGrid>
+    <LinkCard href="/askstage/it/install/" title="Installazione" text="Requisiti, il plugin, e come verificare che funzioni." ink={1} />
+    <LinkCard href="/askstage/it/prompts/" title="Galleria di prompt" text="Prompt che costruiscono bacheche, e come scrivere i tuoi." ink={2} />
+    <LinkCard href="/askstage/it/answering/" title="Rispondere" text="Pagine, domande semplici, il cassetto delle risposte, richieste di modifica." ink={3} />
+    <LinkCard href="/askstage/it/privacy/" title="Privacy e sicurezza" text="Cosa una pagina può e non può fare, e le garanzie locali." ink={1} />
+  </BlockGrid>
+</LandingSection>
