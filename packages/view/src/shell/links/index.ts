@@ -62,7 +62,7 @@ export class Links {
     this.#cite = new Citations({
       open: deps.open,
       network: deps.network,
-      readHere: (link, anchor) => this.#view.open(link, anchor),
+      readHere: (link, cited) => this.#view.open(link, cited),
       showInLinks: (key) => this.#dialog.open(key),
       said: deps.said,
       replaced: deps.replaced,

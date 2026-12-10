@@ -2,7 +2,12 @@
 // questions in view, one group a question in the ask's order, then the ask's own. Pure: the links
 // are the session process's, as the `board` document carries them, and nothing here changes them.
 
-import { type BoardDocument, type BoardLink, resolveLinkTarget } from "@askstage/contract";
+import {
+  type BoardDocument,
+  type BoardLink,
+  type LinkLines,
+  resolveCitation,
+} from "@askstage/contract";
 
 /** The heading of the ask's own links. */
 export const WHOLE_SESSION = "For the whole session";
@@ -58,8 +63,15 @@ export const linkSignature = (groups: readonly LinkGroup[]): string =>
 /** What a link opens, whole: the address of a web page, the path of a file in the project. */
 export const linkTargetOf = (link: BoardLink): string => link.url ?? link.file ?? "";
 
-/** A link of the question that a citation in its text names, and the heading the citation points to. */
-export type Cited = { readonly link: BoardLink; readonly anchor?: string };
+/**
+ * A link of the question that a citation in its text names, and the heading or the lines the
+ * citation points to (a citation's own, never the link's: one file cited twice is one link).
+ */
+export type Cited = {
+  readonly link: BoardLink;
+  readonly anchor?: string;
+  readonly lines?: LinkLines;
+};
 
 /**
  * The link of `links` that a target written in the question's text names, or none (Issue #162). A
@@ -73,13 +85,21 @@ export const citedLink = (links: readonly BoardLink[], target: string): Cited | 
     const link = links.find((each) => each.url === target);
     return link === undefined ? undefined : { link };
   }
-  const resolved = resolveLinkTarget("x.md", target);
+  const resolved = resolveCitation(target);
   if (!resolved.ok) return undefined;
   const link = links.find((each) => each.file === resolved.file);
   if (link === undefined) return undefined;
-  return resolved.fragment === undefined ? { link } : { link, anchor: resolved.fragment };
+  return {
+    link,
+    ...(resolved.fragment === undefined ? {} : { anchor: resolved.fragment }),
+    ...(resolved.lines === undefined ? {} : { lines: resolved.lines }),
+  };
 };
 
-/** The whole target of a citation: the address, or the file's path with its anchor. */
-export const citedTargetOf = ({ link, anchor }: Cited): string =>
-  `${link.url ?? link.file ?? ""}${anchor === undefined ? "" : `#${anchor}`}`;
+/** The whole target of a citation: the address, or the file's path with its anchor or its lines. */
+export const citedTargetOf = ({ link, anchor, lines }: Cited): string => {
+  const base = link.url ?? link.file ?? "";
+  if (anchor !== undefined) return `${base}#${anchor}`;
+  if (lines === undefined) return base;
+  return `${base}:${lines.from}${lines.to === lines.from ? "" : `-${lines.to}`}`;
+};

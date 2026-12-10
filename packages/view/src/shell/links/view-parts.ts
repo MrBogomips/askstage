@@ -4,7 +4,7 @@
 // its application" are not in the head until the view puts them there.
 
 import { el } from "../dom.ts";
-import { BACK, OPEN_IN_APP, RELOAD } from "./words.ts";
+import { BACK, CITED_SECTION, OPEN_IN_APP, RELOAD, WHOLE_FILE } from "./words.ts";
 
 const TITLE_ID = "as-doc-title";
 
@@ -17,6 +17,10 @@ export type ViewParts = {
   readonly outcome: HTMLElement;
   readonly reload: HTMLButtonElement;
   readonly stepBack: HTMLButtonElement;
+  /** The choice a citation gives: its marked part or the whole file (hidden until the view needs it). */
+  readonly choice: HTMLElement;
+  readonly citedButton: HTMLButtonElement;
+  readonly wholeButton: HTMLButtonElement;
   readonly openApp: HTMLButtonElement;
   readonly close: HTMLButtonElement;
 };
@@ -36,6 +40,16 @@ export const viewParts = (): ViewParts => {
     "Close",
   );
   const outcome = el("p", { class: "as-link-outcome", role: "status" });
+  const citedButton = button("cited", CITED_SECTION);
+  const wholeButton = button("whole", WHOLE_FILE);
+  citedButton.setAttribute("aria-pressed", "true");
+  wholeButton.setAttribute("aria-pressed", "false");
+  const choice = el(
+    "div",
+    { class: "as-doc-choice", role: "group", "aria-label": "What to read", hidden: "" },
+    citedButton,
+    wholeButton,
+  );
   const body = el("div", {
     class: "as-doc-body",
     tabindex: "0",
@@ -51,11 +65,26 @@ export const viewParts = (): ViewParts => {
       { class: "as-doc-head" },
       title,
       file,
+      choice,
       el("div", { class: "as-doc-actions" }, reload, openApp, close),
       outcome,
     ),
     body,
     bar,
   );
-  return { dialog, title, file, body, bar, outcome, reload, stepBack, openApp, close };
+  return {
+    dialog,
+    title,
+    file,
+    body,
+    bar,
+    outcome,
+    reload,
+    stepBack,
+    choice,
+    citedButton,
+    wholeButton,
+    openApp,
+    close,
+  };
 };

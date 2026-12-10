@@ -13,7 +13,7 @@
 // that was there) and when the Markdown view that covered the dialog closed (the second click of a
 // double click on the view's Close) must not land on the row that is there now (T-16, F7).
 
-import type { BoardLink } from "@askstage/contract";
+import { type BoardLink, kindIsSource, kindReadsHere } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el, part } from "../dom.ts";
 import { icon } from "../icon.ts";
@@ -51,6 +51,7 @@ const KIND_ICON: Readonly<Record<BoardLink["kind"], IconName>> = {
   web: "globe",
   markdown: "page-lines",
   document: "page-fold",
+  source: "code",
 };
 
 export class LinksDialog {
@@ -202,8 +203,11 @@ export class LinksDialog {
     );
     if (link.kind === "web") this.#webControl(link, actions, outcome);
     else {
-      if (link.kind === "markdown") actions.append(this.#readButton(link));
-      if (!this.#deps.network()) actions.append(this.#openButton(link, row, outcome));
+      // A source file is read here and never opened in an application (page contract 3.1, F12).
+      if (kindReadsHere(link.kind)) actions.append(this.#readButton(link));
+      if (!kindIsSource(link.kind) && !this.#deps.network()) {
+        actions.append(this.#openButton(link, row, outcome));
+      }
     }
     return row;
   }
