@@ -13,7 +13,6 @@ import {
   chipOf,
   placeholderOf,
   type Target,
-  targetWords,
   textToSend,
   threadDiff,
   threadKeys,
@@ -245,7 +244,7 @@ export class ChatColumn {
         : board.document.questions.findIndex((q) => q.id === target.questionId);
     const number = index < 0 ? undefined : index + 1;
     const title = index < 0 ? "" : (board.document.questions[index]?.title ?? "");
-    if (target !== undefined && number !== undefined) this.#target.say(targetWords(number, title));
+    if (target !== undefined && number !== undefined) this.#target.say(number, title);
     this.#askChange.setAttribute("aria-pressed", String(target !== undefined));
     this.#text.placeholder = placeholderOf(target, number);
   }

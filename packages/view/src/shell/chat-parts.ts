@@ -3,7 +3,7 @@
 // foot and the row that names the question a change request is about. What the agent or the user
 // wrote goes in as text, in a `bdi` (threat model, T-10). The demo page draws the same parts.
 
-import { authorOf, type ThreadItem } from "./chat-model.ts";
+import { authorOf, type ThreadItem, targetWords } from "./chat-model.ts";
 import { el, theirs } from "./dom.ts";
 import { icon } from "./icon.ts";
 
@@ -97,7 +97,8 @@ export const targetRow = (): {
   readonly element: HTMLElement;
   readonly text: HTMLButtonElement;
   readonly clear: HTMLButtonElement;
-  readonly say: (words: string) => void;
+  /** The question's number and its title; the title is the agent's, so it is isolated (T-10). */
+  readonly say: (number: number, title: string) => void;
 } => {
   const text = el("button", {
     type: "button",
@@ -126,8 +127,8 @@ export const targetRow = (): {
     element,
     text,
     clear,
-    say: (said) => {
-      text.textContent = said;
+    say: (number, title) => {
+      text.replaceChildren(targetWords(number, ""), theirs(title));
     },
   };
 };

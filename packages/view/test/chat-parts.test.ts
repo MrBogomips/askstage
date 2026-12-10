@@ -107,9 +107,10 @@ describe("the reference inside the box", () => {
     expect(row.clear.getAttribute("aria-label")).toContain("Remove the reference");
   });
 
-  test("says its words in the name", () => {
+  test("says the number and the title in the name, the title isolated (T-10)", () => {
     const row = targetRow();
-    row.say("Q3 · Retries");
+    row.say(3, "Retries");
     expect(row.text.textContent).toBe("Q3 · Retries");
+    expect(row.text.querySelector("bdi")?.textContent).toBe("Retries");
   });
 });
