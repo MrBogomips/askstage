@@ -1,6 +1,17 @@
 {
   "askId": "notif-guarantee-b4t8",
   "title": "Notification service · delivery guarantee",
-  "questions": [{ "id": "guarantee", "title": "Delivery guarantee", "topic": "Delivery" }],
+  "questions": [
+    {
+      "id": "guarantee",
+      "title": "Delivery guarantee",
+      "topic": "Delivery",
+      "links": [
+        { "name": "Requirements", "file": "docs/requirements.md" },
+        { "name": "Retry loop", "file": "src/delivery/retry.ts" },
+        { "name": "Provider API", "url": "https://docs.mailprovider.example/api/v3/sending" }
+      ]
+    }
+  ],
   "pages": [{ "file": ".askstage/pages/brief.html", "questions": ["guarantee"] }]
 }

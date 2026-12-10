@@ -17,6 +17,11 @@ export const LIMITS = {
   valueChars: 12_000,
   valueDepth: 32,
   summaryChars: 200,
+  askLinks: 20,
+  questionLinks: 10,
+  linkNameChars: 120,
+  linkUrlChars: 2_000,
+  linkFileChars: 512,
 } as const;
 
 export const CDN_HOSTS = ["cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com"] as const;

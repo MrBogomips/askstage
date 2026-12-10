@@ -440,6 +440,72 @@ describe("a page's side of the messages", () => {
   });
 });
 
+describe("a page that cites a link (section 5.7)", () => {
+  const CITING = CONTRACT_PAGE.replace(
+    "<script>",
+    `<span role="button" tabindex="0" id="cite">retry.ts</span><script>
+  const cite = (link, place = {}) => say({ type: "cite", link, ...place });
+  document.getElementById("cite").addEventListener("click", () => cite("Retry loop", { lines: "12-25" }));`,
+  );
+  // `say` is defined after the helper above: the helper only calls it on a click.
+  const NAMES = ["Retry loop"];
+
+  test("a cite of a declared link from the user's click passes", async () => {
+    expect(await pageProblems(CITING, GUARANTEE, THEME, NAMES)).toEqual([]);
+  });
+
+  test("a name the questions do not declare fails", async () => {
+    expect(await pageProblems(CITING, GUARANTEE, THEME, ["Other"])).toContain(
+      `cites "Retry loop", which is no link its questions declare`,
+    );
+  });
+
+  test("a cite with another field, both an anchor and lines, or lines that are not a range fails", async () => {
+    const send = (fields: string) => CITING.replace(`{ lines: "12-25" }`, fields);
+    const problems = await pageProblems(
+      send(`{ lines: "12-25", anchor: "a", question: "guarantee" }`),
+      GUARANTEE,
+      THEME,
+      NAMES,
+    );
+    expect(problems).toContain(`a cite: unknown field "question"`);
+    expect(problems).toContain("a cite with both an anchor and lines");
+    expect(await pageProblems(send(`{ lines: "12:25" }`), GUARANTEE, THEME, NAMES)).toContain(
+      `a cite's lines are not "12" or "12-25"`,
+    );
+  });
+
+  test("a cite posted on load, without the user, fails", async () => {
+    const page = CITING.replace(
+      `say({ type: "ready" });`,
+      `say({ type: "ready" }); say({ type: "cite", link: "Retry loop" });`,
+    );
+    expect(await pageProblems(page, GUARANTEE, THEME, NAMES)).toContain(
+      "posts a cite outside the handler of the user's input",
+    );
+  });
+
+  test("the ask's links are held to section 3.1", () => {
+    const ask = (links: unknown) => ({
+      askId: "checker-a1b2",
+      questions: [{ id: "guarantee", title: "G", links }],
+      pages: [{ file: ".askstage/pages/guarantee.html", questions: ["guarantee"] }],
+    });
+    expect(askProblems(ask([{ name: "Retry loop", file: "src/retry.ts" }]))).toEqual([]);
+    expect(askProblems(ask([{ name: "API", url: "https://example.com/a" }]))).toEqual([]);
+    for (const bad of [
+      [{ name: "Both", file: "a.md", url: "https://example.com" }],
+      [{ name: "Neither" }],
+      [{ name: "Up", file: "../a.md" }],
+      [{ name: "Script", url: "javascript:alert(1)" }],
+      [{ name: "Extra", file: "a.md", key: 1 }],
+      Array.from({ length: 11 }, (_, index) => ({ name: `L${index}`, file: "a.md" })),
+    ]) {
+      expect(askProblems(ask(bad)).length).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe("what a page loads", () => {
   const head = `<!doctype html><meta charset="utf-8">`;
   const digest = `integrity="sha384-${"A".repeat(64)}" crossorigin="anonymous"`;

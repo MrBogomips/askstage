@@ -12,6 +12,8 @@
 //   const report = await run.report();    // what the page received and handed over, and what went wrong
 //   await harness.stop();
 
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { Frame } from "playwright";
 import { DRAFT_GAP_MS } from "../../src/shell/trickle.ts";
 import {
@@ -30,6 +32,7 @@ import { PAGES_FOLDER, type TestAsk } from "./session.ts";
 export type AskDeclaration = {
   readonly askId: string;
   readonly title?: string;
+  readonly links?: readonly Record<string, unknown>[];
   readonly questions: readonly Record<string, unknown>[];
   readonly pages: readonly { readonly file: string; readonly questions: readonly string[] }[];
 };
@@ -100,7 +103,9 @@ export class PageRun {
    */
   async answer(): Promise<Record<string, Message>> {
     const frame = this.#needFrame();
-    const buttons = frame.locator("button:visible");
+    // A citation (`data-link`) shows a link beside the question or in the Links dialog, which is modal:
+    // it is not an answer control, and one pressed first would put the dialog over the rest.
+    const buttons = frame.locator("button:visible:not([data-link])");
     const count = await buttons.count();
     for (let index = 0; index < count; index += 1) {
       await buttons
@@ -174,12 +179,29 @@ export class PageHarness {
   /** Writes the page into the project, declares it with its ask and opens the board on it. */
   async load(page: PageToLoad): Promise<PageRun> {
     const file = this.world.session.writePage(page.name, page.html);
+    this.#writeLinkedFiles(page.ask);
     const declared = page.ask.pages.map((entry) => ({ ...entry, file }));
     const ask = await this.world.session.ask({ ...page.ask, pages: declared });
     if (file !== `${PAGES_FOLDER}/${page.name}`) throw new Error(`unexpected page path ${file}`);
     const board = await Board.open(this.world, ask);
     const questions = declared.flatMap((entry) => entry.questions);
     return new PageRun(this.world, board, ask, questions);
+  }
+
+  /** A declared link's file must be there when the ask declares it: a stub of text stands for it. */
+  #writeLinkedFiles(ask: AskDeclaration): void {
+    const links = [
+      ...(ask.links ?? []),
+      ...ask.questions.flatMap((question) =>
+        Array.isArray(question.links) ? (question.links as Record<string, unknown>[]) : [],
+      ),
+    ];
+    for (const link of links) {
+      if (typeof link.file !== "string") continue;
+      const path = join(this.world.session.project, link.file);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, `# ${link.name}\n\nA stand-in for the file the example cites.\n`);
+    }
   }
 
   async stop(): Promise<void> {
