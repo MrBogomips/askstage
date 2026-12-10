@@ -1,0 +1,6 @@
+{
+  "askId": "notif-guarantee-b4t8",
+  "title": "Notification service · delivery guarantee",
+  "questions": [{ "id": "guarantee", "title": "Delivery guarantee", "topic": "Delivery" }],
+  "pages": [{ "file": ".askstage/pages/brief.html", "questions": ["guarantee"] }]
+}
