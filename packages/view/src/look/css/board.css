@@ -242,6 +242,7 @@ textarea.as-field,
    gives way to the page's last pixel (Issue #81). */
 :root[data-closed] .as-frame {
   min-height: 0;
+  overflow: hidden;
 }
 
 /* Pinned, the drawer keeps its commands, its head and one card line before the page keeps anything:
