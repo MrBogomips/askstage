@@ -53,6 +53,8 @@ export class ChatColumn {
   #board: Board | undefined;
   #active: string | undefined;
   #chip = "";
+  #collapsed = false;
+  #place: () => void = () => undefined;
 
   /**
    * `changed` is called when a mark on the list appears: the shell draws the list again. `show` is
@@ -140,22 +142,32 @@ export class ChatColumn {
       this.#thread,
       this.#composer,
     );
-    // One element, moved: the chat's head from 700 px wide, the header's second row under it.
+    // One element, moved: the chat's head from 700 px wide, the header's second row under it, and
+    // there too while the chat is collapsed to its rail (Issue #163).
     const narrow = matchMedia(mediaQueries.chat);
-    const place = (): void => {
-      (statusStandsIn(narrow.matches) === "header-slot"
+    this.#place = (): void => {
+      (statusStandsIn(narrow.matches || this.#collapsed) === "header-slot"
         ? part("header-slot")
         : this.#chatStatus
       ).append(this.#status);
     };
-    place();
-    narrow.addEventListener("change", place);
+    this.#place();
+    narrow.addEventListener("change", this.#place);
 
-    this.#askChange.addEventListener("click", () => {
-      if (this.#active === undefined) return;
-      this.#bind({ questionId: this.#active });
-      this.#text.focus();
-    });
+    this.#askChange.addEventListener("click", () => this.askChanges());
+  }
+
+  /** Binds a change request to the question the main area shows and puts the cursor in the box. */
+  askChanges(): void {
+    if (this.#active === undefined) return;
+    this.#bind({ questionId: this.#active });
+    this.#text.focus();
+  }
+
+  /** The chat is a rail (or a column again): where the agent's status stands follows. */
+  collapsed(collapsed: boolean): void {
+    this.#collapsed = collapsed;
+    this.#place();
   }
 
   /** Draws what the board says now; `active` is the question the main area shows. */

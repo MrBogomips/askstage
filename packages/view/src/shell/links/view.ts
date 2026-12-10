@@ -20,13 +20,16 @@
 // from the view's opening, as the rows and the bar are (`hold.ts`): the view rises where "Read
 // here" was pressed, and a second click of a double click lands on it.
 
-import { type BoardLink, documentWritesTarget } from "@askstage/contract";
+import { type BoardLink, documentWritesTarget, kindIsSource } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
 import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
+import { drawCode } from "./code-view.ts";
 import { Hold, type HoldClock, systemHoldClock } from "./hold.ts";
 import { renderMarkdown } from "./markdown.ts";
+import { type Cited, citedTargetOf } from "./model.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
+import { Pane, type PaneDeps } from "./pane.ts";
 import {
   askablePictures,
   fillPictures,
@@ -34,6 +37,7 @@ import {
   LINK_BUSY_RETRIES,
   LINK_BUSY_WAIT_MS,
 } from "./pictures.ts";
+import { sectionOf, showSection } from "./section.ts";
 import type { Headings } from "./slug.ts";
 import { viewParts } from "./view-parts.ts";
 import {
@@ -50,7 +54,19 @@ import {
   viaOf,
   type Way,
 } from "./way.ts";
-import { READ_OFFLINE, READING, readRefusal } from "./words.ts";
+import {
+  CITED_LINES,
+  CITED_SECTION,
+  HIDDEN_IN_FILE,
+  LINES_BEYOND_AFTER,
+  LINES_BEYOND_BEFORE,
+  READ_OFFLINE,
+  READING,
+  readRefusal,
+} from "./words.ts";
+
+/** What a citation points to in the file it opens: its heading or its lines. */
+export type Citation = Pick<Cited, "anchor" | "lines">;
 
 export type MarkdownViewDeps = {
   /**
@@ -77,13 +93,31 @@ export type MarkdownViewDeps = {
   readonly back: (key: number) => void;
   /** The time the hold on the bar's control reads; the system's by default. */
   readonly clock?: HoldClock;
+  /** Where the pane beside the question is, from 700 px wide; without it the view is the dialog. */
+  readonly pane?: PaneDeps;
+  /** How many links the Links list holds: the pane's way back to it names the number. */
+  readonly linksCount?: () => number;
+  /** The pane's way back: the Links list, drawn at the link `key`. */
+  readonly showLinks?: (key: number) => void;
 };
 
 export class MarkdownView {
   readonly #deps: MarkdownViewDeps;
   /** The hold on "Open in its application": a second from the view's opening (T-16, F7). */
   readonly #hold: Hold;
+  /** The pane beside the question, where the window leaves room for it (Issue #163). */
+  readonly #pane: Pane;
+  /** What had the focus when the pane opened, and the link it was for: Close gives the focus back. */
+  #opener: Element | null = null;
+  /** Closes of the dialog the view itself made (a move to the pane) that its `close` event must not read. */
+  #quiet = 0;
+  #content: readonly HTMLElement[] = [];
+  #linksBack: HTMLButtonElement | undefined;
   #link: BoardLink | undefined;
+  /** The heading or the lines the citation that opened the view names; none from the Links dialog. */
+  #cited: Citation | undefined;
+  /** The whole file is read, not the cited part. */
+  #whole = true;
   /** How the user came to the file shown: the link's own file, then each file followed. */
   #way: Way = [];
   #dialog: HTMLDialogElement | undefined;
@@ -94,6 +128,9 @@ export class MarkdownView {
   #outcome: HTMLElement | undefined;
   #reload: HTMLButtonElement | undefined;
   #stepBack: HTMLButtonElement | undefined;
+  #choice: HTMLElement | undefined;
+  #citedButton: HTMLButtonElement | undefined;
+  #wholeButton: HTMLButtonElement | undefined;
   #openApp: HTMLButtonElement | undefined;
   #close: HTMLButtonElement | undefined;
   #headings: Headings | undefined;
@@ -126,19 +163,40 @@ export class MarkdownView {
   constructor(deps: MarkdownViewDeps) {
     this.#deps = deps;
     this.#hold = new Hold(deps.clock);
+    this.#pane = new Pane(
+      deps.pane ?? { element: () => undefined, wide: () => false, changed: () => undefined },
+    );
   }
 
   get isOpen(): boolean {
-    return this.#dialog?.open === true;
+    return this.#pane.isOpen || this.#dialog?.open === true;
+  }
+
+  /** The view is drawn in the pane beside the question, not in the dialog. */
+  get inPane(): boolean {
+    return this.#pane.isOpen;
+  }
+
+  /** Whether the next opening is the pane: the window is wide enough and the document has one. */
+  get paneUsable(): boolean {
+    return this.#pane.usable;
   }
 
   /**
-   * Opens the view on a Markdown link and reads its file; with `anchor` (a citation's, Issue #162)
-   * it scrolls to the heading that names it when the document has one.
+   * Opens the view on a Markdown or source link and reads its file; with `cited` (a citation's,
+   * Issue #162 and #163) the heading or the lines it names are read first, marked, with the whole
+   * file one control away.
    */
-  open(link: BoardLink, anchor?: string): void {
+  open(link: BoardLink, cited: Citation = {}): void {
     const dialog = this.#dialog ?? this.#make();
-    if (dialog.open) return;
+    // Open in the pane, the view shows the other link in its place: the pane stays as it is.
+    const replacing = this.#pane.isOpen;
+    if (this.isOpen && !replacing) return;
+    this.#opener = document.activeElement;
+    const anchor = link.kind === "markdown" ? cited.anchor : undefined;
+    const lines = cited.lines;
+    this.#cited = anchor === undefined && lines === undefined ? undefined : { anchor, lines };
+    this.#whole = this.#cited === undefined;
     this.#link = link;
     this.#way = startWay(link.file ?? "");
     this.#shown += 1;
@@ -149,11 +207,42 @@ export class MarkdownView {
     this.#drawHead();
     if (this.#outcome !== undefined) clear(this.#outcome);
     if (this.#bar !== undefined) hideBar(this.#bar);
-    dialog.showModal();
-    // The modal's own focus would land on a control and scroll a small window to it.
-    dialog.scrollTop = 0;
+    if (replacing) this.#drawLinksBack();
+    else if (this.#pane.usable) this.#openPane();
+    else {
+      dialog.replaceChildren(...this.#content);
+      if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
+      dialog.showModal();
+      // The modal's own focus would land on a control and scroll a small window to it.
+      dialog.scrollTop = 0;
+    }
     this.#title?.focus({ preventScroll: true });
     this.#read({ keep: 0, ...(anchor === undefined || anchor === "" ? {} : { fragment: anchor }) });
+  }
+
+  /** The citation's marked part applies to the link's own file, not to a document followed from it. */
+  get #citedHere(): Citation | undefined {
+    return this.#way.length <= 1 ? this.#cited : undefined;
+  }
+
+  /** The choice between the marked part and the whole file: shown while the own file has a citation. */
+  #drawChoice(): void {
+    const cited = this.#citedHere;
+    const choice = this.#choice;
+    if (choice === undefined || this.#citedButton === undefined) return;
+    choice.hidden = cited === undefined;
+    if (cited === undefined) return;
+    this.#citedButton.textContent = cited.lines === undefined ? CITED_SECTION : CITED_LINES;
+    this.#citedButton.setAttribute("aria-pressed", String(!this.#whole));
+    this.#wholeButton?.setAttribute("aria-pressed", String(this.#whole));
+  }
+
+  /** The user chose the marked part or the whole file: the text held is drawn again, nothing is asked. */
+  #choose(whole: boolean): void {
+    if (this.#whole === whole || this.#body === undefined || this.#text === "") return;
+    this.#whole = whole;
+    this.#drawChoice();
+    this.#drawDocument(this.#text, { keep: 0 });
   }
 
   /**
@@ -166,15 +255,22 @@ export class MarkdownView {
     const link = this.#link;
     if (link === undefined || this.#reload === undefined || this.#close === undefined) return;
     const own = this.#way.length <= 1;
+    this.#drawChoice();
     this.#title?.replaceChildren(el("bdi", {}, own ? link.name : nameOf(fileOf(this.#way))));
-    this.#file?.replaceChildren(el("bdi", {}, fileOf(this.#way)));
+    // The whole target of a citation (its heading or its lines) with the file's path; a followed file has none.
+    const shown =
+      own && this.#cited !== undefined
+        ? citedTargetOf({ link, ...this.#cited })
+        : fileOf(this.#way);
+    this.#file?.replaceChildren(el("bdi", {}, shown));
     if (this.#stepBack !== undefined) {
       if (own) this.#stepBack.remove();
       else this.#reload.before(this.#stepBack);
     }
     const openApp = this.#openApp;
     if (openApp === undefined) return;
-    if (own && !this.#deps.network()) {
+    // A source file is read here and never opened in an application (page contract, F12).
+    if (own && !this.#deps.network() && link.kind === "markdown") {
       // An answer still out for an earlier screen is dropped (`#shown`): the control is given back.
       openApp.disabled = false;
       if (!openApp.isConnected) {
@@ -194,8 +290,85 @@ export class MarkdownView {
   shut(): void {
     if (!this.isOpen) return;
     this.#backed = true;
-    this.#dialog?.close();
+    this.#closeContainer();
     this.#tell();
+  }
+
+  /** The pane closes, as for a board that lost its links: the reference belongs to its question. */
+  shutPane(): void {
+    if (this.#pane.isOpen) this.shut();
+  }
+
+  /** Closes whichever container holds the view: the pane, or the dialog without its `close` event read twice. */
+  #closeContainer(): void {
+    if (this.#pane.isOpen) this.#pane.hide();
+    else if (this.#dialog?.open === true) this.#dialog.close();
+  }
+
+  // ---- The pane ----
+
+  #openPane(): void {
+    this.#drawLinksBack();
+    this.#pane.show(this.#content);
+    // The pane changes the main area's width, and a click aimed where a control stood must not land
+    // on the one that moved there: the holds on the answers start again, as for an overlay (T-4).
+    this.#deps.overlayClosed();
+  }
+
+  /** "Links n": the way back to the list, in the pane only and only while there are links. */
+  #drawLinksBack(): void {
+    const button = this.#linksBack;
+    if (button === undefined) return;
+    const count = this.#deps.linksCount?.() ?? 0;
+    button.hidden = count === 0 || this.#deps.showLinks === undefined;
+    button.setAttribute("aria-label", `Links ${count}, back to the list`);
+    button.textContent = `Links ${count}`;
+  }
+
+  /** The pane closed by the user's act: the focus goes back to what opened it, else to the head's Links. */
+  #restoreFocus(): void {
+    const link = this.#link;
+    const opener = this.#opener;
+    this.#opener = null;
+    // A dialog that came up meanwhile (the Links list, for the pane's way back) has the focus.
+    if (document.querySelector("dialog[open]") !== null) return;
+    const target =
+      opener?.isConnected === true && opener !== document.body
+        ? (opener as HTMLElement)
+        : (document.querySelector<HTMLElement>(
+            link === undefined
+              ? "[data-shell=links-open]"
+              : `[data-action="cite"][data-key="${link.key}"]`,
+          ) ?? document.querySelector<HTMLElement>('[data-shell="links-open"]'));
+    target?.focus({ preventScroll: true });
+  }
+
+  /** Close, or Escape in the pane: the view goes, the board is told, the focus returns. */
+  #closeByUser(): void {
+    const wasPane = this.#pane.isOpen;
+    this.#closeContainer();
+    this.#tell();
+    this.#back();
+    if (wasPane) this.#restoreFocus();
+  }
+
+  /** The window crossed 700 px while the view is open: it moves to the other container, keeping its place. */
+  widthChanged(): void {
+    const dialog = this.#dialog;
+    if (!this.isOpen || dialog === undefined || this.#pane.usable === this.#pane.isOpen) return;
+    const scroll = this.#body?.scrollTop ?? 0;
+    if (this.#pane.usable) {
+      this.#quiet += 1;
+      dialog.close();
+      this.#openPane();
+    } else {
+      this.#pane.hide();
+      dialog.replaceChildren(...this.#content);
+      if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
+      dialog.showModal();
+      this.#deps.overlayClosed();
+    }
+    if (this.#body !== undefined) this.#body.scrollTop = scroll;
   }
 
   #tell(): void {
@@ -205,6 +378,17 @@ export class MarkdownView {
     this.#reads += 1;
     this.#empty();
     this.#deps.overlayClosed();
+  }
+
+  /** "Links n" in the pane: the pane closes and the Links list comes up at this link. */
+  #goToLinks(): void {
+    const link = this.#link;
+    if (link === undefined || this.#deps.showLinks === undefined) return;
+    this.#backed = true;
+    this.#closeContainer();
+    this.#tell();
+    this.#opener = null;
+    this.#deps.showLinks(link.key);
   }
 
   /**
@@ -286,28 +470,7 @@ export class MarkdownView {
         this.#drawHead();
       }
       this.#text = reply.text;
-      const rendered = renderMarkdown(
-        reply.text,
-        (target) => this.#linkPressed(target),
-        undefined,
-        undefined,
-        fileOf(this.#way),
-      );
-      this.#headings = rendered.headings;
-      body.replaceChildren(...rendered.nodes);
-      body.scrollTop = at.keep;
-      if (at.fragment !== undefined) {
-        this.#toHeading(`#${at.fragment}`);
-        this.#holdHeading = this.#headings?.find(`#${at.fragment}`);
-      } else if (at.keep > 0) this.#holdAt = at.keep;
-      void fillPictures(
-        askablePictures(rendered.pictures, reply.text),
-        key,
-        (target) => this.#deps.picture(key, via, target),
-        () => mine === this.#reads,
-        (img) => img.addEventListener("load", () => this.#holdPlace(mine)),
-        (ms) => new Promise((done) => (this.#deps.clock ?? systemHoldClock).after(ms, done)),
-      );
+      this.#drawDocument(reply.text, at, key, via, mine);
       return;
     }
     const why =
@@ -315,10 +478,87 @@ export class MarkdownView {
         ? READ_OFFLINE
         : readRefusal(
             reply.type === "refused" ? reply.reason : "unexpected",
-            // A followed file has no application to open it in, as over the network.
-            this.#deps.network() || via !== undefined,
+            // A followed file and a source file have no application to open them in, as over the network.
+            this.#deps.network() || via !== undefined || kindIsSource(this.#link?.kind ?? "web"),
           );
     body.replaceChildren(el("p", { class: "as-doc-trouble", role: "status" }, why));
+  }
+
+  /**
+   * Draws the text read: a source file, or the cited lines of a Markdown file, as numbered rows
+   * (`code-view.ts`); a Markdown file through the builder, with the cited section marked and, when
+   * the cited part is the choice, alone. `key`, `via` and `mine` name the read the pictures are
+   * asked for; a redraw for the other choice asks nothing but the pictures of the document.
+   */
+  #drawDocument(
+    text: string,
+    at: { readonly keep: number; readonly fragment?: string },
+    key = this.#link?.key ?? 0,
+    via: readonly string[] | undefined = viaOf(this.#way),
+    mine = this.#reads,
+  ): void {
+    const body = this.#body;
+    const link = this.#link;
+    if (body === undefined || link === undefined) return;
+    this.#headings = undefined;
+    this.#release();
+    this.#file?.querySelector(".as-doc-hidden")?.remove();
+    const cited = this.#citedHere;
+    const file = fileOf(this.#way);
+    if (kindIsSource(link.kind) || (cited?.lines !== undefined && !this.#whole)) {
+      this.#drawCodeRows(body, text, file, cited);
+      return;
+    }
+    const rendered = renderMarkdown(
+      text,
+      (target) => this.#linkPressed(target),
+      undefined,
+      undefined,
+      file,
+    );
+    this.#headings = rendered.headings;
+    body.replaceChildren(...rendered.nodes);
+    body.scrollTop = at.keep;
+    const heading =
+      cited?.anchor === undefined ? undefined : rendered.headings.find(`#${cited.anchor}`);
+    const section = heading === undefined ? [] : sectionOf(body, heading);
+    if (section.length > 0) showSection(body, section, !this.#whole);
+    if (at.fragment !== undefined) {
+      this.#toHeading(`#${at.fragment}`);
+      this.#holdHeading = this.#headings?.find(`#${at.fragment}`);
+    } else if (at.keep > 0) this.#holdAt = at.keep;
+    void fillPictures(
+      askablePictures(rendered.pictures, text),
+      key,
+      (target) => this.#deps.picture(key, via, target),
+      () => mine === this.#reads,
+      (img) => img.addEventListener("load", () => this.#holdPlace(mine)),
+      (ms) => new Promise((done) => (this.#deps.clock ?? systemHoldClock).after(ms, done)),
+    );
+  }
+
+  /** The numbered rows of a source file, or of the lines a Markdown file's citation names. */
+  #drawCodeRows(body: HTMLElement, text: string, file: string, cited: Citation | undefined): void {
+    const lines = cited?.lines;
+    const drawn = drawCode(text, file, lines, this.#whole || lines === undefined);
+    // Lines beyond the file are no citation: the whole file is drawn and the view says so.
+    const notes =
+      drawn.beyond && this.#cited !== undefined
+        ? [
+            el(
+              "p",
+              { class: "as-doc-trouble", role: "status" },
+              `${LINES_BEYOND_BEFORE}${drawn.total}${LINES_BEYOND_AFTER}`,
+            ),
+          ]
+        : [];
+    body.replaceChildren(...notes, drawn.node);
+    // Trojan Source: a file that holds such characters says so in the head, beside its path.
+    this.#file?.querySelector(".as-doc-hidden")?.remove();
+    if (drawn.hidden)
+      this.#file?.append(el("span", { class: "as-doc-hidden" }, ` · ${HIDDEN_IN_FILE}`));
+    body.scrollTop = 0;
+    drawn.hit?.scrollIntoView({ block: "center" });
   }
 
   /** The place and the heading are no longer held: the user scrolled, or another document is read. */
@@ -460,8 +700,25 @@ export class MarkdownView {
   // ---- The dialog ----
 
   #make(): HTMLDialogElement {
-    const { dialog, title, file, body, bar, outcome, reload, stepBack, openApp, close } =
-      viewParts();
+    const {
+      dialog,
+      content,
+      linksBack,
+      title,
+      file,
+      body,
+      bar,
+      outcome,
+      reload,
+      stepBack,
+      choice,
+      citedButton,
+      wholeButton,
+      openApp,
+      close,
+    } = viewParts();
+    citedButton.addEventListener("click", () => this.#choose(false));
+    wholeButton.addEventListener("click", () => this.#choose(true));
     reload.addEventListener("click", () => {
       if (!reload.disabled) this.#read({ keep: body.scrollTop });
     });
@@ -481,19 +738,39 @@ export class MarkdownView {
     });
     // The board hears of the close in the same task as the click or the key, not at the dialog's
     // `close` event, which the browser queues: Send must be held from the moment the view goes.
-    close.addEventListener("click", () => {
-      dialog.close();
-      this.#tell();
-      this.#back();
-    });
+    close.addEventListener("click", () => this.#closeByUser());
     dialog.addEventListener("cancel", () => this.#tell());
     // Escape, Close or a close from the shell: the Links dialog comes back once the view is closed.
     dialog.addEventListener("close", () => {
+      // The view moved to the pane: the dialog's close is not a close of the view.
+      if (this.#quiet > 0) {
+        this.#quiet -= 1;
+        return;
+      }
       this.#tell();
       this.#back();
     });
+    // The pane takes no key of its own but Escape, and only while the focus is in it: the question
+    // beside it is typed in. A menu or a dialog that is open takes its own Escape first.
+    linksBack.addEventListener("click", () => this.#goToLinks());
+    document.addEventListener("keydown", (event) => {
+      const pane = this.#pane.element;
+      if (event.key !== "Escape" || event.isComposing || !this.#pane.isOpen || pane === undefined) {
+        return;
+      }
+      if (!pane.contains(event.target as Node | null)) return;
+      if (
+        document.querySelector('[role="menu"]:not([hidden])') !== null ||
+        document.querySelector("dialog[open]") !== null
+      ) {
+        return;
+      }
+      this.#closeByUser();
+    });
     document.body.append(dialog);
     this.#dialog = dialog;
+    this.#content = content;
+    this.#linksBack = linksBack;
     this.#title = title;
     this.#file = file;
     this.#body = body;
@@ -501,6 +778,9 @@ export class MarkdownView {
     this.#outcome = outcome;
     this.#reload = reload;
     this.#stepBack = stepBack;
+    this.#choice = choice;
+    this.#citedButton = citedButton;
+    this.#wholeButton = wholeButton;
     this.#openApp = openApp;
     this.#close = close;
     return dialog;

@@ -16,7 +16,7 @@
 // controls are held for a second from the question's drawing (`hold.ts`), as every control that opens
 // something is (T-16).
 
-import type { BoardLink, LinkKind } from "@askstage/contract";
+import { type BoardLink, kindReadsHere, type LinkKind } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
 import { icon } from "../icon.ts";
@@ -32,6 +32,7 @@ const KIND_ICON: Readonly<Record<LinkKind, IconName>> = {
   web: "globe",
   markdown: "page-lines",
   document: "page-fold",
+  source: "code",
 };
 
 export type CitationDeps = {
@@ -39,8 +40,11 @@ export type CitationDeps = {
   readonly open: (key: number) => Promise<Reply>;
   /** Whether the board is reached over the network, where no file is opened. */
   readonly network: () => boolean;
-  /** The Markdown view on a link, scrolled to the heading `anchor` when the document has it. */
-  readonly readHere: (link: BoardLink, anchor?: string) => void;
+  /**
+   * The Markdown view on a Markdown or source link, at the heading or the lines the citation names
+   * (`cited`) when there are any.
+   */
+  readonly readHere: (link: BoardLink, cited: Pick<Cited, "anchor" | "lines">) => void;
   /** The Links dialog, drawn at the link `key`. */
   readonly showInLinks: (key: number) => void;
   /** The line under the page's head: what a direct opening did, or nothing for a clear. */
@@ -127,8 +131,8 @@ export class Citations {
         () => this.#deps.showInLinks(link.key),
       );
     }
-    if (link.kind === "markdown") {
-      return this.#button(content, title, name, () => this.#deps.readHere(link, cited.anchor));
+    if (kindReadsHere(link.kind)) {
+      return this.#button(content, title, name, () => this.#deps.readHere(link, cited), link.key);
     }
     if (!direct) return this.#button(content, title, name, () => this.#deps.showInLinks(link.key));
     return this.#button(content, title, name, () => void this.#openFile(link));
@@ -145,10 +149,23 @@ export class Citations {
     return control;
   }
 
-  #button(content: Child[], title: string, name: string, act: () => void): HTMLElement {
+  #button(
+    content: Child[],
+    title: string,
+    name: string,
+    act: () => void,
+    key?: number,
+  ): HTMLElement {
     const button = el(
       "button",
-      { type: "button", class: "as-cite", title, "aria-label": name, "data-action": "cite" },
+      {
+        type: "button",
+        class: "as-cite",
+        title,
+        "aria-label": name,
+        "data-action": "cite",
+        "data-key": key === undefined ? undefined : String(key),
+      },
       ...content,
     );
     button.addEventListener("click", (event) => {

@@ -12,11 +12,23 @@ export const KIND_WORDS: Readonly<Record<LinkKind, string>> = {
   web: "Web page",
   markdown: "Markdown file",
   document: "Document",
+  source: "Source file",
 };
 
 /** The control's words. */
 export const OPEN_IN_APP = "Open in its application";
 export const READ_HERE = "Read here";
+
+/** The choice a citation's marked part gives, with the whole file as the other: the view's head. */
+export const CITED_SECTION = "Cited section";
+export const CITED_LINES = "Cited lines";
+export const WHOLE_FILE = "Whole file";
+/** Said when a citation names lines the file does not have, or a heading it has not. */
+export const LINES_BEYOND_BEFORE = "This file has ";
+export const LINES_BEYOND_AFTER = " lines, fewer than the citation names. The whole file is shown.";
+
+/** Said in the head when a source file holds characters that do not show or reorder the text. */
+export const HIDDEN_IN_FILE = "Holds characters that do not show, drawn as ⟨U+…⟩";
 
 export const OPEN_ASKED = "Asked your system to open it.";
 
@@ -122,13 +134,14 @@ export const NOT_NAMED = "The document no longer links to this file.";
 export const READ_OFFLINE = "The board lost its connection to the session.";
 
 /** What the view says in place of a document the session did not give, by its reason. */
-export const readRefusal = (reason: string, network: boolean): string => {
+export const readRefusal = (reason: string, noApplication: boolean): string => {
   switch (reason) {
     case "link-missing":
       return "This file is no longer there, or is no longer a plain file of the project.";
     case "link-too-large":
-      // Over the network there is no application to open it in: the line says no more than is so.
-      return network
+      // Over the network, in a followed file and in a source file there is no application to open
+      // it in: the line says no more than is so.
+      return noApplication
         ? "This file is larger than the 512 KiB the view reads."
         : "This file is larger than the 512 KiB the view reads. Open it in its application.";
     case "link-not-text":
@@ -152,6 +165,7 @@ export const CITE_ACTION: Readonly<Record<LinkKind, string>> = {
   web: "opens in a new tab",
   markdown: "reads here",
   document: "opens in its application",
+  source: "reads here",
 };
 
 /** The line under the page's head after a citation opened a web page; the address follows. */

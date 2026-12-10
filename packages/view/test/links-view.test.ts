@@ -673,7 +673,16 @@ describe("closing", () => {
   test("holds no control that sends, postpones, declines or closes the ask", async () => {
     await showing("x");
     const names = [...view().querySelectorAll("button")].map((node) => node.textContent);
-    expect(names).toEqual(["Reload", "Open in its application", "Close"]);
+    // The choice of a citation is hidden unless one opened the view; the others are the three.
+    expect(names).toEqual([
+      "",
+      "Cited section",
+      "Whole file",
+      "Reload",
+      "Open in its application",
+      "Close",
+    ]);
+    expect(view().querySelector(".as-doc-choice")?.hasAttribute("hidden")).toBe(true);
   });
 });
 

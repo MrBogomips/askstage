@@ -9,10 +9,14 @@ import {
   linkFileExtension,
   linkFileSegments,
   MARKDOWN_EXTENSIONS,
+  SOURCE_EXTENSIONS,
 } from "./links.ts";
 
-/** What a file reached by a target is to the view: text to follow, a picture to show, or neither. */
-export type LinkTargetKind = "markdown" | "picture" | "document";
+/**
+ * What a file reached by a target is to the view: text to follow, a picture to show, a source file
+ * (read as a citation's target, never followed from a document) or neither.
+ */
+export type LinkTargetKind = "markdown" | "picture" | "source" | "document";
 
 /**
  * Why a target is refused, a closed set:
@@ -79,7 +83,8 @@ const decoded = (segment: string): string | undefined => {
 const kindOf = (file: string): LinkTargetKind => {
   const extension = linkFileExtension(file.split("/").at(-1) ?? "") ?? "";
   if ((MARKDOWN_EXTENSIONS as readonly string[]).includes(extension)) return "markdown";
-  return Object.hasOwn(LINK_PICTURE_TYPES, extension) ? "picture" : "document";
+  if (Object.hasOwn(LINK_PICTURE_TYPES, extension)) return "picture";
+  return (SOURCE_EXTENSIONS as readonly string[]).includes(extension) ? "source" : "document";
 };
 
 /**

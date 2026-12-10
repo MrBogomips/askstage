@@ -1,0 +1,196 @@
+/*
+ * What a reference shows beside a link's text (DESIGN.md, section 6, "Reference", "Code view"): the
+ * choice between a citation's marked part and the whole file, the numbered rows of a source file in
+ * the ink family (a keyword in weight, a comment in the muted grey, a string in the text colour: no
+ * hue), and the edge of the ink that marks the cited lines or section. Tokens only.
+ */
+
+/* The head's choice: "Cited section | Whole file", under the file's path. */
+.as-doc-head {
+  grid-template-areas:
+    "title actions"
+    "file actions"
+    "choice choice"
+    "outcome outcome";
+}
+
+.as-doc-choice {
+  display: inline-flex;
+  grid-area: choice;
+  justify-self: start;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
+.as-doc-choice[hidden] {
+  display: none;
+}
+
+.as-doc-choice > button {
+  min-height: 32px;
+  padding: 0 10px;
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--text-small);
+}
+
+.as-doc-choice > button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink-1);
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (max-width: 599.98px) {
+  .as-doc-head {
+    grid-template-areas:
+      "title"
+      "file"
+      "choice"
+      "actions"
+      "outcome";
+  }
+}
+
+/* The cited section of a Markdown file: an edge of the ink at its left. */
+.as-doc-body > [data-hit] {
+  margin-left: calc(-1 * var(--space-3));
+  padding-left: calc(var(--space-3) - 2px);
+  border-left: 2px solid var(--ink-1);
+}
+
+/* The code view: numbered rows, each on one line, the widest scrolling the body sideways. */
+.as-doc-body > .as-code {
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-5));
+  padding: var(--space-3) 0;
+  min-width: max-content;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: 1.6;
+}
+
+.as-code > div {
+  display: flex;
+  padding-right: var(--space-4);
+  border-left: 2px solid transparent;
+  white-space: pre;
+}
+
+.as-code > div > i {
+  flex: none;
+  width: 44px;
+  padding-right: 12px;
+  color: var(--muted);
+  font-style: normal;
+  text-align: right;
+  user-select: none;
+}
+
+.as-code > div[data-hit] {
+  border-left-color: var(--ink-1);
+  background: color-mix(in srgb, var(--ink-1) 8%, transparent);
+}
+
+.as-code > div[data-hit] > i {
+  color: var(--text);
+}
+
+.as-code > .as-code-gap {
+  padding: 4px 0 4px 58px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tk-k {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tk-c {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.tk-s {
+  color: var(--text);
+}
+
+/* A character that does not show, or reorders the text, drawn as its code point. */
+.tk-h {
+  color: var(--text);
+  font-style: normal;
+  font-weight: 600;
+  outline: 1px solid currentcolor;
+  outline-offset: -1px;
+}
+
+/*
+ * The reference pane (EXPERIENCE.md, "Layout"): an `aside` between the question and the chat, from
+ * 700 px wide; under 700 px the view is the dialog and the pane is never drawn. It is one column:
+ * the head (the way back to the Links list, the name, the whole target, the choice, the controls),
+ * the body, which scrolls, and the bar. It shrinks, after the sides, down to 300 px so that the
+ * main area keeps its 280 px at 700 px wide with both sides collapsed.
+ */
+.as-ref {
+  display: flex;
+  flex: 0 1 var(--as-ref-width, 460px);
+  flex-direction: column;
+  min-width: 300px;
+  max-width: 720px;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  contain: size;
+}
+
+.as-ref[hidden] {
+  display: none;
+}
+
+@media (max-width: 699.98px) {
+  .as-ref {
+    display: none;
+  }
+}
+
+.as-ref .as-doc-head {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "back"
+    "title"
+    "file"
+    "choice"
+    "actions"
+    "outcome";
+  padding: var(--space-3) var(--space-4);
+}
+
+.as-ref .as-doc-actions {
+  justify-content: flex-start;
+}
+
+.as-ref .as-doc-body {
+  padding: var(--space-3) var(--space-4);
+}
+
+.as-ref .as-doc-body > .as-code {
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4));
+}
+
+.as-ref .as-doc-bar {
+  padding: var(--space-2) var(--space-4);
+}
+
+.as-ref .as-doc-links {
+  grid-area: back;
+  justify-self: start;
+  min-height: 32px;
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.as-doc-links[hidden] {
+  display: none;
+}

@@ -749,7 +749,10 @@ describe("a plain question's citations (Issue #162)", () => {
     expect(opensSent(board)).toHaveLength(1);
     expect(world.session.opened()).toContain(join(world.session.project, "docs", "report.pdf"));
     await text.getByRole("button", { name: /the notes/ }).click();
-    const view = board.page.locator('[data-shell="links-doc"]');
+    // From 700 px wide the view is the pane beside the question, under it a dialog.
+    const view = board.page
+      .locator('[data-shell="links-doc"], [data-shell="ref"]')
+      .and(board.page.locator(":visible"));
     await view.waitFor({ state: "visible" });
     await until(
       async () =>
@@ -758,7 +761,7 @@ describe("a plain question's citations (Issue #162)", () => {
     );
     expect(await view.locator(".as-doc-title").textContent()).toBe("the notes");
     // The options still answer: the foot is the form's.
-    await board.page.keyboard.press("Escape");
+    await view.locator('[data-shell="links-doc-close"]').click();
     await board.page.locator('[data-option="b"]').click();
     await board.close();
   });

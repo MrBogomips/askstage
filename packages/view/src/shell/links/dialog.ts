@@ -13,7 +13,7 @@
 // that was there) and when the Markdown view that covered the dialog closed (the second click of a
 // double click on the view's Close) must not land on the row that is there now (T-16, F7).
 
-import type { BoardLink } from "@askstage/contract";
+import { type BoardLink, kindIsSource, kindReadsHere } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el, part } from "../dom.ts";
 import { icon } from "../icon.ts";
@@ -51,6 +51,7 @@ const KIND_ICON: Readonly<Record<BoardLink["kind"], IconName>> = {
   web: "globe",
   markdown: "page-lines",
   document: "page-fold",
+  source: "code",
 };
 
 export class LinksDialog {
@@ -72,6 +73,8 @@ export class LinksDialog {
    * Cleared when the view opens (what was drawn before it was seen) and at each opening.
    */
   #unseen = false;
+  /** Closes the dialog made for a pane: its `close` event, which comes later, takes the focus nowhere. */
+  #dismissed = 0;
 
   constructor(deps: LinksDialogDeps) {
     this.#deps = deps;
@@ -132,6 +135,25 @@ export class LinksDialog {
     // line shows when the links changed under the view, once: this return is the first look.
     this.#draw(this.#unseen || linkSignature(this.#groups) !== this.#drawn);
     this.#unseen = false;
+    const read = this.#body?.querySelector<HTMLElement>(`[data-key="${key}"] [data-action="read"]`);
+    (read ?? this.#title)?.focus({ preventScroll: true });
+  }
+
+  /**
+   * The dialog goes for a reference that is drawn beside the question (it is modal and would cover
+   * it): the board is told, and the focus is the pane's to take, not the head's control's.
+   */
+  dismiss(): void {
+    if (!this.isOpen) return;
+    this.#dismissed += 1;
+    this.#dialog?.close();
+    this.#tell();
+  }
+
+  /** The dialog drawn again at the link `key`, the focus on its "Read here": the pane's way back. */
+  reopenAt(key: number): void {
+    this.open(key);
+    if (!this.isOpen) return;
     const read = this.#body?.querySelector<HTMLElement>(`[data-key="${key}"] [data-action="read"]`);
     (read ?? this.#title)?.focus({ preventScroll: true });
   }
@@ -202,8 +224,11 @@ export class LinksDialog {
     );
     if (link.kind === "web") this.#webControl(link, actions, outcome);
     else {
-      if (link.kind === "markdown") actions.append(this.#readButton(link));
-      if (!this.#deps.network()) actions.append(this.#openButton(link, row, outcome));
+      // A source file is read here and never opened in an application (page contract 3.1, F12).
+      if (kindReadsHere(link.kind)) actions.append(this.#readButton(link));
+      if (!kindIsSource(link.kind) && !this.#deps.network()) {
+        actions.append(this.#openButton(link, row, outcome));
+      }
     }
     return row;
   }
@@ -304,6 +329,10 @@ export class LinksDialog {
     dialog.addEventListener("cancel", () => this.#tell());
     // Escape, Close or a close from the shell: the focus goes back to the control that opened it.
     dialog.addEventListener("close", () => {
+      if (this.#dismissed > 0) {
+        this.#dismissed -= 1;
+        return;
+      }
       part("links-open").focus();
       this.#tell();
     });

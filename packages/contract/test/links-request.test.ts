@@ -140,8 +140,8 @@ describe("links in an ask", () => {
     const cases: [string, string][] = [
       ["/etc/hosts.txt", "relative"],
       ["../secrets.md", ".."],
-      ["docs/a.html", "md, markdown"],
-      ["docs/a.sh", "md, markdown"],
+      ["docs/a.php", "md, markdown"],
+      ["docs/a.exe", "md, markdown"],
       ["docs\\a.md", "backslash"],
       ["docs//a.md", "empty"],
       ["docs/ a.md", "space"],

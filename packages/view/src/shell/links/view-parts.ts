@@ -4,12 +4,16 @@
 // its application" are not in the head until the view puts them there.
 
 import { el } from "../dom.ts";
-import { BACK, OPEN_IN_APP, RELOAD } from "./words.ts";
+import { BACK, CITED_SECTION, OPEN_IN_APP, RELOAD, WHOLE_FILE } from "./words.ts";
 
 const TITLE_ID = "as-doc-title";
 
 export type ViewParts = {
   readonly dialog: HTMLDialogElement;
+  /** The head, the body and the bar: what the dialog holds, and what the pane takes over. */
+  readonly content: readonly HTMLElement[];
+  /** "Links n", the way back to the Links list, which only the pane shows. */
+  readonly linksBack: HTMLButtonElement;
   readonly title: HTMLElement;
   readonly file: HTMLElement;
   readonly body: HTMLElement;
@@ -17,6 +21,10 @@ export type ViewParts = {
   readonly outcome: HTMLElement;
   readonly reload: HTMLButtonElement;
   readonly stepBack: HTMLButtonElement;
+  /** The choice a citation gives: its marked part or the whole file (hidden until the view needs it). */
+  readonly choice: HTMLElement;
+  readonly citedButton: HTMLButtonElement;
+  readonly wholeButton: HTMLButtonElement;
   readonly openApp: HTMLButtonElement;
   readonly close: HTMLButtonElement;
 };
@@ -36,6 +44,16 @@ export const viewParts = (): ViewParts => {
     "Close",
   );
   const outcome = el("p", { class: "as-link-outcome", role: "status" });
+  const citedButton = button("cited", CITED_SECTION);
+  const wholeButton = button("whole", WHOLE_FILE);
+  citedButton.setAttribute("aria-pressed", "true");
+  wholeButton.setAttribute("aria-pressed", "false");
+  const choice = el(
+    "div",
+    { class: "as-doc-choice", role: "group", "aria-label": "What to read", hidden: "" },
+    citedButton,
+    wholeButton,
+  );
   const body = el("div", {
     class: "as-doc-body",
     tabindex: "0",
@@ -43,19 +61,43 @@ export const viewParts = (): ViewParts => {
     "aria-labelledby": TITLE_ID,
   });
   const bar = el("div", { class: "as-doc-bar", role: "status", hidden: "" });
+  const linksBack = el("button", {
+    type: "button",
+    class: "as-btn as-quiet as-doc-links",
+    "data-action": "links",
+    hidden: "",
+  });
+  const head = el(
+    "div",
+    { class: "as-doc-head" },
+    linksBack,
+    title,
+    file,
+    choice,
+    el("div", { class: "as-doc-actions" }, reload, openApp, close),
+    outcome,
+  );
+  const content = [head, body, bar];
   const dialog = el(
     "dialog",
     { "data-shell": "links-doc", class: "as-dialog as-doc", "aria-labelledby": TITLE_ID },
-    el(
-      "div",
-      { class: "as-doc-head" },
-      title,
-      file,
-      el("div", { class: "as-doc-actions" }, reload, openApp, close),
-      outcome,
-    ),
+    ...content,
+  );
+  return {
+    dialog,
+    content,
+    linksBack,
+    title,
+    file,
     body,
     bar,
-  );
-  return { dialog, title, file, body, bar, outcome, reload, stepBack, openApp, close };
+    outcome,
+    reload,
+    stepBack,
+    choice,
+    citedButton,
+    wholeButton,
+    openApp,
+    close,
+  };
 };

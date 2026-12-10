@@ -69,7 +69,7 @@ const rig = (options: { network?: boolean; reply?: Reply } = {}) => {
       return options.reply ?? ({ type: "done", version: "1.3", id: 1 } as Reply);
     },
     network: () => options.network === true,
-    readHere: (link, anchor) => seen.read.push({ key: link.key, anchor }),
+    readHere: (link, cited) => seen.read.push({ key: link.key, anchor: cited.anchor }),
     showInLinks: (key) => seen.shown.push(key),
     said: (words, outcome) => seen.said.push({ words, outcome }),
     replaced: () => {

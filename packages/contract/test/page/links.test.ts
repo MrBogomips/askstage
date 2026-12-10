@@ -12,6 +12,7 @@ import {
   linkUrlFault,
   MARKDOWN_EXTENSIONS,
   PAGE_LIMITS,
+  SOURCE_EXTENSIONS,
 } from "../../src/page/index.ts";
 import { BLANK_ONE } from "../../src/page/text.ts";
 
@@ -44,6 +45,7 @@ describe("the limits", () => {
       "jpeg",
       "gif",
       "webp",
+      ...SOURCE_EXTENSIONS,
     ]);
     expect([...MARKDOWN_EXTENSIONS]).toEqual(["md", "markdown"]);
   });
@@ -227,9 +229,9 @@ describe("a project file", () => {
       ["docs/\u00ad.md", "soft hyphen"],
       ["docs/ .md", "a blank segment stem"],
       ["docs/\u3164.md", "invisible filler"],
-      ["docs/a.html", "html"],
+      ["docs/a.php", "php"],
       ["docs/a.svg", "svg"],
-      ["docs/a.sh", "script"],
+      ["docs/a.exe", "program"],
       ["docs/a.app", "application"],
       ["docs/a.docm", "macro format"],
       ["docs/a.xlsm", "macro format"],
@@ -425,7 +427,7 @@ describe("a project file", () => {
     expect(linkFileFault("a/../b.md")).toContain("..");
     expect(linkFileFault("a//b.md")).toContain("empty");
     expect(linkFileFault("a\\b.md")).toContain("backslash");
-    expect(linkFileFault("a/b.html")).toContain("md, markdown");
+    expect(linkFileFault("a/b.php")).toContain("md, markdown");
     expect(linkFileFault("a/ b.md")).toContain("space");
     expect(linkFileFault("a/b\nc.md")).toContain("one line");
     expect(linkFileFault("")).toContain("512");
@@ -496,6 +498,90 @@ describe("a link", () => {
   test("F1: a value that is not an object is no link", () => {
     for (const value of [null, undefined, "a.md", 3, ["a.md"]]) {
       expect(checkLink(value)?.field).toBe("link");
+    }
+  });
+});
+
+describe("a source file (1.4)", () => {
+  test("F12: a file of a listed source type is the kind source, never a document", () => {
+    for (const file of ["src/retry.ts", "a/b.PY", "x.json", "build/main.c", "q.sql"]) {
+      expect({ file, fault: linkFileFault(file), kind: linkKind({ file }) }).toEqual({
+        file,
+        fault: undefined,
+        kind: "source",
+      });
+    }
+    // txt stays what it was in 1.2: a document an application shows.
+    expect(linkKind({ file: "notes.txt" })).toBe("document");
+    expect(linkKind({ file: "spec.md" })).toBe("markdown");
+    expect(checkLink({ name: "Retry", file: "src/retry.ts" })).toBeUndefined();
+  });
+
+  test("F12: no secret, key, environment, dotfile or lock type is on the list", () => {
+    const list = [...SOURCE_EXTENSIONS] as string[];
+    for (const type of [
+      "env",
+      "pem",
+      "key",
+      "crt",
+      "ini",
+      "p12",
+      "lock",
+      "txt",
+      "exe",
+      "svg",
+      "php",
+    ]) {
+      expect(list).not.toContain(type);
+    }
+    for (const file of ["a/server.pem", "a/.env", "id_rsa.key", "yarn.lock", "x.env", "app.ini"]) {
+      expect(linkFileFault(file)).toContain("must end in one of");
+    }
+  });
+
+  test("F12: a source file in a dotfile or a dot folder, or a lock file, is refused", () => {
+    for (const file of [
+      ".eslintrc.json",
+      "src/.secrets.yaml",
+      ".github/workflows/ci.yml",
+      ".claude/settings.json",
+      ".askstage/session.json",
+      "package-lock.json",
+      "ui/pnpm-lock.yaml",
+      "npm-shrinkwrap.json",
+      "a/deps.lock.toml",
+    ]) {
+      expect({ file, refused: linkFileFault(file) !== undefined }).toEqual({ file, refused: true });
+    }
+    // A name that only holds the letters is no lock file.
+    expect(linkFileFault("src/block.ts")).toBeUndefined();
+    expect(linkFileFault("src/clock.ts")).toBeUndefined();
+    // Markdown under a dot folder keeps the 1.2 rule: the dotfile rule is the source types' own.
+    expect(linkFileFault(".claude/skills/a.md")).toBeUndefined();
+  });
+
+  test("F12: a name that says it holds a secret is refused, by word and without case", () => {
+    for (const file of [
+      "credentials.json",
+      "client_secret_x.json",
+      "serviceAccountKey.json",
+      "config/secrets.yml",
+      "prod.env.yaml",
+      "terraform.tfvars.json",
+      "firebase-adminsdk-ab12.json",
+      "secrets/app.ts",
+      "db.PASSWORD.toml",
+    ]) {
+      expect({ file, refused: linkFileFault(file) !== undefined }).toEqual({ file, refused: true });
+    }
+    for (const file of [
+      "keyboard.ts",
+      "tokens.css",
+      "environment.ts",
+      "package.json",
+      "src/env.ts",
+    ]) {
+      expect({ file, fault: linkFileFault(file) }).toEqual({ file, fault: undefined });
     }
   });
 });

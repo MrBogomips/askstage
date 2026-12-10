@@ -75,6 +75,18 @@ const prepare = (target: World): void => {
   writeFileSync(join(docs, "notes.md"), NOTES);
   writeFileSync(join(docs, "hostile.md"), HOSTILE);
   writeFileSync(join(docs, "handbook.md"), "# Handbook\n");
+  mkdirSync(join(target.session.project, "src"), { recursive: true });
+  writeFileSync(
+    join(target.session.project, "src", "retry.ts"),
+    [
+      "// Retries",
+      "export const delays = [1, 2, 4];",
+      "export function next(n: number) {",
+      "  return delays[n] ?? 8;",
+      "}",
+      "",
+    ].join("\n"),
+  );
   writeFileSync(join(docs, "big.md"), `${"a".repeat(1023)}\n`.repeat(600));
   writeFileSync(join(docs, "binary.md"), Buffer.from([0x23, 0x20, 0xff, 0xfe, 0x0a]));
 };
@@ -92,6 +104,22 @@ afterAll(async () => {
   await stopWorld(lan);
   rmSync(configHome, { recursive: true, force: true });
 });
+
+// The tests below are of the view as a dialog, over the Links dialog: the window is under 700 px
+// wide, where the view is not the pane (Issue #163). The pane's own test ends this file.
+const DIALOG_WIDTH = 690;
+const openBoard = (
+  target: World,
+  ask: TestAsk,
+  options: Parameters<typeof Board.open>[2] = {},
+): Promise<Board> =>
+  Board.open(target, ask, {
+    ...options,
+    before: async (page) => {
+      await page.setViewportSize({ width: DIALOG_WIDTH, height: 800 });
+      await options.before?.(page);
+    },
+  });
 
 let counter = 0;
 const askOf = (target: World, label: string, links: object[] = []): Promise<TestAsk> => {
@@ -158,7 +186,7 @@ describe("F3: a file's markup is text and nothing it holds runs or loads", () =>
     const ask = await askOf(world, "f3");
     const policy = async () => (await fetch(ask.board)).headers.get("content-security-policy");
     const before = await policy();
-    const board = await Board.open(world, ask);
+    const board = await openBoard(world, ask);
     await board.select("guarantee");
     const requestedBefore = world.requested.length;
     await openView(board, "Hostile file");
@@ -193,7 +221,7 @@ describe("F3: a file's markup is text and nothing it holds runs or loads", () =>
     const ask = await askOf(world, "f3-refused", [
       { name: "Soon gone", file: `docs/${gone.split("/").pop()}` },
     ]);
-    const board = await Board.open(world, ask);
+    const board = await openBoard(world, ask);
     await board.select("guarantee");
     await openView(board, "Binary");
     expect(await bodyOf(board).locator(".as-doc-trouble").textContent()).toBe(
@@ -224,7 +252,7 @@ describe("F3: a file's markup is text and nothing it holds runs or loads", () =>
   });
 
   test("F3: the document is formatted: front matter as code, headings, a task list with boxes, a table with its alignment", async () => {
-    const board = await Board.open(world, await askOf(world, "f3-format"));
+    const board = await openBoard(world, await askOf(world, "f3-format"));
     await board.select("guarantee");
     await openView(board, "Design notes");
     const body = bodyOf(board);
@@ -251,7 +279,7 @@ describe("F3: a file's markup is text and nothing it holds runs or loads", () =>
 
 describe("F4: a link of the document opens nothing", () => {
   test("F4: a web link raises the bar with the address in full; nothing opens until the user presses the control, and that opens a tab with no opener", async () => {
-    const board = await Board.open(world, await askOf(world, "f4-web"));
+    const board = await openBoard(world, await askOf(world, "f4-web"));
     await board.select("guarantee");
     await openView(board, "Design notes");
     const tabs: Page[] = [];
@@ -295,7 +323,7 @@ describe("F4: a link of the document opens nothing", () => {
     // document wherever the bar's control turns out to stand.
     const wide = Array.from({ length: 80 }, () => "wide").join(" ");
     writeFileSync(path, `${FILLER}\n\n[${wide}](http://links.test/last)\n`);
-    const board = await Board.open(
+    const board = await openBoard(
       world,
       await askOf(world, "t3-last-line", [
         { name: "Last line", file: `docs/${path.split("/").pop()}` },
@@ -351,7 +379,7 @@ describe("F4: a link of the document opens nothing", () => {
   });
 
   test("F4: a javascript: link and a mail address are Not opened from here, and nothing runs", async () => {
-    const board = await Board.open(world, await askOf(world, "f4-other"));
+    const board = await openBoard(world, await askOf(world, "f4-other"));
     await board.select("guarantee");
     await openView(board, "Design notes");
     const tabs: Page[] = [];
@@ -377,7 +405,7 @@ describe("F4: a link of the document opens nothing", () => {
   });
 
   test("F4: a link to a heading of the document scrolls to it and moves the focus there, with no bar and no request; one with no heading says so", async () => {
-    const board = await Board.open(world, await askOf(world, "f4-heading"));
+    const board = await openBoard(world, await askOf(world, "f4-heading"));
     await board.select("guarantee");
     await openView(board, "Design notes");
     const sent = board.up.length;
@@ -414,7 +442,7 @@ describe("Reload", () => {
     const ask = await askOf(world, "reload", [
       { name: "Moving file", file: `docs/${path.split("/").pop()}` },
     ]);
-    const board = await Board.open(world, ask);
+    const board = await openBoard(world, ask);
     await board.select("guarantee");
     await openView(board, "Moving file");
     await bodyOf(board).evaluate((node) => node.scrollTo(0, 300));
@@ -435,7 +463,7 @@ describe("Reload", () => {
 
 describe("F5 in the shell: the view over the network", () => {
   test("F5: Read here works, the view has no Open in its application, and a read still names the key only", async () => {
-    const board = await Board.open(lan, await askOf(lan, "f5"));
+    const board = await openBoard(lan, await askOf(lan, "f5"));
     expect(new URL(board.page.url()).hostname).toBe(LAN_NAME);
     await board.select("guarantee");
     await openView(board, "Design notes");
@@ -454,7 +482,7 @@ describe("F5 in the shell: the view over the network", () => {
   });
 
   test("F5: on this machine the view offers Open in its application, and it asks for the link's key", async () => {
-    const board = await Board.open(world, await askOf(world, "f5-local"));
+    const board = await openBoard(world, await askOf(world, "f5-local"));
     await board.select("guarantee");
     await openView(board, "Design notes");
     const key = Number(await rowFor(board, "Design notes").first().getAttribute("data-key"));
@@ -488,8 +516,8 @@ describe("F8: the holds when the view closes", () => {
   for (const how of ["Escape", "its Close"] as const) {
     test(`F8: an answer a page swaps under the open view (${how} closes it) is held again at once, and the notice follows when the dialog closes`, async () => {
       const ask = await askOf(world, "f8");
-      const board = await Board.open(world, ask);
-      await board.page.setViewportSize({ width: 700, height: 420 });
+      const board = await openBoard(world, ask);
+      await board.page.setViewportSize({ width: 690, height: 420 });
       const frame = await board.pageFrame("rollout");
       await post(frame, answer("keep"));
       const row = board.row("rollout");
@@ -523,11 +551,11 @@ describe("F8: the holds when the view closes", () => {
   }
 
   test("F8: the view holds no control that sends, postpones, declines or closes the ask", async () => {
-    const board = await Board.open(world, await askOf(world, "f8-controls"));
+    const board = await openBoard(world, await askOf(world, "f8-controls"));
     await board.select("guarantee");
     await openView(board, "Design notes");
     await bodyOf(board).getByRole("button", { name: "the vendor" }).click();
-    const names = await viewOf(board).locator("button, a").allTextContents();
+    const names = await viewOf(board).locator("button:visible, a:visible").allTextContents();
     for (const name of names) {
       const words = name.trim();
       const known = [
@@ -550,7 +578,7 @@ describe("F8: the holds when the view closes", () => {
 
   test("F8: the closing screen shuts the view and the dialog under it", async () => {
     const ask = await askOf(world, "f8-closing");
-    const board = await Board.open(world, ask);
+    const board = await openBoard(world, ask);
     await board.select("guarantee");
     await openView(board, "Design notes");
     await world.session.update(ask.askId, [{ action: "close", reason: "done" }]);
@@ -568,7 +596,7 @@ describe("F8: the holds when the view closes", () => {
   });
 
   test("X-4: the second click of a double click on Read here lands on the view's Open in its application and opens nothing", async () => {
-    const board = await Board.open(world, await askOf(world, "x4-read"));
+    const board = await openBoard(world, await askOf(world, "x4-read"));
     await board.select("guarantee");
     await openView(board, "Design notes");
     // Where the view's control stands: the layout is the same at every opening.
@@ -604,7 +632,7 @@ describe("F8: the holds when the view closes", () => {
   });
 
   test("X-4: the second click of a double click on the view's Close lands on a row's control and does nothing", async () => {
-    const board = await Board.open(world, await askOf(world, "x4-close"));
+    const board = await openBoard(world, await askOf(world, "x4-close"));
     await board.select("guarantee");
     await openView(board, "Design notes");
     // A row's controls stand under the view, in the dialog it covers.
@@ -639,7 +667,7 @@ describe("F8: the holds when the view closes", () => {
 describe("F1: links the agent replaces under the view", () => {
   test("F1: the dialog shows its changed line when the view closes, with the new rows, held", async () => {
     const ask = await askOf(world, "f1-changed");
-    const board = await Board.open(world, ask);
+    const board = await openBoard(world, ask);
     await board.select("guarantee");
     await openView(board, "Design notes");
     await world.session.update(ask.askId, [
@@ -680,7 +708,7 @@ describe("F1: links the agent replaces under the view", () => {
 
 describe("the layout and the keyboard", () => {
   test("the view fits a window of 360 by 420 px, scrolls in its body alone, and every control is reached with Tab", async () => {
-    const board = await Board.open(world, await askOf(world, "fit"));
+    const board = await openBoard(world, await askOf(world, "fit"));
     await board.page.setViewportSize({ width: 360, height: 420 });
     await board.select("guarantee");
     await openView(board, "Design notes");
@@ -735,7 +763,7 @@ describe("the layout and the keyboard", () => {
     const long = `http://links.test/${"segment/".repeat(30)}end`;
     const path = join(world.session.project, "docs", `long-${counter + 1}.md`);
     writeFileSync(path, `[long](${long})\n\n${FILLER}\n`);
-    const board = await Board.open(
+    const board = await openBoard(
       world,
       await askOf(world, "fit-bar", [{ name: "Long link", file: `docs/${path.split("/").pop()}` }]),
     );
@@ -761,7 +789,7 @@ describe("the layout and the keyboard", () => {
   });
 
   test("Escape closes the view and brings the Links dialog back with the focus on that row's Read here; a second Escape closes the dialog, the focus goes to Links", async () => {
-    const board = await Board.open(world, await askOf(world, "escape"));
+    const board = await openBoard(world, await askOf(world, "escape"));
     await board.select("guarantee");
     await openView(board, "Design notes");
     const key = await rowFor(board, "Design notes").first().getAttribute("data-key");
@@ -791,7 +819,7 @@ describe("the layout and the keyboard", () => {
   });
 
   test("the look: the view is on the theme's surface, the document on its ground, in the theme's text colours, light and dark", async () => {
-    const board = await Board.open(world, await askOf(world, "look"));
+    const board = await openBoard(world, await askOf(world, "look"));
     await board.select("guarantee");
     await openView(board, "Design notes");
     for (const mode of ["dark", "light"] as const) {
@@ -825,6 +853,82 @@ describe("the layout and the keyboard", () => {
         file: true,
       });
     }
+    await board.close();
+  });
+});
+
+describe("the reference pane (Issue #163)", () => {
+  test("a citation with lines opens the view beside the question, the cited lines marked, the chat gone to its rail; Close brings the chat back and the focus to the citation", async () => {
+    counter += 1;
+    const ask = await world.session.ask({
+      askId: `pane-${counter}`,
+      title: "Retry",
+      questions: [
+        {
+          id: "retry",
+          title: "Retry policy",
+          plain: {
+            text: "See [the retry loop](src/retry.ts:3-4) for the delays.",
+            options: [
+              { id: "a", label: "A" },
+              { id: "b", label: "B" },
+            ],
+          },
+        },
+      ],
+    });
+    const board = await Board.open(world, ask);
+    const cite = board.page.locator('[data-shell="plain-text"] .as-cite').first();
+    await cite.waitFor();
+    await cite.click();
+    const pane = board.page.locator('[data-shell="ref"]');
+    await pane.waitFor({ state: "visible" });
+    await until(
+      async () => (await pane.locator(".as-code").count()) > 0,
+      "the source lines in the pane",
+    );
+    // Beside the question, not over it: the dialog is not open and the options are still reachable.
+    expect(await board.page.locator("dialog[open]").count()).toBe(0);
+    expect(await board.page.locator('[data-option="a"]').isVisible()).toBe(true);
+    expect(await pane.locator(".as-code [data-hit]").count()).toBe(2);
+    expect(await pane.locator('[data-action="open"]').count()).toBe(0);
+    // The window is 1280 px wide: the chat is a rail while the reference is open.
+    expect(await board.page.locator('[data-shell="root"]').getAttribute("data-chatbox")).toBe(
+      "collapsed",
+    );
+    await pane.locator('[data-shell="links-doc-close"]').click();
+    await pane.waitFor({ state: "hidden" });
+    expect(await board.page.locator('[data-shell="root"]').getAttribute("data-chatbox")).toBeNull();
+    expect(
+      await board.page.evaluate(() => document.activeElement?.classList.contains("as-cite")),
+    ).toBe(true);
+    await board.close();
+  });
+
+  test("selecting another question closes the pane: the reference belongs to its question", async () => {
+    counter += 1;
+    const plain = (id: string, text: string) => ({
+      id,
+      title: `Question ${id}`,
+      plain: {
+        text,
+        options: [
+          { id: "a", label: "A" },
+          { id: "b", label: "B" },
+        ],
+      },
+    });
+    const ask = await world.session.ask({
+      askId: `pane-${counter}`,
+      title: "Retry",
+      questions: [plain("one", "See [the retry loop](src/retry.ts:3-4)."), plain("two", "Plain.")],
+    });
+    const board = await Board.open(world, ask);
+    await board.page.locator('[data-shell="plain-text"] .as-cite').first().click();
+    const pane = board.page.locator('[data-shell="ref"]');
+    await pane.waitFor({ state: "visible" });
+    await board.page.locator('[data-question="two"]:visible').first().click();
+    await pane.waitFor({ state: "hidden" });
     await board.close();
   });
 });

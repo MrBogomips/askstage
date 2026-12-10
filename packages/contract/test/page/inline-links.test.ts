@@ -115,12 +115,59 @@ describe("inlineLinkOf", () => {
     expect(why("http://u:p@example.com/")).toContain("user name");
     expect(why("//example.com/a.md")).toContain("never a link's target");
     expect(why("../a.md")).toContain("leaves the project");
-    expect(why("docs/a.ts")).toContain("must end in one of");
-    expect(why("docs/a.ts:12-25")).toContain("must end in one of");
+    expect(why("docs/a.exe")).toContain("must end in one of");
+    expect(why("docs/a.exe:12-25")).toContain("must end in one of");
     expect(why("docs/a.md", "")).toContain("label");
     expect(why("docs/a.md", "x".repeat(121))).toContain("label");
     expect(why("docs/a.md", "a\nb")).toContain("label");
     expect(why("docs/%2e%2e/a.md")).toBe("ok");
     expect(why("docs/a%2Fb.md")).toContain("percent-escape");
+  });
+});
+
+describe("a citation's lines (1.4)", () => {
+  const ok = (target: string) => {
+    const checked = inlineLinkOf({ label: "retry", target });
+    if (!checked.ok) throw new Error(`refused: ${checked.reason}`);
+    return checked;
+  };
+  const why = (target: string) => {
+    const checked = inlineLinkOf({ label: "retry", target });
+    return checked.ok ? "ok" : checked.reason;
+  };
+
+  test("F12: a source file or a Markdown file takes :12 and :12-25, also at the project's root", () => {
+    expect(ok("src/delivery/retry.ts:12-25")).toEqual({
+      ok: true,
+      link: { name: "retry", file: "src/delivery/retry.ts" },
+      lines: { from: 12, to: 25 },
+    });
+    expect(ok("retry.ts:7").lines).toEqual({ from: 7, to: 7 });
+    expect(ok("docs/spec.md:3-4").lines).toEqual({ from: 3, to: 4 });
+    expect(ok("docs/spec.md#at-least-once").lines).toBeUndefined();
+    expect(ok("docs/spec.md#at-least-once").anchor).toBe("at-least-once");
+  });
+
+  test("F12: each range that is not a passage of a file is refused, naming the rule", () => {
+    expect(why("a.ts:0")).toContain("whole numbers");
+    expect(why("a.ts:25-12")).toContain("whole numbers");
+    expect(why("a.ts:1-1000001")).toContain("whole numbers");
+    expect(why("a.ts:99999999999")).toContain("whole numbers");
+    expect(why("a.ts:1-501")).toContain("more than 500");
+    expect(why("a.ts:1-500")).toBe("ok");
+    expect(why("a.ts:12#top")).toContain("both lines and an anchor");
+    expect(why("data.csv:3")).toContain("only a Markdown file and a source file");
+    expect(why("pic.png:3")).toContain("only a Markdown file and a source file");
+    expect(why("a.ts:")).not.toBe("ok");
+    expect(why("a.ts:1:2")).not.toBe("ok");
+    expect(why("a.ts:-3")).not.toBe("ok");
+  });
+
+  test("F12: lines never open a way to a scheme, a dot file or a lock file", () => {
+    expect(why("javascript:1")).not.toBe("ok");
+    expect(why("file:1")).not.toBe("ok");
+    expect(why("../a.ts:1")).toContain("leaves the project");
+    expect(why(".env.json:1")).not.toBe("ok");
+    expect(why("package-lock.json:1")).not.toBe("ok");
   });
 });

@@ -50,7 +50,10 @@ export class Splitters {
     // Not laid out yet: no limit but the area's own range.
     if (work === 0) return Number.POSITIVE_INFINITY;
     const otherWidth = part(other).getBoundingClientRect().width;
-    return Math.max(work - otherWidth - MAIN_MIN_PX, 0);
+    // The reference pane, when it is open, has its width too (zero while it is hidden).
+    const refWidth =
+      document.querySelector('[data-shell="ref"]')?.getBoundingClientRect().width ?? 0;
+    return Math.max(work - otherWidth - refWidth - MAIN_MIN_PX, 0);
   }
 
   #apply(area: Area, wanted: number): number {
