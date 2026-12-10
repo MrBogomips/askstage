@@ -76,9 +76,16 @@ describe("PageCites", () => {
   const make = (over: Partial<ConstructorParameters<typeof PageCites>[0]> = {}) => {
     const seen: Seen = { beside: [], list: [] };
     let clock = 10_000;
+    let active = true;
+    const polls = new Set<() => void>();
     const gate = new PageCites({
       now: () => clock,
       acted: () => true,
+      active: () => active,
+      poll: (run) => {
+        polls.add(run);
+        return () => void polls.delete(run);
+      },
       dialogOpen: () => false,
       held: () => false,
       shows: () => false,
@@ -89,6 +96,16 @@ describe("PageCites", () => {
     return {
       gate,
       seen,
+      polls,
+      // The activation lapses: the browser's five seconds, seen by the latch's timer.
+      lapse: () => {
+        active = false;
+        for (const run of [...polls]) run();
+      },
+      // The user acts again: a new activation.
+      act: () => {
+        active = true;
+      },
       tick: (ms: number) => {
         clock += ms;
       },
@@ -96,11 +113,15 @@ describe("PageCites", () => {
   };
 
   test("honours a declared Markdown or source link beside, and a web or document link in the list", () => {
-    const { gate, seen, tick } = make();
+    const { gate, seen, tick, lapse, act } = make();
     expect(gate.hear(links, { link: "Retry loop", lines: { from: 12, to: 25 } })).toBeUndefined();
     tick(CITE_GAP_MS);
+    lapse();
+    act();
     expect(gate.hear(links, { link: "Provider API" })).toBeUndefined();
     tick(CITE_GAP_MS);
+    lapse();
+    act();
     expect(gate.hear(links, { link: "Figures" })).toBeUndefined();
     expect(seen.beside).toEqual([[code, { lines: { from: 12, to: 25 } }]]);
     expect(seen.list).toEqual([web, sheet]);
@@ -137,14 +158,41 @@ describe("PageCites", () => {
   });
 
   test("honours one citation a second, and a refused one does not start the second", () => {
-    const { gate, seen, tick } = make();
+    const { gate, seen, tick, lapse, act } = make();
     expect(gate.hear(links, { link: "Notes" })).toBeUndefined();
+    lapse();
+    act();
     tick(CITE_GAP_MS - 1);
     expect(gate.hear(links, { link: "Retry loop" })).toBe("cite-rate");
     expect(gate.hear(links, { link: "Nothing" })).toBe("cite-link");
     tick(1);
     expect(gate.hear(links, { link: "Retry loop" })).toBeUndefined();
     expect(seen.beside.map(([link]) => link.key)).toEqual([5, 4]);
+  });
+
+  test("honours one citation for one activation: a page that takes the focus back gets nothing more", () => {
+    const { gate, seen, tick, polls } = make();
+    expect(gate.hear(links, { link: "Notes" })).toBeUndefined();
+    // Past the second, with the focus back in the frame and the activation still live.
+    tick(5_000);
+    expect(gate.hear(links, { link: "Retry loop" })).toBe("cite-latch");
+    expect(gate.hear(links, { link: "Provider API" })).toBe("cite-latch");
+    expect(seen.beside).toHaveLength(1);
+    expect(seen.list).toEqual([]);
+    expect(polls.size).toBe(1);
+  });
+
+  test("a new act, after the activation lapsed, gives a new citation; the timer stops when the latch clears", () => {
+    const { gate, seen, tick, lapse, act, polls } = make();
+    expect(gate.hear(links, { link: "Notes" })).toBeUndefined();
+    lapse();
+    // The latch cleared on the timer's look, with no cite to see it: the timer stopped.
+    expect(polls.size).toBe(0);
+    act();
+    tick(CITE_GAP_MS);
+    expect(gate.hear(links, { link: "Retry loop" })).toBeUndefined();
+    expect(seen.beside.map(([link]) => link.key)).toEqual([5, 4]);
+    expect(polls.size).toBe(1);
   });
 
   test("does nothing for what the reference beside already shows", () => {

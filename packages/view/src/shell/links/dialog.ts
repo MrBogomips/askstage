@@ -19,6 +19,7 @@ import { el, part } from "../dom.ts";
 import { icon } from "../icon.ts";
 import type { IconName } from "../icons.ts";
 import { Hold, type HoldClock } from "./hold.ts";
+import { leavePage } from "./leave-page.ts";
 import { type LinkGroup, linkCount, linkSignature, linkTargetOf } from "./model.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
 import { webAddressOf, webControl } from "./web-control.ts";
@@ -115,6 +116,8 @@ export class LinksDialog {
     this.#unseen = false;
     this.#draw(false);
     this.#told = false;
+    // The dialog gives the focus back to what held it when it opened: never the page's frame.
+    if (byPage) leavePage();
     dialog.showModal();
     // The modal's own focus would land on a control, and scroll a small window to it.
     dialog.scrollTop = 0;

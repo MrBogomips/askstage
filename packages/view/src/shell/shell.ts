@@ -36,7 +36,7 @@ import {
 import { overNetwork, showNetwork } from "./network.ts";
 import { movedWords, nextQuestionAfterSend } from "./next-question.ts";
 import { keepNoticeFloor } from "./notice-floor.ts";
-import { frameActed, linksOfPage, PageCites } from "./page-cite.ts";
+import { frameActed, LATCH_POLL_MS, linksOfPage, PageCites, userActive } from "./page-cite.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
 import { type PlainDrawn, plainForm, plainKeyOf, typedToKeep } from "./plain-form.ts";
 import { OverLongMemory } from "./plain-overlong.ts";
@@ -244,6 +244,11 @@ export class Shell {
     this.#pageCites = new PageCites({
       now: () => performance.now(),
       acted: () => this.#slot !== undefined && frameActed(this.#slot.frame),
+      active: userActive,
+      poll: (run) => {
+        const timer = setInterval(run, LATCH_POLL_MS);
+        return () => clearInterval(timer);
+      },
       dialogOpen: () => document.querySelector("dialog[open]") !== null,
       held: () => this.#links.citations.held,
       shows: (link, place) => this.#links.view.shows(link, place),

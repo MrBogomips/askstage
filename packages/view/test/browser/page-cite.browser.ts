@@ -169,6 +169,26 @@ describe("F13: a page's citation", () => {
     await board.close();
   });
 
+  test("F13: one act gives one citation: a second click while the activation lives waits, a click after it lapsed is a new one", async () => {
+    const board = await open();
+    const frame = await board.pageFrame("cite");
+    await frame.click("#code");
+    await until(() => paneOpen(board), "the pane");
+    await sleep(1300);
+    // A second real click in the activation the first renewed: not honoured.
+    await frame.click("#notes");
+    await sleep(500);
+    expect(await pane(board).locator(".as-doc-title").textContent()).toBe("Retry loop");
+    // The activation lapses (about five seconds with no act) and the shell sees it; a new click is a new act.
+    await sleep(5600);
+    await frame.click("#notes");
+    await until(
+      async () => (await pane(board).locator(".as-doc-title").textContent()) === "Notes",
+      "the second citation",
+    );
+    await board.close();
+  });
+
   test("F13: a web address and a document are shown in the Links dialog, marked, and nothing opens", async () => {
     const board = await open();
     const frame = await board.pageFrame("cite");
@@ -188,7 +208,8 @@ describe("F13: a page's citation", () => {
     expect(board.sent("read")).toBe(0);
     expect(await paneOpen(board)).toBe(false);
     await board.page.locator('[data-shell="links-close"]').click();
-    await sleep(1200);
+    // One act, one citation: the next click is a new act once the activation has lapsed.
+    await sleep(5600);
     await frame.click("#sheet");
     await board.page.locator('[data-shell="links"][open]').waitFor();
     expect(board.sent("open")).toBe(0);

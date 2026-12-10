@@ -149,6 +149,37 @@ describe("a page's citation", () => {
     expect(doc.activeElement).not.toBe(one("#frame"));
   });
 
+  // A modal gives the focus back, at its close, to the element that held it when it opened (Firefox;
+  // Chromium was measured not to): were that the page's frame, Close would hand the page the focus
+  // with a live activation (threat model, T-16). The check is made at the moment of `showModal()`,
+  // the only moment the browser records it, for both dialogs a citation can open.
+  test("the frame does not hold the focus when a dialog opens for a citation, the view's or the Links'", async () => {
+    const heldAtOpen: (string | undefined)[] = [];
+    const proto = window.HTMLDialogElement.prototype as unknown as { showModal: () => void };
+    const original = proto.showModal;
+    proto.showModal = function (this: HTMLDialogElement) {
+      heldAtOpen.push(doc.activeElement?.id);
+      return original.call(this);
+    };
+    try {
+      wide = false;
+      one("#frame").focus();
+      links.fromPage(code, {});
+      await later();
+      one('[data-shell="links-doc-close"]').click();
+      await later();
+      expect(doc.activeElement?.id).not.toBe("frame");
+      one("#frame").focus();
+      links.fromPage(web, {});
+      await later();
+      expect(linksDialog()?.open).toBe(true);
+    } finally {
+      proto.showModal = original;
+    }
+    expect(heldAtOpen).toHaveLength(2);
+    expect(heldAtOpen).not.toContain("frame");
+  });
+
   test("a web address is shown in the Links dialog, marked, and opens nothing and reads nothing", async () => {
     links.fromPage(web, {});
     await later();
@@ -191,5 +222,77 @@ describe("the view's own check of what it already shows", () => {
     expect(links.view.shows(notes, {})).toBe(false);
     links.view.shut();
     expect(links.view.shows(code, { lines: { from: 1, to: 2 } })).toBe(false);
+  });
+});
+
+describe("a pane a page's citation replaced", () => {
+  // The screen under the pointer changed by itself: a click aimed at what stood there does nothing.
+  let now: number;
+  let changes: boolean[];
+  let timers: (() => void)[];
+  beforeEach(() => {
+    now = 0;
+    changes = [];
+    timers = [];
+    links = new Links({
+      open: async () => ({ type: "done", version: "1.7", id: 1 }) as never,
+      overlayClosed: () => undefined,
+      said: () => undefined,
+      replaced: () => undefined,
+      network: () => false,
+      pane: {
+        element: () => one('[data-shell="ref"]'),
+        wide: () => true,
+        changed: (open) => void changes.push(open),
+      },
+      clock: {
+        now: () => now,
+        after: (_ms, run) => {
+          timers.push(run);
+          return () => undefined;
+        },
+      },
+      picture: () => new Promise(() => undefined),
+      read: async (key) =>
+        ({ type: "document", version: "1.7", id: 1, key, text: "# Notes\n\n[a](#x)\n" }) as never,
+    });
+    links.render(board, ["q1"]);
+  });
+
+  test("its controls are held for a second, dimmed and doing nothing, then live again", async () => {
+    links.fromPage(notes, {});
+    await later();
+    now = 5_000;
+    links.fromPage(code, {});
+    await later();
+    const close = one('[data-shell="links-doc-close"]');
+    expect(close.getAttribute("aria-disabled")).toBe("true");
+    expect(one('[data-action="reload"]').getAttribute("aria-disabled")).toBe("true");
+    close.click();
+    expect(links.view.isOpen).toBe(true);
+    now += 1_000;
+    for (const run of timers.splice(0)) run();
+    expect(close.hasAttribute("aria-disabled")).toBe(false);
+    close.click();
+    expect(links.view.isOpen).toBe(false);
+  });
+
+  test("a pane the page opened where there was none holds nothing of this kind, and a user's own replacement clears it", async () => {
+    links.fromPage(notes, {});
+    await later();
+    expect(one('[data-shell="links-doc-close"]').hasAttribute("aria-disabled")).toBe(false);
+    now = 5_000;
+    links.fromPage(code, {});
+    await later();
+    links.view.open(notes, {});
+    await later();
+    expect(one('[data-shell="links-doc-close"]').hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  test("the pane's opening and its closing each tell the layout, which holds the citations again", async () => {
+    links.fromPage(notes, {});
+    await later();
+    one('[data-shell="links-doc-close"]').click();
+    expect(changes).toEqual([true, false]);
   });
 });

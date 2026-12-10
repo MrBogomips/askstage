@@ -26,6 +26,7 @@ import { el } from "../dom.ts";
 import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
 import { drawCode } from "./code-view.ts";
 import { Hold, type HoldClock, systemHoldClock } from "./hold.ts";
+import { leavePage } from "./leave-page.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { type Cited, citedTargetOf } from "./model.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
@@ -106,6 +107,12 @@ export class MarkdownView {
   readonly #deps: MarkdownViewDeps;
   /** The hold on "Open in its application": a second from the view's opening (T-16, F7). */
   readonly #hold: Hold;
+  /**
+   * The hold on every control of a pane whose content a page's citation replaced: the screen under
+   * the pointer changed by itself, so a click aimed at what was there does nothing for a second
+   * (T-16, as for a list drawn again). A pane that opens, or a dialog, has its own hold at the opening.
+   */
+  readonly #fresh: Hold;
   /** The pane beside the question, where the window leaves room for it (Issue #163). */
   readonly #pane: Pane;
   /** What had the focus when the pane opened, and the link it was for: Close gives the focus back. */
@@ -166,6 +173,7 @@ export class MarkdownView {
   constructor(deps: MarkdownViewDeps) {
     this.#deps = deps;
     this.#hold = new Hold(deps.clock);
+    this.#fresh = new Hold(deps.clock);
     this.#pane = new Pane(
       deps.pane ?? { element: () => undefined, wide: () => false, changed: () => undefined },
     );
@@ -214,11 +222,17 @@ export class MarkdownView {
     this.#drawHead();
     if (this.#outcome !== undefined) clear(this.#outcome);
     if (this.#bar !== undefined) hideBar(this.#bar);
-    if (replacing) this.#drawLinksBack();
-    else if (this.#pane.usable) this.#openPane();
+    if (!replacing) this.#fresh.clear();
+    if (replacing) {
+      this.#drawLinksBack();
+      if (byPage) this.#freshHold();
+      else this.#fresh.clear();
+    } else if (this.#pane.usable) this.#openPane();
     else {
       dialog.replaceChildren(...this.#content);
       if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
+      // The dialog gives the focus back to what held it when it opened: never the page's frame.
+      if (byPage) leavePage();
       dialog.showModal();
       // The modal's own focus would land on a control and scroll a small window to it.
       dialog.scrollTop = 0;
@@ -322,6 +336,21 @@ export class MarkdownView {
     this.#backed = true;
     this.#closeContainer();
     this.#tell();
+  }
+
+  /** Holds the pane's controls and the document's links for a second: a page's citation replaced what was there. */
+  #freshHold(): void {
+    const controls = [
+      this.#linksBack,
+      this.#stepBack,
+      this.#reload,
+      this.#citedButton,
+      this.#wholeButton,
+      this.#openApp,
+      this.#close,
+      ...(this.#body?.querySelectorAll<HTMLElement>(".as-doc-link") ?? []),
+    ].filter((control): control is HTMLElement => control?.isConnected === true);
+    this.#fresh.start(controls);
   }
 
   /** The pane closes, as for a board that lost its links: the reference belongs to its question. */
@@ -549,6 +578,8 @@ export class MarkdownView {
     this.#headings = rendered.headings;
     body.replaceChildren(...rendered.nodes);
     body.scrollTop = at.keep;
+    // The document's links came after the pane's controls were held: they are held for the rest of it.
+    if (this.#fresh.active) this.#freshHold();
     const heading =
       cited?.anchor === undefined ? undefined : rendered.headings.find(`#${cited.anchor}`);
     const section = heading === undefined ? [] : sectionOf(body, heading);
@@ -665,7 +696,7 @@ export class MarkdownView {
 
   /** A link of the document was pressed: a heading of the document is scrolled to, anything else raises the bar. */
   #linkPressed(target: string): void {
-    if (this.#bar === undefined) return;
+    if (this.#bar === undefined || this.#fresh.active) return;
     this.#pressed = document.activeElement;
     if (target.startsWith("#")) {
       this.#toHeading(target);
@@ -747,12 +778,19 @@ export class MarkdownView {
       openApp,
       close,
     } = viewParts();
-    citedButton.addEventListener("click", () => this.#choose(false));
-    wholeButton.addEventListener("click", () => this.#choose(true));
-    reload.addEventListener("click", () => {
+    citedButton.addEventListener("click", (event) => {
+      if (!this.#fresh.blocks(event)) this.#choose(false);
+    });
+    wholeButton.addEventListener("click", (event) => {
+      if (!this.#fresh.blocks(event)) this.#choose(true);
+    });
+    reload.addEventListener("click", (event) => {
+      if (this.#fresh.blocks(event)) return;
       if (!reload.disabled) this.#read({ keep: body.scrollTop });
     });
-    stepBack.addEventListener("click", () => this.#goBack());
+    stepBack.addEventListener("click", (event) => {
+      if (!this.#fresh.blocks(event)) this.#goBack();
+    });
     // The user takes the scroll over: the place left is no longer held.
     for (const type of ["wheel", "keydown", "touchstart", "pointerdown"]) {
       body.addEventListener(
@@ -764,11 +802,13 @@ export class MarkdownView {
       );
     }
     openApp.addEventListener("click", (event) => {
-      if (!this.#hold.blocks(event)) void this.#openFile();
+      if (!this.#hold.blocks(event) && !this.#fresh.blocks(event)) void this.#openFile();
     });
     // The board hears of the close in the same task as the click or the key, not at the dialog's
     // `close` event, which the browser queues: Send must be held from the moment the view goes.
-    close.addEventListener("click", () => this.#closeByUser());
+    close.addEventListener("click", (event) => {
+      if (!this.#fresh.blocks(event)) this.#closeByUser();
+    });
     dialog.addEventListener("cancel", () => this.#tell());
     // Escape, Close or a close from the shell: the Links dialog comes back once the view is closed.
     dialog.addEventListener("close", () => {
@@ -782,7 +822,9 @@ export class MarkdownView {
     });
     // The pane takes no key of its own but Escape, and only while the focus is in it: the question
     // beside it is typed in. A menu or a dialog that is open takes its own Escape first.
-    linksBack.addEventListener("click", () => this.#goToLinks());
+    linksBack.addEventListener("click", (event) => {
+      if (!this.#fresh.blocks(event)) this.#goToLinks();
+    });
     document.addEventListener("keydown", (event) => {
       const pane = this.#pane.element;
       if (event.key !== "Escape" || event.isComposing || !this.#pane.isOpen || pane === undefined) {
