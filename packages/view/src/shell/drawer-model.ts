@@ -1,6 +1,7 @@
 // The answers drawer's modes, as one small machine (EXPERIENCE.md, Layout, "Answers drawer"; threat
-// model, T-4, "Shown, pinned"). Closed, a preview (pointed at: the cards, no command) or pinned (the
-// user's own click or key: the commands, held for a second from the pinning). Pure: the caller
+// model, T-4, "Shown, pinned"). Closed, a preview (pointed at: the cards, no command), open (the
+// user's own click or key: the commands, held for a second from the opening, closed by the first click in the
+// page) or pinned (open, and kept while the user works on the page). Pure: the caller
 // passes the time, and the DOM-bound part is `drawer.ts`.
 
 import { SEND_HOLD_MS } from "./answers.ts";
@@ -11,14 +12,14 @@ export const PREVIEW_OPEN_MS = 150;
 /** Leaving the tab and the drawer for this long closes the preview. */
 export const PREVIEW_CLOSE_MS = 450;
 
-/** Every command is held this long from the pinning: Send, Postpone and Decline…. */
+/** Every command is held this long from the opening: Send, Postpone and Decline…. */
 export const PIN_HOLD_MS = SEND_HOLD_MS;
 
-export type DrawerMode = "closed" | "preview" | "pinned";
+export type DrawerMode = "closed" | "preview" | "open" | "pinned";
 
 export class DrawerState {
   #mode: DrawerMode = "closed";
-  #pinnedAt = Number.NEGATIVE_INFINITY;
+  #openedAt = Number.NEGATIVE_INFINITY;
 
   get mode(): DrawerMode {
     return this.#mode;
@@ -32,48 +33,60 @@ export class DrawerState {
     return this.#mode === "pinned";
   }
 
+  /** Whether the commands show: open by a click or a key, pinned or not. A preview holds none. */
+  get live(): boolean {
+    return this.#mode === "open" || this.#mode === "pinned";
+  }
+
   /** The pointer rested on the tab: a closed drawer becomes a preview. */
   preview(): void {
     if (this.#mode === "closed") this.#mode = "preview";
   }
 
-  /** The pointer left, and nothing keeps the preview: a preview closes, a pinned drawer stays. */
+  /** The pointer left, and nothing keeps the preview: a preview closes, an open drawer stays. */
   leave(): void {
     if (this.#mode === "preview") this.#mode = "closed";
   }
 
-  /** A click, Enter or Space on the tab: it pins a closed drawer or a preview, and closes a pinned one. */
+  /** A click, Enter or Space on the tab: closed or a preview opens, open pins, pinned closes. */
   press(now: number): void {
     if (this.#mode === "pinned") this.#mode = "closed";
-    else this.pin(now);
+    else if (this.#mode === "open") this.#mode = "pinned";
+    else this.#open(now, "open");
   }
 
-  /** Pin: pinned, it makes the drawer a preview again; a preview it pins. */
-  togglePin(now: number): void {
-    if (this.#mode === "pinned") this.#mode = "preview";
-    else if (this.#mode === "preview") this.pin(now);
-  }
-
-  /** The header's Send, or a press: pinned from any mode; already pinned, the hold is not started again. */
+  /** The header's Send: pinned from any mode; the hold runs from the opening, not from the pinning. */
   pin(now: number): void {
     if (this.#mode === "pinned") return;
-    this.#mode = "pinned";
-    this.#pinnedAt = now;
+    if (this.#mode === "open") this.#mode = "pinned";
+    else this.#open(now, "pinned");
   }
 
-  /** Escape, the close control, a Send, a Postpone, a Decline, another page shown. */
+  /** The first click in the page: an open drawer that is not pinned closes. Returns whether it did. */
+  pageClicked(): boolean {
+    if (this.#mode !== "open") return false;
+    this.#mode = "closed";
+    return true;
+  }
+
+  /** Escape, a Send, a Postpone, a Decline, another page shown. */
   close(): void {
     this.#mode = "closed";
   }
 
-  /** Whether every command is held now: pinned, and not a second yet since the pinning. */
+  /** Whether every command is held now: open, and not a second yet since the opening. */
   commandsHeld(now: number): boolean {
-    return this.#mode === "pinned" && now < this.#pinnedAt + PIN_HOLD_MS;
+    return this.live && now < this.#openedAt + PIN_HOLD_MS;
   }
 
-  /** When the hold after the pinning ends, or none while there is none to wait for. */
+  /** When the hold after the opening ends, or none while there is none to wait for. */
   holdEnds(now: number): number | undefined {
-    return this.commandsHeld(now) ? this.#pinnedAt + PIN_HOLD_MS : undefined;
+    return this.commandsHeld(now) ? this.#openedAt + PIN_HOLD_MS : undefined;
+  }
+
+  #open(now: number, mode: "open" | "pinned"): void {
+    this.#mode = mode;
+    this.#openedAt = now;
   }
 }
 

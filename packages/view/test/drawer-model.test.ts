@@ -45,31 +45,37 @@ describe("preview and pinned", () => {
     expect(drawer.mode).toBe("closed");
     drawer.press(0);
     drawer.leave();
-    expect(drawer.mode).toBe("pinned");
+    expect(drawer.mode).toBe("open");
   });
 
-  test("a press on the tab pins a closed drawer and a preview, and closes a pinned one", () => {
+  test("a press on the tab opens a closed drawer and a preview, pins an open one and closes a pinned one", () => {
     const drawer = new DrawerState();
     drawer.press(0);
-    expect(drawer.mode).toBe("pinned");
+    expect(drawer.mode).toBe("open");
     drawer.press(5_000);
+    expect(drawer.mode).toBe("pinned");
+    drawer.press(6_000);
     expect(drawer.mode).toBe("closed");
     drawer.preview();
-    drawer.press(6_000);
-    expect(drawer.mode).toBe("pinned");
+    drawer.press(7_000);
+    expect(drawer.mode).toBe("open");
   });
 
-  test("Pin on a preview pins it; Pin on a pinned drawer makes it a preview again", () => {
+  test("a click in the page closes an open drawer, and nothing else", () => {
     const drawer = new DrawerState();
+    expect(drawer.pageClicked()).toBe(false);
     drawer.preview();
-    drawer.togglePin(0);
-    expect(drawer.mode).toBe("pinned");
-    drawer.togglePin(9_000);
-    expect(drawer.mode).toBe("preview");
-    expect(drawer.commandsHeld(9_001)).toBe(false);
+    expect(drawer.pageClicked()).toBe(false);
+    drawer.press(0);
+    expect(drawer.pageClicked()).toBe(true);
+    expect(drawer.mode).toBe("closed");
+    drawer.press(0);
+    drawer.press(1);
+    expect(drawer.pageClicked()).toBe(false);
+    expect(drawer.pinned).toBe(true);
   });
 
-  test("the close control and Escape close it from any mode", () => {
+  test("Escape closes it from any mode", () => {
     const drawer = new DrawerState();
     drawer.press(0);
     drawer.close();
@@ -97,18 +103,20 @@ describe("the hold of every command for a second from the pinning", () => {
   test("every command is held from the pinning until a second after it, and not at the second", () => {
     const drawer = new DrawerState();
     drawer.press(2_000);
+    expect(drawer.mode).toBe("open");
     expect(drawer.commandsHeld(2_000)).toBe(true);
     expect(drawer.commandsHeld(2_000 + PIN_HOLD_MS - 1)).toBe(true);
     expect(drawer.commandsHeld(2_000 + PIN_HOLD_MS)).toBe(false);
   });
 
-  test("the hold starts again at each pinning, also after Pin made a preview of it", () => {
+  test("the hold runs from the opening, in both open states; pinning an open drawer does not start it again", () => {
     const drawer = new DrawerState();
     drawer.press(0);
-    drawer.togglePin(5_000);
-    drawer.togglePin(6_000);
-    expect(drawer.commandsHeld(6_500)).toBe(true);
-    expect(drawer.commandsHeld(7_000)).toBe(false);
+    expect(drawer.commandsHeld(500)).toBe(true);
+    drawer.press(500);
+    expect(drawer.pinned).toBe(true);
+    expect(drawer.commandsHeld(999)).toBe(true);
+    expect(drawer.commandsHeld(1_000)).toBe(false);
   });
 
   test("a closed drawer holds nothing, and says when the hold ends", () => {

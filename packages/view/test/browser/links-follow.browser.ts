@@ -960,7 +960,7 @@ describe("F8: what a page hands over under a followed document", () => {
     const frame = await board.pageFrame("rollout");
     await post(frame, answer("keep"));
     const row = board.row("rollout");
-    await board.pinDrawer();
+    await board.openDrawer();
     await row.waitFor();
     await row.locator("summary").click();
     await board.waitSendFree();

@@ -261,7 +261,7 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(await read("drawer.css")).toContain("--tab-height: 30px;");
     // Pinned, the drawer keeps its commands, its head and one card line, and the page frame may
     // shrink to nothing (and clips what is left of it); closed or previewed it keeps the tab's height.
-    const pinned = ruleOf(board, ".as-main:has(> .as-drawer[data-pinned]) > .as-frame");
+    const pinned = ruleOf(board, ".as-main:has(> .as-drawer[data-cmds]) > .as-frame");
     expect(pinned).toContain("min-height: 0");
     expect(pinned).toContain("overflow: hidden");
     // A closed board has no tab, so its page frame keeps no floor for it: the closing notice gives
@@ -300,7 +300,6 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     const cards = ruleOf(drawer, ".as-drawer-cards");
     expect(cards).toContain("overflow: auto");
     expect(cards).toContain("min-height: 24px");
-    expect(ruleOf(drawer, ".as-drawer-head")).toContain("flex: none");
     expect(ruleOf(drawer, ".as-drawer-cmds")).toContain("flex: none");
     // The drawer gives way before the page, and a notice before the drawer.
     expect(ruleOf(drawer, ".as-drawer")).toContain("flex: 0 10000 auto");
@@ -308,7 +307,7 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(ruleOf(board, ".as-notice")).toContain("flex: 0 1000000 auto");
     expect(ruleOf(board, ".as-main > .as-warn")).toContain("flex: 0 1000000 auto");
     // The preview holds no command.
-    expect(drawer).toContain(".as-drawer:not([data-pinned]) .as-drawer-cmds {");
+    expect(drawer).toContain(".as-drawer:not([data-cmds]) .as-drawer-cmds {");
     // The strip keeps to two rows of steps and scrolls past them.
     const list = await read("list.css");
     expect(ruleOf(list, ".as-strip")).toContain("max-height: 136px");
@@ -328,8 +327,6 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
       "inset: 0 0 calc(var(--tab-height) - var(--target))",
     );
     expect(ruleOf(drawer, ".as-drawer[data-open] .as-drawer-tab::after")).toContain("inset: 0");
-    // Pin and the close control are controls like any other.
-    expect(ruleOf(drawer, ".as-drawer-head .as-btn")).toContain("min-height: var(--target)");
     expect(FIXED.target).toBe("44px");
   });
 

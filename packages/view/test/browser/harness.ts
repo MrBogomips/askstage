@@ -543,22 +543,22 @@ export class Board {
 
   /** The user's click on a part, now: also while a button is held, which Playwright's own click waits out. */
   async clickNow(name: string): Promise<void> {
-    // The commands of the answers are in the drawer, which a user pins first.
-    if (DRAWER_COMMANDS.includes(name)) await this.pinDrawer();
+    // The commands of the answers are in the drawer, which a user opens first.
+    if (DRAWER_COMMANDS.includes(name)) await this.openDrawer();
     const box = await this.part(name).boundingBox();
     if (box === null) throw new Error(`no ${name} to click`);
     await this.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   }
 
-  /** The user's click on the drawer's tab: pinned, with its commands there (held for a second). */
-  async pinDrawer(): Promise<void> {
-    if ((await this.part("answers").getAttribute("data-pinned")) === null) {
+  /** The user's click on the drawer's tab: open, with its commands there (held for a second). */
+  async openDrawer(): Promise<void> {
+    if ((await this.part("answers").getAttribute("data-cmds")) === null) {
       await this.part("drawer-tab").click();
-      // A click that did not pin (the preview opened under the press) is a failure of the test, said
-      // as one with what the drawer was like, not a wait that never ends.
+      // A click that did not open it (the preview opened under the press) is a failure of the test,
+      // said as one with what the drawer was like, not a wait that never ends.
       await until(
-        async () => (await this.part("answers").getAttribute("data-pinned")) !== null,
-        "the drawer to be pinned by the click on its tab",
+        async () => (await this.part("answers").getAttribute("data-cmds")) !== null,
+        "the drawer to be opened by the click on its tab",
         5_000,
         () => this.drawerState(),
       );
@@ -566,23 +566,21 @@ export class Board {
     await this.part("drawer-panel").waitFor({ state: "visible" });
   }
 
-  /** True while the drawer is pinned and Postpone and Decline… are free: the second after the pinning is over. */
+  /** True while the drawer is open and Postpone and Decline… are free: the second after the opening is over. */
   async commandsFree(): Promise<boolean> {
     return this.page.evaluate(() => {
       const postpone = document.querySelector('[data-shell="postpone"]') as HTMLButtonElement;
       const drawer = document.querySelector('[data-shell="answers"]') as HTMLElement;
-      return (
-        drawer.hasAttribute("data-pinned") && postpone.getAttribute("aria-disabled") !== "true"
-      );
+      return drawer.hasAttribute("data-cmds") && postpone.getAttribute("aria-disabled") !== "true";
     });
   }
 
-  /** True while the drawer is pinned and its commands are free: the second after the pinning is over. */
+  /** True while the drawer is open and its commands are free: the second after the opening is over. */
   async drawerFree(): Promise<boolean> {
     return this.page.evaluate(() => {
       const send = document.querySelector('[data-shell="send"]') as HTMLButtonElement;
       const drawer = document.querySelector('[data-shell="answers"]') as HTMLElement;
-      return drawer.hasAttribute("data-pinned") && send.getAttribute("aria-disabled") !== "true";
+      return drawer.hasAttribute("data-cmds") && send.getAttribute("aria-disabled") !== "true";
     });
   }
 
@@ -591,7 +589,7 @@ export class Board {
    * has been in view while the drawer is pinned (a card taller than the box needs the scroll).
    */
   async showAllCards(): Promise<void> {
-    await this.pinDrawer();
+    await this.openDrawer();
     await this.part("rows").evaluate(async (rows) => {
       const wait = () => new Promise<void>((done) => setTimeout(done, 70));
       rows.scrollTop = 0;
@@ -674,15 +672,15 @@ export class Board {
     );
   }
 
-  /** The user's click on "Send", once the button would send: the drawer pinned, its second over. */
+  /** The user's click on "Send", once the button would send: the drawer open, its second over. */
   async clickSend(): Promise<void> {
     await this.waitSendFree();
     await this.part("send").click();
   }
 
-  /** The user's click on Postpone or Decline…, once the commands are free: the drawer pinned, its second over. */
+  /** The user's click on Postpone or Decline…, once the commands are free: the drawer open, its second over. */
   async command(name: "postpone" | "decline" | "send"): Promise<void> {
-    await this.pinDrawer();
+    await this.openDrawer();
     await until(
       async () => (await this.part(name).getAttribute("aria-disabled")) !== "true",
       `${name} to be free`,

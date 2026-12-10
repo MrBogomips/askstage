@@ -371,9 +371,9 @@ describe("a window under 520 px high", () => {
     const board = await openAt("short-controls", 1000, 800);
     expect(await height(board, "close")).toBeCloseTo(44, 0);
     await board.page.setViewportSize({ width: 1000, height: 420 });
-    // The drawer's commands are there once it is pinned.
-    await board.pinDrawer();
-    for (const name of ["close", "help", "send-all", "decline", "drawer-pin", "drawer-close"]) {
+    // The drawer's commands are there once it is open.
+    await board.openDrawer();
+    for (const name of ["close", "help", "send-all", "decline"]) {
       expect([name, await height(board, name)]).toEqual([name, 36]);
     }
     await board.close();

@@ -119,16 +119,7 @@ const SIZES = [
 /** The documents' claim: these sizes and larger (EXPERIENCE.md, "A narrow or short window"). */
 const CLAIMED = { width: 360, height: 420 };
 
-const CONTROLS = [
-  "decline",
-  "postpone",
-  "send",
-  "drawer-pin",
-  "drawer-close",
-  "close",
-  "help",
-  "send-all",
-];
+const CONTROLS = ["decline", "postpone", "send", "close", "help", "send-all"];
 /** The controls to measure at a size: View is not shown under 480 px wide. */
 const controlsAt = (size: { width: number }) => [
   ...CONTROLS,
@@ -467,7 +458,7 @@ async function quietBoard(label: string) {
   await post(frame, answerOf("q0", "yes"));
   await until(async () => (await board.page.locator('[data-shell="row"]').count()) === 1, "a row");
   // The drawer is pinned: its commands are the controls the sweep keeps in view.
-  await board.pinDrawer();
+  await board.openDrawer();
   return { ask, board, frame };
 }
 
@@ -482,7 +473,7 @@ async function worstBoard(label: string, before?: (page: Page) => Promise<void>)
     "a row for each answer",
     15_000,
   );
-  await board.pinDrawer();
+  await board.openDrawer();
   await board.row("q3").locator("summary").click();
   for (const message of [
     "text",
@@ -1040,7 +1031,7 @@ describe("T-4: a click aimed at Postpone never declines, whatever the page sends
         async () => (await board.page.locator('[data-shell="row"]').count()) === 1,
         "a row",
       );
-      await board.pinDrawer();
+      await board.openDrawer();
       await sleep(1_300);
       const old = await board.part("postpone").boundingBox();
       expect(old).not.toBeNull();
@@ -1067,7 +1058,7 @@ describe("the answers' controls: Decline… and Postpone at the left, Send at th
     const { board } = await openBoard("order");
     await board.page.setViewportSize({ width: 700, height: 800 });
     await settle(board);
-    await board.pinDrawer();
+    await board.openDrawer();
     const order = await board.page.evaluate(() =>
       [...document.querySelectorAll('[data-shell="actions"] [data-shell]')].map((child) =>
         child.getAttribute("data-shell"),

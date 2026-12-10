@@ -1,13 +1,15 @@
 // The answers drawer's mechanics in the document (EXPERIENCE.md, Layout, "Answers drawer", and
-// Keyboard; threat model, T-4, "Shown, pinned"): the tab, the preview a hover opens, the pinning, Pin,
-// the close control and Escape, the hold of every command for a second from the pinning, and the
-// record of which cards have been in view while the drawer was pinned. What the drawer holds (the
+// Keyboard; threat model, T-4, "Shown, pinned"): the tab, which is the one control (closed, open, pinned,
+// closed again), the preview a hover opens, the first click in the page that closes an open drawer,
+// Escape, the hold of every command for a second from the opening, and the record of which cards
+// have been in view while the commands showed. What the drawer holds (the
 // cards, the commands) is `answers-drawer.ts`; the modes are `drawer-model.ts`, what counts as in
 // view `drawer-seen.ts`.
 
 import { part } from "./dom.ts";
 import { DrawerState, PREVIEW_CLOSE_MS, PREVIEW_OPEN_MS } from "./drawer-model.ts";
 import { type Rect, ShownRecord, visibleSpan } from "./drawer-seen.ts";
+import { icon } from "./icon.ts";
 import { type HoldClock, systemHoldClock } from "./links/hold.ts";
 
 export type DrawerOptions = {
@@ -31,6 +33,13 @@ export const coveredNow = (): boolean =>
   document.visibilityState === "hidden" ||
   document.querySelector('[role="menu"]:not([hidden])') !== null ||
   document.querySelector("dialog[open]") !== null;
+
+/** What the next click on the tab does, by the step the drawer is in. */
+const NEXT = {
+  closed: { icon: "chevron", words: "Open the answers" },
+  open: { icon: "pin", words: "Pin the answers" },
+  pinned: { icon: "x", words: "Close the answers" },
+} as const;
 
 const rectOf = (node: Element): Rect => node.getBoundingClientRect();
 
@@ -62,17 +71,22 @@ export class Drawer {
     return this.state.open;
   }
 
+  /** Whether the commands show: open by the user's act, pinned or not. */
+  get live(): boolean {
+    return this.state.live;
+  }
+
   /** Whether something covers the board now, so that no card counts as shown. */
   covered(): boolean {
     return this.#covered();
   }
 
-  /** Whether every command is held now: the second after the pinning. */
+  /** Whether every command is held now: the second after the opening. */
   commandsHeld(): boolean {
     return this.state.commandsHeld(this.#clock.now());
   }
 
-  /** How many of the cards drawn now have not been in view while the drawer was pinned. */
+  /** How many of the cards drawn now have not been in view while the commands showed. */
   unshown(): number {
     return this.#shown.unshown(this.#cards());
   }
@@ -87,10 +101,9 @@ export class Drawer {
 
   /** The header's Send: the drawer opens pinned, with the focus in it. */
   pin(): void {
-    const was = this.state.pinned;
     this.state.pin(this.#clock.now());
     this.#sync();
-    if (!was) this.#startHold();
+    this.#startHold();
     part("drawer-panel").focus();
   }
 
@@ -127,12 +140,12 @@ export class Drawer {
   }
 
   /**
-   * Counts what is in view now, when the drawer is pinned and open, the main area shows and nothing
-   * covers the board; called when something that decides it changed.
+   * Counts what is in view now, when the commands show, the main area shows and nothing covers the
+   * board; called when something that decides it changed.
    */
   recheck(): void {
     this.#fit();
-    if (!this.state.pinned || this.#covered()) return;
+    if (!this.state.live || this.#covered()) return;
     const cards = cardsOf();
     if (cards.length === 0) return;
     const before = this.unshown();
@@ -151,20 +164,20 @@ export class Drawer {
   }
 
   /**
-   * What the open panel keeps when the cards give way to one line: its head, one card line, the
-   * commands and the room between them, as they are laid out now (a font that is taller than the
+   * What the open panel keeps when the cards give way to one line: one card line, the commands and
+   * the room around them, as they are laid out now (a font that is taller than the
    * sheet expects makes them taller). The sheet's cap never takes less (threat model, T-4).
    */
   #fit(): void {
     const panel = part("drawer-panel");
     const style = getComputedStyle(panel);
-    const head = part("drawer-head").getBoundingClientRect().height;
     const actions = part("actions").getBoundingClientRect().height;
-    if (head === 0 && actions === 0) return;
+    if (actions === 0) return;
     const rows = Number.parseFloat(getComputedStyle(part("rows")).minHeight) || 0;
     const gap = Number.parseFloat(style.rowGap) || 0;
-    const padding = Number.parseFloat(style.paddingBottom) || 0;
-    const floor = Math.ceil(head + actions + rows + 2 * gap + padding);
+    const padding =
+      (Number.parseFloat(style.paddingBottom) || 0) + (Number.parseFloat(style.paddingTop) || 0);
+    const floor = Math.ceil(actions + rows + gap + padding);
     part("answers").style.setProperty("--drawer-fit", `${floor}px`);
   }
 
@@ -185,17 +198,22 @@ export class Drawer {
   }
 
   #apply(): void {
-    const { open, pinned } = this.state;
+    const { open, pinned, live } = this.state;
     const drawer = part("answers");
     drawer.toggleAttribute("data-open", open);
     drawer.toggleAttribute("data-pinned", pinned);
-    part("drawer-tab").setAttribute("aria-expanded", String(open));
-    const pin = part("drawer-pin");
-    pin.setAttribute("aria-pressed", String(pinned));
-    pin.textContent = pinned ? "Pinned" : "Pin";
-    part("drawer-head").toggleAttribute("inert", !open);
+    drawer.toggleAttribute("data-cmds", live);
+    const tab = part("drawer-tab");
+    tab.setAttribute("aria-expanded", String(open));
+    // The tab says what the next click does, in its icon and in its name.
+    const step = pinned ? "pinned" : live ? "open" : "closed";
+    const next = NEXT[step];
+    tab.dataset.step = step;
+    tab.title = next.words;
+    part("drawer-tab-next").textContent = next.words;
+    part("drawer-tab-act").replaceChildren(icon(next.icon, "s"));
     part("rows").toggleAttribute("inert", !open);
-    part("actions").toggleAttribute("inert", !pinned);
+    part("actions").toggleAttribute("inert", !live);
   }
 
   #startHold(): void {
@@ -204,7 +222,7 @@ export class Drawer {
   }
 
   /**
-   * Waits for the hold after the pinning to end, then draws it as over. The clock is read once for
+   * Waits for the hold after the opening to end, then draws it as over. The clock is read once for
    * each decision: a timer may fire a hair before its time, and on a slow machine the hold may end
    * between two readings, where a check and a second reading would leave it drawn as still on with
    * nothing to draw it again.
@@ -223,7 +241,7 @@ export class Drawer {
   #press(): void {
     const now = this.#clock.now();
     // The second click of a double click on the tab lands on the tab a moment later, while the page
-    // is still moving: it must not close what the first one pinned (the hold covers the commands).
+    // is still moving: it must not step what the first one opened (the hold covers the commands).
     if (this.state.commandsHeld(now)) return;
     const wasPinned = this.state.pinned;
     this.state.press(now);
@@ -238,16 +256,11 @@ export class Drawer {
     this.#startHold();
   }
 
-  #togglePin(): void {
-    const now = this.#clock.now();
-    const wasPinned = this.state.pinned;
-    this.state.togglePin(now);
-    if (wasPinned) {
-      this.#shown.reset();
-      this.#options.stale();
-    } else this.#startHold();
+  #pageClicked(): void {
+    if (!this.state.pageClicked()) return;
+    this.#shown.reset();
     this.#sync();
-    if (wasPinned && !this.#inside) this.#scheduleLeave();
+    this.#options.stale();
   }
 
   #focusInsideVisible(): boolean {
@@ -329,18 +342,25 @@ export class Drawer {
       },
       { signal },
     );
-    part("drawer-pin").addEventListener("click", () => this.#togglePin(), { signal });
-    part("drawer-close").addEventListener("click", () => this.close(true), { signal });
+    // The first click in the page closes a drawer that is open and not pinned: in the shell's own
+    // body (a plain question) it is a press there; in the page's frame, which no event of the shell
+    // sees into, it is the focus going to the frame.
+    const body = part("page-body");
+    body.addEventListener("pointerdown", () => this.#pageClicked(), { capture: true, signal });
+    addEventListener(
+      "blur",
+      () => {
+        // One task later: at the blur itself Firefox still names the body as the focused element.
+        setTimeout(() => {
+          const active = document.activeElement;
+          if (active instanceof HTMLIFrameElement && body.contains(active)) this.#pageClicked();
+        }, 0);
+      },
+      { signal },
+    );
     // A held key never acts (threat model, T-4): the repeat of Enter would click a button again,
-    // after its hold, and would pin, unpin or close.
-    for (const name of [
-      "drawer-tab",
-      "drawer-pin",
-      "drawer-close",
-      "send",
-      "postpone",
-      "decline",
-    ]) {
+    // after its hold, and would step the tab on or close.
+    for (const name of ["drawer-tab", "send", "postpone", "decline"]) {
       part(name).addEventListener(
         "keydown",
         (event) => {

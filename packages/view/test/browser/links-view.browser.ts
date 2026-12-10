@@ -493,7 +493,7 @@ describe("F8: the holds when the view closes", () => {
       const frame = await board.pageFrame("rollout");
       await post(frame, answer("keep"));
       const row = board.row("rollout");
-      await board.pinDrawer();
+      await board.openDrawer();
       await row.waitFor();
       await row.locator("summary").click();
       await board.waitSendFree();

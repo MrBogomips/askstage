@@ -6,6 +6,7 @@
 const PATHS = {
   send: '<path d="M8 13V3.5"/><path d="M3.75 7.5 8 3.25l4.25 4.25"/>',
   chevron: '<path d="m4.5 6.25 3.5 3.5 3.5-3.5"/>',
+  pin: '<path d="M6 2.5h4l-.6 4 2.1 2.25H4.5L6.6 6.5z"/><path d="M8 8.75v4.75"/>',
   check: '<path d="m3.25 8.5 3 3 6.5-7"/>',
   x: '<path d="m4 4 8 8"/><path d="m12 4-8 8"/>',
   help: '<circle cx="8" cy="8" r="6.25"/><path d="M6.2 6.3a1.9 1.9 0 0 1 3.7.6c0 1.2-1.8 1.5-1.9 2.6"/><path d="M8 11.6v.05"/>',
