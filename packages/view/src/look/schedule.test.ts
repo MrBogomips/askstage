@@ -4,10 +4,13 @@ import {
   BOARD_ENTRANCE,
   CLOSING,
   countAt,
+  DRAWER_MS,
   endOf,
   HOVER_MS,
   KEYFRAMES,
   STATUS_PULSE_MS,
+  TAB_PULSE_MS,
+  TAB_PULSES,
   typedAt,
 } from "./schedule.ts";
 
@@ -55,11 +58,18 @@ describe("the screens' timing (Q17, D6)", () => {
     expect(STATUS_PULSE_MS).toBe(1600);
   });
 
+  test("the drawer opens in 0.2 s and its tab pulses twice, 0.9 s in all (DESIGN.md, section 5)", () => {
+    expect(DRAWER_MS).toBe(200);
+    expect(TAB_PULSE_MS * TAB_PULSES).toBe(900);
+    expect(KEYFRAMES["as-tab-pulse"]?.[0]).toBe("50%");
+  });
+
   test("every step names keyframes that exist, and no keyframes go unused", () => {
     const used = new Set(
       [...ACTIVATION.steps, ...CLOSING.steps, ...BOARD_ENTRANCE].map((step) => step.keyframes),
     );
     used.add("as-pulse");
+    used.add("as-tab-pulse");
     expect([...used].sort()).toEqual(Object.keys(KEYFRAMES).sort());
   });
 });

@@ -65,6 +65,11 @@ export class ChatPanel {
     });
   }
 
+  /** The header's Send brings the main area back first: the answers are shown there (Issue #154). */
+  showMain(): void {
+    this.#event("send-all");
+  }
+
   /** "Ask for a change": the chat shows, so the composer it focuses is there to take the focus. */
   reveal(): void {
     this.#event("ask-change");

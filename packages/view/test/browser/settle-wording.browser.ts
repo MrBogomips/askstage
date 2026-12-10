@@ -50,6 +50,18 @@ async function rewordHeldBack(ask: { askId: string }, board: Board) {
 const statusOf = (board: Board) =>
   board.lastState().questions.find((question: { id: string }) => question.id === "regions")?.status;
 
+/** Postpone, or Decline… with its dialog confirmed once the dialog's second is over. */
+const settleClick = async (board: Board, button: "decline" | "postpone"): Promise<void> => {
+  await board.command(button);
+  if (button === "postpone") return;
+  await board.part("decline-confirm").waitFor({ state: "visible" });
+  await until(
+    async () => (await board.part("decline-confirm").getAttribute("aria-disabled")) !== "true",
+    "Decline n to be free",
+  );
+  await board.part("decline-confirm").click();
+};
+
 describe.each([
   ["decline", "declining"],
   ["postpone", "postponing"],
@@ -59,7 +71,7 @@ describe.each([
     await rewordHeldBack(ask, board);
     // The form still shows the earlier wording.
     expect(await board.text("plain-text")).toBe("Which regions?");
-    await board.part(button).click();
+    await settleClick(board, button);
     await until(async () => board.shown("send-note"), "the notice of a refused click");
     const note = await board.text("send-note");
     expect(note).toContain("reworded");
@@ -74,7 +86,7 @@ describe.each([
         document.querySelector('[data-shell="plain-text"]')?.textContent === "Which regions now?",
     );
     // The new wording is open, and one more click settles it.
-    await board.part(button).click();
+    await settleClick(board, button);
     await until(() => statusOf(board) !== "open", `the question to be ${button}d`);
     await board.close();
   });

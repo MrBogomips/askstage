@@ -11,10 +11,24 @@ import { LIST_STATE_LOOK, LIST_STATE_TEXT, type ListEntry } from "./model.ts";
 /** What stands in place of the state from the user's change request until the agent rewrites. */
 export const CHANGE_ASKED_TEXT = "Change asked · rewriting";
 
-const line = (part: string, state: string, name: IconName, ...words: (Node | string)[]) =>
+/** What a ready answer says once the page changed it after the user read its value. */
+export const READY_CHANGED_TEXT = "Ready · changed";
+
+const line = (
+  part: string,
+  state: string,
+  name: IconName,
+  changed: boolean,
+  ...words: (Node | string)[]
+) =>
   el(
     "span",
-    { "data-shell": part, class: "as-state as-q-state", "data-state": state },
+    {
+      "data-shell": part,
+      class: "as-state as-q-state",
+      "data-state": state,
+      ...(changed ? { "data-changed": "" } : {}),
+    },
     icon(name, "s"),
     el("span", { class: "as-q-words" }, ...words),
   );
@@ -29,17 +43,19 @@ export const stateLine = (
   changeAsked: boolean,
   summary: boolean,
 ): HTMLElement | undefined => {
-  if (changeAsked) return line("question-change", "change", "change", CHANGE_ASKED_TEXT);
+  if (changeAsked) return line("question-change", "change", "change", false, CHANGE_ASKED_TEXT);
   if (entry.state === "open") return undefined;
   const state = LIST_STATE_LOOK[entry.state];
-  const words = LIST_STATE_TEXT[entry.state];
+  const changed = entry.changed === true;
+  const words = changed ? READY_CHANGED_TEXT : LIST_STATE_TEXT[entry.state];
   if (!summary || entry.summary === undefined) {
-    return line("question-state", state, state as IconName, words);
+    return line("question-state", state, state as IconName, changed, words);
   }
   return line(
     "question-state",
     state,
     state as IconName,
+    changed,
     `${words} · `,
     el("span", { "data-shell": "question-summary", class: "as-q-sum" }, theirs(entry.summary)),
   );

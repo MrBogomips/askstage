@@ -186,6 +186,7 @@ describe("D2: an answer that is not well formed", () => {
     const hidden = "ok\u{E0049}\u{E0047}\u{E004E}​";
     await post(frame, answer({ value: { note: hidden }, summary: "A value with hidden text" }));
     const row = board.row("rollout");
+    await board.pinDrawer();
     await row.waitFor();
     const value = (await row.locator('[data-shell="value-text"]').textContent()) ?? "";
     expect(value).toContain("ok⟨U+E0049⟩⟨U+E0047⟩⟨U+E004E⟩⟨U+200B⟩");
@@ -212,6 +213,7 @@ describe("D2: an answer that is not well formed", () => {
     const markup = '<img src=x onerror="document.title=1"><b>bold</b>';
     await post(frame, answer({ value: { order: ["eu", "us"] }, summary: markup }));
     const row = board.row("rollout");
+    await board.pinDrawer();
     await row.waitFor();
     const shown = await row.evaluate((node) => ({
       text: node.querySelector('[data-shell="row-summary"]')?.textContent,
@@ -621,7 +623,7 @@ describe("D11: the plain form keeps what the user did", () => {
       ).sameNode = true;
     });
     await board.page.click('[data-option="eu"]');
-    await bar(board).waitFor();
+    await bar(board).waitFor({ state: "attached" });
     await sleep(300);
     const kept = await board.page.evaluate(
       () =>
@@ -695,7 +697,7 @@ describe("D11: the plain form keeps what the user did", () => {
   test("D11: a long summary is cut between characters", async () => {
     const { board } = await openPlain("d11-long");
     await board.page.click('[data-option="eu"]');
-    await bar(board).waitFor();
+    await bar(board).waitFor({ state: "attached" });
     const emoji = String.fromCodePoint(0x1f600);
     await board.part("plain-free").fill(`${"x".repeat(197)}${emoji}${emoji}`);
     await board.part("plain-free").press("Tab");
@@ -712,7 +714,7 @@ describe("D11: the plain form keeps what the user did", () => {
   test("D11: an answer the session refuses is said, and the form goes back to the answer that is held", async () => {
     const { ask, board } = await openPlain("d11-refused");
     await board.page.click('[data-option="eu"]');
-    await bar(board).waitFor();
+    await bar(board).waitFor({ state: "attached" });
     // The agent rewords the question, and the board document that says so is held back from the
     // shell: its form still shows the earlier wording, so its next answer names that wording.
     board.hold("board");
@@ -762,7 +764,7 @@ describe("D11: the plain form keeps what the user did", () => {
       await until(() => (board.draftOf("regions") !== undefined) === held, `${step} to be held`);
     }
     expect(await chosen(board)).toEqual(["eu"]);
-    await board.part("postpone").click();
+    await board.command("postpone");
     await until(
       () =>
         board.lastState().questions.find((q: { id: string }) => q.id === "regions")?.status ===
@@ -786,7 +788,7 @@ describe("D11: the plain form keeps what the user did", () => {
       await free.blur();
     };
     await board.page.click('[data-option="eu"]');
-    await bar(board).waitFor();
+    await bar(board).waitFor({ state: "attached" });
     const paste = "x".repeat(20_000);
     await typed(paste);
     await until(async () => board.shown("plain-note"), "the notice that the answer is too long");
@@ -862,7 +864,7 @@ describe("EXPERIENCE: Answering", () => {
     const ask = await newAsk(world, "postpone");
     const board = await Board.open(world, ask);
     await board.pageFrame("guarantee");
-    await board.part("postpone").click();
+    await board.command("postpone");
     await until(
       async () => (await world.session.collect(ask)).events.length >= 2,
       "both questions of the page to be postponed",
@@ -882,8 +884,14 @@ describe("EXPERIENCE: Answering", () => {
     const declining = await newAsk(world, "decline");
     const second = await Board.open(world, declining);
     await second.pageFrame("guarantee");
+    // Decline… asks first, in a dialog that takes the reason and holds "Decline n" for a second.
+    await second.command("decline");
     await second.part("decline-reason").fill("Not needed");
-    await second.part("decline").click();
+    await until(
+      async () => (await second.part("decline-confirm").getAttribute("aria-disabled")) === "false",
+      "the dialog's second to end",
+    );
+    await second.part("decline-confirm").click();
     await until(
       async () => (await world.session.collect(declining)).events.length >= 2,
       "both questions of the page to be declined",

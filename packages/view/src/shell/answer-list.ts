@@ -30,7 +30,7 @@ export type ListOptions = {
   readonly marks: AnswerMarks;
   /** The first is where focus starts, and what Escape means is `cancel`. */
   readonly actions: readonly ListAction[];
-  /** Called when the list closed, however it did: it was a modal over the answers bar. */
+  /** Called when the list closed, however it did: it was a modal over the answers drawer. */
   readonly closed: () => void;
 };
 

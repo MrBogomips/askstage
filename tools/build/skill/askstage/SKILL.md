@@ -5,7 +5,7 @@ description: Use when the user has to decide or review something a terminal dial
 
 # AskStage
 
-AskStage shows your questions to the user in a shell beside a chat with you, and hands the answers back as JSON while you keep working. You write each question's interface as an HTML page; the shell supplies the list of questions, the answers bar with "Send", "Postpone" and "Decline", the chat and the closing. Its tools are `ask`, `update`, `collect`, `fetch` and `snapshot` (your harness may prefix them with the server's name).
+AskStage shows your questions to the user in a shell beside a chat with you, and hands the answers back as JSON while you keep working. You write each question's interface as an HTML page; the shell supplies the list of questions, the answers drawer with "Send", "Postpone" and "Decline", the chat and the closing. Its tools are `ask`, `update`, `collect`, `fetch` and `snapshot` (your harness may prefix them with the server's name).
 
 ## When to use it
 

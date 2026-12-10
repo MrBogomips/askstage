@@ -19,7 +19,7 @@
   max-width: 480px;
   padding: var(--space-3);
   overflow: auto;
-  background: var(--ground);
+  background: var(--surface);
   contain: size;
 }
 
@@ -95,9 +95,12 @@
   outline: 0;
 }
 
+/* The rail and the strip are on `surface`: what is pointed at takes `ground`, flat, with no inset
+   shadow, so it is not read as a recessed well. Its words sat on `ground` before, so NFR-10 holds in
+   every theme and mode. */
 .as-question:hover,
 .as-step:hover {
-  background: var(--surface);
+  background: var(--ground);
 }
 
 .as-question[aria-current="true"],
@@ -124,7 +127,7 @@
   padding: var(--space-2) var(--space-4);
   overflow-y: auto;
   border-bottom: 1px solid var(--line);
-  background: var(--ground);
+  background: var(--surface);
 }
 
 .as-step {

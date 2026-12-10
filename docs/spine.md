@@ -8,7 +8,7 @@ IDs are stable: a decision is amended in place, a new one takes the next number,
 
 ```text
  agent ──MCP (stdio)──► session process ──HTTP + WebSocket, token──► shell (browser)
-   │                     │  event log, epochs                         │  rail or strip, answers bar,
+   │                     │  event log, epochs                         │  rail or strip, answers drawer,
    │ writes page files   │  serves the shell                          │  chat, notices, brand screens
    ▼                     ▼                                            ▼
  media folder ◄───── saves pictures                         page frame (opaque origin)
@@ -20,7 +20,7 @@ IDs are stable: a decision is amended in place, a new one takes the next number,
 
 ## Decisions
 
-- **AD-1 Shell and pages.** The agent supplies each question's interface as a page; the shell supplies the list, the frame, the answers bar, the chat, the notices and the closing. The main area is the agent's canvas: a page may hold several related questions and what-if controls. The contract covers only the flow of questions and answers and the state the shell keeps. (FR-1, FR-2; B1, Q7b)
+- **AD-1 Shell and pages.** The agent supplies each question's interface as a page; the shell supplies the list, the frame, the answers drawer (*amended on 2026-12-09, Issue #154*: it replaces the answers bar), the chat, the notices and the closing. The main area is the agent's canvas: a page may hold several related questions and what-if controls. The contract covers only the flow of questions and answers and the state the shell keeps. (FR-1, FR-2; B1, Q7b)
 - **AD-2 Page format and frame.** A page is one HTML document with inline script, a file under `.askstage/pages/` named by the ask and read by the session process when the agent declares it. It is served as a document of its own at a single-use ticket address, with its own content policy, into a frame that is `sandbox="allow-scripts"` and nothing else: an opaque origin, holding no token. The policy allows inline script, and scripts, styles and fonts from the CDN allowlist; `connect-src 'none'` stops `fetch`, `XMLHttpRequest` and `WebSocket`, and the shell's `frame-src` stops the frame from navigating. The policy does not stop a page's code from sending what the page sees to the CDN hosts or, through WebRTC, to any host: pages are confined in what they can do, not in what they can send. The frame, the policy, the ticket and the evidence are fixed by `page-contract.md` (section 4) and `threat-model.md` (T-1, T-3). (FR-2, NFR-3; Q1, D1, S1-1, S1-3)
 - **AD-3 Message bridge.** Page and shell talk only by messages across the frame boundary: the page sends `ready` and `answer`, the shell sends `state` and the closing. Sending, postponing, declining, change requests and chat belong to the shell, never to the page. The messages and their validation are in `page-contract.md`. (FR-3, FR-5; Q12, D2)
 - **AD-4 Session process and event log.** One local process per session holds the session's state in an append-only event log with epochs. It fails closed: an answer exists only if the user sent it, and an ask unknown to the current epoch is `discarded`. The closing screen's figures are read from the log. (FR-14, NFR-4; D3, D7, Q10)

@@ -960,18 +960,29 @@ describe("F8: what a page hands over under a followed document", () => {
     const frame = await board.pageFrame("rollout");
     await post(frame, answer("keep"));
     const row = board.row("rollout");
+    await board.pinDrawer();
     await row.waitFor();
     await row.locator("summary").click();
-    await until(async () => !(await board.sendHeld()), "Send to be free");
+    await board.waitSendFree();
     await openView(board, "Index", false);
     await followAndRead(board, "Plan");
     await post(frame, answer("delete"));
     await sleep(1_400);
-    expect(await board.sendHeld()).toBe(false);
+    // The second has run out, but the swapped card was not in view: Send stays held for that.
+    expect(await board.sendHeld()).toBe(true);
     await board.page.keyboard.press("Escape");
     await until(async () => !(await viewOf(board).isVisible()), "the view to close");
     expect(await dialogOf(board).isVisible()).toBe(true);
     expect(await board.sendHeld()).toBe(true);
+    // The Links dialog closes too, and the hold starts again with it: a click then is answered with
+    // the hold's own notice, which the standing note of cards not shown never says.
+    await board.part("links-close").click();
+    await until(async () => !(await dialogOf(board).isVisible()), "the dialog to close");
+    await board.clickNow("send");
+    await until(
+      async () => (await board.text("send-note")).includes("a moment ago"),
+      "the notice of the hold",
+    );
     expect((await world.session.collect(ask)).events).toEqual([]);
     await board.close();
   });

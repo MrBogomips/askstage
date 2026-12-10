@@ -5,7 +5,7 @@ import { AnswerMarks } from "../src/shell/answers.ts";
 import type { Board } from "../src/shell/model.ts";
 import { queueDialogClose } from "./queued-close.ts";
 
-// The list of "Send n answers" and of the question before closing is a modal over the answers bar:
+// The list of "Send n answers" and of the question before closing is a modal over the answers drawer:
 // whichever way it closes, the board hears of it in the same task, once for each opening (threat
 // model, T-4, Rules).
 

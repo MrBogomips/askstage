@@ -1,6 +1,6 @@
 // What the shell knows of the ask, as the session process last told it, and what it derives from it:
 // the list by topic with each question's state, the page or plain form a question is answered in,
-// the rows of the answers bar, and the `state` a page receives. Pure.
+// the rows of the answers drawer, and the `state` a page receives. Pure.
 
 import type {
   BoardDocument,
@@ -62,6 +62,8 @@ export type ListEntry = {
   readonly state: ListState;
   /** The sent answer's summary. */
   readonly summary?: string;
+  /** A ready answer the page changed after the user read its value: "Ready · changed". */
+  readonly changed?: true;
 };
 
 export type TopicGroup = {
@@ -72,7 +74,11 @@ export type TopicGroup = {
 };
 
 /** The questions in the ask's order, numbered, grouped by topic in the order topics first appear. */
-export const topicsOf = (board: Board): readonly TopicGroup[] => {
+export const topicsOf = (
+  board: Board,
+  /** The questions whose answer changed after the user read its value (`AnswerMarks.changedAmong`). */
+  changed: ReadonlySet<string> = new Set(),
+): readonly TopicGroup[] => {
   const groups = new Map<string | undefined, ListEntry[]>();
   board.document.questions.forEach((question, index) => {
     const state = listStateOf(board, question.id);
@@ -82,6 +88,7 @@ export const topicsOf = (board: Board): readonly TopicGroup[] => {
       question,
       state,
       ...(state === "sent" && summary !== undefined ? { summary } : {}),
+      ...(state === "ready" && changed.has(question.id) ? { changed: true as const } : {}),
     };
     groups.set(question.topic, [...(groups.get(question.topic) ?? []), entry]);
   });
@@ -108,7 +115,7 @@ export const isOpenToAnswer = (board: Board, questionId: string): boolean => {
 export const shownWith = (board: Board, questionId: string): readonly string[] =>
   pageOf(board, questionId)?.questions ?? [questionId];
 
-/** The answers bar's rows: the drafts of the questions shown, in the ask's order. */
+/** The answers drawer's rows: the drafts of the questions shown, in the ask's order. */
 export const barRowsOf = (board: Board, shown: readonly string[]): readonly BarRow[] =>
   board.document.questions.flatMap((question) => {
     const draft = shown.includes(question.id) ? statusOf(board, question.id)?.draft : undefined;
@@ -116,6 +123,13 @@ export const barRowsOf = (board: Board, shown: readonly string[]): readonly BarR
       ? []
       : [{ questionId: question.id, number: draft.number, source: draft.source }];
   });
+
+/** Every unsent answer of the board, in the ask's order. */
+export const allRowsOf = (board: Board): readonly BarRow[] =>
+  barRowsOf(
+    board,
+    board.document.questions.map((question) => question.id),
+  );
 
 export type PageTheme = {
   readonly mode: "dark" | "light";

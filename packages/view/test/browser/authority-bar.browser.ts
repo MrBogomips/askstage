@@ -1,5 +1,5 @@
 // Claims D8 and D9 of the page contract (docs/page-contract.md, section 5.2; docs/threat-model.md, T-4
-// and T-5): "Send" sends what the answers bar shows, and a page that floods the shell stalls only its
+// and T-5): "Send" sends what the answers drawer shows, and a page that floods the shell stalls only its
 // own Send. D11 is in authority.browser.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -20,10 +20,19 @@ import {
 
 /** The largest size a token file may give each space token (DESIGN.md, section 3). */
 const SPACE_TOKEN_MAX = ["6px", "12px", "18px", "24px", "30px", "36px"];
-/** The least height the answers' rows keep while Send shows: a mark and the first line. */
+/** The least height the drawer's cards keep while Send shows: a mark and the first line. */
 const ROWS_MIN_PX = 24;
-/** The controls that send, postpone, decline and close (EXPERIENCE.md, section 1). */
-const CONTROLS = ["decline", "postpone", "send", "close", "help", "send-all"] as const;
+/** The controls that send, postpone, decline and close, with the drawer pinned (EXPERIENCE.md, section 1). */
+const CONTROLS = [
+  "decline",
+  "postpone",
+  "send",
+  "drawer-pin",
+  "drawer-close",
+  "close",
+  "help",
+  "send-all",
+] as const;
 /**
  * What the page keeps (#47), measured. With the bar full (12 rows, an open value, the refused
  * notice and the note of a held click) the shell's own floor for the page with its head is
@@ -72,7 +81,8 @@ const answer = (value: unknown, summary = "Keep the customer data") => ({
   summary,
 });
 
-const CHANGED = "changed since you read the value";
+// The words of the mark; its whole sentence is its title and its accessible name.
+const CHANGED = "changed · read again";
 
 async function openProbe(label: string) {
   const ask = await newAsk(world, label);
@@ -82,6 +92,8 @@ async function openProbe(label: string) {
 
 /** The rollout row's marks, value view and whether the value view is open. */
 async function rowOf(board: Board) {
+  // The value view is in the card of a pinned drawer.
+  await board.pinDrawer();
   const row = board.row("rollout");
   return {
     open: await row
@@ -102,16 +114,24 @@ describe("D8: Send sends what the answers bar shows", () => {
         async () => (await row.locator('[data-shell="value-text"]').textContent())?.includes(text),
         `the value view to show ${text}`,
       );
-    const free = () => until(async () => !(await board.sendHeld()), "Send to be free");
+    const free = () => board.waitSendFree();
     const sentSoFar = async () => (await world.session.collect(ask)).events.length;
 
-    // A page hands over an answer: for the next second Send sends nothing, and a click says so.
+    // The drawer is pinned and its second is over. A page hands over an answer: for the next second
+    // Send sends nothing, and a click says so.
+    await board.pinDrawer();
+    await until(
+      () => board.drawerFree(),
+      "the drawer's second to end",
+      10_000,
+      () => board.drawerState(),
+    );
     await post(frame, answer("keep"));
     await row.waitFor();
     const heldAtFirst = await board.sendHeld();
     await board.clickNow("send");
     await until(
-      async () => (await board.text("send-note")).includes("Not sent"),
+      async () => (await board.text("send-note")).includes("a moment ago"),
       "the notice of the hold",
     );
     expect(heldAtFirst).toBe(true);
@@ -165,7 +185,8 @@ describe("D8: Send sends what the answers bar shows", () => {
     // The user goes to another page and comes back.
     await board.pageFrame("guarantee");
     await board.pageFrame("rollout");
-    await row.waitFor();
+    // Another page closed the drawer: it is pinned again to read the card.
+    await row.waitFor({ state: "attached" });
     await sleep(1500);
     const afterLeaving = await rowOf(board);
     expect(closedView.marks).toContain(CHANGED);
@@ -242,6 +263,14 @@ describe("D9: a page that floods the shell", () => {
 
   test("D9: a flood stalls only the page's own Send: Postpone and Decline stay usable", async () => {
     const { ask, board, frame } = await openProbe("d9-controls");
+    // The drawer is pinned, and its second is over, before the page floods the shell.
+    await board.pinDrawer();
+    await until(
+      () => board.drawerFree(),
+      "the drawer's second to end",
+      10_000,
+      () => board.drawerState(),
+    );
     const before = board.sent("draft");
     const flooding = probe(frame, "floodFor", 1500);
     await sleep(700);
@@ -432,11 +461,12 @@ describe("T-4: the controls stay where the user aimed", () => {
         ]);
       };
 
-      // The bar is empty.
+      // The drawer is pinned and empty: its head, a line and the commands.
+      await board.pinDrawer();
       const empty = await boxes();
       await expectControlsInView("empty");
 
-      // The page fills the bar, with values long enough to make rows tall, and the user opens one.
+      // The page fills the drawer, with values long enough to make rows tall, and the user opens one.
       for (const id of ids) {
         await post(
           frame,
@@ -457,7 +487,7 @@ describe("T-4: the controls stay where the user aimed", () => {
       }
       await board.refusedCount(5);
       await board.page.evaluate(() => {
-        // A held click is answered with a note below the rows: put the bar in that state.
+        // A held click is answered with a note above the drawer's head: put the drawer in that state.
         (document.querySelector('[data-shell="send"]') as HTMLButtonElement).click();
       });
       await sleep(400);

@@ -56,14 +56,20 @@ const board = (): Board => ({
 });
 
 const none = () => {};
-const rail = (changeAsked: ReadonlySet<string> = new Set()) => {
+const rail = (
+  changeAsked: ReadonlySet<string> = new Set(),
+  changed: ReadonlySet<string> = new Set(),
+) => {
   const host = window.document.createElement("div") as unknown as HTMLElement;
-  host.append(...listView(board(), "q2", none, changeAsked));
+  host.append(...listView(board(), "q2", none, changeAsked, changed));
   return host;
 };
-const strip = (changeAsked: ReadonlySet<string> = new Set()) => {
+const strip = (
+  changeAsked: ReadonlySet<string> = new Set(),
+  changed: ReadonlySet<string> = new Set(),
+) => {
   const host = window.document.createElement("div") as unknown as HTMLElement;
-  host.append(...stripView(board(), "q2", none, changeAsked));
+  host.append(...stripView(board(), "q2", none, changeAsked, changed));
   return host;
 };
 const item = (host: HTMLElement, id: string) =>
@@ -151,6 +157,34 @@ describe("a question of the rail", () => {
       node.textContent?.startsWith("Questions"),
     ) as HTMLElement;
     expect(none.firstElementChild?.textContent).toBe("Questions");
+  });
+});
+
+describe("Ready · changed (Issue #154)", () => {
+  test("a ready answer the page changed after the user read its value says so in the rail and in the strip", () => {
+    for (const host of [rail(new Set(), new Set(["q2"])), strip(new Set(), new Set(["q2"]))]) {
+      const state = inside(item(host, "q2"), "question-state") as HTMLElement;
+      expect(state.getAttribute("data-state")).toBe("ready");
+      expect(state.hasAttribute("data-changed")).toBe(true);
+      expect(state.querySelector(".as-q-words")?.textContent).toBe("Ready · changed");
+      expect(item(host, "q2").textContent).toContain("Ready · changed");
+    }
+  });
+
+  test("only a ready answer is changed: another state keeps its words, and so does a ready one not in the set", () => {
+    const host = rail(new Set(), new Set(["q1", "q3"]));
+    expect(inside(item(host, "q1"), "question-state")?.textContent).toBe("Sent · At least once");
+    expect(inside(item(host, "q1"), "question-state")?.hasAttribute("data-changed")).toBe(false);
+    expect(inside(item(host, "q3"), "question-state")).toBeNull();
+    const none = rail();
+    expect(inside(item(none, "q2"), "question-state")?.textContent).toBe("Ready to send");
+    expect(inside(item(none, "q2"), "question-state")?.hasAttribute("data-changed")).toBe(false);
+  });
+
+  test("a change asked still stands in its place", () => {
+    const host = rail(new Set(["q2"]), new Set(["q2"]));
+    expect(inside(item(host, "q2"), "question-change")).not.toBeNull();
+    expect(inside(item(host, "q2"), "question-state")).toBeNull();
   });
 });
 

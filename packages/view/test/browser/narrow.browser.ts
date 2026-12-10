@@ -206,8 +206,7 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     await board.part("composer-text").focus();
     // The shell says it in `send-note`, as after a Send the session refused.
     await board.part("send-note").evaluate((note) => {
-      note.textContent =
-        "Not sent: the connection is lost. Read the answers above, then send again.";
+      note.textContent = "Not sent: the connection is lost. Read the answers, then send again.";
       (note as HTMLElement).hidden = false;
     });
     await until(
@@ -314,20 +313,26 @@ describe("the chat in place of the main area, under 700 px wide", () => {
 
     await board.part("chat-toggle").click();
     expect(await board.sendHeld()).toBe(true);
-    // The header's Send leaves the answer out and names it, as under the activation screen.
+    // The answer is of the page shown, so the header's Send pins the drawer and sends nothing: Send
+    // there is held, from the pinning and from the answer's own hold, as under the activation screen.
     const seen = await board.page.evaluate(() => {
       const part = (name: string) => document.querySelector(`[data-shell="${name}"]`);
       (part("send-all") as HTMLButtonElement).click();
       return {
-        leftOut: (part("list-held") as HTMLElement | null)?.hidden === false,
+        pinned: part("answers")?.hasAttribute("data-pinned") === true,
+        held: part("send")?.getAttribute("aria-disabled"),
         listed: document.querySelectorAll('[data-shell="list-dialog"] [data-shell="row"]').length,
       };
     });
-    expect(seen).toEqual({ leftOut: true, listed: 0 });
+    expect(seen).toEqual({ pinned: true, held: "true", listed: 0 });
     expect(board.sent("send")).toBe(0);
-    await board.page.keyboard.press("Escape");
     // The hold is a moment, not for good.
-    await until(async () => !(await board.sendHeld()), "the hold to end", 4_000);
+    await until(
+      async () => !(await board.sendHeld()),
+      "the hold to end",
+      4_000,
+      () => board.drawerState(),
+    );
     await board.close();
   });
 });
@@ -365,7 +370,17 @@ describe("a window under 520 px high", () => {
     const board = await openAt("short-controls", 1000, 800);
     expect(await height(board, "close")).toBeCloseTo(44, 0);
     await board.page.setViewportSize({ width: 1000, height: 420 });
-    for (const name of ["close", "help", "send-all", "decline", "ask-change"]) {
+    // The drawer's commands are there once it is pinned.
+    await board.pinDrawer();
+    for (const name of [
+      "close",
+      "help",
+      "send-all",
+      "decline",
+      "drawer-pin",
+      "drawer-close",
+      "ask-change",
+    ]) {
       expect([name, await height(board, name)]).toEqual([name, 36]);
     }
     await board.close();

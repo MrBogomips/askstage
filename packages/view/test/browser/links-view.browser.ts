@@ -493,14 +493,17 @@ describe("F8: the holds when the view closes", () => {
       const frame = await board.pageFrame("rollout");
       await post(frame, answer("keep"));
       const row = board.row("rollout");
+      await board.pinDrawer();
       await row.waitFor();
       await row.locator("summary").click();
-      await until(async () => !(await board.sendHeld()), "Send to be free");
+      await board.waitSendFree();
       await openView(board, "Design notes");
       await post(frame, answer("delete"));
       // The hold runs out while the view is open: the user cannot have seen the swap.
       await sleep(1400);
-      expect(await board.sendHeld()).toBe(false);
+      // The second has run out, but the swapped card was not in view: Send stays held for that.
+      expect(await board.sendHeld()).toBe(true);
+      expect(await board.text("send-note")).not.toContain("a moment ago");
       if (how === "Escape") await board.page.keyboard.press("Escape");
       else await board.part("links-doc-close").click();
       await until(async () => !(await viewOf(board).isVisible()), "the view to close");
@@ -511,7 +514,7 @@ describe("F8: the holds when the view closes", () => {
       await until(async () => !(await dialogOf(board).isVisible()), "the dialog to close");
       await board.clickNow("send");
       await until(
-        async () => (await board.text("send-note")).includes("Not sent"),
+        async () => (await board.text("send-note")).includes("a moment ago"),
         "the notice of the hold",
       );
       expect((await world.session.collect(ask)).events).toEqual([]);

@@ -632,7 +632,7 @@ describe("T-2: the controls of rows drawn again by the agent's update are held f
     expect(press(action(rowOf(11), "web"), "auxclick")).toBe(false);
   });
 
-  test("the hold is the answers bar's second: held until it is over, live after, in handler and look", () => {
+  test("the hold is the answers drawer's second: held until it is over, live after, in handler and look", () => {
     expect(LINK_HOLD_MS).toBe(1_000);
     held.update(mixed(1));
     held.open();

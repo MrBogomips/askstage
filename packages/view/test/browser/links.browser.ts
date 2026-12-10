@@ -46,7 +46,8 @@ afterAll(async () => {
 });
 
 const VENDOR = "http://links.test/vendor?x=1#top";
-const CHANGED = "changed since you read the value";
+// The words of the mark; its whole sentence is its title and its accessible name.
+const CHANGED = "changed · read again";
 let counter = 0;
 
 /**
@@ -623,9 +624,10 @@ describe("F8: the holds when the dialog closes", () => {
       const frame = await board.pageFrame("rollout");
       await post(frame, answer("keep"));
       const row = board.row("rollout");
+      await board.pinDrawer();
       await row.waitFor();
       await row.locator("summary").click();
-      await until(async () => !(await board.sendHeld()), "Send to be free");
+      await board.waitSendFree();
       await openLinks(board);
       await post(frame, answer("delete"));
       // The hold runs out while the dialog stays open: the user cannot have seen the swap.
@@ -634,7 +636,7 @@ describe("F8: the holds when the dialog closes", () => {
       await until(async () => !(await dialogOf(board).isVisible()), "the dialog to close");
       await board.clickNow("send");
       await until(
-        async () => (await board.text("send-note")).includes("Not sent"),
+        async () => (await board.text("send-note")).includes("a moment ago"),
         "the notice of the hold",
       );
       expect((await world.session.collect(ask)).events).toEqual([]);

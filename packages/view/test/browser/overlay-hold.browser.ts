@@ -46,7 +46,8 @@ afterAll(async () => {
 });
 
 const VIEWPORT = { width: 700, height: 420 };
-const CHANGED = "changed since you read the value";
+// The words of the mark; its whole sentence is its title and its accessible name.
+const CHANGED = "changed · read again";
 
 const answer = (value: unknown) => ({
   askstage: 1,
@@ -164,16 +165,23 @@ const OVERLAYS = {
 } as const;
 
 /** A board at 700x420 with a page answer the user has read, and the hold over. */
-async function readyBoard(label: string, read: boolean) {
+async function readyBoard(label: string, read: boolean, alsoPlain = false) {
   const ask = await newAsk(world, label);
   const board = await Board.open(world, ask);
   await board.page.setViewportSize(VIEWPORT);
+  if (alsoPlain) {
+    // An answer ready on another page too, so that the header's Send lists them.
+    await board.select("retention");
+    await board.page.click('[data-option="d30"]');
+    await until(async () => board.draftOf("retention") !== undefined, "the draft of retention");
+  }
   const frame = await board.pageFrame("rollout");
   await post(frame, answer("keep"));
   const row = board.row("rollout");
+  await board.pinDrawer();
   await row.waitFor();
   if (read) await row.locator("summary").click();
-  await until(async () => !(await board.sendHeld()), "Send to be free");
+  await board.waitSendFree();
   return { ask, board, frame, row };
 }
 
@@ -186,7 +194,12 @@ const marksOf = async (board: Board) =>
 for (const [name, overlay] of Object.entries(OVERLAYS)) {
   for (const [how, close] of Object.entries(overlay.closers)) {
     test(`T-4: a page swaps an answer under the open ${name} (${how} closes it): Send is held, answered with its notice, and the row carries its mark`, async () => {
-      const { ask, board, frame } = await readyBoard(`overlay-${slug(name)}`, true);
+      // The header's Send lists the answers only when one is ready on another page too.
+      const { ask, board, frame } = await readyBoard(
+        `overlay-${slug(name)}`,
+        true,
+        name === "list of Send n answers",
+      );
       await overlay.open(board);
       expect(await overlay.isOpen(board)).toBe(true);
       await post(frame, answer("delete"));
@@ -196,7 +209,7 @@ for (const [name, overlay] of Object.entries(OVERLAYS)) {
       expect(await overlay.isOpen(board)).toBe(false);
       await board.clickNow("send");
       await until(
-        async () => (await board.text("send-note")).includes("Not sent"),
+        async () => (await board.text("send-note")).includes("a moment ago"),
         "the notice of the hold",
       );
       expect((await world.session.collect(ask)).events).toEqual([]);
@@ -206,7 +219,7 @@ for (const [name, overlay] of Object.entries(OVERLAYS)) {
   }
 
   test(`T-4: "Send n answers" in the header leaves out an answer changed under the ${name} and names it`, async () => {
-    const { ask, board, frame } = await readyBoard(`overlay-all-${slug(name)}`, false);
+    const { ask, board, frame } = await readyBoard(`overlay-all-${slug(name)}`, false, true);
     await overlay.open(board);
     await post(frame, answer("delete"));
     await sleep(1400);
@@ -219,8 +232,9 @@ for (const [name, overlay] of Object.entries(OVERLAYS)) {
     const held = await board.text("list-held");
     expect(held).toContain("a page changed them a moment ago");
     expect(held).toContain("Rollout order");
+    // The answer typed in the shell is listed, so the list can send it; the page's stays out.
     expect(await board.part("list-dialog").locator('[data-shell="list-send"]').isDisabled()).toBe(
-      true,
+      false,
     );
     expect((await world.session.collect(ask)).events).toEqual([]);
     await board.close();
@@ -289,9 +303,12 @@ async function pressInFrame(board: Board, menu: string): Promise<void> {
     x <= over.x + over.width &&
     y >= over.y &&
     y <= over.y + over.height;
+  // The drawer's tab hangs at the frame's bottom right: the points keep to the left and the middle.
+  const middle = frame.y + frame.height / 2;
   const points = [
-    [frame.x + frame.width - 12, frame.y + frame.height - 12],
     [frame.x + 12, frame.y + frame.height - 12],
+    [frame.x + 12, middle],
+    [frame.x + frame.width - 12, middle],
     [frame.x + frame.width - 12, frame.y + 12],
     [frame.x + 12, frame.y + 12],
   ] as const;
@@ -304,7 +321,7 @@ const focusedPart = (board: Board) =>
   board.page.evaluate(() => document.activeElement?.getAttribute("data-shell") ?? "");
 
 /** Tab until the focus is on a part of the shell, at most `steps` presses. */
-async function tabTo(board: Board, name: string, steps = 12): Promise<void> {
+async function tabTo(board: Board, name: string, steps = 30): Promise<void> {
   for (let step = 0; step < steps; step++) {
     await board.page.keyboard.press("Tab");
     if ((await focusedPart(board)) === name) return;
@@ -333,6 +350,8 @@ describe("a menu left open over the answers bar (threat model, T-4, Rules)", () 
 
   test("the page swaps the answer under the open View menu, a second passes, the user presses in the frame and Tabs to Send: Enter is held, and nothing is sent", async () => {
     const { ask, board, frame } = await readyBoard("menu-frame-tab", true);
+    // Tab reaches Send once the drawer is pinned.
+    await board.pinDrawer();
     await board.part("view").click();
     await post(frame, answer("delete"));
     await sleep(1400);
@@ -341,7 +360,7 @@ describe("a menu left open over the answers bar (threat model, T-4, Rules)", () 
     await tabTo(board, "send");
     await board.page.keyboard.press("Enter");
     await until(
-      async () => (await board.text("send-note")).includes("Not sent"),
+      async () => (await board.text("send-note")).includes("a moment ago"),
       "the notice of the hold",
     );
     expect((await world.session.collect(ask)).events).toEqual([]);
@@ -357,7 +376,7 @@ describe("a menu left open over the answers bar (threat model, T-4, Rules)", () 
     await board.part("send").evaluate((send) => (send as HTMLElement).focus());
     await board.page.keyboard.press("Enter");
     await until(
-      async () => (await board.text("send-note")).includes("Not sent"),
+      async () => (await board.text("send-note")).includes("a moment ago"),
       "the notice of the hold",
     );
     expect((await world.session.collect(ask)).events).toEqual([]);
@@ -406,7 +425,7 @@ test("a Send that finds a menu open over answers no page handed over is answered
   await board.page.setViewportSize(VIEWPORT);
   await board.select("retention");
   await board.page.click('[data-option="d30"]');
-  await until(async () => !(await board.sendHeld()), "Send to be free");
+  await board.waitSendFree();
   await board.part("view").click();
   await board.part("send").evaluate((send) => (send as HTMLElement).click());
   await until(
@@ -426,7 +445,11 @@ describe("a Send or a Close that the session refuses leaves the board open and t
 
   for (const [name, opener] of Object.entries(OPENERS)) {
     test(`${name}: an answer swapped under its list makes the session refuse its Send; the bar's Send is then held`, async () => {
-      const { ask, board, frame } = await readyBoard(`list-refused-${slug(name)}`, true);
+      const { ask, board, frame } = await readyBoard(
+        `list-refused-${slug(name)}`,
+        true,
+        opener.open === "send-all",
+      );
       await board.part(opener.open).click();
       await board.part("list-dialog").waitFor({ state: "visible" });
       await post(frame, answer("delete"));

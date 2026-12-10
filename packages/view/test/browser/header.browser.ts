@@ -137,7 +137,7 @@ describe("the header's order and controls", () => {
       await colourOf(board, "--line"),
     );
     expect(await style(board, "send-all", "opacity")).toBe("1");
-    // The answers bar's, where an outline would be taken for another field, is the pale fill.
+    // The answers drawer's, where an outline would be taken for another field, is the pale fill.
     expect(await board.part("send").isDisabled()).toBe(true);
     expect(await style(board, "send", "background-color")).toBe(await colourOf(board, "--line"));
     expect(await style(board, "send", "color")).toBe(await colourOf(board, "--muted"));

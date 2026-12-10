@@ -26,6 +26,7 @@ const closedBy = async (label: string, width: number, height: number, reason = "
   await board.page.setViewportSize({ width, height });
   await board.select("retention");
   await board.page.click('[data-option="d30"]');
+  await board.pinDrawer();
   await board.row("retention").waitFor();
   await world.session.update(ask.askId, [{ action: "close", reason }]);
   await until(() => board.shown("closing-bar"), "the countdown");

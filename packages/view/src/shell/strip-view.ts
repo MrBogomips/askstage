@@ -16,9 +16,11 @@ export const stripView = (
   active: string,
   select: (questionId: string) => void,
   changeAsked: ReadonlySet<string> = new Set(),
+  /** The ready answers the page changed after the user read their value: "Ready · changed". */
+  changed: ReadonlySet<string> = new Set(),
 ): readonly HTMLElement[] => {
   const shown = shownWith(board, active);
-  return topicsOf(board).flatMap((group) =>
+  return topicsOf(board, changed).flatMap((group) =>
     group.entries.map((entry) => {
       const button = el("button", {
         type: "button",

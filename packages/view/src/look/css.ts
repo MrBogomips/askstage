@@ -8,6 +8,8 @@ import {
   KEYFRAMES,
   STATUS_PULSE_MS,
   type Step,
+  TAB_PULSE_MS,
+  TAB_PULSES,
 } from "./schedule.ts";
 import {
   BRAND,
@@ -17,6 +19,7 @@ import {
   NEUTRALS,
   PRESETS,
   SCALARS,
+  SHADE,
   type SomeColours,
 } from "./tokens.ts";
 
@@ -31,7 +34,10 @@ const rule = (selector: string, declarations: readonly string[], indent = ""): s
 const lightOnly = (block: string): string => `@media (prefers-color-scheme: light) {\n${block}\n}`;
 
 const custom = (values: Readonly<Record<string, string>>, prefix = ""): string[] =>
-  Object.entries(values).map(([name, value]) => `--${prefix}${name}: ${value}`);
+  // A value that starts on its own line (a list of shadows) has no space left after the colon.
+  Object.entries(values).map(([name, value]) =>
+    `--${prefix}${name}: ${value}`.replace(": \n", ":\n"),
+  );
 
 // Biome writes colours in lower case; so does this, to leave the generated files as formatted.
 const colours = (values: SomeColours): string[] =>
@@ -42,6 +48,7 @@ const colours = (values: SomeColours): string[] =>
 const scheme = (mode: Mode, values: SomeColours): string[] => [
   `color-scheme: ${mode}`,
   ...colours(values),
+  `--shade: ${SHADE[mode]}`,
 ];
 
 // With no `data-mode` on the root, the system's preference picks the mode, so the first paint is
@@ -109,6 +116,9 @@ export const motionCss = (): string =>
     ...steps("[data-entering]", BOARD_ENTRANCE),
     rule('.as-status[data-agent="working"] .as-status-dot', [
       `animation: as-pulse ${STATUS_PULSE_MS}ms ease-in-out infinite`,
+    ]),
+    rule(".as-drawer-tab[data-pulse]", [
+      `animation: as-tab-pulse ${TAB_PULSE_MS}ms ease-in-out ${TAB_PULSES}`,
     ]),
     "/* Animation off (the `animation` token), or the system asks for reduced motion (#4). */",
     rule(everything(':root[data-animation="off"]'), STILL),

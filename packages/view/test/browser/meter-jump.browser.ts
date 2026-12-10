@@ -55,7 +55,7 @@ const current = (board: Board): Promise<string | null> =>
 const segment = (board: Board, id: string) =>
   board.page.locator(`[data-shell="progress-meter"] i[data-question="${id}"]`);
 
-/** The user answers a plain question with its one option and sends it from the answers bar. */
+/** The user answers a plain question with its one option and sends it from the answers drawer. */
 const answerAndSend = async (board: Board, id: string) => {
   await board.select(id);
   await board.page.click('[data-shell="plain-options"] .as-option');
@@ -302,13 +302,19 @@ describe("Next question after Send", () => {
     await board.select("a");
     await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => board.draftOf("a") !== undefined, "the draft of a");
+    // An answer ready on another page too, so that the header's Send lists them (one of the shown
+    // page's alone would pin the drawer).
+    await board.select("b");
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => board.draftOf("b") !== undefined, "the draft of b");
+    await board.select("a");
     await board.page.setViewportSize({ width: 600, height: 800 });
     await board.part("chat-toggle").click();
     expect(await board.part("root").getAttribute("data-chat")).toBe("open");
     await board.part("send-all").click();
     await board.part("list-send").click();
     await until(
-      async () => /^Question 2 · /.test((await board.part("moved").textContent()) ?? ""),
+      async () => /^Question 3 · /.test((await board.part("moved").textContent()) ?? ""),
       "the move to be announced",
     );
     expect(
@@ -353,9 +359,14 @@ describe("Next question after Send", () => {
     await board.select("a");
     await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => board.draftOf("a") !== undefined, "the draft of a");
+    // An answer ready on another page too, so that the header's Send lists them.
+    await board.select("b");
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => board.draftOf("b") !== undefined, "the draft of b");
+    await board.select("a");
     await board.part("send-all").click();
     await board.part("list-send").click();
-    await until(async () => (await current(board)) === "b", "the selection to move to b");
+    await until(async () => (await current(board)) === "c", "the selection to move to c");
     await board.close();
   });
 
@@ -429,8 +440,9 @@ describe("Next question after Send", () => {
     await board.select("z");
     await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => board.draftOf("z") !== undefined, "the draft of z");
-    // Past the hold of z's own answer, Send is free: the user double-clicks it.
-    await until(async () => !(await board.sendHeld()), "Send to be free");
+    // The user pins the drawer and, past the second, Send is free: the user double-clicks it.
+    await board.pinDrawer();
+    await board.waitSendFree();
     const box = await board.part("send").boundingBox();
     if (box === null) throw new Error("no Send");
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
@@ -579,10 +591,10 @@ describe("a segment of the meter, with a page", () => {
     // The bar now shows p2's answer, new to it: Send is held, and a click over the hold sends nothing.
     expect(await board.sendHeld()).toBe(true);
     const before = board.sent("send");
-    const box = await board.part("send").boundingBox();
-    if (box === null) throw new Error("no Send");
+    // The drawer closed with the page left: a click on Send pins it first, and a click inside the
+    // second after the pinning is silent.
     for (let step = 0; step < 4; step += 1) {
-      await board.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await board.clickNow("send");
       await board.page.waitForTimeout(100);
     }
     expect(board.sent("send")).toBe(before);
