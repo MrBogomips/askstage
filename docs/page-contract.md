@@ -1,8 +1,8 @@
 # AskStage: page contract
 
-Version 1.4 (version 1 **frozen** on 2026-12-06; 1.1 to 1.4 add without changing it) · evidence: the claims, first asserted by the spike in Chromium 159, now held by the shell's and the session process's tests (section 10)
+Version 1.5 (version 1 **frozen** on 2026-12-06; 1.1 to 1.5 add without changing it) · evidence: the claims, first asserted by the spike in Chromium 159, now held by the shell's and the session process's tests (section 10)
 
-This is the contract between a page an agent writes and the AskStage shell: how the agent declares questions and pages, what a page's document may do, the four messages between page and shell, and what the five tools carry for pages. It is the one public interface of AskStage: a page written against version 1 works in every shell that serves version 1.
+This is the contract between a page an agent writes and the AskStage shell: how the agent declares questions and pages, what a page's document may do, the five messages between page and shell, and what the five tools carry for pages. It is the one public interface of AskStage: a page written against version 1 works in every shell that serves version 1.
 
 Claim IDs in brackets, such as [A3], point to the evidence: the tests named after them, which `shell-seams.md` (section 6) lists. The spike that first asserted them, with `spike/CLAIMS.md` and `spike/RESULTS.md`, is in the repository's history at commit `347a58b`. The threats and what is left open are in `threat-model.md`.
 
@@ -22,13 +22,15 @@ Change note, 2026-12-10 (Issue #162; the PO's decisions D2, D7 and D12 on #160):
 
 Change note, 2026-12-10 (Issue #163; the PO's decisions D1, D4, D5 and D7 on #160): version 1.4 adds a link kind, the **source file**, and **lines** to a target (section 3.1). A source file is a file of the project of one of a listed set of text types (programs, configuration, markup), read in the built-in view beside the question and never handed to an application: it has no "Open in its application", and no request opens it. A target of a Markdown file or of a source file may end in `:12` or `:12-25`, the lines a citation points at; the lines are the citation's, as the anchor is, and are not part of the link. This widens what a `file` and an inline link admit (the listed types, the lines), which amends three sentences of section 3.1 marked "Was:"; the declared limits of the ask do not change otherwise, and no message of section 5 changed. The board protocol's version is 1.7 (the link kind `source`). The claim [F12] is new.
 
+Change note, 2026-12-10 (Issue #165; the PO's decision D3 on #160): version 1.5 adds the message `cite` (section 5.7): a page names one of its question's declared links by its name, and the shell shows it beside the question, marked "Asked by the page", when the user has just acted in the page; a web address or a document is only shown in the Links dialog. It is the first message of a page that is not an answer or `ready`, and it amends [F6] (below, marked "Was:"). A page is still told nothing of a link's number, path or address, and nothing of what came of the message. `cite` takes exact fields, which narrows what the shell ignores (section 1, security). The claim [F13] is new.
+
 ## 1. What is frozen, and how it may change
 
 Frozen:
 
 - the ask's declaration of questions, pages and links (sections 3 and 3.1);
 - the environment of a page's document: its file, its frame, its policy (section 4);
-- the messages `ready`, `answer`, `state` and `closed` (section 5);
+- the messages `ready`, `answer`, `state` and `closed` (section 5), and from 1.5 `cite` (section 5.7);
 - what the tools carry for pages, closing, activity and chat (section 6).
 
 Not frozen: the routes between the shell and the session process, the shell's layout, and the tools' fields that this document does not name.
@@ -38,14 +40,14 @@ Informative, not frozen: some passages of the frozen sections say how this relea
 - the address a page is served at, and the ticket's size and lifetime (section 4.2, steps 1 to 4). Frozen is that a page is a document of its own, served once, with the headers of section 4.2, to a frame that holds no token;
 - how the file reader refuses a link (section 4.1). Frozen is that a link is refused;
 - the names of the reasons in the table of section 5.2, which no page and no agent receives. Frozen are the conditions;
-- the hold on "Send" and the interval of section 5.2;
+- the hold on "Send" and the interval of section 5.2, and the pause between two citations of a page (section 5.7);
 - where the shell lists links, how the built-in view draws a Markdown file and the size it reads up to (section 3.1). Frozen are the fields, the kinds, what each kind admits, and that a link opens only by the user's act on the shell's own control.
 
 Rules of change:
 
 - Version 1 changes only by addition: a new optional field, a new message type, a wider policy. Nothing is removed, renamed or narrowed, with one exception: security.
 - **Security comes first.** AskStage, in the shell or in the session process, may narrow the policy, the list of hosts, a limit or what a one-line text admits (section 3), may refuse, delay or coalesce a page's messages, and may refuse an input of a tool (section 6), when that closes an area of `threat-model.md`. Such a change says which area it closes and updates both documents in the same pull request. A page therefore treats what section 4.3 allows as something it may lose: without its libraries, fonts and features it must still say `ready`, show its questions and hand over answers. It learns what the shell holds from `state`, never from what it posted.
-- A page ignores a field or a message type it does not know. The shell ignores a field it does not know and refuses a message type it does not know.
+- A page ignores a field or a message type it does not know. The shell ignores a field it does not know and refuses a message type it does not know, with one exception that security asks for: a `cite` with a field it does not name is refused (section 5.7; `threat-model.md`, T-16).
 - The `askstage` of the envelope is the contract's major version. An addition makes a minor version, as in the `major.minor` scheme the session process uses for its schema sets (`packages/contract/src/versions.ts`: a receiver compares the major only); the bridge follows that scheme without being one of those sets.
 - Page and shell do not negotiate, which is why `state` advertises nothing. A page lives for one session and is written by an agent whose instructions ship with the shell that serves it, so a page that uses an addition is written for a shell that has it.
 - A change that breaks a page takes a new major (`askstage: 2`). A shell serves its own major only and refuses a message of another one.
@@ -179,7 +181,7 @@ Nothing of the file is read at the declaration. The built-in view reads it when 
 **What a link is not:**
 
 - **Not part of the wording.** Replacing a question's links (section 6.2) keeps its wording number and its draft [F7].
-- **Not shown to a page.** `state` carries no link, and no message of section 5 names one: a page refers to a link by its name, in words, and cannot open one [F6].
+- **Not shown to a page.** `state` carries no link, and no message of the shell to a page names one: a page learns no link's number, path or address, and is not told whether a citation of its own was shown [F6]. From 1.5 a page may ask the shell to show one of its question's declared links, by the name the agent gave it, on the user's act (section 5.7) [F13]. Was: no message of section 5 names a link: a page refers to a link by its name, in words, and cannot open one [F6].
 - **Not reported to the agent.** No tool and no event says that the user opened or read a link [F6].
 
 **What the shell does** (the duties are frozen; where and how are informative):
@@ -194,6 +196,8 @@ Nothing of the file is read at the declaration. The built-in view reads it when 
 - A link the agent replaced since the shell drew it is not opened or read: the request is refused and the list is drawn again [F7].
 
 The claims of 1.3: [F10] a question's text and descriptions write links that are held to the rules of a declared link and derive one set of at most ten, in order, with no duplicate target, numbered, derived again by a new text or new links, and never returned by `fetch`; [F11] a citation is made only for a link of the set, acts by its number, is held for a second and is refused when the link was replaced; markup and script in the text come out as text.
+
+The claim of 1.5: [F13] a page's `cite` is checked to its exact shape, and names one declared link of the questions the shown page answers, by its exact name, and no other (not the ask's, not another page's, not two of one name); a Markdown or source file is read beside the question, marked as the page's, and a web address or a document only brings up the Links dialog, so that no `open` request, tab or opener follows from a page's message; nothing is honoured unless the shell's activation is live and the page's frame holds the focus, nor with a dialog open, nor within a second of the layout moving or of the last citation; a dropped cite gives the user no notice and the page no `state`.
 
 The claim of 1.4: [F12] a source file is a link kind read in the view and never opened in an application (the session process refuses the request and starts no opener); a source target is refused when it names a type not on the list, a dotfile or a folder that starts with a dot, a lock file, or a name for a secret; lines on a target are held to the grammar and the span, are the citation's and never part of the link, and are refused with an anchor or on any other kind; a file with markup in it is drawn as text, and one over the scanner's bound has no colour; the view beside the question starts the holds of the answers again as it opens and as it closes.
 
@@ -257,7 +261,7 @@ Every row below was measured in Chromium 159 and in no other browser. The sandbo
 | run inline script and style, and `eval` | A3 |
 | load scripts, styles and fonts from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` and `unpkg.com` | B6, B8 |
 | show images and media given as `data:` or `blob:` | policy |
-| post the two messages of section 5 to the shell | D1 to D4 |
+| post `ready`, `answer` and `cite` (section 5) to the shell | D1 to D4, F13 |
 | make a `srcdoc` frame inside itself, which runs under the same policy and sandbox | B3 |
 
 | A page cannot | What stops it | Evidence |
@@ -284,7 +288,7 @@ Exactly this, and nothing else of the session:
 - the shell's origin (`location.ancestorOrigins`: the address and port, which over LAN is the machine's LAN address) and its own used ticket address [A6];
 - what any web page sees of the browser: its language, time zone, window size, user agent.
 
-It cannot see another page, another page's questions or answers, a plain question, a link (section 3.1), the chat, the activity line, or the token.
+It cannot see another page, another page's questions or answers, a plain question, a link (section 3.1; it may name one of its own question's, section 5.7, and is told nothing of its number, path or address), the chat, the activity line, or the token.
 
 ### 4.5 What a page can send out
 
@@ -309,7 +313,7 @@ What this means, and what it does not:
 - Accept a message only when `event.source === window.parent`.
 - Make no "Send", "Postpone", "Decline", "Close" or chat control: those are the shell's, and the user is told to trust only the shell's.
 - Put nothing the user must reach under the frame's bottom edge near its right corner: the tab of the shell's answers drawer, 30 px high, lies over it. Of the shell, the shell draws over the page frame only the tab and the recess shadow, which takes no input; the drawer, when open, makes the frame shorter.
-- Refer to a link by its name, in words ("see Requirements, under Links"): a page cannot open a link, and the shell's list is where the user sees where one goes.
+- Refer to a link by its name, in words ("see Requirements, under Links"), or cite it with a button that sends `cite` (section 5.7): a page cannot open a link itself, and the shell's list is where the user sees where one goes. Was: a page cannot open a link.
 - Turn read-only on `closed`, and show a question whose status is `answered` or `declined` as final.
 
 ## 5. Messages
@@ -319,7 +323,7 @@ Page and shell talk only with `window.postMessage`. Each message is a plain obje
 | Field | Rule |
 |---|---|
 | `askstage` | The contract's version: `1`. |
-| `type` | From a page: `ready` or `answer`. From the shell: `state` or `closed`. |
+| `type` | From a page: `ready`, `answer` or, from 1.5, `cite`. From the shell: `state` or `closed`. |
 
 The page posts to `window.parent` with the target origin `"*"`; the page's `frame-ancestors 'self'` guarantees that the parent is the shell. The shell posts to the frame's window with `"*"`, because an opaque origin cannot be named; it posts only to the frame it loaded with a ticket, and only that page's data.
 
@@ -353,7 +357,7 @@ What the shell does with a page's answers, which an author must allow for:
 - **It holds "Send" after a change.** When a page hands over or changes an answer, "Send" is off for about one second and the answer's card is marked; once the user has read an answer's value, every later change to that answer is marked until the user looks again [D8]. The value view spells out characters that do not show [D2]. A page that keeps changing an answer keeps "Send" off for its own answers and for nothing else [D9].
 - **It sends what was shown.** "Send" names the answers as the shell shows them: the answers drawer's Send acts only once the drawer is pinned open and each of them has been in view, and the header's "Send n answers" lists them first when they are of more than one page. If the session process holds another one by then, nothing is sent [D8].
 
-The shell refuses a message and tells the agent nothing. A refusal of a message from the page's frame is told to the user, in words about what the page sent, once for a burst, while that page is the one shown and the ask is open (on a closed board a refusal is counted and written to the browser's console only, so that the notice never moves the closing notice's buttons; threat model, T-4): the notice speaks of the page shown and goes with its frame (as soon as the user selects a question of another page, whether or not that page loads, or a plain question, or the page is loaded again; another question of the same page keeps it), and a refusal that comes back after the user has left the page goes to the browser's console only. The reasons below are for the page's author, in the browser's console, one line a burst and, while bursts follow one another, at most one line a second, which counts the refusals it stands for. An answer of the page that the session process did not take for a cause that is not the page's is not a refusal of the page and the notice does not count it: an answer lost because the connection dropped is told by the board's "Connection lost" line; one met by a reply the shell does not know, or refused by the session with a reason outside this table, is told in the notice's own words for it ("AskStage could not keep an answer of this page. The answers below are what AskStage holds."), and written to the console with the session's reason. The notice carries only the reasons of this table. A message that did not come from the page's frame (`foreign-source`) is not told to the user: a browser extension or another window can post one, which the user cannot act on, so the shell counts it and writes it to the browser's console only. The same holds for a frame nested inside the page: a page's author who posts from one finds the refusals in the console, and the user sees none. The page is not told why: after a refusal it gets `state` again, once for a burst of refusals, and `state` says what the shell holds [D2]. A message that did not come from the page's frame gets no answer at all. The conditions are frozen; the names of the reasons are informative:
+The shell refuses a message and tells the agent nothing. A `cite` that is dropped is not a refusal in this sense: it is neither told to the user nor answered with `state` (section 5.7). A refusal of any other message from the page's frame is told to the user, in words about what the page sent, once for a burst, while that page is the one shown and the ask is open (on a closed board a refusal is counted and written to the browser's console only, so that the notice never moves the closing notice's buttons; threat model, T-4): the notice speaks of the page shown and goes with its frame (as soon as the user selects a question of another page, whether or not that page loads, or a plain question, or the page is loaded again; another question of the same page keeps it), and a refusal that comes back after the user has left the page goes to the browser's console only. The reasons below are for the page's author, in the browser's console, one line a burst and, while bursts follow one another, at most one line a second, which counts the refusals it stands for. An answer of the page that the session process did not take for a cause that is not the page's is not a refusal of the page and the notice does not count it: an answer lost because the connection dropped is told by the board's "Connection lost" line; one met by a reply the shell does not know, or refused by the session with a reason outside this table, is told in the notice's own words for it ("AskStage could not keep an answer of this page. The answers below are what AskStage holds."), and written to the console with the session's reason. The notice carries only the reasons of this table. A message that did not come from the page's frame (`foreign-source`) is not told to the user: a browser extension or another window can post one, which the user cannot act on, so the shell counts it and writes it to the browser's console only. The same holds for a frame nested inside the page: a page's author who posts from one finds the refusals in the console, and the user sees none. The page is not told why: after a refusal it gets `state` again, once for a burst of refusals, and `state` says what the shell holds [D2]. A message that did not come from the page's frame gets no answer at all. The conditions are frozen; the names of the reasons are informative:
 
 | Reason | When |
 |---|---|
@@ -441,6 +445,30 @@ The ask was closed, by the user or by the agent (`reason` is the agent's, and is
 ```
 
 `packages/view/test/browser/pages/delivery.html` is a fuller page: two questions, what-if controls, a CDN script and style, the theme tokens.
+
+### 5.7 `cite` (page to shell)
+
+Added in 1.5.
+
+```js
+{ askstage: 1, type: "cite", link: "Retry loop", lines: "12-25" }
+```
+
+| Field | Rule |
+|---|---|
+| `link` | Required. The `name` of one declared link of the questions this page answers (section 3.1): one line, 120 characters at most. A page never writes a number, a path or an address. |
+| `anchor` | Optional. A heading of a Markdown file, with the grammar of a citation's anchor (section 3.1: one line of 1 to 120 characters, with no control, format or invisible character). Never with `lines`. |
+| `lines` | Optional. `"12"` or `"12-25"`, a string, with the grammar and the span of a citation's lines (section 3.1: whole numbers of 1 to 1,000,000, the first no later than the last, at most 500 lines). Never with `anchor`. |
+
+The shell **drops** the message, with no word to the page, when: it has a field other than these (the exception of section 1); a field breaks its rule; it names no link, or names two or more, among the declared links of the questions the shown page answers at the revision the shell shows (the ask's own links, the links a text writes and the links of other pages' questions are not among them); it asks a heading of a source file, or a heading or lines of a web address or a document; the user has not just acted in the page (below); a dialog of the shell is open; the layout of the shell moved of its own accord in the last second (the holds of `threat-model.md` T-4 and T-16); a citation was honoured in the last second; or the reference beside the question already shows that link at that place.
+
+**What the shell does with one it honours.** A Markdown file or a source file is read in the built-in view beside the question (the pane from 700 px wide, the dialog under it), at the heading or the lines, or whole, with "Cited section / Whole file" as for any citation, and marked **"Asked by the page"** in its head, as the answers drawer marks an answer "Produced by the page", until another reference replaces it or it closes. A web address or a document for its application is not opened: the shell shows the Links dialog at that link, marked the same way, and the user opens it there by the dialog's own controls, held for a second as every row is. The system's opener, a new tab and a request that names a path are never reached from this message [F13].
+
+**The user's act (AD-18).** A click inside the frame never reaches the shell's own events, so the shell uses what the browser gives: its own *transient user activation* (`navigator.userActivation.isActive`: a real click or key in the frame raises it in every ancestor window, a script's `postMessage` does not, and it lapses after about five seconds, measured in Chromium) and that the frame holds the focus (`document.activeElement` is the page's frame), so that a click elsewhere in the shell, which raises the activation too, does not count. A browser with no `navigator.userActivation` honours nothing. What this does not prove: that the click was on the citation, or in the page at all, rather than any click or key while the page holds the focus; the shell moves the focus to the reference as it opens one and never gives it back to the frame, so a second citation needs a new act. `threat-model.md` (T-16) lists what stays open.
+
+**What a page is told.** Nothing: no reply, no `state`, no notice to the user for a message that was dropped (the shell counts it in the browser's console, one line a burst, with a reason of its own that is no part of section 5.2's table). It is told nothing of the link's number, path or address. What it can still see is what any page sees: its frame's size, which changes when the pane opens, and its own focus, which the reference takes (`threat-model.md`, T-16).
+
+**What a page author does.** A citation is a button whose click handler calls `cite`, never an `<a href>` (the page's policy blocks navigation) and never a call on load, on `state` or on a timer, which the shell drops. The page is written by the agent that declares the links, so it knows the names.
 
 ## 6. The tools
 
@@ -542,6 +570,7 @@ Choices this document makes that no decision fixed. Each can be widened later wi
 - Links (1.2): a link belongs to the ask or to one question, and its kind comes from its target. A file is refused through any symbolic link and with a second name, as a page file is, although its text reaches only the user: one rule for every file the session process opens for the agent. The extensions a file may have are a short list, and no setting widens it (the PO's answer on #98, 2026-12-08); a type is added by a new minor of this contract, after the security review has said what each system's opener does with it (1.4 added the source types, which no opener ever gets: they are read in the view only). The built-in view shows no image of a source file and follows no link from it: it reads only the file a link names. Its 512 KiB are the shell's and may change without a new version.
 - The shell may keep drafts in the session process, in a record no tool reads.
 - The hold on "Send" (one second) and the interval in which the shell keeps only a question's last answer (150 ms) are the shell's and may change without a new version.
+- Citations from a page (1.5): the name is the link's declared `name`, and only the declared links of the questions the page answers count, not the ask's own; two links of one name in them make the name useless to the page. One citation a second, with the user's act as section 5.7 says. These may be tightened without a new version and widened only by one.
 
 ## 10. Running the evidence
 
