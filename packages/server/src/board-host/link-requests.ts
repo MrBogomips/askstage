@@ -104,8 +104,12 @@ const named = (
       `a link of kind ${link.kind} does not take this request`,
     ]);
   }
-  return { file: link.file };
+  return { file: link.file, kind: link.kind };
 };
+
+// The kinds a `read` takes: a Markdown file and a source file. `open` takes the Markdown file and
+// the document and never a source file, whose only reading is the shell's own (T-16).
+const READABLE = ["markdown", "source"] as const;
 
 /** The refusal of a request for a linked file when its connection has no token left (`link-budget.ts`). */
 export const busyRefusal = (request: { readonly id: number }): HostMessage =>
@@ -173,8 +177,9 @@ const unlessReplaced = (
   request: ReadRequest | PictureRequest,
   start: string,
   reply: HostMessage,
+  kinds: readonly string[] = ["markdown"],
 ): HostMessage => {
-  const again = named(serving, askId, request, ["markdown"]);
+  const again = named(serving, askId, request, kinds);
   if ("type" in again) return again;
   return again.file === start ? reply : refused(request, ["unknown-link", UNKNOWN]);
 };
@@ -190,8 +195,16 @@ export const readLink = async (
   request: ReadRequest,
   spend: Spend = () => undefined,
 ): Promise<HostMessage> => {
-  const link = named(serving, askId, request, ["markdown"]);
+  const link = named(serving, askId, request, READABLE);
   if ("type" in link) return link;
+  // A source file is a text read as it is: no document walk starts from it, and no `via` is taken
+  // (its text is never searched for a target as a document's is, T-16).
+  if (link.kind === "source" && (request.via?.length ?? 0) > 0) {
+    return refused(request, [
+      "link-kind",
+      "a source file takes no via: no document is followed from it",
+    ]);
+  }
   const reached = await walked(requestLinks(serving), link.file, request, spend);
   const reply =
     "type" in reached
@@ -202,7 +215,7 @@ export const readLink = async (
           reached.text,
           request.via === undefined ? undefined : reached.file,
         );
-  return unlessReplaced(serving, askId, request, link.file, reply);
+  return unlessReplaced(serving, askId, request, link.file, reply, READABLE);
 };
 
 /**

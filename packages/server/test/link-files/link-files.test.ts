@@ -108,10 +108,10 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
 
     test("F2: refuses a path the grammar refuses as invalid-path", () => {
       const root = project();
-      writeFileSync(join(root, "docs", "a.html"), "x");
+      writeFileSync(join(root, "docs", "a.php"), "x");
       writeFileSync(join(root, "secret.md"), "x");
       for (const file of [
-        "docs/a.html",
+        "docs/a.php",
         "../secret.md",
         "docs/../secret.md",
         "/etc/hosts.txt",
@@ -186,6 +186,32 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
     });
   });
 
+  describe("the read of a source file (1.4)", () => {
+    test("F12: the same reader: text, no link at any position, text only, the view's size", async () => {
+      const root = project();
+      mkdirSync(join(root, "src"));
+      mkdirSync(join(root, "real"));
+      writeFileSync(join(root, "src", "retry.ts"), "export const retry = 1; // é\n");
+      writeFileSync(join(root, "src", "binary.ts"), Buffer.from([0xff, 0xfe, 0x00]));
+      writeFileSync(join(root, "src", "big.ts"), "x".repeat(LINK_VIEW_BYTES + 1));
+      writeFileSync(join(root, "real", "secret.ts"), "secret");
+      symlinkSync(join(root, "real", "secret.ts"), join(root, "src", "link.ts"));
+      symlinkSync(join(root, "real"), join(root, "src", "dir"));
+      expect(await files(root).read("src/retry.ts")).toMatchObject({
+        ok: true,
+        text: "export const retry = 1; // é\n",
+      });
+      expect(await readOf(root, "src/binary.ts")).toBe("not-text");
+      expect(await readOf(root, "src/big.ts")).toBe("too-large");
+      expect(await readOf(root, "src/link.ts")).toBe("not-a-file");
+      expect(await readOf(root, "src/dir/secret.ts")).toBe("not-a-file");
+      // A name the grammar refuses is never opened: a dotfile, a lock file, a type not listed.
+      expect(await readOf(root, "src/.secrets.json")).toBe("invalid-path");
+      expect(await readOf(root, "package-lock.json")).toBe("invalid-path");
+      expect(await readOf(root, "src/key.pem")).toBe("invalid-path");
+    });
+  });
+
   describe("the read for the Markdown view", () => {
     test("F2: returns the file's text as it is now, each time", async () => {
       const root = project();
@@ -233,7 +259,7 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
       expect(await readOf(root, "docs/link.md")).toBe("not-a-file");
       expect(await readOf(root, "docs/folder.md")).toBe("not-a-file");
       expect(await readOf(root, "docs/missing.md")).toBe("not-found");
-      expect(await readOf(root, "docs/a.html")).toBe("invalid-path");
+      expect(await readOf(root, "docs/a.php")).toBe("invalid-path");
       expect(await readOf(join(root, "gone"), "docs/a.md")).toBe("not-found");
     });
 

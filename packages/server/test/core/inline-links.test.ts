@@ -123,8 +123,8 @@ describe("the refusals, which name the link", () => {
   });
 
   test("a type not on the list, and a line range", async () => {
-    expect(await refused({ text: "[x](src/a.ts)" })).toContain("must end in one of");
-    expect(await refused({ text: "[x](src/a.ts:12-25)" })).toContain("src/a.ts:12-25");
+    expect(await refused({ text: "[x](src/a.exe)" })).toContain("must end in one of");
+    expect(await refused({ text: "[x](src/a.exe:12-25)" })).toContain("src/a.exe:12-25");
   });
 
   test("a web address that breaks the grammar, and a label that is not one line", async () => {
@@ -135,7 +135,7 @@ describe("the refusals, which name the link", () => {
   test("the option's description is named by its own field", async () => {
     const message = await refused({
       text: "ok",
-      options: [{ id: "a", label: "A", description: "[x](src/a.ts)" }],
+      options: [{ id: "a", label: "A", description: "[x](src/a.exe)" }],
     });
     expect(message).toContain("options[0].description");
   });
@@ -215,10 +215,10 @@ describe("replacing the text or the links derives the set again (F7)", () => {
     const grammar = update(fixture, {
       action: "change",
       questionId: "q",
-      plain: { text: "[x](src/a.ts)" },
+      plain: { text: "[x](src/a.exe)" },
     });
     expect(grammar).toMatchObject({ kind: "invalid" });
-    expect(JSON.stringify(grammar)).toContain("src/a.ts");
+    expect(JSON.stringify(grammar)).toContain("src/a.exe");
     const many = update(fixture, {
       action: "links",
       questionId: "q",
@@ -251,5 +251,42 @@ describe("replacing the text or the links derives the set again (F7)", () => {
         question: { id: "s", title: "S", plain: { text: "[n](docs/gone.md)" } },
       }),
     ).toMatchObject({ kind: "refused" });
+  });
+});
+
+describe("a source file and its lines (1.4)", () => {
+  test("F12: a citation with lines is a link of the kind source, one link for one file whatever the lines", async () => {
+    const fixture = await created(
+      {
+        questions: [
+          {
+            id: "q",
+            title: "Q",
+            plain: {
+              text: "See [retry](src/delivery/retry.ts:12-25), [again](src/delivery/retry.ts:40) and [notes](docs/notes.md:3-4).",
+            },
+          },
+        ] as never,
+        // The files the fake project holds.
+      },
+      { linkFiles: ["src/delivery/retry.ts", "docs/notes.md"] },
+    );
+    expect(linksOf(fixture)).toEqual([
+      { key: 1, name: "retry", kind: "source", file: "src/delivery/retry.ts" },
+      { key: 2, name: "notes", kind: "markdown", file: "docs/notes.md" },
+    ]);
+  });
+
+  test("F12: a range or a type the contract refuses makes the ask invalid, naming the link", async () => {
+    for (const target of ["src/a.ts:0", "src/a.ts:1-9999", "data.csv:3", "src/.env.ts:3"]) {
+      const outcome = await created(
+        { questions: [{ id: "q", title: "Q", plain: { text: `[x](${target})` } }] as never },
+        { linkFiles: ["src/a.ts", "data.csv"] },
+      ).then(
+        () => "created",
+        (error: unknown) => String(error),
+      );
+      expect({ target, outcome: outcome === "created" }).toEqual({ target, outcome: false });
+    }
   });
 });

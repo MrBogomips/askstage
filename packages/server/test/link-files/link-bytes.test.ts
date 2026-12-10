@@ -72,7 +72,7 @@ describe("readBytes", () => {
     expect(await reasonOf(root, "img/link.png")).toBe("not-a-file");
     expect(await reasonOf(root, "img/folder.png")).toBe("not-a-file");
     expect(await reasonOf(root, "img/missing.png")).toBe("not-found");
-    expect(await reasonOf(root, "img/a.html")).toBe("invalid-path");
+    expect(await reasonOf(root, "img/a.php")).toBe("invalid-path");
     expect(await reasonOf(root, "../secret.png")).toBe("invalid-path");
     expect(await reasonOf(join(root, "gone"), "img/a.png")).toBe("not-found");
     expect(await linkFilesOf(undefined).readBytes("img/a.png", 10)).toEqual({
