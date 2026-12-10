@@ -120,7 +120,12 @@ describe("D8: Send sends what the answers bar shows", () => {
     // The drawer is pinned and its second is over. A page hands over an answer: for the next second
     // Send sends nothing, and a click says so.
     await board.pinDrawer();
-    await until(() => board.drawerFree(), "the drawer's second to end");
+    await until(
+      () => board.drawerFree(),
+      "the drawer's second to end",
+      10_000,
+      () => board.drawerState(),
+    );
     await post(frame, answer("keep"));
     await row.waitFor();
     const heldAtFirst = await board.sendHeld();
@@ -260,7 +265,12 @@ describe("D9: a page that floods the shell", () => {
     const { ask, board, frame } = await openProbe("d9-controls");
     // The drawer is pinned, and its second is over, before the page floods the shell.
     await board.pinDrawer();
-    await until(() => board.drawerFree(), "the drawer's second to end");
+    await until(
+      () => board.drawerFree(),
+      "the drawer's second to end",
+      10_000,
+      () => board.drawerState(),
+    );
     const before = board.sent("draft");
     const flooding = probe(frame, "floodFor", 1500);
     await sleep(700);

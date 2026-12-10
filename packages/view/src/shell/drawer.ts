@@ -302,6 +302,10 @@ export class Drawer {
       },
       { capture: true, signal },
     );
+    // A press that begins on the tab is a pinning, not a pointing: the delay of the preview does not
+    // run on under it, or the preview would open, and move the tab from under the button, between
+    // its press and its release (a click that never comes), as on a busy or slow machine.
+    tab.addEventListener("pointerdown", () => this.#cancelEnter(), { signal });
     tab.addEventListener(
       "click",
       () => {

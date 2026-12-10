@@ -79,12 +79,18 @@ export async function until<T>(
   read: () => T | Promise<T>,
   what: string,
   timeoutMs = 10_000,
+  /** What the page was like when the time ran out: said in the error, so that a log tells the cause. */
+  detail?: () => Promise<string>,
 ): Promise<NonNullable<T>> {
   const end = Date.now() + timeoutMs;
   for (;;) {
     const value = await read();
     if (value !== undefined && value !== false && value !== null) return value as NonNullable<T>;
-    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    if (Date.now() > end) {
+      const found =
+        detail === undefined ? "" : ` (found: ${await detail().catch((e) => String(e))})`;
+      throw new Error(`timed out waiting for ${what}${found}`);
+    }
     await sleep(25);
   }
 }
@@ -329,6 +335,13 @@ export class Board {
     } = {},
   ): Promise<Board> {
     const page = await world.context.newPage();
+    // A slower machine than this one (the CI runner): ASKSTAGE_CPU_THROTTLE=4 runs every page at a
+    // quarter of the speed, to find what a test leaves to chance.
+    const throttle = Number(process.env.ASKSTAGE_CPU_THROTTLE ?? "1");
+    if (throttle > 1) {
+      const client = await world.context.newCDPSession(page);
+      await client.send("Emulation.setCPUThrottlingRate", { rate: throttle });
+    }
     const board = new Board(world, page, ask);
     for (const type of options.held ?? []) board.#held.add(type);
     await options.before?.(page);
@@ -541,6 +554,14 @@ export class Board {
   async pinDrawer(): Promise<void> {
     if ((await this.part("answers").getAttribute("data-pinned")) === null) {
       await this.part("drawer-tab").click();
+      // A click that did not pin (the preview opened under the press) is a failure of the test, said
+      // as one with what the drawer was like, not a wait that never ends.
+      await until(
+        async () => (await this.part("answers").getAttribute("data-pinned")) !== null,
+        "the drawer to be pinned by the click on its tab",
+        5_000,
+        () => this.drawerState(),
+      );
     }
     await this.part("drawer-panel").waitFor({ state: "visible" });
   }
@@ -587,15 +608,70 @@ export class Board {
   }
 
   /** Pins the drawer and waits until Send would send: the second over, every card shown, no hold. */
+  /**
+   * What the drawer is like now, in a line: pinned or not, the holds, which cards are in view and
+   * what covers the board. The waits say it when they time out.
+   */
+  async drawerState(): Promise<string> {
+    return this.page.evaluate(() => {
+      const q = (name: string) =>
+        document.querySelector(`[data-shell="${name}"]`) as HTMLElement | null;
+      const r = (node: Element | null) => {
+        if (node === null) return null;
+        const b = node.getBoundingClientRect();
+        return [b.left, b.top, b.right, b.bottom].map((n) => Math.round(n * 10) / 10);
+      };
+      const answers = q("answers");
+      const rows = q("rows");
+      return JSON.stringify({
+        window: [innerWidth, innerHeight],
+        visibility: document.visibilityState,
+        pinned: answers?.hasAttribute("data-pinned"),
+        open: answers?.hasAttribute("data-open"),
+        send: q("send")?.getAttribute("aria-disabled"),
+        postpone: q("postpone")?.getAttribute("aria-disabled"),
+        covered: {
+          inert: q("root")?.hasAttribute("inert"),
+          chat: q("root")?.dataset.chat,
+          starting: document.body.hasAttribute("data-starting"),
+          menus: document.querySelectorAll('[role="menu"]:not([hidden])').length,
+          dialogs: document.querySelectorAll("dialog[open]").length,
+        },
+        note: q("send-note")?.hidden ? "" : q("send-note")?.textContent,
+        rects: { main: r(q("main")), panel: r(q("drawer-panel")), rows: r(rows) },
+        scroll:
+          rows === null
+            ? null
+            : [
+                rows.scrollTop,
+                rows.clientHeight,
+                rows.scrollHeight,
+                rows.clientWidth,
+                rows.scrollWidth,
+              ],
+        cards: [...(rows?.children ?? [])].map((card) => [
+          (card as HTMLElement).dataset.question,
+          (card as HTMLElement).dataset.draft,
+          r(card),
+        ]),
+      });
+    });
+  }
+
   async waitSendFree(): Promise<void> {
     await this.showAllCards();
     // A card that a layout in progress hid from the first sweep is shown by the next.
     let sweeps = 0;
-    await until(async () => {
-      if (!(await this.sendHeld())) return true;
-      if (++sweeps % 10 === 0) await this.showAllCards();
-      return false;
-    }, "Send to be free");
+    await until(
+      async () => {
+        if (!(await this.sendHeld())) return true;
+        if (++sweeps % 10 === 0) await this.showAllCards();
+        return false;
+      },
+      "Send to be free",
+      10_000,
+      () => this.drawerState(),
+    );
   }
 
   /** The user's click on "Send", once the button would send: the drawer pinned, its second over. */
@@ -610,6 +686,8 @@ export class Board {
     await until(
       async () => (await this.part(name).getAttribute("aria-disabled")) !== "true",
       `${name} to be free`,
+      10_000,
+      () => this.drawerState(),
     );
     await this.part(name).click();
   }

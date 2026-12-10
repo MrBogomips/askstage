@@ -130,6 +130,16 @@ describe("the preview", () => {
     expect(drawer.commandsHeld()).toBe(false);
   });
 
+  test("a press on the tab stops the preview's delay: it does not open between the press and the release", () => {
+    enter();
+    advance(100);
+    part("drawer-tab").dispatchEvent(new window.Event("pointerdown") as unknown as Event);
+    advance(1_000);
+    expect(drawer.open).toBe(false);
+    tab().click();
+    expect(drawer.pinned).toBe(true);
+  });
+
   test("passing over it for less than that opens nothing", () => {
     enter();
     advance(100);

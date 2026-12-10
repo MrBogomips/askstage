@@ -327,7 +327,12 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     expect(seen).toEqual({ pinned: true, held: "true", listed: 0 });
     expect(board.sent("send")).toBe(0);
     // The hold is a moment, not for good.
-    await until(async () => !(await board.sendHeld()), "the hold to end", 4_000);
+    await until(
+      async () => !(await board.sendHeld()),
+      "the hold to end",
+      4_000,
+      () => board.drawerState(),
+    );
     await board.close();
   });
 });

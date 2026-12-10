@@ -231,6 +231,27 @@ describe("the preview and the pinning", () => {
     });
   }
 
+  test("a press that began on the tab pins it, though the preview's delay runs out while the button is down (slow machines)", async () => {
+    const { board } = await open();
+    const tab = await board.part("drawer-tab").boundingBox();
+    if (tab === null) throw new Error("no tab");
+    const x = tab.x + tab.width / 2;
+    const y = tab.y + tab.height / 2;
+    await board.page.mouse.move(x, y);
+    await sleep(100);
+    await board.page.mouse.down();
+    // The 150 ms of rest end here, with the button down: the preview must not open under the press.
+    await sleep(150);
+    await board.page.mouse.up();
+    await until(
+      async () => (await attr(board, "answers", "data-pinned")) !== null,
+      "the pin",
+      3_000,
+      () => board.drawerState(),
+    );
+    await board.close();
+  });
+
   test("pointing at the note under the page, with the drawer closed, opens nothing (R-3)", async () => {
     const { board } = await open();
     await board.page.evaluate(() => {
@@ -408,7 +429,12 @@ describe("the second after the pinning, and the cards to be shown (T-4)", () => 
     await post(frame, answer("keep"));
     await until(async () => (await tabText(board)) === "1 ready", "1 ready");
     await board.part("drawer-tab").click();
-    await until(async () => await board.drawerFree(), "Send to be free");
+    await until(
+      async () => await board.drawerFree(),
+      "Send to be free",
+      10_000,
+      () => board.drawerState(),
+    );
     await board.row("rollout").locator("summary").click();
     await post(frame, answer("delete"));
     await until(
@@ -431,7 +457,12 @@ describe("the Decline dialog", () => {
     const { ask, board } = await open();
     await board.select("retention");
     await board.part("drawer-tab").click();
-    await until(async () => await board.commandsFree(), "the commands to be free");
+    await until(
+      async () => await board.commandsFree(),
+      "the commands to be free",
+      10_000,
+      () => board.drawerState(),
+    );
     await board.part("decline").click();
     const dialog = board.part("decline-dialog");
     await dialog.waitFor({ state: "visible" });
@@ -473,7 +504,12 @@ describe("Postpone", () => {
     const { ask, board } = await open();
     await board.select("retention");
     await board.part("drawer-tab").click();
-    await until(async () => await board.commandsFree(), "the commands to be free");
+    await until(
+      async () => await board.commandsFree(),
+      "the commands to be free",
+      10_000,
+      () => board.drawerState(),
+    );
     await board.part("postpone").click();
     await until(
       async () => (await events(ask)).length === 1,

@@ -264,6 +264,9 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     const pinned = ruleOf(board, ".as-main:has(> .as-drawer[data-pinned]) > .as-frame");
     expect(pinned).toContain("min-height: 0");
     expect(pinned).toContain("overflow: hidden");
+    // A closed board has no tab, so its page frame keeps no floor for it: the closing notice gives
+    // way to nothing before the page does (Issue #81).
+    expect(ruleOf(board, ":root[data-closed] .as-frame")).toContain("min-height: 0");
     // No rule of the main area itself, in any query, makes it scroll; its notices scroll in their own box.
     expect(board).not.toMatch(/\.as-main\s*\{[^}]*overflow(?:-y)?:\s*(?:auto|scroll)/);
   });
