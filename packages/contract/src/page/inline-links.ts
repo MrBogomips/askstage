@@ -204,7 +204,7 @@ const fileOf = (target: string): string =>
   (target.split("#")[0] ?? "").replace(/:[0-9]+(?:-[0-9]+)?$/, "");
 
 // Whether an anchor, as written and with its percent-escapes resolved, is a name a link may have.
-const anchorShows = (anchor: string): boolean => {
+export const anchorShows = (anchor: string): boolean => {
   const forms = [anchor];
   try {
     forms.push(decodeURIComponent(anchor));

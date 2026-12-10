@@ -2,6 +2,7 @@
 // answer to. Pure ECMAScript: no runtime API.
 
 export * from "./bridge.ts";
+export * from "./cite-message.ts";
 export * from "./files.ts";
 export * from "./inline-links.ts";
 export * from "./json-value.ts";

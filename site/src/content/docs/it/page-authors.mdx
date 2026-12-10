@@ -1,9 +1,9 @@
 ---
 title: "Scrivere pagine di domande per AskStage"
-description: "Il contratto delle pagine di AskStage: dichiarare una richiesta, il file della pagina, cosa può fare, i messaggi ready, answer, state e closed, e i limiti."
+description: "Il contratto delle pagine di AskStage: dichiarare una richiesta, il file della pagina, cosa può fare, i messaggi ready, answer, state, closed e cite, e i limiti."
 ---
 
-Questa pagina è per chi scrive pagine di domande: una persona che scrive HTML a mano, o l'agente a cui il plugin di AskStage lo insegna. Spiega il contratto tra una pagina e la bacheca: come si dichiarano domande e pagine, che cosa può fare il documento di una pagina, e i quattro messaggi che una pagina e la bacheca si scambiano. Una pagina scritta secondo questo contratto funziona su ogni bacheca che serve la stessa versione principale.
+Questa pagina è per chi scrive pagine di domande: una persona che scrive HTML a mano, o l'agente a cui il plugin di AskStage lo insegna. Spiega il contratto tra una pagina e la bacheca: come si dichiarano domande e pagine, che cosa può fare il documento di una pagina, e i cinque messaggi che una pagina e la bacheca si scambiano. Una pagina scritta secondo questo contratto funziona su ogni bacheca che serve la stessa versione principale.
 
 Il plugin include una skill che insegna tutto questo all'agente, con [le sue note sulla scrittura di una pagina](https://github.com/MrBogomips/askstage/blob/main/skills/askstage/references/pages.md). Le [pagine di esempio](#examples) sono il modo più rapido per cominciare.
 
@@ -85,7 +85,16 @@ L'agente può allegare link con nome a tutta la richiesta, o a una domanda, perc
 - Un `file` è un percorso relativo dentro il progetto, senza `.` né `..`, che finisce con un tipo che la bacheca ammette. Deve essere un file regolare quando il link viene dichiarato, senza collegamenti simbolici sul suo percorso. Un file di un altro tipo, come HTML, uno script o un file office con macro, rende non valido l'`ask`.
 - `update` con l'azione `links` sostituisce l'intero elenco della richiesta, o con `questionId` quello di una domanda; un elenco vuoto li toglie. La domanda conserva la sua formulazione e la sua bozza. L'azione è rifiutata per una domanda a cui l'utente ha già risposto o che ha declinato.
 
-La bacheca mostra ogni link con il suo nome, il suo tipo e la sua destinazione intera, e ne apre uno solo quando l'utente preme il suo comando. **A una pagina non viene detto nulla dei link e non può aprirne uno:** `state` non ne contiene e nessun messaggio ne nomina uno. Per rimandare l'utente a un link, una pagina lo nomina a parole ("vedi 'Delivery figures' sotto Links"). Nulla di ciò che l'utente fa con un link torna all'agente. Ciò che l'utente vede è descritto in [Link a documenti e pagine web](/askstage/it/links/).
+La bacheca mostra ogni link con il suo nome, il suo tipo e la sua destinazione intera, e ne apre uno solo quando l'utente preme il suo comando. **A una pagina non viene detto nulla dei link:** `state` non ne contiene e una pagina non conosce mai il numero, il percorso o l'indirizzo di un link. Non può aprirne uno da sola; può chiedere alla bacheca di mostrare un link della sua domanda, come spiega la sezione seguente. Nulla di ciò che l'utente fa con un link torna all'agente. Ciò che l'utente vede è descritto in [Link a documenti e pagine web](/askstage/it/links/).
+
+#### <a id="citing" />Citare un link
+
+Una pagina può citare un link che la sua domanda dichiara. Dichiara il link sulla domanda a cui la pagina risponde, poi chiama `cite` dal gestore del clic di un pulsante: `{ askstage: 1, type: "cite", link: "Retry loop", lines: "12-25" }`. Il `link` è il `name` dichiarato del link, esattamente; `anchor` (un titolo di un file Markdown) o `lines` (`"12"` o `"12-25"`, per un file Markdown o di codice) sono facoltativi, mai insieme, e il messaggio non ammette altri campi.
+
+- La bacheca mostra un file Markdown o di codice accanto alla domanda (in una finestra sotto i 700 px di larghezza), con il segno "Asked by the page". Per un indirizzo web o un documento apre soltanto la finestra Links su quel link: è l'utente ad aprirlo lì, e dal clic di una pagina non parte né una scheda né un'applicazione.
+- Lo fa solo quando l'utente ha appena cliccato o digitato nella pagina: una citazione è quindi un pulsante, mai un `<a href>`, e un `cite` inviato al caricamento, su `state` o con un timer non fa nulla. Un clic dà una sola citazione: una pagina che cita due volte per un clic, o su due clic entro circa cinque secondi, ottiene la prima.
+- Nulla torna indietro: nessun cambio di `state` e nessun errore. Un nome che nessuna domanda della pagina dichiara, o che ne dichiarano due, non fa nulla: dichiara ogni link una sola volta, con un nome che nessun'altra domanda della pagina usa.
+- Scrivi sul pulsante ciò che l'utente sta per leggere ("Retry loop, righe da 12 a 25").
 
 ## <a id="page-file" />Il file della pagina
 
@@ -101,7 +110,7 @@ La bacheca serve la pagina una volta sola, a un riquadro con un'origine opaca, s
 - Eseguire script e stili in linea, compreso `eval`.
 - Caricare script, stili e font da `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` e `unpkg.com`.
 - Mostrare immagini e contenuti multimediali forniti come indirizzi `data:` o `blob:`.
-- Inviare `ready` e `answer` alla bacheca.
+- Inviare `ready`, `answer` e `cite` alla bacheca.
 
 ## <a id="cannot" />Che cosa non può fare una pagina
 
@@ -134,6 +143,7 @@ Pagina e bacheca comunicano solo con `window.postMessage`. Ogni messaggio è un 
 | `answer` | dalla pagina alla bacheca | Consegna una bozza di risposta per una domanda. |
 | `state` | dalla bacheca alla pagina | Tutto ciò che serve alla pagina per disegnarsi. |
 | `closed` | dalla bacheca alla pagina | La richiesta è finita; passa in sola lettura. |
+| `cite` | dalla pagina alla bacheca | Chiede alla bacheca di mostrare un link dichiarato della domanda, su un gesto dell'utente. |
 
 Ignora un campo o un tipo di messaggio che non conosci. All'interno di una versione principale il contratto cambia solo per aggiunta, come un nuovo campo facoltativo o un nuovo tipo di messaggio, quindi una pagina che ignora ciò che non conosce continua a funzionare.
 

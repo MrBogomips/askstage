@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Citing page</title>
+<style>button { display: block; width: 260px; height: 40px; margin: 6px; }</style>
+</head>
+<body>
+<p>A page whose buttons cite the links its questions declare (page contract, 5.5).</p>
+<button id="code" type="button">Retry loop, lines 2 to 3</button>
+<button id="notes" type="button">Notes, Details</button>
+<button id="web" type="button">Provider API</button>
+<button id="sheet" type="button">Figures</button>
+<button id="later" type="button">Retry loop, then Notes by itself</button>
+<button id="bad" type="button">Four malformed cites</button>
+<button id="other" type="button">Links of other questions</button>
+<button id="nest" type="button">A frame of the page's own</button>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  const cite = (link, place = {}) => say({ type: "cite", link, ...place });
+  const on = (id, run) => document.getElementById(id).addEventListener("click", run);
+  on("code", () => cite("Retry loop", { lines: "2-3" }));
+  on("notes", () => cite("Notes", { anchor: "details" }));
+  on("web", () => cite("Provider API"));
+  on("sheet", () => cite("Figures"));
+  // The second cite is the page's own, with no click of the user.
+  on("later", () => { cite("Retry loop"); setTimeout(() => cite("Notes"), 1500); });
+  on("bad", () => {
+    say({ type: "cite", link: "Retry loop", question: "cite" });
+    say({ type: "cite" });
+    say({ type: "cite", link: "Retry loop", lines: "9-1" });
+    say({ type: "cite", link: "Retry loop", anchor: "a", lines: "1" });
+  });
+  // A link of another page's question, and one of the ask: neither is this page's to name.
+  on("other", () => { cite("Secret notes"); setTimeout(() => cite("Whole session"), 1100); });
+  // A frame the page makes inside itself (contract 4.3): its click reaches the shell as a message from
+  // a window that is not the page's frame, and it is dropped whatever the activation says.
+  on("nest", () => {
+    const inner = document.createElement("iframe");
+    inner.srcdoc = '<button id="inner" type="button" style="width:200px;height:40px">Cite from inside</button><script>document.getElementById("inner").onclick = () => top.postMessage({ askstage: 1, type: "cite", link: "Notes" }, "*");<\/script>';
+    document.body.append(inner);
+  });
+  say({ type: "ready" });
+</script>
+</body>
+</html>

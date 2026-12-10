@@ -57,6 +57,16 @@
   font-size: var(--text-small);
 }
 
+/* "Asked by the page": the mark of a Links dialog a page's citation brought up (the page citation of contract 1.5). */
+.as-links-origin {
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.as-links-origin[hidden] {
+  display: none;
+}
+
 .as-links-groups {
   display: flex;
   flex-direction: column;

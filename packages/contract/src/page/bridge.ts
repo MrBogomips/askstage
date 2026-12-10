@@ -2,6 +2,7 @@
 // and the shell's check of what a page posts. A message that did not come from the page's frame is
 // not checked at all: the shell drops it before (`foreign-source`).
 
+import { checkCiteMessage, type PageCite } from "./cite-message.ts";
 import { type JsonValueRefusal, readJsonValue } from "./json-value.ts";
 import { PAGE_CONTRACT_VERSION, PAGE_LIMITS } from "./limits.ts";
 import { isOneLine } from "./text.ts";
@@ -16,6 +17,15 @@ export type AnswerMessage = {
   readonly question: string;
   readonly value: unknown;
   readonly summary?: string;
+};
+
+/** A page asks the shell to show one of its question's declared links, by name (added in 1.5). */
+export type CiteMessage = {
+  readonly askstage: 1;
+  readonly type: "cite";
+  readonly link: string;
+  readonly anchor?: string;
+  readonly lines?: string;
 };
 
 export type StateQuestion = {
@@ -50,6 +60,7 @@ export type BridgeRefusal =
   | "unknown-type"
   | "question"
   | "summary"
+  | "cite"
   | JsonValueRefusal
   | "not-covered"
   | "locked"
@@ -57,9 +68,10 @@ export type BridgeRefusal =
   | "outdated-page"
   | "outdated-question";
 
-/** A page's message the shell takes: `ready`, or an answer with its value's JSON text. */
+/** A page's message the shell takes: `ready`, a cite, or an answer with its value's JSON text. */
 export type PageMessage =
   | { readonly type: "ready" }
+  | ({ readonly type: "cite" } & PageCite)
   | {
       readonly type: "answer";
       readonly question: string;
@@ -88,6 +100,12 @@ export const checkPageMessage = (
   if (!isPlainObject(data)) return { ok: false, reason: "not-a-message" };
   if (data.askstage !== PAGE_CONTRACT_VERSION) return { ok: false, reason: "wrong-version" };
   if (data.type === "ready") return { ok: true, message: { type: "ready" } };
+  if (data.type === "cite") {
+    const cite = checkCiteMessage(data);
+    return cite.ok
+      ? { ok: true, message: { type: "cite", ...cite.cite } }
+      : { ok: false, reason: "cite" };
+  }
   if (data.type !== "answer") return { ok: false, reason: "unknown-type" };
   const { question, value, summary } = data;
   if (typeof question !== "string" || question.length === 0 || question.length > 64) {

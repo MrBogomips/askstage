@@ -23,6 +23,7 @@ import { type LinkGroup, linkCount, linkSignature, linkTargetOf } from "./model.
 import { clear, openOutcome, say } from "./outcome.ts";
 import { webAddressOf, webControl } from "./web-control.ts";
 import {
+  ASKED_BY_PAGE,
   KIND_WORDS,
   LINKS_CHANGED,
   NETWORK_NOTE,
@@ -31,6 +32,17 @@ import {
   OTHER_HOST,
   READ_HERE,
 } from "./words.ts";
+
+/**
+ * Moves the focus off the page's frame, to the head's Links control, before a dialog opens for a
+ * page's citation (Issue #165; threat model, T-16). A modal dialog records the element that holds the
+ * focus when it opens and gives the focus back to it when it closes (Firefox does; Chromium was
+ * measured not to): were that the page's frame, the user's click on Close would hand the page the
+ * focus together with a live user activation, which is all the page needs for its next citation.
+ */
+export const leavePage = (): void => {
+  document.querySelector<HTMLElement>('[data-shell="links-open"]')?.focus({ preventScroll: true });
+};
 
 export type LinksDialogDeps = {
   /** Asks the session process to open the file the link `key` names; the one request the dialog makes. */
@@ -64,6 +76,8 @@ export class LinksDialog {
   #body: HTMLElement | undefined;
   #title: HTMLElement | undefined;
   #changed: HTMLElement | undefined;
+  /** "Asked by the page": shown while the dialog is up for a page's citation (Issue #165). */
+  #origin: HTMLElement | undefined;
   #note: HTMLElement | undefined;
   /** The board heard that this opening closed: once for each. */
   #told = true;
@@ -102,14 +116,18 @@ export class LinksDialog {
   /**
    * Opens the dialog at its top, the focus on its title, the rows as the links are now. With `key`
    * (a citation that opens nothing by itself, Issue #162) the row of that link is brought into view.
+   * `byPage` marks the dialog as asked for by a page's citation; every other opening clears the mark.
    */
-  open(key?: number): void {
+  open(key?: number, byPage = false): void {
     if (linkCount(this.#groups) === 0) return;
     const dialog = this.#dialog ?? this.#make();
     if (dialog.open) return;
+    if (this.#origin !== undefined) this.#origin.hidden = !byPage;
     this.#unseen = false;
     this.#draw(false);
     this.#told = false;
+    // The dialog gives the focus back to what held it when it opened: never the page's frame.
+    if (byPage) leavePage();
     dialog.showModal();
     // The modal's own focus would land on a control, and scroll a small window to it.
     dialog.scrollTop = 0;
@@ -302,6 +320,15 @@ export class LinksDialog {
       { class: "as-links-changed", role: "status", hidden: "" },
       LINKS_CHANGED,
     );
+    const origin = el(
+      "p",
+      { class: "as-links-origin", hidden: "" },
+      el(
+        "span",
+        { class: "as-mark", "data-mark": "page", "data-shell": "asked-by-page" },
+        ASKED_BY_PAGE,
+      ),
+    );
     const body = el("div", { class: "as-links-groups" });
     const close = el(
       "button",
@@ -315,6 +342,7 @@ export class LinksDialog {
         "div",
         { class: "as-dialog-body" },
         title,
+        origin,
         changed,
         body,
         el("div", { class: "as-dialog-actions" }, close),
@@ -341,6 +369,7 @@ export class LinksDialog {
     this.#body = body;
     this.#title = title;
     this.#changed = changed;
+    this.#origin = origin;
     return dialog;
   }
 }

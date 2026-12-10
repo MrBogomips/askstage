@@ -2,7 +2,7 @@
 
 A page is one HTML document, UTF-8, with its script and style inline, saved under `.askstage/pages/` (segments of `A-Z a-z 0-9 . _ -`, ending in `.html`). The shell serves it once to a sandboxed frame with an opaque origin. The page sees only its own questions, the theme and whether the ask is closed; it holds no token and cannot reach the shell's API.
 
-Start from an example in the plugin's `examples/` folder. Each has three parts in its script: what it asks (the data you change), the bridge (the same in every page) and the drawing.
+Start from an example in the plugin's `examples/` folder. Each has three parts in its script: what it asks (the data you change), the bridge (the same in every page) and the drawing; `brief.html` adds `cite` to the drawing, the helper a page that cites a link needs.
 
 ## The bridge
 
@@ -89,7 +89,17 @@ The page's policy and sandbox block these: plan without them.
 - Cookies, `localStorage`, `sessionStorage`, IndexedDB: nothing survives a reload except what `state` brings back.
 - Forms, `alert`, `confirm`, `prompt`, new windows or tabs, downloads, nested frames, workers, camera, microphone, location, full screen.
 - Controls named "Send", "Postpone", "Decline", "Close" or a chat: the user is told to trust only the shell's.
-- Open a link, or see one: the ask's `links` are the shell's to show. Refer to one by its name, in words ("see Requirements, under Links").
+- Open a link yourself, see one, or learn where it goes: a page may only ask the shell to show a link of its own question (below).
+
+## Citing a link
+
+Declare the link on the question the page answers (`links: [{ "name": "Retry loop", "file": "src/retry.ts" }]`), then cite it from a button with `cite("Retry loop", { lines: "12-25" })`, `{ anchor: "req-12" }` for a heading of a Markdown file, or nothing for the whole file. `cite` is one line: `const cite = (link, place = {}) => say({ type: "cite", link, ...place });`. The name is the link's declared `name`, exactly, and the page never writes a path or an address.
+
+- A citation is a **button**, never an `<a href>`: the page's policy blocks navigation. Make it a click handler's call and nothing else: the shell shows the link only when the user has just clicked in the page, and drops a cite posted on load, on `state` or on a timer.
+- A Markdown or source file opens beside the question, marked "Asked by the page". A web address or a document is only listed in the Links dialog, for the user to open there. A heading on a source file or lines on a web address are dropped.
+- One click gives one citation: after the shell shows one it shows no other until the user's activation has lapsed (about five seconds), so a page that cites twice for one click, or on two quick clicks, gets the first only.
+- Nothing comes back: no `state` change, no error. A name that no link of the page's questions has, or that two have, does nothing. Declare each link once, on the question that cites it, under a name no other question of the page uses.
+- Name what the user is about to read on the button ("Retry loop, lines 12 to 25").
 
 ## Libraries
 

@@ -18,6 +18,8 @@
   button[aria-pressed="true"] { background: var(--ink-1); color: var(--on-ink); border-color: var(--ink-1); }
   button:disabled { cursor: default; opacity: .6; }
   button small { display: block; opacity: .8; }
+  .sources { display: flex; flex-wrap: wrap; gap: max(var(--space-2, 8px), 4px); margin: 4px 0 12px; }
+  .sources button { min-height: 44px; }
   svg { width: 100%; max-width: 560px; height: auto; }
   svg text { fill: var(--body); font: 12px var(--font-sans, system-ui), sans-serif; }
   svg .box { fill: var(--surface); stroke: var(--line); }
@@ -37,6 +39,13 @@
   <li>Today's retry loop sends again <b>without a key</b>, so a retry after a timeout can reach the customer twice.</li>
   <li>The provider accepts an idempotency key and drops a repeat of the same key within 24 hours.</li>
 </ul>
+
+<h2>Sources</h2>
+<div class="sources">
+  <button type="button" data-link="Requirements" data-anchor="req-12">Requirements, REQ-12</button>
+  <button type="button" data-link="Retry loop" data-lines="12-25">retry.ts, lines 12 to 25</button>
+  <button type="button" data-link="Provider API">Provider API, idempotency</button>
+</div>
 
 <h2>Where a send can fail</h2>
 <svg role="img" aria-labelledby="flow-title flow-desc" viewBox="0 0 560 150">
@@ -110,6 +119,15 @@
     document.getElementById("options").append(button);
     return button;
   });
+
+  // Only a page that cites a link carries this: `link` is the name the ask declares for it, never a path.
+  // A citation is a button: the page's policy blocks an anchor's navigation. The shell shows the link
+  // beside the question only when the user has just clicked in the page, and says nothing back.
+  const cite = (link, place = {}) => say({ type: "cite", link, ...place });
+  for (const button of document.querySelectorAll(".sources button")) {
+    const { link, anchor, lines } = button.dataset;
+    button.addEventListener("click", () => cite(link, { ...(anchor && { anchor }), ...(lines && { lines }) }));
+  }
 
   function render() {
     const question = questionOf(QUESTION);
