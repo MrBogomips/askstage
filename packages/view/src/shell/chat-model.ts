@@ -147,7 +147,7 @@ export const textToSend = (box: string): string | undefined => {
 };
 
 /**
- * The composer's binding: the question a change request is for. "Ask for a change" is the only way
+ * The composer's binding: the question a change request is for. "Ask changes" is the only way
  * to bind the box, so a binding is always a change request. (The board protocol also carries a
  * message that names a question and asks for no change; the shell does not send one, and shows one
  * that came, `authorOf`.)
@@ -179,8 +179,8 @@ export const chatRefusalText = (reason: string): string =>
 /** The composer's box when nothing in particular is asked. */
 const ASK_OR_TELL = "Ask or tell the agent";
 
-/** What the row above the box says of the question the composer is bound to. */
-export const targetWords = (number: number): string => `Change to question ${number}`;
+/** What the reference inside the box says of the question the composer is bound to. */
+export const targetWords = (number: number, title: string): string => `Q${number} · ${title}`;
 
 /** What the box asks: what should change, while a change request is bound; else to be told or asked. */
 export const placeholderOf = (target: Target | undefined, number: number | undefined): string =>

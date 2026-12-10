@@ -184,7 +184,11 @@ export class Shell {
     this.#chat = new ChatColumn(
       this.#connection,
       () => this.#render(),
-      () => this.#extras.showChat(),
+      (questionId) => {
+        // From a narrow window the chat gives the main area back first.
+        this.#extras.showMain();
+        this.#select(questionId);
+      },
     );
     addEventListener("message", (event) => this.#heard(event));
     this.#feedback = new Feedback({

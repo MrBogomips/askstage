@@ -109,14 +109,12 @@ describe("whether the chat shows in place of the main area", () => {
     expect(chatOpenAfter(true, "main-speaks", true)).toBe(false);
     expect(chatOpenAfter(true, "ended", true)).toBe(false);
     expect(chatOpenAfter(false, "escape", true)).toBe(false);
-    expect(chatOpenAfter(false, "ask-change", true)).toBe(true);
-    expect(chatOpenAfter(true, "ask-change", true)).toBe(true);
     expect(chatOpenAfter(true, "window", true)).toBe(true);
     expect(chatOpenAfter(false, "window", true)).toBe(false);
   });
 
   test("a window of 700 px and more has the column back and nothing opens or stays open", () => {
-    for (const event of ["toggle", "escape", "ask-change", "window"] as const) {
+    for (const event of ["toggle", "escape", "window"] as const) {
       expect(chatOpenAfter(true, event, false)).toBe(false);
       expect(chatOpenAfter(false, event, false)).toBe(false);
     }

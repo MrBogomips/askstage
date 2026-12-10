@@ -700,21 +700,18 @@ describe("the layout and the keyboard", () => {
           bar: box("page-bar"),
           head: box("page-head"),
           links: box("links-open"),
-          ask: box("ask-change"),
         };
       });
-      const { bar, head, links, ask: change } = boxes;
-      if (bar === null || head === null || links === null || change === null) {
+      const { bar, head, links } = boxes;
+      if (bar === null || head === null || links === null) {
         throw new Error(`a part of the bar is missing at ${width}`);
       }
-      // One row: the three share a line, the bar is as tall as a button and no part leaves it.
-      expect(Math.abs(links.top - change.top)).toBeLessThan(2);
+      // One row: the two share a line, the bar is as tall as a button and no part leaves it.
       expect(Math.abs(head.top - bar.top)).toBeLessThan(14);
       expect(bar.bottom - bar.top).toBeLessThan(54);
-      expect(links.right).toBeLessThanOrEqual(change.left + 1);
       expect(head.right).toBeLessThanOrEqual(links.left + 1);
-      expect(change.right).toBeLessThanOrEqual(bar.right + 1);
-      // Links is before "Ask for a change" and keeps its number at every width.
+      expect(links.right).toBeLessThanOrEqual(bar.right + 1);
+      // Links keeps its number at every width.
       expect(await board.part("links-open").getAttribute("aria-label")).toBe("Links 3");
       expect(await board.part("links-open").locator(".as-links-count").isVisible()).toBe(true);
     }

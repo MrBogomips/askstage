@@ -4,7 +4,7 @@ import { SHELL_BODY } from "../src/shell/document.ts";
 import { drawPageHead, markReadOnly } from "../src/shell/page-head.ts";
 
 // The page's head, one row (EXPERIENCE.md, section 1, "Page frame"; DESIGN.md, section 6, "Page
-// frame"): what the head holds for a page and for a plain question, and "Ask for a change".
+// frame"): what the head holds for a page and for a plain question, and "Links".
 
 const window = new Window();
 const globals = globalThis as unknown as { document?: unknown };
@@ -88,29 +88,14 @@ describe("the head of a plain question", () => {
   });
 });
 
-describe("Ask for a change", () => {
-  const button = () => {
+describe("Links", () => {
+  test("stands with the head in the page's bar, after it", () => {
     const box = window.document.createElement("div");
     box.innerHTML = SHELL_BODY;
-    return box.querySelector('[data-shell="ask-change"]') as unknown as HTMLElement;
-  };
-
-  test("is a quiet button with a pencil, long and short words, and a name of its own", () => {
-    const ask = button();
-    expect(ask.className).toBe("as-btn as-quiet");
-    expect(ask.getAttribute("aria-label")).toBe("Ask for a change");
-    expect(ask.firstElementChild?.getAttribute("class")).toBe("as-icon");
-    expect(ask.querySelector(".as-ask-long")?.textContent).toBe("Ask for a change");
-    expect(ask.querySelector(".as-ask-short")?.textContent).toBe("Change");
-  });
-
-  test("stands with the head in the page's bar, after it and after Links", () => {
-    const bar = button().parentElement as HTMLElement;
-    expect(bar.getAttribute("data-shell")).toBe("page-bar");
+    const bar = box.querySelector('[data-shell="page-bar"]') as unknown as HTMLElement;
     expect([...bar.children].map((child) => child.getAttribute("data-shell"))).toEqual([
       "page-head",
       "links-open",
-      "ask-change",
     ]);
   });
 

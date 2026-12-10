@@ -159,8 +159,8 @@ describe("the composer", () => {
 });
 
 describe("the composer bound to a question", () => {
-  test("a change request is named above the box, and the box asks what should change", () => {
-    expect(targetWords(2)).toBe("Change to question 2");
+  test("a change request is named inside the box, and the box asks what should change", () => {
+    expect(targetWords(2, "Retries")).toBe("Q2 · Retries");
     expect(placeholderOf({ questionId: "q2" }, 2)).toBe("What should change on question 2?");
   });
 

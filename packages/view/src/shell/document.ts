@@ -33,7 +33,6 @@ ${HEADER_MARKUP}
       <div data-shell="page-bar" class="as-page-bar">
         <p data-shell="page-head" class="as-frame-head"></p>
         <button data-shell="links-open" class="as-btn as-quiet as-links-open" type="button" aria-haspopup="dialog" aria-label="Links" hidden>${iconMarkup("link")}<span class="as-links-word">Links</span><span class="as-links-count"></span></button>
-        <button data-shell="ask-change" class="as-btn as-quiet" type="button" aria-label="Ask for a change">${iconMarkup("change")}<span class="as-ask-long">Ask for a change</span><span class="as-ask-short">Change</span></button>
       </div>
       <div data-shell="page-trouble" class="as-warn" role="alert" hidden></div>
       <div data-shell="page-body" class="as-frame-body"></div>

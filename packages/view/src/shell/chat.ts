@@ -42,6 +42,7 @@ export class ChatColumn {
   readonly #send: HTMLButtonElement;
   readonly #note: HTMLElement;
   readonly #askChange: HTMLButtonElement;
+  readonly #show: (questionId: string) => void;
   readonly #status: HTMLElement;
   readonly #statusText: HTMLElement;
   /** The head of the chat, where the status stands while the chat is a column. */
@@ -55,18 +56,26 @@ export class ChatColumn {
   #chip = "";
 
   /**
-   * `changed` is called when a mark on the list appears: the shell draws the list again. `reveal`
-   * is called before the composer takes focus: in a narrow window the chat is out of view until it is.
+   * `changed` is called when a mark on the list appears: the shell draws the list again. `show` is
+   * called with the question the reference names, when the user asks to see it again.
    */
-  constructor(connection: ChatRequester, changed: () => void, reveal: () => void = () => {}) {
+  constructor(
+    connection: ChatRequester,
+    changed: () => void,
+    show: (questionId: string) => void = () => {},
+  ) {
     this.#connection = connection;
     this.#changed = changed;
+    this.#show = show;
     this.#thread = el("ol", { "data-shell": "thread", class: "as-thread" });
     this.#target = targetRow();
     this.#target.clear.addEventListener("click", () => {
       this.#bind(undefined);
       // The button goes with its row: the focus must not stay on it.
       this.#text.focus();
+    });
+    this.#target.text.addEventListener("click", () => {
+      if (this.#bound !== undefined) this.#show(this.#bound.questionId);
     });
     this.#text = el("textarea", {
       "data-shell": "composer-text",
@@ -78,6 +87,7 @@ export class ChatColumn {
     });
     const foot = composerFoot();
     this.#send = foot.send;
+    this.#askChange = foot.ask;
     this.#note = el("p", {
       "data-shell": "composer-note",
       class: "as-warn",
@@ -87,8 +97,12 @@ export class ChatColumn {
     this.#composer = el(
       "form",
       { "data-shell": "composer", class: "as-composer" },
-      this.#target.element,
-      this.#text,
+      el(
+        "div",
+        { "data-shell": "composer-box", class: "as-composer-box" },
+        this.#target.element,
+        this.#text,
+      ),
       foot.element,
       this.#note,
     );
@@ -97,6 +111,17 @@ export class ChatColumn {
       this.#submit();
     });
     this.#text.addEventListener("keydown", (event) => {
+      if (
+        event.key === "Backspace" &&
+        this.#bound !== undefined &&
+        this.#text.selectionStart === 0 &&
+        this.#text.selectionEnd === 0
+      ) {
+        // At the very start of the text the reference goes whole, as its cross does.
+        event.preventDefault();
+        this.#bind(undefined);
+        return;
+      }
       if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
       event.preventDefault();
       this.#submit();
@@ -127,11 +152,9 @@ export class ChatColumn {
     place();
     narrow.addEventListener("change", place);
 
-    this.#askChange = part<HTMLButtonElement>("ask-change");
     this.#askChange.addEventListener("click", () => {
       if (this.#active === undefined) return;
       this.#bind({ questionId: this.#active });
-      reveal();
       this.#text.focus();
     });
   }
@@ -144,7 +167,6 @@ export class ChatColumn {
     this.#drawChip(board);
     this.#drawThread(board);
     const closed = board.state.closed !== undefined;
-    this.#askChange.hidden = closed;
     if (closed) {
       // The composer goes with the session: nothing can be said to a closed board.
       this.#composer.remove();
@@ -222,7 +244,9 @@ export class ChatColumn {
         ? -1
         : board.document.questions.findIndex((q) => q.id === target.questionId);
     const number = index < 0 ? undefined : index + 1;
-    if (target !== undefined && number !== undefined) this.#target.say(targetWords(number));
+    const title = index < 0 ? "" : (board.document.questions[index]?.title ?? "");
+    if (target !== undefined && number !== undefined) this.#target.say(targetWords(number, title));
+    this.#askChange.setAttribute("aria-pressed", String(target !== undefined));
     this.#text.placeholder = placeholderOf(target, number);
   }
 
@@ -231,6 +255,7 @@ export class ChatColumn {
     if (this.#board !== undefined) this.#drawTarget(this.#board);
     else {
       this.#target.element.hidden = target === undefined;
+      this.#askChange.setAttribute("aria-pressed", String(target !== undefined));
       this.#text.placeholder = placeholderOf(undefined, undefined);
     }
   }

@@ -44,16 +44,31 @@ export const threadEmptyNode = (): HTMLLIElement =>
     "Ask the agent about a question, or tell it what to change.",
   );
 
-/** The composer's foot: the hint in two lines, and Send, an outlined button of its own. */
+/**
+ * The composer's foot: "Ask changes" before Send, then the hint on a line of its own. Send is an
+ * outlined button; "Ask changes" is pressed while a note is bound to a question.
+ */
 export const composerFoot = (): {
   readonly element: HTMLDivElement;
   readonly send: HTMLButtonElement;
+  readonly ask: HTMLButtonElement;
 } => {
   const send = el(
     "button",
     { type: "submit", "data-shell": "composer-send", class: "as-btn" },
     el("span", {}, "Send"),
     icon("send"),
+  );
+  const ask = el(
+    "button",
+    {
+      type: "button",
+      "data-shell": "ask-change",
+      class: "as-btn as-ask-changes",
+      "aria-pressed": "false",
+    },
+    icon("change"),
+    el("span", {}, "Ask changes"),
   );
   const hint = el(
     "span",
@@ -62,34 +77,57 @@ export const composerFoot = (): {
     el("span", {}, "Shift+Enter for a new line"),
   );
   return {
-    element: el("div", { "data-shell": "composer-foot", class: "as-composer-foot" }, hint, send),
+    element: el(
+      "div",
+      { "data-shell": "composer-foot", class: "as-composer-foot" },
+      hint,
+      ask,
+      send,
+    ),
     send,
+    ask,
   };
 };
 
-/** The row above the box: the question a request is about, and Cancel. Hidden until bound. */
+/**
+ * The reference inside the box, above the text: a pencil, the question's number and title, and a
+ * cross. One piece: the cross removes it whole; its name shows the question again. Hidden until bound.
+ */
 export const targetRow = (): {
   readonly element: HTMLElement;
-  readonly text: HTMLElement;
+  readonly text: HTMLButtonElement;
   readonly clear: HTMLButtonElement;
   readonly say: (words: string) => void;
 } => {
-  const words = el("span", {});
-  const text = el("span", { "data-shell": "composer-target-text", class: "as-target-mark" });
-  text.append(icon("change", "s"), words);
+  const text = el("button", {
+    type: "button",
+    "data-shell": "composer-target-text",
+    class: "as-target-mark",
+  });
   const clear = el(
     "button",
-    { type: "button", "data-shell": "composer-clear", class: "as-btn as-quiet as-target-cancel" },
-    "Cancel",
+    {
+      type: "button",
+      "data-shell": "composer-clear",
+      class: "as-target-cancel",
+      "aria-label": "Remove the reference: the message goes as a plain chat message",
+    },
+    icon("x", "s"),
   );
-  const element = el("p", { "data-shell": "composer-target", class: "as-target-row" }, text, clear);
+  const element = el(
+    "p",
+    { "data-shell": "composer-target", class: "as-target-row" },
+    icon("change", "s"),
+    text,
+    clear,
+  );
   element.hidden = true;
   return {
     element,
     text,
     clear,
     say: (said) => {
-      words.textContent = said;
+      text.textContent = said;
     },
   };
 };

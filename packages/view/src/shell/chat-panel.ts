@@ -1,6 +1,6 @@
 // The chat in a narrow window (EXPERIENCE.md, section 1; docs/shell-seams.md, parts `chat-toggle`
 // and `root[data-chat]`): under 700 px wide the chat is not a column, and shows in place of the main
-// area while the root has `data-chat="open"`. The header's "Chat" button and "Ask for a change" open
+// area while the root has `data-chat="open"`. The header's "Chat" button opens
 // it; the button, Escape and a window wide enough for the column close it. When the main area comes
 // back, `back` runs: what a page handed over meanwhile was not seen, so its hold starts again (threat
 // model, T-4). The button carries `data-unread` while the agent said something with the chat out of
@@ -68,11 +68,6 @@ export class ChatPanel {
   /** The header's Send brings the main area back first: the answers are shown there (Issue #154). */
   showMain(): void {
     this.#event("send-all");
-  }
-
-  /** "Ask for a change": the chat shows, so the composer it focuses is there to take the focus. */
-  reveal(): void {
-    this.#event("ask-change");
   }
 
   /** The board drew: the thread may have grown while the chat was out of view. */

@@ -27,29 +27,14 @@
   color: var(--text);
 }
 
-/* With Links in the bar, "Ask for a change" gives way a Links' width (105 px) sooner than it does
-   alone (page-head.css): "Change" below 615 px (the head's long words need 340 px, the long button
-   169 and Links 105), and last the two buttons keep their icons alone, Links with its number, below
-   480 px, where the plain question's head ("Plain question", "drawn by the shell": 256 px) would
-   otherwise be cut. The number is up to four digits, 27 px more than one. The head's own words give
-   way by the head's width, so they follow without a rule here. */
-@container bar (max-width: 614.98px) {
-  .as-page-bar:has(> .as-links-open:not([hidden])) .as-ask-long {
-    display: none;
-  }
-
-  .as-page-bar:has(> .as-links-open:not([hidden])) .as-ask-short {
-    display: inline;
-  }
-}
-
+/* Under 480 px the plain question's head ("Plain question", "drawn by the shell": 256 px) would
+   otherwise be cut: Links keeps its icon and number alone. The number is up to four digits. */
 @container bar (max-width: 479.98px) {
-  .as-page-bar:has(> .as-links-open:not([hidden])) > .as-btn > :is(.as-ask-long, .as-ask-short),
   .as-page-bar > .as-links-open:not([hidden]) .as-links-word {
     display: none;
   }
 
-  /* Icon and number alone, closer: the pencil beside it is as narrow as a button gets. */
+  /* Icon and number alone, closer. */
   .as-page-bar > .as-links-open:not([hidden]) {
     gap: var(--space-1);
     padding-inline: 6px;

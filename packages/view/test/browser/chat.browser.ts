@@ -148,7 +148,7 @@ describe("the chat", () => {
 });
 
 describe("the change request", () => {
-  test("Ask for a change binds the composer, marks the question, and a rewrite clears the mark", async () => {
+  test("Ask changes binds the composer, marks the question, and a rewrite clears the mark", async () => {
     const source = await Bun.file(join(import.meta.dir, "pages", "probe.html")).text();
     const file = world.session.writePage("change.html", source);
     const ask = await world.session.ask({
@@ -171,7 +171,7 @@ describe("the change request", () => {
     expect(await mark.count()).toBe(0);
 
     await board.part("ask-change").click();
-    expect(await board.text("composer-target")).toContain("Change to question 2");
+    expect(await board.text("composer-target")).toContain("Q2 · Second");
     expect(
       await board.page.evaluate(() => document.activeElement?.getAttribute("data-shell")),
     ).toBe("composer-text");
@@ -254,7 +254,7 @@ describe("the status chip", () => {
     );
     expect(await closing.locator("bdi").textContent()).toBe("All done here.");
     expect(await board.part("composer").count()).toBe(0);
-    expect(await board.shown("ask-change")).toBe(false);
+    expect(await board.part("ask-change").count()).toBe(0);
     await waiting;
     await board.close();
   });
