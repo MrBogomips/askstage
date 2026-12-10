@@ -1,18 +1,18 @@
 name: CI
 
-# Pull requests and pushes to main run on Linux only, the platform the release is built and smoked
-# on; GitHub's standard runners cost nothing for a public repository, so another platform would be
-# a choice, not a cost. Every change runs the same one job, so its status name never changes.
+# Pull requests run on Linux only, the platform the release is built and smoked on; GitHub's
+# standard runners cost nothing for a public repository, so another platform would be a choice, not
+# a cost. A merge to main runs nothing more: the pull request's run checked the same code. Every
+# change runs the same one job, so its status name never changes. The full browser suite is
+# browser.yml, run by hand.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to a pull request cancels the run it supersedes; a push to main is never cancelled.
+# A newer push to a pull request cancels the run it supersedes.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -21,7 +21,7 @@ jobs:
   check:
     name: Setup and check
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,9 +32,10 @@ jobs:
         env:
           # Read-only: the licence check may ask the GitHub API about dependencies.
           GITHUB_TOKEN: ${{ github.token }}
-      # The browser tests drive the real shell in Chromium, at the version the pinned Playwright
-      # installs; they run after the checks, so a failed check never waits for a browser download.
+      # The smoke drives the real shell in Chromium, at the version the pinned Playwright installs,
+      # on the happy path: the page frame, an answer sent, the chat, the links, the closing screen.
+      # It runs after the checks, so a failed check never waits for a browser download.
       - name: Install Chromium
         run: bunx playwright install --with-deps chromium
-      - name: Browser tests
-        run: bun run test:browser
+      - name: Browser smoke
+        run: bun run test:browser:smoke
