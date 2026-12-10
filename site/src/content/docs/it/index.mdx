@@ -36,7 +36,7 @@ import compareLight from "../../../assets/screenshots/sequence-light.png";
   <Fragment slot="visual">
     <CycleDiagram
       title="Come una domanda arriva a te e la risposta torna indietro"
-      description="Avvii AskStage con /askstage. L'agente scrive le sue domande come pagine; AskStage le inquadra su una bacheca locale nel browser; tu guardi, clicchi e ne discuti; le risposte tornano all'agente in JSON mentre continua a lavorare. Tutto resta su 127.0.0.1."
+      description="Avvii AskStage con /askstage. L'agente scrive le sue domande come pagine; AskStage le inquadra su una bacheca locale nel browser; tu guardi, clicchi e ne discuti; le risposte tornano all'agente in JSON mentre continua a lavorare. AskStage ascolta su 127.0.0.1 e non fa chiamate in uscita."
       steps={[
         { name: "Chiedi", detail: "/askstage …" },
         { name: "Pagine", detail: "dall'agente" },
@@ -104,7 +104,7 @@ import compareLight from "../../../assets/screenshots/sequence-light.png";
 <LandingSection
   title="Prompt che costruiscono un palcoscenico"
   id="prompts"
-  lede="Tu descrivi la decisione; l'agente costruisce la pagina. Scrivi /askstage e ciò che ti serve: l'agente non può avviare AskStage da solo, quindi una bacheca si apre solo quando la chiedi tu."
+  lede="Tu descrivi la decisione; l'agente costruisce la pagina. Scrivi /askstage e ciò che ti serve: l'agente non può caricare AskStage da solo e gli è detto di non aprire una bacheca senza, quindi la bacheca si apre quando la chiedi tu."
 >
 
 ```text
@@ -128,7 +128,7 @@ Il primo costruisce la roadmap qui sopra, il secondo il diagramma di sequenza. [
 >
   <BlockGrid>
     <Block title="Ogni domanda, raggruppata" code="elenco" ink={1}>Lo stato di ogni domanda a colpo d'occhio: aperta, pronta da inviare, inviata.</Block>
-    <Block title="La pagina dell'agente, isolata" code="pagina" ink={2}>Non raggiunge la rete, i tuoi file né i comandi delle tue risposte.</Block>
+    <Block title="La pagina dell'agente, isolata" code="pagina" ink={2}>Non ha alcun token e non raggiunge i tuoi file né i comandi delle tue risposte.</Block>
     <Block title="Invia, rimanda, rifiuta" code="risposte" ink={3}>Solo tu agisci sulle tue risposte, e le bozze ti aspettano.</Block>
     <Block title="L'agente, a un messaggio" code="chat" ink={1}>Domande, richieste di modifica, e ciò che l'agente sta facendo.</Block>
   </BlockGrid>

@@ -18,10 +18,10 @@ importers:
         specifier: 0.8.0
         version: 0.8.0(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))
       '@mrbogomips/seo':
-        specifier: ^0.10.0
+        specifier: 0.10.0
         version: 0.10.0(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.7.0)(playwright-core@1.65.1)
       '@mrbogomips/theme':
-        specifier: ^0.12.0
+        specifier: 0.12.0
         version: 0.12.0(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.7.0)(playwright-core@1.65.1)
       astro:
         specifier: 7.4.13

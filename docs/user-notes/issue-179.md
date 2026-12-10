@@ -13,7 +13,7 @@ What a user gets: the documentation site opens on a home page that says what Ask
   - the local guarantees;
   - the install commands;
   - where to go next.
-- **The prompt gallery** (`/prompts/`, in English and Italian). It says that only the user can start AskStage, by typing `/askstage`: the agent cannot start it by itself, so a board opens only when the user wants one, the user chooses which work deserves a page, and the command loads the guide that teaches the agent to ask well. It notes the one exception, the asking rule, which the user sets. Then it gives six prompts, each starting with `/askstage`: plan a release, decide an architecture question with the code at hand, review a document, weigh a trade-off, set priorities, and settle the decisions before a large change. Each prompt says what it builds, and the page ends with how to write your own.
+- **The prompt gallery** (`/prompts/`, in English and Italian). It says that only the user can start AskStage, by typing `/askstage`: the agent cannot load its skill by itself and is told not to open a board without it, so a board opens when the user wants one, the user chooses which work deserves a page, and the command loads the guide that teaches the agent to ask well. It notes the one exception, the asking rule, which the user sets. Then it gives six prompts, each starting with `/askstage`: plan a release, decide an architecture question with the code at hand, review a document, weigh a trade-off, set priorities, and settle the decisions before a large change. Each prompt says what it builds, and the page ends with how to write your own.
 - **The parts of the board**, which the old home page described, are now the first section of "Layout, themes and preferences".
 
 ## Settings

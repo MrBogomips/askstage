@@ -36,7 +36,7 @@ import compareLight from "../../assets/screenshots/sequence-light.png";
   <Fragment slot="visual">
     <CycleDiagram
       title="How a question reaches you and its answer goes back"
-      description="You start AskStage with /askstage. The agent writes its questions as pages; AskStage frames them on a local board in your browser; you look, click and talk them over; your answers go back to the agent as JSON while it keeps working. Everything stays on 127.0.0.1."
+      description="You start AskStage with /askstage. The agent writes its questions as pages; AskStage frames them on a local board in your browser; you look, click and talk them over; your answers go back to the agent as JSON while it keeps working. AskStage itself listens on 127.0.0.1 and makes no outbound call."
       steps={[
         { name: "You ask", detail: "/askstage …" },
         { name: "Pages", detail: "by the agent" },
@@ -104,7 +104,7 @@ import compareLight from "../../assets/screenshots/sequence-light.png";
 <LandingSection
   title="Prompts that build a stage"
   id="prompts"
-  lede="You describe the decision; the agent builds the page. Type /askstage and what you need: the agent cannot start AskStage by itself, so a board opens only when you ask for one."
+  lede="You describe the decision; the agent builds the page. Type /askstage and what you need: the agent cannot load AskStage by itself and is told not to open a board without it, so a board opens when you ask for one."
 >
 
 ```text
@@ -128,7 +128,7 @@ The first builds the roadmap above, the second the sequence diagram. [More promp
 >
   <BlockGrid>
     <Block title="Every question, grouped" code="list" ink={1}>Each question's state at a glance: open, ready to send, sent.</Block>
-    <Block title="The agent's page, sandboxed" code="page" ink={2}>It cannot reach the network, your files or the controls of your answers.</Block>
+    <Block title="The agent's page, sandboxed" code="page" ink={2}>It holds no token and cannot reach your files or the controls of your answers.</Block>
     <Block title="Send, postpone, decline" code="answers" ink={3}>Only you act on your answers, and your drafts wait for you.</Block>
     <Block title="The agent, a message away" code="chat" ink={1}>Questions, change requests, and what the agent is doing now.</Block>
   </BlockGrid>
