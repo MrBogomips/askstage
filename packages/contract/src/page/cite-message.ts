@@ -40,7 +40,10 @@ export const checkCiteMessage = (
   if (!isOneLine(link, PAGE_LIMITS.linkNameChars)) return { ok: false };
   if (anchor !== undefined && lines !== undefined) return { ok: false };
   if (anchor !== undefined) {
-    if (typeof anchor !== "string" || !anchorShows(anchor)) return { ok: false };
+    // The length first: a page's string can be as long as it likes, and nothing below should read it.
+    if (typeof anchor !== "string" || anchor.length > PAGE_LIMITS.linkNameChars)
+      return { ok: false };
+    if (!anchorShows(anchor)) return { ok: false };
     // As a citation writes it: a Markdown target with an anchor, whose fragment is the anchor itself.
     const resolved = resolveCitation(`x.md#${anchor}`);
     if (!resolved.ok || resolved.fragment !== anchor) return { ok: false };

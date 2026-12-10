@@ -57,7 +57,7 @@
   font-size: var(--text-small);
 }
 
-/* "Asked by the page": the mark of a Links dialog a page's citation brought up (Issue #165). */
+/* "Asked by the page": the mark of a Links dialog a page's citation brought up (the page citation of contract 1.5). */
 .as-links-origin {
   margin: 0;
   font-size: var(--text-small);
