@@ -65,7 +65,7 @@ describe("the empty thread", () => {
 });
 
 describe("the composer's foot", () => {
-  test("holds the hint, in two lines, and Send", () => {
+  test("holds the hint, in two lines, Ask changes and Send, in that order", () => {
     const foot = composerFoot();
     expect(foot.element.className).toBe("as-composer-foot");
     expect(foot.element.getAttribute("data-shell")).toBe("composer-foot");
@@ -75,7 +75,11 @@ describe("the composer's foot", () => {
       "Enter to send",
       "Shift+Enter for a new line",
     ]);
-    expect(foot.element.children[1]).toBe(foot.send);
+    expect(foot.element.children[1]).toBe(foot.ask);
+    expect(foot.element.children[2]).toBe(foot.send);
+    expect(foot.ask.getAttribute("data-shell")).toBe("ask-change");
+    expect(foot.ask.getAttribute("aria-pressed")).toBe("false");
+    expect(foot.ask.textContent).toBe("Ask changes");
   });
 
   test("Send is an outlined button: a submit with the send icon and no variant", () => {
@@ -90,25 +94,23 @@ describe("the composer's foot", () => {
   });
 });
 
-describe("the row that names the question", () => {
-  test("is a row of the question's words and a quiet Cancel", () => {
+describe("the reference inside the box", () => {
+  test("is one piece: a pencil, the question's name as a control and a cross", () => {
     const row = targetRow();
     expect(row.element.getAttribute("data-shell")).toBe("composer-target");
-    expect(row.element.className).toBe("as-target-row");
     expect(row.element.hidden).toBe(true);
+    expect(found(row.element, "svg.as-icon")).not.toBeNull();
     expect(row.text.getAttribute("data-shell")).toBe("composer-target-text");
-    expect(row.text.className).toBe("as-target-mark");
-    expect(found(row.text, "svg.as-icon")).not.toBeNull();
+    expect(row.text.type).toBe("button");
     expect(row.clear.getAttribute("data-shell")).toBe("composer-clear");
-    expect(row.clear.className).toBe("as-btn as-quiet as-target-cancel");
-    expect(row.clear.textContent).toBe("Cancel");
     expect(row.clear.type).toBe("button");
+    expect(row.clear.getAttribute("aria-label")).toContain("Remove the reference");
   });
 
-  test("says its words in a span after the icon", () => {
+  test("says the number and the title in the name, the title isolated (T-10)", () => {
     const row = targetRow();
-    row.say("Change to question 3");
-    expect(row.text.textContent).toBe("Change to question 3");
-    expect(found(row.text, "span").textContent).toBe("Change to question 3");
+    row.say(3, "Retries");
+    expect(row.text.textContent).toBe("Q3 · Retries");
+    expect(row.text.querySelector("bdi")?.textContent).toBe("Retries");
   });
 });

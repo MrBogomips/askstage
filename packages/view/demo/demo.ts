@@ -78,11 +78,7 @@ const answers = new AnswersDrawer({
   redrawPlain: () => undefined,
   read: () => undefined,
 });
-const chat = new ChatColumn(
-  session,
-  () => render(),
-  () => extras.showChat(),
-);
+const chat = new ChatColumn(session, () => render());
 
 // The page: a made-up one in a frame for the questions that have one, the plain form for the rest.
 let frame: HTMLIFrameElement | undefined;

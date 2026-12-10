@@ -317,7 +317,6 @@ describe("the page's head, one row", () => {
         };
         const rect = (node: Element) => node.getBoundingClientRect();
         const kids = [...head.children].filter((c) => getComputedStyle(c).display !== "none");
-        const change = document.querySelector('[data-shell="ask-change"]') as HTMLElement;
         return {
           width:
             head.clientWidth -
@@ -336,20 +335,9 @@ describe("the page's head, one row", () => {
           oneRow:
             Math.max(...kids.map((c) => rect(c).top)) <
             Math.min(...kids.map((c) => rect(c).bottom)),
-          barWidth: rect(bar).width,
-          changeWidth: rect(change).width,
           overflow: kids
             .filter((c) => !c.classList.contains("as-fh-file"))
             .some((c) => rect(c).right > rect(head).right + 0.5),
-          barHeight: rect(bar).height,
-          changeInside:
-            rect(change).bottom <= rect(bar).bottom + 0.5 &&
-            rect(change).right <= rect(bar).right + 0.5,
-          changeHeight: rect(change).height,
-          shortWord:
-            getComputedStyle(change.querySelector(".as-ask-short") as Element).display !== "none",
-          longWord:
-            getComputedStyle(change.querySelector(".as-ask-long") as Element).display !== "none",
         };
       });
       const at = `at ${width} px (head ${state.width})`;
@@ -357,8 +345,6 @@ describe("the page's head, one row", () => {
       expect([at, state.labelCase]).toEqual([at, "uppercase"]);
       expect([at, state.oneRow]).toEqual([at, true]);
       expect([at, state.overflow]).toEqual([at, false]);
-      expect([at, state.changeInside]).toEqual([at, true]);
-      expect([at, state.barHeight <= state.changeHeight + 16]).toEqual([at, true]);
       expect([at, state.sandbox]).toEqual([at, true]);
       // The ladder: the revision, then the file, then the long words.
       expect([at, state.revision]).toEqual([at, state.width >= 520]);
@@ -367,15 +353,11 @@ describe("the page's head, one row", () => {
       expect([at, state.short]).toEqual([at, state.width < 340]);
       expect([at, state.qlong]).toEqual([at, state.width >= 290]);
       expect([at, state.qshort]).toEqual([at, state.width < 290]);
-      // "Ask for a change" reads "Change" under 700 px wide, and is its pencil alone in a short bar.
-      const long = width >= 700 && state.barWidth >= 540;
-      expect([at, state.longWord]).toEqual([at, long && state.barWidth >= 330]);
-      expect([at, state.shortWord]).toEqual([at, !long && state.barWidth >= 330]);
     }
     await board.close();
   });
 
-  test("a screen reader hears one of each pair of words, and the button keeps its name with its pencil alone", async () => {
+  test("a screen reader hears one of each pair of words", async () => {
     const source = await Bun.file(new URL("./pages/probe.html", import.meta.url)).text();
     const file = world.session.writePage("Head2.html", source);
     const board = await open(
@@ -391,22 +373,14 @@ describe("the page's head, one row", () => {
     expect(wide).toContain("Question 1");
     expect(wide).not.toContain("Agent page");
     expect(wide).not.toContain("Q 1");
-    await board.page.setViewportSize({ width: 360, height: 600 });
+    await board.page.setViewportSize({ width: 300, height: 600 });
     await board.page.waitForTimeout(80);
     const narrow = await board.part("page-head").ariaSnapshot();
     expect(narrow).toContain("Agent page");
     expect(narrow).toContain("Q 1");
     expect(narrow).not.toContain("Page by the agent");
-    // In the shortest bar (700 px wide: the list and the chat at their least) the button is its
-    // pencil alone.
     await board.page.setViewportSize({ width: 700, height: 800 });
     await board.page.waitForTimeout(80);
-    const ask = board.page.getByRole("button", { name: "Ask for a change" });
-    expect(await ask.count()).toBe(1);
-    expect((await box(board.part("page-bar"))).width).toBeLessThan(330);
-    expect(await ask.locator(".as-icon").isVisible()).toBe(true);
-    expect(await ask.locator(".as-ask-short").isVisible()).toBe(false);
-    expect(await ask.locator(".as-ask-long").isVisible()).toBe(false);
     const sandbox = await box(board.part("page-head").locator(".as-frame-sandbox"));
     const head = await box(board.part("page-head"));
     expect(sandbox.x + sandbox.width).toBeLessThanOrEqual(head.x + head.width);
@@ -445,14 +419,12 @@ describe('the page\'s head once the session is closed (DESIGN.md, section 1, "Re
         ),
         whole: parts.every((node) => node.getBoundingClientRect().right <= inner + 0.5),
         previous: head.querySelector(".as-frame-readonly")?.previousElementSibling?.className,
-        change: getComputedStyle(document.querySelector('[data-shell="ask-change"]') as Element)
-          .display,
         colour: getComputedStyle(head.querySelector(".as-frame-readonly") ?? head).color,
         warn: getComputedStyle(document.documentElement).getPropertyValue("--warn").trim(),
       };
     });
 
-  test("an open board says nothing of it; once the agent closed, the head says Read-only after Sandboxed, and Ask for a change is gone", async () => {
+  test("an open board says nothing of it; once the agent closed, the head says Read-only after Sandboxed", async () => {
     const source = await Bun.file(new URL("./pages/probe.html", import.meta.url)).text();
     const file = world.session.writePage("ReadOnly.html", source);
     const board = await open(
@@ -479,7 +451,6 @@ describe('the page\'s head once the session is closed (DESIGN.md, section 1, "Re
       "as-fh-meta",
       "as-fh-meta",
     ]);
-    expect(found.change).toBe("none");
     await board.close();
   });
 

@@ -140,11 +140,6 @@ export class BoardExtras {
     this.#chatPanel.showMain();
   }
 
-  /** "Ask for a change" in a narrow window: the chat shows before the composer takes focus. */
-  showChat(): void {
-    this.#chatPanel.reveal();
-  }
-
   /** The shell drew the board. */
   render(board: Board, active: string, changeAsked: ReadonlySet<string> = new Set()): void {
     this.#board = board;

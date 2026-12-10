@@ -66,38 +66,108 @@
   border-color: var(--ink-1);
 }
 
-/* The question a change request is about, above the box, with its way out. */
-.as-target-row:not([hidden]) {
+/* The box: the reference above the text, both inside one frame (DESIGN.md, "Chat"). */
+.as-composer-box {
+  flex: none;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-width: 0;
-  margin: 0;
+  flex-direction: column;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
+  background: var(--ground);
 }
 
-.as-target-mark {
-  display: inline-flex;
+.as-composer-box:focus-within {
+  outline: 2px solid var(--ink-1);
+  outline-offset: 2px;
+}
+
+.as-composer-box > textarea.as-field {
+  min-height: 68px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  resize: none;
+}
+
+/* The reference: one piece, a pencil, the question's name (a control) and a cross. */
+.as-composer-box > .as-target-row:not([hidden]) {
+  display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
+  margin: 6px 6px 0;
+  padding: 2px 2px 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
   color: var(--text);
   font-size: var(--text-small);
   font-weight: 600;
 }
 
-.as-target-mark > .as-icon {
+.as-target-row > .as-icon {
+  flex: none;
   color: var(--ink-1);
 }
 
-.as-target-mark > span {
+.as-target-mark {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-/* The line above the box is 12 px lower than the other controls (DESIGN.md, "Targets"). */
-.as-btn.as-target-cancel {
+.as-target-mark:hover {
+  text-decoration: underline;
+}
+
+.as-target-cancel {
   flex: none;
-  min-height: calc(var(--target) - 12px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--body);
+  cursor: pointer;
+}
+
+.as-target-cancel:hover {
+  background: var(--line);
+}
+
+/* "Ask changes" stands before Send, outlined like it; pressed while a note is bound. The hint takes a
+   line of its own below. */
+.as-composer-foot {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.as-composer-foot > .as-composer-hint {
+  order: 3;
+  flex: 0 0 100%;
+}
+
+.as-composer-foot > .as-ask-changes {
+  flex: none;
+  margin-right: auto;
+  border-color: var(--edge);
+}
+
+.as-ask-changes[aria-pressed="true"] {
+  border-color: var(--ink-1);
+  box-shadow: inset 0 0 0 1px var(--ink-1);
 }

@@ -128,10 +128,6 @@ body {
   flex: 1;
   min-width: 0;
 }
-[data-shell="ask-change"] {
-  flex: none;
-  white-space: nowrap;
-}
 [data-shell="page-body"] {
   flex: 1;
   display: flex;

@@ -108,16 +108,17 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     await board.close();
   });
 
-  test("Ask for a change opens the chat with the composer focused and bound to the question", async () => {
+  test("Ask changes in the shown chat binds the question on screen and focuses the text", async () => {
     const board = await openAt("narrow-ask-change", 600);
     await board.select("rollout");
     await board.readyFrame("rollout");
+    await board.part("chat-toggle").click();
+    expect(await board.shown("ask-change")).toBe(true);
     await board.part("ask-change").click();
     expect(await rootChat(board)).toBe("open");
-    expect(await board.shown("chat")).toBe(true);
     expect(await focused(board)).toBe("composer-text");
     expect(await board.shown("composer-target")).toBe(true);
-    expect(await board.text("composer-target-text")).toBe("Change to question 3");
+    expect(await board.text("composer-target-text")).toMatch(/^Q3 · /);
     await board.close();
   });
 
@@ -372,15 +373,7 @@ describe("a window under 520 px high", () => {
     await board.page.setViewportSize({ width: 1000, height: 420 });
     // The drawer's commands are there once it is pinned.
     await board.pinDrawer();
-    for (const name of [
-      "close",
-      "help",
-      "send-all",
-      "decline",
-      "drawer-pin",
-      "drawer-close",
-      "ask-change",
-    ]) {
+    for (const name of ["close", "help", "send-all", "decline", "drawer-pin", "drawer-close"]) {
       expect([name, await height(board, name)]).toEqual([name, 36]);
     }
     await board.close();
@@ -405,17 +398,12 @@ describe("a window under 520 px high", () => {
     await board.close();
   });
 
-  test("the page's title row is one line, with the button beside the title", async () => {
+  test("the page's title row is one line", async () => {
     const board = await openAt("short-page-bar", 360, 420);
     await board.select("rollout");
     await board.readyFrame("rollout");
     const bar = await board.part("page-bar").boundingBox();
-    const change = await board.part("ask-change").boundingBox();
     expect(bar?.height ?? 0).toBeLessThanOrEqual(37);
-    expect(change?.height).toBe(36);
-    expect((change?.x ?? 0) + (change?.width ?? 0)).toBeLessThanOrEqual(
-      (bar?.x ?? 0) + (bar?.width ?? 0) + 0.5,
-    );
     await board.close();
   });
 });

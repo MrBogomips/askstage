@@ -574,7 +574,7 @@ pre.as-value {
 }
 
 /* Under 700 px wide the chat is not a column: it shows in place of the main area while the root
-   has `data-chat="open"` (the Chat button and "Ask for a change" set it; the button or Escape
+   has `data-chat="open"` (the Chat button sets it; the button or Escape
    clear it). Under 480 px the list is the strip, whatever is kept.
    The width is the script's too (`narrow-model.ts`). */
 @media (max-width: 699.98px) {

@@ -102,7 +102,7 @@ describe("the composer", () => {
       const box = (name: string) =>
         (document.querySelector(`[data-shell="${name}"]`) as HTMLElement).getBoundingClientRect();
       const send = document.querySelector('[data-shell="composer-send"]') as HTMLElement;
-      const field = document.querySelector('[data-shell="composer-text"]') as HTMLElement;
+      const field = document.querySelector('[data-shell="composer-box"]') as HTMLElement;
       const lines = [
         ...(document.querySelector('[data-shell="composer-hint"]') as HTMLElement).children,
       ];
@@ -182,47 +182,51 @@ describe("the composer", () => {
 });
 
 describe("a change request", () => {
-  test("is named above the box with a Cancel beside it, and the box asks what should change", async () => {
+  test("is one reference inside the box, Ask changes is pressed, and the box asks what should change", async () => {
     const board = await Board.open(world, await newAsk(world, "ui-target"));
     const box = board.part("composer-text");
     expect(await box.getAttribute("placeholder")).toBe("Ask or tell the agent");
     expect(await board.shown("composer-target")).toBe(false);
+    expect(await board.part("ask-change").getAttribute("aria-pressed")).toBe("false");
     await board.part("ask-change").click();
-    expect(await board.text("composer-target-text")).toBe("Change to question 1");
-    expect(await board.text("composer-clear")).toBe("Cancel");
+    expect(await board.part("ask-change").getAttribute("aria-pressed")).toBe("true");
+    expect(await board.text("composer-target-text")).toMatch(/^Q1 · \S/);
     expect(await box.getAttribute("placeholder")).toBe("What should change on question 1?");
-    const found = await board.page.evaluate(() => {
-      const rect = (name: string) =>
-        (document.querySelector(`[data-shell="${name}"]`) as HTMLElement).getBoundingClientRect();
-      const cancel = document.querySelector('[data-shell="composer-clear"]') as HTMLElement;
-      const mark = document.querySelector('[data-shell="composer-target-text"]') as HTMLElement;
-      const target = Number.parseFloat(
-        getComputedStyle(document.querySelector(".as-shell") as HTMLElement).getPropertyValue(
-          "--target",
-        ),
-      );
-      return {
-        rowBottom: rect("composer-target").bottom,
-        boxTop: rect("composer-text").top,
-        cancelHeight: cancel.getBoundingClientRect().height,
-        target,
-        icon: mark.querySelector("svg.as-icon") !== null,
-        markLeft: mark.getBoundingClientRect().left,
-        cancelLeft: cancel.getBoundingClientRect().left,
-        quiet: cancel.className.includes("as-quiet"),
-        border: getComputedStyle(cancel).borderTopColor,
-      };
-    });
-    expect(found.rowBottom).toBeLessThanOrEqual(found.boxTop);
-    expect(found.cancelHeight).toBe(found.target - 12);
-    expect(found.icon).toBe(true);
-    expect(found.markLeft).toBeLessThan(found.cancelLeft);
-    expect(found.quiet).toBe(true);
-    expect(found.border).toBe("rgba(0, 0, 0, 0)");
+    const inside = await board.page.evaluate(
+      () =>
+        (document.querySelector('[data-shell="composer-box"]') as HTMLElement).contains(
+          document.querySelector('[data-shell="composer-target"]'),
+        ) &&
+        (
+          document.querySelector('[data-shell="composer-target"]') as HTMLElement
+        ).getBoundingClientRect().bottom <=
+          (
+            document.querySelector('[data-shell="composer-text"]') as HTMLElement
+          ).getBoundingClientRect().top,
+    );
+    expect(inside).toBe(true);
     await board.close();
   });
 
-  test("Enter on Cancel hides the row and the focus goes to the chat's text box, not to the hidden button", async () => {
+  test("Backspace at the start of the text removes the reference, and the message goes as plain chat", async () => {
+    const ask = await newAsk(world, "ui-target-plain");
+    const board = await Board.open(world, ask);
+    await board.part("ask-change").click();
+    await board.page.keyboard.press("Backspace");
+    expect(await board.shown("composer-target")).toBe(false);
+    expect(await board.part("ask-change").getAttribute("aria-pressed")).toBe("false");
+    await typeInto(board, "Just a question");
+    await until(async () => (await board.part("msg").count()) === 1, "the message");
+    const sent = (await world.session.collect(ask)).events.find(
+      (event: { type: string }) => event.type === "chat",
+    );
+    expect(sent.text).toBe("Just a question");
+    expect(sent.questionId).toBeUndefined();
+    expect(sent.change).toBeUndefined();
+    await board.close();
+  });
+
+  test("Enter on the cross hides the reference and the focus goes to the chat's text box, not to the hidden button", async () => {
     const board = await Board.open(world, await newAsk(world, "ui-target-cancel-focus"));
     await board.part("ask-change").click();
     await board.part("composer-clear").focus();
@@ -234,7 +238,7 @@ describe("a change request", () => {
     await board.close();
   });
 
-  test("Cancel unbinds it and the box asks as before; so does sending it", async () => {
+  test("the cross unbinds it and the box asks as before; so does sending it", async () => {
     const board = await Board.open(world, await newAsk(world, "ui-target-clear"));
     const box = board.part("composer-text");
     await board.part("ask-change").click();
