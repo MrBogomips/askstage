@@ -13,6 +13,7 @@
 // session", "Chat with the agent"...; "Send a reminder" is an option); an `aria-labelledby`,
 // an `<img alt>` inside a button, an `<a>` or a clickable `<div>` without a role are not.
 
+import { checkCiteMessage, kindReadsHere, type LinkKind, linkKind } from "@askstage/contract";
 import { Window } from "happy-dom";
 import { boxesOf, paddingProblems } from "./check-bounds.ts";
 import { staticProblems } from "./check-static.ts";
@@ -592,12 +593,20 @@ export const stateOf = (
 // The fields of a `cite` (section 5.7): any other refuses the message.
 const CITE_FIELDS = new Set(["askstage", "type", "link", "anchor", "lines"]);
 
-/** What makes the shell drop a `cite`: a name the page's questions do not declare, or a shape. */
-function citeProblems(data: Record<string, unknown>, names: ReadonlySet<string>): string[] {
+/** A link a page's questions declare, as a cite meets it: its name and what it opens. */
+export type DeclaredLink = { readonly name: string; readonly kind: LinkKind };
+
+/**
+ * What makes the shell drop a `cite`: a shape the contract's own check refuses (`checkCiteMessage`,
+ * the very function the shell uses), a name the page's questions do not declare or declare twice, or
+ * a place the link's kind does not take (an anchor on a source file; an anchor or lines on a web
+ * address or a document).
+ */
+function citeProblems(
+  data: Record<string, unknown>,
+  declared: ReadonlyMap<string, readonly DeclaredLink[]>,
+): string[] {
   const problems = unknownFields(data, CITE_FIELDS, "a cite");
-  if (typeof data.link !== "string" || !names.has(data.link)) {
-    problems.push(`cites "${String(data.link)}", which is no link its questions declare`);
-  }
   if (data.anchor !== undefined && data.lines !== undefined) {
     problems.push("a cite with both an anchor and lines");
   }
@@ -610,13 +619,31 @@ function citeProblems(data: Record<string, unknown>, names: ReadonlySet<string>)
   ) {
     problems.push('a cite\'s lines are not "12" or "12-25"');
   }
+  const shape = checkCiteMessage(data);
+  if (!shape.ok && problems.length === 0) {
+    problems.push("a cite the contract's check refuses (section 5.7)");
+  }
+  const named = typeof data.link === "string" ? (declared.get(data.link) ?? []) : [];
+  if (named.length === 0) {
+    problems.push(`cites "${String(data.link)}", which is no link its questions declare`);
+  } else if (named.length > 1) {
+    problems.push(`cites "${String(data.link)}", which its questions declare more than once`);
+  } else if (named[0] !== undefined) {
+    const { kind } = named[0];
+    const placed = data.anchor !== undefined || data.lines !== undefined;
+    if (!kindReadsHere(kind) && placed) {
+      problems.push(`cites "${String(data.link)}", a ${kind} link, with an anchor or lines`);
+    } else if (kind === "source" && data.anchor !== undefined) {
+      problems.push(`cites "${String(data.link)}", a source file, with an anchor`);
+    }
+  }
   return problems;
 }
 
 function messageProblems(
   message: Posted,
   covered: ReadonlySet<string>,
-  names: ReadonlySet<string>,
+  declared: ReadonlyMap<string, readonly DeclaredLink[]>,
 ): string[] {
   const data = message.data;
   const problems: string[] = [];
@@ -625,7 +652,7 @@ function messageProblems(
   if (data.type !== "ready" && data.type !== "answer" && data.type !== "cite")
     return [...problems, `a message of type "${String(data.type)}"`];
   if (data.type === "ready") return problems;
-  if (data.type === "cite") return [...problems, ...citeProblems(data, names)];
+  if (data.type === "cite") return [...problems, ...citeProblems(data, declared)];
   const question = data.question;
   if (typeof question !== "string" || !covered.has(question)) {
     problems.push(`answers "${String(question)}", which is not one of its questions`);
@@ -665,9 +692,10 @@ export async function pageProblems(
   html: string,
   questions: readonly Question[],
   theme: Theme = THEME,
-  linkNames: readonly string[] = [],
+  links: readonly DeclaredLink[] = [],
 ): Promise<string[]> {
-  const names = new Set(linkNames);
+  const declared = new Map<string, DeclaredLink[]>();
+  for (const link of links) declared.set(link.name, [...(declared.get(link.name) ?? []), link]);
   const stated = (
     list: readonly Question[],
     each?: Parameters<typeof stateOf>[1],
@@ -705,7 +733,7 @@ export async function pageProblems(
     for (const problem of driving) problems.add(problem);
     const driven = first.posted.slice(before);
     for (const message of driven)
-      for (const problem of messageProblems(message, covered, names)) problems.add(problem);
+      for (const problem of messageProblems(message, covered, declared)) problems.add(problem);
     if (driven.length === 0)
       problems.add("posts no answer when the user acts, or obeys a message from another window");
     const held = lastAnswers(driven);
@@ -814,12 +842,22 @@ export async function pageProblems(
   return [...problems];
 }
 
-/** The names of the links the questions listed declare: what the page may cite (never the ask's own). */
-const linkNamesOf = (ask: Record<string, unknown>, listed: readonly unknown[]): string[] =>
+/** The links the questions listed declare, with what each opens: what the page may cite (never the ask's own). */
+const linksOf = (ask: Record<string, unknown>, listed: readonly unknown[]): DeclaredLink[] =>
   (ask.questions as unknown[]).flatMap((question) =>
     isRecord(question) && listed.includes(question.id) && Array.isArray(question.links)
       ? question.links.flatMap((link: unknown) =>
-          isRecord(link) && typeof link.name === "string" ? [link.name] : [],
+          isRecord(link) && typeof link.name === "string"
+            ? [
+                {
+                  name: link.name,
+                  kind: linkKind({
+                    ...(typeof link.url === "string" ? { url: link.url } : {}),
+                    ...(typeof link.file === "string" ? { file: link.file } : {}),
+                  }),
+                },
+              ]
+            : [],
         )
       : [],
   );
@@ -838,7 +876,7 @@ export async function exampleProblems(name: string, html: string, ask: unknown):
   const questions = (ask.questions as Question[])
     .filter((question) => listed.includes(question.id))
     .map(({ id, title, topic }) => (topic === undefined ? { id, title } : { id, title, topic }));
-  const linkNames = linkNamesOf(ask, listed);
+  const linkNames = linksOf(ask, listed);
   const atBounds = (await pageProblems(html, questions, BOUNDS_THEME, linkNames)).map(
     (problem) => `at the bounds of the tokens: ${problem}`,
   );
