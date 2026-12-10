@@ -26,7 +26,7 @@ The labels below are for Issues, except `ready-for-po`, which marks a pull reque
 | `source:review` | Found by a review or during other work |
 | `needs-po` | Waiting for a PO decision |
 | `in-progress` | A branch is working on it |
-| `ready-for-po` | On a pull request: ready for the PO's merge, CI green and no review finding of medium or higher open (`askstage-delivery`, step 9) |
+| `ready-for-po` | On a pull request: ready for the PO's merge, CI green and no high review finding open (`askstage-delivery`, step 9) |
 
 Areas (take every one the Issue touches, the most specific first): `area:shell` (layout, list, frame, answers drawer, closing), `area:page-contract` (the ask, the bridge, page serving), `area:chat` (chat, change requests, activity), `area:look` (themes, tokens, brand screens, motion), `area:feedback` (Help menu, the drafted Issue, capture), `area:session` (session process, event log, MCP tools), `area:hooks-mod`, `area:security` (token, `Host` and `Origin`, LAN), `area:agent-skill` (the plugin's skill and example pages), `area:ci`, `area:release`, `area:docs`, `area:harness`. When none fits, create one (`gh label create area:<name> --color BFDADC --description "<what it covers>"`) and add it here in the same pull request.
 
@@ -59,11 +59,11 @@ The coordinator chooses the lane from the Issue's content when it picks it up, a
 
 | Lane | When | Steps |
 |---|---|---|
-| **design** | Any change, with or without code, that adds or alters an FR, NFR or AD, a message of the page contract, or a section of `DESIGN.md` or `EXPERIENCE.md` | the binding documents change first, in the branch's first commit; then the code, if any, as in small. A reversal of a PO decision waits for the PO (`needs-po`) |
-| **small** | Code that alters none of the above | implementer tests first, review, pull request |
+| **design** | Any change, with or without code, that adds or alters an FR, NFR or AD, a message of the page contract, or a section of `DESIGN.md` or `EXPERIENCE.md` | the code, if any, as in small; then the binding documents, briefly, in the same pull request. A reversal of a PO decision waits for the PO (`needs-po`) |
+| **small** | Code that alters none of the above | implementer (code, and tests where a mistake costs), review, pull request |
 | **docs** | Documents, Issue templates, workflows or the harness only, altering none of the above | the coordinator writes it, review, pull request |
 
-Every lane: one Issue, one branch, one pull request that says `Closes #n`; the security reviewer joins when the diff touches a path `docs/threat-model.md` names. The steps, the agents and the merge rule are in the `askstage-delivery` skill. An Issue too big for one pull request is split into Issues first, each closed by its own pull request; the parent lists them and closes with the last.
+Every lane: one Issue, one branch, one pull request that says `Closes #n`; the security reviewer joins only on the paths `askstage-delivery` section 1 names. The steps, the agents and the merge rule are in the `askstage-delivery` skill. An Issue too big for one pull request is split into Issues first, each closed by its own pull request; the parent lists them and closes with the last.
 
 Picking: with no Issue given, list the ready ones (`gh issue list --state open --search "-label:needs-po -label:in-progress -label:type:feedback -label:type:question"`) and take, in order, `sev:H` defects, then `source:po` Issues, then the oldest. Picking up: once the branch exists, `gh issue edit <n> --add-label in-progress` and a comment `Branch <branch>`. Dropping: a comment with where the work went, and the label off. A pull request merged with `Closes #n` closes the Issue; an Issue that needs no change is closed by hand with the reason (`--reason "not planned"`, `--duplicate-of <m>`, or a comment with the decision and where it is recorded).
 

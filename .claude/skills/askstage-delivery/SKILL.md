@@ -1,6 +1,6 @@
 ---
 name: askstage-delivery
-description: Use when an AskStage Issue is to be implemented, continued, reviewed, fixed after review, or taken to a pull request ready for the PO's merge, in attended or unattended runs - says which project agent does each step at which effort, what each call carries, the review and its one fix round, the checks, the pull request body and the merge rule. Not for answering questions, and not for triage alone (askstage-issues).
+description: Use when an AskStage Issue is to be implemented, continued, reviewed, fixed after review, or taken to a pull request ready for the PO's merge, in attended or unattended runs - says which project agent does each step at which effort, what each call carries, the one review and what its findings become, the checks, the pull request body and the merge rule. Not for answering questions, and not for triage alone (askstage-issues).
 ---
 
 # Delivering an AskStage Issue
@@ -12,10 +12,10 @@ The session that runs this skill is the coordinator: it holds the Issue, the bra
 | Step | Who | Model · effort | Raise to |
 |---|---|---|---|
 | Pick, triage, choose the lane, write the brief | coordinator (this session) | as the session runs | |
-| Binding-document change (design lane) | coordinator | | |
-| Code, tests first; the fix round | `askstage-implementer` | sonnet · medium | high for the session process, the bridge, security paths, a second attempt |
-| Review of every pull request | `askstage-reviewer` | opus · medium | |
-| Security review, when the diff touches a path `docs/threat-model.md` names | `askstage-security-reviewer` | opus · high | |
+| Code and its tests; the fix of high findings | `askstage-implementer` | sonnet · medium | high for the session process, the bridge, security paths, a second attempt |
+| Review of every pull request, once | `askstage-reviewer` | opus · medium | |
+| Security review, only when the diff touches the session process's HTTP or WebSocket host, the token and the `Host` and `Origin` checks, file reading, the message bridge, page serving, the release workflow or dependencies (not CSS, not a view-only change) | `askstage-security-reviewer` | opus · high | |
+| Binding-document update (design lane), after the code | coordinator | | |
 | Pull request, CI, ready for the PO's merge | coordinator | | |
 
 Spawn each agent with its own name as the subagent type; pass `effort` on the call only when it differs from the agent's default. A documents-only or harness-only change needs no implementer: the coordinator writes it.
@@ -34,21 +34,22 @@ The remote branch is deleted by GitHub on merge (the repository's `delete_branch
 
 1. **Pick.** Start from the Issue you were given, or pick one as `askstage-issues` section 4 says. Read it; it is ready when it has a `type:`, a `source:` and an `area:` label (a defect also a `sev:`), is not `type:feedback` or `type:question` (those wait for the PO), and is not `needs-po` on the part you will build; triage it first if not. Choose the lane. An Issue blocked on the PO waits, except as the one rule for unattended runs in `askstage-issues` section 3 allows.
 2. **Worktree.** From the main checkout: `git fetch origin && git worktree add ../askstage-worktrees/<slug> -b feature/<slug> origin/main` (or `fix/<slug>`), then `./setup.sh` in it. Label the Issue `in-progress` and comment `Branch <branch>`.
-3. **Design lane only.** Write the change to the binding documents first, as the branch's first commit: amend the FR, NFR or AD in place or add the next ID, update the page contract, `DESIGN.md` or `EXPERIENCE.md`. If the change reverses a decision the PO took, stop and ask on the Issue (`needs-po`).
-4. **Implement.** One `askstage-implementer` call with the brief of section 3. It commits; you check its report. A defect found on the way and not fixed here becomes its own Issue (`source:review`).
-5. **Check.** `bun run check` in the worktree, green, once. Then `git fetch origin && git rebase origin/main`, and `bun run check` again if the rebase brought changes.
-6. **Review.** Pin `base=$(git merge-base origin/main HEAD)` and `head=$(git rev-parse HEAD)`. Run `askstage-reviewer` with the brief of section 3; in parallel, `askstage-security-reviewer` when `git diff --stat $base..$head` touches a path the threat model names. While `docs/threat-model.md` does not exist, use the list in the security reviewer's description (`.claude/agents/askstage-security-reviewer.md`).
-7. **One fix round.** H and M findings go back to the implementer as fixes, tests first, with their IDs; the same reviewer re-reviews only those. Each L finding is fixed in the same round or filed as an Issue (`source:review`, its severity). An H or M finding still open after the re-review goes to the PO on the Issue (`needs-po`); the pull request is not marked ready.
+3. **Design lane only.** If the change reverses a decision the PO took, stop and ask on the Issue (`needs-po`) before any code.
+4. **Implement.** One `askstage-implementer` call with the brief of section 3. It commits; you check its report. A defect found on the way and not fixed here becomes its own Issue (`source:review`). Design lane: then update the binding documents, briefly, in the same branch: amend the FR, NFR or AD in place or add the next ID, update the page contract, `DESIGN.md` or `EXPERIENCE.md`.
+5. **Check.** `bun run check` in the worktree, green, once. Then `git fetch origin && git rebase origin/main`, and `bun run check` again only if the rebase brought changes.
+6. **Review.** Pin `base=$(git merge-base origin/main HEAD)` and `head=$(git rev-parse HEAD)`. Run `askstage-reviewer` with the brief of section 3; in parallel, `askstage-security-reviewer` only when `git diff --stat $base..$head` touches the paths of section 1's table.
+7. **Findings.** H findings go back to the implementer as fixes, with their IDs, and their tests when the path is one where a mistake costs (`AGENTS.md`, Git and pull requests); there is no re-review round. Each M and L finding is filed as an Issue (`source:review`, its severity) and listed in the pull request. An H finding the fix cannot close goes to the PO on the Issue (`needs-po`); the pull request is not marked ready.
 8. **Pull request.** Push the branch and open the pull request with the body of section 4.
-9. **Ready for the PO.** The PO merges. Once CI is green (`gh pr checks <n> --watch`) and no finding of medium or higher is open, add the label `ready-for-po` (`gh pr edit <n> --add-label ready-for-po`), say the pull request is ready, and stop. The PO lists them with `gh pr list --label ready-for-po`. Before pushing anything to a pull request that carries the label, remove it (`gh pr edit <n> --remove-label ready-for-po`), and add it again only once this step holds again. The label holds for the head it was set on: a push nobody in a session made (Dependabot's rebase, "Update branch") does not remove it, so the PO reads it with `gh pr checks <n>`. If the session is still running after the PO's merge (`gh pr view <n> --json state` gives `MERGED`), it goes back to the main checkout and removes its worktree and local branch as the sweep does; otherwise the next run's sweep does.
+9. **Ready for the PO.** The PO merges. Once CI is green (`gh pr checks <n> --watch`) and no high finding is open, add the label `ready-for-po` (`gh pr edit <n> --add-label ready-for-po`), say the pull request is ready, and stop. The PO lists them with `gh pr list --label ready-for-po`. Before pushing anything to a pull request that carries the label, remove it (`gh pr edit <n> --remove-label ready-for-po`), and add it again only once this step holds again. The label holds for the head it was set on: a push nobody in a session made (Dependabot's rebase, "Update branch") does not remove it, so the PO reads it with `gh pr checks <n>`. If the session is still running after the PO's merge (`gh pr view <n> --json state` gives `MERGED`), it goes back to the main checkout and removes its worktree and local branch as the sweep does; otherwise the next run's sweep does.
 
 ## 3. The implementer's brief
 
 - the Issue number and its text in one paragraph; the absolute worktree path; the lane;
 - the binding sections that apply, by ID or heading (`FR-10`, `AD-8`, `EXPERIENCE.md` Change requests);
 - what is out of scope;
-- whether it may update binding documents (design lane: only to match what was already decided in step 3);
-- for the fix round: the findings with their IDs, rules and scenarios.
+- which tests the change needs: those for the paths where a mistake costs, one happy-path test per interface feature, and no matrices of window sizes, themes or spacings;
+- whether it may update binding documents (design lane: only to match what the Issue and the PO decided);
+- for the fix: the high findings with their IDs, rules and scenarios.
 
 The reviewers' brief: the absolute worktree path, base and head SHAs, the Issue number, the lane, the planned `Closes #n` line, and the IDs of findings already open.
 
@@ -62,7 +63,9 @@ Closes #<n>
 
 ## Checks
 - bun run check: <result and counts>
-- Review: <reviewer(s)>, <counts by severity>; fixed: <IDs>; filed: <#Issues>
+- Browser: the smoke in CI; the full suite (`browser.yml`) <run, and its result | not run>
+- By eye: <the mockup or manual check for interface changes, or "None">
+- Review: <reviewer(s)>, <counts by severity>; fixed: <H IDs>; filed: <#Issues for M and L>
 
 ## Defaults taken
 <each default an unattended run took, or "None">
