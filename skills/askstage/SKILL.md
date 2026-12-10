@@ -82,7 +82,7 @@ A light question stays one sentence and its options. Test: must the user open or
 | Plain text / option descriptions | 4,000 characters; at most 20 options, labels of 200 |
 | A page file | 2 MiB, path under `.askstage/pages/` ending in `.html`, 255 characters |
 | Links | 20 on the ask, 10 on a question; a name of one line, 120 characters; a `url` in ASCII, `http` or `https`, 2,000 |
-| A link's `file` | relative to the project root, 512 characters, an existing file ending in `md`, `markdown`, `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp` or a source type (`ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `ini`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql`), no segment starting with `.`, no lock file |
+| A link's `file` | relative to the project root, 512 characters, an existing file of a listed type: documents (`md`, `pdf`, `docx`…), images, code (`ts`, `py`, `json`…; no dotfile, no lock file); a target may end `:12-25` |
 | An answer's value / summary | 12,000 characters of JSON, 32 levels / one line of 200 |
 | A chat reply / activity line / closing reason | 2,000 / 120 / 500 characters |
 
