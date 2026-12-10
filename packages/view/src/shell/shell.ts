@@ -22,6 +22,7 @@ import { PageSlot, type SlotTrouble } from "./frame.ts";
 import { keepHeaderFit } from "./header-fit.ts";
 import { Links } from "./links/index.ts";
 import { clear as clearSaid, say as saySaid } from "./links/outcome.ts";
+import { miniList } from "./list-mini.ts";
 import { listView } from "./list-view.ts";
 import {
   allRowsOf,
@@ -46,6 +47,7 @@ import { bindPreferences, feedPreferences, preferenceStore } from "./preferences
 import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
 import { isPageReason, RefusalTally, refusalNotice } from "./refusals.ts";
+import { SideControls } from "./sides.ts";
 import { showCurrent } from "./strip-scroll.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
@@ -112,6 +114,8 @@ export class Shell {
   readonly #feedback: Feedback;
   readonly #overLong = new OverLongMemory();
   readonly #chat: ChatColumn;
+  /** The chat and the list as columns or rails (`sides.ts`); made once the chat is built. */
+  #sides: SideControls | undefined;
   readonly #links: Links;
   /** Measures the closing notice's floor again (`notice-floor.ts`). */
   readonly #noticeFloor: () => void;
@@ -174,6 +178,7 @@ export class Shell {
       sent: (from, sent) => this.#sentAnswers(from, sent),
       pinDrawer: () => this.#answers.pin(),
       shownWith: () => this.#shownIds(),
+      unread: (unread) => this.#sides?.unread(unread),
     });
     this.#answers = new AnswersDrawer({
       board: () => this.#board,
@@ -198,6 +203,15 @@ export class Shell {
         this.#select(questionId);
       },
     );
+    this.#sides = new SideControls({
+      changed: () => this.#sidesChanged(),
+      askChanges: () => {
+        if (this.#sides?.chatCollapsed === true) this.#sides.toggle("chat");
+        this.#chat.askChanges();
+      },
+    });
+    this.#sides.mountChat();
+    addEventListener("resize", () => this.#sides?.refit());
     addEventListener("message", (event) => this.#heard(event));
     this.#feedback = new Feedback({
       askId,
@@ -307,18 +321,24 @@ export class Shell {
 
   /** The rail, with the answers the page changed after the user read them marked as such. */
   #drawRail(board: Board, active: string): void {
+    // The user's own click in the rail leaves the rail where the user put it.
+    const select = (id: string): void => {
+      this.#railAt = id;
+      this.#select(id);
+    };
+    const changed = this.#marks.changedAmong(allRowsOf(board));
+    const controls = this.#sides?.listControls;
+    // Collapsed to a rail of numbers (Issue #163): from the width the list can be a rail at all.
+    if (this.#sides?.listCollapsed === true && controls !== undefined) {
+      part("list").replaceChildren(
+        controls.expand,
+        ...miniList(board, active, select, this.#chat.marks.questions, changed),
+      );
+      return;
+    }
     part("list").replaceChildren(
-      ...listView(
-        board,
-        active,
-        // The user's own click in the rail leaves the rail where the user put it.
-        (id) => {
-          this.#railAt = id;
-          this.#select(id);
-        },
-        this.#chat.marks.questions,
-        this.#marks.changedAmong(allRowsOf(board)),
-      ),
+      ...(controls === undefined ? [] : [el("div", { class: "as-list-top" }, controls.collapse)]),
+      ...listView(board, active, select, this.#chat.marks.questions, changed),
     );
   }
 
@@ -816,6 +836,23 @@ export class Shell {
     const root = part("root");
     if (open) root.dataset.ref = "open";
     else delete root.dataset.ref;
+    this.#sides?.reference(open);
+  }
+
+  /**
+   * A side became a rail or a column, by hand or by itself: the list is drawn in its form, the
+   * agent's status stands where the chat's form says, and the holds on the answers start again, as
+   * for anything that moves the main area (threat model, T-4).
+   */
+  #sidesChanged(): void {
+    const chatCollapsed = this.#sides?.chatCollapsed ?? false;
+    this.#chat.collapsed(chatCollapsed);
+    this.#extras.sidesChanged(chatCollapsed);
+    const board = this.#board;
+    if (board !== undefined && this.#active !== undefined && !this.#ended) {
+      this.#drawRail(board, this.#active);
+    }
+    this.#extras.overlayClosed();
   }
 
   /** The line under the page's head: what a citation's direct opening did (Issue #162). */

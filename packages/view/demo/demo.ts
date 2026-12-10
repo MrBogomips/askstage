@@ -66,6 +66,8 @@ const extras = new BoardExtras({
   // The demo's drawer is pinned by the header's Send as the board's is.
   pinDrawer: () => answers.pin(),
   shownWith: () => shownWith(session.board, active),
+  // The demo has no collapsed chat.
+  unread: () => undefined,
 });
 const answers = new AnswersDrawer({
   board: () => session.board,

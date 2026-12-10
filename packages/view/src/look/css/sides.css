@@ -1,0 +1,156 @@
+/*
+ * The chat and the question list that collapse (DESIGN.md, section 6, "Rails"; EXPERIENCE.md, section
+ * 1, "Layout"; Issue #163): each side is a column or a rail 52 px wide, from 700 px wide. The chat's
+ * rail holds two buttons, show the chat (with a dot for a message not seen) and Ask changes; the
+ * list's rail holds a button to show it and one button for each question, its number over the
+ * state's icon. A collapsed side has no splitter. Under 700 px the chat is not a column and the
+ * controls are not drawn; under 480 px the list is the strip.
+ */
+
+.as-chat {
+  position: relative;
+}
+
+.as-chat-collapse {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  justify-content: center;
+}
+
+.as-chat-head {
+  padding-right: 32px;
+}
+
+.as-chat-rail {
+  display: none;
+}
+
+.as-list-top {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px -2px 0;
+}
+
+.as-list-top > .as-btn,
+.as-rail > .as-list-expand {
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  justify-content: center;
+}
+
+@media (max-width: 699.98px) {
+  .as-chat-collapse {
+    display: none;
+  }
+}
+
+@media (min-width: 700px) {
+  [data-chatbox="collapsed"] .as-chat {
+    flex: 0 0 52px;
+    align-items: center;
+    min-width: 0;
+    max-width: 52px;
+    padding: 8px 4px;
+  }
+
+  [data-chatbox="collapsed"] .as-chat > :not(.as-chat-rail) {
+    display: none;
+  }
+
+  [data-chatbox="collapsed"] .as-splitter[data-for="chat"] {
+    display: none;
+  }
+
+  [data-chatbox="collapsed"] .as-chat-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .as-chat-rail .as-btn {
+    position: relative;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .as-chat-rail .as-btn[data-unread]::after {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink-1);
+    box-shadow: 0 0 0 2px var(--surface);
+    content: "";
+  }
+
+  /* The agent's status has no head to stand in while the chat is a rail: the header says it. */
+  [data-chatbox="collapsed"] .as-head-facts > [data-shell="header-slot"] {
+    display: flex;
+  }
+}
+
+@media (min-width: 480px) {
+  [data-listbox="collapsed"] .as-rail {
+    flex: 0 0 52px;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 52px;
+    min-width: 0;
+    max-width: 52px;
+    padding: 8px 4px;
+  }
+
+  [data-listbox="collapsed"] .as-splitter[data-for="rail"] {
+    display: none;
+  }
+}
+
+.as-qmini {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--body);
+  font: inherit;
+  cursor: pointer;
+}
+
+.as-qmini:hover {
+  background: var(--ground);
+}
+
+.as-qmini[aria-current="true"] {
+  border-color: var(--line);
+  background: var(--ground);
+  box-shadow: inset 2px 0 0 var(--ink-1);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.as-qmini .as-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.as-qmini[data-state="ready"] .as-icon,
+.as-qmini[data-state="sent"] .as-icon {
+  color: var(--ink-1);
+}

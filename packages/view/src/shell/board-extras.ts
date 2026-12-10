@@ -39,6 +39,8 @@ export type ShellHooks = {
   readonly pinDrawer: () => void;
   /** The questions the page shown holds, or the plain question alone. */
   readonly shownWith: () => readonly string[];
+  /** The thread holds a message the user has not seen: the collapsed chat's rail says so. */
+  readonly unread: (unread: boolean) => void;
 };
 
 /** How long the board waits for the token files' look before it shows with the defaults. */
@@ -77,7 +79,10 @@ export class BoardExtras {
 
   constructor(hooks: ShellHooks) {
     this.#hooks = hooks;
-    this.#chatPanel = new ChatPanel(() => this.#inView());
+    this.#chatPanel = new ChatPanel(
+      () => this.#inView(),
+      (unread) => hooks.unread(unread),
+    );
     this.#view = new ViewMenu({
       group: boardMenus,
       set: (patch) => void preferenceStore.set(patch),
@@ -138,6 +143,12 @@ export class BoardExtras {
   /** The main area comes back from the chat, if the chat has its place (the header's Send, Issue #154). */
   showMain(): void {
     this.#chatPanel.showMain();
+  }
+
+  /** The chat became a rail or a column, or the list did: what depends on the widths is drawn again. */
+  sidesChanged(chatCollapsed: boolean): void {
+    this.#chatPanel.collapse(chatCollapsed);
+    this.#splitters.refit();
   }
 
   /** The shell drew the board. */

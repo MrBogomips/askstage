@@ -27,13 +27,20 @@ export class ChatPanel {
   readonly #back: () => void;
   #open = false;
   #ended = false;
+  /** The chat is a rail beside the question (Issue #163): out of view as it is behind the button. */
+  #collapsed = false;
+  #unread: (unread: boolean) => void;
   #seen: ChatSeen = { keys: undefined, unread: false };
   // The agent's messages in the board as last drawn; none before the first drawing.
   #keys: readonly string[] | undefined;
 
-  /** `back` is called when the main area comes back into view. */
-  constructor(back: () => void) {
+  /**
+   * `back` is called when the main area comes back into view; `unread` says whether the thread
+   * holds a message the user has not seen, for the rail's dot.
+   */
+  constructor(back: () => void, unread: (unread: boolean) => void = () => undefined) {
     this.#back = back;
+    this.#unread = unread;
     part("chat-toggle").addEventListener("click", () => this.#event("toggle"));
     this.#narrow.addEventListener("change", () => this.#event("window"));
     // What the shell says of a Send or a Close that was not taken (`send-note`) is read at once.
@@ -76,6 +83,12 @@ export class ChatPanel {
     this.#draw();
   }
 
+  /** The chat became a rail, or a column again: a rail is out of view, and what comes meanwhile is unread. */
+  collapse(collapsed: boolean): void {
+    this.#collapsed = collapsed;
+    this.#draw();
+  }
+
   /** The board ended: its notice shows alone, and there is no chat to show. */
   ended(): void {
     this.#ended = true;
@@ -107,10 +120,11 @@ export class ChatPanel {
     // In view: in a column, or in place of the main area.
     // Before the board is drawn there is no thread to have seen: the first drawing is the baseline.
     if (this.#keys === undefined || this.#ended) return;
-    const inView = !this.#narrow.matches || this.#open;
+    const inView = this.#narrow.matches ? this.#open : !this.#collapsed;
     this.#seen = seenAfter(this.#seen, this.#keys, inView);
     const toggle = part("chat-toggle");
     toggle.toggleAttribute("data-unread", this.#seen.unread);
+    this.#unread(this.#seen.unread);
     // The dot is said in words too.
     if (this.#seen.unread) toggle.setAttribute("aria-label", UNREAD_LABEL);
     else toggle.removeAttribute("aria-label");
