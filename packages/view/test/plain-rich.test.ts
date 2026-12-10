@@ -66,7 +66,7 @@ const rig = (options: { network?: boolean; reply?: Reply } = {}) => {
   const deps: CitationDeps = {
     open: async (key) => {
       seen.opened.push(key);
-      return options.reply ?? { type: "done", id: 1 };
+      return options.reply ?? ({ type: "done", version: "1.3", id: 1 } as Reply);
     },
     network: () => options.network === true,
     readHere: (link, anchor) => seen.read.push({ key: link.key, anchor }),
