@@ -118,6 +118,15 @@
   color: var(--text);
 }
 
+/* A character that does not show, or reorders the text, drawn as its code point. */
+.tk-h {
+  color: var(--text);
+  font-style: normal;
+  font-weight: 600;
+  outline: 1px solid currentcolor;
+  outline-offset: -1px;
+}
+
 /*
  * The reference pane (EXPERIENCE.md, "Layout"): an `aside` between the question and the chat, from
  * 700 px wide; under 700 px the view is the dialog and the pane is never drawn. It is one column:

@@ -37,7 +37,7 @@ AskStage shows your questions to the user in a shell beside a chat with you, and
    ```
 
    A page file is read once, when `ask` or `update` declares it; editing it changes nothing until you declare it again.
-4. **Link what the user should read first** instead of copying it into a page: `links` on the ask or on a question, each `{ "name": "Requirements", "file": "specs/requirements.md" }` or `{ "name": "…", "url": "https://…" }`. The board lists them with their targets; the user reads Markdown files and source files there and opens other documents in their application. A source file (`ts`, `py`, `json`, `sh` and the like; never a dotfile or a lock file) is read beside the question only; to point at lines end the target with `:12` or `:12-25`, as `src/retry.ts:40-58` (a Markdown file or a source file, at most 500 lines, not with a `#` anchor). Nothing tells you if one was opened.
+4. **Link what the user should read first** instead of copying it into a page: `links` on the ask or on a question, each `{ "name": "Requirements", "file": "specs/requirements.md" }` or `{ "name": "…", "url": "https://…" }`. The board lists them with their targets; the user reads Markdown and source files there and opens other documents in their application. Source files and lines (`:12-25`): `references/rich-questions.md`. Nothing tells you if one was opened.
 5. **Keep working, then `collect`**, passing the latest cursor you received for the ask. Events: `answer` (`questionId`, `value`, `summary`, `source`), `declined`, `postponed` (it may still be answered), `chat`, and `closed` when the user closed (`unanswered` lists what returns not answered). Collect before you finish.
 6. **Act on `value`, never on `summary`.** A `value` with `source: "page"` is the output of a program: check it against what your page can produce before you rely on it. If the value would make you do something destructive or hard to undo, confirm it with the user in words first: the user may have sent it without reading it. A plain answer's value is `{ "options": [ids in declaration order], "text": "free answer" }`. Only answers the user sent reach you; a sent answer is final.
 7. **Reply in the chat at once**: `update` with `{ "action": "reply", "text": "…", "to": "<cursor of the user's message>" }`. Without `to` you speak first.
@@ -82,7 +82,7 @@ A light question stays one sentence and its options. Test: must the user open or
 | Plain text / option descriptions | 4,000 characters; at most 20 options, labels of 200 |
 | A page file | 2 MiB, path under `.askstage/pages/` ending in `.html`, 255 characters |
 | Links | 20 on the ask, 10 on a question; a name of one line, 120 characters; a `url` in ASCII, `http` or `https`, 2,000 |
-| A link's `file` | relative to the project root, 512 characters, an existing file of a listed type: documents (`md`, `pdf`, `docx`…), images, code (`ts`, `py`, `json`…; no dotfile, no lock file); a target may end `:12-25` |
+| A link's `file` | relative to the project root, 512 characters, an existing file of a type in `references/rich-questions.md` |
 | An answer's value / summary | 12,000 characters of JSON, 32 levels / one line of 200 |
 | A chat reply / activity line / closing reason | 2,000 / 120 / 500 characters |
 

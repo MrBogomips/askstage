@@ -22,8 +22,6 @@ import { PageSlot, type SlotTrouble } from "./frame.ts";
 import { keepHeaderFit } from "./header-fit.ts";
 import { Links } from "./links/index.ts";
 import { clear as clearSaid, say as saySaid } from "./links/outcome.ts";
-import { miniList } from "./list-mini.ts";
-import { listView } from "./list-view.ts";
 import {
   allRowsOf,
   type Board,
@@ -35,7 +33,6 @@ import {
   shownWith,
   statusOf,
 } from "./model.ts";
-import { mediaQueries } from "./narrow-model.ts";
 import { overNetwork, showNetwork } from "./network.ts";
 import { movedWords, nextQuestionAfterSend } from "./next-question.ts";
 import { keepNoticeFloor } from "./notice-floor.ts";
@@ -47,8 +44,7 @@ import { bindPreferences, feedPreferences, preferenceStore } from "./preferences
 import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
 import { isPageReason, RefusalTally, refusalNotice } from "./refusals.ts";
-import { SideControls } from "./sides.ts";
-import { showCurrent } from "./strip-scroll.ts";
+import { SidesLayout } from "./sides-layout.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
 
@@ -115,7 +111,7 @@ export class Shell {
   readonly #overLong = new OverLongMemory();
   readonly #chat: ChatColumn;
   /** The chat and the list as columns or rails (`sides.ts`); made once the chat is built. */
-  #sides: SideControls | undefined;
+  #sides: SidesLayout | undefined;
   readonly #links: Links;
   /** Measures the closing notice's floor again (`notice-floor.ts`). */
   readonly #noticeFloor: () => void;
@@ -178,7 +174,7 @@ export class Shell {
       sent: (from, sent) => this.#sentAnswers(from, sent),
       pinDrawer: () => this.#answers.pin(),
       shownWith: () => this.#shownIds(),
-      unread: (unread) => this.#sides?.unread(unread),
+      unread: (unread) => this.#sides?.sides.unread(unread),
     });
     this.#answers = new AnswersDrawer({
       board: () => this.#board,
@@ -203,15 +199,13 @@ export class Shell {
         this.#select(questionId);
       },
     );
-    this.#sides = new SideControls({
-      changed: () => this.#sidesChanged(),
-      askChanges: () => {
-        if (this.#sides?.chatCollapsed === true) this.#sides.toggle("chat");
-        this.#chat.askChanges();
-      },
+    this.#sides = new SidesLayout({
+      chat: this.#chat,
+      extras: () => this.#extras,
+      links: () => this.#links,
+      select: (id) => this.#select(id),
+      redrawList: () => this.#redrawList(),
     });
-    this.#sides.mountChat();
-    addEventListener("resize", () => this.#sides?.refit());
     addEventListener("message", (event) => this.#heard(event));
     this.#feedback = new Feedback({
       askId,
@@ -239,18 +233,11 @@ export class Shell {
           ...(via === undefined ? {} : { via }),
           target,
         }),
-      pane: {
-        element: () => document.querySelector<HTMLElement>('[data-shell="ref"]') ?? undefined,
-        // From 700 px wide: the width the chat is a column from (`narrow-model.ts`).
-        wide: () => !matchMedia(mediaQueries.chat).matches,
-        changed: (open) => this.#referenceChanged(open),
-      },
+      pane: this.#sides.pane,
       said: (words, outcome) => this.#saidOpened(words, outcome),
       // The agent replaced the link a citation named: the question is drawn again from the links now.
       replaced: () => this.#redrawPlain(),
     });
-    // The window crossed 700 px with a reference open: it moves between the pane and the dialog.
-    matchMedia(mediaQueries.chat).addEventListener("change", () => this.#links.view.widthChanged());
     this.#noticeFloor = keepNoticeFloor(part("notice-box"), part("notice"), part("closing-bar"));
     this.#headerFit = keepHeaderFit(part("header"));
     this.#wireControls();
@@ -316,30 +303,25 @@ export class Shell {
     this.#extras.render(board, active, this.#chat.marks.questions);
     // After the extras have shown the countdown's row: the floor holds the row as it is laid out.
     if (board.state.closed !== undefined) this.#noticeFloor();
-    this.#showSelected(active);
+    this.#sides?.showSelected(active);
   }
 
   /** The rail, with the answers the page changed after the user read them marked as such. */
   #drawRail(board: Board, active: string): void {
-    // The user's own click in the rail leaves the rail where the user put it.
-    const select = (id: string): void => {
-      this.#railAt = id;
-      this.#select(id);
-    };
-    const changed = this.#marks.changedAmong(allRowsOf(board));
-    const controls = this.#sides?.listControls;
-    // Collapsed to a rail of numbers (Issue #163): from the width the list can be a rail at all.
-    if (this.#sides?.listCollapsed === true && controls !== undefined) {
-      part("list").replaceChildren(
-        controls.expand,
-        ...miniList(board, active, select, this.#chat.marks.questions, changed),
-      );
-      return;
-    }
-    part("list").replaceChildren(
-      ...(controls === undefined ? [] : [el("div", { class: "as-list-top" }, controls.collapse)]),
-      ...listView(board, active, select, this.#chat.marks.questions, changed),
+    this.#sides?.drawList(
+      board,
+      active,
+      this.#chat.marks.questions,
+      this.#marks.changedAmong(allRowsOf(board)),
     );
+  }
+
+  /** The sides changed: the list is drawn again, in its form. */
+  #redrawList(): void {
+    const board = this.#board;
+    if (board !== undefined && this.#active !== undefined && !this.#ended) {
+      this.#drawRail(board, this.#active);
+    }
   }
 
   /** The user read a value: the lists show "Ready · changed" of what the page changes after it. */
@@ -355,20 +337,6 @@ export class Shell {
   #shownIds(): readonly string[] {
     const board = this.#board;
     return board === undefined || this.#active === undefined ? [] : shownWith(board, this.#active);
-  }
-
-  /** The question the rail was last brought to: a move of the selection brings it again. */
-  #railAt: string | undefined;
-
-  /**
-   * The shell or the meter moved the selection (a click on the meter, a move after a Send; never a
-   * click in the rail itself): the rail's own box shows the
-   * selected question, and nothing outside it moves. With the strip showing, the rail is empty and
-   * the strip does the same itself; the rail is brought to the selection when it is drawn again.
-   */
-  #showSelected(active: string): void {
-    if (this.#railAt === active) return;
-    if (showCurrent(part("list"))) this.#railAt = active;
   }
 
   /** The holds started again (an overlay closed): the drawer shows them, nothing else is drawn. */
@@ -387,7 +355,10 @@ export class Shell {
     // A move to another question is the user's own, which is not announced, and what was said of the
     // last move is no longer true; a select of the question already shown (the board back in view)
     // keeps the line.
-    if (questionId !== this.#active) this.#clearMoved();
+    if (questionId !== this.#active) {
+      this.#clearMoved();
+      this.#links.view.shutPane();
+    }
     this.#active = questionId;
     this.#render();
   }
@@ -829,30 +800,6 @@ export class Shell {
     this.#plainDrawn = undefined;
     this.#produced.clear();
     this.#render();
-  }
-
-  /** The reference pane opened or closed: the root says so, and the sides lay out for it (Issue #163). */
-  #referenceChanged(open: boolean): void {
-    const root = part("root");
-    if (open) root.dataset.ref = "open";
-    else delete root.dataset.ref;
-    this.#sides?.reference(open);
-  }
-
-  /**
-   * A side became a rail or a column, by hand or by itself: the list is drawn in its form, the
-   * agent's status stands where the chat's form says, and the holds on the answers start again, as
-   * for anything that moves the main area (threat model, T-4).
-   */
-  #sidesChanged(): void {
-    const chatCollapsed = this.#sides?.chatCollapsed ?? false;
-    this.#chat.collapsed(chatCollapsed);
-    this.#extras.sidesChanged(chatCollapsed);
-    const board = this.#board;
-    if (board !== undefined && this.#active !== undefined && !this.#ended) {
-      this.#drawRail(board, this.#active);
-    }
-    this.#extras.overlayClosed();
   }
 
   /** The line under the page's head: what a citation's direct opening did (Issue #162). */

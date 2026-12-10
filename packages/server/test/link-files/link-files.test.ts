@@ -194,8 +194,8 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
       writeFileSync(join(root, "src", "retry.ts"), "export const retry = 1; // é\n");
       writeFileSync(join(root, "src", "binary.ts"), Buffer.from([0xff, 0xfe, 0x00]));
       writeFileSync(join(root, "src", "big.ts"), "x".repeat(LINK_VIEW_BYTES + 1));
-      writeFileSync(join(root, "real", "secret.ts"), "secret");
-      symlinkSync(join(root, "real", "secret.ts"), join(root, "src", "link.ts"));
+      writeFileSync(join(root, "real", "inner.ts"), "secret");
+      symlinkSync(join(root, "real", "inner.ts"), join(root, "src", "link.ts"));
       symlinkSync(join(root, "real"), join(root, "src", "dir"));
       expect(await files(root).read("src/retry.ts")).toMatchObject({
         ok: true,
@@ -204,7 +204,7 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
       expect(await readOf(root, "src/binary.ts")).toBe("not-text");
       expect(await readOf(root, "src/big.ts")).toBe("too-large");
       expect(await readOf(root, "src/link.ts")).toBe("not-a-file");
-      expect(await readOf(root, "src/dir/secret.ts")).toBe("not-a-file");
+      expect(await readOf(root, "src/dir/inner.ts")).toBe("not-a-file");
       // A name the grammar refuses is never opened: a dotfile, a lock file, a type not listed.
       expect(await readOf(root, "src/.secrets.json")).toBe("invalid-path");
       expect(await readOf(root, "package-lock.json")).toBe("invalid-path");

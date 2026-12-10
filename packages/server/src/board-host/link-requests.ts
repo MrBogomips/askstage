@@ -206,6 +206,10 @@ export const readLink = async (
     ]);
   }
   const reached = await walked(requestLinks(serving), link.file, request, spend);
+  // A source file holds no NUL byte: text that does is binary data under a source name (T-16).
+  if (link.kind === "source" && !("type" in reached) && reached.text.includes("\0")) {
+    return refused(request, readRefusals["not-text"]);
+  }
   const reply =
     "type" in reached
       ? reached
@@ -278,6 +282,10 @@ export const openLink = async (
 ): Promise<HostMessage> => {
   const link = named(serving, askId, request, ["markdown", "document"]);
   if ("type" in link) return link;
+  // Defence in depth (T-16): a source file is never handed to the opener, whatever `named` took.
+  if (link.kind === "source") {
+    return refused(request, ["link-kind", "a source file is read in the view and never opened"]);
+  }
   if (!local) {
     return refused(request, [
       "not-local",

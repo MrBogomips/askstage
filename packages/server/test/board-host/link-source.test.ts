@@ -95,6 +95,14 @@ describe("a source file", () => {
     });
   });
 
+  test("F12: a NUL byte in a source file refuses the read as not text", async () => {
+    await withSource(async ({ board, keys, host }) => {
+      host.linkFiles.write("src/retry.ts", "const a = 1;\0\n");
+      await board.send(shell("read", 1, { key: keys.Retry }));
+      expect(await board.next()).toMatchObject({ type: "refused", id: 1, reason: "link-not-text" });
+    });
+  });
+
   test("F12: it never reaches the opener: open is refused as link-kind, and nothing starts", async () => {
     await withSource(async ({ board, keys, opened }) => {
       await board.send(shell("open", 1, { key: keys.Retry }));

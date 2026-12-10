@@ -9,7 +9,7 @@ import { BLANK_ONE, isOneLine } from "./text.ts";
  * The extensions of a source file, a file of text the shell reads beside the question and never
  * hands to the system's opener (page contract, 3.1, kind "Source file"; threat model T-16). Common
  * text source types only. Not on it, on purpose: `env`; any key, certificate or lock type (`key`,
- * `pem`, `crt`, `lock`); and `txt`, which is a document (an application shows it) since 1.2. A
+ * `pem`, `crt`, `lock`, `ini`); and `txt`, which is a document (an application shows it) since 1.2. A
  * name that is a dotfile, or in a folder whose name starts with a dot, or a lock file under another
  * extension, is refused as a source file by `sourceFault`.
  */
@@ -25,7 +25,6 @@ export const SOURCE_EXTENSIONS = [
   "yaml",
   "yml",
   "toml",
-  "ini",
   "css",
   "scss",
   "html",
@@ -219,14 +218,62 @@ const isSourceExtension = (extension: string | undefined): boolean =>
 // threat model T-16).
 const LOCK_STEM = /(?:^|[-_.])(?:lock|shrinkwrap)$/i;
 
-const sourceFault = (segments: readonly string[]): string | undefined => {
+// What a file named for a secret holds is no source to read beside the question (threat model T-16):
+// a segment whose words, split on `-`, `_`, `.` and a change of case, include one of these, or two
+// that run together into `serviceaccount` or `adminsdk`. Compared without case, by whole word, so
+// `keyboard.ts` and `tokens.css` pass; `key` and `token` are not on it for that reason.
+const SECRET_WORDS = new Set([
+  "secret",
+  "secrets",
+  "credential",
+  "credentials",
+  "password",
+  "passwords",
+  "passwd",
+  "tfvars",
+  "serviceaccount",
+  "adminsdk",
+]);
+const ENV_TYPES = new Set(["json", "jsonc", "yaml", "yml", "toml"]);
+
+const wordsOf = (segment: string): readonly string[] => {
+  const words = segment
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .split(/[-_.\s]+/)
+    .filter((word) => word !== "")
+    .map((word) => word.toLowerCase());
+  const pairs = words.slice(1).map((word, at) => `${words[at] ?? ""}${word}`);
+  return [...words, ...pairs];
+};
+
+const nameFault = (
+  segments: readonly string[],
+  extension: string | undefined,
+): string | undefined => {
+  for (const [at, segment] of segments.entries()) {
+    const words = wordsOf(segment);
+    if (words.some((word) => SECRET_WORDS.has(word))) {
+      return "is a source file whose name says it holds a secret (secret, credential, password, passwd, tfvars, service account, admin SDK), which a source file never is";
+    }
+    if (at === segments.length - 1 && words.includes("env") && ENV_TYPES.has(extension ?? "")) {
+      return "is an environment file (env in its name), which holds a project's secrets and which a source file never is";
+    }
+  }
+  return undefined;
+};
+
+const sourceFault = (
+  segments: readonly string[],
+  extension: string | undefined,
+): string | undefined => {
   if (segments.some((segment) => segment.startsWith("."))) {
     return "is a source file in a dotfile or in a folder whose name starts with a dot, which a source file never is";
   }
   const last = segments.at(-1) ?? "";
   const stem = last.slice(0, Math.max(last.lastIndexOf("."), 0));
   if (LOCK_STEM.test(stem)) return "is a lock file, which a source file never is";
-  return undefined;
+  return nameFault(segments, extension);
 };
 
 /** Why a project file's path is refused, or undefined when it is taken (the grammar only). */
@@ -245,7 +292,7 @@ export const linkFileFault = (file: unknown): string | undefined => {
   if (!listed(extension)) {
     return `must end in one of ${LINK_EXTENSIONS.join(", ")} (any case)`;
   }
-  return isSourceExtension(extension) ? sourceFault(segments) : undefined;
+  return isSourceExtension(extension) ? sourceFault(segments, extension) : undefined;
 };
 
 /** The segments of a project file's path, or undefined when the path is refused. */

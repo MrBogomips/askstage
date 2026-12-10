@@ -57,6 +57,7 @@ import {
 import {
   CITED_LINES,
   CITED_SECTION,
+  HIDDEN_IN_FILE,
   LINES_BEYOND_AFTER,
   LINES_BEYOND_BEFORE,
   READ_OFFLINE,
@@ -188,7 +189,9 @@ export class MarkdownView {
    */
   open(link: BoardLink, cited: Citation = {}): void {
     const dialog = this.#dialog ?? this.#make();
-    if (this.isOpen) return;
+    // Open in the pane, the view shows the other link in its place: the pane stays as it is.
+    const replacing = this.#pane.isOpen;
+    if (this.isOpen && !replacing) return;
     this.#opener = document.activeElement;
     const anchor = link.kind === "markdown" ? cited.anchor : undefined;
     const lines = cited.lines;
@@ -204,7 +207,8 @@ export class MarkdownView {
     this.#drawHead();
     if (this.#outcome !== undefined) clear(this.#outcome);
     if (this.#bar !== undefined) hideBar(this.#bar);
-    if (this.#pane.usable) this.#openPane();
+    if (replacing) this.#drawLinksBack();
+    else if (this.#pane.usable) this.#openPane();
     else {
       dialog.replaceChildren(...this.#content);
       if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
@@ -288,6 +292,11 @@ export class MarkdownView {
     this.#backed = true;
     this.#closeContainer();
     this.#tell();
+  }
+
+  /** The pane closes, as for a board that lost its links: the reference belongs to its question. */
+  shutPane(): void {
+    if (this.#pane.isOpen) this.shut();
   }
 
   /** Closes whichever container holds the view: the pane, or the dialog without its `close` event read twice. */
@@ -493,6 +502,7 @@ export class MarkdownView {
     if (body === undefined || link === undefined) return;
     this.#headings = undefined;
     this.#release();
+    this.#file?.querySelector(".as-doc-hidden")?.remove();
     const cited = this.#citedHere;
     const file = fileOf(this.#way);
     if (kindIsSource(link.kind) || (cited?.lines !== undefined && !this.#whole)) {
@@ -543,6 +553,10 @@ export class MarkdownView {
           ]
         : [];
     body.replaceChildren(...notes, drawn.node);
+    // Trojan Source: a file that holds such characters says so in the head, beside its path.
+    this.#file?.querySelector(".as-doc-hidden")?.remove();
+    if (drawn.hidden)
+      this.#file?.append(el("span", { class: "as-doc-hidden" }, ` · ${HIDDEN_IN_FILE}`));
     body.scrollTop = 0;
     drawn.hit?.scrollIntoView({ block: "center" });
   }

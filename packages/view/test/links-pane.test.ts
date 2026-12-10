@@ -117,6 +117,27 @@ describe("the pane", () => {
     expect(doc.activeElement).toBe(one("#cite"));
   });
 
+  test("a second citation, with the pane open, shows its link in place; Close returns to that citation", async () => {
+    doc.body.insertAdjacentHTML(
+      "beforeend",
+      '<button id="cite2" data-action="cite" data-key="5" type="button">cite</button>',
+    );
+    one("#cite").focus();
+    links.view.open(code, {});
+    await later();
+    expect(pane().querySelector(".as-doc-title")?.textContent).toBe("Retry");
+    one("#cite2").focus();
+    links.view.open(notes, {});
+    await later();
+    expect(pane().querySelector(".as-doc-title")?.textContent).toBe("Notes");
+    expect(pane().querySelector(".as-doc-file")?.textContent).toBe("docs/notes.md");
+    // The pane stayed open: no second layout change, no second start of the holds.
+    expect(changes).toEqual([true]);
+    expect(overlays).toBe(1);
+    one('[data-shell="links-doc-close"]').click();
+    expect(doc.activeElement).toBe(one("#cite2"));
+  });
+
   test("an Escape with the focus outside the pane closes nothing: the question beside it is typed in", async () => {
     links.view.open(code, {});
     await later();

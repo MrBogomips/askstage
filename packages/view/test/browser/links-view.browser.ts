@@ -904,4 +904,31 @@ describe("the reference pane (Issue #163)", () => {
     ).toBe(true);
     await board.close();
   });
+
+  test("selecting another question closes the pane: the reference belongs to its question", async () => {
+    counter += 1;
+    const plain = (id: string, text: string) => ({
+      id,
+      title: `Question ${id}`,
+      plain: {
+        text,
+        options: [
+          { id: "a", label: "A" },
+          { id: "b", label: "B" },
+        ],
+      },
+    });
+    const ask = await world.session.ask({
+      askId: `pane-${counter}`,
+      title: "Retry",
+      questions: [plain("one", "See [the retry loop](src/retry.ts:3-4)."), plain("two", "Plain.")],
+    });
+    const board = await Board.open(world, ask);
+    await board.page.locator('[data-shell="plain-text"] .as-cite').first().click();
+    const pane = board.page.locator('[data-shell="ref"]');
+    await pane.waitFor({ state: "visible" });
+    await board.page.locator('[data-question="two"]:visible').first().click();
+    await pane.waitFor({ state: "hidden" });
+    await board.close();
+  });
 });

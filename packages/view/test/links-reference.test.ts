@@ -140,6 +140,22 @@ describe("a source file", () => {
     const made = new Set([...(rows()[0]?.querySelectorAll("*") ?? [])].map((node) => node.tagName));
     expect([...made].every((tag) => tag === "I" || tag === "SPAN")).toBe(true);
   });
+
+  test("T-16: a direction character in a comment is drawn as its code point and the head says the file holds such characters; a tab stays a tab", async () => {
+    await reading(code, {}, "const ok = 1; // access\u202E granted\n\tindented();\n");
+    const first = rows()[0];
+    expect(first?.textContent).toContain("access⟨U+202E⟩ granted");
+    expect(first?.textContent).not.toContain("\u202E");
+    expect(first?.querySelector(".tk-h")?.textContent).toBe("⟨U+202E⟩");
+    expect(one(".as-doc-file").textContent).toContain("Holds characters that do not show");
+    expect(rows()[1]?.querySelector(".tk-h")).toBeNull();
+    // A file without any says nothing.
+    shown.shut();
+    shown.open(code, {});
+    reads[1]?.settle(reply(code.key, "plain();\n"));
+    await later();
+    expect(one(".as-doc-file").textContent).not.toContain("Holds characters");
+  });
 });
 
 describe("a Markdown file's citation", () => {

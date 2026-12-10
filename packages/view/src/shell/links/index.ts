@@ -62,7 +62,8 @@ export class Links {
       ...deps,
       readHere: (link) => {
         if (this.#view.paneUsable) {
-          this.#fromList = true;
+          // A pane already open keeps the way back it had (the list, or the citation's focus).
+          if (!this.#view.inPane) this.#fromList = true;
           this.#dialog.dismiss();
         }
         this.#view.open(link);

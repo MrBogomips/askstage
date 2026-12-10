@@ -27,6 +27,9 @@ export const WHOLE_FILE = "Whole file";
 export const LINES_BEYOND_BEFORE = "This file has ";
 export const LINES_BEYOND_AFTER = " lines, fewer than the citation names. The whole file is shown.";
 
+/** Said in the head when a source file holds characters that do not show or reorder the text. */
+export const HIDDEN_IN_FILE = "Holds characters that do not show, drawn as ⟨U+…⟩";
+
 export const OPEN_ASKED = "Asked your system to open it.";
 
 /** The agent replaced the links while the dialog was open: it is drawn again. */

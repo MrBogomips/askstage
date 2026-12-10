@@ -8,13 +8,13 @@ When you open a Markdown file or a source file from a citation in a question, or
 
 The pane's head has, from the top: "Links 3", which brings the Links list back at the link you were reading; the link's name; the file's whole path (with the lines, when the citation has them); a choice, when the citation points at part of the file; "Reload" and "Open in its application" (Markdown files only); and Close. Close or Escape (while the focus is in the pane) closes it and puts the focus back on the citation you came from, or on "Links" when you came from the list. An Escape pressed while you are typing in the question does not close the pane.
 
-Each time the pane opens or closes, the board holds Send for a second again, as it does for any dialog, because the layout moved.
+With the pane open, pressing another citation (or "Read here" on another link) shows that file in the pane in place of the first; Close then brings the focus back to the last citation. Selecting another question closes the pane. "Links 3" opens the Links dialog at the link you were reading; it does not keep the pane open beside it (the mockup showed both). Each time the pane opens or closes, the board holds Send for a second again, as it does for any dialog, because the layout moved.
 
 ## Source files
 
-The agent may link a source file of the project: code, configuration or markup, with one of these endings: ts, tsx, js, jsx, mjs, cjs, json, jsonc, yaml, yml, toml, ini, css, scss, html, xml, sh, bash, zsh, py, rb, go, rs, java, kt, swift, c, h, cpp, hpp, cs, sql. It is listed as "Source file" and has one control, "Read here". It is never opened in an application, and not offered to be. Files of other types, files named `.env` or kept in a folder whose name starts with a dot (`.git`, `.ssh`, `.github`), keys, certificates and lock files such as `package-lock.json` cannot be linked.
+The agent may link a source file of the project: code, configuration or markup, with one of these endings: ts, tsx, js, jsx, mjs, cjs, json, jsonc, yaml, yml, toml, css, scss, html, xml, sh, bash, zsh, py, rb, go, rs, java, kt, swift, c, h, cpp, hpp, cs, sql. It is listed as "Source file" and has one control, "Read here". It is never opened in an application, and not offered to be. Files of other types, files named `.env` or kept in a folder whose name starts with a dot (`.git`, `.ssh`, `.github`), keys, certificates, lock files such as `package-lock.json`, and files whose name says they hold a secret (`credentials.json`, `client_secret_x.json`, `serviceAccountKey.json`, `config/secrets.yml`, `terraform.tfvars.json`, `prod.env.yaml`) cannot be linked; neither can `ini` files. A name like `keyboard.ts` or `tokens.css` is fine.
 
-The file shows as numbered lines in the mono font, with keywords in bold, comments in the muted colour and strings in the text colour: one family of colour, nothing else. Whatever the file holds (markup, a script, a style) shows as text. A file larger than 200,000 characters or with a line over 2,000 characters shows with no colour.
+The file shows as numbered lines in the mono font, with keywords in bold, comments in the muted colour and strings in the text colour: one family of colour, nothing else. Whatever the file holds (markup, a script, a style) shows as text. A character that does not show or that reorders the text around it (such as U+202E) is drawn as its code point, `⟨U+202E⟩`, and the head of the view says "Holds characters that do not show". A file larger than 200,000 characters or with a line over 2,000 characters shows with no colour.
 
 ## Lines
 
@@ -24,7 +24,7 @@ If the lines run past the end of the file, the view says so and shows the whole 
 
 ## Chat and list that collapse
 
-From 700 px wide the chat and the question list can each fold to a narrow rail, by a control at the head of the column, at any time.
+From 700 px wide the chat can fold to a narrow rail, and from 480 px wide the question list can; each folds by a control at the head of the column, at any time.
 
 - The chat's rail has a button to show the chat, with a dot while there is a message you have not seen, and "Ask changes", which opens the chat with the question on screen bound to the message.
 - The list's rail has a button to show the list and one button for each question: its number and its state's icon (the question's title and state are its accessible name). Pressing one selects that question. The list does not become the strip for this.

@@ -19,6 +19,7 @@ import {
 } from "./collapse-model.ts";
 import { el, part } from "./dom.ts";
 import { icon } from "./icon.ts";
+import { LIST_STRIP_UNDER_PX } from "./narrow-model.ts";
 
 export type SidesHooks = {
   /** The sides changed: the shell draws the list, the status and the splitters again. */
@@ -55,6 +56,9 @@ const control = (
 export class SideControls {
   readonly #hooks: SidesHooks;
   #state: Sides = START;
+  /** How the sides were drawn last: a rail or a column, by the state and the window's width. */
+  #chatRail = false;
+  #listRail = false;
   readonly #chatCollapse = control("chat-collapse", WORDS.collapseChat, "fold-right");
   readonly #chatExpand = control("chat-expand", WORDS.showChat, "chat");
   readonly #railAsk = control("rail-ask", WORDS.askChanges, "change");
@@ -94,9 +98,9 @@ export class SideControls {
     return this.#state.chat.collapsed && this.#wide();
   }
 
-  /** Whether the list is a rail of numbers. */
+  /** Whether the list is a rail of numbers: from 480 px wide, the width under which it is the strip (as `sides.css` says). */
   get listCollapsed(): boolean {
-    return this.#state.list.collapsed && this.#wide();
+    return this.#state.list.collapsed && innerWidth >= LIST_STRIP_UNDER_PX;
   }
 
   /** The collapse control at the head of the full list, and the expand control at the head of the rail. */
@@ -144,7 +148,11 @@ export class SideControls {
 
   #set(next: Sides): void {
     const before = this.#state;
+    const wasChat = this.#chatRail;
+    const wasList = this.#listRail;
     this.#state = next;
+    this.#chatRail = this.chatCollapsed;
+    this.#listRail = this.listCollapsed;
     const root = part("root");
     for (const [side, name] of [
       ["chat", "chatbox"],
@@ -155,9 +163,12 @@ export class SideControls {
     }
     this.#chatExpand.setAttribute("aria-expanded", "false");
     this.#chatCollapse.setAttribute("aria-expanded", "true");
+    // A window crossing a rail's width changes what is drawn though the state did not change.
     if (
       next.chat.collapsed === before.chat.collapsed &&
-      next.list.collapsed === before.list.collapsed
+      next.list.collapsed === before.list.collapsed &&
+      this.#chatRail === wasChat &&
+      this.#listRail === wasList
     ) {
       return;
     }

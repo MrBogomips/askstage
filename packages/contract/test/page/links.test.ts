@@ -519,10 +519,22 @@ describe("a source file (1.4)", () => {
 
   test("F12: no secret, key, environment, dotfile or lock type is on the list", () => {
     const list = [...SOURCE_EXTENSIONS] as string[];
-    for (const type of ["env", "pem", "key", "crt", "p12", "lock", "txt", "exe", "svg", "php"]) {
+    for (const type of [
+      "env",
+      "pem",
+      "key",
+      "crt",
+      "ini",
+      "p12",
+      "lock",
+      "txt",
+      "exe",
+      "svg",
+      "php",
+    ]) {
       expect(list).not.toContain(type);
     }
-    for (const file of ["a/server.pem", "a/.env", "id_rsa.key", "yarn.lock", "x.env"]) {
+    for (const file of ["a/server.pem", "a/.env", "id_rsa.key", "yarn.lock", "x.env", "app.ini"]) {
       expect(linkFileFault(file)).toContain("must end in one of");
     }
   });
@@ -546,5 +558,30 @@ describe("a source file (1.4)", () => {
     expect(linkFileFault("src/clock.ts")).toBeUndefined();
     // Markdown under a dot folder keeps the 1.2 rule: the dotfile rule is the source types' own.
     expect(linkFileFault(".claude/skills/a.md")).toBeUndefined();
+  });
+
+  test("F12: a name that says it holds a secret is refused, by word and without case", () => {
+    for (const file of [
+      "credentials.json",
+      "client_secret_x.json",
+      "serviceAccountKey.json",
+      "config/secrets.yml",
+      "prod.env.yaml",
+      "terraform.tfvars.json",
+      "firebase-adminsdk-ab12.json",
+      "secrets/app.ts",
+      "db.PASSWORD.toml",
+    ]) {
+      expect({ file, refused: linkFileFault(file) !== undefined }).toEqual({ file, refused: true });
+    }
+    for (const file of [
+      "keyboard.ts",
+      "tokens.css",
+      "environment.ts",
+      "package.json",
+      "src/env.ts",
+    ]) {
+      expect({ file, fault: linkFileFault(file) }).toEqual({ file, fault: undefined });
+    }
   });
 });
