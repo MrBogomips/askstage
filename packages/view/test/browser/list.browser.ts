@@ -121,12 +121,13 @@ describe("a question of the rail", () => {
     expect(await words.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
     expect(await words.evaluate((node) => getComputedStyle(node).textOverflow)).toBe("ellipsis");
 
-    // No agent text is a tooltip, and the button's name says number, title and state.
+    // No agent text is a tooltip, and the button's name says number, title and state. The one
+    // named control of the list is the shell's own: the control that collapses it (Issue #163).
     expect(
       await board.page
         .locator('[data-shell="list"] [title], [data-shell="list"] [aria-label]')
-        .count(),
-    ).toBe(0);
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-shell"))),
+    ).toEqual(["list-collapse"]);
     expect(await item(board, "ready").ariaSnapshot()).toContain(
       'button "2 Ready one Ready to send"',
     );
