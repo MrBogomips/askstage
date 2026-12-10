@@ -53,6 +53,7 @@ ${HEADER_MARKUP}
       </div>
     </section>
   </main>
+  <aside data-shell="ref" class="as-ref" aria-labelledby="as-doc-title" hidden></aside>
   <div data-shell="chat-splitter" class="as-splitter" data-for="chat" role="separator" aria-orientation="vertical" aria-label="Width of the chat" tabindex="0"></div>
   <aside data-shell="chat" class="as-chat" aria-label="Chat with the agent"></aside>
 </div>

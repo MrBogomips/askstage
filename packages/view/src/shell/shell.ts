@@ -34,6 +34,7 @@ import {
   shownWith,
   statusOf,
 } from "./model.ts";
+import { mediaQueries } from "./narrow-model.ts";
 import { overNetwork, showNetwork } from "./network.ts";
 import { movedWords, nextQuestionAfterSend } from "./next-question.ts";
 import { keepNoticeFloor } from "./notice-floor.ts";
@@ -224,10 +225,18 @@ export class Shell {
           ...(via === undefined ? {} : { via }),
           target,
         }),
+      pane: {
+        element: () => document.querySelector<HTMLElement>('[data-shell="ref"]') ?? undefined,
+        // From 700 px wide: the width the chat is a column from (`narrow-model.ts`).
+        wide: () => !matchMedia(mediaQueries.chat).matches,
+        changed: (open) => this.#referenceChanged(open),
+      },
       said: (words, outcome) => this.#saidOpened(words, outcome),
       // The agent replaced the link a citation named: the question is drawn again from the links now.
       replaced: () => this.#redrawPlain(),
     });
+    // The window crossed 700 px with a reference open: it moves between the pane and the dialog.
+    matchMedia(mediaQueries.chat).addEventListener("change", () => this.#links.view.widthChanged());
     this.#noticeFloor = keepNoticeFloor(part("notice-box"), part("notice"), part("closing-bar"));
     this.#headerFit = keepHeaderFit(part("header"));
     this.#wireControls();
@@ -800,6 +809,13 @@ export class Shell {
     this.#plainDrawn = undefined;
     this.#produced.clear();
     this.#render();
+  }
+
+  /** The reference pane opened or closed: the root says so, and the sides lay out for it (Issue #163). */
+  #referenceChanged(open: boolean): void {
+    const root = part("root");
+    if (open) root.dataset.ref = "open";
+    else delete root.dataset.ref;
   }
 
   /** The line under the page's head: what a citation's direct opening did (Issue #162). */

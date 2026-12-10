@@ -27,8 +27,9 @@ import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
 import { drawCode } from "./code-view.ts";
 import { Hold, type HoldClock, systemHoldClock } from "./hold.ts";
 import { renderMarkdown } from "./markdown.ts";
-import type { Cited } from "./model.ts";
+import { type Cited, citedTargetOf } from "./model.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
+import { Pane, type PaneDeps } from "./pane.ts";
 import {
   askablePictures,
   fillPictures,
@@ -91,12 +92,26 @@ export type MarkdownViewDeps = {
   readonly back: (key: number) => void;
   /** The time the hold on the bar's control reads; the system's by default. */
   readonly clock?: HoldClock;
+  /** Where the pane beside the question is, from 700 px wide; without it the view is the dialog. */
+  readonly pane?: PaneDeps;
+  /** How many links the Links list holds: the pane's way back to it names the number. */
+  readonly linksCount?: () => number;
+  /** The pane's way back: the Links list, drawn at the link `key`. */
+  readonly showLinks?: (key: number) => void;
 };
 
 export class MarkdownView {
   readonly #deps: MarkdownViewDeps;
   /** The hold on "Open in its application": a second from the view's opening (T-16, F7). */
   readonly #hold: Hold;
+  /** The pane beside the question, where the window leaves room for it (Issue #163). */
+  readonly #pane: Pane;
+  /** What had the focus when the pane opened, and the link it was for: Close gives the focus back. */
+  #opener: Element | null = null;
+  /** Closes of the dialog the view itself made (a move to the pane) that its `close` event must not read. */
+  #quiet = 0;
+  #content: readonly HTMLElement[] = [];
+  #linksBack: HTMLButtonElement | undefined;
   #link: BoardLink | undefined;
   /** The heading or the lines the citation that opened the view names; none from the Links dialog. */
   #cited: Citation | undefined;
@@ -147,10 +162,23 @@ export class MarkdownView {
   constructor(deps: MarkdownViewDeps) {
     this.#deps = deps;
     this.#hold = new Hold(deps.clock);
+    this.#pane = new Pane(
+      deps.pane ?? { element: () => undefined, wide: () => false, changed: () => undefined },
+    );
   }
 
   get isOpen(): boolean {
-    return this.#dialog?.open === true;
+    return this.#pane.isOpen || this.#dialog?.open === true;
+  }
+
+  /** The view is drawn in the pane beside the question, not in the dialog. */
+  get inPane(): boolean {
+    return this.#pane.isOpen;
+  }
+
+  /** Whether the next opening is the pane: the window is wide enough and the document has one. */
+  get paneUsable(): boolean {
+    return this.#pane.usable;
   }
 
   /**
@@ -160,7 +188,8 @@ export class MarkdownView {
    */
   open(link: BoardLink, cited: Citation = {}): void {
     const dialog = this.#dialog ?? this.#make();
-    if (dialog.open) return;
+    if (this.isOpen) return;
+    this.#opener = document.activeElement;
     const anchor = link.kind === "markdown" ? cited.anchor : undefined;
     const lines = cited.lines;
     this.#cited = anchor === undefined && lines === undefined ? undefined : { anchor, lines };
@@ -175,9 +204,14 @@ export class MarkdownView {
     this.#drawHead();
     if (this.#outcome !== undefined) clear(this.#outcome);
     if (this.#bar !== undefined) hideBar(this.#bar);
-    dialog.showModal();
-    // The modal's own focus would land on a control and scroll a small window to it.
-    dialog.scrollTop = 0;
+    if (this.#pane.usable) this.#openPane();
+    else {
+      dialog.replaceChildren(...this.#content);
+      if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
+      dialog.showModal();
+      // The modal's own focus would land on a control and scroll a small window to it.
+      dialog.scrollTop = 0;
+    }
     this.#title?.focus({ preventScroll: true });
     this.#read({ keep: 0, ...(anchor === undefined || anchor === "" ? {} : { fragment: anchor }) });
   }
@@ -219,7 +253,12 @@ export class MarkdownView {
     const own = this.#way.length <= 1;
     this.#drawChoice();
     this.#title?.replaceChildren(el("bdi", {}, own ? link.name : nameOf(fileOf(this.#way))));
-    this.#file?.replaceChildren(el("bdi", {}, fileOf(this.#way)));
+    // The whole target of a citation (its heading or its lines) with the file's path; a followed file has none.
+    const shown =
+      own && this.#cited !== undefined
+        ? citedTargetOf({ link, ...this.#cited })
+        : fileOf(this.#way);
+    this.#file?.replaceChildren(el("bdi", {}, shown));
     if (this.#stepBack !== undefined) {
       if (own) this.#stepBack.remove();
       else this.#reload.before(this.#stepBack);
@@ -247,8 +286,80 @@ export class MarkdownView {
   shut(): void {
     if (!this.isOpen) return;
     this.#backed = true;
-    this.#dialog?.close();
+    this.#closeContainer();
     this.#tell();
+  }
+
+  /** Closes whichever container holds the view: the pane, or the dialog without its `close` event read twice. */
+  #closeContainer(): void {
+    if (this.#pane.isOpen) this.#pane.hide();
+    else if (this.#dialog?.open === true) this.#dialog.close();
+  }
+
+  // ---- The pane ----
+
+  #openPane(): void {
+    this.#drawLinksBack();
+    this.#pane.show(this.#content);
+    // The pane changes the main area's width, and a click aimed where a control stood must not land
+    // on the one that moved there: the holds on the answers start again, as for an overlay (T-4).
+    this.#deps.overlayClosed();
+  }
+
+  /** "Links n": the way back to the list, in the pane only and only while there are links. */
+  #drawLinksBack(): void {
+    const button = this.#linksBack;
+    if (button === undefined) return;
+    const count = this.#deps.linksCount?.() ?? 0;
+    button.hidden = count === 0 || this.#deps.showLinks === undefined;
+    button.setAttribute("aria-label", `Links ${count}, back to the list`);
+    button.textContent = `Links ${count}`;
+  }
+
+  /** The pane closed by the user's act: the focus goes back to what opened it, else to the head's Links. */
+  #restoreFocus(): void {
+    const link = this.#link;
+    const opener = this.#opener;
+    this.#opener = null;
+    // A dialog that came up meanwhile (the Links list, for the pane's way back) has the focus.
+    if (document.querySelector("dialog[open]") !== null) return;
+    const target =
+      opener?.isConnected === true && opener !== document.body
+        ? (opener as HTMLElement)
+        : (document.querySelector<HTMLElement>(
+            link === undefined
+              ? "[data-shell=links-open]"
+              : `[data-action="cite"][data-key="${link.key}"]`,
+          ) ?? document.querySelector<HTMLElement>('[data-shell="links-open"]'));
+    target?.focus({ preventScroll: true });
+  }
+
+  /** Close, or Escape in the pane: the view goes, the board is told, the focus returns. */
+  #closeByUser(): void {
+    const wasPane = this.#pane.isOpen;
+    this.#closeContainer();
+    this.#tell();
+    this.#back();
+    if (wasPane) this.#restoreFocus();
+  }
+
+  /** The window crossed 700 px while the view is open: it moves to the other container, keeping its place. */
+  widthChanged(): void {
+    const dialog = this.#dialog;
+    if (!this.isOpen || dialog === undefined || this.#pane.usable === this.#pane.isOpen) return;
+    const scroll = this.#body?.scrollTop ?? 0;
+    if (this.#pane.usable) {
+      this.#quiet += 1;
+      dialog.close();
+      this.#openPane();
+    } else {
+      this.#pane.hide();
+      dialog.replaceChildren(...this.#content);
+      if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
+      dialog.showModal();
+      this.#deps.overlayClosed();
+    }
+    if (this.#body !== undefined) this.#body.scrollTop = scroll;
   }
 
   #tell(): void {
@@ -258,6 +369,17 @@ export class MarkdownView {
     this.#reads += 1;
     this.#empty();
     this.#deps.overlayClosed();
+  }
+
+  /** "Links n" in the pane: the pane closes and the Links list comes up at this link. */
+  #goToLinks(): void {
+    const link = this.#link;
+    if (link === undefined || this.#deps.showLinks === undefined) return;
+    this.#backed = true;
+    this.#closeContainer();
+    this.#tell();
+    this.#opener = null;
+    this.#deps.showLinks(link.key);
   }
 
   /**
@@ -566,6 +688,8 @@ export class MarkdownView {
   #make(): HTMLDialogElement {
     const {
       dialog,
+      content,
+      linksBack,
       title,
       file,
       body,
@@ -600,19 +724,39 @@ export class MarkdownView {
     });
     // The board hears of the close in the same task as the click or the key, not at the dialog's
     // `close` event, which the browser queues: Send must be held from the moment the view goes.
-    close.addEventListener("click", () => {
-      dialog.close();
-      this.#tell();
-      this.#back();
-    });
+    close.addEventListener("click", () => this.#closeByUser());
     dialog.addEventListener("cancel", () => this.#tell());
     // Escape, Close or a close from the shell: the Links dialog comes back once the view is closed.
     dialog.addEventListener("close", () => {
+      // The view moved to the pane: the dialog's close is not a close of the view.
+      if (this.#quiet > 0) {
+        this.#quiet -= 1;
+        return;
+      }
       this.#tell();
       this.#back();
     });
+    // The pane takes no key of its own but Escape, and only while the focus is in it: the question
+    // beside it is typed in. A menu or a dialog that is open takes its own Escape first.
+    linksBack.addEventListener("click", () => this.#goToLinks());
+    document.addEventListener("keydown", (event) => {
+      const pane = this.#pane.element;
+      if (event.key !== "Escape" || event.isComposing || !this.#pane.isOpen || pane === undefined) {
+        return;
+      }
+      if (!pane.contains(event.target as Node | null)) return;
+      if (
+        document.querySelector('[role="menu"]:not([hidden])') !== null ||
+        document.querySelector("dialog[open]") !== null
+      ) {
+        return;
+      }
+      this.#closeByUser();
+    });
     document.body.append(dialog);
     this.#dialog = dialog;
+    this.#content = content;
+    this.#linksBack = linksBack;
     this.#title = title;
     this.#file = file;
     this.#body = body;

@@ -675,6 +675,7 @@ describe("closing", () => {
     const names = [...view().querySelectorAll("button")].map((node) => node.textContent);
     // The choice of a citation is hidden unless one opened the view; the others are the three.
     expect(names).toEqual([
+      "",
       "Cited section",
       "Whole file",
       "Reload",

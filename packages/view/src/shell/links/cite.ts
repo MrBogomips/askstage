@@ -132,7 +132,7 @@ export class Citations {
       );
     }
     if (kindReadsHere(link.kind)) {
-      return this.#button(content, title, name, () => this.#deps.readHere(link, cited));
+      return this.#button(content, title, name, () => this.#deps.readHere(link, cited), link.key);
     }
     if (!direct) return this.#button(content, title, name, () => this.#deps.showInLinks(link.key));
     return this.#button(content, title, name, () => void this.#openFile(link));
@@ -149,10 +149,23 @@ export class Citations {
     return control;
   }
 
-  #button(content: Child[], title: string, name: string, act: () => void): HTMLElement {
+  #button(
+    content: Child[],
+    title: string,
+    name: string,
+    act: () => void,
+    key?: number,
+  ): HTMLElement {
     const button = el(
       "button",
-      { type: "button", class: "as-cite", title, "aria-label": name, "data-action": "cite" },
+      {
+        type: "button",
+        class: "as-cite",
+        title,
+        "aria-label": name,
+        "data-action": "cite",
+        "data-key": key === undefined ? undefined : String(key),
+      },
       ...content,
     );
     button.addEventListener("click", (event) => {

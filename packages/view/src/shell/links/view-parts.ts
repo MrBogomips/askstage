@@ -10,6 +10,10 @@ const TITLE_ID = "as-doc-title";
 
 export type ViewParts = {
   readonly dialog: HTMLDialogElement;
+  /** The head, the body and the bar: what the dialog holds, and what the pane takes over. */
+  readonly content: readonly HTMLElement[];
+  /** "Links n", the way back to the Links list, which only the pane shows. */
+  readonly linksBack: HTMLButtonElement;
   readonly title: HTMLElement;
   readonly file: HTMLElement;
   readonly body: HTMLElement;
@@ -57,23 +61,32 @@ export const viewParts = (): ViewParts => {
     "aria-labelledby": TITLE_ID,
   });
   const bar = el("div", { class: "as-doc-bar", role: "status", hidden: "" });
+  const linksBack = el("button", {
+    type: "button",
+    class: "as-btn as-quiet as-doc-links",
+    "data-action": "links",
+    hidden: "",
+  });
+  const head = el(
+    "div",
+    { class: "as-doc-head" },
+    linksBack,
+    title,
+    file,
+    choice,
+    el("div", { class: "as-doc-actions" }, reload, openApp, close),
+    outcome,
+  );
+  const content = [head, body, bar];
   const dialog = el(
     "dialog",
     { "data-shell": "links-doc", class: "as-dialog as-doc", "aria-labelledby": TITLE_ID },
-    el(
-      "div",
-      { class: "as-doc-head" },
-      title,
-      file,
-      choice,
-      el("div", { class: "as-doc-actions" }, reload, openApp, close),
-      outcome,
-    ),
-    body,
-    bar,
+    ...content,
   );
   return {
     dialog,
+    content,
+    linksBack,
     title,
     file,
     body,

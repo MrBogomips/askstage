@@ -11,6 +11,7 @@ import { LinksDialog } from "./dialog.ts";
 import { drawLinksControl, hideLinksControl } from "./head.ts";
 import type { HoldClock } from "./hold.ts";
 import { linkCount, linkGroupsOf } from "./model.ts";
+import type { PaneDeps } from "./pane.ts";
 import { MarkdownView } from "./view.ts";
 import type { Words } from "./words.ts";
 
@@ -36,6 +37,8 @@ export type LinksDeps = {
   readonly said: (words: Words | undefined, outcome?: "asked" | "refused") => void;
   /** A citation's link was replaced by the agent since the question was drawn: draw it again. */
   readonly replaced: () => void;
+  /** The pane beside the question (Issue #163); without it the Markdown view is the dialog. */
+  readonly pane?: PaneDeps;
   /** The time the holds on the controls read; the system's by default. */
   readonly clock?: HoldClock;
 };
@@ -46,10 +49,25 @@ export class Links {
   readonly #control: HTMLElement;
   readonly #cite: Citations;
   #ended = false;
+  /** The number of links the head's control shows: the pane's way back names it. */
+  #count = 0;
+  /** The pane was opened from the Links dialog, which went for it: closing the pane brings the list back. */
+  #fromList = false;
 
   constructor(deps: LinksDeps) {
-    // The view draws over the dialog, which stays open under it; when it closes it brings the dialog back.
-    this.#dialog = new LinksDialog({ ...deps, readHere: (link) => this.#view.open(link) });
+    // Under 700 px the view draws over the dialog, which stays open under it; when it closes it
+    // brings the dialog back. From 700 px the view is the pane, the dialog goes for it, and the
+    // pane's way back or its Close draws the dialog again at this link.
+    this.#dialog = new LinksDialog({
+      ...deps,
+      readHere: (link) => {
+        if (this.#view.paneUsable) {
+          this.#fromList = true;
+          this.#dialog.dismiss();
+        }
+        this.#view.open(link);
+      },
+    });
     this.#view = new MarkdownView({
       read: deps.read,
       picture: deps.picture,
@@ -57,7 +75,20 @@ export class Links {
       overlayClosed: deps.overlayClosed,
       network: deps.network,
       ...(deps.clock === undefined ? {} : { clock: deps.clock }),
-      back: (key) => this.#dialog.backFromView(key),
+      ...(deps.pane === undefined ? {} : { pane: deps.pane }),
+      linksCount: () => this.#count,
+      showLinks: (key) => {
+        this.#fromList = false;
+        this.#dialog.reopenAt(key);
+      },
+      back: (key) => {
+        if (!this.#fromList) {
+          this.#dialog.backFromView(key);
+          return;
+        }
+        this.#fromList = false;
+        this.#dialog.reopenAt(key);
+      },
     });
     this.#cite = new Citations({
       open: deps.open,
@@ -91,7 +122,9 @@ export class Links {
   render(document: BoardDocument, shown: readonly string[]): void {
     if (this.#ended) return;
     const groups = linkGroupsOf(document, shown);
-    drawLinksControl(this.#control, linkCount(groups));
+    this.#count = linkCount(groups);
+    drawLinksControl(this.#control, this.#count);
+    if (!this.#view.isOpen) this.#fromList = false;
     // With no link left there is nothing to bring back: the view closes with the dialog.
     if (linkCount(groups) === 0) this.#view.shut();
     this.#dialog.update(groups);

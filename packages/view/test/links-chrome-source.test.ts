@@ -23,6 +23,7 @@ const CHROME = [
   "index.ts",
   "model.ts",
   "outcome.ts",
+  "pane.ts",
   "pictures.ts",
   "section.ts",
   "view-parts.ts",
@@ -44,7 +45,7 @@ const code = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("the files of links/", () => {
-  test("there are files to read: all seventeen, and the folder holds no other than the picture's and the builder's five", () => {
+  test("there are files to read: all eighteen, and the folder holds no other than the picture's and the builder's five", () => {
     expect(sources.map((file) => file.name).sort()).toEqual([...CHROME].sort());
     expect(readdirSync(FOLDER).sort()).toEqual([...CHROME, IMAGE, ...BUILDER].sort());
   });
