@@ -227,6 +227,65 @@ describe("F13: a page's citation", () => {
     await board.close();
   });
 
+  test("F13: an honoured citation posts the page no state: the page is told nothing", async () => {
+    const board = await open();
+    const frame = await board.pageFrame("cite");
+    await sleep(500);
+    const before = await states(frame);
+    await frame.click("#code");
+    await until(() => paneOpen(board), "the pane");
+    await sleep(800);
+    expect(await states(frame)).toBe(before);
+    await board.close();
+  });
+
+  test("F13: a cite from a frame the page made inside itself is a message from another window and opens nothing", async () => {
+    const board = await open();
+    const frame = await board.pageFrame("cite");
+    await frame.click("#nest");
+    const inner = await until(() => frame.childFrames()[0], "the page's own frame");
+    await inner.click("#inner");
+    await sleep(900);
+    expect(await paneOpen(board)).toBe(false);
+    expect(await board.page.locator("dialog[open]").count()).toBe(0);
+    expect(await board.foreign()).toBeGreaterThan(0);
+    await board.close();
+  });
+
+  const focusIsInFrame = (board: Board) =>
+    board.page.evaluate(() => document.activeElement?.tagName === "IFRAME");
+
+  for (const how of ["Close", "Escape"] as const) {
+    test(`F13: under 700 px, ${how} on the dialog the page's citation opened does not give the page the focus`, async () => {
+      const board = await open(NARROW);
+      const frame = await board.pageFrame("cite");
+      await frame.click("#notes");
+      await board.page.locator('[data-shell="links-doc"][open]').waitFor();
+      if (how === "Close") await board.page.locator('[data-shell="links-doc-close"]').click();
+      else await board.page.keyboard.press("Escape");
+      await board.page
+        .locator('[data-shell="links-doc"][open]')
+        .waitFor({ state: "detached" })
+        .catch(() => undefined);
+      await sleep(300);
+      expect(await focusIsInFrame(board)).toBe(false);
+      await board.close();
+    });
+
+    test(`F13: ${how} on the Links dialog a page's citation brought up does not give the page the focus`, async () => {
+      const board = await open();
+      const frame = await board.pageFrame("cite");
+      await frame.click("#web");
+      await board.page.locator('[data-shell="links"][open]').waitFor();
+      if (how === "Close") await board.page.locator('[data-shell="links-close"]').click();
+      else await board.page.keyboard.press("Escape");
+      await sleep(300);
+      expect(await board.page.locator('[data-shell="links"][open]').count()).toBe(0);
+      expect(await focusIsInFrame(board)).toBe(false);
+      await board.close();
+    });
+  }
+
   test("F13: Close in the pane does not give the page the focus", async () => {
     const board = await open();
     const frame = await board.pageFrame("cite");

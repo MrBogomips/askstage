@@ -14,6 +14,7 @@
 <button id="later" type="button">Retry loop, then Notes by itself</button>
 <button id="bad" type="button">Four malformed cites</button>
 <button id="other" type="button">Links of other questions</button>
+<button id="nest" type="button">A frame of the page's own</button>
 <script>
   const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
   const cite = (link, place = {}) => say({ type: "cite", link, ...place });
@@ -32,6 +33,13 @@
   });
   // A link of another page's question, and one of the ask: neither is this page's to name.
   on("other", () => { cite("Secret notes"); setTimeout(() => cite("Whole session"), 1100); });
+  // A frame the page makes inside itself (contract 4.3): its click reaches the shell as a message from
+  // a window that is not the page's frame, and it is dropped whatever the activation says.
+  on("nest", () => {
+    const inner = document.createElement("iframe");
+    inner.srcdoc = '<button id="inner" type="button" style="width:200px;height:40px">Cite from inside</button><script>document.getElementById("inner").onclick = () => top.postMessage({ askstage: 1, type: "cite", link: "Notes" }, "*");<\/script>';
+    document.body.append(inner);
+  });
   say({ type: "ready" });
 </script>
 </body>
