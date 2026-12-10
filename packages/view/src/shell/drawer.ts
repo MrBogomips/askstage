@@ -202,7 +202,12 @@ export class Drawer {
     this.#cancelHold();
     const ends = this.state.holdEnds(this.#clock.now());
     if (ends === undefined) return;
-    this.#cancelHold = this.#clock.after(ends - this.#clock.now(), () => this.#options.changed());
+    this.#cancelHold = this.#clock.after(ends - this.#clock.now(), () => {
+      this.#options.changed();
+      // A timer may fire a hair before its time: the hold is then drawn as still on, and nothing
+      // would draw it again. Set it again until it is over.
+      this.#startHold();
+    });
   }
 
   #press(): void {

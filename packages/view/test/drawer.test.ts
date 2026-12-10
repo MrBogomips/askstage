@@ -30,7 +30,7 @@ afterAll(() => {
 const doc = window.document as unknown as Document;
 const part = (name: string) => doc.querySelector(`[data-shell="${name}"]`) as HTMLElement;
 
-const makeClock = () => {
+const makeClock = (early = 0) => {
   let at = 0;
   const timers: { at: number; run: () => void }[] = [];
   const clock: HoldClock = {
@@ -46,7 +46,8 @@ const makeClock = () => {
   };
   const advance = (ms: number) => {
     at += ms;
-    for (const due of timers.filter((timer) => timer.at <= at)) {
+    // A timer may fire a hair before its time, as a browser's can.
+    for (const due of timers.filter((timer) => timer.at <= at + early)) {
       const index = timers.indexOf(due);
       if (index < 0) continue;
       timers.splice(index, 1);
@@ -338,6 +339,29 @@ describe("pinning", () => {
     advance(1_000);
     drawer.pin();
     expect(drawer.commandsHeld()).toBe(false);
+  });
+});
+
+describe("a timer that fires a hair early", () => {
+  test("the hold after the pinning is drawn as over once it is: the timer is set again, not left", () => {
+    drawer.dispose();
+    doc.body.innerHTML = SHELL_BODY;
+    const made = makeClock(1);
+    const seen: boolean[] = [];
+    const early: Drawer = new Drawer({
+      clock: made.clock,
+      covered: () => false,
+      changed: () => void seen.push(early.commandsHeld()),
+      stale: () => undefined,
+    });
+    drawer = early;
+    part("drawer-tab").click();
+    made.advance(999);
+    // The timer ran at 999 ms, with the hold not over: it must not be the last word.
+    expect(seen.at(-1)).toBe(true);
+    made.advance(1);
+    expect(early.commandsHeld()).toBe(false);
+    expect(seen.at(-1)).toBe(false);
   });
 });
 
