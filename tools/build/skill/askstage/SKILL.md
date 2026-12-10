@@ -1,6 +1,7 @@
 ---
 name: askstage
-description: Use when the user has to decide or review something a terminal dialog serves badly - several related questions, a choice whose consequences are better seen than read (a chart, a what-if, a ranking, a document to approve), a decision the user may want to discuss first - or when the user asks for AskStage or a page of questions. Load it before you ask, and when a chat message, change request or feedback request arrives from the board.
+description: Starts an AskStage session, with /askstage: the user decides or reviews on a local board beside a chat with you, not in a terminal dialog - several related questions, a choice better seen than read, a decision to discuss first.
+disable-model-invocation: true
 ---
 
 # AskStage
@@ -40,7 +41,7 @@ AskStage shows your questions to the user in a shell beside a chat with you, and
 7. **Reply in the chat at once**: `update` with `{ "action": "reply", "text": "…", "to": "<cursor of the user's message>" }`; the user is waiting. Without `to` you speak first.
 8. **On a change request** (a `chat` event with `questionId` and `change: true`): rewrite the page's file, then `update` with `{ "action": "page", "file": "…", "questions": [ … ] }` listing every question the page answers. The shell loads the new revision and gives it back the answers it had. Then reply in the chat. A question already sent or declined stays as it is: say so, and `add` a new question under a new ID if you still need it.
 9. **Show what you are doing** with `{ "action": "activity", "text": "one line" }`; an empty text clears it.
-10. **Close when you have what you need**: `{ "action": "close", "reason": "one line the user reads" }`, last in its `update`. Drafts not sent are discarded and a closed ask is never reopened.
+10. **Close when the work the ask served is done and you need nothing more from the user** (a duty: no ask of yours stays open when you end your turn for good): `{ "action": "close", "reason": "one line the user reads" }`, last in its `update`. Drafts not sent are discarded and a closed ask is never reopened.
 
 Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `title?`, `topic?`, `plain?`), `delete` (`questionId`), `links` (`links`, `questionId?`: replaces the whole list of the ask, or of that question; an empty list removes it), `answer` (`questionId`, `value`, `summary`: an answer the user gave you in the terminal). An update holds 1 to 50 actions, applied all or none. A question the user answered or declined cannot be changed, deleted, re-answered or moved off its plain form.
 

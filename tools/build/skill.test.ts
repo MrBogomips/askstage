@@ -65,8 +65,11 @@ describe("the generator", () => {
 });
 
 describe("the skill", () => {
-  test("its front matter names it and says when to use it", () => {
-    const front = /^---\nname: askstage\ndescription: (Use when [^\n]+)\n---\n/.exec(skill);
+  test("its front matter names it, says what it is for and is started by the user only", () => {
+    const front =
+      /^---\nname: askstage\ndescription: (Starts an AskStage session[^\n]+)\ndisable-model-invocation: true\n---\n/.exec(
+        skill,
+      );
     expect(front).not.toBeNull();
     expect((front?.[1] ?? "").length).toBeLessThanOrEqual(1024);
   });
