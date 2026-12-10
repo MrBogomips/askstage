@@ -7,13 +7,14 @@ import {
   type AnswerSource,
   type BoardFeedback,
   type Json,
+  type LinkInput,
   PAGE_LIMITS,
   type PageRef,
   type PlainQuestion,
   type QuestionInput,
   type QuestionState,
 } from "@askstage/contract";
-import { declaredLinks, type LinkRecord, mintLinks } from "./links.ts";
+import { declaredLinks, deriveLinks, type LinkRecord, mintLinks } from "./links.ts";
 
 /** An answer the session holds: sent by the user, or recorded by the agent (`terminal`). */
 export type HeldAnswer = {
@@ -33,8 +34,14 @@ export type QuestionRecord = {
   readonly title: string;
   readonly topic?: string;
   readonly plain?: PlainQuestion;
-  /** The question's links, with the numbers the ask's counter gave them. */
+  /**
+   * The question's links as the shell shows them, with the numbers the ask's counter gave them: the
+   * one set derived from its text, its options' descriptions and its declared links (page contract,
+   * 3.1).
+   */
   readonly links?: readonly LinkRecord[];
+  /** The links the agent declared, as it wrote them: what `fetch` returns and the size counts. */
+  readonly declared?: readonly LinkInput[];
   readonly status: QuestionState;
   readonly answer?: HeldAnswer;
   readonly declined?: { readonly reason?: string; readonly when: string; readonly seq: number };
@@ -121,7 +128,7 @@ export const newQuestion = (body: Body, input: QuestionInput): QuestionRecord =>
   const wording = (body.wordings.get(input.id) ?? 0) + 1;
   body.wordings.set(input.id, wording);
   body.deleted.delete(input.id);
-  const links = mintLinks(body, input.links);
+  const links = mintDerived(body, input.plain, input.links);
   return {
     id: input.id,
     wording,
@@ -129,8 +136,23 @@ export const newQuestion = (body: Body, input: QuestionInput): QuestionRecord =>
     ...(input.topic === undefined ? {} : { topic: input.topic }),
     ...(input.plain === undefined ? {} : { plain: input.plain }),
     ...(links.length === 0 ? {} : { links }),
+    ...(input.links === undefined || input.links.length === 0 ? {} : { declared: input.links }),
     status: "open",
   };
+};
+
+/**
+ * The links a question shows, derived from its plain form and its declared links and given new
+ * numbers. A question that does not derive (the contract refused it before it got here) shows its
+ * declared links alone, so nothing cited is ever shown that did not pass.
+ */
+export const mintDerived = (
+  counter: { linkCount: number },
+  plain: QuestionInput["plain"],
+  declared: readonly LinkInput[] | undefined,
+): readonly LinkRecord[] => {
+  const derived = deriveLinks(plain, declared);
+  return mintLinks(counter, derived.ok ? derived.links : declared);
 };
 
 /** A page at the next revision of its file. */
@@ -186,7 +208,7 @@ export const declarationOf = (question: QuestionRecord): QuestionInput => ({
   title: question.title,
   ...(question.topic === undefined ? {} : { topic: question.topic }),
   ...(question.plain === undefined ? {} : { plain: question.plain }),
-  ...declaredLinks(question.links),
+  ...declaredLinks(question.declared),
 });
 
 /** What a question's declaration takes, in characters of JSON text. */

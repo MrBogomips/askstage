@@ -308,14 +308,14 @@ export class Ask {
       return { kind: body.deleted.has(questionId) ? "deleted" : "missing", askId, questionId };
     }
     const page = pageOf(body, questionId);
-    const { id, wording, title, topic, plain, links, status, answer, declined } = record;
+    const { id, wording, title, topic, plain, declared, status, answer, declined } = record;
     const question: FetchQuestion = {
       id,
       wording,
       title,
       ...(topic === undefined ? {} : { topic }),
       ...(plain === undefined ? {} : { plain }),
-      ...declaredLinks(links),
+      ...declaredLinks(declared),
       status,
       ...(answer === undefined
         ? {}

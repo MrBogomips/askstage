@@ -35,7 +35,7 @@ import { canonicalize } from "./canonical.ts";
 import { Configuration } from "./config/configuration.ts";
 import type { SettingsInEffect } from "./config/settings.ts";
 import { type Body, newPage, newQuestion } from "./lifecycle/body.ts";
-import { firstFileProblem, mintLinks } from "./lifecycle/links.ts";
+import { deriveLinks, firstCitedProblem, firstFileProblem, mintLinks } from "./lifecycle/links.ts";
 import { pageReadDetail } from "./lifecycle/updates.ts";
 import { AgentNotices } from "./notices.ts";
 import type { CorePorts, PageFiles } from "./ports.ts";
@@ -751,6 +751,20 @@ export class AskCore {
     look(input.links, "");
     input.questions.forEach((question, index) => {
       look(question.links, `/questions/${index}`, question.id);
+      // The question's one set of links: what its text cites with what it declares (page contract, 3.1).
+      const derived = deriveLinks(question.plain, question.links);
+      const detail = derived.ok
+        ? firstCitedProblem(this.#ports.links, derived, question.links)
+        : derived.detail;
+      if (detail === undefined) return;
+      problems.push({
+        path: `/questions/${index}/plain`,
+        questionId: question.id,
+        field: "plain",
+        expected:
+          "Markdown text whose links each name a web address or a file of the project that is there, ten links a question at most",
+        message: `question "${question.id}", ${detail}`,
+      });
     });
     return problems;
   }

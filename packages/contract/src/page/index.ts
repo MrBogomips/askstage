@@ -3,6 +3,7 @@
 
 export * from "./bridge.ts";
 export * from "./files.ts";
+export * from "./inline-links.ts";
 export * from "./json-value.ts";
 export * from "./limits.ts";
 export * from "./link-target.ts";
