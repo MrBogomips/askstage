@@ -5,7 +5,50 @@
 import { PAGE_LIMITS } from "./limits.ts";
 import { BLANK_ONE, isOneLine } from "./text.ts";
 
-/** The extensions a linked file may have, compared without case: documents a system shows. */
+/**
+ * The extensions of a source file, a file of text the shell reads beside the question and never
+ * hands to the system's opener (page contract, 3.1, kind "Source file"; threat model T-16). Common
+ * text source types only. Not on it, on purpose: `env`; any key, certificate or lock type (`key`,
+ * `pem`, `crt`, `lock`); and `txt`, which is a document (an application shows it) since 1.2. A
+ * name that is a dotfile, or in a folder whose name starts with a dot, or a lock file under another
+ * extension, is refused as a source file by `sourceFault`.
+ */
+export const SOURCE_EXTENSIONS = [
+  "ts",
+  "tsx",
+  "js",
+  "jsx",
+  "mjs",
+  "cjs",
+  "json",
+  "jsonc",
+  "yaml",
+  "yml",
+  "toml",
+  "ini",
+  "css",
+  "scss",
+  "html",
+  "xml",
+  "sh",
+  "bash",
+  "zsh",
+  "py",
+  "rb",
+  "go",
+  "rs",
+  "java",
+  "kt",
+  "swift",
+  "c",
+  "h",
+  "cpp",
+  "hpp",
+  "cs",
+  "sql",
+] as const;
+
+/** The extensions a linked file may have, compared without case: documents a system shows, and source. */
 export const LINK_EXTENSIONS = [
   "md",
   "markdown",
@@ -24,6 +67,7 @@ export const LINK_EXTENSIONS = [
   "jpeg",
   "gif",
   "webp",
+  ...SOURCE_EXTENSIONS,
 ] as const;
 
 /** The extensions of a Markdown file, which the shell's built-in view can read. */
@@ -42,8 +86,8 @@ export const LINK_PICTURE_TYPES = {
   webp: "image/webp",
 } as const;
 
-/** What a link opens, derived from its target and never declared. */
-export type LinkKind = "web" | "markdown" | "document";
+/** What a link opens, derived from its target and never declared (`source`: added in 1.4). */
+export type LinkKind = "web" | "markdown" | "document" | "source";
 
 /** A link as the agent declares it: a name and exactly one of `url` and `file`. */
 export type LinkInput = { readonly name: string } & (
@@ -165,6 +209,26 @@ const segmentFault = (segment: string, at: number): string | undefined => {
   return undefined;
 };
 
+const isSourceExtension = (extension: string | undefined): boolean =>
+  extension !== undefined && (SOURCE_EXTENSIONS as readonly string[]).includes(extension);
+
+// A file that holds what a project keeps out of view or out of reach is no source to read beside:
+// the name of a dotfile, a folder whose name starts with a dot (`.git`, `.ssh`, `.claude`,
+// `.askstage`), and a lock file under any of the types (`package-lock.json`, `pnpm-lock.yaml`). A
+// type of the list does not make a file readable on its own: the name decides (page contract, 3.1;
+// threat model T-16).
+const LOCK_STEM = /(?:^|[-_.])(?:lock|shrinkwrap)$/i;
+
+const sourceFault = (segments: readonly string[]): string | undefined => {
+  if (segments.some((segment) => segment.startsWith("."))) {
+    return "is a source file in a dotfile or in a folder whose name starts with a dot, which a source file never is";
+  }
+  const last = segments.at(-1) ?? "";
+  const stem = last.slice(0, Math.max(last.lastIndexOf("."), 0));
+  if (LOCK_STEM.test(stem)) return "is a lock file, which a source file never is";
+  return undefined;
+};
+
 /** Why a project file's path is refused, or undefined when it is taken (the grammar only). */
 export const linkFileFault = (file: unknown): string | undefined => {
   if (typeof file !== "string" || file.length === 0 || file.length > L.linkFileChars) {
@@ -177,17 +241,21 @@ export const linkFileFault = (file: unknown): string | undefined => {
     const fault = segmentFault(segment, at);
     if (fault !== undefined) return fault;
   }
-  if (!listed(linkFileExtension(segments.at(-1) ?? ""))) {
+  const extension = linkFileExtension(segments.at(-1) ?? "");
+  if (!listed(extension)) {
     return `must end in one of ${LINK_EXTENSIONS.join(", ")} (any case)`;
   }
-  return undefined;
+  return isSourceExtension(extension) ? sourceFault(segments) : undefined;
 };
 
 /** The segments of a project file's path, or undefined when the path is refused. */
 export const linkFileSegments = (file: unknown): readonly string[] | undefined =>
   linkFileFault(file) === undefined ? (file as string).split("/") : undefined;
 
-/** What a link opens, from its target: a `url` is a web page, a Markdown file reads here. */
+/**
+ * What a link opens, from its target: a `url` is a web page, a Markdown file and a source file read
+ * here (a source file never opens in an application), any other file is a document.
+ */
 export const linkKind = (link: {
   readonly name?: string;
   readonly url?: string;
@@ -195,10 +263,15 @@ export const linkKind = (link: {
 }): LinkKind => {
   if (link.url !== undefined) return "web";
   const extension = linkFileExtension((link.file ?? "").split("/").at(-1) ?? "");
-  return (MARKDOWN_EXTENSIONS as readonly string[]).includes(extension ?? "")
-    ? "markdown"
-    : "document";
+  if ((MARKDOWN_EXTENSIONS as readonly string[]).includes(extension ?? "")) return "markdown";
+  return isSourceExtension(extension) ? "source" : "document";
 };
+
+/** Whether the shell reads a link of this kind in its own view: a Markdown file or a source file. */
+export const kindReadsHere = (kind: LinkKind): boolean => kind === "markdown" || kind === "source";
+
+/** Whether a link of this kind is a source file: read beside only, never handed to the opener. */
+export const kindIsSource = (kind: LinkKind): boolean => kind === "source";
 
 const FIELDS = new Set(["name", "url", "file"]);
 

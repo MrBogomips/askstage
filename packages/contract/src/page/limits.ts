@@ -61,6 +61,24 @@ export const PAGE_LIMITS = {
 export const LINK_VIEW_BYTES = 512 * 1024;
 
 /**
+ * The most lines a citation's range may span, `:12-25` being 14 (added in 1.4): a citation names a
+ * passage, and a longer one is the whole file.
+ */
+export const LINK_LINES_SPAN = 500;
+
+/** The largest line number a citation may name. */
+export const LINK_LINE_MAX = 1_000_000;
+
+/**
+ * The most characters (UTF-16 code units) of a source file the shell draws in its ink (informative:
+ * the shell's own); a longer file is shown as plain text, and so is a line over `CODE_LINE_CHARS`.
+ */
+export const CODE_COLOUR_CHARS = 200_000;
+
+/** The longest line of a source file the shell colours (informative: the shell's own). */
+export const CODE_LINE_CHARS = 2_000;
+
+/**
  * The most documents in a row the Markdown view follows from a declared link: the length of a
  * request's `via` (board protocol 1.4, Issue #124).
  */

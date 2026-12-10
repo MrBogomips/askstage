@@ -55,8 +55,8 @@ import version from "./version.json" with { type: "json" };
 // (Issue #124): `read` takes `via`, `document` names its `file`, the request `picture` and the message
 // `picture`, and the refusals `link-not-named`, `link-target`, `link-picture` and `link-busy`. 1.5: showing
 // a saved session picture (Issue #92): the request `reveal` and the refusals `unknown-picture` and
-// `picture-missing`. 1.6: the opening state's optional `activation` (Issue #171).
-export const BOARD_PROTOCOL_VERSION = "1.6";
+// `picture-missing`. 1.6: the opening state's optional `activation` (Issue #171). 1.7: the link kind `source` (Issue #163).
+export const BOARD_PROTOCOL_VERSION = "1.7";
 
 /** The latest chat messages a `state` message carries. */
 export const THREAD_WINDOW = 50;

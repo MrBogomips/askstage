@@ -207,7 +207,7 @@ describe("what the name cannot hold", () => {
   });
 
   test("a type outside the list", () => {
-    expect(refusal("plan.md", "x.html")).toBe("grammar");
+    expect(refusal("plan.md", "x.php")).toBe("grammar");
     expect(refusal("plan.md", "x.svg")).toBe("grammar");
     expect(refusal("plan.md", "x.md.exe")).toBe("grammar");
     expect(refusal("plan.md", "x")).toBe("grammar");

@@ -14,8 +14,8 @@
 // text costs its length (T-16, "the parser's work": the session process scans a text only within
 // the limits of its question).
 
-import { PAGE_LIMITS } from "./limits.ts";
-import { resolveLinkTarget } from "./link-target.ts";
+import { LINK_LINE_MAX, LINK_LINES_SPAN, PAGE_LIMITS } from "./limits.ts";
+import { type CitationReason, type LinkLines, resolveCitation } from "./link-citation.ts";
 import { checkLink, type LinkInput, linkFileFault, linkUrlFault } from "./links.ts";
 
 /** A link as the text writes it: the words between the brackets and the target between the parentheses. */
@@ -192,10 +192,16 @@ export type InlineLink =
       readonly link: LinkInput;
       /** The text after the first `#` of a file's target, as written; none for a web address. */
       readonly anchor?: string;
+      /** The lines a Markdown or source file's target names (added in 1.4); never with an anchor. */
+      readonly lines?: LinkLines;
     }
   | { readonly ok: false; readonly reason: string };
 
 const WEB = /^https?:/i;
+
+// The path of a file target as written: before its `#` and before the lines it may end in.
+const fileOf = (target: string): string =>
+  (target.split("#")[0] ?? "").replace(/:[0-9]+(?:-[0-9]+)?$/, "");
 
 // Whether an anchor, as written and with its percent-escapes resolved, is a name a link may have.
 const anchorShows = (anchor: string): boolean => {
@@ -217,6 +223,14 @@ const FILE_REASONS = {
     "has an empty segment, or a percent-escape that is not UTF-8 or decodes to a /, a backslash or a control character",
   outside: "leaves the project with ..",
 } as const;
+
+/** The checks a citation's lines take, worded for a refusal (page contract, 3.1, added in 1.4). */
+const LINES_REASONS: Readonly<Record<CitationReason, string>> = {
+  lines: `has lines that are not whole numbers from 1 to ${LINK_LINE_MAX}, written :12 or :12-25 with the first no later than the last`,
+  span: `names more than ${LINK_LINES_SPAN} lines: cite a passage, or the whole file`,
+  "lines-and-anchor": "has both lines and an anchor: a target takes one of them",
+  "lines-kind": "has lines, which only a Markdown file and a source file take",
+};
 
 /**
  * Holds one written link to the rules of a declared link: the label is the name (one line of 1 to
@@ -240,17 +254,20 @@ export const inlineLinkOf = (written: WrittenLink): InlineLink => {
       ? { ok: true, link: { name, url: written.target } }
       : { ok: false, reason: fault };
   }
-  const resolved = resolveLinkTarget("x.md", written.target);
+  const resolved = resolveCitation(written.target);
   if (!resolved.ok) {
+    if (resolved.reason in LINES_REASONS) {
+      return { ok: false, reason: LINES_REASONS[resolved.reason as CitationReason] };
+    }
     if (resolved.reason === "grammar") {
       return {
         ok: false,
         reason:
-          linkFileFault(written.target.split("#")[0] ?? "") ??
+          linkFileFault(fileOf(written.target)) ??
           "is not a file name a link may name: each segment of its path is one line with nothing that does not show, and the last ends in an extension of the list",
       };
     }
-    return { ok: false, reason: FILE_REASONS[resolved.reason] };
+    return { ok: false, reason: FILE_REASONS[resolved.reason as keyof typeof FILE_REASONS] };
   }
   // An anchor is held to what a link's name is: it is shown, in a title and in the dialog's row.
   if (resolved.fragment !== undefined && !anchorShows(resolved.fragment)) {
@@ -263,6 +280,7 @@ export const inlineLinkOf = (written: WrittenLink): InlineLink => {
     ok: true,
     link: { name, file: resolved.file },
     ...(resolved.fragment === undefined ? {} : { anchor: resolved.fragment }),
+    ...(resolved.lines === undefined ? {} : { lines: resolved.lines }),
   };
 };
 

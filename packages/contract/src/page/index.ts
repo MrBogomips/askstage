@@ -6,6 +6,7 @@ export * from "./files.ts";
 export * from "./inline-links.ts";
 export * from "./json-value.ts";
 export * from "./limits.ts";
+export * from "./link-citation.ts";
 export * from "./link-target.ts";
 export * from "./link-written.ts";
 export * from "./links.ts";

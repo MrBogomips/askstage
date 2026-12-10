@@ -1239,8 +1239,8 @@ describe("links (minor 1.3)", () => {
     },
   });
 
-  test("the protocol is at 1.6: links came with 1.3, what a document names with 1.4, showing a saved picture with 1.5, the opening state's activation with 1.6", () => {
-    expect(BOARD_PROTOCOL_VERSION).toBe("1.6");
+  test("the protocol is at 1.7: links came with 1.3, what a document names with 1.4, showing a saved picture with 1.5, the opening state's activation with 1.6, the link kind source with 1.7", () => {
+    expect(BOARD_PROTOCOL_VERSION).toBe("1.7");
   });
 
   test("the opening state may carry `activation`, a boolean and nothing else (1.6)", () => {

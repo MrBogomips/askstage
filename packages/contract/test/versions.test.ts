@@ -74,7 +74,7 @@ describe("the schema sets' versions and owners", () => {
       [inputFormat, "1.2"],
       [outputFormat, "1.0"],
       [toolEnvelopes, "1.2"],
-      [boardProtocol, "1.6"],
+      [boardProtocol, "1.7"],
       [configurationSet, "1.0"],
     ] as const) {
       expect({ name: set.name, version: set.version }).toEqual({ name: set.name, version });
