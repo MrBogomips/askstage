@@ -14,10 +14,10 @@ The plugin ships a skill that teaches the agent all of this, with [its own notes
 3. When the user selects one of its questions, the board loads the page in a sandboxed frame.
 4. The page says `ready`. The board answers with `state`: the page's questions, the answers held, the theme, and whether the ask is closed.
 5. The user works on the page. The page hands each answer to the board with `answer`.
-6. The board shows the answer in its answers bar. Nothing reaches the agent until the user presses Send.
+6. The board shows the answer as a card in its answers drawer. Nothing reaches the agent until the user presses Send.
 7. The agent receives the sent answers with `collect`, and acts on their values.
 
-The board supplies everything around the page: the list of questions, the answers bar with Send, Postpone and Decline, the chat and the closing. A page supplies only the interface of its questions.
+The board supplies everything around the page: the list of questions, the answers drawer with Send, Postpone and Decline, the chat and the closing. A page supplies only the interface of its questions.
 
 ## <a id="ask" />Declaring questions and pages
 
@@ -80,9 +80,10 @@ The agent can attach named links to the whole ask, or to one question, so that t
 }
 ```
 
-- Up to 20 links for the ask and 10 for a question; a question's links count inside its 12,000 characters.
+- Up to 20 links for the ask and 10 for a question, counting the links its text and its options' descriptions write; a question's links count inside its 12,000 characters.
 - A `url` is an `http` or `https` address in ASCII, as it is to be opened, with no user name or password.
-- A `file` is a relative path inside the project, without `.` or `..`, ending in a type the board admits. It must be a regular file when the link is declared, with no symbolic link on its path. A file of another type, such as HTML, a script or a macro-enabled office file, makes the `ask` invalid.
+- A `file` is a relative path inside the project, without `.` or `..`, ending in a type the board admits (see [File types](/askstage/links/#types)): a document, a Markdown file or a source file. It must be a regular file when the link is declared, with no symbolic link on its path. A file of another type, such as a macro-enabled office file, makes the `ask` invalid, and so does a lock file, a file with a folder or a name that starts with a dot on its path, or one whose name says it holds a secret.
+- A `file` is the path alone and takes no lines. Lines belong to a citation: write them at the end of the target of a link in a plain question's text, `[the retry loop](src/retry.ts:40-58)` or `[the guard](docs/design.md:12)`, or in the `lines` of a page's `cite` (next section), for a source file or a Markdown file. The view shows those lines first, with three lines of context each side, and **Cited lines | Whole file** shows the rest. At most 500 lines at once. In a plain question's text, a range written backwards, lines with a heading anchor, and lines on a document or a web address make the `ask` or `update` invalid, naming the link.
 - `update` with the action `links` replaces the whole list of the ask, or with `questionId` that of one question; an empty list removes them. The question keeps its wording and its draft. It is refused for a question the user already answered or declined.
 
 The board shows each link by its name, with its kind and whole target, and opens one only when the user presses its control. **A page is told nothing about links:** `state` carries none, and a page never learns a link's number, path or address. It cannot open one itself; it can ask the board to show one of its question's links, as the next section says. Nothing the user does with a link comes back to the agent. What the user sees is described in [Links to documents and web pages](/askstage/links/).
@@ -167,12 +168,12 @@ Post it once, when the page can take messages. The board answers with `state`. A
 |---|---|
 | `question` | The ID of a question this page was declared to answer. |
 | `value` | Any JSON value: at most 12,000 characters as JSON text (`JSON.stringify(value).length`) and 32 levels deep, built only of `null`, booleans, finite numbers, strings, arrays and plain objects. `null` withdraws the draft. |
-| `summary` | Required unless `value` is `null`. One line of 1 to 200 characters, shown in the answers bar and the list. |
+| `summary` | Required unless `value` is `null`. One line of 1 to 200 characters, shown in the answers drawer and the list. |
 
 An `answer` makes a draft, which replaces the earlier draft of the same question. Allow for what the board does with it:
 
 - **It keeps the last.** The board takes one answer from a page every 150 ms; of the answers that arrive meanwhile, each question keeps only its last. Read `state` to learn what the board holds.
-- **It holds Send after a change.** For about a second after a page hands over or changes an answer, Send is off and the row is marked. A page that keeps changing an answer keeps Send off for its own answers.
+- **It holds Send after a change.** For about a second after a page hands over or changes an answer, Send is off and the card is marked. A page that keeps changing an answer keeps Send off for its own answers.
 - **It refuses silently.** An answer for a question that is not the page's, a value over the limits, a summary that breaks its rule, or an answer for a question already sent or declined is refused. The user is told; the page is not told why, and receives `state` again.
 
 Hand over an answer **in the handler of the user's input**, as soon as that input makes one: never on a timer, on load, or in reply to `state`. Make the summary from the page's own words and counts ("Approved, 2 comments"), never from text the user typed: a line break or an invisible character in it makes the board refuse the answer.
@@ -292,10 +293,12 @@ A question that needs only a text and options needs no page: give it `plain` and
 
 | Field | Rule |
 |---|---|
-| `text` | Required. 1 to 4,000 characters; may hold line breaks. |
-| `options` | Optional. Up to 20, each with `id`, `label`, and optionally `description` and `recommended`. A recommended option is labelled; nothing starts chosen. |
+| `text` | Required. 1 to 4,000 characters of Markdown. It may write links `[label](target)`: an `http` or `https` address, or a path of the project, optionally followed by `#anchor`. Each link passes the checks of a declared link; with the links you declare, a question has at most 10. |
+| `options` | Optional. Up to 20, each with `id`, `label`, and optionally `description` (up to 4,000 characters of Markdown, links allowed as in `text`) and `recommended`. A recommended option is labelled; nothing starts chosen. |
 | `multiple` | Optional, default `false`: whether several options may be chosen. |
 | `free` | Optional, default `true`: whether a free answer box is offered. |
+
+A link written in the text or in an option's description is shown to the user as a citation, one click from its sentence; see [Citing a link](#citing) for pages.
 
 The value the agent receives from a plain question is always `{ "options": [ids], "text": "…" }`: the chosen option IDs in declaration order (empty when none) and the free answer as typed (empty when none). At least one of the two is not empty.
 

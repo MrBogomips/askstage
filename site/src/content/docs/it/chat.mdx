@@ -16,6 +16,8 @@ La colonna intitolata "Chat with the agent" contiene lo stato dell'agente, un un
 
 Puoi trascinare la linea tra l'area principale e la chat per allargare o restringere la colonna: vedi [Disposizione](/askstage/it/look/#widths).
 
+Da 700 px di larghezza in su la chat si ripiega in una colonna stretta con il comando **Collapse the chat** in testa alla colonna. La colonna stretta ha un pulsante **Show the chat**, con un pallino se c'è un messaggio che non hai visto, e **Ask changes**, che apre la chat con la domanda in vista legata al messaggio. Lo stato ripiegato vale solo per questa sessione.
+
 ## <a id="messages" />Scrivere all'agente
 
 Un messaggio è per tutta la bacheca, non per una sola domanda. Se l'agente ti sta aspettando, lo riceve subito; altrimenti il plugin lo porta nella conversazione dell'agente appena lo invii; in mancanza di questo, l'agente lo riceve al suo controllo successivo. Finché l'agente non l'ha letto, sotto il tuo messaggio compare "Not read by the agent yet" (non ancora letto dall'agente).
@@ -28,7 +30,9 @@ Le risposte dell'agente compaiono nel filo dei messaggi con l'etichetta "Agent".
 
 ## <a id="change-requests" />Le richieste di modifica
 
-**Ask for a change** (chiedi una modifica), nella testata di una pagina, lega la casella della chat alla domanda sullo schermo e ci mette il cursore. Sopra la casella una riga dice "Change to question 3" (modifica alla domanda 3), con accanto **Cancel** (annulla), e la casella chiede "What should change on question 3?". Il tuo messaggio compare allora come "You · change asked on question 3", e l'agente riscrive la pagina. **Cancel** scioglie il legame prima che tu invii. [Chiedere una modifica](/askstage/it/answering/#change) spiega che cosa succede alla domanda e alle tue risposte.
+**Ask changes** (chiedi modifiche), nella casella accanto a **Send**, lega la casella alla domanda sullo schermo e ci mette il cursore. Sopra il testo sta un riferimento fatto del numero e del titolo della domanda, come "Q3 · Retry policy", con una croce, e la casella chiede "What should change on question 3?". Il messaggio compare poi come "You · change asked on question 3" e l'agente riscrive la pagina. La croce, o Backspace a inizio testo, toglie il riferimento prima dell'invio, e il messaggio parte come messaggio di chat semplice. [Chiedere una modifica](/askstage/it/answering/#change) spiega che cosa succede alla domanda e alle tue risposte.
+
+Selezionare un'altra domanda nel frattempo lascia la nota sulla sua domanda; premi di nuovo **Ask changes** per legare quella in vista. Si può legare anche una domanda già inviata o declinata.
 
 ## <a id="status" />Lo stato dell'agente
 
@@ -47,7 +51,7 @@ L'agente può mostrare una riga su ciò che sta facendo, fino a 120 caratteri, p
 
 ## <a id="closed" />Quando la sessione si chiude
 
-Quando l'agente chiude la sessione, il filo dei messaggi riceve il suo motivo come "Agent · closed the session". La casella della chat, **Send** e il pulsante **Ask for a change** scompaiono: a una bacheca chiusa non si può dire più nulla. Se hai ancora qualcosa da dire, dillo nel terminale. Una bacheca terminata nella sua scheda non mostra affatto lo stato dell'agente.
+Quando l'agente chiude la sessione, il filo dei messaggi riceve il suo motivo come "Agent · closed the session". La casella della chat, **Send** e il pulsante **Ask changes** scompaiono: a una bacheca chiusa non si può dire più nulla. Se hai ancora qualcosa da dire, dillo nel terminale. Una bacheca terminata nella sua scheda non mostra affatto lo stato dell'agente.
 
 ## <a id="problems" />Quando un messaggio non viene inviato
 

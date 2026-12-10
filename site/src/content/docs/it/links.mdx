@@ -20,7 +20,7 @@ Ogni link è una riga: un'icona e il suo nome, come l'ha scritto l'agente; il su
 
 Nulla si apre prima che tu prema un comando. Un link non si apre quando arriva, quando ci passi sopra con il puntatore, né perché una pagina chiede di aprirlo. Una pagina può chiedere alla bacheca di mostrare un link della sua domanda accanto alla domanda, con il segno "Asked by the page", solo subito dopo un tuo clic o un tasto premuto nella pagina; un indirizzo web o un documento viene allora soltanto elencato qui, perché lo apra tu.
 
-## <a id="kinds" />I tre tipi
+## <a id="kinds" />I quattro tipi
 
 Il tipo deriva dalla destinazione, e da esso dipendono i comandi.
 
@@ -28,13 +28,30 @@ Il tipo deriva dalla destinazione, e da esso dipendono i comandi.
 |---|---|---|
 | Web page | un indirizzo web, `http` o `https` | "Open in a new tab ↗" (apri in una nuova scheda) |
 | Markdown file | un file del tuo progetto che finisce con `.md` o `.markdown` | "Read here" (leggi qui) e "Open in its application" (apri nella sua applicazione) |
-| Document | qualsiasi altro tipo di file che i link ammettono (vedi [Tipi di file](#types)) | "Open in its application" |
+| Document | un tipo di documento elencato in [Tipi di file](#types) | "Open in its application" |
+| Source file | un file del tuo progetto che finisce con uno dei tipi di codice in [Tipi di file](#types) | solo "Read here"; mai aperto in un'applicazione |
 
 Una pagina web si apre in una nuova scheda del browser, all'indirizzo che la riga mostra. La nuova scheda non può raggiungere la bacheca e non sa da dove arrivi. L'indirizzo web lo sceglie l'agente, e la pagina che vi trovi è affare del web: controlla l'host nella riga. Se il tuo browser leggerebbe un indirizzo come un host diverso da quello scritto (un numero dove ci vorrebbe un nome, come `0x7f.1`), la riga mostra l'indirizzo, non offre nessun comando per aprirlo e dice "Not opened from here: your browser reads this address as another host." Un indirizzo che AskStage stesso non aprirebbe, e che la sessione rifiuta prima che arrivi alla bacheca, si vedrebbe allo stesso modo, con "Not opened from here: AskStage opens web addresses only."
 
+## <a id="citations" />Le citazioni nel testo di una domanda
+
+Un link che l'agente scrive nel testo di una domanda semplice o nella descrizione di un'opzione compare nella frase come un piccolo comando: un'icona per il tipo, poi le parole dell'agente. Puntalo per leggere il tipo e la destinazione intera, per esempio "Markdown file: docs/requirements.md#fr-12"; le parole sono dell'agente, la destinazione è ciò che si apre.
+
+Un clic fa ciò che il tipo dice. Una pagina web si apre in una nuova scheda del browser, che non può raggiungere la bacheca e non riceve il referrer. Un documento si apre nella sua applicazione. Un file Markdown o di codice si apre accanto alla domanda, scorso fino al titolo o alle righe che il link indica. Una riga sotto la testata dice che cosa è successo: "Opened in a new tab: …", "Asked your system to open …", oppure perché non si è aperto nulla. Una citazione non fa nulla nel primo secondo dopo che la domanda è disegnata.
+
+I link di un'opzione stanno in una riga sotto l'opzione, così aprirne uno non sceglie mai l'opzione. Un link che l'agente scrive con un titolo, un link di riferimento, un autolink o un indirizzo nudo si vede come le sue parole con la destinazione tra parentesi, e non è un comando.
+
+**Links n** li elenca anche: prima quelli scritti nel testo, poi quelli nelle descrizioni delle opzioni, poi quelli che l'agente ha dichiarato e che il testo non cita. Una destinazione compare una volta sola. Una domanda ha al massimo 10 link.
+
+### <a id="page-citations" />Le citazioni in una pagina dell'agente
+
+Anche una pagina può citare un link che l'agente ha dichiarato per la sua domanda, con un pulsante suo. Quando una pagina cita un file Markdown o di codice, il riferimento si apre accanto alla domanda con il segno "Asked by the page" dopo il percorso del file; resta finché un altro riferimento non lo sostituisce o non lo chiudi. Per un indirizzo web o un documento si apre la finestra Links su quel link, con lo stesso segno sopra la prima riga, e lo apri da lì. **Close** nel pannello riporta il focus su **Links**, non nella pagina.
+
 ## <a id="markdown" />Leggere un file Markdown sulla bacheca
 
-**Read here** apre la vista Markdown, una finestra grande quanto la tua finestra permette. Il suo titolo è il nome del link, con il percorso del file sotto, poi **Reload**, **Open in its application** (non attraverso la rete) e **Close**. Il documento sta sotto, e scorre.
+**Read here** apre la vista Markdown. Da 700 px di larghezza in su è un pannello tra la domanda e la chat: la domanda resta usabile, quindi puoi leggere il file e scegliere un'opzione. Sotto i 700 px è una finestra grande quanto la tua permette. La sua testata, dall'alto, ha **Links n** (torna all'elenco Links sul link che stavi leggendo), il nome del link, il percorso intero del file (con le righe, se la citazione le ha), la scelta **Cited lines | Whole file** o **Cited section | Whole file** quando la citazione indica una parte del file, **Reload**, **Open in its application** (solo per i file Markdown, non attraverso la rete) e **Close**. Il documento sta sotto, e scorre.
+
+**Close** o Esc (con il focus nel pannello) lo chiude e riporta il focus sulla citazione da cui venivi; se venivi dall'elenco Links, l'elenco torna. Premere un'altra citazione mostra quel file nel pannello al posto del primo; selezionare un'altra domanda chiude il pannello.
 
 La vista mostra testo formattato: titoli, paragrafi, enfasi, elenchi e liste di attività, citazioni, codice, tabelle e linee. Un blocco di impostazioni in testa al file (front matter) si vede come codice.
 
@@ -46,6 +63,10 @@ Mostra il testo del file e non ne esegue nulla:
 - **Un link a un titolo dello stesso documento scorre fin lì.** Non legge nessun file e non mostra nessuna barra. I titoli prendono il nome che dà loro GitHub; quando il documento non ha quel titolo, la barra dice "This document has no heading for " e la destinazione.
 
 **Reload** legge di nuovo il file, dal file del link stesso attraverso i file da cui sei passato, e, dove può, mantiene il punto in cui eri; mentre il testo arriva la vista dice "Reading…". A ogni apertura la vista legge il file com'è in quel momento, non com'era quando l'agente ha dichiarato il link.
+
+### <a id="lines" />Righe e sezioni citate
+
+Una citazione può indicare le righe di cui parla, per un file di codice o Markdown, come `src/retry.ts:40-58` o `docs/design.md:12`. La vista mostra prima quelle righe, segnate sul bordo, con tre righe di contesto per lato e il resto ripiegato, scorse fino a renderle visibili. **Cited lines | Whole file** mostra ogni riga, con quelle citate sempre segnate. Una citazione che indica un titolo di un file Markdown mostra allo stesso modo **Cited section | Whole file**.
 
 ### <a id="pictures" />Immagini
 
@@ -88,7 +109,8 @@ Quando il file non si può mostrare, la vista dice perché al posto del document
 | Messaggio | Significato |
 |---|---|
 | "This file is no longer there, or is no longer a plain file of the project." | Il file è stato cancellato, o sostituito da una cartella o da un collegamento. |
-| "This file is larger than the 512 KiB the view reads. Open it in its application." | La vista legge file fino a 512 KiB. Attraverso la rete, e su un file che hai seguito da un documento, il messaggio si ferma alla prima frase. |
+| "This file is larger than the 512 KiB the view reads. Open it in its application." | La vista legge file fino a 512 KiB. Attraverso la rete, su un file di codice e su un file che hai seguito da un documento, il messaggio si ferma alla prima frase. |
+| "This file has n lines, fewer than the citation names. The whole file is shown." | Le righe citate vanno oltre la fine del file. |
 | "This file is not UTF-8 text." | La vista mostra solo testo UTF-8. |
 | "This link is no longer one of the session's links. Close to see the current ones." | L'agente ha sostituito i link mentre la vista era aperta. |
 | "The board lost its connection to the session." | La connessione si è chiusa. **Reload** legge di nuovo. |
@@ -98,11 +120,11 @@ Quando il file non si può mostrare, la vista dice perché al posto del document
 
 Un file che la vista non riesce a formattare, uno annidato più in profondità di quanto la vista disegni, o uno con più di 10.000 righe di seguito senza una riga vuota (o con una voce di elenco lunga migliaia di righe), si vede come testo semplice, sotto "This file could not be formatted. Here is its text." Un paragrafo o una cella di tabella molto lunghi, e ciò che resta quando la formattazione ha preso troppo tempo, restano testo semplice sotto "Part of this file is shown unformatted: it would take too long to format."
 
-**Close** o Esc chiudono la vista e riportano la finestra Links.
+**Close** o Esc chiudono la vista, come descritto sopra.
 
 ## <a id="application" />Aprire un file nella sua applicazione
 
-**Open in its application** chiede ad AskStage di aprire il file con l'applicazione che il tuo sistema ha per quel tipo: il visualizzatore per un PDF, il foglio di calcolo per un `.xlsx`. L'applicazione parte sul computer che esegue la sessione. AskStage apre solo i tipi di file elencati in [Tipi di file](#types), mai un programma o uno script, e l'agente non indica mai un percorso da aprire: la richiesta nomina un link che ha dichiarato.
+**Open in its application** chiede ad AskStage di aprire il file con l'applicazione che il tuo sistema ha per quel tipo: il visualizzatore per un PDF, il foglio di calcolo per un `.xlsx`. L'applicazione parte sul computer che esegue la sessione. AskStage apre solo i tipi Markdown e di documento elencati in [Tipi di file](#types), mai un programma o uno script, e l'agente non indica mai un percorso da aprire: la richiesta nomina un link che ha dichiarato.
 
 Sotto la riga, la finestra dice che cosa è successo:
 
@@ -118,17 +140,17 @@ Sotto la riga, la finestra dice che cosa è successo:
 | "Not opened: the session refused it (…)." | Qualsiasi altro rifiuto, con il motivo della sessione tra parentesi. |
 | "These links changed. Here are the current ones." | L'agente ha sostituito i link mentre la finestra era aperta, o mentre la vista Markdown la copriva. La finestra viene ridisegnata e nulla è stato aperto. I comandi delle righe restano attenuati per un secondo, come per un secondo dopo l'apertura della finestra, così un clic già partito, o il secondo clic di un doppio clic su **Links**, non può finire su un'altra riga. |
 
-AskStage non può scegliere l'applicazione e non può promettere che cosa questa faccia del file. Un documento può contenere ciò su cui la sua applicazione agisce, come una formula o un oggetto incorporato: apri un documento come apriresti qualsiasi file del tuo progetto. I tipi fatti per contenere programmi, come HTML o i file office con macro, non sono ammessi.
+AskStage non può scegliere l'applicazione e non può promettere che cosa questa faccia del file. Un documento può contenere ciò su cui la sua applicazione agisce, come una formula o un oggetto incorporato: apri un documento come apriresti qualsiasi file del tuo progetto. I tipi fatti per contenere programmi, come i file office con macro, non sono ammessi, e l'HTML si legge solo come testo, come file di codice, e non si apre mai in un'applicazione.
 
 ## <a id="lan" />I link attraverso la rete
 
 In una bacheca che raggiungi attraverso la rete (vedi [Accesso dalla rete](/askstage/it/lan/)), **Open in its application** non viene offerto. L'applicazione partirebbe sul computer che esegue la sessione, dove tu, dall'altro dispositivo, non la vedresti. Un tunnel o un inoltro SSH che porta un altro dispositivo fino a quel computer è un caso diverso: arriva come connessione locale, quindi il comando viene offerto e l'applicazione parte sul computer della sessione. La finestra lo dice una volta, sopra i link: "Files open in an application only on the machine that runs the session. This board is reached over the network." Le stesse parole compaiono sotto una riga se la sessione rifiuta un'apertura che la bacheca offriva, perché non considera locale la connessione.
 
-**Read here** e le pagine web funzionano anche lì, e così le immagini e i file che segui da un documento. Il testo di un file Markdown che leggi, i file che segui e le immagini al loro interno viaggiano allora senza cifratura, come il resto della bacheca.
+**Read here** e le pagine web funzionano anche lì, e così le immagini e i file che segui da un documento. Il testo di un file Markdown o di codice che leggi, i file che segui e le immagini al loro interno viaggiano allora senza cifratura, come il resto della bacheca.
 
 ## <a id="privacy" />Che cosa dicono i link all'agente
 
-Nulla. Leggere o aprire un link non viene segnalato all'agente, e a una pagina non viene detto nulla del numero, del percorso o dell'indirizzo di un link. Una pagina può chiedere alla bacheca di mostrare accanto alla domanda un link dichiarato della sua domanda, su un tuo clic o un tasto premuto nella pagina; non può aprirne uno. AskStage legge un file collegato solo per mostrarlo nella vista Markdown quando lo chiedi, e ne dà il testo alla sola bacheca.
+Nulla. Leggere o aprire un link non viene segnalato all'agente, e a una pagina non viene detto nulla del numero, del percorso o dell'indirizzo di un link. Una pagina può chiedere alla bacheca di mostrare accanto alla domanda un link dichiarato della sua domanda, su un tuo clic o un tasto premuto nella pagina; non può aprirne uno. AskStage legge un file collegato solo per mostrarlo nella vista integrata quando lo chiedi, come file Markdown o di codice, e ne dà il testo alla sola bacheca.
 
 AskStage legge più dei link che l'agente ha dichiarato solo per la vista Markdown, e solo ciò che il documento aperto indirizza come link o come immagine: i file Markdown e le immagini del tuo progetto che scrive, e quelli che a loro volta scrivono i file che segui, con le regole del file di un link (dentro il progetto, nessun collegamento simbolico, un limite di dimensione). Riparte ogni volta dal link dichiarato e legge ogni documento com'è in quel momento, quindi un link che l'agente sostituisce si porta via i suoi documenti e le sue immagini. Un file che segui viene letto quando premi **Read here**, dopo che il suo percorso è stato mostrato. Le immagini di un documento arrivano con esso. Non viene letto nessun file di un altro tipo né nessun file fuori dal progetto, e non si scarica nulla dal web. Vedi [Privacy e sicurezza](/askstage/it/privacy/#links).
 
@@ -140,6 +162,9 @@ Un link a un file può indicare uno di questi tipi, senza distinguere maiuscole 
 |---|---|
 | Markdown file | `md`, `markdown` |
 | Document | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
+| Source file | `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql` |
+
+Un file di codice si legge nella bacheca come righe numerate in carattere a spaziatura fissa, con le parole chiave in grassetto, i commenti attenuati e le stringhe nel colore del testo; qualunque cosa contenga si vede come testo. Un carattere che non si vede o che riordina il testo intorno, come U+202E, è disegnato come il suo punto di codice, `⟨U+202E⟩`, e la testata dice "Holds characters that do not show". Un file di oltre 200.000 caratteri o con una riga di oltre 2.000 caratteri si vede senza colore. Non si possono collegare file in una cartella il cui nome inizia con un punto, file `.env`, chiavi, certificati, file di blocco, file `ini` e file il cui nome dice che contengono un segreto (per esempio `credentials.json`, `serviceAccountKey.json`).
 
 Le immagini in un documento Markdown seguono un elenco più corto: `png`, `jpg`, `jpeg`, `gif` e `webp`, mai SVG. Un file Markdown che segui da un documento deve finire con `md` o `markdown`.
 

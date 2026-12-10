@@ -20,7 +20,7 @@ Each link is a row: an icon and its name, as the agent wrote it; its kind, in sm
 
 Nothing opens before you press a control. A link does not open when it arrives, when you point at it, or because a page asks it to open. A page may ask the board to show one of its question's links beside the question, marked "Asked by the page", only right after you click or type in the page; a web address or a document is then only listed here, for you to open.
 
-## <a id="kinds" />The three kinds
+## <a id="kinds" />The four kinds
 
 The kind comes from the target, and the controls follow from it.
 
@@ -28,13 +28,30 @@ The kind comes from the target, and the controls follow from it.
 |---|---|---|
 | Web page | a web address, `http` or `https` | "Open in a new tab ↗" |
 | Markdown file | a file of your project ending in `.md` or `.markdown` | "Read here" and "Open in its application" |
-| Document | any other file type that links admit (see [File types](#types)) | "Open in its application" |
+| Document | a document type listed in [File types](#types) | "Open in its application" |
+| Source file | a file of your project ending in one of the source types in [File types](#types) | "Read here" only; never opened in an application |
 
 A web page opens in a new browser tab, at the address the row shows. The new tab cannot reach the board and is not told where you came from. A web address is the agent's choice, and the page there is the web's: check the host in the row. If your browser would read an address as another host than the one written (a number where a name should be, such as `0x7f.1`), the row shows the address, offers no control to open it, and says "Not opened from here: your browser reads this address as another host." An address AskStage itself would not open, which the session refuses before it reaches the board, would show the same way, with "Not opened from here: AskStage opens web addresses only."
 
+## <a id="citations" />Citations in a question's text
+
+A link the agent writes in a plain question's text or in an option's description shows in the sentence as a small control: an icon for the kind, then the agent's words. Point at it to read its kind and whole target, for example "Markdown file: docs/requirements.md#fr-12"; the words are the agent's, the target is what opens.
+
+One click does what the kind says. A web page opens in a new browser tab, which cannot reach the board and gets no referrer. A document is opened in its application. A Markdown file or a source file opens beside the question, scrolled to the heading or the lines the link names. A line under the head says what happened: "Opened in a new tab: …", "Asked your system to open …", or why nothing opened. A citation does nothing in the first second after the question is drawn.
+
+An option's links stand in a row under the option, so opening one never chooses the option. A link the agent writes with a title, a reference link, an autolink or a bare address shows as its words with the target in parentheses, and is not a control.
+
+**Links n** also lists them: first those written in the text, then those in the options' descriptions, then the ones the agent declared that the text does not cite. A target is listed once. A question has at most 10 links.
+
+### <a id="page-citations" />Citations in an agent's page
+
+A page can also cite a link the agent declared for its question, with a button of its own. When a page cites a Markdown file or a source file, the reference opens beside the question with the mark "Asked by the page" after the file's path; it stays until another reference replaces it or you close it. For a web address or a document, the Links dialog opens at that link with the same mark above the first row, and you open it there. **Close** in the pane returns the focus to **Links**, not into the page.
+
 ## <a id="markdown" />Reading a Markdown file on the board
 
-**Read here** opens the Markdown view, a dialog as large as your window allows. Its title is the link's name, with the file's path under it, then **Reload**, **Open in its application** (not over the network) and **Close**. The document is under them, and it scrolls.
+**Read here** opens the Markdown view. From 700 px wide it is a pane between the question and the chat: the question stays usable, so you can read the file and choose an option. Under 700 px wide it is a dialog as large as your window allows. Its head, from the top, has **Links n** (back to the Links list at the link you were reading), the link's name, the file's whole path (with the lines, when the citation has them), the choice **Cited lines | Whole file** or **Cited section | Whole file** when the citation points at part of the file, **Reload**, **Open in its application** (Markdown files only, not over the network) and **Close**. The document is under them, and it scrolls.
+
+**Close** or Escape (while the focus is in the pane) closes it and returns the focus to the citation you came from; when you came from the Links list, the list comes back. Pressing another citation shows that file in the pane in place of the first; selecting another question closes the pane.
 
 The view shows formatted text: headings, paragraphs, emphasis, lists and task lists, quotations, code, tables and rules. A block of settings at the head of the file (front matter) shows as code.
 
@@ -46,6 +63,10 @@ It shows the file's text and runs nothing of it:
 - **A link to a heading of the same document scrolls there.** It reads no file and shows no bar. Headings are named as GitHub names them; when the document has no such heading, the bar says "This document has no heading for " and the target.
 
 **Reload** reads the file again, from the link's own file through the files you came by, and keeps your place where it can; the view says "Reading…" while the text is on its way. Each time the view opens, it reads the file as it is then, not as it was when the agent declared the link.
+
+### <a id="lines" />Cited lines and sections
+
+A citation can name the lines it is about, for a source file or a Markdown file, such as `src/retry.ts:40-58` or `docs/design.md:12`. The view shows those lines first, marked at the edge, with three lines of context each side and the rest folded, scrolled into view. **Cited lines | Whole file** shows every line, the cited ones still marked. A citation that names a heading of a Markdown file shows **Cited section | Whole file** in the same way.
 
 ### <a id="pictures" />Pictures
 
@@ -88,7 +109,8 @@ When the file cannot be shown, the view says why in place of the document:
 | Message | Meaning |
 |---|---|
 | "This file is no longer there, or is no longer a plain file of the project." | The file was deleted, or replaced by a folder or by a link. |
-| "This file is larger than the 512 KiB the view reads. Open it in its application." | The view reads files up to 512 KiB. Over the network, and on a file you followed from a document, the message stops after its first sentence. |
+| "This file is larger than the 512 KiB the view reads. Open it in its application." | The view reads files up to 512 KiB. Over the network, on a source file and on a file you followed from a document, the message stops after its first sentence. |
+| "This file has n lines, fewer than the citation names. The whole file is shown." | The cited lines run past the end of the file. |
 | "This file is not UTF-8 text." | The view shows only UTF-8 text. |
 | "This link is no longer one of the session's links. Close to see the current ones." | The agent replaced the links while the view was open. |
 | "The board lost its connection to the session." | The connection closed. **Reload** reads again. |
@@ -98,11 +120,11 @@ When the file cannot be shown, the view says why in place of the document:
 
 A file the view cannot format, one nested deeper than the view draws, or one with more than 10,000 lines in a row with no blank line between them (or a list item that runs on for thousands of lines), shows its text unformatted, under "This file could not be formatted. Here is its text." A very long paragraph or table cell, and whatever is left when formatting has taken too long, stays as plain text under "Part of this file is shown unformatted: it would take too long to format."
 
-**Close** or Escape shuts the view and brings the Links dialog back.
+**Close** or Escape shuts the view, as described above.
 
 ## <a id="application" />Opening a file in its application
 
-**Open in its application** asks AskStage to open the file with the application your system has for it: the viewer for a PDF, the spreadsheet program for an `.xlsx`. The application starts on the machine that runs the session. AskStage opens only the file types in [File types](#types), never a program or a script, and the agent never names a path to open: the request names a link it declared.
+**Open in its application** asks AskStage to open the file with the application your system has for it: the viewer for a PDF, the spreadsheet program for an `.xlsx`. The application starts on the machine that runs the session. AskStage opens only the Markdown and document types in [File types](#types), never a program or a script, and the agent never names a path to open: the request names a link it declared.
 
 Under the row, the dialog says what happened:
 
@@ -118,17 +140,17 @@ Under the row, the dialog says what happened:
 | "Not opened: the session refused it (…)." | Any other refusal, with the session's reason in the brackets. |
 | "These links changed. Here are the current ones." | The agent replaced the links while the dialog was open, or while the Markdown view covered it. The dialog is drawn again and nothing was opened. The rows' controls are dimmed for a second, as they are for a second after the dialog opens, so that a click on its way, or the second click of a double click on **Links**, cannot land on another row. |
 
-AskStage cannot choose the application and cannot promise what it does with the file. A document can carry what its application acts on, such as a formula or an embedded object, so open a document as you would any file from your project. The types that are made to carry programs, such as HTML or macro-enabled office files, are not admitted.
+AskStage cannot choose the application and cannot promise what it does with the file. A document can carry what its application acts on, such as a formula or an embedded object, so open a document as you would any file from your project. The types that are made to carry programs, such as macro-enabled office files, are not admitted, and HTML is only read as text, as a source file, never opened in an application.
 
 ## <a id="lan" />Links over the network
 
 On a board you reach over the network (see [Access from your network](/askstage/lan/)), **Open in its application** is not offered. The application would start on the machine that runs the session, where you, at the other device, would not see it. A tunnel or an SSH forward that relays another device to that machine is different: it arrives as a local connection, so the control is offered and the application starts on the session's machine. The dialog says so once, above the links: "Files open in an application only on the machine that runs the session. This board is reached over the network." The same words show under a row if the session refuses an opening the board offered, because it does not take the connection for a local one.
 
-**Read here** and web pages work there, and so do the pictures and the files you follow from a document. The text of a Markdown file you read, the files you follow and the pictures in them then travel unencrypted, like the rest of the board.
+**Read here** and web pages work there, and so do the pictures and the files you follow from a document. The text of a Markdown file or a source file you read, the files you follow and the pictures in them then travel unencrypted, like the rest of the board.
 
 ## <a id="privacy" />What links tell the agent
 
-Nothing. Reading or opening a link is not reported to the agent, and a page is told nothing about a link's number, path or address. A page may ask the board to show one of its question's declared links beside the question, on your click or key in the page; it cannot open one. AskStage reads a linked file only to show it in the Markdown view when you ask, and gives its text to the board alone.
+Nothing. Reading or opening a link is not reported to the agent, and a page is told nothing about a link's number, path or address. A page may ask the board to show one of its question's declared links beside the question, on your click or key in the page; it cannot open one. AskStage reads a linked file only to show it in the built-in view when you ask, as a Markdown file or a source file, and gives its text to the board alone.
 
 AskStage reads more than the links the agent declared only for the Markdown view, and only what the open document addresses as a link or a picture: the Markdown files and the pictures of your project that it writes, and those that the files you follow write in turn, by the rules of a link's file (inside the project, no symbolic link, a size limit). It starts again from the declared link each time and reads each document as it is then, so a link the agent replaces takes its documents and pictures with it. A file you follow is read when you press **Read here**, after its path is shown. The pictures of a document come with it. No file of another type and no file outside the project is read, and nothing is fetched from the web. See [Privacy and security](/askstage/privacy/#links).
 
@@ -140,6 +162,9 @@ A link to a file can name one of these types, compared without regard to case:
 |---|---|
 | Markdown file | `md`, `markdown` |
 | Document | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
+| Source file | `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql` |
+
+A source file is read in the board as numbered lines in the mono font, with keywords in bold, comments muted and strings in the text colour; whatever it holds shows as text. A character that does not show or that reorders the text, such as U+202E, is drawn as its code point, `⟨U+202E⟩`, and the head says "Holds characters that do not show". A file over 200,000 characters or with a line over 2,000 characters shows with no colour. Files kept in a folder whose name starts with a dot, `.env` files, keys, certificates, lock files, `ini` files and files whose name says they hold a secret (for example `credentials.json`, `serviceAccountKey.json`) cannot be linked.
 
 Pictures in a Markdown document follow a shorter list: `png`, `jpg`, `jpeg`, `gif` and `webp`, never SVG. A Markdown file you follow from a document must end in `md` or `markdown`.
 
