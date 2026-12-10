@@ -97,6 +97,11 @@ export class Citations {
     return el("span", { class: "as-option-refs", "data-shell": "option-refs" }, ...made);
   }
 
+  /** The layout moved or the question was drawn a moment ago: what opens something is held. */
+  get held(): boolean {
+    return this.#hold.active;
+  }
+
   /** The question was drawn (or drawn again): its citations do nothing for a second. */
   holdIn(root: HTMLElement): void {
     this.#hold.start([...root.querySelectorAll<HTMLElement>(".as-cite")]);

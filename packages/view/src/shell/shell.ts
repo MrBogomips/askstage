@@ -36,6 +36,7 @@ import {
 import { overNetwork, showNetwork } from "./network.ts";
 import { movedWords, nextQuestionAfterSend } from "./next-question.ts";
 import { keepNoticeFloor } from "./notice-floor.ts";
+import { frameActed, linksOfPage, PageCites } from "./page-cite.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
 import { type PlainDrawn, plainForm, plainKeyOf, typedToKeep } from "./plain-form.ts";
 import { OverLongMemory } from "./plain-overlong.ts";
@@ -113,6 +114,8 @@ export class Shell {
   /** The chat and the list as columns or rails (`sides.ts`); made once the chat is built. */
   #sides: SidesLayout | undefined;
   readonly #links: Links;
+  /** A page's citation of a declared link (`page-cite.ts`; Issue #165). */
+  readonly #pageCites: PageCites;
   /** Measures the closing notice's floor again (`notice-floor.ts`). */
   readonly #noticeFloor: () => void;
   /** Measures the header's type in the look's face again (`header-fit.ts`). */
@@ -237,6 +240,15 @@ export class Shell {
       said: (words, outcome) => this.#saidOpened(words, outcome),
       // The agent replaced the link a citation named: the question is drawn again from the links now.
       replaced: () => this.#redrawPlain(),
+    });
+    this.#pageCites = new PageCites({
+      now: () => performance.now(),
+      acted: () => this.#slot !== undefined && frameActed(this.#slot.frame),
+      dialogOpen: () => document.querySelector("dialog[open]") !== null,
+      held: () => this.#links.citations.held,
+      shows: (link, place) => this.#links.view.shows(link, place),
+      beside: (link, place) => this.#links.fromPage(link, place),
+      list: (link) => this.#links.fromPage(link, {}),
     });
     this.#noticeFloor = keepNoticeFloor(part("notice-box"), part("notice"), part("closing-bar"));
     this.#headerFit = keepHeaderFit(part("header"));
@@ -625,10 +637,20 @@ export class Shell {
       checked = { ok: false, reason: "not-a-message" };
     }
     if (!checked.ok) {
-      this.#refuse(checked.reason);
+      // A refused cite is the console's alone: a notice, or a `state` the page gets again, would
+      // tell it what came of the message (threat model, T-16).
+      if (checked.reason === "cite") this.#dropCite(checked.reason);
+      else this.#refuse(checked.reason);
       return;
     }
     const message = checked.message;
+    if (message.type === "cite") {
+      const board = this.#board;
+      if (board === undefined || !slot.ready || this.#ended) return;
+      const why = this.#pageCites.hear(linksOfPage(board, slot), message);
+      if (why !== undefined) this.#dropCite(why);
+      return;
+    }
     if (message.type === "ready") {
       slot.ready = true;
       say(part("page-trouble"), undefined);
@@ -666,6 +688,12 @@ export class Shell {
         : { ...draft, value: message.value as Draft["value"], summary: message.summary as string };
     this.#draftSlots.set(sent, slot);
     this.#trickle.push(question.id, sent);
+  }
+
+  /** A cite the shell did not act on: counted in the console only, the page told nothing. */
+  #dropCite(why: string): void {
+    this.#refusals.addElsewhere(why);
+    this.#afterRefusal(false);
   }
 
   #sendDraft(draft: Draft): void {

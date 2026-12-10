@@ -3,7 +3,12 @@
 // the questions in view each time it draws; this shows the control with the number of links the
 // dialog will list, and keeps the dialog in step with them.
 
-import type { BoardDocument } from "@askstage/contract";
+import {
+  type BoardDocument,
+  type BoardLink,
+  kindReadsHere,
+  type LinkLines,
+} from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { part } from "../dom.ts";
 import { Citations } from "./cite.ts";
@@ -117,6 +122,17 @@ export class Links {
   /** The Markdown view, which "Read here" opens over the dialog. */
   get view(): MarkdownView {
     return this.#view;
+  }
+
+  /**
+   * A page's citation of `link` (Issue #165), after the shell has checked the user's act: a Markdown
+   * or source file is read beside the question (the dialog under 700 px), a web address or a document
+   * is shown in the Links dialog and nothing more. Both are marked as the page's. Nothing here asks the
+   * session process to open anything.
+   */
+  fromPage(link: BoardLink, place: { anchor?: string; lines?: LinkLines }): void {
+    if (kindReadsHere(link.kind)) this.#view.open(link, place, true);
+    else this.#dialog.open(link.key, true);
   }
 
   /** Draws the control and the dialog for the ask and the questions in view `shown`. */

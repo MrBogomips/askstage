@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Scripted page</title></head>
+<body>
+<p>A page that cites by its own script, with no click: at load, and again on timers.</p>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  say({ type: "ready" });
+  for (const delay of [0, 300, 900, 1500, 2100]) {
+    setTimeout(() => say({ type: "cite", link: "Notes" }), delay);
+    setTimeout(() => say({ type: "cite", link: "Provider API" }), delay);
+  }
+</script>
+</body>
+</html>

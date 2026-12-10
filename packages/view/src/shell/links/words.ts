@@ -21,6 +21,9 @@ export const READ_HERE = "Read here";
 
 /** The choice a citation's marked part gives, with the whole file as the other: the view's head. */
 export const CITED_SECTION = "Cited section";
+
+/** The mark on a reference a page asked for (Issue #165), as "Produced by the page" marks an answer. */
+export const ASKED_BY_PAGE = "Asked by the page";
 export const CITED_LINES = "Cited lines";
 export const WHOLE_FILE = "Whole file";
 /** Said when a citation names lines the file does not have, or a heading it has not. */

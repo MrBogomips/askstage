@@ -55,6 +55,7 @@ import {
   type Way,
 } from "./way.ts";
 import {
+  ASKED_BY_PAGE,
   CITED_LINES,
   CITED_SECTION,
   HIDDEN_IN_FILE,
@@ -116,6 +117,8 @@ export class MarkdownView {
   #link: BoardLink | undefined;
   /** The heading or the lines the citation that opened the view names; none from the Links dialog. */
   #cited: Citation | undefined;
+  /** The reference was asked for by a page's citation, not by the user's own control (Issue #165). */
+  #byPage = false;
   /** The whole file is read, not the cited part. */
   #whole = true;
   /** How the user came to the file shown: the link's own file, then each file followed. */
@@ -187,12 +190,16 @@ export class MarkdownView {
    * Issue #162 and #163) the heading or the lines it names are read first, marked, with the whole
    * file one control away.
    */
-  open(link: BoardLink, cited: Citation = {}): void {
+  open(link: BoardLink, cited: Citation = {}, byPage = false): void {
     const dialog = this.#dialog ?? this.#make();
     // Open in the pane, the view shows the other link in its place: the pane stays as it is.
     const replacing = this.#pane.isOpen;
     if (this.isOpen && !replacing) return;
-    this.#opener = document.activeElement;
+    // A page's citation is marked as the page's until another reference replaces it or it closes, and
+    // the focus never goes back to the frame: closing the view would hand the page the focus, with the
+    // user's click on Close for its activation (page-cite.ts).
+    this.#byPage = byPage;
+    this.#opener = byPage ? null : document.activeElement;
     const anchor = link.kind === "markdown" ? cited.anchor : undefined;
     const lines = cited.lines;
     this.#cited = anchor === undefined && lines === undefined ? undefined : { anchor, lines };
@@ -218,6 +225,17 @@ export class MarkdownView {
     }
     this.#title?.focus({ preventScroll: true });
     this.#read({ keep: 0, ...(anchor === undefined || anchor === "" ? {} : { fragment: anchor }) });
+  }
+
+  /**
+   * Whether the view shows `link` at this heading or these lines, on the link's own file: a page's
+   * citation of it would change nothing.
+   */
+  shows(link: BoardLink, cited: Citation): boolean {
+    const now = this.#cited;
+    if (!this.isOpen || this.#link?.key !== link.key || this.#way.length > 1) return false;
+    const same = now?.lines?.from === cited.lines?.from && now?.lines?.to === cited.lines?.to;
+    return same && now?.anchor === cited.anchor;
   }
 
   /** The citation's marked part applies to the link's own file, not to a document followed from it. */
@@ -262,7 +280,19 @@ export class MarkdownView {
       own && this.#cited !== undefined
         ? citedTargetOf({ link, ...this.#cited })
         : fileOf(this.#way);
-    this.#file?.replaceChildren(el("bdi", {}, shown));
+    this.#file?.replaceChildren(
+      el("bdi", {}, shown),
+      ...(this.#byPage
+        ? [
+            " ",
+            el(
+              "span",
+              { class: "as-mark", "data-mark": "page", "data-shell": "asked-by-page" },
+              ASKED_BY_PAGE,
+            ),
+          ]
+        : []),
+    );
     if (this.#stepBack !== undefined) {
       if (own) this.#stepBack.remove();
       else this.#reload.before(this.#stepBack);
