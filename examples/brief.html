@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery guarantee</title>
+<style>
+  /* The shell's tokens arrive in `state`; these are the dark defaults until then. */
+  :root { --ground: #09090B; --surface: #18181B; --line: #27272A; --text: #FAFAFA; --body: #D4D4D8; --muted: #A1A1AA; --ink-1: #FAFAFA; --on-ink: #18181B; }
+  body { margin: 0; padding: var(--space-4, 16px); background: var(--ground); color: var(--body); font: 15px/1.5 var(--font-sans, system-ui), sans-serif; }
+  h1 { margin: 0 0 8px; font-size: 18px; color: var(--text); }
+  h2 { margin: 16px 0 4px; font-size: 15px; color: var(--text); }
+  p, ul { margin: 0 0 8px; }
+  ul { padding-left: 20px; }
+  .muted { color: var(--muted); }
+  .options { display: grid; gap: max(var(--space-2, 8px), 4px); margin: 12px 0; }
+  button { min-height: 44px; padding: max(var(--space-2, 8px), 6px) max(var(--space-3, 12px), 6px); border: 1px solid var(--line); border-radius: var(--radius-control, 6px); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--ink-1); color: var(--on-ink); border-color: var(--ink-1); }
+  button:disabled { cursor: default; opacity: .6; }
+  button small { display: block; opacity: .8; }
+  svg { width: 100%; max-width: 560px; height: auto; }
+  svg text { fill: var(--body); font: 12px var(--font-sans, system-ui), sans-serif; }
+  svg .box { fill: var(--surface); stroke: var(--line); }
+  svg .line { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  svg .gap { stroke: var(--text); stroke-dasharray: 4 3; }
+  svg marker path { fill: var(--muted); }
+</style>
+</head>
+<body>
+<h1>Delivery guarantee for notifications</h1>
+
+<h2>What is being decided</h2>
+<p>Which guarantee the notification service gives its callers when the mail provider fails halfway. The caller waits at most 2 seconds, and no accepted notification may be lost.</p>
+
+<h2>What constrains it</h2>
+<ul>
+  <li>Today's retry loop sends again <b>without a key</b>, so a retry after a timeout can reach the customer twice.</li>
+  <li>The provider accepts an idempotency key and drops a repeat of the same key within 24 hours.</li>
+</ul>
+
+<h2>Where a send can fail</h2>
+<svg role="img" aria-labelledby="flow-title flow-desc" viewBox="0 0 560 150">
+  <title id="flow-title">The path of one notification</title>
+  <desc id="flow-desc">A caller's request is stored in a queue, a worker takes it and calls the provider. A timeout after the provider accepted it, but before the worker heard, is the point where a retry can send twice.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+  <rect class="box" x="4" y="40" width="110" height="44" rx="6"/><text x="59" y="66" text-anchor="middle">Caller</text>
+  <rect class="box" x="164" y="40" width="110" height="44" rx="6"/><text x="219" y="66" text-anchor="middle">Queue</text>
+  <rect class="box" x="324" y="40" width="110" height="44" rx="6"/><text x="379" y="66" text-anchor="middle">Worker</text>
+  <rect class="box" x="484" y="40" width="72" height="44" rx="6"/><text x="520" y="66" text-anchor="middle">Provider</text>
+  <path class="line" d="M114 62H160" marker-end="url(#arrow)"/>
+  <path class="line" d="M274 62H320" marker-end="url(#arrow)"/>
+  <path class="line" d="M434 62H480" marker-end="url(#arrow)"/>
+  <path class="line gap" d="M379 84V120H219V88" marker-end="url(#arrow)"/>
+  <text x="299" y="138" text-anchor="middle">Timeout, then a retry: sent twice unless the send carries a key</text>
+</svg>
+
+<h2>The options side by side</h2>
+<div class="options" id="options"></div>
+<p id="status" class="muted" aria-live="polite"></p>
+
+<script>
+  // ---- What this page asks: the agent writes these, the rest stays. ----
+  const QUESTION = "guarantee"; // the question ID the ask lists for this page
+  const OPTIONS = [
+    { id: "amo", label: "At most once", lost: "a crash loses what was in flight", twice: "never", days: 2 },
+    { id: "alo", label: "At least once, idempotent send", lost: "nothing", twice: "never seen by the customer", days: 6 },
+  ];
+
+  // ---- The bridge to the shell: the same in every page. ----
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let state = null; // the last `state`: what the shell holds, and the only source of truth
+  const questionOf = (id) => state?.questions.find((question) => question.id === id);
+  const isLocked = (id) => {
+    const question = questionOf(id);
+    return !question || state.closed !== null || question.status === "answered" || question.status === "declined";
+  };
+  const answer = (id, value, summary) => {
+    if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
+  };
+  let applied = [];
+  const applyTheme = (theme) => {
+    const root = document.documentElement.style;
+    const tokens = theme?.tokens ?? {};
+    for (const name of applied) if (!Object.hasOwn(tokens, name)) root.removeProperty(`--${name}`);
+    for (const [name, value] of Object.entries(tokens)) root.setProperty(`--${name}`, value);
+    applied = Object.keys(tokens);
+  };
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.askstage !== 1) return;
+    if (event.data.type === "state") {
+      state = event.data;
+      applyTheme(state.theme);
+      render();
+    } else if (event.data.type === "closed") {
+      state = { ...(state ?? { questions: [] }), closed: { by: event.data.by, reason: event.data.reason } };
+      render();
+    }
+  });
+
+  // ---- The page: built once, then drawn from `state` every time. ----
+  const buttons = OPTIONS.map((option) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.id = option.id;
+    button.append(option.label);
+    const detail = document.createElement("small");
+    detail.textContent = `Lost: ${option.lost} · Sent twice: ${option.twice} · About ${option.days} days of work`;
+    button.append(detail);
+    button.addEventListener("click", () => answer(QUESTION, option.id, option.label));
+    document.getElementById("options").append(button);
+    return button;
+  });
+
+  function render() {
+    const question = questionOf(QUESTION);
+    const held = question?.answer?.value ?? null;
+    const locked = isLocked(QUESTION);
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button.dataset.id === held));
+      button.disabled = locked;
+    }
+    const status = document.getElementById("status");
+    if (state?.closed) status.textContent = "This session is closed.";
+    else if (question?.status === "answered") status.textContent = "Sent. The answer is final.";
+    else if (question?.status === "declined") status.textContent = "Declined.";
+    else status.textContent = held ? "Ready to send from the answers drawer." : "Choose one option.";
+  }
+
+  render();
+  say({ type: "ready" });
+</script>
+</body>
+</html>

@@ -181,3 +181,18 @@ The brand screens are built by the module itself (`showActivation`, `showClosing
 ## 7. Open points
 
 - **Final brand inks, mark and band.** Violet, blue and amber are assumed until AskStage has its number in the web platform's registry; then the mark and band take the registry's inks. The registry number also sets the arrangement of the platform's mark (which shape sits at which corner, and overlaps drawn in the text colour instead of blended), and the platform's band has short gaps in the text colour between its inks: until the number exists, the mark and the band stay as approved in prototype 3.
+
+## 8. Principles
+
+What the changes of the board have in common, written so that the next change, and the next page, can be judged by them. Each is a test with its reason. Principles 1, 6 and 7 are also the agent's to apply when it writes a question or a page (the skill's section "Write to the weight of the question"); the others bind the shell.
+
+1. **One click from the sentence.** Whatever a sentence cites (a requirement by its ID, a decision, lines of code, a document) opens from the citation itself, by one act. An ID the user cannot open is a defect of the question, not a style.
+2. **Beside, never instead.** A reference is read next to the question it serves; the question, its options and the answers' commands stay in view and in reach. Where the window is too narrow for both, the reference is a dialog one key away.
+3. **The cited part first, the whole within reach.** A reference opens at the section or the lines cited, marked by an edge of the ink; the whole file is one control away, the file's own application one more. The user reads what the sentence rests on, not a page to search.
+4. **Say where it goes before it goes.** A citation shows its kind by an icon and its whole target in its title, and the pane's head repeats the target. Nothing opens when it arrives, when it is pointed at, or by the word of the agent or of a page alone.
+5. **One set of links, many ways in.** The citations in a text and the Links list are the same links, with the same names, in the order the text cites them, so the list is never a second place to keep in step by hand.
+6. **Form follows the weight of the question.** A simple choice is one sentence and its options. A decision with a wide context is a brief: what is decided, what constrains it, the options side by side, what follows from each; a comparison is a table, a flow or a structure a diagram, and the depth stays in the linked documents. Options stay short. Padding costs the user's time; thinness costs the decision.
+7. **Structure by weight, not by colour.** The board has one ink. Headings, tables and code are told apart by size, weight and the greys; the ink marks what the user chose and what is cited, and nothing else, so that it keeps its meaning.
+8. **One control for one state.** A thing that is open, pinned or closed has one control, which shows what the next act does and says it in its name. Two controls on the same state make the user guess which one counts.
+9. **A control stands where the work is.** What the user does about the question on screen is in reach where the user writes, and a note carries its subject by itself: the reference is one piece, removed whole or kept whole.
+10. **The page keeps its room.** A row that only names what the board already says is removed: chrome is paid for in the height of the question.
