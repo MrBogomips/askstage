@@ -202,6 +202,22 @@ const askOf = (target: World, label: string, links: object[] = []): Promise<Test
 };
 
 const dialogOf = (board: Board) => board.page.locator('[data-shell="links"]');
+// The tests below are of the view as a dialog over the Links dialog: the window is under 700 px wide,
+// where the view is not the pane (Issue #163; the pane has its test in links-view.browser.ts).
+const DIALOG_WIDTH = 690;
+const openBoard = (
+  target: World,
+  ask: TestAsk,
+  options: Parameters<typeof Board.open>[2] = {},
+): Promise<Board> =>
+  Board.open(target, ask, {
+    ...options,
+    before: async (page) => {
+      await page.setViewportSize({ width: DIALOG_WIDTH, height: 800 });
+      await options.before?.(page);
+    },
+  });
+
 const viewOf = (board: Board) => board.page.locator('[data-shell="links-doc"]');
 const bodyOf = (board: Board) => viewOf(board).locator(".as-doc-body");
 const barOf = (board: Board) => viewOf(board).locator(".as-doc-bar");
@@ -257,7 +273,7 @@ describe("F3, F9: the pictures of the project a document names", () => {
     const ask = await askOf(world, "pictures");
     const policy = async () => (await fetch(ask.board)).headers.get("content-security-policy");
     const before = await policy();
-    const board = await Board.open(world, ask);
+    const board = await openBoard(world, ask);
     const requestedBefore = world.requested.length;
     await openView(board, "Index");
     await until(async () => (await bodyOf(board).locator("img").count()) === 4, "four pictures");
@@ -337,7 +353,7 @@ describe("F3, F9: the pictures of the project a document names", () => {
   });
 
   test("F3: the pictures of a followed document are asked for from its folder, with the way", async () => {
-    const board = await Board.open(world, await askOf(world, "pictures-followed"));
+    const board = await openBoard(world, await askOf(world, "pictures-followed"));
     await openView(board, "Index");
     await until(async () => (await bodyOf(board).locator("img").count()) === 4, "four pictures");
     await followAndRead(board, "Next");
@@ -367,7 +383,7 @@ describe("F3, F9: the pictures of the project a document names", () => {
     unlinkSync(join(folder, "img", "gone.png"));
     writeFileSync(join(folder, "img", "text.png"), "plain text now");
     symlinkSync(join(folder, "img", "b.jpg"), join(folder, "img", "link.png"));
-    const board = await Board.open(world, ask);
+    const board = await openBoard(world, ask);
     await openView(board, "Mutable");
     await until(async () => (await sent(board, "picture").length) === 3, "three requests");
     await sleep(300);
@@ -379,7 +395,7 @@ describe("F3, F9: the pictures of the project a document names", () => {
 
 describe("F9: a link to another Markdown file of the project", () => {
   test("shows the bar with the path, holds Read here for a second, then reads the file in place with the way", async () => {
-    const board = await Board.open(world, await askOf(world, "follow"));
+    const board = await openBoard(world, await askOf(world, "follow"));
     await openView(board, "Index");
     const reads = sent(board, "read").length;
     await linkIn(board, "Plan").click();
@@ -415,7 +431,7 @@ describe("F9: a link to another Markdown file of the project", () => {
   });
 
   test("Back returns to the document at the place the user left it, reads it with no via, and brings Open in its application back", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-back"));
+    const board = await openBoard(world, await askOf(world, "follow-back"));
     await openView(board, "Long");
     await linkIn(board, "Plan").scrollIntoViewIfNeeded();
     const left = await bodyOf(board).evaluate((node) => node.scrollTop);
@@ -444,7 +460,7 @@ describe("F9: a link to another Markdown file of the project", () => {
   });
 
   test("Back returns to the place left in a document with pictures above it, though they arrive after the text", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-tall"));
+    const board = await openBoard(world, await askOf(world, "follow-tall"));
     await openView(board, "Tall");
     await until(async () => (await bodyOf(board).locator("img").count()) === 3, "three pictures");
     await sleep(300);
@@ -472,7 +488,7 @@ describe("F9: a link to another Markdown file of the project", () => {
   });
 
   test("a reference-style link, an address in angle brackets with a space and a picture with a title are followed and shown, as the file writes them", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-forms"));
+    const board = await openBoard(world, await askOf(world, "follow-forms"));
     await openView(board, "Forms");
     await until(async () => (await bodyOf(board).locator("img").count()) === 1, "its picture");
     expect(sent(board, "picture").at(-1)?.target).toBe("img/b.jpg");
@@ -489,7 +505,7 @@ describe("F9: a link to another Markdown file of the project", () => {
   });
 
   test("an address written with a backslash escape is not asked for, and the bar says so; a character reference is a plain target the session finds missing", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-escapes"));
+    const board = await openBoard(world, await askOf(world, "follow-escapes"));
     await openView(board, "Forms");
     await until(async () => (await bodyOf(board).locator("img").count()) === 1, "its picture");
     await sleep(300);
@@ -517,7 +533,7 @@ describe("F9: a link to another Markdown file of the project", () => {
   });
 
   test("a heading named with the target is scrolled to and takes the focus; one that is not there says so and the file shows from its top", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-fragment"));
+    const board = await openBoard(world, await askOf(world, "follow-fragment"));
     await openView(board, "Index");
     await followAndRead(board, "Risks");
     expect(sent(board, "read").at(-1)?.via).toEqual(["plan.md"]);
@@ -539,7 +555,7 @@ describe("F9: a link to another Markdown file of the project", () => {
   });
 
   test("two files that link to each other do not grow the way: a file on it is gone back to", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-cycle"));
+    const board = await openBoard(world, await askOf(world, "follow-cycle"));
     await openView(board, "Index");
     await followAndRead(board, "Plan");
     await followAndRead(board, "Next");
@@ -563,7 +579,7 @@ describe("F9: a link to another Markdown file of the project", () => {
   });
 
   test("the eighth file after the link's own is followed; the ninth is refused in words and nothing is sent for it", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-nine"));
+    const board = await openBoard(world, await askOf(world, "follow-nine"));
     await openView(board, "Chain");
     for (let at = 2; at <= 9; at += 1) {
       await followAndRead(board, `Chain ${at}`);
@@ -583,7 +599,7 @@ describe("F9: a link to another Markdown file of the project", () => {
   });
 
   test("anything else is Not opened from here: another type, a path that leaves the project, a script, a mail address; a web address has its own control", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-other"));
+    const board = await openBoard(world, await askOf(world, "follow-other"));
     await openView(board, "Index");
     const reads = sent(board, "read").length;
     const cases: [string, string][] = [
@@ -617,7 +633,7 @@ describe("F9: a followed read the session refuses", () => {
     const folder = join(world.session.project, "follow");
     writeFileSync(join(folder, "gone.md"), "# Gone\n");
     writeFileSync(join(folder, "swap.md"), "# Swap\n");
-    const board = await Board.open(world, await askOf(world, "refused"));
+    const board = await openBoard(world, await askOf(world, "refused"));
     await openView(board, "Index");
     unlinkSync(join(folder, "gone.md"));
     await followAndRead(board, "Gone");
@@ -650,7 +666,7 @@ describe("F9: a followed read the session refuses", () => {
       "[Big](big.md) [Bin](bin.md) [Vanishing](vanishing.md)\n",
     );
     writeFileSync(join(folder, "vanishing.md"), "# Vanishing\n");
-    const board = await Board.open(
+    const board = await openBoard(
       world,
       await askOf(world, "refused-words", [{ name: "Volatile", file: "follow/volatile.md" }]),
     );
@@ -674,7 +690,7 @@ describe("F9: a followed read the session refuses", () => {
 
 describe("F5, F9: over the network", () => {
   test("a followed file and its pictures work, and Open in its application is never offered, on the way or back at its start", async () => {
-    const board = await Board.open(lan, await askOf(lan, "lan-follow"));
+    const board = await openBoard(lan, await askOf(lan, "lan-follow"));
     expect(new URL(board.page.url()).hostname).toBe(LAN_NAME);
     await openView(board, "Index");
     await until(async () => (await bodyOf(board).locator("img").count()) === 4, "four pictures");
@@ -694,7 +710,7 @@ describe("F5, F9: over the network", () => {
 
 describe("F9: a picture that moves is not shown, and the view empties itself", () => {
   test("an animated GIF, an animated PNG and an animated WebP stay as words, and no img is made for them; the still picture beside them is drawn", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-moving"));
+    const board = await openBoard(world, await askOf(world, "follow-moving"));
     await openView(board, "Moving");
     await until(
       async () => (await bodyOf(board).locator("img").count()) === 1,
@@ -729,7 +745,7 @@ describe("F9: a picture that moves is not shown, and the view empties itself", (
   });
 
   test("Close and Escape leave the dialog with no img and no document node, and reopening reads and draws again", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-empties"));
+    const board = await openBoard(world, await askOf(world, "follow-empties"));
     await openView(board, "Index");
     await until(async () => (await bodyOf(board).locator("img").count()) === 4, "four pictures");
     const held = () =>
@@ -761,10 +777,10 @@ describe("F9: a picture that moves is not shown, and the view empties itself", (
 describe("F9: a picture of any size never covers the view's head or bar", () => {
   for (const [width, height] of [
     [360, 420],
-    [1440, 900],
+    [690, 900],
   ] as const) {
     test(`at ${width} x ${height}: the widest and the tallest picture the bounds allow, each a link, stay under the head and the bar; a press on one raises the real bar with the path`, async () => {
-      const board = await Board.open(world, await askOf(world, `follow-giant-${width}`));
+      const board = await openBoard(world, await askOf(world, `follow-giant-${width}`));
       await board.page.setViewportSize({ width, height });
       await openView(board, "Giant");
       await until(
@@ -854,7 +870,7 @@ describe("F9: a picture of any size never covers the view's head or bar", () => 
 
 describe("F9: the heading a link names, and a picture the browser cannot decode", () => {
   test("a heading named with the link stays where it was scrolled to while the pictures above it load, until the user scrolls", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-heading-held"));
+    const board = await openBoard(world, await askOf(world, "follow-heading-held"));
     await openView(board, "Toc");
     // WebKit has no scroll anchoring: make it irrelevant here, so that Chromium moves nothing by itself.
     await bodyOf(board).evaluate((node) => {
@@ -900,7 +916,7 @@ describe("F9: the heading a link names, and a picture the browser cannot decode"
   });
 
   test("a picture whose header passes and whose data cannot be decoded puts its words back; the good one beside it stays", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-undecodable"));
+    const board = await openBoard(world, await askOf(world, "follow-undecodable"));
     await openView(board, "Undecodable");
     await until(
       async () => (await bodyOf(board).locator(".as-doc-picture").count()) === 2,
@@ -922,7 +938,7 @@ describe("F9: the heading a link names, and a picture the browser cannot decode"
 
 describe("F9: names outside ASCII", () => {
   test("a file and a picture named with accents are followed and shown, written as plain characters or percent-encoded", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-accents"));
+    const board = await openBoard(world, await askOf(world, "follow-accents"));
     await openView(board, "Names");
     await until(async () => (await bodyOf(board).locator("img").count()) === 2, "its two pictures");
     expect(sent(board, "picture").map((message) => message.target)).toEqual([
@@ -955,8 +971,8 @@ describe("F8: what a page hands over under a followed document", () => {
 
   test("F8: an answer a page swaps under the view, with a followed file on screen, is held again when the view closes", async () => {
     const ask = await askOf(world, "f8-follow");
-    const board = await Board.open(world, ask);
-    await board.page.setViewportSize({ width: 700, height: 420 });
+    const board = await openBoard(world, ask);
+    await board.page.setViewportSize({ width: 690, height: 420 });
     const frame = await board.pageFrame("rollout");
     await post(frame, answer("keep"));
     const row = board.row("rollout");
@@ -990,7 +1006,7 @@ describe("F8: what a page hands over under a followed document", () => {
 
 describe("the layout and the keyboard with Back in the head", () => {
   test("the view fits a window of 360 by 420 px with Back in the head, and Tab reaches Back, the document's links and the bar's Read here", async () => {
-    const board = await Board.open(world, await askOf(world, "follow-fit"));
+    const board = await openBoard(world, await askOf(world, "follow-fit"));
     await board.page.setViewportSize({ width: 360, height: 420 });
     await openView(board, "Index");
     await followAndRead(board, "Next");
