@@ -247,7 +247,7 @@ textarea.as-field,
 
 /* Pinned, the drawer keeps its commands, its head and one card line before the page keeps anything:
    the frame may shrink to nothing, and clips what is left of it (threat model, T-4). */
-.as-main:has(> .as-drawer[data-pinned]) > .as-frame {
+.as-main:has(> .as-drawer[data-cmds]) > .as-frame {
   min-height: 0;
   overflow: hidden;
 }

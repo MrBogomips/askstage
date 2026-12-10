@@ -106,7 +106,7 @@ describe("at rest", () => {
   test("the tab says the drawer is closed, and nothing in the panel can take focus or a click", () => {
     expect(tab().getAttribute("aria-expanded")).toBe("false");
     expect(part("answers").hasAttribute("data-open")).toBe(false);
-    for (const name of ["drawer-head", "rows", "actions"]) {
+    for (const name of ["rows", "actions"]) {
       expect(part(name).hasAttribute("inert")).toBe(true);
     }
     expect(drawer.commandsHeld()).toBe(false);
@@ -124,10 +124,9 @@ describe("the preview", () => {
     expect(part("answers").hasAttribute("data-open")).toBe(true);
     expect(part("answers").hasAttribute("data-pinned")).toBe(false);
     expect(tab().getAttribute("aria-expanded")).toBe("true");
-    expect(part("drawer-head").hasAttribute("inert")).toBe(false);
     expect(part("rows").hasAttribute("inert")).toBe(false);
     expect(part("actions").hasAttribute("inert")).toBe(true);
-    expect(part("drawer-pin").textContent).toBe("Pin");
+    expect(part("answers").hasAttribute("data-cmds")).toBe(false);
     expect(drawer.commandsHeld()).toBe(false);
   });
 
@@ -138,7 +137,7 @@ describe("the preview", () => {
     advance(1_000);
     expect(drawer.open).toBe(false);
     tab().click();
-    expect(drawer.pinned).toBe(true);
+    expect(drawer.state.mode).toBe("open");
   });
 
   test("passing over it for less than that opens nothing", () => {
@@ -213,76 +212,79 @@ describe("the preview", () => {
   });
 });
 
-describe("pinning", () => {
-  test("a click on the tab pins it: the commands are there, held for a second", () => {
+describe("the tab is the one control: closed, open, pinned, closed", () => {
+  const name = () => part("drawer-tab-next").textContent;
+
+  test("one click per step: open (commands held a second), pin, close, each named by what the next click does", () => {
+    expect(name()).toBe("Open the answers");
     tab().click();
-    expect(drawer.pinned).toBe(true);
-    expect(part("answers").hasAttribute("data-pinned")).toBe(true);
+    expect(drawer.state.mode).toBe("open");
+    expect(part("answers").hasAttribute("data-cmds")).toBe(true);
+    expect(part("answers").hasAttribute("data-pinned")).toBe(false);
     expect(part("actions").hasAttribute("inert")).toBe(false);
-    expect(part("drawer-pin").getAttribute("aria-pressed")).toBe("true");
-    expect(part("drawer-pin").textContent).toBe("Pinned");
     expect(drawer.commandsHeld()).toBe(true);
+    expect(name()).toBe("Pin the answers");
     const before = changed;
     advance(1_000);
     expect(drawer.commandsHeld()).toBe(false);
     expect(changed).toBeGreaterThan(before);
+    tab().click();
+    expect(drawer.pinned).toBe(true);
+    expect(part("answers").hasAttribute("data-pinned")).toBe(true);
+    expect(name()).toBe("Close the answers");
+    tab().click();
+    expect(drawer.open).toBe(false);
+    expect(name()).toBe("Open the answers");
+    expect(doc.activeElement).toBe(tab());
   });
 
-  test("a click on a preview pins it", () => {
+  test("the first click in the page closes an open drawer, and leaves a pinned one", () => {
+    const body = part("page-body");
+    tab().click();
+    body.dispatchEvent(new window.Event("pointerdown") as unknown as Event);
+    expect(drawer.open).toBe(false);
+    expect(stale).toBeGreaterThan(0);
+    tab().click();
+    advance(1_000);
+    tab().click();
+    body.dispatchEvent(new window.Event("pointerdown") as unknown as Event);
+    expect(drawer.pinned).toBe(true);
+  });
+
+  test("a click on a preview opens it, the hold running from then", () => {
     enter();
     advance(150);
     tab().click();
-    expect(drawer.pinned).toBe(true);
+    expect(drawer.state.mode).toBe("open");
     expect(drawer.commandsHeld()).toBe(true);
   });
 
-  test("a click anywhere in a preview pins it and does nothing else: no card opens, no button acts (R-4)", () => {
+  test("a click anywhere in a preview opens it and does nothing else: no card opens, no button acts (R-4)", () => {
     enter();
     advance(150);
     const opened: string[] = [];
-    for (const name of ["drawer-close", "drawer-head", "rows"]) {
-      part(name).addEventListener("click", () => opened.push(name));
-    }
+    part("rows").addEventListener("click", () => opened.push("rows"));
     const row = doc.createElement("div");
     row.setAttribute("data-shell", "row");
     part("rows").append(row);
     let rowClicks = 0;
     row.addEventListener("click", () => void rowClicks++);
     row.click();
-    expect(drawer.pinned).toBe(true);
+    expect(drawer.state.mode).toBe("open");
     expect(drawer.commandsHeld()).toBe(true);
     expect(rowClicks).toBe(0);
     expect(opened).toEqual([]);
-    // Pinned, a click on the close control is the close control's again once the hold has run out.
-    advance(1_000);
-    part("drawer-close").click();
-    expect(drawer.open).toBe(false);
   });
 
-  test("a click on the close control or the head of a preview pins it, closes nothing (R-4)", () => {
-    enter();
-    advance(150);
-    part("drawer-close").click();
-    expect(drawer.open).toBe(true);
-    expect(drawer.pinned).toBe(true);
-  });
-
-  test("a click on the empty room of a preview, the panel itself, pins it (R-4)", () => {
+  test("a click on the empty room of a preview, the panel itself, opens it (R-4)", () => {
     enter();
     advance(150);
     part("drawer-panel").click();
-    expect(drawer.pinned).toBe(true);
+    expect(drawer.state.mode).toBe("open");
   });
 
-  test("a held key never acts: a repeated Enter on the tab, Pin, the close control or a command is ignored (X-3)", () => {
-    for (const name of [
-      "drawer-tab",
-      "drawer-pin",
-      "drawer-close",
-      "send",
-      "postpone",
-      "decline",
-    ]) {
+  test("a held key never acts: a repeated Enter on the tab or a command is ignored (X-3)", () => {
+    for (const name of ["drawer-tab", "send", "postpone", "decline"]) {
       const prevented = !part(name).dispatchEvent(
         new window.KeyboardEvent("keydown", {
           key: "Enter",
@@ -303,33 +305,13 @@ describe("pinning", () => {
     expect(first).toBe(true);
   });
 
-  test("the second click of a double click on the tab closes nothing", () => {
+  test("the second click of a double click on the tab steps nothing", () => {
     tab().click();
+    tab().click();
+    expect(drawer.state.mode).toBe("open");
+    advance(1_000);
     tab().click();
     expect(drawer.pinned).toBe(true);
-    advance(1_000);
-    tab().click();
-    expect(drawer.open).toBe(false);
-    expect(doc.activeElement).toBe(tab());
-  });
-
-  test("Pin makes a pinned drawer a preview again, and a preview pinned, starting the hold again", () => {
-    tab().click();
-    advance(1_000);
-    part("drawer-pin").click();
-    expect(drawer.state.mode).toBe("preview");
-    expect(part("actions").hasAttribute("inert")).toBe(true);
-    part("drawer-pin").click();
-    expect(drawer.pinned).toBe(true);
-    expect(drawer.commandsHeld()).toBe(true);
-  });
-
-  test("unpinned with the pointer away, the preview closes by itself", () => {
-    tab().click();
-    advance(1_000);
-    part("drawer-pin").click();
-    advance(450);
-    expect(drawer.open).toBe(false);
   });
 
   test("the header's Send pins it with the focus in the drawer, and does not start the hold again", () => {
@@ -448,10 +430,11 @@ describe("disposed", () => {
 });
 
 describe("closing", () => {
-  test("the close control closes it and gives the focus back to the tab", () => {
+  test("the third click closes it and gives the focus back to the tab", () => {
     tab().click();
     advance(1_000);
-    part("drawer-close").click();
+    tab().click();
+    tab().click();
     expect(drawer.open).toBe(false);
     expect(tab().getAttribute("aria-expanded")).toBe("false");
     expect(doc.activeElement).toBe(tab());
@@ -473,12 +456,12 @@ describe("closing", () => {
     tab().click();
     covered = true;
     pressEscape();
-    expect(drawer.pinned).toBe(true);
+    expect(drawer.open).toBe(true);
   });
 
   test("another page shown closes it, pinned or not, and the focus stays where it is", () => {
     tab().click();
-    part("drawer-pin").focus();
+    part("send").focus();
     drawer.pageChanged();
     expect(drawer.open).toBe(false);
     expect(doc.activeElement).not.toBe(tab());
@@ -525,7 +508,7 @@ describe("what was shown", () => {
     expect(drawer.unshown()).toBe(2);
   });
 
-  test("pinned, the cards in view count, and a card cut by the box a part at a time", () => {
+  test("open, pinned or not, the cards in view count, and a card cut by the box a part at a time", () => {
     tab().click();
     expect(drawer.unshown()).toBe(1);
     // The user scrolls: the card's lower part comes into view.
@@ -553,15 +536,17 @@ describe("what was shown", () => {
     expect(drawer.unshown()).toBe(1);
   });
 
-  test("closing, or unpinning, starts the count over", () => {
+  test("closing starts the count over", () => {
     tab().click();
     advance(1_000);
     expect(drawer.unshown()).toBe(1);
-    part("drawer-pin").click();
-    part("drawer-pin").click();
-    expect(drawer.unshown()).toBe(1);
-    part("drawer-close").click();
     tab().click();
+    tab().click();
+    covered = true;
+    tab().click();
+    expect(drawer.unshown()).toBe(2);
+    covered = false;
+    drawer.recheck();
     expect(drawer.unshown()).toBe(1);
   });
 

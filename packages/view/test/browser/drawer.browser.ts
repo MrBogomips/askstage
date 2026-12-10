@@ -170,14 +170,14 @@ describe("the page frame's floor", () => {
       return Number.parseFloat(getComputedStyle(frame).minHeight);
     });
 
-  test("closed and previewed the frame keeps the tab's height; pinned it may reach nothing", async () => {
+  test("closed and previewed the frame keeps the tab's height; open it may reach nothing", async () => {
     const { board } = await open();
     expect(await floorOf(board)).toBe(30);
     await board.part("drawer-tab").hover();
     await board.part("drawer-panel").waitFor({ state: "visible" });
     expect(await board.part("answers").getAttribute("data-pinned")).toBeNull();
     expect(await floorOf(board)).toBe(30);
-    await board.pinDrawer();
+    await board.openDrawer();
     expect(await floorOf(board)).toBe(0);
     await board.page.keyboard.press("Escape");
     await until(async () => (await floorOf(board)) === 30, "the floor to come back");
@@ -211,7 +211,7 @@ describe("the preview and the pinning", () => {
     [1280, 800],
     [360, 420],
   ] as const) {
-    test(`a click without moving, after the pointer rested on the tab until the preview opened, pins it, at ${width}x${height} (R-4)`, async () => {
+    test(`a click without moving, after the pointer rested on the tab until the preview opened, opens it, at ${width}x${height} (R-4)`, async () => {
       const { board, frame } = await open(width, height);
       await post(frame, answer("keep"));
       await until(async () => (await tabText(board)) === "1 ready", "1 ready");
@@ -223,7 +223,7 @@ describe("the preview and the pinning", () => {
       // The page moved under the pointer: the click lands in the preview, not on the tab.
       await board.page.mouse.down();
       await board.page.mouse.up();
-      await until(async () => (await attr(board, "answers", "data-pinned")) !== null, "the pin");
+      await until(async () => (await attr(board, "answers", "data-cmds")) !== null, "the opening");
       expect(await attr(board, "send", "aria-disabled")).toBe("true");
       expect(await board.part("row").locator("details[open]").count()).toBe(0);
       expect(board.sent("send")).toBe(0);
@@ -231,7 +231,7 @@ describe("the preview and the pinning", () => {
     });
   }
 
-  test("a press that began on the tab pins it, though the preview's delay runs out while the button is down (slow machines)", async () => {
+  test("a press that began on the tab opens it, though the preview's delay runs out while the button is down (slow machines)", async () => {
     const { board } = await open();
     const tab = await board.part("drawer-tab").boundingBox();
     if (tab === null) throw new Error("no tab");
@@ -244,8 +244,8 @@ describe("the preview and the pinning", () => {
     await sleep(150);
     await board.page.mouse.up();
     await until(
-      async () => (await attr(board, "answers", "data-pinned")) !== null,
-      "the pin",
+      async () => (await attr(board, "answers", "data-cmds")) !== null,
+      "the opening",
       3_000,
       () => board.drawerState(),
     );
@@ -268,15 +268,16 @@ describe("the preview and the pinning", () => {
     await board.close();
   });
 
-  test("a click pins it: the cards push the page, the commands appear, Escape closes it with the focus on the tab", async () => {
+  test("a click opens it: the cards push the page, the commands appear, Escape closes it with the focus on the tab", async () => {
     const { board, frame } = await open();
     await post(frame, answer("keep"));
     await until(async () => (await tabText(board)) === "1 ready", "1 ready");
     const before = await board.part("page").boundingBox();
     await board.part("drawer-tab").click();
     await board.part("actions").waitFor({ state: "visible" });
-    expect(await attr(board, "answers", "data-pinned")).not.toBeNull();
-    expect(await attr(board, "drawer-pin", "aria-pressed")).toBe("true");
+    expect(await attr(board, "answers", "data-cmds")).not.toBeNull();
+    expect(await attr(board, "answers", "data-pinned")).toBeNull();
+    expect(await board.text("drawer-tab-next")).toBe("Pin the answers");
     const after = await board.part("page").boundingBox();
     expect(after?.height).toBeLessThan(before?.height ?? 0);
     // The cards and the commands are in the window, the commands at the foot of the main area.
@@ -298,21 +299,46 @@ describe("the preview and the pinning", () => {
     await board.close();
   });
 
-  test("a double click on the tab leaves it pinned; Enter and Space pin it too", async () => {
+  test("a double click on the tab leaves it open; Enter and Space open it too; each further click steps to pinned and closed", async () => {
     const { board, frame } = await open();
     await post(frame, answer("keep"));
     await until(async () => (await tabText(board)) === "1 ready", "1 ready");
     await board.part("drawer-tab").dblclick();
     await sleep(300);
-    expect(await attr(board, "answers", "data-pinned")).not.toBeNull();
+    expect(await attr(board, "answers", "data-cmds")).not.toBeNull();
+    expect(await attr(board, "answers", "data-pinned")).toBeNull();
     await board.page.keyboard.press("Escape");
     await board.part("drawer-tab").focus();
     await board.page.keyboard.press("Enter");
-    await until(async () => (await attr(board, "answers", "data-pinned")) !== null, "Enter to pin");
+    await until(async () => (await attr(board, "answers", "data-cmds")) !== null, "Enter to open");
     await board.page.keyboard.press("Escape");
     await board.part("drawer-tab").focus();
     await board.page.keyboard.press("Space");
-    await until(async () => (await attr(board, "answers", "data-pinned")) !== null, "Space to pin");
+    await until(async () => (await attr(board, "answers", "data-cmds")) !== null, "Space to open");
+    await sleep(1_100);
+    await board.page.keyboard.press("Enter");
+    await until(async () => (await attr(board, "answers", "data-pinned")) !== null, "Enter to pin");
+    expect(await board.text("drawer-tab-next")).toBe("Close the answers");
+    await board.page.keyboard.press("Enter");
+    await until(async () => (await attr(board, "answers", "data-cmds")) === null, "Enter to close");
+    await board.close();
+  });
+
+  test("a click in the page closes an open drawer, and leaves a pinned one", async () => {
+    const { board, frame } = await open();
+    await post(frame, answer("keep"));
+    await until(async () => (await tabText(board)) === "1 ready", "1 ready");
+    await board.part("drawer-tab").click();
+    await board.part("actions").waitFor({ state: "visible" });
+    await frame.locator("body").click();
+    await until(async () => !(await board.part("drawer-panel").isVisible()), "the drawer to close");
+    await board.part("drawer-tab").click();
+    await sleep(1_100);
+    await board.part("drawer-tab").click();
+    await until(async () => (await attr(board, "answers", "data-pinned")) !== null, "the pin");
+    await frame.locator("body").click();
+    await sleep(300);
+    expect(await attr(board, "answers", "data-pinned")).not.toBeNull();
     await board.close();
   });
 
@@ -586,7 +612,7 @@ describe("small windows", () => {
     [480, 520],
     [1280, 800],
   ])(
-    "at %ix%i the tab and, pinned, the commands are in the window, 44 px or 36 high",
+    "at %ix%i the tab and, open, the commands are in the window, 44 px or 36 high",
     async (width, height) => {
       const { board, frame } = await open(width, height);
       await post(frame, answer("keep"));
@@ -594,7 +620,7 @@ describe("small windows", () => {
       await board.part("drawer-tab").click();
       await board.part("actions").waitFor({ state: "visible" });
       const boxes = await board.page.evaluate(() =>
-        ["drawer-tab", "send", "postpone", "decline", "drawer-pin", "drawer-close"].map((name) => {
+        ["drawer-tab", "send", "postpone", "decline"].map((name) => {
           const rect = (
             document.querySelector(`[data-shell="${name}"]`) as HTMLElement
           ).getBoundingClientRect();

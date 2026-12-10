@@ -441,7 +441,7 @@ describe("Next question after Send", () => {
     await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => board.draftOf("z") !== undefined, "the draft of z");
     // The user pins the drawer and, past the second, Send is free: the user double-clicks it.
-    await board.pinDrawer();
+    await board.openDrawer();
     await board.waitSendFree();
     const box = await board.part("send").boundingBox();
     if (box === null) throw new Error("no Send");

@@ -23,16 +23,7 @@ const SPACE_TOKEN_MAX = ["6px", "12px", "18px", "24px", "30px", "36px"];
 /** The least height the drawer's cards keep while Send shows: a mark and the first line. */
 const ROWS_MIN_PX = 24;
 /** The controls that send, postpone, decline and close, with the drawer pinned (EXPERIENCE.md, section 1). */
-const CONTROLS = [
-  "decline",
-  "postpone",
-  "send",
-  "drawer-pin",
-  "drawer-close",
-  "close",
-  "help",
-  "send-all",
-] as const;
+const CONTROLS = ["decline", "postpone", "send", "close", "help", "send-all"] as const;
 /**
  * What the page keeps (#47), measured. With the bar full (12 rows, an open value, the refused
  * notice and the note of a held click) the shell's own floor for the page with its head is
@@ -93,7 +84,7 @@ async function openProbe(label: string) {
 /** The rollout row's marks, value view and whether the value view is open. */
 async function rowOf(board: Board) {
   // The value view is in the card of a pinned drawer.
-  await board.pinDrawer();
+  await board.openDrawer();
   const row = board.row("rollout");
   return {
     open: await row
@@ -119,7 +110,7 @@ describe("D8: Send sends what the answers bar shows", () => {
 
     // The drawer is pinned and its second is over. A page hands over an answer: for the next second
     // Send sends nothing, and a click says so.
-    await board.pinDrawer();
+    await board.openDrawer();
     await until(
       () => board.drawerFree(),
       "the drawer's second to end",
@@ -264,7 +255,7 @@ describe("D9: a page that floods the shell", () => {
   test("D9: a flood stalls only the page's own Send: Postpone and Decline stay usable", async () => {
     const { ask, board, frame } = await openProbe("d9-controls");
     // The drawer is pinned, and its second is over, before the page floods the shell.
-    await board.pinDrawer();
+    await board.openDrawer();
     await until(
       () => board.drawerFree(),
       "the drawer's second to end",
@@ -462,7 +453,7 @@ describe("T-4: the controls stay where the user aimed", () => {
       };
 
       // The drawer is pinned and empty: its head, a line and the commands.
-      await board.pinDrawer();
+      await board.openDrawer();
       const empty = await boxes();
       await expectControlsInView("empty");
 

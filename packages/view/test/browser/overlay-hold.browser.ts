@@ -178,7 +178,7 @@ async function readyBoard(label: string, read: boolean, alsoPlain = false) {
   const frame = await board.pageFrame("rollout");
   await post(frame, answer("keep"));
   const row = board.row("rollout");
-  await board.pinDrawer();
+  await board.openDrawer();
   await row.waitFor();
   if (read) await row.locator("summary").click();
   await board.waitSendFree();
@@ -350,8 +350,14 @@ describe("a menu left open over the answers bar (threat model, T-4, Rules)", () 
 
   test("the page swaps the answer under the open View menu, a second passes, the user presses in the frame and Tabs to Send: Enter is held, and nothing is sent", async () => {
     const { ask, board, frame } = await readyBoard("menu-frame-tab", true);
-    // Tab reaches Send once the drawer is pinned.
-    await board.pinDrawer();
+    // Tab reaches Send once the drawer is open; pinned, it stays open under the press in the frame.
+    await board.openDrawer();
+    await sleep(1_100);
+    await board.part("drawer-tab").click();
+    await until(
+      async () => (await board.part("answers").getAttribute("data-pinned")) !== null,
+      "the drawer to be pinned",
+    );
     await board.part("view").click();
     await post(frame, answer("delete"));
     await sleep(1400);

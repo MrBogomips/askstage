@@ -1,7 +1,7 @@
 // A card of the answers drawer for each ready answer of the page shown (EXPERIENCE.md, Layout,
 // "Answers drawer"; threat model, T-4). The shell's own marks come first; the page's summary, in a
 // recessed well, and the agent's title follow, each in an element of its own. The value view, which
-// shows the exact value the agent will receive, is where Send is: the pinned drawer only.
+// shows the exact value the agent will receive, is where Send is: the open or pinned drawer only.
 
 import type { AnswerMarks, BarRow } from "./answers.ts";
 import { el, theirs } from "./dom.ts";

@@ -2,7 +2,7 @@
 // Answering; threat model, T-4): one card for each ready answer of the page shown, the tab that says
 // how many, and Decline…, Postpone and Send. The modes, the hold after the pinning and what was in
 // view are `drawer.ts`; this is what draws and what the commands ask of the session. "Send" names
-// the answers as they are drawn here, once the drawer is pinned and held no more, every card has been
+// the answers as they are drawn here, once the drawer is open and held no more, every card has been
 // in view and no page changed an answer a moment ago; the session refuses any it no longer holds.
 
 import type { AnswerMarks, BarRow } from "./answers.ts";
@@ -122,7 +122,7 @@ export class AnswersDrawer {
     const now = performance.now();
     const { marks } = this.#hooks;
     const rows = this.#rows;
-    const pinned = this.drawer.pinned;
+    const pinned = this.drawer.live;
     const changed = rows.filter((row) => marks.marksOf(row.questionId, now).changedSinceRead);
     const tab = tabOf({
       ready: rows.length,
@@ -191,7 +191,7 @@ export class AnswersDrawer {
     send.disabled = rows.length === 0 || closed;
     // While held, or while a card has not been shown, the button stays clickable, so that the click
     // can be answered; it keeps its ink, dimmed.
-    const waiting = this.drawer.pinned && this.drawer.unshown() > 0;
+    const waiting = this.drawer.live && this.drawer.unshown() > 0;
     send.setAttribute("aria-disabled", String(held || this.#hooks.marks.held(now) || waiting));
     send.textContent = rows.length > 1 ? `Send these ${rows.length} answers` : "Send these answers";
     const open = this.#shownOpen().length > 0;
@@ -246,7 +246,7 @@ export class AnswersDrawer {
   #send(): void {
     const board = this.#hooks.board();
     const rows = this.#rows;
-    if (board === undefined || rows.length === 0 || !this.drawer.pinned) return;
+    if (board === undefined || rows.length === 0 || !this.drawer.live) return;
     const { marks } = this.#hooks;
     // A menu still open may cover the drawer: it closes, which starts the holds, and nothing is sent.
     if (this.#hooks.menuClosed()) {
@@ -302,8 +302,8 @@ export class AnswersDrawer {
   }
 
   async #postpone(): Promise<void> {
-    // A script's click on a command of a drawer that is not pinned: the buttons are inert, and so is this.
-    if (!this.drawer.pinned || this.drawer.commandsHeld()) return;
+    // A script's click on a command of a drawer whose commands do not show: the buttons are inert, and so is this.
+    if (!this.drawer.live || this.drawer.commandsHeld()) return;
     const questions = this.#targets();
     if (await this.#settle("postponing", questions, { type: "postpone", questions })) {
       this.drawer.close(true);
@@ -311,7 +311,7 @@ export class AnswersDrawer {
   }
 
   async #askDecline(): Promise<void> {
-    if (!this.drawer.pinned || this.drawer.commandsHeld()) return;
+    if (!this.drawer.live || this.drawer.commandsHeld()) return;
     const board = this.#hooks.board();
     const questions = this.#targets();
     if (board === undefined || questions.length === 0) return;

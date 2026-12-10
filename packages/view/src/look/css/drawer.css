@@ -8,9 +8,9 @@
 
 .as-shell {
   --tab-height: 30px;
-  /* What the pinned panel keeps when the cards give way to one line: its head (a control and the
-     room above it), one card line, the commands and their spacing. */
-  --drawer-floor: calc(var(--target) * 2 + 2px + 24px + 16px);
+  /* What the open panel keeps when the cards give way to one line: one card line, the commands
+     and their spacing (the panel's top padding, and the gap between them). */
+  --drawer-floor: calc(var(--target) + 24px + var(--space-2) + var(--space-3));
 }
 
 .as-drawer {
@@ -24,7 +24,7 @@
 }
 
 /* Open, the drawer is as tall as its cards, up to 46% of the main area (its floor, when that is
-   more); past it the cards scroll in their own box. The head and the commands keep their size. */
+   more); past it the cards scroll in their own box. The commands keep their size. */
 .as-drawer[data-open] {
   /* The shell measures the panel's parts as they are laid out (--drawer-fit); the sum of the
      sheet's own is the least it can be before that. */
@@ -76,13 +76,23 @@
   border-color: var(--ink-1);
 }
 
-.as-drawer-tab .as-icon {
-  transform: rotate(180deg);
-  transition: transform var(--time-hover) var(--ease);
+/* The whole tab is the one button; its trailing icon says what the next click does: a chevron up
+   (open), a pin (pin), a cross (close). */
+.as-drawer-tab-act {
+  display: inline-flex;
+  align-items: center;
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--line);
+  color: var(--body);
 }
 
-.as-drawer[data-open] .as-drawer-tab .as-icon {
-  transform: none;
+.as-drawer-tab[data-step="closed"] .as-drawer-tab-act .as-icon {
+  transform: rotate(180deg);
+}
+
+/* Pinned, the tab's top edge is inked: the one mark of the state, beside the icon. */
+.as-drawer[data-pinned] .as-drawer-tab {
+  box-shadow: inset 0 2px 0 var(--ink-1);
 }
 
 /* The dot says it by shape as well as colour: a ring (none), a disc (ready), a disc with a ring (changed). */
@@ -128,42 +138,10 @@
 }
 
 .as-drawer[data-open] .as-drawer-panel {
+  padding-top: var(--space-3);
   max-height: 100vh;
   visibility: visible;
   pointer-events: auto;
-}
-
-.as-drawer-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 34px;
-  padding-top: 2px;
-}
-
-.as-drawer-head > .as-label {
-  flex: 1 1 0;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Pin and the close control are controls like any other: 44 px high, 36 in a small window. */
-.as-drawer-head .as-btn {
-  min-height: var(--target);
-  padding: 0 12px;
-  font-size: var(--text-small);
-}
-
-.as-drawer-head .as-btn[aria-pressed="true"] {
-  background: var(--ground);
-  box-shadow: inset 0 0 0 2px var(--ink-1);
-  color: var(--text);
-  font-weight: 600;
 }
 
 /* One card for each answer, as many to a row as fit; they scroll in their own box. */
@@ -295,12 +273,8 @@
 }
 
 /* The preview holds no command. */
-.as-drawer:not([data-pinned]) .as-drawer-cmds {
+.as-drawer:not([data-cmds]) .as-drawer-cmds {
   display: none;
-}
-
-.as-drawer:not([data-pinned]) .as-drawer-head > .as-label {
-  color: var(--text);
 }
 
 /* The Decline dialog */
@@ -323,16 +297,11 @@
 /* A narrow or short window: the spacing is fixed, whatever the tokens say. */
 @media (max-width: 699.98px), (max-height: 519.98px) {
   .as-shell {
-    --drawer-floor: calc(var(--target) * 2 + 2px + 24px + 16px);
+    --drawer-floor: calc(var(--target) + 24px + var(--space-2) + var(--space-3));
   }
 
   .as-drawer-tab {
     right: 8px;
-  }
-
-  .as-drawer-head {
-    min-height: 0;
-    padding-top: 2px;
   }
 
   .as-drawer-cmds .as-btn {
