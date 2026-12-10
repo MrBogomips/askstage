@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:input:plain",
   "title": "Plain question",
-  "description": "The shell's built-in form: a text, up to 20 options, whether several may be chosen, and whether a free answer is offered (default true). A recommended option is only labelled; nothing starts chosen.",
+  "description": "The shell's built-in form: a text, up to 20 options, whether several may be chosen, and whether a free answer is offered (default true). A recommended option is only labelled; nothing starts chosen. The text and each option's description are Markdown and may write links, [label](target), where the target is an http or https address or a file of the project, optionally followed by #anchor; each link must pass the checks of a declared link, and a question has at most 10 links, written and declared together.",
   "type": "object",
   "properties": {
     "text": {

@@ -53,6 +53,8 @@ beforeEach(() => {
   links = new Links({
     open: async () => ({ type: "done", version: "1.3", id: 1 }) as never,
     overlayClosed: () => void overlays++,
+    said: () => undefined,
+    replaced: () => undefined,
     network: () => false,
     // These tests are not about the holds on the controls: none runs.
     clock: {

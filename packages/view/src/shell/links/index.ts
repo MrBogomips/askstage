@@ -6,11 +6,13 @@
 import type { BoardDocument } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { part } from "../dom.ts";
+import { Citations } from "./cite.ts";
 import { LinksDialog } from "./dialog.ts";
 import { drawLinksControl, hideLinksControl } from "./head.ts";
 import type { HoldClock } from "./hold.ts";
 import { linkCount, linkGroupsOf } from "./model.ts";
 import { MarkdownView } from "./view.ts";
+import type { Words } from "./words.ts";
 
 export type LinksDeps = {
   /** Asks the session process to open the file the link `key` names (the board request `open`). */
@@ -30,6 +32,10 @@ export type LinksDeps = {
     via: readonly string[] | undefined,
     target: string,
   ) => Promise<Reply>;
+  /** The line under the page's head: what a citation's direct opening did; none clears it (Issue #162). */
+  readonly said: (words: Words | undefined, outcome?: "asked" | "refused") => void;
+  /** A citation's link was replaced by the agent since the question was drawn: draw it again. */
+  readonly replaced: () => void;
   /** The time the holds on the controls read; the system's by default. */
   readonly clock?: HoldClock;
 };
@@ -38,6 +44,7 @@ export class Links {
   readonly #dialog: LinksDialog;
   readonly #view: MarkdownView;
   readonly #control: HTMLElement;
+  readonly #cite: Citations;
   #ended = false;
 
   constructor(deps: LinksDeps) {
@@ -52,8 +59,22 @@ export class Links {
       ...(deps.clock === undefined ? {} : { clock: deps.clock }),
       back: (key) => this.#dialog.backFromView(key),
     });
+    this.#cite = new Citations({
+      open: deps.open,
+      network: deps.network,
+      readHere: (link, anchor) => this.#view.open(link, anchor),
+      showInLinks: (key) => this.#dialog.open(key),
+      said: deps.said,
+      replaced: deps.replaced,
+      ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+    });
     this.#control = part("links-open");
     this.#control.addEventListener("click", () => this.#dialog.open());
+  }
+
+  /** The citations a plain question's text and descriptions draw (Issue #162). */
+  get citations(): Citations {
+    return this.#cite;
   }
 
   /** The Links dialog. */

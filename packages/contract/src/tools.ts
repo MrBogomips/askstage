@@ -61,7 +61,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: "ask",
     description:
-      "Show questions to the user on a local board and keep working: the answers come later, through collect. Each question has an `id` of your choosing, a one-line `title` and an optional `topic`, and is answered in exactly one way: listed by one page in `pages` (an HTML file you wrote under .askstage/pages/), or with a `plain` form the board draws. Returns the board link and the ask's first cursor. The ask and each question may carry `links`, material for the user to look at before answering: each has a `name` and exactly one target, a web address in `url` (http or https) or a file of the project in `file` (a relative path of a document, never a program); the board lists them and opens one only when the user asks.",
+      "Show questions to the user on a local board and keep working: the answers come later, through collect. Each question has an `id` of your choosing, a one-line `title` and an optional `topic`, and is answered in exactly one way: listed by one page in `pages` (an HTML file you wrote under .askstage/pages/), or with a `plain` form the board draws (its text and its options' descriptions are Markdown, and may write links as `[label](target)` that pass the checks of a declared link). Returns the board link and the ask's first cursor. The ask and each question may carry `links`, material for the user to look at before answering: each has a `name` and exactly one target, a web address in `url` (http or https) or a file of the project in `file` (a relative path of a document, never a program); the board lists them and opens one only when the user asks.",
     inputSchema: {
       type: "object",
       properties: {

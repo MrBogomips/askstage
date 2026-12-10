@@ -3,7 +3,16 @@
 // shown (the board), returned (`fetch`) and counted (a question's declaration). Records are replaced,
 // never changed, as the rest of the body.
 
-import { type BoardLink, type LinkInput, linkKind } from "@askstage/contract";
+import {
+  type BoardLink,
+  inlineLinkOf,
+  type LinkInput,
+  linkKind,
+  linkSitesOf,
+  linkTargetKey,
+  PAGE_LIMITS,
+  type PlainQuestion,
+} from "@askstage/contract";
 import type { LinkChecks, LinkFileRefusal } from "../ports.ts";
 
 /** A link as the session keeps it: the board's shape, with the number that names it. */
@@ -29,16 +38,16 @@ export const mintLinks = (
   });
 
 /** A link as the agent declared it: no number, no kind. */
-export const declaredLink = ({ name, url, file }: LinkRecord): LinkInput =>
+export const declaredLink = ({ name, url, file }: LinkInput): LinkInput =>
   ({
     name,
     ...(url === undefined ? {} : { url }),
     ...(file === undefined ? {} : { file }),
   }) as LinkInput;
 
-/** The declared form of a list, or none for an empty one. */
+/** A list as the agent declared it, or none for an empty one. */
 export const declaredLinks = (
-  links: readonly LinkRecord[] | undefined,
+  links: readonly LinkInput[] | undefined,
 ): { readonly links?: readonly LinkInput[] } =>
   links === undefined || links.length === 0 ? {} : { links: links.map(declaredLink) };
 
@@ -77,6 +86,86 @@ export const firstFileProblem = (
         detail: linkFileDetail(link.file, checked.reason),
       };
     }
+  }
+  return undefined;
+};
+
+/** The links a question shows, derived, or why the question is refused (page contract, 3.1). */
+export type Derived =
+  | {
+      readonly ok: true;
+      /** The links of the text in order, then of the options' descriptions, then the declared ones not cited. */
+      readonly links: readonly LinkInput[];
+      /** How many of them the text and the descriptions cite. */
+      readonly cited: number;
+    }
+  | { readonly ok: false; readonly detail: string };
+
+/**
+ * The one set of links of a question: what its text and its options' descriptions cite, in order,
+ * then the declared links no citation names. A target counts once (a web address as written, a
+ * file by its path): the first citation's label is its name, and a declared link of the same target
+ * gives its own name. Each cited link is held to the rules of a declared link again, so a question
+ * that did not pass the contract's check is refused here too. At most `questionLinks` in all. The
+ * existence of the cited files is not looked at here (`firstCitedProblem`).
+ */
+export const deriveLinks = (
+  plain: PlainQuestion | undefined,
+  declared: readonly LinkInput[] | undefined,
+): Derived => {
+  const byTarget = new Map<string, LinkInput>();
+  for (const { field, written } of plain === undefined ? [] : linkSitesOf(plain)) {
+    const checked = inlineLinkOf(written);
+    if (!checked.ok) {
+      const shown = JSON.stringify(`[${written.label}](${written.target})`);
+      return {
+        ok: false,
+        detail: `plain.${field} writes the link ${shown}, which ${checked.reason}`,
+      };
+    }
+    const key = linkTargetKey(checked.link);
+    if (!byTarget.has(key)) byTarget.set(key, checked.link);
+  }
+  const cited = byTarget.size;
+  const links = [...byTarget.values()];
+  const place = new Map([...byTarget.keys()].map((key, index) => [key, index]));
+  const named = new Set<string>();
+  for (const link of declared ?? []) {
+    const key = linkTargetKey(link);
+    const at = place.get(key);
+    // A declared link names a cited target, in its place and with its name, once; declared links
+    // are never merged with one another (as in 1.2), nor is a second one with a cited target.
+    if (at !== undefined && !named.has(key)) {
+      links[at] = link;
+      named.add(key);
+    } else links.push(link);
+  }
+  if (links.length > PAGE_LIMITS.questionLinks) {
+    return {
+      ok: false,
+      detail: `the question has ${links.length} links, those its text and its options' descriptions cite and those it declares together, more than the ${PAGE_LIMITS.questionLinks} allowed (a target cited twice counts once; a declared link always counts)`,
+    };
+  }
+  return { ok: true, links, cited };
+};
+
+/**
+ * The first cited link whose file is refused, as a sentence for the agent. The declared links are
+ * looked at by `firstFileProblem`; this looks at the others, so a link is never looked at twice.
+ */
+export const firstCitedProblem = (
+  checks: LinkChecks | undefined,
+  derived: Extract<Derived, { ok: true }>,
+  declared: readonly LinkInput[] | undefined,
+): string | undefined => {
+  const declaredKeys = new Set((declared ?? []).map(linkTargetKey));
+  for (const link of derived.links.slice(0, derived.cited)) {
+    if (link.file === undefined || declaredKeys.has(linkTargetKey(link))) continue;
+    const checked =
+      checks === undefined
+        ? { ok: false as const, reason: "not-found" as const }
+        : checks.check(link.file);
+    if (!checked.ok) return `the link "${link.name}": ${linkFileDetail(link.file, checked.reason)}`;
   }
   return undefined;
 };

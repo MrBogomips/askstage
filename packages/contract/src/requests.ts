@@ -8,6 +8,7 @@ import { schemaErrors } from "./compiled.ts";
 import { COLLECT_ASKS_MAX, CURSOR_PATTERN } from "./constants.ts";
 import { draftLeak, FEEDBACK_LIMITS as F, hidesCharacters, ISSUE_SECTIONS } from "./feedback.ts";
 import { isPagePath } from "./page/files.ts";
+import { inlineLinkOf, linkSitesOf } from "./page/inline-links.ts";
 import { readJsonValue } from "./page/json-value.ts";
 import { PAGE_LIMITS, PAGES_FOLDER } from "./page/limits.ts";
 import { checkLink, LINK_EXTENSIONS } from "./page/links.ts";
@@ -56,6 +57,7 @@ const LINK_SHAPE = `a link {name, url or file}: a one-line name of 1 to ${L.link
 const URL_SHAPE = `a web address of 1 to ${L.linkUrlChars} ASCII characters, written as the browser is to open it: http:// or https:// in lower case, a host of lower-case letters, digits, - and ., an optional port (1 to 65535, with no leading zero), then an optional path, query and fragment, with no user name or password and no blank, backslash or character outside ASCII (percent-encode those)`;
 const LINK_FILE_SHAPE = `a path relative to the project root, of 1 to ${L.linkFileChars} characters, with / between its segments, no empty, . or .. segment, no backslash, each segment one line with no character that does not show (not even U+200C, U+200D or U+FE0F) and no blank but the plain space, neither starting nor ending with a space, ending in one of ${LINK_EXTENSIONS.join(", ")}`;
 const PLAIN_SHAPE = `a plain form {text, options?, multiple?, free?}: a text of 1 to ${L.plainTextChars} characters and at most ${L.options} options`;
+const INLINE_SHAPE = `Markdown text of 1 to ${L.plainTextChars} characters in which each link [label](target) has a one-line label of at most ${L.linkNameChars} characters and a target that is an http or https address or a path of the project from its root, optionally followed by #anchor, passing the rules of a link's url or file; at most ${L.questionLinks} links a question`;
 const FILE_SHAPE = `a path under ${PAGES_FOLDER}/ ending in .html, of at most ${L.fileChars} characters, whose segments use A-Z, a-z, 0-9, ., _ and - with no . or .. segment`;
 const CURSOR = new RegExp(CURSOR_PATTERN);
 
@@ -177,6 +179,31 @@ const oneLine = (
   problems.push(problem);
 };
 
+/**
+ * The links a plain question's text and descriptions write (page contract, 3.1): each holds the
+ * rules of a declared link, or the field is refused with a message that names the link. One
+ * problem for a field: the first link it writes that breaks a rule.
+ */
+const inlineLinkProblems = (
+  wording: Wording,
+  request: unknown,
+  plain: Record<string, unknown>,
+  at: Segments,
+  problems: Problems,
+): void => {
+  const refused = new Set<string>();
+  for (const { field, option, written } of linkSitesOf(plain)) {
+    const checked = inlineLinkOf(written);
+    if (checked.ok || refused.has(field)) continue;
+    refused.add(field);
+    const segments =
+      option === undefined ? [...at, "text"] : [...at, "options", String(option), "description"];
+    const shown = JSON.stringify(`[${written.label}](${written.target})`);
+    const message = `{where} writes the link ${shown}, which ${checked.reason}`;
+    problems.push(problemAt(wording, request, segments, message, INLINE_SHAPE));
+  }
+};
+
 /** A plain form's one-line labels and its option IDs, unique in the question. */
 const plainProblems = (
   wording: Wording,
@@ -184,8 +211,12 @@ const plainProblems = (
   plain: unknown,
   at: Segments,
   problems: Problems,
+  scanLinks = true,
 ): void => {
-  if (!isRecord(plain) || !Array.isArray(plain.options)) return;
+  if (!isRecord(plain)) return;
+  // A question over its size, or past the 100th, is refused for that: its text is not read for links.
+  if (scanLinks) inlineLinkProblems(wording, request, plain, at, problems);
+  if (!Array.isArray(plain.options)) return;
   const seen = new Set<string>();
   plain.options.forEach((option, index) => {
     if (!isRecord(option)) return;
@@ -234,9 +265,17 @@ const questionProblems = (
   if (!isRecord(question)) return;
   oneLine(wording, request, [...at, "title"], question.title, L.titleChars, problems);
   oneLine(wording, request, [...at, "topic"], question.topic, L.topicChars, problems);
-  plainProblems(wording, request, question.plain, [...at, "plain"], problems);
-  linksProblems(wording, request, question.links, [...at, "links"], problems);
   const size = JSON.stringify(question).length;
+  const past = at[0] === "questions" && Number(at[1]) >= L.questions;
+  plainProblems(
+    wording,
+    request,
+    question.plain,
+    [...at, "plain"],
+    problems,
+    !past && size <= L.questionChars,
+  );
+  linksProblems(wording, request, question.links, [...at, "links"], problems);
   if (size > L.questionChars) {
     const message = `{where} is refused: it takes ${size} characters as JSON text, more than the ${L.questionChars} allowed`;
     problems.push(problemAt(wording, request, at, message, expectedAt(wording, at)));

@@ -70,3 +70,30 @@ export const webControl = (address: string): HTMLAnchorElement =>
     "Open in a new tab",
     icon("out", "s"),
   );
+
+/**
+ * A citation of a web page in a sentence (Issue #162): the same `a` as above, with the address as
+ * given, a new tab with no opener and no referrer, drawn as a citation (`content` holds its icon, its
+ * label and the arrow). The caller checks the address first. `title` names the kind and the whole
+ * address, `name` is the accessible name.
+ */
+export const webCitation = (
+  address: string,
+  content: readonly (Node | string)[],
+  title: string,
+  name: string,
+): HTMLAnchorElement =>
+  el(
+    "a",
+    {
+      class: "as-cite",
+      "data-action": "cite-web",
+      href: address,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      referrerpolicy: "no-referrer",
+      title,
+      "aria-label": name,
+    },
+    ...content,
+  );

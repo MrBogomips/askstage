@@ -2,7 +2,7 @@
 // questions in view, one group a question in the ask's order, then the ask's own. Pure: the links
 // are the session process's, as the `board` document carries them, and nothing here changes them.
 
-import type { BoardDocument, BoardLink } from "@askstage/contract";
+import { type BoardDocument, type BoardLink, resolveLinkTarget } from "@askstage/contract";
 
 /** The heading of the ask's own links. */
 export const WHOLE_SESSION = "For the whole session";
@@ -57,3 +57,29 @@ export const linkSignature = (groups: readonly LinkGroup[]): string =>
 
 /** What a link opens, whole: the address of a web page, the path of a file in the project. */
 export const linkTargetOf = (link: BoardLink): string => link.url ?? link.file ?? "";
+
+/** A link of the question that a citation in its text names, and the heading the citation points to. */
+export type Cited = { readonly link: BoardLink; readonly anchor?: string };
+
+/**
+ * The link of `links` that a target written in the question's text names, or none (Issue #162). A
+ * web address is the link's `url` as written; a file is read as a Markdown document at the
+ * project's root reads it (the contract's own function, which the session process used to derive
+ * the list), and names the link whose `file` it is, with the text after its first `#` as the anchor.
+ * The shell acts on a link of the list and on nothing else a text says.
+ */
+export const citedLink = (links: readonly BoardLink[], target: string): Cited | undefined => {
+  if (/^https?:/i.test(target)) {
+    const link = links.find((each) => each.url === target);
+    return link === undefined ? undefined : { link };
+  }
+  const resolved = resolveLinkTarget("x.md", target);
+  if (!resolved.ok) return undefined;
+  const link = links.find((each) => each.file === resolved.file);
+  if (link === undefined) return undefined;
+  return resolved.fragment === undefined ? { link } : { link, anchor: resolved.fragment };
+};
+
+/** The whole target of a citation: the address, or the file's path with its anchor. */
+export const citedTargetOf = ({ link, anchor }: Cited): string =>
+  `${link.url ?? link.file ?? ""}${anchor === undefined ? "" : `#${anchor}`}`;

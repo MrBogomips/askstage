@@ -18,6 +18,7 @@ import {
   coverageProblem,
   declarationSize,
   isFinal,
+  mintDerived,
   newPage,
   newQuestion,
   pushThread,
@@ -28,7 +29,7 @@ import {
   takeOff,
 } from "./body.ts";
 import { draftIssue } from "./feedback.ts";
-import { firstFileProblem, mintLinks } from "./links.ts";
+import { deriveLinks, firstCitedProblem, firstFileProblem, mintLinks } from "./links.ts";
 
 /** Which notifications an applied update owes the subscribers. */
 export type UpdateEffects = {
@@ -105,6 +106,17 @@ const missing = (body: Body, id: string): Step =>
     id,
   );
 
+// Why a question's one set of links is refused: a link its text writes that breaks a rule, more than
+// ten links, or a cited file that is not there. The declared links' own files are looked at apart.
+const derivationProblem = (
+  context: UpdateContext,
+  plain: Parameters<typeof deriveLinks>[0],
+  declared: Parameters<typeof deriveLinks>[1],
+): string | undefined => {
+  const derived = deriveLinks(plain, declared);
+  return derived.ok ? firstCitedProblem(context.links, derived, declared) : derived.detail;
+};
+
 const add = (
   body: Body,
   action: Extract<UpdateAction, { action: "add" }>,
@@ -116,6 +128,8 @@ const add = (
   }
   const unlinked = firstFileProblem(context.links, question.links);
   if (unlinked !== undefined) return refused(`${unlinked.field}: ${unlinked.detail}`, question.id);
+  const underived = derivationProblem(context, question.plain, question.links);
+  if (underived !== undefined) return refused(underived, question.id);
   const at =
     after === undefined
       ? body.questions.length
@@ -126,18 +140,30 @@ const add = (
   return done({ action: "add", questionId: record.id, wording: record.wording }, true);
 };
 
-const change = (body: Body, action: ChangeAction): Step => {
+const change = (body: Body, action: ChangeAction, context: UpdateContext): Step => {
   const question = questionOf(body, action.questionId);
   if (question === undefined) return missing(body, action.questionId);
   if (isFinal(question)) return refused(`it cannot be changed: ${FINAL}`, question.id);
+  // A new plain form is a new text: the links its text and descriptions cite are derived again,
+  // with new numbers, and the old numbers are retired (F7).
+  if (action.plain !== undefined) {
+    const underived = derivationProblem(context, action.plain, question.declared);
+    if (underived !== undefined) return refused(underived, question.id);
+  }
   const wording = (body.wordings.get(question.id) ?? question.wording) + 1;
   body.wordings.set(question.id, wording);
+  const links =
+    action.plain === undefined
+      ? question.links
+      : mintDerived(body, action.plain, question.declared);
+  const { links: _, ...kept } = question;
   const next = {
-    ...question,
+    ...kept,
     wording,
     title: action.title ?? question.title,
     ...(action.topic === undefined ? {} : { topic: action.topic }),
     ...(action.plain === undefined ? {} : { plain: action.plain }),
+    ...(links === undefined || links.length === 0 ? {} : { links }),
   };
   const size = declarationSize(next);
   if (size > PAGE_LIMITS.questionChars) {
@@ -179,8 +205,11 @@ const page = (body: Body, action: PageAction, paged: Set<string>, context: Updat
     }
     paged.add(id);
     if (listed.plain !== undefined) {
-      const { plain: _, ...withoutForm } = listed;
-      replaceQuestion(body, withoutForm);
+      // Its text is gone, and the links it cited with it: what is left is the declared ones, again
+      // with new numbers (F7).
+      const { plain: _, links: __, ...withoutForm } = listed;
+      const links = mintDerived(body, undefined, listed.declared);
+      replaceQuestion(body, links.length === 0 ? withoutForm : { ...withoutForm, links });
     }
   }
   const read = context.pages.read(action.file);
@@ -206,13 +235,17 @@ const links = (body: Body, action: LinksAction, context: UpdateContext): Step =>
   }
   const unlinked = firstFileProblem(context.links, action.links);
   if (unlinked !== undefined) return refused(`${unlinked.field}: ${unlinked.detail}`, questionId);
-  const minted = mintLinks(body, action.links);
   if (question === undefined) {
-    body.links = [...minted];
+    body.links = [...mintLinks(body, action.links)];
     return done({ action: "links" }, true);
   }
-  const { links: _, ...bare } = question;
-  const next = minted.length === 0 ? bare : { ...bare, links: minted };
+  // The question's one set: what its text cites, then these links not cited (F7: new numbers).
+  const underived = derivationProblem(context, question.plain, action.links);
+  if (underived !== undefined) return refused(underived, question.id);
+  const minted = mintDerived(body, question.plain, action.links);
+  const { links: _, declared: __, ...bare } = question;
+  const declared = action.links.length === 0 ? {} : { declared: action.links };
+  const next = { ...bare, ...(minted.length === 0 ? {} : { links: minted }), ...declared };
   const size = declarationSize(next);
   if (size > PAGE_LIMITS.questionChars) {
     return refused(
@@ -282,7 +315,7 @@ const step = (
     case "add":
       return add(body, action, context);
     case "change":
-      return change(body, action);
+      return change(body, action, context);
     case "delete":
       return remove(body, action.questionId);
     case "page":

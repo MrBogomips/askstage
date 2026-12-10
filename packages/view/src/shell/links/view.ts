@@ -132,8 +132,11 @@ export class MarkdownView {
     return this.#dialog?.open === true;
   }
 
-  /** Opens the view on a Markdown link and reads its file. */
-  open(link: BoardLink): void {
+  /**
+   * Opens the view on a Markdown link and reads its file; with `anchor` (a citation's, Issue #162)
+   * it scrolls to the heading that names it when the document has one.
+   */
+  open(link: BoardLink, anchor?: string): void {
     const dialog = this.#dialog ?? this.#make();
     if (dialog.open) return;
     this.#link = link;
@@ -150,7 +153,7 @@ export class MarkdownView {
     // The modal's own focus would land on a control and scroll a small window to it.
     dialog.scrollTop = 0;
     this.#title?.focus({ preventScroll: true });
-    this.#read({ keep: 0 });
+    this.#read({ keep: 0, ...(anchor === undefined || anchor === "" ? {} : { fragment: anchor }) });
   }
 
   /**
