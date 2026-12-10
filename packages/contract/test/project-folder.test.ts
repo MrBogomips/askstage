@@ -41,6 +41,9 @@ describe("the .askstage folder", () => {
       "when the user has started the `askstage` skill (`/askstage`)",
     );
     expect(SERVER_INSTRUCTIONS).not.toContain("Load the `askstage` skill");
+    expect(SERVER_INSTRUCTIONS).toContain(
+      "unless an asking rule of the user sends a question here",
+    );
   });
 
   test("the server instructions name the tools the agent works with", () => {

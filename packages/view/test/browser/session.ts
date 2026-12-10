@@ -86,6 +86,10 @@ export type Session = {
   readonly revealed: () => string[];
   /** Writes a page file under `.askstage/pages/`. */
   readonly writePage: (name: string, html: string) => string;
+  /** Keeps (or stops keeping) the activation state between asks from now on. */
+  readonly keepActivation: (keep: boolean) => void;
+  /** Removes the activation state now: the next board is the first of the day. */
+  readonly forgetActivation: () => void;
   /** Copies a file in as a page. */
   readonly copyPage: (name: string, from: string) => string;
   readonly stop: () => Promise<void>;
@@ -106,6 +110,11 @@ export type SessionOptions = {
    * `HOME` in the scratch folder holds them, and `stop` removes them.
    */
   readonly configHome?: string;
+  /**
+   * Keep the session's activation state (`state.json`, the once-a-day rule) between boards. By
+   * default it is removed before each ask, so every board of a test shows the activation screen.
+   */
+  readonly keepActivation?: boolean;
 };
 
 // The session's local API: its socket and token are in the session file the process writes in the
@@ -227,7 +236,12 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
       return { isError: result.isError === true, text };
     }
   };
+  let keepActivation = options.keepActivation ?? false;
+  const stateFile = join(options.configHome ?? join(home, ".config"), "askstage", "state.json");
+  const forgetActivation = () => rmSync(stateFile, { force: true });
   const ask = async (args: Record<string, unknown>, meta?: Record<string, unknown>) => {
+    // Every board of a test is the first of the day, unless the test keeps the state.
+    if (!keepActivation) forgetActivation();
     const result = await call("ask", args, meta);
     if (typeof result.board !== "string") throw new Error(`ask failed: ${JSON.stringify(result)}`);
     const token = new URL(result.board).searchParams.get("t") ?? "";
@@ -242,6 +256,10 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
   let toolUses = 0;
   return {
     project,
+    keepActivation: (keep) => {
+      keepActivation = keep;
+    },
+    forgetActivation,
     call,
     ask,
     askAsSubagent: async (args, agent) => {

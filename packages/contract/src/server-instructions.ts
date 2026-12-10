@@ -2,7 +2,7 @@
 // write pages and run a session is the plugin skill's to teach.
 
 export const SERVER_INSTRUCTIONS = `AskStage shows your questions to the user on a local board and returns the answers while you keep working.
-- Use these tools when the user has started the \`askstage\` skill (\`/askstage\`), which says how to write pages and how to run a session. Without it, do not open a board on your own initiative.
+- Use these tools when the user has started the \`askstage\` skill (\`/askstage\`), which says how to write pages and how to run a session. Without it, do not open a board on your own initiative, unless an asking rule of the user sends a question here: then ask it as a plain question.
 - Put everything you need in one \`ask\`, then keep working. The user gets a notice and a link. Never open the board or answer it yourself.
 - Choose every ask and question ID yourself, and change questions by ID with \`update\`.
 - A page is an HTML file you write under .askstage/pages/; after you rewrite it, declare it again with \`update\` (\`page\`).

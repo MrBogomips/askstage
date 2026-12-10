@@ -66,12 +66,14 @@ describe("the generator", () => {
 
 describe("the skill", () => {
   test("its front matter names it, says what it is for and is started by the user only", () => {
-    const front =
-      /^---\nname: askstage\ndescription: (Starts an AskStage session[^\n]+)\ndisable-model-invocation: true\n---\n/.exec(
-        skill,
-      );
-    expect(front).not.toBeNull();
-    expect((front?.[1] ?? "").length).toBeLessThanOrEqual(1024);
+    const block = /^---\n([\s\S]*?)\n---\n/.exec(skill)?.[1] ?? "";
+    // A real YAML parser: an unquoted description holding ": " is refused by it.
+    const front = Bun.YAML.parse(block) as Record<string, unknown>;
+    expect(front.name).toBe("askstage");
+    expect(typeof front.description).toBe("string");
+    expect(String(front.description)).toStartWith("Starts an AskStage session");
+    expect(String(front.description).length).toBeLessThanOrEqual(1024);
+    expect(front["disable-model-invocation"]).toBe(true);
   });
 
   test("it stays cheap to load: the main file under 2,500 estimated tokens", () => {

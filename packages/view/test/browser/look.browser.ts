@@ -920,6 +920,21 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
     await context.close();
   });
 
+  test("the second board of the same session and day opens with no activation screen (#171)", async () => {
+    world.session.forgetActivation();
+    world.session.keepActivation(true);
+    try {
+      const first = await openWithMotion("look-once-a-1");
+      expect(await screens(first.board.page, "activation")).toBe(1);
+      const second = await openWithMotion("look-once-a-2");
+      expect(await screens(second.board.page, "activation")).toBe(0);
+      await first.context.close();
+      await second.context.close();
+    } finally {
+      world.session.keepActivation(false);
+    }
+  });
+
   test("a second click while the screen lifts reaches no control of the board (threat model, T-4)", async () => {
     for (const target of ["close", "drawer-tab"]) {
       const { board, context } = await openWithMotion(`look-activation-${target}`);

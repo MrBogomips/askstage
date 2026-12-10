@@ -618,12 +618,14 @@ export class Boards {
     this.#open(connection, this.#view(connection.askId) ?? view);
   }
 
-  // The opening state: the state, and from minor 1.6 whether the activation screen shows. The rule
-  // never throws; one that does is reported and the screen shows, as without the rule.
+  // The opening state: the state, and from minor 1.6 whether the activation screen shows. A closed
+  // ask's board opens locked and shows none, and does not use up the day's showing. The rule never
+  // throws; one that does is reported and the screen shows, as without the rule.
   #openingState(view: OpenAskView): HostMessage {
     const state = stateMessage(view);
     const rule = this.#activation;
     if (rule === undefined) return state;
+    if (view.closed !== undefined) return { ...state, activation: false } as HostMessage;
     let show = true;
     try {
       show = rule();

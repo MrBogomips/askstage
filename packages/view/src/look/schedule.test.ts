@@ -15,14 +15,14 @@ import {
 } from "./schedule.ts";
 
 const SCREEN_LIMIT = 2000;
-const ACTIVATION_LIMIT = 2500;
+const ACTIVATION_LIMIT = 2350;
 const OTHER_LIMIT = 1000;
 
 describe("the screens' timing (Q17, D6)", () => {
-  test("the activation, lift included, ends under 2.5 s", () => {
+  test("the activation, lift included, ends within 2.35 s", () => {
     const total = ACTIVATION.liftAt + ACTIVATION.lift;
     expect(total).toBe(2350);
-    expect(total).toBeLessThan(ACTIVATION_LIMIT);
+    expect(total).toBeLessThanOrEqual(ACTIVATION_LIMIT);
   });
 
   test("everything the activation shows has arrived before the lift starts", () => {
