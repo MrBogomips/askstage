@@ -2,7 +2,7 @@
 
 Version 1 · 2026-12-06 · goes with `page-contract.md` version 1 · evidence: the tests named after the claims (`shell-seams.md`, section 6); the spike's `spike/RESULTS.md`, which first measured them, is in the repository's history at commit `347a58b`
 
-Who can attack AskStage, what each can reach, what stops them, and what is left open. A change that touches one of the paths named here is reviewed for security against this document. Claim IDs in brackets, such as [B9], point to the evidence: the tests named after them, which `shell-seams.md` (section 6) lists.
+Who can attack AskStage, what each can reach, what stops them, and what is left open. A change that touches one of the paths named here is reviewed against this document: by the security reviewer on the paths `askstage-delivery` (section 1) lists (the session process's host, the token and the `Host` and `Origin` checks, file reading, the message bridge, page serving, the release workflow, dependencies), and by the pull request's reviewer on the others (Issue #161). Claim IDs in brackets, such as [B9], point to the evidence: the tests named after them, which `shell-seams.md` (section 6) lists.
 
 IDs are stable: an area or a residual is amended in place, a new one takes the next number, a dropped one stays marked "Withdrawn" with the reason.
 
@@ -51,7 +51,7 @@ The user's own agent, acting as intended, is trusted: it runs commands on the ma
 
 ## 4. Threat areas
 
-Each area names the adversaries, the defence, the evidence, what stays open, and the paths whose change calls for a security review. The paths are by component until the code lands; the stream that lands a component replaces them with file paths.
+Each area names the adversaries, the defence, the evidence, what stays open, and the paths whose change is reviewed against the area. The paths are by component until the code lands; the stream that lands a component replaces them with file paths.
 
 ### T-1 A page reaches the shell's authority
 

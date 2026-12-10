@@ -72,16 +72,20 @@ The Issues are the backlog: requests, defects, feedback from users and the decis
 
 ## Agent harness
 
-The `askstage-delivery` skill takes an Issue to a pull request ready for the PO to merge and says who does what: `askstage-implementer` writes code tests first, `askstage-reviewer` reviews every pull request, `askstage-security-reviewer` joins on the paths the threat model names. Use it to implement, review, fix review findings or prepare a pull request. Answer questions directly. A change to the harness adds a row to `docs/harness-history.md`.
+The `askstage-delivery` skill takes an Issue to a pull request ready for the PO to merge and says who does what: `askstage-implementer` writes the code and its tests, `askstage-reviewer` reviews every pull request once, `askstage-security-reviewer` joins only when the diff touches the session process's HTTP or WebSocket host, the token and the `Host` and `Origin` checks, file reading, the message bridge, page serving, the release workflow or dependencies. Use it to implement, review, fix review findings or prepare a pull request. Answer questions directly. A change to the harness adds a row to `docs/harness-history.md`.
 
 ## Commands
 
 ```sh
 ./setup.sh        # set up a checkout or worktree; run it in every new worktree
 ./setup.sh --ci   # as CI runs it: frozen lockfile
-bun run check     # what CI runs: types, lint, tests with coverage, repository checks
+bun run check     # what CI runs: types, lint, tests (coverage reported, not a gate), repository checks
 bun run build     # the plugin's bundle, which the end-to-end tests and the release use
+bun run test:browser:smoke   # what CI runs after the check: a few browser files on the happy path
+bun run test:browser         # the full browser suite, run by hand
 ```
+
+CI runs on a pull request only, not on the merge to `main`. The full browser suite runs by hand (`gh workflow run browser.yml --ref <branch>`): before a release tag, and on a pull request that changes the answers drawer, Send or the page frame's defences (threat model, T-4) or the pinned Playwright (a browser update: threat model, T-3), at the coordinator's judgment.
 
 `bun run check` compares the built bundle in `dist/` with a fresh build: after a change to the sources, run `bun run build` first, or that one test fails on the old bundle.
 
@@ -93,9 +97,9 @@ The scripts and their steps are in `package.json`; what the session process, the
 
 - One Issue, one branch, one worktree, one pull request. Branch `feature/<slug>` or `fix/<slug>` from `origin/main`.
 - Conventional commits: `<type>(<scope>): <description>`, type `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` or `ci`. A commit body may say `Refs #n`; the pull request body says `Closes #n`.
-- New behaviour has tests written first. Run `bun run check` before the pull request.
+- **Tests go where a mistake costs**, written with the change: answers (never one the user did not give; fail closed), the token and the `Host` and `Origin` checks, the file readers, the message bridge's validation. The interface gets one happy-path test per feature, no matrices of window sizes, themes or spacings; the rest is checked by eye, and the pull request names the mockup or the manual check. Run `bun run check` once before the pull request.
 - The pull request body says what changed and why, the lane, the checks run and their results, the `Closes` line, the defaults taken and what is left for the PO.
-- **Merging.** The PO merges (squash). Once CI is green and its review has no open finding of medium or higher severity, the session that opened a pull request labels it `ready-for-po`, says it is ready and stops; the PO lists them with `gh pr list --label ready-for-po`. GitHub deletes a merged pull request's branch (the repository's `delete_branch_on_merge` setting). Nobody pushes to `main` directly.
+- **Merging.** The PO merges (squash). Once CI is green and its review has no open high finding (medium and low findings are filed as Issues), the session that opened a pull request labels it `ready-for-po`, says it is ready and stops; the PO lists them with `gh pr list --label ready-for-po`. GitHub deletes a merged pull request's branch (the repository's `delete_branch_on_merge` setting). Nobody pushes to `main` directly.
 - **Releases.** A pull request sets the version in every manifest and adds a `## <version>` section to `CHANGELOG.md`; once merged, the PO (or a session the PO asks) pushes the tag `v<version>` on that commit of `main`. `release.yml` builds the plugin tree, commits it to the `release` branch and creates the GitHub release. Releases are the PO's call.
 - **No AI attribution of any kind**: no tool, model or vendor named as author, co-author or generator; no co-author or session trailers; no links to an assistant's sessions or service; no "generated with" notes. This holds for commits, pull requests, Issues, comments, code comments and documents.
 

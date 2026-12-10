@@ -163,7 +163,7 @@ The look reads state from attributes and never from text.
 
 ## 6. Claims and their tests
 
-The spike's claims (`spike/CLAIMS.md` in git history, commit `347a58b`) are held by these tests. Each browser test's name starts with its claim ID, as do most unit tests' names; the unit tests listed for E1, E2 and E5 cover their claims without naming them. Unit tests run in `bun run check`; browser tests run in Chromium with `bun run test:browser`, in CI after the checks.
+The spike's claims (`spike/CLAIMS.md` in git history, commit `347a58b`) are held by these tests. Each browser test's name starts with its claim ID, as do most unit tests' names; the unit tests listed for E1, E2 and E5 cover their claims without naming them. Unit tests run in `bun run check`; browser tests run in Chromium with `bun run test:browser`, by hand (`.github/workflows/browser.yml`); CI runs a smoke of them after the checks on every pull request (`bun run test:browser:smoke`).
 
 Browser tests are in `packages/view/test/browser/`; the session process they drive is the real one (`packages/server/src/main.ts`, started as a child over MCP stdio), and the shell is the one it serves.
 

@@ -162,8 +162,8 @@ the board on `127.0.0.1`.
 ## Building and checking
 
 - `bun run check` runs the types, Biome, the import boundaries (`tools/check-imports.ts`), the
-  licences of the dependencies (`tools/check-licences.ts`) and the tests with an 80% coverage floor
-  (`bunfig.toml`). An end-to-end test (`packages/server/test/e2e/bundle.test.ts`) builds the
+  licences of the dependencies (`tools/check-licences.ts`) and the tests, with coverage reported and
+  no floor (`bunfig.toml`). An end-to-end test (`packages/server/test/e2e/bundle.test.ts`) builds the
   bundle, starts it through `scripts/askstage`, lists the five tools, creates an ask and checks that
   the board refuses a request without the token, with a wrong one, or with a foreign `Host` or
   `Origin`.

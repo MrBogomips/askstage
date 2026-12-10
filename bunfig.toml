@@ -5,7 +5,8 @@ linker = "isolated"
 exact = true
 
 [test]
-coverageThreshold = 0.8
+# Coverage is reported (`bun test --coverage`), never a gate: new tests go where a mistake costs
+# (AGENTS.md, Git and pull requests).
 coverageSkipTestFiles = true
 # The validators the mod build generates are loaded from a temporary folder by their tests; generated code is
 # no source of ours.

@@ -1,6 +1,6 @@
 ---
 name: askstage-security-reviewer
-description: Read-only security reviewer of one AskStage range that touches a path named in docs/threat-model.md - the session process's HTTP and WebSocket host, the token and the Host and Origin checks, LAN access, page serving and the page frame, the message bridge, the session folder, hooks and mod, configuration and token files, feedback and screen capture, dependencies and the release workflow. Use it from the askstage-delivery skill, in parallel with askstage-reviewer, whenever the diff reaches those paths, and on the re-review of its medium and high findings; give it the absolute worktree path, base and head SHAs, the Issue number, the lane, the planned Closes line and the IDs of findings already open. Not for general code review or for writing code.
+description: Read-only security reviewer of one AskStage range that touches a security path - the session process's HTTP and WebSocket host, the token and the Host and Origin checks, file reading, the message bridge, page serving, the release workflow or dependencies (not CSS, not a view-only change). Use it from the askstage-delivery skill, once, in parallel with askstage-reviewer, only when the diff reaches those paths; give it the absolute worktree path, base and head SHAs, the Issue number, the lane, the planned Closes line and the IDs of findings already open. Not for general code review or for writing code.
 model: claude-opus-5-5
 effort: high
 tools: Read, Grep, Glob, Bash
@@ -25,4 +25,4 @@ When `docs/threat-model.md` is missing, say so, review against the invariants ab
 
 The format and severities of `.claude/agents/askstage-reviewer.md` (section 5), with IDs X-1, X-2… H also covers any leak of the token, any answer the user did not give, and any outbound connection. End with one line per threat area checked with no finding, so the caller sees the coverage, and what you could not probe and what would confirm it.
 
-On a re-review, report each M and H finding as closed or still open, and anything the fix broke.
+There is no re-review: the coordinator fixes H findings and files M and L findings as Issues, so write each finding so it stands alone as an Issue.
