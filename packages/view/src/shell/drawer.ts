@@ -200,14 +200,24 @@ export class Drawer {
 
   #startHold(): void {
     this.#cancelHold();
-    const ends = this.state.holdEnds(this.#clock.now());
-    if (ends === undefined) return;
-    this.#cancelHold = this.#clock.after(ends - this.#clock.now(), () => {
-      this.#options.changed();
-      // A timer may fire a hair before its time: the hold is then drawn as still on, and nothing
-      // would draw it again. Set it again until it is over.
-      this.#startHold();
-    });
+    this.#awaitHold(false);
+  }
+
+  /**
+   * Waits for the hold after the pinning to end, then draws it as over. The clock is read once for
+   * each decision: a timer may fire a hair before its time, and on a slow machine the hold may end
+   * between two readings, where a check and a second reading would leave it drawn as still on with
+   * nothing to draw it again.
+   */
+  #awaitHold(fired: boolean): void {
+    this.#cancelHold = () => undefined;
+    const now = this.#clock.now();
+    const ends = this.state.holdEnds(now);
+    if (ends === undefined) {
+      if (fired) this.#options.changed();
+      return;
+    }
+    this.#cancelHold = this.#clock.after(ends - now, () => this.#awaitHold(true));
   }
 
   #press(): void {

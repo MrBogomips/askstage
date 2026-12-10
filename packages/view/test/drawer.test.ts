@@ -365,6 +365,76 @@ describe("a timer that fires a hair early", () => {
   });
 });
 
+describe("a timer that fires a hair early, on a machine where the drawing takes time", () => {
+  test("the hold that ends while it is drawn as still on is drawn again as over", () => {
+    drawer.dispose();
+    doc.body.innerHTML = SHELL_BODY;
+    const made = makeClock(1);
+    const seen: boolean[] = [];
+    const slow: Drawer = new Drawer({
+      clock: made.clock,
+      covered: () => false,
+      changed: () => {
+        const held = slow.commandsHeld();
+        seen.push(held);
+        // The drawing itself takes longer than what was left of the hold.
+        if (held && seen.length > 1) made.advance(2);
+      },
+      stale: () => undefined,
+    });
+    drawer = slow;
+    part("drawer-tab").click();
+    made.advance(999);
+    made.advance(1);
+    made.advance(10);
+    expect(slow.commandsHeld()).toBe(false);
+    expect(seen.at(-1)).toBe(false);
+  });
+});
+
+describe("a hold that ends between two readings of the clock", () => {
+  test("the timer that fired a hair early, and found the hold over when it set itself again, draws it as over", () => {
+    drawer.dispose();
+    doc.body.innerHTML = SHELL_BODY;
+    let at = 0;
+    let step = 0;
+    const timers: Array<() => void> = [];
+    const clock: HoldClock = {
+      // Every reading takes time, as on a slow machine.
+      now: () => {
+        const read = at;
+        at += step;
+        return read;
+      },
+      after: (_ms, run) => {
+        timers.push(run);
+        return () => {
+          const index = timers.indexOf(run);
+          if (index >= 0) timers.splice(index, 1);
+        };
+      },
+    };
+    const seen: boolean[] = [];
+    const racing: Drawer = new Drawer({
+      clock,
+      covered: () => false,
+      changed: () => void seen.push(racing.commandsHeld()),
+      stale: () => undefined,
+    });
+    drawer = racing;
+    part("drawer-tab").click();
+    expect(racing.commandsHeld()).toBe(true);
+    // The timer fires half a millisecond early, and each reading of the clock costs 0.6 ms.
+    at = 999.5;
+    step = 0.6;
+    for (let rounds = 0; rounds < 5 && timers.length > 0; rounds++) timers.shift()?.();
+    step = 0;
+    expect(racing.commandsHeld()).toBe(false);
+    expect(seen.at(-1)).toBe(false);
+    expect(timers.length).toBe(0);
+  });
+});
+
 describe("disposed", () => {
   test("a resize callback after dispose sets no timer and draws nothing (finding 7)", () => {
     const before = changed;
