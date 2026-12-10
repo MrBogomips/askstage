@@ -13,6 +13,7 @@
 
 import { randomBytes } from "node:crypto";
 import type { Transport } from "@modelcontextprotocol/server";
+import { activationRule } from "./activation-state.ts";
 import type { ParentArgv } from "./board-host/index.ts";
 import { type BoardShell, createBoardHost } from "./board-host/index.ts";
 import { systemClock } from "./clock.ts";
@@ -130,6 +131,12 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
       coreOf().launchReplayed(askId);
     },
     projectDir: push.projectDir,
+    // The activation screen shows at the first board of each local day (Issue #171).
+    activation: activationRule({
+      env: options.env,
+      clock,
+      report: reportAs("keeping the activation state failed"),
+    }),
     ...(options.checkTokens ? { look: tokenLook(options.env, options.checkTokens) } : {}),
     pictures: composePictures(options),
     links,

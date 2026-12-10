@@ -44,7 +44,7 @@ export const preferencesPath = (env: Environment): string | undefined => {
  * never read from; so is a file another account owns or others can write (`EPERM`), and one past
  * the size bound, which is checked on the descriptor and again by the read itself.
  */
-const readNow = (path: string, uid: number | undefined): FileRead => {
+export const readNow = (path: string, uid: number | undefined): FileRead => {
   let descriptor: number;
   try {
     descriptor = openSync(path, OPEN_FLAGS);
@@ -96,14 +96,10 @@ const heldNow = (path: string, uid: number | undefined): unknown => {
   }
 };
 
-const write = async (
-  path: string,
-  patch: PreferencePatch,
-  uid: number | undefined,
-): Promise<void> => {
+/** `text` written atomically as the file at `path`: a temporary file of mode 0600, renamed over it. */
+export const writeUserFile = async (path: string, text: string): Promise<void> => {
   const folder = dirname(path);
   await mkdir(folder, { recursive: true, mode: FOLDER_MODE });
-  const text = `${JSON.stringify(mergePreferenceFile(heldNow(path, uid), patch), null, 2)}\n`;
   const temporary = join(folder, `.${basename(path)}.${randomBytes(8).toString("hex")}.tmp`);
   try {
     await writeFile(temporary, text, { flag: "wx", mode: FILE_MODE });
@@ -113,6 +109,12 @@ const write = async (
     throw error;
   }
 };
+
+const write = (path: string, patch: PreferencePatch, uid: number | undefined): Promise<void> =>
+  writeUserFile(
+    path,
+    `${JSON.stringify(mergePreferenceFile(heldNow(path, uid), patch), null, 2)}\n`,
+  );
 
 export type PreferenceFileOptions = {
   readonly env: Environment;

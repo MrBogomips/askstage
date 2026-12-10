@@ -41,14 +41,16 @@ export class BrandScreens {
 
   /**
    * The board shows for the first time in this tab. `inView` is called once the user sees it:
-   * at once without animation, else when the activation screen is gone.
+   * at once without animation or when `show` is false (the session process says it was shown
+   * already today), else when the activation screen is gone.
    */
-  activate(questions: number, inView: () => void): void {
+  activate(questions: number, inView: () => void, show = true): void {
     if (this.#activated) return;
     this.#activated = true;
     this.#screen = showActivation(this.#env, document.body, {
       questions,
-      animate: this.#animate(),
+      // Not shown: the board shows directly, as with animation off.
+      animate: show && this.#animate(),
       board: part("root"),
       onLift: () => {
         // The board is drawn again first, with its holds starting now.

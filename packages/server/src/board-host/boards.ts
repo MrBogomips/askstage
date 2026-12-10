@@ -334,6 +334,8 @@ export type BoardsDeps = {
   readonly projectDir?: string;
   /** What a connect asks for as the look message; without it, none is sent. */
   readonly look?: () => Promise<LookMessage | undefined>;
+  /** Whether the activation screen shows; asked once for each connect. */
+  readonly activation?: () => boolean;
   /** The link files and the opener the shell's `read` and `open` requests use. */
   readonly links?: LinkServing["links"];
   readonly opener?: LinkServing["opener"];
@@ -361,6 +363,7 @@ export class Boards {
   #acting: Connection | undefined;
   readonly #projectDir: string | undefined;
   readonly #look: (() => Promise<LookMessage | undefined>) | undefined;
+  readonly #activation: (() => boolean) | undefined;
   readonly #serving: LinkServing;
   readonly #revealing: RevealServing;
   readonly #now: () => number;
@@ -385,6 +388,7 @@ export class Boards {
     };
     this.#projectDir = deps.projectDir;
     this.#look = deps.look;
+    this.#activation = deps.activation;
     this.#serving = { core: deps.core, links: deps.links, opener: deps.opener };
     this.#revealing = { pictures: deps.pictures, opener: deps.opener };
     this.#now = deps.now ?? Date.now;
@@ -614,11 +618,26 @@ export class Boards {
     this.#open(connection, this.#view(connection.askId) ?? view);
   }
 
+  // The opening state: the state, and from minor 1.6 whether the activation screen shows. The rule
+  // never throws; one that does is reported and the screen shows, as without the rule.
+  #openingState(view: OpenAskView): HostMessage {
+    const state = stateMessage(view);
+    const rule = this.#activation;
+    if (rule === undefined) return state;
+    let show = true;
+    try {
+      show = rule();
+    } catch (error) {
+      this.#report(error);
+    }
+    return { ...state, activation: show } as HostMessage;
+  }
+
   // The board's opening, in order: its document, its state, the close when the ask is closed, then
   // who asked and where, the agent status, and the look, which follows when its files are read.
   #open(connection: Connection, view: OpenAskView): void {
     this.#send(connection, boardMessage(view));
-    this.#send(connection, stateMessage(view));
+    this.#send(connection, this.#openingState(view));
     if (view.closed !== undefined) this.#sendClosed(connection, view.closed);
     this.#sendOrigin(connection);
     const status = this.#core.agentStatus?.(connection.askId);
