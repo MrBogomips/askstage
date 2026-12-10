@@ -86,7 +86,13 @@ describe("PageCites", () => {
       list: (link) => void seen.list.push(link),
       ...over,
     });
-    return { gate, seen, tick: (ms: number) => void (clock += ms) };
+    return {
+      gate,
+      seen,
+      tick: (ms: number) => {
+        clock += ms;
+      },
+    };
   };
 
   test("honours a declared Markdown or source link beside, and a web or document link in the list", () => {

@@ -84,6 +84,8 @@ afterEach(() => {
 
 const pane = () => one('[data-shell="ref"]');
 const mark = (root: ParentNode) => root.querySelector('[data-shell="asked-by-page"]');
+// The line of the Links dialog that holds the mark: hidden unless a page's citation brought it up.
+const originOfLinks = (): HTMLElement => one('[data-shell="links"] .as-links-origin');
 const linksDialog = () => doc.querySelector<HTMLDialogElement>('[data-shell="links"]');
 
 describe("a page's citation", () => {
@@ -151,8 +153,7 @@ describe("a page's citation", () => {
     links.fromPage(web, {});
     await later();
     expect(linksDialog()?.open).toBe(true);
-    expect(mark(linksDialog() as HTMLElement)?.hasAttribute("hidden")).toBe(false);
-    expect((mark(linksDialog() as HTMLElement)?.parentElement as HTMLElement).hidden).toBe(false);
+    expect(originOfLinks().hidden).toBe(false);
     expect(links.view.isOpen).toBe(false);
     expect(opened).toEqual([]);
     expect(reads).toEqual([]);
@@ -176,7 +177,7 @@ describe("a page's citation", () => {
     one('[data-shell="links-close"]').click();
     one('[data-shell="links-open"]').click();
     await later();
-    expect((mark(linksDialog() as HTMLElement)?.parentElement as HTMLElement).hidden).toBe(true);
+    expect(originOfLinks().hidden).toBe(true);
   });
 });
 
