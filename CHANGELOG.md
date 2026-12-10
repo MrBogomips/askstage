@@ -3,6 +3,24 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.2.0
+
+### Added
+
+- A plain question's text is Markdown, and a citation of one of its links opens the link one click
+  from the sentence.
+- A reference document is read beside the question, and a source file opens at its cited lines; a
+  citation in a page opens a declared link beside the question.
+- The chat and the list of questions collapse to give the page more room.
+- The answers drawer replaces the answers bar: a drawer of the page frame, opened from a tab whose
+  one control pins, closes and restores it.
+- "Ask changes" is in the chat composer, in place of the page head's button.
+- The skill writes to the weight of the question and closes the board when done.
+
+### Changed
+
+- The activation screen shows once a day, 0.5 s longer.
+
 ## 1.1.1
 
 ### Fixed
