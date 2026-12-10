@@ -171,6 +171,92 @@
   color: var(--warn);
 }
 
+/* A citation (DESIGN.md, section 6, "The plain question"): a link the question's text writes, a small
+   control in the sentence. Its icon says the kind, the arrow says it opens at once; the label is the
+   agent's, in a `bdi`. The look takes the borders and the greys of the board's own controls. */
+
+.as-cite {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  margin: 0 1px;
+  padding: 0 5px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92em;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  vertical-align: baseline;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--time-hover) var(--ease);
+}
+
+.as-cite .as-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+}
+
+.as-cite .as-icon:last-child:not(:first-child) {
+  width: 11px;
+  height: 11px;
+  margin-left: 1px;
+  color: var(--body);
+}
+
+.as-cite:hover {
+  border-color: var(--ink-1);
+}
+
+.as-cite:focus-visible {
+  outline: 2px solid var(--ink-1);
+  outline-offset: 2px;
+}
+
+/* Held for a second after the question is drawn: the control does nothing, and says so. */
+.as-cite[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.as-option .as-cite,
+.as-option-refs .as-cite {
+  background: var(--ground);
+}
+
+/* The links an option's description cites: a row under the option, outside its button. */
+.as-option-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: var(--text-small);
+}
+
+/* What a citation's direct opening did, under the page's head. */
+.as-opened {
+  margin: 0;
+  padding: 4px var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.as-opened[data-outcome="refused"] {
+  color: var(--warn);
+}
+
+.as-opened[hidden] {
+  display: none;
+}
+
 /* The Markdown view (DESIGN.md, section 1, "The Markdown view"): the window but for a 24 px margin, at
    most 920 px wide. The head and the bar keep their size; the body is the one thing that scrolls. */
 

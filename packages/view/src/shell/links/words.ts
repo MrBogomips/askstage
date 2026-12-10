@@ -144,3 +144,17 @@ export const readRefusal = (reason: string, network: boolean): string => {
       return `The session refused to read it (${reason}).`;
   }
 };
+
+// ---- Citations in a plain question (Issue #162) ----
+
+/** What a citation does, for its accessible name: after the kind and the whole target. */
+export const CITE_ACTION: Readonly<Record<LinkKind, string>> = {
+  web: "opens in a new tab",
+  markdown: "reads here",
+  document: "opens in its application",
+};
+
+/** The line under the page's head after a citation opened a web page; the address follows. */
+export const OPENED_WEB = "Opened in a new tab: ";
+/** The same for a document: the system was asked, which is all the session process knows. */
+export const OPENED_FILE = "Asked your system to open ";

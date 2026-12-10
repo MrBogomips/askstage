@@ -289,9 +289,28 @@ textarea.as-field,
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
-  gap: var(--space-4);
+  gap: 0;
   min-height: 0;
-  padding: var(--space-5);
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The text scrolls in its own box and what asks stays in view: the box shrinks, never grows, so a
+   short question has its options right under its text, and a long one leaves them at the foot. */
+.as-brief {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  overflow: auto;
+}
+
+.as-foot {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: var(--space-4);
+  max-height: 58%;
+  padding: var(--space-3) var(--space-5) var(--space-5);
   overflow: auto;
 }
 
@@ -299,6 +318,108 @@ textarea.as-field,
   max-width: 70ch;
   color: var(--text);
   font-size: 17px;
+}
+
+/* The text of a plain question and an option's description are Markdown, drawn by the Markdown view's
+   builder: the view's type in the question's column. */
+.as-rich > * {
+  margin: 0 0 var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.as-rich > :last-child {
+  margin-bottom: 0;
+}
+
+.as-rich :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: var(--space-4) var(--space-2);
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.as-rich > :is(h1, h2, h3, h4, h5, h6):first-child {
+  margin-top: 0;
+}
+
+.as-rich :is(ul, ol) {
+  padding-inline-start: 1.6em;
+}
+
+.as-rich li + li {
+  margin-top: var(--space-1);
+}
+
+.as-rich blockquote {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--line);
+  color: var(--muted);
+}
+
+.as-rich hr {
+  height: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.as-rich code {
+  padding: 1px 5px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.as-rich pre {
+  padding: var(--space-3);
+  overflow-x: auto;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  white-space: pre;
+}
+
+.as-rich pre > code {
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.as-rich table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.as-rich :is(th, td) {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  text-align: start;
+}
+
+.as-rich th {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.as-rich :is(th, td)[data-align="center"] {
+  text-align: center;
+}
+
+.as-rich :is(th, td)[data-align="right"] {
+  text-align: end;
+}
+
+.as-rich :is(th, td)[data-align="left"] {
+  text-align: start;
+}
+
+.as-rich .as-doc-task {
+  margin-inline-end: var(--space-1);
 }
 
 .as-options {
@@ -327,6 +448,17 @@ textarea.as-field,
   border-color: var(--ink-1);
 }
 
+/* An option and the citations of its description: the row stands under the button, never inside it. */
+.as-option-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.as-option-wrap > .as-option {
+  flex: 1;
+}
+
 /* A chosen option has a ring and a tick: a shape, not only a colour. */
 .as-option:is([aria-pressed="true"], [aria-checked="true"]) {
   padding-right: calc(var(--space-3) + 20px);
@@ -351,6 +483,33 @@ textarea.as-field,
 .as-option-note {
   color: var(--muted);
   font-size: var(--text-small);
+}
+
+/* A description's blocks are words in the button: spans, set as the blocks they were. */
+.as-option-note
+  :is(.as-w-p, .as-w-ul, .as-w-ol, .as-w-pre, .as-w-table, .as-w-blockquote, .as-w-li, strong) {
+  display: block;
+}
+
+.as-option-note .as-w-li::before {
+  content: "• ";
+}
+
+.as-option-note .as-w-pre {
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+}
+
+.as-option-note .as-w-tr {
+  display: block;
+}
+
+.as-option-note :is(.as-w-th, .as-w-td) {
+  margin-inline-end: var(--space-2);
+}
+
+.as-option-note strong {
+  color: var(--text);
 }
 
 /* "Recommended" is only a label: nothing starts chosen. */

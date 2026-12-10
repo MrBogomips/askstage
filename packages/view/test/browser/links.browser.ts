@@ -659,6 +659,112 @@ describe("F8: the holds when the dialog closes", () => {
   });
 });
 
+describe("a plain question's citations (Issue #162)", () => {
+  const filler = Array.from({ length: 40 }, (_, at) => `Paragraph ${at} of a long brief.`).join(
+    "\n\n",
+  );
+
+  const richAsk = (label: string): Promise<TestAsk> => {
+    counter += 1;
+    return world.session.ask({
+      askId: `${label}-${counter}`,
+      title: "Decision",
+      questions: [
+        {
+          id: "decision",
+          title: "Decision",
+          plain: {
+            text: `## Why\n\nSee [the vendor](${VENDOR}), [the report](docs/report.pdf) and [the notes](docs/notes.md#design-notes). <b>not markup</b>\n\n${filler}`,
+            options: [
+              { id: "a", label: "A", description: "Per [the handbook](docs/handbook.md)." },
+              { id: "b", label: "B" },
+            ],
+          },
+        },
+      ],
+    });
+  };
+
+  test("F4: the text is drawn as Markdown with one citation of each kind; a long text scrolls in its own box and the options stay in view; one click opens each kind and the line under the head says what", async () => {
+    const board = await Board.open(world, await richAsk("rich"));
+    const text = board.part("plain-text");
+    await text.locator(".as-cite").first().waitFor();
+    expect(await text.locator("h2").textContent()).toBe("Why");
+    expect(await text.locator(".as-cite").count()).toBe(3);
+    // Markup written in the text is text.
+    expect(await text.locator("b").count()).toBe(0);
+    expect(await text.textContent()).toContain("<b>not markup</b>");
+    // The handbook's citation stands under its option, outside the button.
+    const option = board.page.locator('.as-option-wrap:has([data-option="a"])');
+    expect(await option.locator(".as-option .as-cite").count()).toBe(0);
+    expect(await option.locator('[data-shell="option-refs"] .as-cite').count()).toBe(1);
+    // The brief scrolls; the options and the free answer are in view whatever its length.
+    const geometry = await board.page.evaluate(() => {
+      const brief = document.querySelector('[data-shell="plain-brief"]') as HTMLElement;
+      const foot = document.querySelector('[data-shell="plain-foot"]') as HTMLElement;
+      const frame = (
+        document.querySelector('[data-shell="page-body"]') as HTMLElement
+      ).getBoundingClientRect();
+      const rect = foot.getBoundingClientRect();
+      return {
+        scrolls: brief.scrollHeight > brief.clientHeight,
+        footIn: rect.top >= frame.top && rect.bottom <= frame.bottom + 1,
+        share: rect.height / frame.height,
+      };
+    });
+    expect(geometry.scrolls).toBe(true);
+    expect(geometry.footIn).toBe(true);
+    expect(geometry.share).toBeLessThanOrEqual(0.59);
+    // Nothing opens in the first second.
+    await sleep(1100);
+    const web = text.locator("a.as-cite");
+    expect(await web.getAttribute("title")).toBe(`Web page: ${VENDOR}`);
+    expect(await web.getAttribute("href")).toBe(VENDOR);
+    const [popup] = await Promise.all([board.page.waitForEvent("popup"), web.click()]);
+    await popup.waitForLoadState("domcontentloaded");
+    expect(popup.url()).toBe(VENDOR);
+    expect(await popup.evaluate(() => window.opener)).toBeNull();
+    await popup.close();
+    expect(await board.part("opened").textContent()).toBe(`Opened in a new tab: ${VENDOR}`);
+    await text.getByRole("button", { name: /the report/ }).click();
+    await until(
+      async () =>
+        (await board.part("opened").textContent())?.startsWith("Asked your system") ?? false,
+      "the line for the document",
+    );
+    expect(await board.part("opened").textContent()).toBe(
+      "Asked your system to open docs/report.pdf.",
+    );
+    expect(opensSent(board)).toHaveLength(1);
+    expect(world.session.opened()).toContain(join(world.session.project, "docs", "report.pdf"));
+    await text.getByRole("button", { name: /the notes/ }).click();
+    const view = board.page.locator('[data-shell="links-doc"]');
+    await view.waitFor({ state: "visible" });
+    await until(
+      async () =>
+        ((await view.locator(".as-doc-body").textContent()) ?? "").includes("Plain text."),
+      "the document",
+    );
+    expect(await view.locator(".as-doc-title").textContent()).toBe("the notes");
+    // The options still answer: the foot is the form's.
+    await board.page.keyboard.press("Escape");
+    await board.page.locator('[data-option="b"]').click();
+    await board.close();
+  });
+
+  test("T-16: the first click, in the first second after the question is drawn, opens nothing", async () => {
+    const board = await Board.open(world, await richAsk("rich-hold"));
+    const report = board.part("plain-text").getByRole("button", { name: /the report/ });
+    await report.waitFor();
+    // Forced: the held control reads as disabled, and the click is the user's, aimed at what was there.
+    await report.click({ force: true });
+    await sleep(200);
+    expect(opensSent(board)).toEqual([]);
+    expect(await board.part("opened").isVisible()).toBe(false);
+    await board.close();
+  });
+});
+
 describe("the closing screen", () => {
   test("an open Links dialog is shut when the closing screen comes over the board", async () => {
     const ask = await askOf(world, "closing");

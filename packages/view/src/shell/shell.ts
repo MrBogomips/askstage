@@ -21,6 +21,7 @@ import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
 import { keepHeaderFit } from "./header-fit.ts";
 import { Links } from "./links/index.ts";
+import { clear as clearSaid, say as saySaid } from "./links/outcome.ts";
 import { listView } from "./list-view.ts";
 import {
   allRowsOf,
@@ -218,6 +219,9 @@ export class Shell {
           ...(via === undefined ? {} : { via }),
           target,
         }),
+      said: (words, outcome) => this.#saidOpened(words, outcome),
+      // The agent replaced the link a citation named: the question is drawn again from the links now.
+      replaced: () => this.#redrawPlain(),
     });
     this.#noticeFloor = keepNoticeFloor(part("notice-box"), part("notice"), part("closing-bar"));
     this.#headerFit = keepHeaderFit(part("header"));
@@ -501,35 +505,46 @@ export class Shell {
     this.#trickle.clear();
     say(part("page-trouble"), undefined);
     const plainQuestion = { ...question, plain: question.plain };
-    body.replaceChildren(
-      plainForm({
-        question: plainQuestion,
-        held,
-        readOnly,
-        overLong: this.#overLong,
-        changed: (answer, shown) => {
-          body.dataset.plain = `${shown}:${readOnly}`;
-          this.#produced.add(`${shown}:${readOnly}`);
-          const draft = { type: "draft" as const, questionId, wording: question.wording };
-          const request: Draft =
-            answer === null
-              ? { ...draft, value: null }
-              : { ...draft, value: answer.value, summary: answer.summary };
-          void this.#connection.request(request).then((reply) => {
-            if (reply.type === "done") return;
-            // A refusal for length keeps what was typed: the form is not drawn again over it.
-            const kept = reply.type === "refused" && reply.reason === "too-large";
-            say(
-              part("send-note"),
-              `Not saved: the session refused that answer (${reasonOf(reply)}). ${kept ? "The form keeps what you typed." : "The form shows the answer that is held."}`,
-            );
-            if (kept) return;
-            this.#redrawPlain();
-          });
-        },
-      }),
-    );
+    // The same wording drawn again (a changed list of links): what the user had typed and not yet
+    // handed over stays in the box.
+    const typed =
+      body.dataset.plainQuestion === `${question.id}:${question.wording}`
+        ? body.querySelector<HTMLTextAreaElement>('[data-shell="plain-free"]')?.value
+        : undefined;
+    this.#saidOpened(undefined);
+    const form = plainForm({
+      question: plainQuestion,
+      held,
+      readOnly,
+      overLong: this.#overLong,
+      citations: this.#links.citations,
+      ...(typed === undefined ? {} : { typed }),
+      changed: (answer, shown) => {
+        body.dataset.plain = `${shown}:${readOnly}`;
+        this.#produced.add(`${shown}:${readOnly}`);
+        const draft = { type: "draft" as const, questionId, wording: question.wording };
+        const request: Draft =
+          answer === null
+            ? { ...draft, value: null }
+            : { ...draft, value: answer.value, summary: answer.summary };
+        void this.#connection.request(request).then((reply) => {
+          if (reply.type === "done") return;
+          // A refusal for length keeps what was typed: the form is not drawn again over it.
+          const kept = reply.type === "refused" && reply.reason === "too-large";
+          say(
+            part("send-note"),
+            `Not saved: the session refused that answer (${reasonOf(reply)}). ${kept ? "The form keeps what you typed." : "The form shows the answer that is held."}`,
+          );
+          if (kept) return;
+          this.#redrawPlain();
+        });
+      },
+    });
+    body.replaceChildren(form);
+    // A control that opens something does nothing for a second from the question's drawing (T-16).
+    this.#links.citations.holdIn(form);
     body.dataset.plain = `${key}:${readOnly}`;
+    body.dataset.plainQuestion = `${question.id}:${question.wording}`;
     drawPageHead(part("page-head"), {
       kind: "plain",
       readOnly: this.#board?.state.closed !== undefined,
@@ -757,8 +772,24 @@ export class Shell {
   /** The plain form is drawn again from what the session holds, whatever it produced itself. */
   #redrawPlain(): void {
     delete part("page-body").dataset.plain;
+    delete part("page-body").dataset.plainQuestion;
     this.#produced.clear();
     this.#render();
+  }
+
+  /** The line under the page's head: what a citation's direct opening did (Issue #162). */
+  #saidOpened(
+    words: Parameters<typeof saySaid>[1] | undefined,
+    outcome: "asked" | "refused" = "asked",
+  ): void {
+    const node = part("opened");
+    if (words === undefined) {
+      clearSaid(node);
+      node.hidden = true;
+      return;
+    }
+    saySaid(node, words, outcome);
+    node.hidden = false;
   }
 
   #refusedOutright(message: RefusedMessage): void {

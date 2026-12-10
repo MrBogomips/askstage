@@ -96,8 +96,11 @@ export class LinksDialog {
     }
   }
 
-  /** Opens the dialog at its top, the focus on its title, the rows as the links are now. */
-  open(): void {
+  /**
+   * Opens the dialog at its top, the focus on its title, the rows as the links are now. With `key`
+   * (a citation that opens nothing by itself, Issue #162) the row of that link is brought into view.
+   */
+  open(key?: number): void {
     if (linkCount(this.#groups) === 0) return;
     const dialog = this.#dialog ?? this.#make();
     if (dialog.open) return;
@@ -108,6 +111,11 @@ export class LinksDialog {
     // The modal's own focus would land on a control, and scroll a small window to it.
     dialog.scrollTop = 0;
     this.#title?.focus({ preventScroll: true });
+    if (key !== undefined) {
+      this.#body
+        ?.querySelector<HTMLElement>(`[data-key="${key}"]`)
+        ?.scrollIntoView({ block: "nearest" });
+    }
   }
 
   /**

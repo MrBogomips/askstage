@@ -6,6 +6,9 @@
 import type { BoardQuestion, PlainQuestion } from "@askstage/contract";
 import { PAGE_LIMITS } from "@askstage/contract";
 import { el, say, theirs } from "./dom.ts";
+import type { Citations } from "./links/cite.ts";
+import { textOf } from "./links/cite.ts";
+import { type Child, renderMarkdown } from "./links/markdown.ts";
 import { chosenOf, type PlainAnswer, readPlain } from "./plain-answer.ts";
 import type { OverLongMemory } from "./plain-overlong.ts";
 
@@ -15,9 +18,12 @@ export const FREE_PAUSE_MS = 400;
 /** The free answer's `id`, which its label names: one plain form is on screen at a time. */
 const FREE_ID = "as-plain-free";
 
-/** What the form shows: its question, the wording and the answer in it. */
+/**
+ * What the form shows: its question, the wording, the numbers of its links (a replaced list has new
+ * ones, with the same wording: the citations must be drawn again) and the answer in it.
+ */
 export const plainKeyOf = (question: BoardQuestion, value: unknown): string =>
-  `${question.id}:${question.wording}:${JSON.stringify(value ?? null)}`;
+  `${question.id}:${question.wording}:${(question.links ?? []).map(({ key }) => key).join(",")}:${JSON.stringify(value ?? null)}`;
 
 export type PlainFormOptions = {
   readonly question: BoardQuestion & { readonly plain: PlainQuestion };
@@ -26,6 +32,13 @@ export type PlainFormOptions = {
   readonly readOnly: boolean;
   /** Where an answer over the limit is kept until it is short enough. */
   readonly overLong: OverLongMemory;
+  /** The citations of the text and of the descriptions; without them a link is its words. */
+  readonly citations?: Citations;
+  /**
+   * What the user had typed in the free answer of this very wording, not yet handed over, when the
+   * form is drawn again for a changed list of links: the text is not lost.
+   */
+  readonly typed?: string;
   /** The user changed the form: the answer it shows now, or null for none. */
   readonly changed: (answer: PlainAnswer | null, key: string) => void;
 };
@@ -38,16 +51,40 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
   const kept = options.overLong.of(question.id, question.wording);
   const chosen = kept === undefined ? start.chosen : new Set(kept.chosen);
   const box = el("div", { "data-shell": "plain", class: "as-plain" });
+  const links = question.links ?? [];
+  // The text is Markdown, drawn by the Markdown view's builder: markup shows as text, nothing is
+  // fetched, and a link is a citation only when it is one of the question's links.
+  const text = renderMarkdown(plain.text, () => undefined, undefined, undefined, undefined, {
+    noFrontMatter: true,
+    link: (target, label) => options.citations?.make(links, target, label) ?? label,
+  });
+  // The text scrolls in its own box; what asks stays in view under it (EXPERIENCE.md).
   box.append(
-    el("p", { "data-shell": "plain-text", class: "as-plain-text", dir: "auto" }, plain.text),
+    el(
+      "div",
+      {
+        "data-shell": "plain-brief",
+        class: "as-brief",
+        tabindex: "0",
+        role: "region",
+        "aria-label": "Question",
+      },
+      el(
+        "div",
+        { "data-shell": "plain-text", class: "as-plain-text as-rich", dir: "auto" },
+        ...text.nodes,
+      ),
+    ),
   );
+  const foot = el("div", { "data-shell": "plain-foot", class: "as-foot" });
+  box.append(foot);
   const free = el("textarea", {
     "data-shell": "plain-free",
     class: "as-free as-field",
     id: FREE_ID,
     rows: "3",
   });
-  free.value = kept?.free ?? start.free;
+  free.value = kept?.free ?? options.typed ?? start.free;
   const buttons: HTMLButtonElement[] = [];
   const tooLong = el("p", { "data-shell": "plain-note", class: "as-warn", role: "status" });
   tooLong.hidden = true;
@@ -72,6 +109,9 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
   };
   const list = el("div", { "data-shell": "plain-options", class: "as-options", role: "group" });
   for (const option of plain.options ?? []) {
+    const wrap = el("div", { class: "as-option-wrap" });
+    // The links the description cites, as citations in a row under the option, outside its button.
+    let refs: HTMLElement | undefined;
     const button = el("button", {
       type: "button",
       class: "as-option",
@@ -87,13 +127,32 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
       );
     }
     if (option.description !== undefined) {
+      // Words inside the option's button: a link's label is plain words there, since a control
+      // never holds another. The links stand as citations in a row under the option.
+      const cited: { target: string; label: string }[] = [];
+      const words = renderMarkdown(
+        option.description,
+        () => undefined,
+        undefined,
+        undefined,
+        undefined,
+        {
+          noFrontMatter: true,
+          words: true,
+          link: (target, label): readonly Child[] => {
+            cited.push({ target, label: textOf(label) });
+            return label;
+          },
+        },
+      );
       button.append(
         el(
           "span",
-          { "data-shell": "option-description", class: "as-option-note", dir: "auto" },
-          option.description,
+          { "data-shell": "option-description", class: "as-option-note as-rich", dir: "auto" },
+          ...words.nodes,
         ),
       );
+      refs = options.citations?.row(links, cited);
     }
     button.disabled = readOnly;
     button.addEventListener("click", () => {
@@ -105,9 +164,11 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
       changed();
     });
     buttons.push(button);
-    list.append(button);
+    wrap.append(button);
+    if (refs !== undefined && refs.childElementCount > 0) wrap.append(refs);
+    list.append(wrap);
   }
-  box.append(list);
+  foot.append(list);
   if (plain.free !== false) {
     free.disabled = readOnly;
     // Typing reaches the session after a pause, and at once when the box loses focus.
@@ -123,7 +184,7 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
       clearTimeout(typing);
       changed();
     });
-    box.append(
+    foot.append(
       el(
         "label",
         { "data-shell": "plain-free-label", class: "as-free-label", for: FREE_ID },

@@ -64,7 +64,8 @@ type Tag =
   | "button"
   | "bdi";
 
-type Child = Node | string;
+/** A node or the text of one. */
+export type Child = Node | string;
 
 /** The one place that makes an element of a document. */
 const node = (
@@ -97,8 +98,26 @@ export type RenderedDocument = {
   readonly headings: Headings;
 };
 
+/**
+ * How the plain question draws text of the agent with this renderer (Issue #162; page contract,
+ * 3.1): the same builder, with its links made by the caller and, for an option's description, its
+ * blocks turned into words.
+ */
+export type RenderOptions = {
+  /**
+   * Makes what stands for a link of the text, from its target as written and the nodes of its
+   * label. The builder makes no control of its own for it: it never sets an address.
+   */
+  readonly link?: (target: string, label: readonly Child[]) => readonly Child[];
+  /** Blocks become spans, so that the result may stand inside a button (an option's description). */
+  readonly words?: boolean;
+  /** A text that opens with `---` is not front matter: the plain question has none. */
+  readonly noFrontMatter?: boolean;
+};
+
 type Context = {
   readonly onLink: (target: string) => void;
+  readonly make: ((target: string, label: readonly Child[]) => readonly Child[]) | undefined;
   readonly headings: Headings;
   /** The path of the document from the project's root; without it no picture is listed. */
   readonly from: string | undefined;
@@ -140,6 +159,7 @@ const picture = (token: Tokens.Image, ctx: Context): Child[] => {
 // A link opens nothing: the view shows the bar for it. A link with no words shows its address.
 const link = (token: Tokens.Link, depth: number, ctx: Context): Child[] => {
   const words = inlines(token.tokens, depth + 1, ctx);
+  if (ctx.make !== undefined) return [...ctx.make(token.href, words)];
   const button = node(
     "button",
     { type: "button", class: "as-doc-link" },
@@ -276,6 +296,39 @@ const block = (token: Token, depth: number, ctx: Context): Child[] => {
   }
 };
 
+// ---- Words ----
+
+// What a block becomes where it must stand inside a control: a span, or a bold span for a heading,
+// each marked by its old tag in a class, which the look styles (`as-w-li`, `as-w-h2`).
+const AS_SPAN = new Set(["p", "ul", "ol", "li", "blockquote", "pre", "table", "thead", "tbody"]);
+const AS_ROW = new Set(["tr", "th", "td"]);
+const HEADING_TAG = /^h[1-6]$/;
+// What the turned element keeps: its direction and its alignment, the task box's words.
+const KEPT = ["dir", "data-align", "data-checked", "role", "aria-label"];
+
+const asWords = (child: Child): Child => {
+  if (typeof child === "string" || child.nodeType !== 1) return child;
+  const source = child as HTMLElement;
+  const tag = source.tagName.toLowerCase();
+  const turned = HEADING_TAG.test(tag)
+    ? "strong"
+    : AS_SPAN.has(tag) || AS_ROW.has(tag)
+      ? "span"
+      : tag;
+  const kept: Record<string, string | undefined> = {};
+  for (const name of KEPT) kept[name] = source.getAttribute(name) ?? undefined;
+  const cls = [source.getAttribute("class"), turned === tag ? undefined : `as-w-${tag}`]
+    .filter((one) => one !== null && one !== undefined)
+    .join(" ");
+  if (turned === tag && cls === "" && source.children.length === 0 && tag !== "button")
+    return child;
+  return node(
+    turned as Tag,
+    { ...kept, ...(cls === "" ? {} : { class: cls }) },
+    ...[...source.childNodes].map(asWords),
+  );
+};
+
 // ---- The document ----
 
 const unformatted = (text: string): RenderedDocument => ({
@@ -298,17 +351,29 @@ export const renderMarkdown = (
   lex?: Lex,
   now: () => number = () => performance.now(),
   from?: string,
+  options: RenderOptions = {},
 ): RenderedDocument => {
   try {
-    const { front, rest } = splitFrontMatter(text);
+    const { front, rest } =
+      options.noFrontMatter === true ? { front: undefined, rest: text } : splitFrontMatter(text);
     if (lex === undefined && tooNested(rest)) return unformatted(text);
-    const ctx: Context = { onLink, headings: new Headings(), from, pictures: [] };
+    const ctx: Context = {
+      onLink,
+      make: options.link,
+      headings: new Headings(),
+      from,
+      pictures: [],
+    };
     const nodes: Child[] = [];
     const lexed = lex === undefined ? boundedLex(rest, now) : { tokens: lex(rest), trimmed: false };
     if (lexed.trimmed) nodes.push(node("p", { class: "as-doc-trouble" }, PARTLY_UNFORMATTED));
     if (front !== undefined && front.trim() !== "") nodes.push(codeBlock(front));
     nodes.push(...blocks(lexed.tokens, 0, ctx));
-    return { nodes, pictures: ctx.pictures, headings: ctx.headings };
+    return {
+      nodes: options.words === true ? nodes.map(asWords) : nodes,
+      pictures: ctx.pictures,
+      headings: ctx.headings,
+    };
   } catch {
     // Whatever was built is discarded: the text is shown as the file has it.
     return unformatted(text);
