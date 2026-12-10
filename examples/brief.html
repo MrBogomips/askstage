@@ -86,10 +86,6 @@
   const answer = (id, value, summary) => {
     if (!isLocked(id)) say({ type: "answer", question: id, value, summary });
   };
-  // Only a page that cites a link carries this: `link` is the name the ask declares for it, never a path.
-  // A citation is a button: the page's policy blocks an anchor's navigation. The shell shows the link
-  // beside the question only when the user has just clicked in the page, and says nothing back.
-  const cite = (link, place = {}) => say({ type: "cite", link, ...place });
   let applied = [];
   const applyTheme = (theme) => {
     const root = document.documentElement.style;
@@ -124,6 +120,10 @@
     return button;
   });
 
+  // Only a page that cites a link carries this: `link` is the name the ask declares for it, never a path.
+  // A citation is a button: the page's policy blocks an anchor's navigation. The shell shows the link
+  // beside the question only when the user has just clicked in the page, and says nothing back.
+  const cite = (link, place = {}) => say({ type: "cite", link, ...place });
   for (const button of document.querySelectorAll(".sources button")) {
     const { link, anchor, lines } = button.dataset;
     button.addEventListener("click", () => cite(link, { ...(anchor && { anchor }), ...(lines && { lines }) }));

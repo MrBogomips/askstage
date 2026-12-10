@@ -2,7 +2,7 @@
 
 A page is one HTML document, UTF-8, with its script and style inline, saved under `.askstage/pages/` (segments of `A-Z a-z 0-9 . _ -`, ending in `.html`). The shell serves it once to a sandboxed frame with an opaque origin. The page sees only its own questions, the theme and whether the ask is closed; it holds no token and cannot reach the shell's API.
 
-Start from an example in the plugin's `examples/` folder. Each has three parts in its script: what it asks (the data you change), the bridge (the same in every page, with one helper more in `brief.html`, the one that cites) and the drawing.
+Start from an example in the plugin's `examples/` folder. Each has three parts in its script: what it asks (the data you change), the bridge (the same in every page) and the drawing; `brief.html` adds `cite` to the drawing, the helper a page that cites a link needs.
 
 ## The bridge
 
