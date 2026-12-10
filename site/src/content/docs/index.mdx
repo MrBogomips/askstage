@@ -4,7 +4,7 @@ description: "AskStage gives your coding agent's questions a stage: pages you se
 landing: true
 ---
 
-import { Image } from "astro:assets";
+import { Picture } from "astro:assets";
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 import LandingHero from "@mrbogomips/theme/components/LandingHero.astro";
 import LandingSection from "@mrbogomips/components/LandingSection.astro";
@@ -38,11 +38,11 @@ import compareLight from "../../assets/screenshots/sequence-light.png";
       title="How a question reaches you and its answer goes back"
       description="You start AskStage with /askstage. The agent writes its questions as pages; AskStage frames them on a local board in your browser; you look, click and talk them over; your answers go back to the agent as JSON while it keeps working. Everything stays on 127.0.0.1."
       steps={[
-        { name: "You ask", detail: "/askstage and the decision" },
-        { name: "Agent writes", detail: "pages, links to spec and code" },
-        { name: "Board frames", detail: "list · page · answers · chat" },
-        { name: "You decide", detail: "see, click, talk it over" },
-        { name: "Answers back", detail: "typed JSON, while it works" },
+        { name: "You ask", detail: "/askstage …" },
+        { name: "Pages", detail: "by the agent" },
+        { name: "Board", detail: "in your browser" },
+        { name: "You decide", detail: "see, click, talk" },
+        { name: "Answers", detail: "back as JSON" },
       ]}
       centre={["127.0.0.1", "0 outbound calls"]}
     />
@@ -69,32 +69,32 @@ import compareLight from "../../assets/screenshots/sequence-light.png";
 >
   <Tabs>
     <TabItem label="Roadmap">
-      <Image class="light:sl-hidden" src={roadmapDark} alt="The AskStage board in the dark theme: a roadmap page with epics on a timeline, a capacity meter of 37 of 42 weeks, the question list on the left and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
-      <Image class="dark:sl-hidden" src={roadmapLight} alt="The AskStage board in the light theme: a roadmap page with epics on a timeline, a capacity meter of 37 of 42 weeks, the question list on the left and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={roadmapDark} alt="The AskStage board in the dark theme: a roadmap page with epics on a timeline, a capacity meter of 37 of 42 weeks, the question list on the left and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={roadmapLight} alt="The AskStage board in the light theme: a roadmap page with epics on a timeline, a capacity meter of 37 of 42 weeks, the question list on the left and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
       **A roadmap you can play with.** The agent drew the epics against the team's capacity: click one in or out, and the meter, the dependencies and the release cut react. The chat stays beside it.
     </TabItem>
     <TabItem label="Code">
-      <Image class="light:sl-hidden" src={sourceDark} alt="A sequence diagram of a checkout flow in the dark theme; the selected step's citation has opened authorize.ts at lines 19 to 23 beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
-      <Image class="dark:sl-hidden" src={sourceLight} alt="A sequence diagram of a checkout flow in the light theme; the selected step's citation has opened authorize.ts at lines 19 to 23 beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sourceDark} alt="A sequence diagram of a checkout flow in the dark theme; the selected step's citation has opened authorize.ts at lines 19 to 23 beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sourceLight} alt="A sequence diagram of a checkout flow in the light theme; the selected step's citation has opened authorize.ts at lines 19 to 23 beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
       **A diagram that cites its code.** Click a step of the flow to see what it carries and how it fails; its citation opens the source file at its lines, beside the question.
     </TabItem>
     <TabItem label="Spec">
-      <Image class="light:sl-hidden" src={specDark} alt="A plain question with three options in the dark theme, and the linked spec read as Markdown beside it" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
-      <Image class="dark:sl-hidden" src={specLight} alt="A plain question with three options in the light theme, and the linked spec read as Markdown beside it" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={specDark} alt="A plain question with three options in the dark theme, and the linked spec read as Markdown beside it" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={specLight} alt="A plain question with three options in the light theme, and the linked spec read as Markdown beside it" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
       **The spec, read in the board.** What the agent links to opens next to the question: Markdown with its tables, source files at their lines.
     </TabItem>
     <TabItem label="Plain">
-      <Image class="light:sl-hidden" src={plainDark} alt="A plain question drawn by AskStage in the dark theme: three options, the recommended one marked, and a box for a free answer" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
-      <Image class="dark:sl-hidden" src={plainLight} alt="A plain question drawn by AskStage in the light theme: three options, the recommended one marked, and a box for a free answer" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={plainDark} alt="A plain question drawn by AskStage in the dark theme: three options, the recommended one marked, and a box for a free answer" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={plainLight} alt="A plain question drawn by AskStage in the light theme: three options, the recommended one marked, and a box for a free answer" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
       **Simple questions stay simple.** A question that needs only options gets a plain form drawn by AskStage, with the recommended choice marked.
     </TabItem>
     <TabItem label="Compare">
-      <Image class="light:sl-hidden" src={compareDark} alt="Two variants of a payment flow compared in the dark theme, with their latency and the share of fraud caught before payment" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
-      <Image class="dark:sl-hidden" src={compareLight} alt="Two variants of a payment flow compared in the light theme, with their latency and the share of fraud caught before payment" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={compareDark} alt="Two variants of a payment flow compared in the dark theme, with what each costs in latency and in risk" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={compareLight} alt="Two variants of a payment flow compared in the light theme, with what each costs in latency and in risk" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
       **Compare before you choose.** Two variants of the same flow, with their latency and their risk side by side: the answer is the one you pick.
     </TabItem>
@@ -165,10 +165,8 @@ The first builds the roadmap above, the second the sequence diagram. [More promp
 </CtaBand>
 
 <LandingSection title="Where to go next" id="next">
-  <BlockGrid>
     <LinkCard href="/askstage/install/" title="Install" text="Requirements, the plugin, and how to check that it works." ink={1} />
     <LinkCard href="/askstage/prompts/" title="Prompt gallery" text="Prompts that build boards, and how to write your own." ink={2} />
     <LinkCard href="/askstage/answering/" title="Answering" text="Pages, plain questions, the answers drawer, change requests." ink={3} />
     <LinkCard href="/askstage/privacy/" title="Privacy and security" text="What a page can and cannot do, and the local guarantees." ink={1} />
-  </BlockGrid>
 </LandingSection>

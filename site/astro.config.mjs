@@ -8,7 +8,7 @@ const REPO_URL = "https://github.com/MrBogomips/askstage";
 export default defineSiteConfig("askstage", {
   valueProposition: {
     en: "better questions, better answers, better work",
-    it: "domande migliori, risposte migliori, lavoro migliore",
+    it: "domande migliori, risposte e lavoro migliori",
   },
   starlight: {
     title: "AskStage",

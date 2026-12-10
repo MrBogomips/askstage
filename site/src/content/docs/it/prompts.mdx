@@ -1,9 +1,9 @@
 ---
 title: "Galleria di prompt: bacheche da chiedere"
-description: "Prompt che avviano AskStage con /askstage e costruiscono bacheche interattive: roadmap, diagrammi di sequenza, revisioni, simulazioni, e perché li avvii solo tu."
+description: "Prompt che avviano AskStage con /askstage e costruiscono bacheche interattive: roadmap, diagrammi di sequenza, revisioni, simulazioni, e perché li avvii tu."
 ---
 
-import { Image } from "astro:assets";
+import { Picture } from "astro:assets";
 import roadmapDark from "../../../assets/screenshots/roadmap-dark.png";
 import roadmapLight from "../../../assets/screenshots/roadmap-light.png";
 import sourceDark from "../../../assets/screenshots/sequence-source-dark.png";
@@ -44,8 +44,8 @@ rispetto alla capacità del team, mostra le dipendenze e fammi scegliere cosa es
 
 Ottieni una roadmap: gli epic su corsie lungo una linea del tempo, la data di rilascio come una linea, un indicatore di capacità che segue le tue scelte, e un avviso quando un epic che tieni dipende da uno che hai tolto.
 
-<Image class="light:sl-hidden" src={roadmapDark} alt="Una pagina con una roadmap sulla bacheca di AskStage, tema scuro: epic su quattro corsie da luglio a dicembre, il rilascio 3.0 al 31 ottobre e un indicatore di capacità" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
-<Image class="dark:sl-hidden" src={roadmapLight} alt="Una pagina con una roadmap sulla bacheca di AskStage, tema chiaro: epic su quattro corsie da luglio a dicembre, il rilascio 3.0 al 31 ottobre e un indicatore di capacità" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={roadmapDark} alt="Una pagina con una roadmap sulla bacheca di AskStage, tema scuro: epic su quattro corsie da luglio a dicembre, il rilascio 3.0 al 31 ottobre e un indicatore di capacità" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={roadmapLight} alt="Una pagina con una roadmap sulla bacheca di AskStage, tema chiaro: epic su quattro corsie da luglio a dicembre, il rilascio 3.0 al 31 ottobre e un indicatore di capacità" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="architecture" />Decidere una questione di architettura con il codice sotto mano
 
@@ -56,8 +56,8 @@ cliccabile, cita il codice di ogni passo e chiedimi dove va il controllo antifro
 
 Ottieni un diagramma di sequenza con passi cliccabili: ognuno dice cosa trasporta, quanto costa e come fallisce, e la sua citazione apre il file sorgente alle righe giuste accanto alla domanda. Un interruttore confronta le due varianti prima che tu scelga.
 
-<Image class="light:sl-hidden" src={sourceDark} alt="Un diagramma di sequenza sulla bacheca di AskStage, tema scuro, con le righe citate di authorize.ts aperte accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
-<Image class="dark:sl-hidden" src={sourceLight} alt="Un diagramma di sequenza sulla bacheca di AskStage, tema chiaro, con le righe citate di authorize.ts aperte accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sourceDark} alt="Un diagramma di sequenza sulla bacheca di AskStage, tema scuro, con le righe citate di authorize.ts aperte accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sourceLight} alt="Un diagramma di sequenza sulla bacheca di AskStage, tema chiaro, con le righe citate di authorize.ts aperte accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="review" />Rivedere un documento sezione per sezione
 

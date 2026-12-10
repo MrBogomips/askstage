@@ -1,10 +1,10 @@
 ---
-title: "AskStage: domande migliori, risposte migliori, lavoro migliore"
+title: "AskStage: domande migliori, risposte e lavoro migliori"
 description: "AskStage dà un palcoscenico alle domande del tuo agente: pagine da vedere, cliccare e discutere nel browser, con la specifica e il codice accanto."
 landing: true
 ---
 
-import { Image } from "astro:assets";
+import { Picture } from "astro:assets";
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 import LandingHero from "@mrbogomips/theme/components/LandingHero.astro";
 import LandingSection from "@mrbogomips/components/LandingSection.astro";
@@ -38,11 +38,11 @@ import compareLight from "../../../assets/screenshots/sequence-light.png";
       title="Come una domanda arriva a te e la risposta torna indietro"
       description="Avvii AskStage con /askstage. L'agente scrive le sue domande come pagine; AskStage le inquadra su una bacheca locale nel browser; tu guardi, clicchi e ne discuti; le risposte tornano all'agente in JSON mentre continua a lavorare. Tutto resta su 127.0.0.1."
       steps={[
-        { name: "Tu chiedi", detail: "/askstage e la decisione" },
-        { name: "L'agente", detail: "scrive pagine e link" },
-        { name: "La bacheca", detail: "elenco · pagina · risposte · chat" },
-        { name: "Tu decidi", detail: "guardi, clicchi, discuti" },
-        { name: "Le risposte", detail: "JSON tipizzato, mentre lavora" },
+        { name: "Chiedi", detail: "/askstage …" },
+        { name: "Pagine", detail: "dall'agente" },
+        { name: "Bacheca", detail: "nel browser" },
+        { name: "Decidi", detail: "guardi, clicchi" },
+        { name: "Risposte", detail: "tornano in JSON" },
       ]}
       centre={["127.0.0.1", "0 chiamate in uscita"]}
     />
@@ -69,32 +69,32 @@ import compareLight from "../../../assets/screenshots/sequence-light.png";
 >
   <Tabs>
     <TabItem label="Roadmap">
-      <Image class="light:sl-hidden" src={roadmapDark} alt="La bacheca di AskStage nel tema scuro: una pagina con gli epic su una linea del tempo, un indicatore di capacità di 37 settimane su 42, l'elenco delle domande a sinistra e la chat con l'agente a destra" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
-      <Image class="dark:sl-hidden" src={roadmapLight} alt="La bacheca di AskStage nel tema chiaro: una pagina con gli epic su una linea del tempo, un indicatore di capacità di 37 settimane su 42, l'elenco delle domande a sinistra e la chat con l'agente a destra" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={roadmapDark} alt="La bacheca di AskStage nel tema scuro: una pagina con gli epic su una linea del tempo, un indicatore di capacità di 37 settimane su 42, l'elenco delle domande a sinistra e la chat con l'agente a destra" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={roadmapLight} alt="La bacheca di AskStage nel tema chiaro: una pagina con gli epic su una linea del tempo, un indicatore di capacità di 37 settimane su 42, l'elenco delle domande a sinistra e la chat con l'agente a destra" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
       **Una roadmap con cui giocare.** L'agente ha disegnato gli epic rispetto alla capacità del team: aggiungine o togline uno, e l'indicatore, le dipendenze e la data di rilascio reagiscono. La chat resta accanto.
     </TabItem>
     <TabItem label="Codice">
-      <Image class="light:sl-hidden" src={sourceDark} alt="Un diagramma di sequenza di un pagamento nel tema scuro; la citazione del passo scelto ha aperto authorize.ts alle righe da 19 a 23 accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
-      <Image class="dark:sl-hidden" src={sourceLight} alt="Un diagramma di sequenza di un pagamento nel tema chiaro; la citazione del passo scelto ha aperto authorize.ts alle righe da 19 a 23 accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sourceDark} alt="Un diagramma di sequenza di un pagamento nel tema scuro; la citazione del passo scelto ha aperto authorize.ts alle righe da 19 a 23 accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sourceLight} alt="Un diagramma di sequenza di un pagamento nel tema chiaro; la citazione del passo scelto ha aperto authorize.ts alle righe da 19 a 23 accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
       **Un diagramma che cita il suo codice.** Clicca un passo del flusso per vedere cosa trasporta e come fallisce; la sua citazione apre il file sorgente alle righe giuste, accanto alla domanda.
     </TabItem>
     <TabItem label="Specifica">
-      <Image class="light:sl-hidden" src={specDark} alt="Una domanda semplice con tre opzioni nel tema scuro, e accanto la specifica collegata letta in Markdown" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
-      <Image class="dark:sl-hidden" src={specLight} alt="Una domanda semplice con tre opzioni nel tema chiaro, e accanto la specifica collegata letta in Markdown" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={specDark} alt="Una domanda semplice con tre opzioni nel tema scuro, e accanto la specifica collegata letta in Markdown" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={specLight} alt="Una domanda semplice con tre opzioni nel tema chiaro, e accanto la specifica collegata letta in Markdown" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
       **La specifica, letta nella bacheca.** Ciò che l'agente collega si apre accanto alla domanda: il Markdown con le sue tabelle, i file sorgente alle loro righe.
     </TabItem>
     <TabItem label="Semplice">
-      <Image class="light:sl-hidden" src={plainDark} alt="Una domanda semplice disegnata da AskStage nel tema scuro: tre opzioni, quella consigliata segnata, e una casella per una risposta libera" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
-      <Image class="dark:sl-hidden" src={plainLight} alt="Una domanda semplice disegnata da AskStage nel tema chiaro: tre opzioni, quella consigliata segnata, e una casella per una risposta libera" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={plainDark} alt="Una domanda semplice disegnata da AskStage nel tema scuro: tre opzioni, quella consigliata segnata, e una casella per una risposta libera" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={plainLight} alt="Una domanda semplice disegnata da AskStage nel tema chiaro: tre opzioni, quella consigliata segnata, e una casella per una risposta libera" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
       **Le domande semplici restano semplici.** Una domanda che chiede solo di scegliere ha un modulo disegnato da AskStage, con la scelta consigliata segnata.
     </TabItem>
     <TabItem label="Confronto">
-      <Image class="light:sl-hidden" src={compareDark} alt="Due varianti di un flusso di pagamento confrontate nel tema scuro, con la loro latenza e la quota di frodi fermate prima del pagamento" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
-      <Image class="dark:sl-hidden" src={compareLight} alt="Due varianti di un flusso di pagamento confrontate nel tema chiaro, con la loro latenza e la quota di frodi fermate prima del pagamento" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={compareDark} alt="Due varianti di un flusso di pagamento confrontate nel tema scuro, con quanto costa ciascuna in latenza e in rischio" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={compareLight} alt="Due varianti di un flusso di pagamento confrontate nel tema chiaro, con quanto costa ciascuna in latenza e in rischio" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
       **Confronta prima di scegliere.** Due varianti dello stesso flusso, con latenza e rischio fianco a fianco: la risposta è quella che scegli.
     </TabItem>
@@ -165,10 +165,8 @@ Il primo costruisce la roadmap qui sopra, il secondo il diagramma di sequenza. [
 </CtaBand>
 
 <LandingSection title="Dove andare adesso" id="next">
-  <BlockGrid>
     <LinkCard href="/askstage/it/install/" title="Installazione" text="Requisiti, il plugin, e come verificare che funzioni." ink={1} />
     <LinkCard href="/askstage/it/prompts/" title="Galleria di prompt" text="Prompt che costruiscono bacheche, e come scrivere i tuoi." ink={2} />
     <LinkCard href="/askstage/it/answering/" title="Rispondere" text="Pagine, domande semplici, il cassetto delle risposte, richieste di modifica." ink={3} />
     <LinkCard href="/askstage/it/privacy/" title="Privacy e sicurezza" text="Cosa una pagina può e non può fare, e le garanzie locali." ink={1} />
-  </BlockGrid>
 </LandingSection>

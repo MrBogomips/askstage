@@ -3,7 +3,7 @@ title: "Prompt gallery: boards worth asking for"
 description: "Prompts that start AskStage with /askstage and build interactive boards: roadmaps, sequence diagrams, reviews and what-ifs, and why only you can start it."
 ---
 
-import { Image } from "astro:assets";
+import { Picture } from "astro:assets";
 import roadmapDark from "../../assets/screenshots/roadmap-dark.png";
 import roadmapLight from "../../assets/screenshots/roadmap-light.png";
 import sourceDark from "../../assets/screenshots/sequence-source-dark.png";
@@ -44,8 +44,8 @@ team's capacity, show the dependencies, and let me choose what ships
 
 You get a roadmap: the epics in lanes on a timeline, the release cut as a line, a capacity meter that follows your choices, and a warning when an epic you keep depends on one you dropped.
 
-<Image class="light:sl-hidden" src={roadmapDark} alt="A roadmap page on the AskStage board, dark theme: epics in four lanes from July to December, the 3.0 cut on 31 October and a capacity meter" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
-<Image class="dark:sl-hidden" src={roadmapLight} alt="A roadmap page on the AskStage board, light theme: epics in four lanes from July to December, the 3.0 cut on 31 October and a capacity meter" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={roadmapDark} alt="A roadmap page on the AskStage board, dark theme: epics in four lanes from July to December, the 3.0 cut on 31 October and a capacity meter" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={roadmapLight} alt="A roadmap page on the AskStage board, light theme: epics in four lanes from July to December, the 3.0 cut on 31 October and a capacity meter" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="architecture" />Decide an architecture question with the code at hand
 
@@ -56,8 +56,8 @@ diagram, cite the code of each step, and ask me where the fraud check runs
 
 You get a sequence diagram whose steps you can click: each one says what it carries, what it costs and how it fails, and its citation opens the source file at its lines beside the question. A switch compares the two variants before you choose.
 
-<Image class="light:sl-hidden" src={sourceDark} alt="A sequence diagram on the AskStage board, dark theme, with the cited source lines of authorize.ts open beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
-<Image class="dark:sl-hidden" src={sourceLight} alt="A sequence diagram on the AskStage board, light theme, with the cited source lines of authorize.ts open beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sourceDark} alt="A sequence diagram on the AskStage board, dark theme, with the cited source lines of authorize.ts open beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sourceLight} alt="A sequence diagram on the AskStage board, light theme, with the cited source lines of authorize.ts open beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="review" />Review a document section by section
 
