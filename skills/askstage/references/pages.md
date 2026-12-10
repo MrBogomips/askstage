@@ -97,6 +97,7 @@ Declare the link on the question the page answers (`links: [{ "name": "Retry loo
 
 - A citation is a **button**, never an `<a href>`: the page's policy blocks navigation. Make it a click handler's call and nothing else: the shell shows the link only when the user has just clicked in the page, and drops a cite posted on load, on `state` or on a timer.
 - A Markdown or source file opens beside the question, marked "Asked by the page". A web address or a document is only listed in the Links dialog, for the user to open there. A heading on a source file or lines on a web address are dropped.
+- One click gives one citation: after the shell shows one it shows no other until the user's activation has lapsed (about five seconds), so a page that cites twice for one click, or on two quick clicks, gets the first only.
 - Nothing comes back: no `state` change, no error. A name that no link of the page's questions has, or that two have, does nothing. Declare each link once, on the question that cites it, under a name no other question of the page uses.
 - Name what the user is about to read on the button ("Retry loop, lines 12 to 25").
 

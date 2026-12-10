@@ -18,7 +18,7 @@ Ogni link è una riga: un'icona e il suo nome, come l'ha scritto l'agente; il su
 
 **Close** o Esc chiudono la finestra, e il focus torna su **Links**.
 
-Nulla si apre prima che tu prema un comando. Un link non si apre quando arriva, quando ci passi sopra con il puntatore, né perché lo chiede una pagina.
+Nulla si apre prima che tu prema un comando. Un link non si apre quando arriva, quando ci passi sopra con il puntatore, né perché una pagina chiede di aprirlo. Una pagina può chiedere alla bacheca di mostrare un link della sua domanda accanto alla domanda, con il segno "Asked by the page", solo subito dopo un tuo clic o un tasto premuto nella pagina; un indirizzo web o un documento viene allora soltanto elencato qui, perché lo apra tu.
 
 ## <a id="kinds" />I tre tipi
 
@@ -128,7 +128,7 @@ In una bacheca che raggiungi attraverso la rete (vedi [Accesso dalla rete](/asks
 
 ## <a id="privacy" />Che cosa dicono i link all'agente
 
-Nulla. Leggere o aprire un link non viene segnalato all'agente, e a una pagina non viene detto nulla dei link e non può aprirne uno. AskStage legge un file collegato solo per mostrarlo nella vista Markdown quando lo chiedi, e ne dà il testo alla sola bacheca.
+Nulla. Leggere o aprire un link non viene segnalato all'agente, e a una pagina non viene detto nulla del numero, del percorso o dell'indirizzo di un link. Una pagina può chiedere alla bacheca di mostrare accanto alla domanda un link dichiarato della sua domanda, su un tuo clic o un tasto premuto nella pagina; non può aprirne uno. AskStage legge un file collegato solo per mostrarlo nella vista Markdown quando lo chiedi, e ne dà il testo alla sola bacheca.
 
 AskStage legge più dei link che l'agente ha dichiarato solo per la vista Markdown, e solo ciò che il documento aperto indirizza come link o come immagine: i file Markdown e le immagini del tuo progetto che scrive, e quelli che a loro volta scrivono i file che segui, con le regole del file di un link (dentro il progetto, nessun collegamento simbolico, un limite di dimensione). Riparte ogni volta dal link dichiarato e legge ogni documento com'è in quel momento, quindi un link che l'agente sostituisce si porta via i suoi documenti e le sue immagini. Un file che segui viene letto quando premi **Read here**, dopo che il suo percorso è stato mostrato. Le immagini di un documento arrivano con esso. Non viene letto nessun file di un altro tipo né nessun file fuori dal progetto, e non si scarica nulla dal web. Vedi [Privacy e sicurezza](/askstage/it/privacy/#links).
 

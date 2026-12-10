@@ -1,9 +1,9 @@
 ---
 title: "Writing question pages for AskStage"
-description: "The AskStage page contract for authors: declaring an ask, the page file, what a page can do, the ready, answer, state and closed messages, and limits."
+description: "The AskStage page contract for authors: declaring an ask, the page file, what a page can do, the ready, answer, state, closed and cite messages, and limits."
 ---
 
-This page is for whoever writes question pages: a person writing HTML by hand, or the agent the AskStage plugin teaches. It explains the contract between a page and the board: how questions and pages are declared, what a page's document may do, and the four messages a page and the board exchange. A page written to this contract works on every board that serves the same major version.
+This page is for whoever writes question pages: a person writing HTML by hand, or the agent the AskStage plugin teaches. It explains the contract between a page and the board: how questions and pages are declared, what a page's document may do, and the five messages a page and the board exchange. A page written to this contract works on every board that serves the same major version.
 
 The plugin ships a skill that teaches the agent all of this, with [its own notes on writing a page](https://github.com/MrBogomips/askstage/blob/main/skills/askstage/references/pages.md). The [example pages](#examples) are the quickest start.
 
@@ -85,7 +85,16 @@ The agent can attach named links to the whole ask, or to one question, so that t
 - A `file` is a relative path inside the project, without `.` or `..`, ending in a type the board admits. It must be a regular file when the link is declared, with no symbolic link on its path. A file of another type, such as HTML, a script or a macro-enabled office file, makes the `ask` invalid.
 - `update` with the action `links` replaces the whole list of the ask, or with `questionId` that of one question; an empty list removes them. The question keeps its wording and its draft. It is refused for a question the user already answered or declined.
 
-The board shows each link by its name, with its kind and whole target, and opens one only when the user presses its control. **A page is told nothing about links and cannot open one:** `state` carries none and no message names one. To point the user at a link, a page names it in words ("see 'Delivery figures' under Links"). Nothing the user does with a link comes back to the agent. What the user sees is described in [Links to documents and web pages](/askstage/links/).
+The board shows each link by its name, with its kind and whole target, and opens one only when the user presses its control. **A page is told nothing about links:** `state` carries none, and a page never learns a link's number, path or address. It cannot open one itself; it can ask the board to show one of its question's links, as the next section says. Nothing the user does with a link comes back to the agent. What the user sees is described in [Links to documents and web pages](/askstage/links/).
+
+#### <a id="citing" />Citing a link
+
+A page can cite a link its question declares. Declare the link on the question the page answers, then call `cite` from a button's click handler: `{ askstage: 1, type: "cite", link: "Retry loop", lines: "12-25" }`. The `link` is the link's declared `name`, exactly; `anchor` (a heading of a Markdown file) or `lines` (`"12"` or `"12-25"`, for a Markdown or source file) are optional, never both, and the message takes no other field.
+
+- The board shows a Markdown or source file beside the question (in a dialog under 700 px wide), marked "Asked by the page". For a web address or a document it only opens the Links dialog at that link: the user opens it there, and no tab or application starts from a page.
+- It does so only when the user has just clicked or typed in the page, so a citation is a button, never an `<a href>`, and a `cite` posted on load, on `state` or on a timer does nothing. One click gives one citation: a page that cites twice for one click, or on two clicks within about five seconds, gets the first.
+- Nothing comes back: no `state` change and no error. A name that none of the page's questions declares, or that two declare, does nothing, so declare each link once, under a name no other question of the page uses.
+- Name on the button what the user is about to read ("Retry loop, lines 12 to 25").
 
 ## <a id="page-file" />The page file
 
@@ -101,7 +110,7 @@ The board serves the page once, to a frame with an opaque origin, under a strict
 - Run inline script and style, including `eval`.
 - Load scripts, styles and fonts from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` and `unpkg.com`.
 - Show images and media given as `data:` or `blob:` addresses.
-- Post `ready` and `answer` to the board.
+- Post `ready`, `answer` and `cite` to the board.
 
 ## <a id="cannot" />What a page cannot do
 
@@ -134,6 +143,7 @@ Page and board talk only with `window.postMessage`. Every message is a plain obj
 | `answer` | page to board | Hands over a draft answer for one question. |
 | `state` | board to page | Everything the page needs to draw itself. |
 | `closed` | board to page | The ask is over; turn read-only. |
+| `cite` | page to board | Asks the board to show one of the question's declared links, on the user's act. |
 
 Ignore a field or a message type you do not know. Within a major version the contract changes only by addition, such as a new optional field or message type, so a page that ignores what it does not know keeps working.
 

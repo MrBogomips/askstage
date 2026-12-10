@@ -18,7 +18,7 @@ Each link is a row: an icon and its name, as the agent wrote it; its kind, in sm
 
 **Close** or Escape shuts the dialog, and the focus goes back to **Links**.
 
-Nothing opens before you press a control. A link does not open when it arrives, when you point at it, or because a page asks.
+Nothing opens before you press a control. A link does not open when it arrives, when you point at it, or because a page asks it to open. A page may ask the board to show one of its question's links beside the question, marked "Asked by the page", only right after you click or type in the page; a web address or a document is then only listed here, for you to open.
 
 ## <a id="kinds" />The three kinds
 
@@ -128,7 +128,7 @@ On a board you reach over the network (see [Access from your network](/askstage/
 
 ## <a id="privacy" />What links tell the agent
 
-Nothing. Reading or opening a link is not reported to the agent, and a page is told nothing about links and cannot open one. AskStage reads a linked file only to show it in the Markdown view when you ask, and gives its text to the board alone.
+Nothing. Reading or opening a link is not reported to the agent, and a page is told nothing about a link's number, path or address. A page may ask the board to show one of its question's declared links beside the question, on your click or key in the page; it cannot open one. AskStage reads a linked file only to show it in the Markdown view when you ask, and gives its text to the board alone.
 
 AskStage reads more than the links the agent declared only for the Markdown view, and only what the open document addresses as a link or a picture: the Markdown files and the pictures of your project that it writes, and those that the files you follow write in turn, by the rules of a link's file (inside the project, no symbolic link, a size limit). It starts again from the declared link each time and reads each document as it is then, so a link the agent replaces takes its documents and pictures with it. A file you follow is read when you press **Read here**, after its path is shown. The pictures of a document come with it. No file of another type and no file outside the project is read, and nothing is fetched from the web. See [Privacy and security](/askstage/privacy/#links).
 

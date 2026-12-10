@@ -46,13 +46,13 @@ A page can also draw a notice or a button that imitates the board's. The real co
 
 ## <a id="links" />Links open only when you ask
 
-The agent can attach [links](/askstage/links/) to its questions: web addresses and files of your project. AskStage opens or reads one only when you press its control in the Links dialog, and never because a link arrives, a page asks or the agent asks:
+The agent can attach [links](/askstage/links/) to its questions: web addresses and files of your project. AskStage opens or reads one only when you press its control in the Links dialog, and never because a link arrives, a page asks to open it or the agent asks. A page may ask the board to show one of its question's links beside the question, right after you click or type in the page, marked "Asked by the page"; it shows only what the agent declared, and a web address or a document is then only listed in the Links dialog:
 
 - **A web address** opens in a new tab that cannot reach the board and is told nothing about it. The row shows the whole address first.
 - **A Markdown file** is read by AskStage when you press **Read here**, and its text goes to the board alone. Nothing in it runs, and nothing in it is fetched from the web. A picture shows only when it is a file of your project: AskStage reads it and hands it to the board as data. A link to another Markdown file of your project is read when you press **Read here** on it.
 - **A file in its application.** **Open in its application** starts the application your system has for the file, on this machine, only for the file types the [links page](/askstage/links/#types) lists, and never over the network.
 
-Nothing you do with a link is reported to the agent, and a page is told nothing about links. A document can carry what its application acts on, so open one as you would any file of your project.
+Nothing you do with a link is reported to the agent, and a page is told nothing of a link's number, path or address. A document can carry what its application acts on, so open one as you would any file of your project.
 
 ## <a id="no-telemetry" />No telemetry, no model call
 
