@@ -9,7 +9,7 @@ lives. The rules are in the binding documents (`docs/spine.md`, `docs/page-contr
 | Package | Holds |
 |---|---|
 | `contract` | The schemas of every message, the tool definitions, the routes and the limits: what the agent, the shell and a page may send each other |
-| `server` | The session process: the MCP tools, the event log, the board host, the hooks' local API, the notifier, the configuration and the preferences |
+| `server` | The session process: the MCP tools, the event log, the board host, the hooks' local API, the notifier, the configuration, the preferences and the activation state (`state.json`, `server/src/activation-state.ts`) |
 | `mod` | Push delivery into the agent's conversation, built into one hooks module (`hooks/askstage-mod.js`) |
 | `view` | The shell, built into one bundle and inlined into the session process's bundle (`docs/spine.md`, AD-17) |
 

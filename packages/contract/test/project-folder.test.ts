@@ -36,9 +36,13 @@ describe("the .askstage folder", () => {
     expect(MEDIA_FOLDER).toBe(`${ASKSTAGE_FOLDER}/${ASKSTAGE_SUBFOLDERS[1]}`);
   });
 
-  test("the server instructions send the agent to the plugin's skill before its first ask (#51)", () => {
+  test("the server instructions use the tools only once the user has started the skill (#171)", () => {
     expect(SERVER_INSTRUCTIONS).toContain(
-      "Load the `askstage` skill (as a plugin skill, `askstage:askstage`) before your first `ask`",
+      "when the user has started the `askstage` skill (`/askstage`)",
+    );
+    expect(SERVER_INSTRUCTIONS).not.toContain("Load the `askstage` skill");
+    expect(SERVER_INSTRUCTIONS).toContain(
+      "unless an asking rule of the user sends a question here",
     );
   });
 

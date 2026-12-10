@@ -38,7 +38,8 @@ claude plugin install askstage@mrbogomips
 
 Restart Claude Code after installing. The plugin brings the session process (the MCP server
 `askstage` with five tools: `ask`, `update`, `collect`, `fetch` and `snapshot`), the skill that
-teaches the agent to write pages and run a session, and four example pages it copies from.
+teaches the agent to write pages and run a session (you start it with `/askstage`; the
+agent does not load it by itself), and four example pages it copies from.
 
 ## A first session
 

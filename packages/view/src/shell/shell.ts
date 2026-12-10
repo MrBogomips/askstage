@@ -136,6 +136,7 @@ export class Shell {
         },
         state: (state) => {
           this.#state = state;
+          this.#extras.noteActivation(state.activation);
           feedPreferences(state.preferences);
           this.#advance();
           this.#render();

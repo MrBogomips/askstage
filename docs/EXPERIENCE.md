@@ -76,7 +76,7 @@ A page may return a new answer for a question any number of times before it is s
 
 ### Activation
 
-The activation screen shows the mark, the wordmark, the band and the prompt "~/askstage $ <n> questions from your agent", then lifts and the board enters (`DESIGN.md`, Motion). Any key or click lifts it at once; with animation off, the board shows directly. Until the screen is gone the board under it takes no key and no click, so a second click meant for the screen does nothing on the board.
+The activation screen shows the mark, the wordmark, the band and the prompt "~/askstage $ <n> questions from your agent", then lifts and the board enters (`DESIGN.md`, Motion). Any key or click lifts it at once; with animation off, the board shows directly. It shows at the first board of each local calendar day only (the session process keeps the day; Issue #171): every later board that day shows directly. Until the screen is gone the board under it takes no key and no click, so a second click meant for the screen does nothing on the board.
 
 ### Answering
 

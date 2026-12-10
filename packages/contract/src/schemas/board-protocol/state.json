@@ -212,6 +212,10 @@
     },
     "startedAt": {
       "$ref": "urn:askstage:output:time"
+    },
+    "activation": {
+      "description": "Minor 1.6, optional, on a board's opening state only: whether the activation screen shows. Absent, the shell shows it.",
+      "type": "boolean"
     }
   },
   "required": [

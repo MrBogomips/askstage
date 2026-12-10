@@ -38,7 +38,7 @@ const MARK_STAGGER = 70;
 const markFrom = (start: number): Step[] =>
   MARK.map((shape, index) => ({ ...shape, delay: start + index * MARK_STAGGER }));
 
-/** The activation screen: its parts arrive, it holds, then it lifts. 1.85 s in all. */
+/** The activation screen: its parts arrive, it holds, then it lifts. 2.35 s in all. */
 export const ACTIVATION = {
   steps: [
     ...markFrom(0),
@@ -48,7 +48,7 @@ export const ACTIVATION = {
   ] as readonly Step[],
   /** The prompt is typed by a timer, a whole character at a time. */
   prompt: { delay: 650, duration: 550 },
-  liftAt: 1400,
+  liftAt: 1900,
   lift: 450,
 } as const;
 

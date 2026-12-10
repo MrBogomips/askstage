@@ -238,6 +238,8 @@ export const startHost = (
     push?: Pick<CorePorts, "records" | "header">;
     /** What a connect asks for as the look message; none by default, so none is sent. */
     look?: () => Promise<LookMessage | undefined>;
+    /** Whether the activation screen shows, asked once for each connect; none by default. */
+    activation?: () => boolean;
     /** Where the picture route saves; without it the route names nothing. */
     pictures?: HostPictures;
     /** The preferences file's port; without it the preferences live in memory. */
@@ -292,6 +294,7 @@ export const startHost = (
     ...(options.tokens ? { token: () => tokens.shift() ?? `random-${crypto.randomUUID()}` } : {}),
     ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
     ...(options.look ? { look: options.look } : {}),
+    ...(options.activation ? { activation: options.activation } : {}),
     ...(options.tickets ? { ticket: () => tickets.shift() ?? `r${crypto.randomUUID()}` } : {}),
     ...(options.now ? { now: options.now } : {}),
     ...(options.pictures ? { pictures: options.pictures } : {}),

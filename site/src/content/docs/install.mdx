@@ -41,7 +41,7 @@ The marketplace lives in the [MrBogomips/claude-plugins](https://github.com/MrBo
 ## <a id="what-it-adds" />What the plugin adds
 
 - **Five tools for the agent**: `ask`, `update`, `collect`, `fetch` and `snapshot`. Claude Code may show them with a prefix that names the plugin.
-- **A skill** that tells the agent when to use AskStage and how to write question pages, with four example pages to copy from.
+- **A skill** that you start with `/askstage`; it tells the agent how to write question pages and run a session, with four example pages to copy from.
 - **A module and hooks that Claude Code loads with the plugin**: there is nothing more to install. The module brings your answers and chat messages into the agent's conversation as soon as you send them, and lists the asks waiting for you above the prompt in the terminal: a line that counts them, then one row per ask, with its title linked to its board. The hooks apply your [asking rule](#asking-rule). If they do not run, the agent still gets everything you send the next time it checks, and collects your answers before it finishes.
 
 ## <a id="check" />Check that it works

@@ -89,6 +89,12 @@ export type BoardHostOptions = {
    */
   readonly look?: () => Promise<LookMessage | undefined>;
   /**
+   * Whether the activation screen shows, asked once for each connect of a board (minor 1.6): the
+   * answer is the opening state's `activation`. Without it, the state carries none and the shell
+   * shows the screen as an older session process has it do.
+   */
+  readonly activation?: () => boolean;
+  /**
    * Where the feedback dialog's session pictures are saved: the `snapshot` unit's picture store.
    * Without it, `POST /m/<askId>` names no route.
    */
@@ -205,6 +211,7 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       ...(options.limits ? { limits: options.limits } : {}),
       ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
       ...(options.look ? { look: options.look } : {}),
+      ...(options.activation ? { activation: options.activation } : {}),
       ...(options.links === undefined ? {} : { links: options.links }),
       ...(options.opener === undefined ? {} : { opener: options.opener }),
       ...(options.pictures === undefined ? {} : { pictures: options.pictures }),

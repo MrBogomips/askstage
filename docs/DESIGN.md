@@ -131,7 +131,7 @@ One easing curve, `cubic-bezier(.2,.8,.2,1)`, for every timed movement.
 | Moment | What moves | Timing |
 |---|---|---|
 | Activation | The mark's three shapes fly in from left, top and right; the wordmark rises; the band draws; the prompt types | 0 to 1.2 s |
-| Lift | The activation screen slides up and away | starts at 1.4 s, 0.45 s long: 1.85 s in all (Q17) |
+| Lift | The activation screen slides up and away | starts at 1.9 s, 0.45 s long: 2.35 s in all (Q17; the PO's decision of 2026-12-10, Issue #171). Was: starts at 1.4 s, 1.85 s in all |
 | Board entrance | The list slides from the left, the chat from the right, the main area rises | 0.4 s each, staggered 0, 0.1 and 0.2 s |
 | Closing | The board fades (0.3 s), then the mark assembles, the headline rises, the highlighter strokes, the closing screen's parts rise in turn and the figures count up | 1.8 s in all, the fade included; the screen then stays |
 | Status dot | Pulses while the agent works | 1.6 s loop, the only looping animation on the board |
@@ -139,7 +139,8 @@ One easing curve, `cubic-bezier(.2,.8,.2,1)`, for every timed movement.
 | Answers drawer | Opens and closes by its height, pushing the page frame | 0.2 s |
 | Hover | Borders, backgrounds and the primary button's ring | 0.15 s |
 
-- **Limits.** The activation, lift included, and the closing screen's entrance stay under 2 s, as approved in prototype 3 (Q17); every other animation stays under 1 s (D6). The timings are one table in the module, which its style sheet and its tests are both made from. The figures count up in a fixed 0.8 s whatever their value. No animation delays keyboard use: any key or click on the activation screen lifts it at once; while it lifts (0.45 s) the screen still takes the clicks on it and the board under it takes none, and the board takes focus when the screen is gone.
+- **Limits.** The activation, lift included, stays within 2.35 s (the PO's decision of 2026-12-10, Issue #171; was: under 2 s, as approved in prototype 3, Q17), and the closing screen's entrance under 2 s; every other animation stays under 1 s (D6). The timings are one table in the module, which its style sheet and its tests are both made from. The figures count up in a fixed 0.8 s whatever their value. No animation delays keyboard use: any key or click on the activation screen lifts it at once; while it lifts (0.45 s) the screen still takes the clicks on it and the board under it takes none, and the board takes focus when the screen is gone.
+- **Once a day.** The activation screen shows only at the first board of the machine's local calendar day; the session process decides and tells the shell (`shell-seams.md`, section 10). A board it did not show shows directly, as with animation off, and the closing screen is not affected (the PO's decision of 2026-12-10, Issue #171). Was: at every board.
 - **The setting.** Animation on is the default; the user's animation preference (`shell-seams.md`, section 7) or the `animation` token in a token file turns it off, either one. Off means no transition and no keyframe anywhere: the activation screen is not shown and the board shows directly; the closing screen appears at once, whole, with the figures at their final values.
 - **Reduced motion** (#4). When the system asks for reduced motion, the shell behaves as with animation off, whatever the setting says. This differs from the MrBogomips web platform, which keeps its motion: the shell is a working tool opened many times a day.
 

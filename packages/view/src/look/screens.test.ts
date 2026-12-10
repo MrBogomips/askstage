@@ -74,7 +74,7 @@ describe("the activation screen", () => {
     expect(typed.text().length).toBeLessThan("5 questions from your agent".length);
   });
 
-  test("it lifts at its time, the board enters, and it is gone in under 2 s", async () => {
+  test("it lifts at its time, the board enters, and it is gone within 2.35 s", async () => {
     const { env, host, clock, board } = setup();
     let lifted = 0;
     const screen = showActivation(env, host, {
@@ -100,7 +100,7 @@ describe("the activation screen", () => {
     expect(board.attributes.has("inert")).toBe(false);
     expect(lifted).toBe(1);
     expect(clock.now()).toBe(TOTAL);
-    expect(TOTAL).toBeLessThan(2000);
+    expect(TOTAL).toBeLessThanOrEqual(2350);
     await screen.done;
     clock.advance(endOf(BOARD_ENTRANCE));
     expect(board.attributes.has("data-entering")).toBe(false);

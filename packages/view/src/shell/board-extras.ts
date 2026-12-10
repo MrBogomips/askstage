@@ -202,6 +202,19 @@ export class BoardExtras {
 
   // ---- The first showing ----
 
+  /**
+   * The opening state's word on the activation screen (minor 1.6): false when it was shown today.
+   * Kept from the first state only; none, as from an older session process, shows it.
+   */
+  noteActivation(show: boolean | undefined): void {
+    if (this.#activationNoted) return;
+    this.#activationNoted = true;
+    this.#activation = show;
+  }
+
+  #activationNoted = false;
+  #activation: boolean | undefined;
+
   #start(timedOut = false): void {
     const board = this.#board;
     if (this.#started || board === undefined || (!this.#lookKnown && !timedOut)) return;
@@ -209,7 +222,11 @@ export class BoardExtras {
     clearTimeout(this.#startTimer);
     document.body.removeAttribute("data-starting");
     if (board.state.closed === undefined) {
-      this.#brand.activate(board.document.questions.length, () => this.#inView());
+      this.#brand.activate(
+        board.document.questions.length,
+        () => this.#inView(),
+        this.#activation !== false,
+      );
     } else this.#brand.closed(board);
   }
 
