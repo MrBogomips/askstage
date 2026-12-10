@@ -8,7 +8,7 @@ import type { HoldClock } from "../src/shell/links/hold.ts";
 import { renderMarkdown } from "../src/shell/links/markdown.ts";
 import { citedLink } from "../src/shell/links/model.ts";
 import type { Words } from "../src/shell/links/words.ts";
-import { plainForm, plainKeyOf } from "../src/shell/plain-form.ts";
+import { type PlainDrawn, plainForm, plainKeyOf, typedToKeep } from "../src/shell/plain-form.ts";
 import { OverLongMemory } from "../src/shell/plain-overlong.ts";
 
 // A plain question's text and descriptions are Markdown, drawn by the Markdown view's builder, and
@@ -157,7 +157,11 @@ describe("a link in the text", () => {
     expect(markdown?.tagName).toBe("BUTTON");
     expect(markdown?.getAttribute("title")).toBe("Markdown file: docs/notes.md#risks");
     expect(markdown?.getAttribute("aria-label")).toBe(
-      "notes. Markdown file, docs/notes.md#risks: reads here",
+      "Markdown file, docs/notes.md#risks, reads here: notes",
+    );
+    // What the link is and where it goes comes first, the agent's words after.
+    expect(web?.getAttribute("aria-label")?.startsWith("Web page, https://example.com/d#x,")).toBe(
+      true,
     );
     expect(document?.getAttribute("title")).toBe("Document: docs/spec.pdf");
     expect(document?.getAttribute("aria-label")).toContain("opens in its application");
@@ -191,6 +195,37 @@ describe("a link in the text", () => {
     expect(cites(root)).toHaveLength(0);
     expect(root.querySelector("a")).toBeNull();
     expect(root.textContent).toContain("other (docs/other.md)");
+  });
+
+  test("a reference link, an autolink, a bare address, and a titled link draw no citation, though their targets are in the list", () => {
+    const { citations } = rig();
+    const root = form(
+      {
+        text: [
+          "[ref][r] [shortcut] <https://example.com/d#x> https://example.com/d#x",
+          '[titled](docs/notes.md "title") [also](<docs/spec.pdf>)',
+          "[r]: docs/notes.md",
+          "[shortcut]: docs/spec.pdf",
+        ].join("\n\n"),
+      },
+      citations,
+    );
+    expect(cites(root)).toHaveLength(0);
+    expect(root.querySelector("a")).toBeNull();
+    // Their words and their targets show as text.
+    expect(root.textContent).toContain("ref (docs/notes.md)");
+  });
+
+  test("a label that breaks the label rule draws no citation either", () => {
+    const { citations } = rig();
+    const root = form({ text: "[\u202egnp.md](docs/notes.md)" }, citations);
+    expect(cites(root)).toHaveLength(0);
+  });
+
+  test("a line shaped like a reference definition is drawn as its text, never dropped", () => {
+    const root = form({ text: "Danger.\n\n[Note]: irreversible" });
+    const text = root.querySelector('[data-shell="plain-text"]') as HTMLElement;
+    expect(text.textContent).toContain("[Note]: irreversible");
   });
 
   test("the question's links name a citation by their numbers: the key and the target decide", () => {
@@ -375,6 +410,29 @@ describe("the options", () => {
     expect(foot.querySelector('[data-shell="plain-options"]')).not.toBeNull();
     expect(foot.querySelector('[data-shell="plain-free"]')).not.toBeNull();
     expect(foot.contains(root.querySelector('[data-shell="plain-text"]'))).toBe(false);
+  });
+});
+
+describe("the text typed in the free answer across a drawing", () => {
+  const drawn = (over: Partial<PlainDrawn> = {}): PlainDrawn => ({
+    id: "q",
+    wording: 1,
+    held: "null",
+    readOnly: false,
+    ...over,
+  });
+
+  test("a drawing that changes nothing but the links keeps it", () => {
+    expect(typedToKeep(drawn(), drawn(), "half a thought")).toBe("half a thought");
+  });
+
+  test("a changed held answer, a form that closed or was closed, another wording or question shows what the session holds", () => {
+    expect(typedToKeep(drawn(), drawn({ held: '"d7"' }), "typed")).toBeUndefined();
+    expect(typedToKeep(drawn(), drawn({ readOnly: true }), "typed")).toBeUndefined();
+    expect(typedToKeep(drawn({ readOnly: true }), drawn(), "typed")).toBeUndefined();
+    expect(typedToKeep(drawn(), drawn({ wording: 2 }), "typed")).toBeUndefined();
+    expect(typedToKeep(drawn(), drawn({ id: "r" }), "typed")).toBeUndefined();
+    expect(typedToKeep(undefined, drawn(), "typed")).toBeUndefined();
   });
 });
 

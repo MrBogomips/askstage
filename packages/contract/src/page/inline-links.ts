@@ -9,8 +9,10 @@
 // What is a link here: a `[label](target)` outside a fenced code block and a code span, whose
 // target holds no blank or control character, with balanced parentheses and no title. A picture
 // (`![alt](target)`) is not a link. An indented code block is not told from a paragraph, so a link
-// written in one counts. Pure ECMAScript: no `URL`, no runtime API. One pass over the text for the
-// code, one for the brackets, so a text costs its length.
+// written in one counts. Pure ECMAScript: no `URL`, no runtime API. A pass over the text for the
+// code, one for the brackets and one for the parentheses, each a stack that never looks back, so a
+// text costs its length (T-16, "the parser's work": the session process scans a text only within
+// the limits of its question).
 
 import { PAGE_LIMITS } from "./limits.ts";
 import { resolveLinkTarget } from "./link-target.ts";
@@ -19,7 +21,9 @@ import { checkLink, type LinkInput, linkFileFault, linkUrlFault } from "./links.
 /** A link as the text writes it: the words between the brackets and the target between the parentheses. */
 export type WrittenLink = { readonly label: string; readonly target: string };
 
-const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
+// A fence opens with three backticks or tildes; the info string of a backtick fence holds no
+// backtick, else the line is a code span's opening and no fence.
+const FENCE_OPEN = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/;
 
 // Whether `line` closes a fence of `mark` repeated `length` times at least: the same mark, then
 // only blanks.
@@ -87,33 +91,45 @@ const pairsOf = (text: string): Pair[] => {
   return pairs.sort((a, b) => a.open - b.open);
 };
 
-// The target that starts at `from` (just after a `(`) and the position after its closing `)`, or
-// undefined when a blank or the end of the text comes first. Parentheses inside it must be balanced.
-const targetAt = (
-  text: string,
-  from: number,
-): { readonly target: string; readonly end: number } | undefined => {
-  let depth = 0;
-  for (let at = from; at < text.length; at += 1) {
+// For each `(` of a paragraph, the position of the `)` that closes it, in one pass: a stack of the
+// open parentheses that a blank or a control character empties (a target holds none), and a `)` that
+// closes none is no one's. A `(` that closes nowhere has no entry.
+const closersOf = (text: string): Map<number, number> => {
+  const closers = new Map<number, number>();
+  let open: number[] = [];
+  for (let at = 0; at < text.length; at += 1) {
     const char = text[at] as string;
-    if (isTargetBreak(char)) return undefined;
-    if (char === "(") depth += 1;
+    if (isTargetBreak(char)) open = [];
+    else if (char === "(") open.push(at);
     else if (char === ")") {
-      if (depth === 0)
-        return at === from ? undefined : { target: text.slice(from, at), end: at + 1 };
-      depth -= 1;
+      const opened = open.pop();
+      if (opened !== undefined) closers.set(opened, at);
     }
   }
-  return undefined;
+  return closers;
+};
+
+// The target of the link whose `(` stands at `open`, and the position after its `)`, or undefined
+// when a blank or the end of the text comes first or the target is empty.
+const targetAt = (
+  text: string,
+  open: number,
+  closers: ReadonlyMap<number, number>,
+): { readonly target: string; readonly end: number } | undefined => {
+  const close = closers.get(open);
+  return close === undefined || close === open + 1
+    ? undefined
+    : { target: text.slice(open + 1, close), end: close + 1 };
 };
 
 // The links of one paragraph.
 const linksOfParagraph = (text: string): WrittenLink[] => {
   const found: WrittenLink[] = [];
   let resume = 0;
+  const closers = closersOf(text);
   for (const pair of pairsOf(text)) {
     if (pair.open < resume || text[pair.close + 1] !== "(") continue;
-    const target = targetAt(text, pair.close + 2);
+    const target = targetAt(text, pair.close + 1, closers);
     if (target === undefined) continue;
     resume = target.end;
     if (pair.image) continue;
@@ -181,6 +197,17 @@ export type InlineLink =
 
 const WEB = /^https?:/i;
 
+// Whether an anchor, as written and with its percent-escapes resolved, is a name a link may have.
+const anchorShows = (anchor: string): boolean => {
+  const forms = [anchor];
+  try {
+    forms.push(decodeURIComponent(anchor));
+  } catch {
+    // A malformed escape: the anchor as written is what is looked at.
+  }
+  return forms.every((form) => checkLink({ name: form, url: "https://a" })?.field !== "name");
+};
+
 /** The checks a project file's target takes, worded for a refusal. */
 const FILE_REASONS = {
   text: "is not text of 1 to 1,024 characters without a control character",
@@ -224,6 +251,13 @@ export const inlineLinkOf = (written: WrittenLink): InlineLink => {
       };
     }
     return { ok: false, reason: FILE_REASONS[resolved.reason] };
+  }
+  // An anchor is held to what a link's name is: it is shown, in a title and in the dialog's row.
+  if (resolved.fragment !== undefined && !anchorShows(resolved.fragment)) {
+    return {
+      ok: false,
+      reason: `has an anchor that is not one line of 1 to ${PAGE_LIMITS.linkNameChars} characters that shows something, with no control, format or invisible character`,
+    };
   }
   return {
     ok: true,

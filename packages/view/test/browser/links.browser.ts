@@ -707,16 +707,23 @@ describe("a plain question's citations (Issue #162)", () => {
       ).getBoundingClientRect();
       const rect = foot.getBoundingClientRect();
       return {
+        long: (document.querySelector('[data-shell="plain"]') as HTMLElement).hasAttribute(
+          "data-long",
+        ),
         scrolls: brief.scrollHeight > brief.clientHeight,
         footIn: rect.top >= frame.top && rect.bottom <= frame.bottom + 1,
         share: rect.height / frame.height,
       };
     });
+    expect(geometry.long).toBe(true);
     expect(geometry.scrolls).toBe(true);
     expect(geometry.footIn).toBe(true);
     expect(geometry.share).toBeLessThanOrEqual(0.59);
     // Nothing opens in the first second.
     await sleep(1100);
+    const topBefore = await board
+      .part("plain-brief")
+      .evaluate((box) => box.getBoundingClientRect().top);
     const web = text.locator("a.as-cite");
     expect(await web.getAttribute("title")).toBe(`Web page: ${VENDOR}`);
     expect(await web.getAttribute("href")).toBe(VENDOR);
@@ -726,6 +733,10 @@ describe("a plain question's citations (Issue #162)", () => {
     expect(await popup.evaluate(() => window.opener)).toBeNull();
     await popup.close();
     expect(await board.part("opened").textContent()).toBe(`Opened in a new tab: ${VENDOR}`);
+    // The line had its room already: the question did not move.
+    expect(await board.part("plain-brief").evaluate((box) => box.getBoundingClientRect().top)).toBe(
+      topBefore,
+    );
     await text.getByRole("button", { name: /the report/ }).click();
     await until(
       async () =>
@@ -749,6 +760,46 @@ describe("a plain question's citations (Issue #162)", () => {
     // The options still answer: the foot is the form's.
     await board.page.keyboard.press("Escape");
     await board.page.locator('[data-option="b"]').click();
+    await board.close();
+  });
+
+  test("a short text with many options is drawn as ever: the form scrolls, nothing is pinned", async () => {
+    counter += 1;
+    const board = await Board.open(
+      world,
+      await world.session.ask({
+        askId: `short-${counter}`,
+        title: "Decision",
+        questions: [
+          {
+            id: "pick",
+            title: "Pick",
+            plain: {
+              text: "Which one?",
+              options: Array.from({ length: 12 }, (_, at) => ({
+                id: `o${at}`,
+                label: `Option ${at}`,
+                description: "A line of words that says what the option does.",
+              })),
+            },
+          },
+        ],
+      }),
+    );
+    await board.part("plain-text").waitFor();
+    await sleep(300);
+    const form = await board.page.evaluate(() => {
+      const box = document.querySelector('[data-shell="plain"]') as HTMLElement;
+      const brief = document.querySelector('[data-shell="plain-brief"]') as HTMLElement;
+      const list = document.querySelector('[data-shell="plain-options"]') as HTMLElement;
+      return {
+        long: box.hasAttribute("data-long"),
+        // The options start right under the text, not at the foot of a clamped box.
+        gap: list.getBoundingClientRect().top - brief.getBoundingClientRect().bottom,
+      };
+    });
+    expect(form.long).toBe(false);
+    expect(form.gap).toBeLessThan(40);
     await board.close();
   });
 

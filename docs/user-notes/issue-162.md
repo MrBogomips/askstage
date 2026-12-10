@@ -10,7 +10,7 @@ A long text scrolls in a box of its own. The options and the free answer stay at
 
 ## Links in the text: citations
 
-When the agent writes a link in the text or in an option's description, you see a small control in the sentence: an icon for the kind of link, then the agent's words. Pointing at it shows its kind and its whole target, for example "Markdown file: docs/requirements.md#fr-12"; a screen reader reads the same. The title is made from the link, not from the agent's words, so read it before you click if the words could mislead.
+When the agent writes a link in the text or in an option's description, you see a small control in the sentence: an icon for the kind of link, then the agent's words. Pointing at it shows its kind and its whole target (a screen reader hears them first, then the agent's words), for example "Markdown file: docs/requirements.md#fr-12"; a screen reader reads the same. The title is made from the link, not from the agent's words, so read it before you click if the words could mislead.
 
 | Kind | Icon | One click |
 |---|---|---|
@@ -18,13 +18,13 @@ When the agent writes a link in the text or in an option's description, you see 
 | Document (PDF, Word, Excel, a picture...) | page with a folded corner, with an arrow | asks your system to open it in its application |
 | Markdown file | page with lines | opens in the board's Markdown view, scrolled to the heading the link names when the document has it |
 
-Under the head of the question a line says what happened: "Opened in a new tab: <address>", "Asked your system to open <file>.", or why nothing opened ("Not opened: the file is no longer there, or is no longer a plain file of the project."). It goes when the question is drawn again.
+Under the head of the question a line, which keeps its room so nothing moves when it appears, says what happened: "Opened in a new tab: <address>", "Asked your system to open <file>.", or why nothing opened ("Not opened: the file is no longer there, or is no longer a plain file of the project."). It goes when the question is drawn again.
 
 A citation does nothing in the first second after the question is drawn or drawn again; it looks dimmed until then. This is so a click aimed at what was on the screen before cannot land on what is there now.
 
 On a board you reach over the network, a document cannot be opened in an application (it would open on the machine that runs the agent): its citation has no arrow and opens the Links dialog at that link instead.
 
-A link the agent writes that is not one of the question's links, for example a link with a title or a bare address, shows as its words with the target in parentheses, and is not a control.
+A link the agent writes that is not one of the question's links, for example a link with a title, a reference link, an autolink or a bare address, shows as its words with the target in parentheses, and is not a control.
 
 An option's links stand in a row under the option, outside its button, so opening one never chooses the option. The option's description is drawn as words inside the button.
 
@@ -37,7 +37,7 @@ An option's links stand in a row under the option, outside its button, so openin
 - `plain.text` and `plain.options[].description` are Markdown, 4,000 characters each.
 - A link is `[label](target)`. The target is an `http` or `https` address, or a path of the project from its root, optionally followed by `#anchor`; a path's segments may be percent-encoded (`docs/my%20file.md`).
 - Each link must pass the checks of a declared link: the same file types, the file must exist when the question is asked or changed, no symbolic link, no second name. A line range such as `src/a.ts:12-25` is refused like any file of a type that is not listed.
-- A question has at most 10 links, written and declared together; a target counts once.
+- A question has at most 10 links, written and declared together; a target cited twice counts once, but two declared links to one file stay two links.
 - Replacing a question's `plain` or its `links` derives the list again: the old links stop working, and the board draws the question again.
 - `fetch` returns the question as the agent wrote it, with its declared links; it never returns the derived list.
 
@@ -57,5 +57,5 @@ You may see "Not opened: this link is no longer one of the session's links" when
 ## Known limits
 
 - A citation of a web page opens the address that was on the screen when you clicked it. If the agent replaced the links in the same moment, the new links appear a moment later.
-- Text you typed in the free answer, and not yet saved (the last 400 milliseconds), is kept when the question is drawn again for a changed list of links; it is lost when the agent rewords the question.
+- Text you typed in the free answer and the board has not yet passed on (the last 400 milliseconds) is kept when the question is drawn again only because the agent changed its links. If the agent changed the answer held, closed the question or reworded it, the box shows what the session holds.
 - A link written inside an indented code block still counts as a link for the checks, because the board cannot tell that block from a paragraph; write code in a fenced block.

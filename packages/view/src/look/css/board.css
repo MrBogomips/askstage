@@ -292,16 +292,15 @@ textarea.as-field,
   gap: 0;
   min-height: 0;
   padding: 0;
-  overflow: hidden;
+  overflow: auto;
 }
 
-/* The text scrolls in its own box and what asks stays in view: the box shrinks, never grows, so a
-   short question has its options right under its text, and a long one leaves them at the foot. */
+/* A short question is drawn as it always was: the form scrolls in its frame, the options right under
+   the text. A long text (the shell sets `data-long`, `plain-pin.ts`) scrolls in its own box and what
+   asks stays in view: the box shrinks, never grows, and the foot keeps at most 58% of the frame. */
 .as-brief {
-  flex: 0 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
   padding: var(--space-5) var(--space-5) var(--space-4);
-  overflow: auto;
 }
 
 .as-foot {
@@ -309,8 +308,21 @@ textarea.as-field,
   flex-direction: column;
   flex: 0 0 auto;
   gap: var(--space-4);
-  max-height: 58%;
   padding: var(--space-3) var(--space-5) var(--space-5);
+}
+
+.as-plain[data-long] {
+  overflow: hidden;
+}
+
+.as-plain[data-long] > .as-brief {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.as-plain[data-long] > .as-foot {
+  max-height: 58%;
   overflow: auto;
 }
 

@@ -16,7 +16,12 @@
 //
 // Only the lexer of the parser is used: no renderer, no function that returns HTML.
 
-import { resolveLinkTarget } from "@askstage/contract";
+import {
+  inlineLinkOf,
+  resolveLinkTarget,
+  scanInlineLinks,
+  type WrittenLink,
+} from "@askstage/contract";
 import type { Token, Tokens } from "marked";
 import { el } from "../dom.ts";
 import { splitFrontMatter } from "./front-matter.ts";
@@ -156,10 +161,31 @@ const picture = (token: Tokens.Image, ctx: Context): Child[] => {
   return [place];
 };
 
+/** The link `token` is, when its source is exactly `[label](target)` and the contract accepts it. */
+const writtenLink = (token: Tokens.Link): WrittenLink | undefined => {
+  const [first] = scanInlineLinks(token.raw);
+  if (first === undefined || token.raw !== `[${first.label}](${first.target})`) return undefined;
+  return inlineLinkOf(first).ok ? first : undefined;
+};
+
+/** A link that is no citation: its words, then its target, as text. */
+const asText = (token: Tokens.Link, words: readonly Child[]): Child[] => {
+  const shown = words.map((word) => (typeof word === "string" ? word : (word.textContent ?? "")));
+  if (shown.join("") === token.href) return [...words];
+  return [...words, " (", node("bdi", {}, token.href), ")"];
+};
+
 // A link opens nothing: the view shows the bar for it. A link with no words shows its address.
 const link = (token: Tokens.Link, depth: number, ctx: Context): Child[] => {
   const words = inlines(token.tokens, depth + 1, ctx);
-  if (ctx.make !== undefined) return [...ctx.make(token.href, words)];
+  if (ctx.make !== undefined) {
+    // A plain question's text: a citation only for a link written `[label](target)` as the contract's
+    // scanner reads it and whose label passes the label rule; every other link token (a reference, an
+    // autolink, a bare address, one with a title) is its words and its target, as text.
+    const written = writtenLink(token);
+    if (written === undefined) return [...asText(token, words)];
+    return [...ctx.make(written.target, words)];
+  }
   const button = node(
     "button",
     { type: "button", class: "as-doc-link" },
@@ -270,7 +296,11 @@ const raw = (token: Token): Child[] => [node("pre", AUTO, token.raw.replace(/\n+
 
 const block = (token: Token, depth: number, ctx: Context): Child[] => {
   // Blank lines and definitions draw nothing, nor does the task item's box here: the item draws it.
-  if (token.type === "space" || token.type === "def" || token.type === "checkbox") return [];
+  if (token.type === "space" || token.type === "checkbox") return [];
+  // A line shaped like a reference definition is text in a plain question, which has no use for one.
+  if (token.type === "def") {
+    return ctx.make === undefined ? [] : [node("p", AUTO, token.raw.replace(/\n+$/, ""))];
+  }
   if (depth > MAX_DEPTH) return raw(token);
   switch (token.type) {
     case "heading":

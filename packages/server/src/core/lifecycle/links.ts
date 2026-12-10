@@ -127,16 +127,23 @@ export const deriveLinks = (
     if (!byTarget.has(key)) byTarget.set(key, checked.link);
   }
   const cited = byTarget.size;
+  const links = [...byTarget.values()];
+  const place = new Map([...byTarget.keys()].map((key, index) => [key, index]));
+  const named = new Set<string>();
   for (const link of declared ?? []) {
     const key = linkTargetKey(link);
-    // The declared name wins for a target that is cited too; its place in the list stays.
-    byTarget.set(key, link);
+    const at = place.get(key);
+    // A declared link names a cited target, in its place and with its name, once; declared links
+    // are never merged with one another (as in 1.2), nor is a second one with a cited target.
+    if (at !== undefined && !named.has(key)) {
+      links[at] = link;
+      named.add(key);
+    } else links.push(link);
   }
-  const links = [...byTarget.values()];
   if (links.length > PAGE_LIMITS.questionLinks) {
     return {
       ok: false,
-      detail: `the question has ${links.length} links, those its text and its options' descriptions cite and those it declares together, more than the ${PAGE_LIMITS.questionLinks} allowed (a target cited or declared twice counts once)`,
+      detail: `the question has ${links.length} links, those its text and its options' descriptions cite and those it declares together, more than the ${PAGE_LIMITS.questionLinks} allowed (a target cited twice counts once; a declared link always counts)`,
     };
   }
   return { ok: true, links, cited };

@@ -211,9 +211,11 @@ const plainProblems = (
   plain: unknown,
   at: Segments,
   problems: Problems,
+  scanLinks = true,
 ): void => {
   if (!isRecord(plain)) return;
-  inlineLinkProblems(wording, request, plain, at, problems);
+  // A question over its size, or past the 100th, is refused for that: its text is not read for links.
+  if (scanLinks) inlineLinkProblems(wording, request, plain, at, problems);
   if (!Array.isArray(plain.options)) return;
   const seen = new Set<string>();
   plain.options.forEach((option, index) => {
@@ -263,9 +265,17 @@ const questionProblems = (
   if (!isRecord(question)) return;
   oneLine(wording, request, [...at, "title"], question.title, L.titleChars, problems);
   oneLine(wording, request, [...at, "topic"], question.topic, L.topicChars, problems);
-  plainProblems(wording, request, question.plain, [...at, "plain"], problems);
-  linksProblems(wording, request, question.links, [...at, "links"], problems);
   const size = JSON.stringify(question).length;
+  const past = at[0] === "questions" && Number(at[1]) >= L.questions;
+  plainProblems(
+    wording,
+    request,
+    question.plain,
+    [...at, "plain"],
+    problems,
+    !past && size <= L.questionChars,
+  );
+  linksProblems(wording, request, question.links, [...at, "links"], problems);
   if (size > L.questionChars) {
     const message = `{where} is refused: it takes ${size} characters as JSON text, more than the ${L.questionChars} allowed`;
     problems.push(problemAt(wording, request, at, message, expectedAt(wording, at)));

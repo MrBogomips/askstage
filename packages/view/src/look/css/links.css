@@ -240,13 +240,18 @@
   font-size: var(--text-small);
 }
 
-/* What a citation's direct opening did, under the page's head. */
+/* What a citation's direct opening did, under the page's head: one line that keeps its room while a
+   plain question is shown (`data-reserve`), so that its coming never moves the question; the whole
+   text is in its title. */
 .as-opened {
   margin: 0;
   padding: 4px var(--space-3);
   color: var(--muted);
   font-size: var(--text-small);
-  overflow-wrap: anywhere;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .as-opened[data-outcome="refused"] {
@@ -255,6 +260,12 @@
 
 .as-opened[hidden] {
   display: none;
+}
+
+.as-opened[hidden][data-reserve] {
+  display: block;
+  visibility: hidden;
+  min-height: calc(var(--text-small) * 1.5 + 8px);
 }
 
 /* The Markdown view (DESIGN.md, section 1, "The Markdown view"): the window but for a 24 px margin, at

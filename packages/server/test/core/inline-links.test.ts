@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { UpdateAction } from "@askstage/contract";
-import { created, DELIVERY, openView } from "./fakes.ts";
+import { created, createdPaged, DELIVERY, openView } from "./fakes.ts";
 
 // The links a plain question writes in its text and its options' descriptions (page contract, 3.1,
 // added in 1.3): one derived set per question, the cited links in order, then the declared ones
@@ -57,6 +57,27 @@ describe("the derived set", () => {
       { key: 1, name: "Declared notes", kind: "markdown", file: "docs/notes.md" },
       { key: 2, name: "c", kind: "web", url: "https://example.com/p" },
     ]);
+  });
+
+  test("declared links of one target are not merged with each other (as in 1.2); a cited one takes the first's name", async () => {
+    const twice = [
+      { name: "Notes, first", file: "docs/notes.md" },
+      { name: "Notes, again", file: "docs/notes.md" },
+    ];
+    // A page question: its declared links stay two, as 1.2 kept them.
+    const paged = await createdPaged({
+      questions: [
+        { id: "guarantee", title: "G", links: twice },
+        { id: "retries", title: "R" },
+        { id: "rollout", title: "O" },
+      ] as never,
+      pages: [{ file: DELIVERY, questions: ["guarantee", "retries", "rollout"] }] as never,
+    });
+    expect(
+      openView(paged.core.board(paged.askId)).document.questions[0]?.links?.map(({ name }) => name),
+    ).toEqual(["Notes, first", "Notes, again"]);
+    const cited = await ask({ text: "[n](docs/notes.md)" }, twice);
+    expect(linksOf(cited)?.map(({ name }) => name)).toEqual(["Notes, first", "Notes, again"]);
   });
 
   test("a link written in a code span or a fenced block is no link, and a picture is none", async () => {

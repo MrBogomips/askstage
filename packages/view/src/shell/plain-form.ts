@@ -25,6 +25,35 @@ const FREE_ID = "as-plain-free";
 export const plainKeyOf = (question: BoardQuestion, value: unknown): string =>
   `${question.id}:${question.wording}:${(question.links ?? []).map(({ key }) => key).join(",")}:${JSON.stringify(value ?? null)}`;
 
+/** What a drawing of the plain form was made from. */
+export type PlainDrawn = {
+  readonly id: string;
+  readonly wording: number | string;
+  /** The held answer's value as JSON text. */
+  readonly held: string;
+  readonly readOnly: boolean;
+};
+
+/**
+ * What the user typed in the free answer and the form still holds, kept across a drawing: only when
+ * the drawing is of the same question and wording, the form was and is open to answer, and the
+ * answer held is the one the form on screen was drawn from or handed over. Any other drawing (the
+ * agent changed the held answer, the form closed) shows what the session holds, never a stale text.
+ */
+export const typedToKeep = (
+  before: PlainDrawn | undefined,
+  now: PlainDrawn,
+  typed: string | undefined,
+): string | undefined =>
+  before !== undefined &&
+  !before.readOnly &&
+  !now.readOnly &&
+  before.id === now.id &&
+  before.wording === now.wording &&
+  before.held === now.held
+    ? typed
+    : undefined;
+
 export type PlainFormOptions = {
   readonly question: BoardQuestion & { readonly plain: PlainQuestion };
   /** The held draft's value, or none. */

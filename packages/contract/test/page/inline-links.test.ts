@@ -44,6 +44,18 @@ describe("scanInlineLinks", () => {
     expect(performance.now() - start).toBeLessThan(500);
   });
 
+  test("a text of unclosed link openings is read in one pass, not once from each of them", () => {
+    // 4,000 characters of "[](": each opening a quadratic reader would look to the end from.
+    const start = performance.now();
+    expect(scanInlineLinks("[](".repeat(1333))).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(100);
+  });
+
+  test("a backtick fence whose info string holds a backtick is no fence: the link after it counts", () => {
+    expect(targets("```a`b\n[x](docs/a.md)\n```")).toEqual(["docs/a.md"]);
+    expect(targets("```ts\n[x](docs/a.md)\n```")).toEqual([]);
+  });
+
   test("reads the text and then each description, in order, naming the field", () => {
     const sites = linkSitesOf({
       text: "[t](docs/t.md)",
@@ -54,6 +66,19 @@ describe("scanInlineLinks", () => {
       ["options[0].description", 0],
       ["options[2].description", 2],
     ]);
+  });
+});
+
+describe("inlineLinkOf: the anchor", () => {
+  test("an anchor with a direction-control character, written or percent-escaped, is refused as a name is", () => {
+    for (const anchor of ["x\u202e", "x%E2%80%AE", "a\u0007b"]) {
+      const checked = inlineLinkOf({ label: "a", target: `docs/a.md#${anchor}` });
+      expect(checked.ok).toBe(false);
+    }
+    expect(inlineLinkOf({ label: "a", target: "docs/a.md#fr-12" })).toMatchObject({
+      ok: true,
+      anchor: "fr-12",
+    });
   });
 });
 

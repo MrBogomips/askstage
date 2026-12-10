@@ -109,7 +109,9 @@ export class Citations {
     const title = `${KIND_WORDS[link.kind]}: ${whole}`;
     const direct = link.kind === "web" || (link.kind === "document" && !this.#deps.network());
     const action = link.kind === "document" && !direct ? "shows the link" : CITE_ACTION[link.kind];
-    const name = `${textOf(label)}. ${KIND_WORDS[link.kind]}, ${whole}: ${action}`;
+    // The name opens with what the link is and where it goes, then the agent's words: the label cannot
+    // come first and lead the reader.
+    const name = `${KIND_WORDS[link.kind]}, ${whole}, ${action}: ${textOf(label)}`;
     const content: Child[] = [
       icon(KIND_ICON[link.kind], "s"),
       el("bdi", {}, ...label),
@@ -118,8 +120,11 @@ export class Citations {
     if (link.kind === "web") {
       const checked = webAddressOf(link.url ?? "");
       if (checked.ok) return this.#web(checked.address, content, title, name);
-      return this.#button(content, title, `${textOf(label)}. ${title}: shows the link`, () =>
-        this.#deps.showInLinks(link.key),
+      return this.#button(
+        content,
+        title,
+        `${KIND_WORDS[link.kind]}, ${whole}, shows the link: ${textOf(label)}`,
+        () => this.#deps.showInLinks(link.key),
       );
     }
     if (link.kind === "markdown") {
