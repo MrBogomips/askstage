@@ -102,7 +102,7 @@ A citation can specify lines, such as `src/retry.ts:40-58`, or a heading in a Ma
 
 ### <a id="formatted" />Formatted or source
 
-Cited lines of a Markdown file are shown formatted, with a few lines of context around them. **Source** shows them as written.
+Cited lines of a Markdown file appear formatted, with a few lines of context around them. **Source** shows them as written.
 
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={fileFormattedDark} alt="A question citing a section of a specification; beside it the cited section is shown formatted: its heading, a paragraph and a table" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={fileFormattedLight} alt="A question citing a section of a specification; beside it the cited section is shown formatted: its heading, a paragraph and a table" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
@@ -129,12 +129,12 @@ If a file cannot be displayed, the view explains why in place of the document: t
 
 ## <a id="enlarged" />The enlarged view and the agent
 
-**Enlarge the view** (⤢) opens the file in a large window, with the chat beside it. A message you send there tells the agent which file and lines you are reading; select a passage, or click a block, to narrow it down.
+**Enlarge the view** (⤢) opens the file in a large window, with the chat beside it. A message you send there tells the agent which file and lines you are reading. Select a passage or click a block to narrow the focus.
 
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={fileChatDark} alt="The enlarged view of a specification: a table row selected, and beside it the chat, where the question about that row and the agent's answer are shown" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={fileChatLight} alt="The enlarged view of a specification: a table row selected, and beside it the chat, where the question about that row and the agent's answer are shown" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
-**Ask the agent about this** pins a question to a passage, in a Markdown file or in source code alike. The agent's answer appears in the passage's thread.
+**Ask the agent about this** pins a question to a passage in Markdown files and source code alike. The agent's answer appears in the thread for that passage.
 
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={fileThreadDark} alt="The enlarged view of a source file: lines 19 to 23 marked, a numbered pin beside them, and in the Threads column the question about them with the agent's answer" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={fileThreadLight} alt="The enlarged view of a source file: lines 19 to 23 marked, a numbered pin beside them, and in the Threads column the question about them with the agent's answer" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
@@ -152,7 +152,7 @@ When you reach a board over the network ([Access from your network](/askstage/la
 
 ## <a id="privacy" />What links tell the agent
 
-Only what you write to it. Reading or opening a link is not reported to the agent; a message you send from the [enlarged view](#enlarged) carries the file's path, the lines and the passage you selected. An agent's page learns nothing about a link's path or address. AskStage reads a linked file only when you ask to view it, and for a Markdown file it reads only the project files and pictures that the file links to. See [Privacy and security](/askstage/privacy/#links).
+Only what you write to it. Reading or opening a link is not reported to the agent. A message you send from the [enlarged view](#enlarged) carries the file path, the lines and the passage you selected. An agent's page learns nothing about a link's path or address. AskStage reads a linked file only when you ask to view it. For a Markdown file, it reads only the project files and pictures linked from that file. See [Privacy and security](/askstage/privacy/#links).
 
 ## <a id="types" />File types
 
