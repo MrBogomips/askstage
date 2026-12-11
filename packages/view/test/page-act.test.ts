@@ -83,12 +83,4 @@ describe("AnswerActs: an answer is taken only on the user's act", () => {
     act();
     expect(acts.take()).toBe("no-user-act");
   });
-
-  test("the page shown goes: its act goes with it, and its timer", () => {
-    const { acts, polls } = make();
-    expect(acts.take()).toBeUndefined();
-    acts.reset();
-    expect(polls.size).toBe(0);
-    expect(acts.take()).toBeUndefined();
-  });
 });

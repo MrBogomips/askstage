@@ -14,7 +14,7 @@ None are added.
 
 ## What can go wrong
 
-- **A second Confirm, pressed within about five seconds of your last click in the page, is not taken.** The board cannot tell a new click from the one before while the browser still counts the first as recent. The notice appears, the page shows the answer as not held, and the second press works once about five seconds have passed since your last click or key in the page. A confirm pressed on another page's question works at once.
+- **A second Confirm, pressed within about five seconds of your last click in the page, is not taken.** The board cannot tell a new click from the one before while the browser still counts the first as recent. The notice appears, the page shows the answer as not held, and the second press works once about five seconds have passed since your last click or key in the page.
 - **Nothing is taken when the focus is outside the page,** for example after you click on the board's own buttons: click in the page, then Confirm.
 - **The board cannot see that the click was on Confirm.** Any click or key of yours in the page, within about five seconds before a page answers, counts, so a page that shows one thing and hands over another still can (the threat model lists it as an open point, T-4 and T-16). Open the value before you send it, as before. In a browser where a page can take the focus by itself, a click anywhere on the board within about five seconds is enough.
 - **A page that answers on every key you type** holds only the first key's answer, and the board refuses the rest. Tell the agent to give the page a Confirm.

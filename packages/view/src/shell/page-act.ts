@@ -53,11 +53,6 @@ export class AnswerActs {
     return undefined;
   }
 
-  /** The page shown goes: its act goes with it. */
-  reset(): void {
-    this.#unlatch();
-  }
-
   #latch(): void {
     this.#latched = true;
     this.#stopPolling();

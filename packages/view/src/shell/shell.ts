@@ -517,7 +517,6 @@ export class Shell {
     this.#slot?.stop();
     this.#slot = undefined;
     this.#trickle.clear();
-    this.#answerActs.reset();
     this.#forgetRefusals();
   }
 
