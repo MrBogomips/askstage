@@ -22,6 +22,8 @@ All notable changes to AskStage are listed here, newest first. Each release has 
 
 - The skill writes every reference as a whole link (a path from the project root, or a full
   `https://` address) and prefers a heading anchor to line numbers.
+- While an ask is open, the skill keeps the follow-up on the board: a clarification goes in the chat
+  and a review or a decision in a question, never in the terminal.
 
 ### Fixed
 
