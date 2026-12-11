@@ -725,7 +725,10 @@ describe("a plain question's citations (Issue #162)", () => {
       .part("plain-brief")
       .evaluate((box) => box.getBoundingClientRect().top);
     const web = text.locator("a.as-cite");
-    expect(await web.getAttribute("title")).toBe(`Web page: ${VENDOR}`);
+    // Since Issue #196 the kind and the whole target are in the accessible name, and the tooltip
+    // replaces the title.
+    expect(await web.getAttribute("title")).toBeNull();
+    expect(await web.getAttribute("aria-label")).toStartWith(`Web page, ${VENDOR}`);
     expect(await web.getAttribute("href")).toBe(VENDOR);
     const [popup] = await Promise.all([board.page.waitForEvent("popup"), web.click()]);
     await popup.waitForLoadState("domcontentloaded");
