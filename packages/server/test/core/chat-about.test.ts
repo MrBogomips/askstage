@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ABOUT_QUOTE_CHARS, type ShellCommand } from "@askstage/contract";
+import { ABOUT_QUOTE_CHARS } from "@askstage/contract";
+import type { ShellCommand } from "../../src/core/index.ts";
 import { ASK_ID, created, openView } from "./fakes.ts";
 
 // A chat message about a file (page contract 6.2 and 6.3, 1.7; Issue #197): the shell names a link
