@@ -1,0 +1,62 @@
+---
+// What a link opens (links page): the agent declares it, it shows in the Links dialog or as a citation,
+// and nothing opens until you press it, the main node; then each kind opens in its own place.
+import { pickLabels } from "@mrbogomips/components";
+import StageFigure from "./stage/StageFigure.astro";
+import StageNode from "./stage/StageNode.astro";
+import StageArrow from "./stage/StageArrow.astro";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "What a link opens",
+    desc: "The agent declares a link. It shows in the Links dialog or as a citation in the question. Nothing opens until you press it. Then a web page opens in a new tab, a Markdown or source file opens beside the question, and a document opens in its application.",
+    agent: "The agent declares a link",
+    list: "Links dialog",
+    listDetail: "or a citation",
+    you: "You press it",
+    web: "Web page",
+    webDetail: "a new tab",
+    read: "Markdown or source file",
+    readDetail: "beside the question",
+    app: "Document",
+    appDetail: "its application",
+  },
+  it: {
+    title: "Che cosa apre un link",
+    desc: "L'agente dichiara un link. Compare nella finestra Links o come citazione nella domanda. Niente si apre finché non lo premi. Allora una pagina web si apre in una nuova scheda, un file Markdown o sorgente si apre accanto alla domanda, e un documento si apre nella sua applicazione.",
+    agent: "L'agente dichiara un link",
+    list: "Finestra Links",
+    listDetail: "o citazione",
+    you: "Lo premi tu",
+    web: "Pagina web",
+    webDetail: "una nuova scheda",
+    read: "File Markdown o sorgente",
+    readDetail: "accanto alla domanda",
+    app: "Documento",
+    appDetail: "la sua applicazione",
+  },
+};
+
+const { lang } = Astro.props;
+const t = pickLabels(TEXT, lang, "LinkOpens");
+const OUT = { x: 454, w: 216, h: 56 };
+const mid = 136;
+---
+<StageFigure title={t.title} description={t.desc} width={680} height={260} lang={lang} id={`as-links-${lang}`}>
+  <StageArrow points={[[115, 64], [115, 108]]} />
+  <StageArrow points={[[210, mid], [250, mid]]} hot />
+  <StageArrow points={[[400, mid], [424, mid], [424, 58], [OUT.x, 58]]} />
+  <StageArrow points={[[400, mid], [OUT.x, mid]]} />
+  <StageArrow points={[[400, mid], [424, mid], [424, 214], [OUT.x, 214]]} />
+
+  <StageNode x={10} y={20} w={210} h={44} title={t.agent} />
+  <StageNode x={20} y={108} w={190} h={56} title={t.list} detail={t.listDetail} mono />
+  <StageNode x={250} y={98} w={150} h={76} title={t.you} shape="diamond" main />
+  <StageNode x={OUT.x} y={30} w={OUT.w} h={OUT.h} title={t.web} detail={t.webDetail} />
+  <StageNode x={OUT.x} y={108} w={OUT.w} h={OUT.h} title={t.read} detail={t.readDetail} ink={2} />
+  <StageNode x={OUT.x} y={186} w={OUT.w} h={OUT.h} title={t.app} detail={t.appDetail} />
+</StageFigure>

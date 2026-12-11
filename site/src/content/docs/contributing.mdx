@@ -3,22 +3,13 @@ title: "Contributing to AskStage"
 description: "Report a bug or give feedback from inside the AskStage board, open an Issue on GitHub, propose a feature, or send a pull request with a change."
 ---
 
+import ReportFlow from "../../components/ReportFlow.astro";
+
 AskStage improves from what you run into while using it. The quickest way to tell the maintainers is from the board itself: your agent drafts the report with you, and you post it.
 
 ## <a id="report-from-board" />Report a bug or give feedback from the board
 
-```mermaid
-flowchart LR
-  accTitle: Reporting from the board
-  accDescr: You choose Report a bug or Give feedback in the Help menu. The agent asks you a few questions in the chat and drafts the Issue. You edit it in the dialog. Continue on GitHub opens the filled-in Issue in your browser, and you decide whether to post it. AskStage itself sends nothing.
-  help[Help: Report a bug] --> chat[Agent asks in chat]
-  chat --> draft[You edit the draft]
-  draft --> gh[Continue on GitHub]
-  gh --> post([You decide to post])
-%% ink1: post
-%% ink2: draft
-%% hot: draft>gh
-```
+<ReportFlow lang="en" />
 
 1. In the board's **Help** menu, choose **Report a bug** or **Give feedback**. The menu says "Sent to your agent. It will ask you a few questions in the chat."
 2. Answer the agent in the chat: for a bug, explain what happened, what you expected and the steps; for feedback, say what you would change and why. In either case, state which browser you use.

@@ -3,37 +3,13 @@ title: "Answering questions on the AskStage board"
 description: "Answer on a page or a plain question, check what will be sent, then send, postpone or decline, or ask the agent to change the question first."
 ---
 
+import QuestionStates from "../../components/QuestionStates.astro";
+
 An answer takes two steps: you give it on the page, then you send it. Until you send, it is a draft that only you and the board can see.
 
 ## <a id="states" />The states of a question
 
-```mermaid
-stateDiagram-v2
-  direction LR
-  accTitle: The states of a question
-  accDescr: A question starts open. Answering it on the page makes it ready to send, and Send makes it sent. Postpone sets an open or ready question aside, and you can still answer it. Decline ends it without an answer. A question that is not sent when the session closes goes back to the agent as not answered.
-  state "Open" as open
-  state "Ready to send" as ready
-  state "Sent" as sent
-  state "Postponed" as postponed
-  state "Declined" as declined
-  state "Not answered" as unanswered
-  [*] --> open
-  open --> ready: you answer
-  ready --> sent: Send
-  open --> postponed: Postpone
-  ready --> postponed: Postpone
-  postponed --> ready: you answer
-  open --> declined: Decline
-  ready --> declined: Decline
-  postponed --> declined: Decline
-  open --> unanswered: session closes
-  ready --> unanswered: session closes
-  postponed --> unanswered: session closes
-%% ink1: sent
-%% ink3: declined
-%% hot: ready>sent
-```
+<QuestionStates lang="en" />
 
 The question list shows each state under the question's title; an open question shows its title only. Sent and declined are final for the session. A question you asked the agent to change shows "Change asked · rewriting" until the agent rewrites it. The legend is under **What the marks mean** in the **Help** menu; see [Progress and its marks](/askstage/look/#progress).
 

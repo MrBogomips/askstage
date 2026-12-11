@@ -1,0 +1,59 @@
+---
+// Reporting from the board (contributing page): from the Help menu to the Issue you decide to post, in
+// two rows; the hot edge is the step from the draft you edited to GitHub, and AskStage sends nothing.
+import { pickLabels } from "@mrbogomips/components";
+import StageFigure from "./stage/StageFigure.astro";
+import StageNode from "./stage/StageNode.astro";
+import StageArrow from "./stage/StageArrow.astro";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "Reporting from the board",
+    desc: "You choose Report a bug or Give feedback in the Help menu. The agent asks you a few questions in the chat and drafts the Issue. You edit it in the dialog. Continue on GitHub opens the filled-in Issue in your browser, and you decide whether to post it. AskStage itself sends nothing.",
+    help: "Help menu",
+    helpDetail: "Report a bug",
+    chat: "Agent asks in chat",
+    chatDetail: "and drafts the Issue",
+    draft: "You edit the draft",
+    draftDetail: "in the dialog",
+    githubDetail: "in your browser",
+    post: "You decide to post",
+    nothing: "AskStage itself sends nothing",
+  },
+  it: {
+    title: "Segnalare dalla bacheca",
+    desc: "Scegli Report a bug o Give feedback nel menu Help. L'agente ti fa qualche domanda in chat e prepara la Issue. La modifichi nella finestra. Continue on GitHub apre la Issue compilata nel tuo browser, e decidi tu se pubblicarla. AskStage da sé non invia nulla.",
+    help: "Menu Help",
+    helpDetail: "Report a bug",
+    chat: "L’agente chiede in chat",
+    chatDetail: "e prepara la Issue",
+    draft: "Modifichi la bozza",
+    draftDetail: "nella finestra",
+    githubDetail: "nel tuo browser",
+    post: "Decidi se pubblicarla",
+    nothing: "AskStage da sé non invia nulla",
+  },
+};
+
+const { lang } = Astro.props;
+const t = pickLabels(TEXT, lang, "ReportFlow");
+const H = 56;
+---
+<StageFigure title={t.title} description={t.desc} width={680} height={196} lang={lang} id={`as-report-${lang}`}>
+  <StageArrow points={[[186, 50], [236, 50]]} />
+  <StageArrow points={[[436, 50], [486, 50]]} />
+  <StageArrow points={[[580, 78], [580, 128]]} hot />
+  <StageArrow points={[[486, 156], [442, 156]]} />
+
+  <StageNode x={10} y={22} w={176} h={H} title={t.help} detail={t.helpDetail} />
+  <StageNode x={236} y={22} w={200} h={H} title={t.chat} detail={t.chatDetail} />
+  <StageNode x={486} y={22} w={184} h={H} title={t.draft} detail={t.draftDetail} ink={2} />
+  <StageNode x={486} y={128} w={184} h={H} title="Continue on GitHub" detail={t.githubDetail} mono />
+  <StageNode x={236} y={128} w={200} h={H} title={t.post} shape="round" main />
+
+  <text class="as-muted" x="216" y="161" font-size="12.5" text-anchor="end">{t.nothing}</text>
+</StageFigure>

@@ -1,0 +1,31 @@
+---
+// The frame of a docs page's diagram: the numbered figure whose caption is the title, and an inline SVG
+// in the site's diagram style (stage-diagrams.css) marked data-diagram="drawn", so the theme's zoom
+// viewer opens it and the harness's gates check its labels and colours. Compose it with StageNode and
+// StageArrow; any other SVG goes in the slot too.
+import Figure from "@mrbogomips/components/Figure.astro";
+import "../stage-diagrams.css";
+
+interface Props {
+  /** The figure's number on the page; the theme numbers its own figures from 1 too. */
+  number?: number;
+  title: string;
+  description: string;
+  /** The view box, in units drawn at 1 px each at full size. */
+  width: number;
+  height: number;
+  lang: "en" | "it";
+  /** The ids' prefix, unique on the page. */
+  id: string;
+}
+
+const { number = 1, title, description, width, height, lang, id } = Astro.props;
+if (!title.trim() || !description.trim()) throw new Error(`diagram ${id}: a title and a description are needed`);
+---
+<Figure kind="diagram" number={number} caption={title} lang={lang}>
+  <svg class="as-dia as-flow" data-diagram="drawn" viewBox={`0 0 ${width} ${height}`} style={`max-width: ${width}px`} role="img" aria-labelledby={`${id}-title`} aria-describedby={`${id}-desc`}>
+    <title id={`${id}-title`}>{title}</title>
+    <desc id={`${id}-desc`}>{description}</desc>
+    <slot />
+  </svg>
+</Figure>

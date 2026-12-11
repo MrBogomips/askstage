@@ -3,6 +3,8 @@ title: "Chiudere la bacheca e inviare feedback"
 description: "Come finisce una sessione di AskStage, che fine fanno le risposte non inviate, che cosa offre il menu Help e dove segnalare un bug o dare un feedback."
 ---
 
+import CloseSession from "../../../components/CloseSession.astro";
+
 Una sessione finisce una volta sola e non si riapre: se all'agente serve altro, ti fa altre domande su una nuova bacheca. Alla chiusura, conta che fine fanno le risposte che non hai inviato.
 
 ## <a id="closing" />Chiudere la bacheca
@@ -11,22 +13,7 @@ Una sessione finisce una volta sola e non si riapre: se all'agente serve altro, 
 
 Per chiudere la sessione in qualsiasi momento, premi **Close session** nell'intestazione.
 
-```mermaid
-flowchart LR
-  accTitle: Chiudere tu la sessione
-  accDescr: Close session chiude subito quando nessuna risposta è pronta. Con risposte pronte e non inviate, una finestra offre Cancel, Close without sending e Send and close.
-  close[Close session] --> ready{Risposte pronte?}
-  ready -- no --> closed[Sessione chiusa]
-  ready -- sì --> dialog[Inviarle prima?]
-  dialog --> cancel[Cancel]
-  dialog --> drop[Close without sending]
-  dialog --> send[Send and close]
-  drop --> closed
-  send --> closed
-%% ink1: closed
-%% ink2: send
-%% hot: send>closed
-```
+<CloseSession lang="it" />
 
 Le domande ancora aperte tornano all'agente indicate come senza risposta, così sa quali hai lasciato in sospeso.
 

@@ -12,22 +12,11 @@ import fileChatDark from "../../assets/screenshots/file-chat-dark.png";
 import fileChatLight from "../../assets/screenshots/file-chat-light.png";
 import fileThreadDark from "../../assets/screenshots/file-thread-dark.png";
 import fileThreadLight from "../../assets/screenshots/file-thread-light.png";
+import LinkOpens from "../../components/LinkOpens.astro";
 
 A question often refers to something you want to read first: a specification, a sheet of figures, or the relevant code. The agent attaches these as links to the whole session or to a single question, and the board opens a link only when you select it.
 
-```mermaid
-flowchart LR
-  accTitle: What a link opens
-  accDescr: The agent declares a link. It shows in the Links dialog or as a citation in the question. Nothing opens until you press it. Then a web page opens in a new tab, a Markdown or source file opens beside the question, and a document opens in its application.
-  agent[The agent declares a link] --> list[Links dialog or citation]
-  list --> you{You press it}
-  you --> web[Web page: new tab]
-  you --> read[Markdown or source file: beside the question]
-  you --> app[Document: its application]
-%% ink1: you
-%% ink2: read
-%% hot: list>you
-```
+<LinkOpens lang="en" />
 
 ## <a id="where" />Where links appear
 

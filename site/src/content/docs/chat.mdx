@@ -3,21 +3,11 @@ title: "Chat and the agent's status in AskStage"
 description: "Write to your agent from the AskStage board, read its replies, and follow what it is doing through the agent's status and its activity line."
 ---
 
+import ChatMessage from "../../components/ChatMessage.astro";
+
 Before answering a question, you might notice a missing option, spot a figure that looks wrong, or want to know why the agent is asking. The chat on the right lets you write to the agent without leaving the board.
 
-```mermaid
-sequenceDiagram
-  accTitle: A message from the board to the agent
-  accDescr: You write in the chat and press Enter. The message shows as not read by the agent yet until the agent picks it up. The agent replies in the chat at once, or rewrites the page when you asked for a change.
-  participant you as You
-  participant board as Board
-  participant agent as Agent
-  you->>board: message, Enter
-  board->>agent: delivered
-  Note over board: "Not read by the agent yet"
-  agent->>board: reply, or a rewritten page
-  board->>you: "Agent" in the thread
-```
+<ChatMessage lang="en" />
 
 ## <a id="column" />The chat column
 

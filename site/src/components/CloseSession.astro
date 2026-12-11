@@ -1,0 +1,57 @@
+---
+// Closing the session yourself (closing page): Close session closes at once with no answer ready;
+// otherwise a dialog offers three ways out, and Send and close, the hot edge, is the one that keeps them.
+import { pickLabels } from "@mrbogomips/components";
+import StageFigure from "./stage/StageFigure.astro";
+import StageNode from "./stage/StageNode.astro";
+import StageArrow from "./stage/StageArrow.astro";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "Closing the session yourself",
+    desc: "Close session closes at once when no answer is ready. With answers ready and not sent, a dialog offers Cancel, Close without sending, and Send and close.",
+    close: "Close session",
+    ready: "Answers ready?",
+    no: "no",
+    yes: "yes",
+    dialog: "Send them first?",
+    closed: "Session closed",
+  },
+  it: {
+    title: "Chiudere tu la sessione",
+    desc: "Close session chiude subito quando nessuna risposta è pronta. Con risposte pronte e non inviate, una finestra offre Cancel, Close without sending e Send and close.",
+    close: "Close session",
+    ready: "Risposte pronte?",
+    no: "no",
+    yes: "sì",
+    dialog: "Inviarle prima?",
+    closed: "Sessione chiusa",
+  },
+};
+
+const { lang } = Astro.props;
+const t = pickLabels(TEXT, lang, "CloseSession");
+const OPT = { x: 376, w: 196 };
+---
+<StageFigure title={t.title} description={t.desc} width={680} height={286} lang={lang} id={`as-close-${lang}`}>
+  <StageArrow points={[[146, 62], [176, 62]]} />
+  <StageArrow points={[[370, 62], [520, 62]]} label={{ x: 445, y: 52, text: t.no }} />
+  <StageArrow points={[[273, 102], [273, 176]]} label={{ x: 285, y: 144, text: t.yes, anchor: "start" }} />
+  <StageArrow points={[[348, 196], [362, 196], [362, 140], [OPT.x, 140]]} />
+  <StageArrow points={[[348, 196], [OPT.x, 196]]} />
+  <StageArrow points={[[348, 196], [362, 196], [362, 252], [OPT.x, 252]]} />
+  <StageArrow points={[[OPT.x + OPT.w, 196], [596, 196], [596, 90]]} />
+  <StageArrow points={[[OPT.x + OPT.w, 252], [636, 252], [636, 90]]} hot />
+
+  <StageNode x={6} y={40} w={140} h={44} title={t.close} mono />
+  <StageNode x={176} y={22} w={194} h={80} title={t.ready} shape="diamond" />
+  <StageNode x={198} y={176} w={150} h={40} title={t.dialog} />
+  <StageNode x={OPT.x} y={120} w={OPT.w} h={40} title="Cancel" mono />
+  <StageNode x={OPT.x} y={176} w={OPT.w} h={40} title="Close without sending" mono />
+  <StageNode x={OPT.x} y={232} w={OPT.w} h={40} title="Send and close" mono ink={2} />
+  <StageNode x={520} y={40} w={150} h={44} title={t.closed} main />
+</StageFigure>

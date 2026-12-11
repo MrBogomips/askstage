@@ -1,4 +1,4 @@
-/* Shared paint of the site's inline SVG diagrams (StageHero, PinnedBoard, ContextMap, BoardAnatomy):
+/* Shared paint of the site's inline SVG diagrams (StageHero, PinnedBoard, ContextMap, BoardAnatomy, stage/*):
    only the theme's custom properties, so each diagram follows the theme and the reading mode. */
 .as-dia { display: block; width: 100%; height: auto; overflow: visible; }
 .as-dia text { font-family: var(--font-family-sans); fill: var(--diagram-label); }
@@ -41,3 +41,25 @@
 @media (max-width: 40rem) {
   .as-dia .as-detail { display: none; }
 }
+
+/* The docs pages' flow, state and sequence diagrams (stage/StageFigure, StageNode, StageArrow): edges
+   with drawn heads, one hot edge in the highlight colour, edge labels on a halo of the ground colour. */
+.as-flow { margin-inline: auto; }
+.as-dia .as-line { fill: none; stroke: var(--diagram-edge); stroke-width: var(--stroke-diagram); }
+.as-dia .as-head { fill: var(--diagram-edge); }
+.as-dia .as-hot .as-line { stroke: var(--diagram-highlight); stroke-width: calc(1.5 * var(--stroke-diagram)); }
+.as-dia .as-hot .as-head { fill: var(--diagram-highlight); }
+.as-dia .as-elabel {
+  fill: var(--color-muted);
+  paint-order: stroke;
+  stroke: var(--color-ground);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.as-dia .as-hot .as-elabel { fill: var(--diagram-highlight); font-weight: var(--font-weight-bold); }
+.as-dia .as-inkstroke { stroke: var(--_ink-text); stroke-width: var(--stroke-diagram); }
+.as-dia .as-main .as-card { stroke-width: var(--stroke-diagram); }
+.as-dia .as-group { fill: none; stroke: var(--color-line); stroke-width: var(--stroke-hairline); stroke-dasharray: 4 4; }
+.as-dia .as-tag { fill: var(--color-muted); font-family: var(--font-family-mono); letter-spacing: 0.04em; }
+.as-dia .as-start { fill: var(--diagram-label); }
+.as-dia .as-lifeline { fill: none; stroke: var(--color-line); stroke-width: var(--stroke-diagram); stroke-dasharray: 2 5; }
