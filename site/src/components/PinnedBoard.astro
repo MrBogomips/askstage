@@ -1,0 +1,90 @@
+---
+// The real board with three numbered pins on what makes it different, and the terminal that opened it.
+// The pins sit on places of the screenshot, so the layout carries the meaning: an inline SVG on the
+// theme's custom properties.
+import { getImage } from "astro:assets";
+import "./stage-diagrams.css";
+import shotDark from "../assets/screenshots/sequence-source-dark.png";
+import shotLight from "../assets/screenshots/sequence-source-light.png";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "The board the agent built, with three of its parts pinned",
+    desc: "A sequence diagram of a checkout flow on the AskStage board. Pin 1: click a step of the flow. Pin 2: the code the step cites opens beside the question, at its lines. Pin 3: every question of the session in one list. In front, the terminal: the user typed /askstage and a request, and the agent answered that the board is ready.",
+    pins: ["Click a step", "The code it cites, at its lines", "Every question, one list"],
+    term: [
+      ["p", "/askstage where should the risk check run?"],
+      ["", "  show me the flow and the code"],
+      ["ok", "● Board ready: 3 questions. Open the link."],
+      ["dim", "  I keep working while you answer."],
+    ],
+  },
+  it: {
+    title: "La bacheca costruita dall'agente, con tre sue parti segnate",
+    desc: "Un diagramma di sequenza di un flusso di checkout nella bacheca di AskStage. Segno 1: clicchi un passo del flusso. Segno 2: il codice citato dal passo si apre accanto alla domanda, alle sue righe. Segno 3: tutte le domande della sessione in un elenco. Davanti, il terminale: l'utente ha scritto /askstage e una richiesta, e l'agente ha risposto che la bacheca è pronta.",
+    pins: ["Clicca un passo", "Il codice citato, alle sue righe", "Tutte le domande, un elenco"],
+    term: [
+      ["p", "/askstage dove deve girare il controllo"],
+      ["", "  del rischio? mostrami flusso e codice"],
+      ["ok", "● Bacheca pronta: 3 domande. Apri il link."],
+      ["dim", "  Continuo a lavorare mentre rispondi."],
+    ],
+  },
+} as const;
+
+const { lang } = Astro.props;
+const t = TEXT[lang];
+const id = `as-pinned-${lang}`;
+const [dark, light] = await Promise.all([
+  getImage({ src: shotDark, format: "webp", width: 1400 }),
+  getImage({ src: shotLight, format: "webp", width: 1400 }),
+]);
+const shot = { x: 20, y: 0, w: 660, h: 660 / 1.6 };
+// Pin anchors as fractions of the screenshot, and on which side their label goes.
+const pins = [
+  { fx: 0.4, fy: 0.53, side: "right", ink: 1 },
+  { fx: 0.67, fy: 0.16, side: "left", ink: 3 },
+  { fx: 0.02, fy: 0.25, side: "right", ink: 2 },
+].map((p, i) => {
+  const x = shot.x + p.fx * shot.w;
+  const y = shot.y + p.fy * shot.h;
+  const label = t.pins[i]!;
+  const w = label.length * 7.9 + 18;
+  return { ...p, x, y, label, w, lx: p.side === "right" ? x + 18 : x - 18 - w };
+});
+---
+<svg class="as-dia" viewBox="0 0 680 500" role="img" aria-labelledby={`${id}-title`} aria-describedby={`${id}-desc`}>
+  <title id={`${id}-title`}>{t.title}</title>
+  <desc id={`${id}-desc`}>{t.desc}</desc>
+
+  <g class="as-ink2"><rect class="as-offset" x={shot.x + 8} y={shot.y + 8} width={shot.w} height={shot.h} /></g>
+  <rect class="as-frame" x={shot.x} y={shot.y} width={shot.w} height={shot.h} />
+  <image class="as-shot-dark" href={dark.src} x={shot.x} y={shot.y} width={shot.w} height={shot.h} />
+  <image class="as-shot-light" href={light.src} x={shot.x} y={shot.y} width={shot.w} height={shot.h} />
+
+  {pins.map((p, i) => (
+    <g class={`as-ink${p.ink}`}>
+      <g class="as-detail">
+        <rect class="as-label" x={p.lx} y={p.y - 13} width={p.w} height="26" />
+        <text class="as-m as-b" x={p.lx + 9} y={p.y + 5} font-size="13">{p.label}</text>
+      </g>
+      <rect class="as-badge" x={p.x - 13} y={p.y - 13} width="26" height="26" rx="2" />
+      <text class="as-m as-k" x={p.x} y={p.y + 5} font-size="14" text-anchor="middle">{i + 1}</text>
+    </g>
+  ))}
+
+  <g class="as-ink1"><rect class="as-offset" x="6" y="346" width="410" height="148" /></g>
+  <rect class="as-card" x="0" y="340" width="410" height="148" />
+  <rect class="as-dot" x="12" y="352" width="9" height="9" />
+  <rect class="as-dot" x="27" y="352" width="9" height="9" />
+  <rect class="as-dot" x="42" y="352" width="9" height="9" />
+  <g class="as-m" font-size="13.5">
+    {t.term.map(([kind, line], i) => (
+      <text x="14" y={392 + i * 22} xml:space="preserve" class={kind === "ok" ? "as-t3 as-b" : kind === "dim" ? "as-muted" : "as-b"}>{kind === "p" ? <tspan class="as-t1">❯ </tspan> : null}{line}</text>
+    ))}
+  </g>
+</svg>

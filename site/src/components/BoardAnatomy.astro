@@ -1,0 +1,109 @@
+---
+// The board's five parts, numbered on a sketch of its layout. Each number points at a place of the
+// layout, so it is an inline SVG on the theme's custom properties rather than a Mermaid diagram.
+import "./stage-diagrams.css";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "The five parts of the AskStage board",
+    desc: "A sketch of the board. 1: the questions, in a list on the left. 2: in the middle, the agent's page, a view to work on such as a chart with a slider. 3: below it, the links to the sources: a spec, source lines, a web page. 4: on the right, the chat with the agent. 5: at the top, Send, which hands your answers to the agent as JSON.",
+    page: "Which retry policy?",
+    slider: "max retries · 4",
+    links: ["specs/payments.md#retries", "src/pay/retry.ts:42-58", "RFC 9110 · Retry-After ↗"],
+    send: "Send 3",
+    parts: [
+      ["Questions", "in a list"],
+      ["The agent's page", "a view to work on"],
+      ["Sources", "one click"],
+      ["Chat", "with the agent"],
+      ["Answers", "sent as JSON"],
+    ],
+  },
+  it: {
+    title: "Le cinque parti della bacheca di AskStage",
+    desc: "Uno schizzo della bacheca. 1: le domande, in un elenco a sinistra. 2: al centro, la pagina dell'agente, una vista su cui lavorare come un grafico con un cursore. 3: sotto, i link alle fonti: una specifica, righe di codice, una pagina web. 4: a destra, la chat con l'agente. 5: in alto, Invia, che consegna le risposte all'agente in JSON.",
+    page: "Quale politica di retry?",
+    slider: "retry massimi · 4",
+    links: ["specs/payments.md#retries", "src/pay/retry.ts:42-58", "RFC 9110 · Retry-After ↗"],
+    send: "Invia 3",
+    parts: [
+      ["Domande", "in un elenco"],
+      ["La pagina dell'agente", "una vista su cui lavorare"],
+      ["Fonti", "a un clic"],
+      ["Chat", "con l'agente"],
+      ["Risposte", "inviate in JSON"],
+    ],
+  },
+} as const;
+
+const { lang } = Astro.props;
+const t = TEXT[lang];
+const id = `as-anatomy-${lang}`;
+// Board frame and its columns.
+const F = { x: 110, y: 60, w: 460, h: 340 };
+const listR = F.x + 96;
+const chatL = F.x + F.w - 110;
+// Callouts: badge position, line from the part to the badge, label anchor.
+const calls = [
+  { bx: 158, by: 440, line: `M158 200 V427`, lx: 186, ly: 438, anchor: "start", ink: 1 },
+  { bx: 340, by: 22, line: `M340 140 V35`, lx: 368, ly: 20, anchor: "start", ink: 1 },
+  { bx: 620, by: 350, line: `M${chatL - 10} 350 H607`, lx: 620, ly: 384, anchor: "middle", ink: 3 },
+  { bx: 620, by: 110, line: `M${F.x + F.w} 110 H607`, lx: 620, ly: 144, anchor: "middle", ink: 2 },
+  { bx: 60, by: 76, line: `M${F.x} 76 H73`, lx: 60, ly: 110, anchor: "middle", ink: 1 },
+];
+---
+<svg class="as-dia" viewBox="0 0 680 470" role="img" aria-labelledby={`${id}-title`} aria-describedby={`${id}-desc`}>
+  <title id={`${id}-title`}>{t.title}</title>
+  <desc id={`${id}-desc`}>{t.desc}</desc>
+
+  <g class="as-ink2"><rect class="as-offset" x={F.x + 8} y={F.y + 8} width={F.w} height={F.h} /></g>
+  <rect class="as-frame" x={F.x} y={F.y} width={F.w} height={F.h} />
+  <path class="as-edge" d={`M${F.x} ${F.y + 32} H${F.x + F.w} M${listR} ${F.y + 32} V${F.y + F.h} M${chatL} ${F.y + 32} V${F.y + F.h}`} />
+  <text class="as-k" x={F.x + 12} y={F.y + 21} font-size="14">AskStage</text>
+  <rect class="as-card" x={F.x + F.w - 84} y={F.y + 7} width="74" height="19" rx="2" />
+  <text class="as-b" x={F.x + F.w - 47} y={F.y + 21} font-size="12" text-anchor="middle">{t.send}</text>
+
+  <rect class="as-bar" x={F.x + 12} y="110" width="74" height="10" />
+  <g class="as-ink1"><rect class="as-inkfill" x={F.x + 12} y="130" width="60" height="10" /></g>
+  <rect class="as-bar" x={F.x + 12} y="150" width="68" height="10" />
+  <rect class="as-bar" x={F.x + 12} y="170" width="52" height="10" />
+  <rect class="as-bar" x={F.x + 12} y="190" width="64" height="10" />
+
+  <text class="as-b" x={listR + 14} y="118" font-size="13">{t.page}</text>
+  <path class="as-edge" d={`M${listR + 18} 270 V134 M${listR + 18} 270 H${chatL - 14}`} />
+  <g class="as-ink1"><path class="as-inkline" d={`M${listR + 18} 252 C${listR + 70} 244 ${listR + 100} 190 ${listR + 150} 170 S${chatL - 40} 146 ${chatL - 14} 140`} /></g>
+  <g class="as-ink2"><path class="as-inkthin as-dash" d={`M${listR + 18} 262 C${listR + 80} 258 ${listR + 120} 236 ${listR + 170} 228 S${chatL - 30} 218 ${chatL - 14} 214`} /></g>
+  <rect class="as-bar" x={listR + 24} y="286" width="200" height="4" />
+  <g class="as-ink1"><rect class="as-inkfill" x={listR + 24} y="286" width="120" height="4" /></g>
+  <rect class="as-card" x={listR + 140} y="280" width="8" height="16" />
+  <text class="as-muted as-detail" x={listR + 24} y="312" font-size="11.5">{t.slider}</text>
+
+  <g class="as-ink3">
+    <rect class="as-node" x={listR + 14} y="322" width={chatL - listR - 28} height="68" />
+    <path class="as-inkline" d={`M${listR + 14} 322 H${chatL - 14}`} />
+  </g>
+  <g class="as-m" font-size="11">
+    {t.links.map((l, i) => <text x={listR + 24} y={342 + i * 17} class={i === 0 ? "as-t3 as-b" : ""}>{l}</text>)}
+  </g>
+
+  <rect class="as-node" x={chatL + 10} y="108" width="90" height="34" />
+  <rect class="as-bar" x={chatL + 18} y="118" width="66" height="5" />
+  <rect class="as-bar" x={chatL + 18} y="128" width="46" height="5" />
+  <g class="as-ink2"><rect class="as-inkthin" x={chatL + 22} y="152" width="78" height="26" /></g>
+  <rect class="as-bar" x={chatL + 30} y="162" width="56" height="5" />
+  <rect class="as-node" x={chatL + 10} y="350" width="90" height="38" />
+
+  {calls.map((c, i) => (
+    <g class={`as-ink${c.ink}`}>
+      <path class="as-inkthin as-dash" d={c.line} />
+      <rect class="as-badge" x={c.bx - 13} y={c.by - 13} width="26" height="26" rx="2" />
+      <text class="as-m as-k" x={c.bx} y={c.by + 5} font-size="14" text-anchor="middle">{i + 1}</text>
+      <text class="as-b" x={c.lx} y={c.ly} font-size="14" text-anchor={c.anchor}>{t.parts[i]![0]}</text>
+      <text class="as-muted as-detail" x={c.lx} y={c.ly + 17} font-size="12" text-anchor={c.anchor}>{t.parts[i]![1]}</text>
+    </g>
+  ))}
+</svg>
