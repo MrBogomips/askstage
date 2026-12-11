@@ -21,7 +21,9 @@ import { boardMenus } from "./menu.ts";
 import { allRowsOf, type Board, questionOf } from "./model.ts";
 import { mediaQueries, narrowForm } from "./narrow-model.ts";
 import { MENU_OPEN_NOTE } from "./notes.ts";
+import { UNSENT_ATTRIBUTE } from "./plain-form.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
+import { Arming, watchArming } from "./send-arming.ts";
 import { coverOf, SendKeys } from "./send-keys.ts";
 import { Splitters } from "./splitters.ts";
 import { showCurrent } from "./strip-scroll.ts";
@@ -61,6 +63,8 @@ export class BoardExtras {
   readonly #appearance = new Appearance(document.documentElement, () => this.#drawView());
   readonly #brand = new BrandScreens(() => this.#appearance.animate);
   readonly #changes = new BoardChanges();
+  /** Whether the user acted in the shell since an agent page last had the focus (T-4, R-15). */
+  readonly #arming = new Arming();
   /** The window is too narrow for the rail: the list is the strip, whatever is kept (Issue #47). */
   readonly #narrowList = matchMedia(mediaQueries.listStrip);
   readonly #chatPanel: ChatPanel;
@@ -122,6 +126,7 @@ export class BoardExtras {
     for (const key of document.querySelectorAll("[data-mod-key]")) {
       key.textContent = mac ? "Cmd" : "Ctrl";
     }
+    watchArming(this.#arming, document, window);
     const keys = new SendKeys({
       mac,
       cover: () => coverOf(reviewOpen),
@@ -130,6 +135,13 @@ export class BoardExtras {
         if (!button.disabled && !button.hidden) button.click();
       },
       confirmReview,
+      armed: () => {
+        // The frame holding the focus is the page's: whatever armed before is over.
+        if (document.activeElement instanceof HTMLIFrameElement) this.#arming.disarm();
+        return this.#arming.armed;
+      },
+      typing: () => document.querySelector(`[data-shell="plain"][${UNSENT_ATTRIBUTE}]`) !== null,
+      why: (id) => this.#changes.why(id),
       rows: () =>
         this.#board === undefined || this.#board.state.closed !== undefined
           ? undefined
@@ -152,6 +164,14 @@ export class BoardExtras {
    */
   menuClosed(): boolean {
     return boardMenus.closeAll();
+  }
+
+  /**
+   * The shell moved the focus because a page's citation was shown: that is not the user's act in
+   * the shell, so the keys that send without the review wait for one (threat model, R-15).
+   */
+  pageMovedFocus(): void {
+    this.#arming.pageMovedFocus();
   }
 
   /** The token files' look, from the session process. */

@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { BarRow } from "../src/shell/answers.ts";
 import {
   type Cover,
+  type HeldWhy,
+  heldWords,
   type KeyLike,
   SendKeys,
   type SendKeysDeps,
@@ -9,7 +11,7 @@ import {
   sentWords,
 } from "../src/shell/send-keys.ts";
 
-// The keyboard's way to a Send (threat model, T-4, R-17): what a silent Send may send, and when it
+// The keyboard's way to a Send (threat model, T-4, R-15): what a silent Send may send, and when it
 // sends nothing. Cmd+Enter in the review is the Send button's own click (answer-list.test.ts).
 
 const key = (init: Partial<KeyLike> = {}): KeyLike & { prevented: boolean } => {
@@ -38,7 +40,15 @@ const row = (questionId: string, number: number, source: BarRow["source"] = "pag
 });
 
 const setup = (
-  options: { cover?: Cover; rows?: BarRow[]; held?: string[]; accept?: boolean } = {},
+  options: {
+    cover?: Cover;
+    rows?: BarRow[];
+    held?: string[];
+    accept?: boolean;
+    armed?: boolean;
+    typing?: boolean;
+    why?: HeldWhy;
+  } = {},
 ) => {
   const log = {
     sent: [] as (readonly BarRow[])[],
@@ -57,6 +67,9 @@ const setup = (
     confirmReview: () => {
       log.confirmed += 1;
     },
+    armed: () => options.armed ?? true,
+    typing: () => options.typing ?? false,
+    why: () => options.why ?? "changed",
     rows: () => rows,
     split: (all) => ({
       included: all.filter((each) => !(options.held ?? []).includes(each.questionId)),
@@ -127,15 +140,70 @@ describe("the silent Send (Ctrl+Shift+Enter)", () => {
   });
 
   test.each<Cover>(["dialog", "screen", "hidden"])(
-    "with %s over the board nothing is sent and nothing is said",
+    "with %s over the board nothing is sent and nothing is said, and no button is pressed",
     async (cover) => {
       const { keys, log } = setup({ cover });
-      keys.onKeydown(key());
+      const event = key();
+      keys.onKeydown(event);
       await Promise.resolve();
       expect(log.sent).toEqual([]);
       expect(log.said).toEqual([]);
+      expect(event.prevented).toBe(true);
     },
   );
+
+  test("inside the review the silent keys do nothing, and do not press the button that has the focus", () => {
+    const { keys, log } = setup({ cover: "review" });
+    const event = key();
+    keys.onKeydown(event);
+    expect(event.prevented).toBe(true);
+    expect(log.sent).toEqual([]);
+    expect(log.confirmed + log.opened).toBe(0);
+  });
+
+  test("with the chat in place of the board nothing is sent and the note says why", async () => {
+    const { keys, log } = setup({ cover: "chat" });
+    keys.onKeydown(key());
+    await Promise.resolve();
+    expect(log.sent).toEqual([]);
+    expect(log.said.at(-1)).toContain("behind the chat");
+  });
+
+  test("an answer still being typed or saved stops the keys, with a note, whether or not one is ready", async () => {
+    for (const rows of [undefined, []]) {
+      const { keys, log } = setup({ typing: true, ...(rows === undefined ? {} : { rows }) });
+      keys.onKeydown(key());
+      await Promise.resolve();
+      expect(log.sent).toEqual([]);
+      expect(log.said.at(-1)).toContain("still being typed");
+    }
+  });
+
+  test("without the user's own act in the shell the silent keys open the review and send nothing", async () => {
+    const { keys, log } = setup({ armed: false });
+    const event = key();
+    keys.onKeydown(event);
+    await Promise.resolve();
+    expect(log.opened).toBe(1);
+    expect(log.sent).toEqual([]);
+    expect(event.prevented).toBe(true);
+    // With a menu open it is the header button's note and not a silent Send's.
+    const menu = setup({ armed: false, cover: "menu" });
+    menu.keys.onKeydown(key());
+    await Promise.resolve();
+    expect(menu.log.opened).toBe(1);
+    expect(menu.log.sent).toEqual([]);
+  });
+
+  test("a board that has only come back into view says so, not that a page changed an answer", async () => {
+    const { keys, log } = setup({ held: ["a", "b"], why: "shown" });
+    keys.onKeydown(key());
+    await Promise.resolve();
+    expect(log.said.at(-1)).toContain("came back into view");
+    expect(log.said.at(-1)).not.toContain("a page changed");
+    expect(heldWords(["x"], "changed")).toContain("a page changed x");
+    expect(sentWords(["a"], ["b"], "shown")).toContain("the board came back into view");
+  });
 
   test("with a menu open it closes the menu, says so and sends nothing", async () => {
     const { keys, log } = setup({ cover: "menu" });

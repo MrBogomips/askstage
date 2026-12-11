@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { PAGE_LIMITS } from "@askstage/contract";
 import { Window } from "happy-dom";
-import { FREE_PAUSE_MS, plainForm } from "../src/shell/plain-form.ts";
+import { FREE_PAUSE_MS, plainForm, UNSENT_ATTRIBUTE } from "../src/shell/plain-form.ts";
 import { OverLongMemory } from "../src/shell/plain-overlong.ts";
 
 // The built-in plain renderer as drawn (EXPERIENCE.md, section 1, "Page frame"; FR-4): the tag that
@@ -137,6 +137,47 @@ describe("the plain question", () => {
     await new Promise((done) => setTimeout(done, FREE_PAUSE_MS + 100));
     expect(changes.at(-1)?.answer).toMatchObject({ summary: "later" });
     root.remove();
+  });
+
+  test("the box says it is unsent from the first key until the session has the answer", async () => {
+    let settle: () => void = () => undefined;
+    const root = plainForm({
+      question: {
+        id: "q",
+        wording: 1,
+        title: "Retention",
+        plain: { text: "How long?", free: true },
+      },
+      held: undefined,
+      readOnly: false,
+      overLong: new OverLongMemory(),
+      changed: () => new Promise<void>((done) => (settle = done)),
+    });
+    window.document.body.append(root as never);
+    expect(root.hasAttribute(UNSENT_ATTRIBUTE)).toBe(false);
+    const free = part(root, "plain-free") as HTMLTextAreaElement;
+    free.value = "Use Postgres";
+    free.dispatchEvent(event("input"));
+    expect(root.hasAttribute(UNSENT_ATTRIBUTE)).toBe(true);
+    // Handed over after the pause, but with no reply yet: still unsent.
+    await new Promise((done) => setTimeout(done, FREE_PAUSE_MS + 100));
+    expect(root.hasAttribute(UNSENT_ATTRIBUTE)).toBe(true);
+    settle();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(root.hasAttribute(UNSENT_ATTRIBUTE)).toBe(false);
+    root.remove();
+  });
+
+  test("text kept across a drawing, not yet handed over, is unsent too", () => {
+    const root = plainForm({
+      question: { id: "q", wording: 1, title: "Retention", plain: { text: "?", free: true } },
+      held: undefined,
+      readOnly: false,
+      overLong: new OverLongMemory(),
+      typed: "half a thought",
+      changed: () => undefined,
+    });
+    expect(root.hasAttribute(UNSENT_ATTRIBUTE)).toBe(true);
   });
 
   test("an answer over the limit is kept in the box, noted, and handed over as none", () => {

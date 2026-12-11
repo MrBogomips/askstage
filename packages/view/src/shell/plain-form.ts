@@ -68,9 +68,19 @@ export type PlainFormOptions = {
    * form is drawn again for a changed list of links: the text is not lost.
    */
   readonly typed?: string;
-  /** The user changed the form: the answer it shows now, or null for none. */
-  readonly changed: (answer: PlainAnswer | null, key: string) => void;
+  /**
+   * The user changed the form: the answer it shows now, or null for none. A promise, when there is
+   * one, settles once the session has the answer: until then the form says it is unsent.
+   */
+  readonly changed: (answer: PlainAnswer | null, key: string) => unknown;
 };
+
+/**
+ * The attribute of the form's box while what the user typed or chose is not with the session: the
+ * free answer was typed and not handed over, or what was handed over has no reply yet. The shell's
+ * keyboard Send reads it, so that it never sends an older answer while a newer one is on its way.
+ */
+export const UNSENT_ATTRIBUTE = "data-unsent";
 
 /** The form, ready to put in the page's place. */
 export const plainForm = (options: PlainFormOptions): HTMLElement => {
@@ -114,6 +124,14 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
     rows: "3",
   });
   free.value = kept?.free ?? options.typed ?? start.free;
+  // Text kept across a drawing is not with the session either, until the form hands it over.
+  let typedNotHandedOver = options.typed !== undefined && options.typed !== start.free;
+  let inFlight = 0;
+  const markUnsent = () => {
+    if (typedNotHandedOver || inFlight > 0) box.setAttribute(UNSENT_ATTRIBUTE, "");
+    else box.removeAttribute(UNSENT_ATTRIBUTE);
+  };
+  markUnsent();
   const buttons: HTMLButtonElement[] = [];
   const tooLong = el("p", { "data-shell": "plain-note", class: "as-warn", role: "status" });
   tooLong.hidden = true;
@@ -134,7 +152,17 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
         ? { wording: question.wording, chosen: [...chosen], free: free.value }
         : undefined,
     );
-    options.changed(answer, plainKeyOf(question, answer?.value ?? null));
+    typedNotHandedOver = false;
+    const handed = options.changed(answer, plainKeyOf(question, answer?.value ?? null));
+    if (handed instanceof Promise) {
+      inFlight += 1;
+      const settled = () => {
+        inFlight -= 1;
+        markUnsent();
+      };
+      handed.then(settled, settled);
+    }
+    markUnsent();
   };
   const list = el("div", { "data-shell": "plain-options", class: "as-options", role: "group" });
   for (const option of plain.options ?? []) {
@@ -204,6 +232,8 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
     let typing: ReturnType<typeof setTimeout> | undefined;
     free.addEventListener("input", () => {
       clearTimeout(typing);
+      typedNotHandedOver = true;
+      markUnsent();
       // A form no longer on screen hands nothing over: leaving the box already did, on `change`.
       typing = setTimeout(() => {
         if (box.isConnected) changed();

@@ -1,0 +1,124 @@
+// Whether the user has acted in the shell's own document since an agent page last had the
+// keyboard focus (threat model, T-4, Rules, and R-15). A page can move the focus out of its frame
+// and into the shell (`parent.focus()`, on a timer or on its own keydown for a modifier): the keys
+// the user then aims at the page reach the shell as trusted keys. So the silent Send is armed only
+// by an act the page cannot make: a pointer press in the shell, or the focus coming to a real
+// control of the shell. The page frame taking the focus disarms it, and so does a focus the shell
+// moves itself because a page asked it to (a citation). Unarmed, the silent keys only open the
+// review, which still needs its hold and its rows in view.
+
+/** The state, pure: the listeners that feed it are `watchArming`. */
+export class Arming {
+  #armed = false;
+  /** A key pressed with the focus on no control: the focus it moves is not the user's act yet. */
+  #blocked = false;
+  /** The shell moved the focus for a page: only a pointer press ends the wait. */
+  #pageMoved = false;
+
+  get armed(): boolean {
+    return this.#armed;
+  }
+
+  /** A pointer press the browser made in the shell's document. */
+  pointerDown(): void {
+    this.#pageMoved = false;
+    this.#armed = true;
+  }
+
+  /** The focus came to an element; `real` is false for `<body>`, the page and the frame. */
+  focusIn(real: boolean): void {
+    if (real && !this.#blocked && !this.#pageMoved) this.#armed = true;
+  }
+
+  /**
+   * A key pressed in the shell with the focus on no control (`<body>`, which is where the focus
+   * is left after a page called `parent.focus()`): a Tab that follows it moves the focus to a
+   * control without the user having chosen one, so it does not arm. `settled` ends this.
+   */
+  keyOnBody(): void {
+    this.#blocked = true;
+  }
+
+  settled(): void {
+    this.#blocked = false;
+  }
+
+  /** An agent page took the focus. */
+  disarm(): void {
+    this.#armed = false;
+  }
+
+  /**
+   * The shell moves the focus, now or when the file it reads is there, because a page's citation
+   * was shown: no focus that follows is the user's act. A pointer press is.
+   */
+  pageMovedFocus(): void {
+    this.#armed = false;
+    this.#pageMoved = true;
+  }
+}
+
+/** Whether an element is a control of the shell: not the document's body, the root or a frame. */
+export const isShellControl = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement &&
+  target !== document.body &&
+  target !== document.documentElement &&
+  !(target instanceof HTMLIFrameElement);
+
+/** Listens on the shell's document for what arms and disarms. */
+export const watchArming = (arming: Arming, doc: Document, win: Window): void => {
+  const frameHasFocus = (): boolean => doc.activeElement instanceof HTMLIFrameElement;
+  // Only the browser's own events count: a page cannot dispatch events in this document.
+  doc.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.isTrusted) arming.pointerDown();
+    },
+    { capture: true },
+  );
+  doc.addEventListener(
+    "keydown",
+    (event) => {
+      if (!event.isTrusted) return;
+      const onBody = event.target === doc.body || event.target === doc.documentElement;
+      if (!onBody) return;
+      arming.keyOnBody();
+      setTimeout(() => arming.settled(), 0);
+    },
+    { capture: true },
+  );
+  doc.addEventListener(
+    "focusin",
+    (event) => {
+      if (event.target instanceof HTMLIFrameElement) arming.disarm();
+      else arming.focusIn(isShellControl(event.target));
+    },
+    { capture: true },
+  );
+  // The focus going into the frame: the window loses it, the shell's control loses it to the frame,
+  // or the frame's element is the one that gained it. Whichever the browser reports, the frame holding
+  // the focus ends it.
+  doc.addEventListener(
+    "focusout",
+    (event) => {
+      if (event.relatedTarget instanceof HTMLIFrameElement) arming.disarm();
+    },
+    { capture: true },
+  );
+  doc.addEventListener(
+    "focus",
+    (event) => {
+      if (event.target instanceof HTMLIFrameElement) arming.disarm();
+    },
+    { capture: true },
+  );
+  // Firefox reports the window's blur before the frame is the active element: it is read after.
+  win.addEventListener("blur", () => {
+    if (frameHasFocus()) arming.disarm();
+    else {
+      setTimeout(() => {
+        if (frameHasFocus()) arming.disarm();
+      }, 0);
+    }
+  });
+};

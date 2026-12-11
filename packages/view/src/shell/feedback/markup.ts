@@ -33,7 +33,7 @@ export const HELP_MARKUP = `<span data-shell="help-host" class="as-menu-host">
         ${item("legend", "legend", "What the marks mean")}
       </div>
       <p class="as-menu-label" id="as-help-keys">Keyboard</p>
-      <p data-shell="help-keys" class="as-menu-text"><b><span data-mod-key>Ctrl</span>+Enter</b> opens Review and send; in the review it sends. <b><span data-mod-key>Ctrl</span>+Shift+Enter</b> sends the ready answers without the review. Neither works while the focus is inside an agent's page.</p>
+      <p data-shell="help-keys" class="as-menu-text"><b><span data-mod-key>Ctrl</span>+Enter</b> opens Review and send; in the review it sends. <b><span data-mod-key>Ctrl</span>+Shift+Enter</b> sends the ready answers without the review, after you have clicked or tabbed to a control of the board (a page can pull the focus out of its frame, so before that it opens the review). Neither works while the focus is inside an agent's page.</p>
       <p class="as-menu-label" id="as-help-feedback">Feedback</p>
       <p data-shell="help-how" id="as-help-how" class="as-menu-text">${HELP_HOW.open}</p>
       <div role="group" aria-labelledby="as-help-feedback">

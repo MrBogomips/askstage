@@ -256,8 +256,14 @@ export class Shell {
       dialogOpen: () => document.querySelector("dialog[open]") !== null,
       held: () => this.#links.citations.held,
       shows: (link, place) => this.#links.view.shows(link, place),
-      beside: (link, place) => this.#links.fromPage(link, place),
-      list: (link) => this.#links.fromPage(link, {}),
+      beside: (link, place) => {
+        this.#links.fromPage(link, place);
+        this.#extras.pageMovedFocus();
+      },
+      list: (link) => {
+        this.#links.fromPage(link, {});
+        this.#extras.pageMovedFocus();
+      },
     });
     this.#noticeFloor = keepNoticeFloor(part("notice-box"), part("notice"), part("closing-bar"));
     keepHeadFit(part("page-head"));
@@ -559,7 +565,7 @@ export class Shell {
           answer === null
             ? { ...draft, value: null }
             : { ...draft, value: answer.value, summary: answer.summary };
-        void this.#connection.request(request).then((reply) => {
+        return this.#connection.request(request).then((reply) => {
           if (reply.type === "done") return;
           // A refusal for length keeps what was typed: the form is not drawn again over it.
           const kept = reply.type === "refused" && reply.reason === "too-large";
