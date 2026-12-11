@@ -38,12 +38,29 @@ export type ListOptions = {
   readonly actions: readonly ListAction[];
   /** Called when the list closed, however it did: it was a modal over the board. */
   readonly closed: () => void;
+  /**
+   * Cmd+Enter (Ctrl+Enter) confirms the first Send by its own click, so the hold and the rows in
+   * view decide as they do for a pointer. Only the review asks for it.
+   */
+  readonly confirmByKey?: boolean;
   /** The clock and the measures of what is in view: the browser's own unless a test gives them. */
   readonly proof?: ProofDeps;
 };
 
 /** What the list open now offers the shell to close it by: the shell's own closes go through it. */
-let current: { readonly dialog: HTMLDialogElement; readonly tell: () => void } | undefined;
+let current:
+  | {
+      readonly dialog: HTMLDialogElement;
+      readonly tell: () => void;
+      readonly confirm: (() => void) | undefined;
+    }
+  | undefined;
+
+/** Whether the review, which a key may confirm, is the list that is open. */
+export const reviewOpen = (): boolean => current?.confirm !== undefined;
+
+/** The key that confirms the review: the Send button's own click. */
+export const confirmReview = (): void => current?.confirm?.();
 
 /** The shell closes the list that is open, if one is: the board hears of it in the same task. */
 export const closeListDialog = (): void => {
@@ -175,7 +192,11 @@ export const askWithList = (options: ListOptions): Promise<string> => {
       tell();
       resolve(dialog.returnValue === "" ? CANCEL : dialog.returnValue);
     });
-    current = { dialog, tell };
+    current = {
+      dialog,
+      tell,
+      confirm: options.confirmByKey === true ? () => sends[0]?.click() : undefined,
+    };
     document.body.append(dialog);
     dialog.showModal();
     actions[0]?.focus();

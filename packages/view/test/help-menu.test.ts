@@ -6,7 +6,7 @@ import { HELP_EVENT, HelpMenu } from "../src/shell/feedback/help.ts";
 import { HELP_MARKUP } from "../src/shell/feedback/markup.ts";
 
 // The Help menu (EXPERIENCE.md, "Feedback and bug reports" steps 1 and 2, and "Help and the
-// legend"): three groups, each item with an icon, what the Feedback items do said before the click,
+// legend"): four groups, each item with an icon, what the Feedback items do said before the click,
 // the product's name in its own case, and the confirmation in sentence case with a tick.
 
 const window = new Window();
@@ -62,11 +62,11 @@ beforeEach(() => {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("what the menu holds", () => {
-  test("three groups, Learn, Feedback and About, in that order, each with its items", () => {
+  test("four groups, Learn, Keyboard, Feedback and About, in that order, each with its items", () => {
     const labels = [...part("help-menu").querySelectorAll(".as-menu-label")].map(
       (label) => label.textContent,
     );
-    expect(labels).toEqual(["Learn", "Feedback", "About"]);
+    expect(labels).toEqual(["Learn", "Keyboard", "Feedback", "About"]);
     const items = [...part("help-menu").querySelectorAll('[data-shell="help-item"]')];
     expect(items.map((each) => each.getAttribute("data-help"))).toEqual([
       "docs",

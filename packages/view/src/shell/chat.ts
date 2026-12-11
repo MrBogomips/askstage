@@ -123,7 +123,9 @@ export class ChatColumn {
         this.#bind(undefined);
         return;
       }
-      if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+      // Cmd or Ctrl with Enter is the board's shortcut to the review, not the composer's Send.
+      if (event.key !== "Enter" || event.shiftKey || event.metaKey || event.ctrlKey) return;
+      if (event.isComposing) return;
       event.preventDefault();
       this.#submit();
     });

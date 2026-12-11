@@ -23,7 +23,7 @@ export const HELP_HOW = {
 /** Where the build writes the version number (`fillVersion`). */
 const VERSION_SLOT = "<span data-version></span>";
 
-/** The Help menu, in the header: three groups, each item an icon and words (EXPERIENCE.md, Help and the legend). */
+/** The Help menu, in the header: four groups, each item an icon and words (EXPERIENCE.md, Help and the legend). */
 export const HELP_MARKUP = `<span data-shell="help-host" class="as-menu-host">
     <button data-shell="help" class="as-btn as-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-help-menu">${iconMarkup("help")}<span class="as-btn-label">Help</span></button>
     <div data-shell="help-menu" id="as-help-menu" class="as-menu as-help-menu" role="menu" aria-label="Help" hidden>
@@ -32,6 +32,8 @@ export const HELP_MARKUP = `<span data-shell="help-host" class="as-menu-host">
         ${link("docs", DOCS_URL, "book", 'How <span class="as-name">AskStage</span> works')}
         ${item("legend", "legend", "What the marks mean")}
       </div>
+      <p class="as-menu-label" id="as-help-keys">Keyboard</p>
+      <p data-shell="help-keys" class="as-menu-text"><b><span data-mod-key>Ctrl</span>+Enter</b> opens Review and send; in the review it sends. <b><span data-mod-key>Ctrl</span>+Shift+Enter</b> sends the ready answers without the review. Neither works while the focus is inside an agent's page.</p>
       <p class="as-menu-label" id="as-help-feedback">Feedback</p>
       <p data-shell="help-how" id="as-help-how" class="as-menu-text">${HELP_HOW.open}</p>
       <div role="group" aria-labelledby="as-help-feedback">

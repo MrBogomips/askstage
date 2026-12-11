@@ -106,6 +106,42 @@ describe("the review: the only place that sends", () => {
   });
 });
 
+describe("the keyboard's way to a Send (Issue #206)", () => {
+  const keyedDraft = async () => {
+    const { ask, board, frame } = await open();
+    await post(frame, answer({ keep: true }, "Keep it"));
+    await until(async () => board.draftOf("rollout") !== undefined, "the draft");
+    // The focus is in the shell: a key inside the page's frame never reaches it.
+    await board.part("send-all").focus();
+    return { ask, board };
+  };
+
+  test("Cmd+Enter (Ctrl+Enter) opens the review and sends nothing; in it, the same keys send once the hold is over", async () => {
+    const { ask, board } = await keyedDraft();
+    await board.page.keyboard.press("ControlOrMeta+Enter");
+    await board.part("list-dialog").waitFor({ state: "visible" });
+    // Inside the hold the key does nothing, as a click does nothing.
+    await board.page.keyboard.press("ControlOrMeta+Enter");
+    expect(await board.page.locator('[data-shell="list-dialog"][open]').count()).toBe(1);
+    expect((await events(ask)).length).toBe(0);
+    await board.waitSendFree();
+    await board.page.keyboard.press("ControlOrMeta+Enter");
+    await until(async () => (await events(ask)).length > 0, "the agent to be told");
+    await board.close();
+  });
+
+  test("Cmd+Shift+Enter (Ctrl+Shift+Enter) sends the ready answer with no review, and the shell says what it sent", async () => {
+    const { ask, board } = await keyedDraft();
+    // An answer a page changed a second ago is not sent: wait it out first.
+    await board.page.waitForTimeout(1_300);
+    await board.page.keyboard.press("ControlOrMeta+Shift+Enter");
+    await until(async () => (await events(ask)).length > 0, "the agent to be told");
+    expect(await board.page.locator('[data-shell="list-dialog"]').count()).toBe(0);
+    expect(await board.text("send-note")).toContain("Sent 1 answer without the review");
+    await board.close();
+  });
+});
+
 describe("Postpone and Decline… in the page's head line", () => {
   test("two icon buttons before Links, each with a name and a tooltip; no row is added and the page keeps its height", async () => {
     const { board } = await open();

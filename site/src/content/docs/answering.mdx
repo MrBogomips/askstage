@@ -54,9 +54,18 @@ A row's summary is a single line written by the page. The agent acts on the **va
 
 ## <a id="send" />Sending your answers
 
-**Send n answers**, at the foot of the review, is the one way an answer reaches the agent. **Cancel** or Esc closes the review and sends nothing.
+**Send n answers**, at the foot of the review, is the way an answer reaches the agent, unless you use the silent send below. **Cancel** or Esc closes the review and sends nothing.
 
 Send is held for a second after the review opens, and then stays off until every row has been in view, so you never send something you have not seen. A note in the review says what it is waiting for. An answer a page changed a moment ago is left out and named under the rows; send it from the next review. What you read is what is sent: if a page changes an answer while the review is open, nothing is sent, and you open the review again.
+
+### <a id="keys" />Sending from the keyboard
+
+With the focus anywhere in the board (not inside a page):
+
+- **Cmd+Enter** (Ctrl+Enter on Windows and Linux) opens the review. In the review the same keys press Send, but only when a click would work: not in the first second, and not while a row has not been in view.
+- **Cmd+Shift+Enter** (Ctrl+Shift+Enter) sends every ready answer at once, **without the review**. You are sending values you did not open: for an answer a page wrote, you see only its summary in the list. Use it when you trust the page.
+
+The silent send leaves out an answer a page changed in the last second, and a note above the page says what was sent and what was left out, for example "Sent 2 answers without the review: Rollout, Budget." It does nothing while a menu or dialog is open, and a key held down sends nothing. A key pressed while the focus is inside a page never reaches the board: click outside the page first. The Help menu lists both shortcuts.
 
 ## <a id="postpone" />Postponing a question
 
@@ -107,5 +116,6 @@ An unsent answer does not outlive its wording. If the agent rewords a question o
 | Send stays dimmed in the review | Scroll each row into view, or wait for the page to settle. If it never settles, ask for a change or postpone the question. |
 | "Not sent: an answer changed while the review was open" | A page changed an answer after the review was drawn. Nothing was sent. Open the review again and read it. |
 | "Review and send" does nothing | A menu was open over the board. It is closed now; click again. |
+| The shortcut does nothing | The focus is inside a page, or a dialog is open. Click outside the page, close the dialog, and press the keys again. After the silent send, "Not sent: a page changed … a moment ago" means every ready answer changed in the last second: press the keys again, or open the review. |
 | An answer disappeared before you sent it | The agent reworded the question. Answer it again using the new wording. |
 | "Connection lost: trying again…" | Wait for the board to reconnect, then check which answers show as sent before trying again. |
