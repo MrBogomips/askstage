@@ -59,15 +59,11 @@ There is no **Capture** over your network, outside a secure page, or in a browse
 | "No picture: the browser's sharing was refused or stopped." | Allow the sharing and choose this tab. |
 | "The picture was not saved: …" | GitHub has opened anyway: post the Issue without the picture. |
 
-## <a id="report-from-terminal" />Ask your agent in the terminal
+## <a id="report-from-terminal" />Ask your agent instead
 
-You can start the same report from the terminal. Start AskStage's skill and say what went wrong:
+With a board open, you do not need the menu: write in the chat that you want to report a bug in AskStage, or give feedback on it, and the agent drafts the Issue with you the same way. The agent never posts anything itself.
 
-```text frame="terminal" title="Claude Code" wrap
-> /askstage I want to report a bug in AskStage: the answers drawer covers the last option on a short window
-```
-
-The agent follows the same steps: it asks what it still needs, drafts the Issue for the board's dialog, and you post it from your browser. The agent never posts anything itself.
+Without a board open there is no dialog to edit the draft in: [open the Issue on GitHub](#github) yourself.
 
 ## <a id="github" />Open an Issue on GitHub
 
@@ -86,7 +82,7 @@ AskStage is MIT-licensed, written in TypeScript, and built and tested with Bun. 
 1. **Start from an Issue**, so that the change is agreed before you write it.
 2. **Fork the repository**, clone your fork, and set up the checkout:
 
-   ```sh frame="terminal" title="Terminal"
+   ```sh frame="terminal"
    git clone https://github.com/<you>/askstage.git
    cd askstage
    ./setup.sh
@@ -96,7 +92,7 @@ AskStage is MIT-licensed, written in TypeScript, and built and tested with Bun. 
    Name the branch `feature/<slug>` or `fix/<slug>`, from `main`.
 3. **Make the change with its tests**, then build and run the checks CI runs. Build first: the checks compare the built bundle with a fresh build.
 
-   ```sh frame="terminal" title="Terminal"
+   ```sh frame="terminal"
    bun run build
    bun run check
    ```

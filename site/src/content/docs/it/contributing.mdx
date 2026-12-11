@@ -59,15 +59,11 @@ Non c'è **Capture** attraverso la rete, fuori da una pagina sicura, o in un bro
 | "No picture: the browser's sharing was refused or stopped." | Consenti la condivisione e scegli questa scheda. |
 | "The picture was not saved: …" | GitHub si è aperto comunque: pubblica la Issue senza l'immagine. |
 
-## <a id="report-from-terminal" />Chiedere al tuo agente nel terminale
+## <a id="report-from-terminal" />Chiederlo direttamente all'agente
 
-Puoi avviare la stessa segnalazione dal terminale. Avvia la skill di AskStage e di' che cosa non ha funzionato:
+Con una bacheca aperta non ti serve il menu: scrivi in chat che vuoi segnalare un bug in AskStage, o dare un feedback, e l'agente prepara la Issue con te nello stesso modo. L'agente non pubblica mai nulla da sé.
 
-```text frame="terminal" title="Claude Code" wrap
-> /askstage voglio segnalare un bug in AskStage: in una finestra bassa il cassetto delle risposte copre l'ultima opzione
-```
-
-L'agente segue gli stessi passi: chiede ciò che gli manca, prepara la Issue per la finestra della bacheca, e tu la pubblichi dal tuo browser. L'agente non pubblica mai nulla da sé.
+Senza una bacheca aperta non c'è la finestra in cui modificare la bozza: [apri tu la Issue su GitHub](#github).
 
 ## <a id="github" />Aprire una Issue su GitHub
 
@@ -86,7 +82,7 @@ AskStage ha licenza MIT, è scritto in TypeScript e si compila e si testa con Bu
 1. **Parti da una Issue**, così la modifica è concordata prima che tu la scriva.
 2. **Fai un fork del repository**, clona il tuo fork e prepara la copia di lavoro:
 
-   ```sh frame="terminal" title="Terminale"
+   ```sh frame="terminal"
    git clone https://github.com/<tu>/askstage.git
    cd askstage
    ./setup.sh
@@ -96,7 +92,7 @@ AskStage ha licenza MIT, è scritto in TypeScript e si compila e si testa con Bu
    Chiama il ramo `feature/<slug>` o `fix/<slug>`, partendo da `main`.
 3. **Fai la modifica con i suoi test**, poi compila ed esegui i controlli che esegue la CI. Compila prima: i controlli confrontano il pacchetto compilato con una compilazione nuova.
 
-   ```sh frame="terminal" title="Terminale"
+   ```sh frame="terminal"
    bun run build
    bun run check
    ```
