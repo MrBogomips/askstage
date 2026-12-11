@@ -9,6 +9,10 @@ const PATHS = {
   pin: '<path d="M6 2.5h4l-.6 4 2.1 2.25H4.5L6.6 6.5z"/><path d="M8 8.75v4.75"/>',
   check: '<path d="m3.25 8.5 3 3 6.5-7"/>',
   x: '<path d="m4 4 8 8"/><path d="m12 4-8 8"/>',
+  expand:
+    '<path d="M9.5 2.5h4v4"/><path d="M13.5 2.5 9 7"/><path d="M6.5 13.5h-4v-4"/><path d="M2.5 13.5 7 9"/>',
+  shrink:
+    '<path d="M13 7H9V3"/><path d="m9 7 4.5-4.5"/><path d="M3 9h4v4"/><path d="m7 9-4.5 4.5"/>',
   help: '<circle cx="8" cy="8" r="6.25"/><path d="M6.2 6.3a1.9 1.9 0 0 1 3.7.6c0 1.2-1.8 1.5-1.9 2.6"/><path d="M8 11.6v.05"/>',
   sent: '<circle cx="8" cy="8" r="6.25"/><path d="m5.2 8.2 2 2 3.6-4"/>',
   ready: '<circle cx="8" cy="8" r="6.25"/><path d="M8 11V5.25"/><path d="M5.6 7.5 8 5.1l2.4 2.4"/>',

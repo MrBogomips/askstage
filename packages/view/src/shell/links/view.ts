@@ -23,10 +23,12 @@
 import { type BoardLink, documentWritesTarget, kindIsSource } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
+import { icon } from "../icon.ts";
 import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
 import { linesOf } from "./code-lex.ts";
 import { drawCode } from "./code-view.ts";
 import { leavePage } from "./dialog.ts";
+import { Enlarged } from "./enlarged.ts";
 import { Hold, type HoldClock, systemHoldClock } from "./hold.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { markLines } from "./md-lines.ts";
@@ -61,12 +63,14 @@ import {
   ASKED_BY_PAGE,
   CITED_LINES,
   CITED_SECTION,
+  ENLARGE,
   HIDDEN_IN_FILE,
   LINES_BEYOND_AFTER,
   LINES_BEYOND_BEFORE,
   READ_OFFLINE,
   READING,
   readRefusal,
+  SHRINK,
 } from "./words.ts";
 
 /** What a citation points to in the file it opens: its heading or its lines. */
@@ -150,7 +154,12 @@ export class MarkdownView {
   #formattedButton: HTMLButtonElement | undefined;
   #sourceButton: HTMLButtonElement | undefined;
   #openApp: HTMLButtonElement | undefined;
+  #enlarge: HTMLButtonElement | undefined;
   #close: HTMLButtonElement | undefined;
+  /** The enlarged view, made when it is first asked for (Issue #197). */
+  #big: Enlarged | undefined;
+  /** The head, the body and the bar are in the enlarged view, not in the pane. */
+  #enlarged = false;
   #headings: Headings | undefined;
   /**
    * The offset a document drawn again (Back, Reload) is held at while its pictures arrive: each
@@ -208,6 +217,7 @@ export class MarkdownView {
    */
   open(link: BoardLink, cited: Citation = {}, byPage = false): void {
     const dialog = this.#dialog ?? this.#make();
+    if (this.#enlarged) this.#shrink(false);
     // Open in the pane, the view shows the other link in its place: the pane stays as it is.
     const replacing = this.#pane.isOpen;
     if (this.isOpen && !replacing) return;
@@ -316,6 +326,7 @@ export class MarkdownView {
     if (link === undefined || this.#reload === undefined || this.#close === undefined) return;
     const own = this.#way.length <= 1;
     this.#drawChoice();
+    this.#drawEnlarge();
     this.#title?.replaceChildren(el("bdi", {}, own ? link.name : nameOf(fileOf(this.#way))));
     // The whole target of a citation (its heading or its lines) with the file's path; a followed file has none.
     const shown =
@@ -376,6 +387,7 @@ export class MarkdownView {
       this.#wholeButton,
       this.#formattedButton,
       this.#sourceButton,
+      this.#enlarge,
       this.#openApp,
       this.#close,
       ...(this.#body?.querySelectorAll<HTMLElement>(".as-doc-link") ?? []),
@@ -390,6 +402,8 @@ export class MarkdownView {
 
   /** Closes whichever container holds the view: the pane, or the dialog without its `close` event read twice. */
   #closeContainer(): void {
+    // The content comes back to the pane first: the enlarged dialog holds nothing of the view once it is gone.
+    if (this.#enlarged) this.#shrink(false);
     if (this.#pane.isOpen) this.#pane.hide();
     else if (this.#dialog?.open === true) this.#dialog.close();
   }
@@ -399,6 +413,7 @@ export class MarkdownView {
   #openPane(): void {
     this.#drawLinksBack();
     this.#pane.show(this.#content);
+    this.#drawEnlarge();
     // The pane changes the main area's width, and a click aimed where a control stood must not land
     // on the one that moved there: the holds on the answers start again, as for an overlay (T-4).
     this.#deps.overlayClosed();
@@ -446,6 +461,8 @@ export class MarkdownView {
     const dialog = this.#dialog;
     if (!this.isOpen || dialog === undefined || this.#pane.usable === this.#pane.isOpen) return;
     const scroll = this.#body?.scrollTop ?? 0;
+    // Under 700 px the view is the dialog already: the enlarged view gives the content back first.
+    if (this.#enlarged) this.#shrink(false);
     if (this.#pane.usable) {
       this.#quiet += 1;
       dialog.close();
@@ -457,7 +474,63 @@ export class MarkdownView {
       dialog.showModal();
       this.#deps.overlayClosed();
     }
+    this.#drawEnlarge();
     if (this.#body !== undefined) this.#body.scrollTop = scroll;
+  }
+
+  // ---- The enlarged view ----
+
+  /** "Enlarge" is in the pane's head only, and is "Back to the side view" while the view is enlarged. */
+  #drawEnlarge(): void {
+    const button = this.#enlarge;
+    if (button === undefined) return;
+    // Where the view is a dialog the control is not made: the dialog is as large as the window allows.
+    if (!this.#pane.isOpen) {
+      button.remove();
+      return;
+    }
+    button.hidden = false;
+    if (!button.isConnected) this.#reload?.before(button);
+    const words = this.#enlarged ? SHRINK : ENLARGE;
+    button.setAttribute("aria-label", words);
+    button.setAttribute("title", words);
+    button.replaceChildren(icon(this.#enlarged ? "shrink" : "expand"));
+  }
+
+  /** The pane's content moves into the modal: same file, same place, same choices and controls. */
+  #enlargeNow(): void {
+    const body = this.#body;
+    const [head, , bar] = this.#content;
+    if (this.#enlarged || !this.#pane.isOpen || body === undefined) return;
+    if (head === undefined || bar === undefined) return;
+    this.#big ??= new Enlarged({
+      cancelled: () => this.#shrink(true),
+      closed: () => this.#shrink(true),
+    });
+    const scroll = body.scrollTop;
+    this.#enlarged = true;
+    this.#big.show(head, body, bar);
+    if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
+    this.#drawEnlarge();
+    body.scrollTop = scroll;
+    // The modal covers the board: a click aimed where a control stood must not land on what moved there (T-4).
+    this.#deps.overlayClosed();
+    this.#enlarge?.focus({ preventScroll: true });
+  }
+
+  /** Esc, the shrink control or Close: the content goes back to the pane, and the focus to the control that opened it. */
+  #shrink(focus: boolean): void {
+    if (!this.#enlarged) return;
+    const body = this.#body;
+    const scroll = body?.scrollTop ?? 0;
+    this.#enlarged = false;
+    this.#big?.hide();
+    if (this.#pane.isOpen) this.#pane.show(this.#content);
+    this.#drawLinksBack();
+    this.#drawEnlarge();
+    if (body !== undefined) body.scrollTop = scroll;
+    this.#deps.overlayClosed();
+    if (focus) this.#enlarge?.focus({ preventScroll: true });
   }
 
   #tell(): void {
@@ -838,6 +911,7 @@ export class MarkdownView {
       formattedButton,
       sourceButton,
       openApp,
+      enlarge,
       close,
     } = viewParts();
     citedButton.addEventListener("click", (event) => {
@@ -875,7 +949,15 @@ export class MarkdownView {
     // The board hears of the close in the same task as the click or the key, not at the dialog's
     // `close` event, which the browser queues: Send must be held from the moment the view goes.
     close.addEventListener("click", (event) => {
-      if (!this.#fresh.blocks(event)) this.#closeByUser();
+      if (this.#fresh.blocks(event)) return;
+      // In the enlarged view Close brings the view back to its place; the pane's Close ends it.
+      if (this.#enlarged) this.#shrink(true);
+      else this.#closeByUser();
+    });
+    enlarge.addEventListener("click", (event) => {
+      if (this.#fresh.blocks(event)) return;
+      if (this.#enlarged) this.#shrink(true);
+      else this.#enlargeNow();
     });
     dialog.addEventListener("cancel", () => this.#tell());
     // Escape, Close or a close from the shell: the Links dialog comes back once the view is closed.
@@ -926,6 +1008,7 @@ export class MarkdownView {
     this.#formattedButton = formattedButton;
     this.#sourceButton = sourceButton;
     this.#openApp = openApp;
+    this.#enlarge = enlarge;
     this.#close = close;
     return dialog;
   }

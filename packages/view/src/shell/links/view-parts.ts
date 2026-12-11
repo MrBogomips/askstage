@@ -4,9 +4,11 @@
 // its application" are not in the head until the view puts them there.
 
 import { el } from "../dom.ts";
+import { icon } from "../icon.ts";
 import {
   BACK,
   CITED_SECTION,
+  ENLARGE,
   FORMATTED,
   OPEN_IN_APP,
   RELOAD,
@@ -40,6 +42,8 @@ export type ViewParts = {
   readonly formattedButton: HTMLButtonElement;
   readonly sourceButton: HTMLButtonElement;
   readonly openApp: HTMLButtonElement;
+  /** Opens the enlarged view, and in it brings the view back to its place; hidden where the view is a dialog (Issue #197). */
+  readonly enlarge: HTMLButtonElement;
   readonly close: HTMLButtonElement;
 };
 
@@ -52,6 +56,18 @@ export const viewParts = (): ViewParts => {
   const stepBack = button("back", BACK);
   const reload = button("reload", RELOAD);
   const openApp = button("open", OPEN_IN_APP);
+  const enlarge = el(
+    "button",
+    {
+      type: "button",
+      class: "as-btn as-doc-enlarge",
+      "data-action": "enlarge",
+      "aria-label": ENLARGE,
+      title: ENLARGE,
+      hidden: "",
+    },
+    icon("expand"),
+  );
   const close = el(
     "button",
     { "data-shell": "links-doc-close", class: "as-btn", type: "button" },
@@ -99,7 +115,7 @@ export const viewParts = (): ViewParts => {
     title,
     file,
     choices,
-    el("div", { class: "as-doc-actions" }, reload, openApp, close),
+    el("div", { class: "as-doc-actions" }, enlarge, reload, openApp, close),
     outcome,
   );
   const content = [head, body, bar];
@@ -127,6 +143,7 @@ export const viewParts = (): ViewParts => {
     sourceButton,
     choices,
     openApp,
+    enlarge,
     close,
   };
 };
