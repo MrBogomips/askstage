@@ -11,16 +11,17 @@ const stage = (frameFocused: boolean, controlTakesFocus = true) => {
   const frame: Fake = { tagName: "IFRAME", focus: () => {}, blur: () => {} };
   const body: Fake = { tagName: "BODY", focus: () => {}, blur: () => {} };
   const control: Fake = { tagName: "BUTTON", focus: () => {}, blur: () => {} };
+  const links: Fake = { tagName: "BUTTON", focus: () => {}, blur: () => {} };
   const doc = { activeElement: frameFocused ? frame : control } as { activeElement: Fake };
   frame.blur = () => {
     if (doc.activeElement === frame) doc.activeElement = body;
   };
-  control.focus = () => {
-    if (controlTakesFocus) doc.activeElement = control;
+  links.focus = () => {
+    if (controlTakesFocus) doc.activeElement = links;
   };
-  Object.assign(doc, { querySelector: () => control });
+  Object.assign(doc, { querySelector: () => links });
   (globalThis as { document?: unknown }).document = doc;
-  return { doc, frame, body, control };
+  return { doc, frame, body, control, links };
 };
 
 afterEach(() => {
@@ -29,9 +30,9 @@ afterEach(() => {
 
 describe("leavePage: the focus is off the page's frame before a modal dialog opens", () => {
   test("moves the focus from the frame to the head's Links control", () => {
-    const { doc, control } = stage(true);
+    const { doc, links } = stage(true);
     leavePage();
-    expect(doc.activeElement).toBe(control);
+    expect(doc.activeElement).toBe(links);
   });
 
   test("blurs the frame when the control cannot take the focus", () => {
