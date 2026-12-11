@@ -13,6 +13,7 @@ import {
   OPEN_IN_APP,
   RELOAD,
   SOURCE_TEXT,
+  TALK_TOGGLE,
   WHOLE_FILE,
 } from "./words.ts";
 
@@ -44,6 +45,8 @@ export type ViewParts = {
   readonly openApp: HTMLButtonElement;
   /** Opens the enlarged view, and in it brings the view back to its place; hidden where the view is a dialog (Issue #197). */
   readonly enlarge: HTMLButtonElement;
+  /** Shows or hides the column of the chat and the threads in the enlarged view; in the head only there. */
+  readonly talkToggle: HTMLButtonElement;
   readonly close: HTMLButtonElement;
 };
 
@@ -72,6 +75,18 @@ export const viewParts = (): ViewParts => {
     "button",
     { "data-shell": "links-doc-close", class: "as-btn", type: "button" },
     "Close",
+  );
+  const talkToggle = el(
+    "button",
+    {
+      type: "button",
+      class: "as-btn as-doc-enlarge",
+      "data-action": "talk",
+      "aria-label": TALK_TOGGLE,
+      title: TALK_TOGGLE,
+      "aria-pressed": "true",
+    },
+    icon("chat"),
   );
   const outcome = el("p", { class: "as-link-outcome", role: "status" });
   const citedButton = button("cited", CITED_SECTION);
@@ -144,6 +159,7 @@ export const viewParts = (): ViewParts => {
     choices,
     openApp,
     enlarge,
+    talkToggle,
     close,
   };
 };

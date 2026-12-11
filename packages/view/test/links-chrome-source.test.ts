@@ -13,6 +13,7 @@ const FOLDER = join(import.meta.dir, "..", "src", "shell", "links");
 // (links-markdown-source.test.ts): it reads a token list and must name `link`, `image` and `href`
 // as the parser does. A file in neither list fails the first test below: it is a decision.
 const CHROME = [
+  "about-model.ts",
   "bar.ts",
   "cite.ts",
   "code-lex.ts",
@@ -29,6 +30,8 @@ const CHROME = [
   "pane.ts",
   "pictures.ts",
   "section.ts",
+  "talk-parts.ts",
+  "talk.ts",
   "tip-words.ts",
   "tip.ts",
   "view-parts.ts",
@@ -50,7 +53,7 @@ const code = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("the files of links/", () => {
-  test("there are files to read: all twenty-three, and the folder holds no other than the picture's and the builder's five", () => {
+  test("there are files to read: all twenty-six, and the folder holds no other than the picture's and the builder's five", () => {
     expect(sources.map((file) => file.name).sort()).toEqual([...CHROME].sort());
     expect(readdirSync(FOLDER).sort()).toEqual([...CHROME, IMAGE, ...BUILDER].sort());
   });

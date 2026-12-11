@@ -9,7 +9,8 @@ import {
   kindReadsHere,
   type LinkLines,
 } from "@askstage/contract";
-import type { Reply } from "../connection.ts";
+import type { ThreadItem } from "../chat-model.ts";
+import type { Reply, Request } from "../connection.ts";
 import { part } from "../dom.ts";
 import { Citations } from "./cite.ts";
 import { LinksDialog } from "./dialog.ts";
@@ -46,6 +47,17 @@ export type LinksDeps = {
   readonly pane?: PaneDeps;
   /** The time the holds on the controls read; the system's by default. */
   readonly clock?: HoldClock;
+  /**
+   * What the talk with the agent in the enlarged view needs of the board (Issue #197); without it
+   * the enlarged view has no column.
+   */
+  readonly talk?: {
+    readonly request: (request: Request) => Promise<Reply>;
+    /** The session is closed or the board ended: nothing can be said to the agent. */
+    readonly closed: () => boolean;
+    /** A question's number in the list. */
+    readonly numberOf: (questionId: string) => number | undefined;
+  };
 };
 
 export class Links {
@@ -82,6 +94,7 @@ export class Links {
       network: deps.network,
       ...(deps.clock === undefined ? {} : { clock: deps.clock }),
       ...(deps.pane === undefined ? {} : { pane: deps.pane }),
+      ...(deps.talk === undefined ? {} : { talk: deps.talk }),
       linksCount: () => this.#count,
       showLinks: (key) => {
         this.#fromList = false;
@@ -145,6 +158,11 @@ export class Links {
     // With no link left there is nothing to bring back: the view closes with the dialog.
     if (linkCount(groups) === 0) this.#view.shut();
     this.#dialog.update(groups);
+  }
+
+  /** The board's thread of messages changed: the chat and the threads of the enlarged view follow (Issue #197). */
+  threadChanged(thread: readonly ThreadItem[]): void {
+    this.#view.threadChanged(thread);
   }
 
   /** The board ended in this tab: an ended board has no links to open. */

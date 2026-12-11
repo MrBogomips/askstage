@@ -21,6 +21,7 @@
 // here" was pressed, and a second click of a double click lands on it.
 
 import { type BoardLink, documentWritesTarget, kindIsSource } from "@askstage/contract";
+import type { ThreadItem } from "../chat-model.ts";
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
 import { icon } from "../icon.ts";
@@ -30,8 +31,8 @@ import { drawCode } from "./code-view.ts";
 import { leavePage } from "./dialog.ts";
 import { Enlarged } from "./enlarged.ts";
 import { Hold, type HoldClock, systemHoldClock } from "./hold.ts";
-import { renderMarkdown } from "./markdown.ts";
-import { markLines } from "./md-lines.ts";
+import { type BlockSpan, renderMarkdown } from "./markdown.ts";
+import { markLines, stampSpans } from "./md-lines.ts";
 import { type Cited, citedTargetOf } from "./model.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
 import { Pane, type PaneDeps } from "./pane.ts";
@@ -44,6 +45,7 @@ import {
 } from "./pictures.ts";
 import { sectionOf, showSection } from "./section.ts";
 import type { Headings } from "./slug.ts";
+import { Talk, type TalkContext, type TalkDeps } from "./talk.ts";
 import { viewParts } from "./view-parts.ts";
 import {
   arrived,
@@ -97,6 +99,8 @@ export type MarkdownViewDeps = {
   readonly overlayClosed: () => void;
   /** Whether the board is reached over the network, where no file is opened. */
   readonly network: () => boolean;
+  /** The talk with the agent in the enlarged view (Issue #197); without it there is no column. */
+  readonly talk?: Omit<TalkDeps, "context" | "random">;
   /** The view closed over the Links dialog: that dialog is drawn again, the focus on this link. */
   readonly back: (key: number) => void;
   /** The time the hold on the bar's control reads; the system's by default. */
@@ -155,11 +159,19 @@ export class MarkdownView {
   #sourceButton: HTMLButtonElement | undefined;
   #openApp: HTMLButtonElement | undefined;
   #enlarge: HTMLButtonElement | undefined;
+  #talkToggle: HTMLButtonElement | undefined;
   #close: HTMLButtonElement | undefined;
   /** The enlarged view, made when it is first asked for (Issue #197). */
   #big: Enlarged | undefined;
   /** The head, the body and the bar are in the enlarged view, not in the pane. */
   #enlarged = false;
+  /** The talk with the agent: the column is shown (the user's choice, kept while the view lives). */
+  #talkOpen = true;
+  readonly #talk: Talk | undefined;
+  /** The lines each block of the formatted document stands for, to be written on it for the talk. */
+  #spans: readonly BlockSpan[] = [];
+  /** The board's thread of messages, as last told. */
+  #thread: readonly ThreadItem[] = [];
   #headings: Headings | undefined;
   /**
    * The offset a document drawn again (Back, Reload) is held at while its pictures arrive: each
@@ -194,6 +206,9 @@ export class MarkdownView {
     this.#pane = new Pane(
       deps.pane ?? { element: () => undefined, wide: () => false, changed: () => undefined },
     );
+    if (deps.talk !== undefined) {
+      this.#talk = new Talk({ ...deps.talk, context: () => this.#talkContext() });
+    }
   }
 
   get isOpen(): boolean {
@@ -327,6 +342,7 @@ export class MarkdownView {
     const own = this.#way.length <= 1;
     this.#drawChoice();
     this.#drawEnlarge();
+    this.#syncTalk();
     this.#title?.replaceChildren(el("bdi", {}, own ? link.name : nameOf(fileOf(this.#way))));
     // The whole target of a citation (its heading or its lines) with the file's path; a followed file has none.
     const shown =
@@ -512,6 +528,7 @@ export class MarkdownView {
     this.#big.show(head, body, bar);
     if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
     this.#drawEnlarge();
+    this.#syncTalk();
     body.scrollTop = scroll;
     // The modal covers the board: a click aimed where a control stood must not land on what moved there (T-4).
     this.#deps.overlayClosed();
@@ -530,7 +547,54 @@ export class MarkdownView {
     this.#drawEnlarge();
     if (body !== undefined) body.scrollTop = scroll;
     this.#deps.overlayClosed();
+    this.#syncTalk();
     if (focus) this.#enlarge?.focus({ preventScroll: true });
+  }
+
+  // ---- Talking to the agent about the file ----
+
+  /**
+   * What the talk may read of the view: only while the enlarged view shows the link's own file. A file
+   * followed from it is no declared link, so nothing can be said about it.
+   */
+  #talkContext(): TalkContext | undefined {
+    const link = this.#link;
+    const body = this.#body;
+    const big = this.#big;
+    if (!this.#enlarged || link === undefined || body === undefined || big === undefined) {
+      return undefined;
+    }
+    if (this.#way.length > 1 || link.file === undefined) return undefined;
+    return { link, body, main: big.main, cited: this.#cited, text: this.#text };
+  }
+
+  /** The board's thread of messages changed: the chat and the threads of the enlarged view follow. */
+  threadChanged(thread: readonly ThreadItem[]): void {
+    this.#thread = thread;
+    this.#talk?.threadChanged(thread);
+  }
+
+  /**
+   * The enlarged view opened or closed, the file or the way changed, or the document was drawn again:
+   * the column, its control, the blocks' lines and the pins follow.
+   */
+  #syncTalk(): void {
+    const talk = this.#talk;
+    const toggle = this.#talkToggle;
+    const big = this.#big;
+    if (talk === undefined || toggle === undefined) return;
+    const on = this.#talkContext() !== undefined;
+    if (!on) toggle.remove();
+    else if (!toggle.isConnected) (this.#enlarge ?? this.#reload)?.before(toggle);
+    toggle.setAttribute("aria-pressed", String(this.#talkOpen));
+    if (big !== undefined) {
+      big.side.toggleAttribute("data-open", on && this.#talkOpen);
+      if (big.side.firstElementChild !== talk.element) big.side.replaceChildren(talk.element);
+      if (!big.main.contains(talk.floating[0] ?? null)) big.main.append(...talk.floating);
+    }
+    if (on) stampSpans(this.#spans);
+    talk.refresh();
+    if (on) talk.threadChanged(this.#thread);
   }
 
   #tell(): void {
@@ -688,6 +752,7 @@ export class MarkdownView {
       return;
     }
     this.#headings = rendered.headings;
+    this.#spans = rendered.spans;
     body.replaceChildren(...rendered.nodes);
     body.scrollTop = at.keep;
     const placed =
@@ -704,6 +769,7 @@ export class MarkdownView {
       );
     }
     if (placed?.hit !== undefined && this.#whole) placed.hit.scrollIntoView({ block: "center" });
+    this.#syncTalk();
     // The document's links came after the pane's controls were held: they are held for the rest of it.
     if (this.#fresh.active) this.#freshHold();
     const heading =
@@ -751,6 +817,8 @@ export class MarkdownView {
       this.#file?.append(el("span", { class: "as-doc-hidden" }, ` · ${HIDDEN_IN_FILE}`));
     body.scrollTop = 0;
     drawn.hit?.scrollIntoView({ block: "center" });
+    this.#spans = [];
+    this.#syncTalk();
   }
 
   /** The place and the heading are no longer held: the user scrolled, or another document is read. */
@@ -912,6 +980,7 @@ export class MarkdownView {
       sourceButton,
       openApp,
       enlarge,
+      talkToggle,
       close,
     } = viewParts();
     citedButton.addEventListener("click", (event) => {
@@ -954,6 +1023,15 @@ export class MarkdownView {
       if (this.#enlarged) this.#shrink(true);
       else this.#closeByUser();
     });
+    talkToggle.addEventListener("click", (event) => {
+      if (this.#fresh.blocks(event)) return;
+      this.#talkOpen = !this.#talkOpen;
+      this.#syncTalk();
+    });
+    // A passage chosen by the user's own act, in the enlarged view only (the talk reads nothing otherwise).
+    for (const type of ["mouseup", "keyup"]) {
+      body.addEventListener(type, (event) => this.#talk?.chose(event));
+    }
     enlarge.addEventListener("click", (event) => {
       if (this.#fresh.blocks(event)) return;
       if (this.#enlarged) this.#shrink(true);
@@ -1009,6 +1087,7 @@ export class MarkdownView {
     this.#sourceButton = sourceButton;
     this.#openApp = openApp;
     this.#enlarge = enlarge;
+    this.#talkToggle = talkToggle;
     this.#close = close;
     return dialog;
   }

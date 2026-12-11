@@ -237,6 +237,15 @@ export class Shell {
           target,
         }),
       pane: this.#sides.pane,
+      // The enlarged view talks to the agent about its file, in the ask's own chat (Issue #197).
+      talk: {
+        request: (request) => this.#connection.request(request),
+        closed: () => this.#ended || this.#state?.closed !== undefined,
+        numberOf: (id) => {
+          const index = this.#document?.questions.findIndex((question) => question.id === id) ?? -1;
+          return index < 0 ? undefined : index + 1;
+        },
+      },
       said: (words, outcome) => this.#saidOpened(words, outcome),
       // The agent replaced the link a citation named: the question is drawn again from the links now.
       replaced: () => this.#redrawPlain(),
@@ -316,6 +325,7 @@ export class Shell {
     this.#renderClosed(board);
     this.#feedback.heard(board.state.feedback);
     this.#links.render(board.document, shownWith(board, active));
+    this.#links.threadChanged(board.state.thread);
     this.#postState();
     this.#extras.render(board, active, this.#chat.marks.questions);
     // After the extras have shown the countdown's row: the floor holds the row as it is laid out.

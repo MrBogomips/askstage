@@ -28,6 +28,8 @@ export const CITED_LINES = "Cited lines";
 /** The head's control that opens the enlarged view, and the one that brings the view back to its place. */
 export const ENLARGE = "Enlarge the view";
 export const SHRINK = "Back to the side view";
+/** The enlarged view's control that shows or hides the column of the chat and the threads. */
+export const TALK_TOGGLE = "Show or hide the chat and the threads";
 /** The choice of a Markdown citation with lines: the blocks formatted, or the file's own numbered rows. */
 export const FORMATTED = "Formatted";
 export const SOURCE_TEXT = "Source";
