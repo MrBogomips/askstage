@@ -78,6 +78,12 @@ export const openRefusal = (reason: string, file: string): Words => {
       ];
     case "open-busy":
       return ["Not opened: another file is being opened. Try again in a moment."];
+    case "link-not-iwork":
+      return [
+        "Not opened: the file is not an iWork document, which is a single file of a ZIP archive. The file is ",
+        { file },
+        ", in your project.",
+      ];
     case "not-local":
       return [NETWORK_NOTE];
     case "unknown-link":
@@ -175,3 +181,20 @@ export const CITE_ACTION: Readonly<Record<LinkKind, string>> = {
 export const OPENED_WEB = "Opened in a new tab: ";
 /** The same for a document: the system was asked, which is all the session process knows. */
 export const OPENED_FILE = "Asked your system to open ";
+
+// ---- The tooltip of detail (Issue #196) ----
+
+/** The tooltip's last line, by where the link opens. */
+export const OPENS_TAB = "Opens in a new tab";
+export const OPENS_APP = "Opens in its application";
+/** For a document on a board reached over the network, where no application opens it. */
+export const OPENS_IN_LINKS = "Shown in the Links list";
+export const OPENS_HERE = "Read here, beside the question";
+
+/** What a link read here says of the part it is read at. */
+export const READ_AT: Readonly<Record<"section" | "line" | "lines" | "whole", string>> = {
+  section: ", at the section",
+  line: ", at the line",
+  lines: ", at the lines",
+  whole: ", whole file",
+};

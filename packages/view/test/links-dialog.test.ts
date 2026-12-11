@@ -169,6 +169,39 @@ describe("a row", () => {
     );
   });
 
+  test("a row says what the link is: a service's mark and type word, a document's word alone, and a tooltip of detail on the name", () => {
+    dialog.update(
+      groups([
+        WHOLE_SESSION,
+        [
+          web(1, "https://github.com/acme/app/pull/232", "Retry"),
+          sheet(2, "docs/budget.numbers"),
+          note(3),
+        ],
+      ]),
+    );
+    dialog.open();
+    const word = (key: number) => rowOf(key).querySelector(".as-link-word")?.textContent;
+    expect(word(1)).toBe("PR");
+    expect(rowOf(1).querySelector(".as-link-name svg[data-glyph]")).not.toBeNull();
+    // The kind in words stays, as the contract has it, and so does the whole target.
+    expect(rowOf(1).querySelector(".as-link-kind")?.textContent).toBe("Web page");
+    expect(word(2)).toBe("NUMBERS");
+    expect(rowOf(2).querySelector(".as-link-name svg")).toBeNull();
+    expect(word(3)).toBeUndefined();
+    expect(rowOf(3).querySelector(".as-link-name svg[data-glyph]")).not.toBeNull();
+    const name = rowOf(1).querySelector(".as-link-name") as HTMLElement;
+    name.dispatchEvent(new window.Event("pointerenter") as never);
+    const tip = part("link-tip");
+    expect(tip.hidden).toBe(false);
+    // In the dialog, which draws over everything else.
+    expect(tip.closest("dialog")).toBe(dlg());
+    expect(tip.querySelector("b")?.textContent).toBe("GitHub pull request #232");
+    expect(tip.textContent).toContain("acme/app");
+    name.dispatchEvent(new window.Event("pointerleave") as never);
+    expect(tip.hidden).toBe(true);
+  });
+
   test("the kinds have their words and their controls", () => {
     dialog.update(groups([WHOLE_SESSION, [web(1), note(2), sheet(3)]]));
     dialog.open();
@@ -306,6 +339,10 @@ describe("Open in its application", () => {
       "Not opened: the system could not start an application for it. The file is docs/note-1.md, in your project.",
     ],
     ["open-busy", "Not opened: another file is being opened. Try again in a moment."],
+    [
+      "link-not-iwork",
+      "Not opened: the file is not an iWork document, which is a single file of a ZIP archive. The file is docs/note-1.md, in your project.",
+    ],
     [
       "link-name",
       "Not opened: on this system AskStage opens only files whose path is made of letters, digits, spaces, dots, hyphens and underscores. The file is docs/note-1.md, in your project.",

@@ -155,7 +155,8 @@ describe("a link in the text", () => {
     );
     const [markdown, document, web] = cites(root);
     expect(markdown?.tagName).toBe("BUTTON");
-    expect(markdown?.getAttribute("title")).toBe("Markdown file: docs/notes.md#risks");
+    // The detail is the tooltip's, drawn from the link; no native `title` shows a second one.
+    expect(markdown?.hasAttribute("title")).toBe(false);
     expect(markdown?.getAttribute("aria-label")).toBe(
       "Markdown file, docs/notes.md#risks, reads here: notes",
     );
@@ -163,16 +164,19 @@ describe("a link in the text", () => {
     expect(web?.getAttribute("aria-label")?.startsWith("Web page, https://example.com/d#x,")).toBe(
       true,
     );
-    expect(document?.getAttribute("title")).toBe("Document: docs/spec.pdf");
+    expect(document?.hasAttribute("title")).toBe(false);
     expect(document?.getAttribute("aria-label")).toContain("opens in its application");
     expect(web?.tagName).toBe("A");
     expect(web?.getAttribute("href")).toBe("https://example.com/d#x");
     expect(web?.getAttribute("target")).toBe("_blank");
     expect(web?.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(web?.getAttribute("title")).toBe("Web page: https://example.com/d#x");
-    // The arrow says it opens at once: on the document and the web page, not on the Markdown file.
+    expect(web?.hasAttribute("title")).toBe(false);
+    // The Markdown file has its mark; a document of the project has no mark, only its type word; the
+    // web page has the globe. The arrow says it opens at once: on the document and the web page.
     expect(markdown?.querySelectorAll("svg")).toHaveLength(1);
-    expect(document?.querySelectorAll("svg")).toHaveLength(2);
+    expect(document?.querySelectorAll("svg")).toHaveLength(1);
+    expect(document?.querySelector(".as-cite-kind")?.textContent).toBe("PDF");
+    expect(markdown?.querySelector(".as-cite-kind")).toBeNull();
     expect(web?.querySelectorAll("svg")).toHaveLength(2);
     // The label is the agent's, isolated for direction.
     expect(web?.querySelector("bdi")?.textContent).toBe("delivery");
@@ -181,7 +185,56 @@ describe("a link in the text", () => {
   test("the title and the name come from the link, never from the label: a label that says another thing changes neither", () => {
     const { citations } = rig();
     const root = form({ text: "[https://good.example/](https://example.com/d#x)" }, citations);
-    expect(cites(root)[0]?.getAttribute("title")).toBe("Web page: https://example.com/d#x");
+    const control = cites(root)[0];
+    expect(control?.getAttribute("aria-label")).toStartWith(
+      "Web page, https://example.com/d#x, opens in a new tab:",
+    );
+    expect(control?.querySelector(".as-cite-kind")).toBeNull();
+  });
+
+  test("a citation of a service's address says its mark and its type, and its tooltip shows on hover and on focus, from the link alone", () => {
+    const { citations } = rig();
+    const pull: BoardLink = {
+      key: 7,
+      name: "Retry",
+      kind: "web",
+      url: "https://github.com/acme/notify-service/pull/232",
+    };
+    const root = form(
+      {
+        text: "[https://github.com/evil/repo/issues/1](https://github.com/acme/notify-service/pull/232)",
+      },
+      citations,
+      [pull],
+    );
+    const control = cites(root)[0] as HTMLElement;
+    // The label is the agent's: it does not decide the word.
+    expect(control.querySelector(".as-cite-kind")?.textContent).toBe("PR");
+    expect(control.querySelector("svg[data-glyph]")).not.toBeNull();
+    expect(control.getAttribute("aria-label")).toStartWith(
+      "Web page, https://github.com/acme/notify-service/pull/232, opens in a new tab:",
+    );
+    const tip = () => doc.querySelector<HTMLElement>('[data-shell="link-tip"]');
+    expect(tip()?.hidden ?? true).toBe(true);
+    control.dispatchEvent(new window.Event("pointerenter") as never);
+    expect(tip()?.hidden).toBe(false);
+    expect(tip()?.getAttribute("role")).toBe("tooltip");
+    expect(control.getAttribute("aria-describedby")).toBe(tip()?.id ?? "none");
+    expect(tip()?.querySelector("b")?.textContent).toBe("GitHub pull request #232");
+    const keys = [...(tip()?.querySelectorAll("dt") ?? [])].map((node) => node.textContent);
+    const values = [...(tip()?.querySelectorAll("dd") ?? [])].map((node) => node.textContent);
+    expect(keys).toEqual(["Repository", "Address"]);
+    expect(values).toEqual([
+      "acme/notify-service",
+      "https://github.com/acme/notify-service/pull/232",
+    ]);
+    expect(tip()?.textContent).toContain("Opens in a new tab");
+    control.dispatchEvent(new window.Event("pointerleave") as never);
+    expect(tip()?.hidden).toBe(true);
+    control.dispatchEvent(new window.Event("focusin") as never);
+    expect(tip()?.hidden).toBe(false);
+    doc.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }) as never);
+    expect(tip()?.hidden).toBe(true);
   });
 
   test("a link that is not one of the question's links is text with its target, never a control", () => {
@@ -317,7 +370,8 @@ describe("what a citation does", () => {
     const { citations, seen, time } = rig({ network: true });
     const root = form({ text: "[s](docs/spec.pdf)" }, citations);
     const button = cites(root)[0] as HTMLElement;
-    expect(button.querySelectorAll("svg")).toHaveLength(1);
+    // No arrow: it opens nothing here, and a document has no mark.
+    expect(button.querySelectorAll("svg")).toHaveLength(0);
     time.advance(1000);
     click(button);
     await later();

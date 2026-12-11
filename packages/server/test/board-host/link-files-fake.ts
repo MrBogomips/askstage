@@ -84,6 +84,8 @@ export const fakeLinkFiles = (initial: Readonly<Record<string, string | Uint8Arr
     absolutePath: (file) => {
       looks.push(`path ${file}`);
       const held = files.get(file);
+      // A file written as "not-iwork" is one the opener's look refuses: an iWork name, other bytes.
+      if (held === ("not-iwork" as string)) return { ok: false, reason: "not-iwork" };
       const reason = refusalOf(held);
       const refusal: LinkFileRefusal | undefined =
         reason === "too-large" || reason === "not-text" ? undefined : reason;
@@ -100,7 +102,8 @@ export const fakeLinkFiles = (initial: Readonly<Record<string, string | Uint8Arr
       delayMs = ms;
     },
     /** Writes or replaces a file's text, or makes the file fail as `reason` says. */
-    write: (file: string, held: string | Uint8Array | LinkReadRefusal) => files.set(file, held),
+    write: (file: string, held: string | Uint8Array | LinkReadRefusal | "not-iwork") =>
+      files.set(file, held as string | Uint8Array | LinkReadRefusal),
     remove: (file: string) => files.delete(file),
   };
 };

@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   checkLink,
+  isIworkBytes,
   LINK_EXTENSIONS,
   LINK_VIEW_BYTES,
   linkFileFault,
@@ -40,6 +41,9 @@ describe("the limits", () => {
       "odt",
       "ods",
       "odp",
+      "numbers",
+      "pages",
+      "key",
       "png",
       "jpg",
       "jpeg",
@@ -184,6 +188,10 @@ describe("a project file", () => {
       "memo.odt",
       "sheet.ods",
       "slides.odp",
+      "budget.numbers",
+      "report.Pages",
+      "talk.KEY",
+      "docs/single.numbers",
       "pic.jpg",
       "pic.jpeg",
       "pic.gif",
@@ -534,8 +542,51 @@ describe("a source file (1.4)", () => {
     ]) {
       expect(list).not.toContain(type);
     }
-    for (const file of ["a/server.pem", "a/.env", "id_rsa.key", "yarn.lock", "x.env", "app.ini"]) {
+    for (const file of ["a/server.pem", "a/.env", "yarn.lock", "x.env", "app.ini"]) {
       expect(linkFileFault(file)).toContain("must end in one of");
+    }
+  });
+
+  test("Issue #196: numbers, pages and key are documents, never source: only the system's opener shows them", () => {
+    for (const type of ["numbers", "pages", "key"]) {
+      expect(LINK_EXTENSIONS as readonly string[]).toContain(type);
+      expect(SOURCE_EXTENSIONS as readonly string[]).not.toContain(type);
+      expect(linkKind({ file: `a/b.${type}` })).toBe("document");
+      expect(linkKind({ file: `a/b.${type.toUpperCase()}` })).toBe("document");
+    }
+    expect(linkFileFault("talks/launch.key")).toBeUndefined();
+  });
+
+  test("Issue #196: an iWork name is held to a source file's name rules: no dotfile, no dot folder, no secret, no lock", () => {
+    for (const file of [
+      "secrets/deck.key",
+      "credentials.pages",
+      "a/service-account.numbers",
+      "a/passwords.key",
+      ".ssh/x.key",
+      "a/.gnupg/x.key",
+      ".hidden.numbers",
+      "a/.deck.pages",
+      "deck.lock.key",
+    ]) {
+      const fault = linkFileFault(file);
+      expect({ file, refused: fault !== undefined }).toEqual({ file, refused: true });
+    }
+    expect(linkFileFault("secrets/deck.key")).toContain("an iWork document");
+    // What the name does not say is left to the look at the file's first bytes, when it is opened.
+    expect(linkFileFault("id_rsa.key")).toBeUndefined();
+    expect(linkFileFault("keyboard.numbers")).toBeUndefined();
+  });
+
+  test("Issue #196: only a ZIP archive's first four bytes pass for an iWork document", () => {
+    expect(isIworkBytes(Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 0x14]))).toBe(true);
+    for (const bytes of [
+      new TextEncoder().encode("-----BEGIN PRIVATE KEY-----"),
+      new Uint8Array(),
+      Uint8Array.from([0x50, 0x4b, 0x03]),
+      Uint8Array.from([0x50, 0x4b, 0x05, 0x06]),
+    ]) {
+      expect(isIworkBytes(bytes)).toBe(false);
     }
   });
 

@@ -16,11 +16,13 @@
 import { type BoardLink, kindIsSource, kindReadsHere } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el, part } from "../dom.ts";
-import { icon } from "../icon.ts";
-import type { IconName } from "../icons.ts";
+import { markIcon } from "../icon.ts";
 import { Hold, type HoldClock } from "./hold.ts";
+import { identifyLink } from "./link-kind.ts";
 import { type LinkGroup, linkCount, linkSignature, linkTargetOf } from "./model.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
+import { Tip } from "./tip.ts";
+import { tipContent } from "./tip-words.ts";
 import { webAddressOf, webControl } from "./web-control.ts";
 import {
   ASKED_BY_PAGE,
@@ -59,16 +61,11 @@ export type LinksDialogDeps = {
 
 const TITLE_ID = "as-links-title";
 
-const KIND_ICON: Readonly<Record<BoardLink["kind"], IconName>> = {
-  web: "globe",
-  markdown: "page-lines",
-  document: "page-fold",
-  source: "code",
-};
-
 export class LinksDialog {
   readonly #deps: LinksDialogDeps;
   readonly #hold: Hold;
+  /** The tooltip of detail on a row's name (Issue #196): in the dialog, which draws over everything else. */
+  readonly #tip = new Tip(() => this.#dialog ?? document.body, "as-link-tip");
   #groups: readonly LinkGroup[] = [];
   /** The signature of the links as the dialog last drew them; empty before the first drawing. */
   #drawn = "";
@@ -199,6 +196,7 @@ export class LinksDialog {
     const body = this.#body;
     if (body === undefined || this.#changed === undefined) return;
     const focused = body.contains(document.activeElement);
+    this.#tip.hide();
     this.#changed.hidden = !changed;
     this.#drawNote();
     body.replaceChildren(
@@ -231,10 +229,26 @@ export class LinksDialog {
   #row(link: BoardLink): HTMLElement {
     const outcome = el("p", { class: "as-link-outcome", role: "status" });
     const actions = el("div", { class: "as-link-actions" });
+    // What the link is, drawn from its target alone: the label of a row is the agent's name.
+    const identity = identifyLink(link);
+    const name = el(
+      "p",
+      { class: "as-link-name" },
+      ...(identity.mark === undefined ? [] : [markIcon(identity.mark)]),
+      el("bdi", {}, link.name),
+      ...(identity.word === undefined
+        ? []
+        : [el("span", { class: "as-link-word" }, identity.word)]),
+    );
+    // On the pointer's hover only: a row already says its kind and its whole target in plain sight,
+    // and a tooltip over it would cover the controls a keyboard user stands on.
+    this.#tip.bind(name, name, () =>
+      tipContent(identity, link.kind === "document" && this.#deps.network()),
+    );
     const row = el(
       "li",
       { class: "as-link", "data-kind": link.kind, "data-key": String(link.key) },
-      el("p", { class: "as-link-name" }, icon(KIND_ICON[link.kind]), el("bdi", {}, link.name)),
+      name,
       el("span", { class: "as-link-kind" }, KIND_WORDS[link.kind]),
       el("p", { class: "as-link-target" }, el("bdi", {}, linkTargetOf(link))),
       actions,
@@ -357,6 +371,7 @@ export class LinksDialog {
     dialog.addEventListener("cancel", () => this.#tell());
     // Escape, Close or a close from the shell: the focus goes back to the control that opened it.
     dialog.addEventListener("close", () => {
+      this.#tip.hide();
       if (this.#dismissed > 0) {
         this.#dismissed -= 1;
         return;

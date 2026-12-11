@@ -22,7 +22,7 @@ export type WebAddress =
 
 // The host as written: what follows `://` up to the first `/`, `?` or `#`. The contract's check
 // has refused a user name by then, so there is no `@` in it.
-const hostWritten = (address: string): string => {
+export const hostWritten = (address: string): string => {
   const start = address.indexOf("://") + 3;
   const rest = address.slice(start);
   const end = rest.search(/[/?#]/);
@@ -73,15 +73,15 @@ export const webControl = (address: string): HTMLAnchorElement =>
 
 /**
  * A citation of a web page in a sentence (Issue #162): the same `a` as above, with the address as
- * given, a new tab with no opener and no referrer, drawn as a citation (`content` holds its icon, its
- * label and the arrow). The caller checks the address first. `title` names the kind and the whole
- * address, `name` is the accessible name.
+ * given, a new tab with no opener and no referrer, drawn as a citation (`content` holds its mark, its
+ * type word, its label and the arrow). The caller checks the address first. `name` is the accessible
+ * name, which says the kind and the whole address; the tooltip `describedBy` names says the rest.
  */
 export const webCitation = (
   address: string,
   content: readonly (Node | string)[],
-  title: string,
   name: string,
+  describedBy: string,
 ): HTMLAnchorElement =>
   el(
     "a",
@@ -92,8 +92,8 @@ export const webCitation = (
       target: "_blank",
       rel: "noopener noreferrer",
       referrerpolicy: "no-referrer",
-      title,
       "aria-label": name,
+      "aria-describedby": describedBy,
     },
     ...content,
   );

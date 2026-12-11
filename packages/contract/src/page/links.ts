@@ -8,8 +8,10 @@ import { BLANK_ONE, isOneLine } from "./text.ts";
 /**
  * The extensions of a source file, a file of text the shell reads beside the question and never
  * hands to the system's opener (page contract, 3.1, kind "Source file"; threat model T-16). Common
- * text source types only. Not on it, on purpose: `env`; any key, certificate or lock type (`key`,
- * `pem`, `crt`, `lock`, `ini`); and `txt`, which is a document (an application shows it) since 1.2. A
+ * text source types only. Not on it, on purpose: `env`; any key, certificate or lock type (`pem`,
+ * `crt`, `lock`, `ini`); and `txt`, which is a document (an application shows it) since 1.2. `key` is
+ * not a source type either: it is Keynote's document type (Issue #196), which only the system's
+ * opener shows, and no file of it is ever read by the shell. A
  * name that is a dotfile, or in a folder whose name starts with a dot, or a lock file under another
  * extension, is refused as a source file by `sourceFault`.
  */
@@ -47,6 +49,22 @@ export const SOURCE_EXTENSIONS = [
   "sql",
 ] as const;
 
+/**
+ * The extensions of an Apple iWork document: Numbers, Pages and Keynote (Issue #196). A document for
+ * the system's application, never read by the shell. `key` is also the extension of a private key, so
+ * a name of this list is held to the rules of a source file's name (no dotfile, no dot folder, no lock
+ * file, no secret in a segment) and the session process looks at the file's first four bytes before it
+ * hands it to the opener (`isIworkBytes`): a single-file iWork document is a ZIP archive.
+ */
+export const IWORK_EXTENSIONS = ["numbers", "pages", "key"] as const;
+
+/** The first four bytes of a ZIP archive's first entry: `PK\x03\x04`. */
+export const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04] as const;
+
+/** Whether a file that starts with `bytes` can be an iWork document: it starts with the ZIP signature. */
+export const isIworkBytes = (bytes: Uint8Array): boolean =>
+  bytes.length >= ZIP_SIGNATURE.length && ZIP_SIGNATURE.every((byte, at) => bytes[at] === byte);
+
 /** The extensions a linked file may have, compared without case: documents a system shows, and source. */
 export const LINK_EXTENSIONS = [
   "md",
@@ -61,6 +79,7 @@ export const LINK_EXTENSIONS = [
   "odt",
   "ods",
   "odp",
+  ...IWORK_EXTENSIONS,
   "png",
   "jpg",
   "jpeg",
@@ -208,6 +227,9 @@ const segmentFault = (segment: string, at: number): string | undefined => {
   return undefined;
 };
 
+const isIworkExtension = (extension: string | undefined): boolean =>
+  extension !== undefined && (IWORK_EXTENSIONS as readonly string[]).includes(extension);
+
 const isSourceExtension = (extension: string | undefined): boolean =>
   extension !== undefined && (SOURCE_EXTENSIONS as readonly string[]).includes(extension);
 
@@ -250,14 +272,15 @@ const wordsOf = (segment: string): readonly string[] => {
 const nameFault = (
   segments: readonly string[],
   extension: string | undefined,
+  noun: string,
 ): string | undefined => {
   for (const [at, segment] of segments.entries()) {
     const words = wordsOf(segment);
     if (words.some((word) => SECRET_WORDS.has(word))) {
-      return "is a source file whose name says it holds a secret (secret, credential, password, passwd, tfvars, service account, admin SDK), which a source file never is";
+      return `is ${noun} whose name says it holds a secret (secret, credential, password, passwd, tfvars, service account, admin SDK), which ${noun} never is`;
     }
     if (at === segments.length - 1 && words.includes("env") && ENV_TYPES.has(extension ?? "")) {
-      return "is an environment file (env in its name), which holds a project's secrets and which a source file never is";
+      return `is an environment file (env in its name), which holds a project's secrets and which ${noun} never is`;
     }
   }
   return undefined;
@@ -266,14 +289,15 @@ const nameFault = (
 const sourceFault = (
   segments: readonly string[],
   extension: string | undefined,
+  noun = "a source file",
 ): string | undefined => {
   if (segments.some((segment) => segment.startsWith("."))) {
-    return "is a source file in a dotfile or in a folder whose name starts with a dot, which a source file never is";
+    return `is ${noun} in a dotfile or in a folder whose name starts with a dot, which ${noun} never is`;
   }
   const last = segments.at(-1) ?? "";
   const stem = last.slice(0, Math.max(last.lastIndexOf("."), 0));
-  if (LOCK_STEM.test(stem)) return "is a lock file, which a source file never is";
-  return nameFault(segments, extension);
+  if (LOCK_STEM.test(stem)) return `is a lock file, which ${noun} never is`;
+  return nameFault(segments, extension, noun);
 };
 
 /** Why a project file's path is refused, or undefined when it is taken (the grammar only). */
@@ -292,7 +316,11 @@ export const linkFileFault = (file: unknown): string | undefined => {
   if (!listed(extension)) {
     return `must end in one of ${LINK_EXTENSIONS.join(", ")} (any case)`;
   }
-  return isSourceExtension(extension) ? sourceFault(segments, extension) : undefined;
+  if (isSourceExtension(extension)) return sourceFault(segments, extension);
+  // `key` is Keynote's and a private key's: an iWork document is held to the same names as a source file.
+  return isIworkExtension(extension)
+    ? sourceFault(segments, extension, "an iWork document")
+    : undefined;
 };
 
 /** The segments of a project file's path, or undefined when the path is refused. */

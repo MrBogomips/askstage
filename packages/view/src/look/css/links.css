@@ -213,7 +213,24 @@
   color: var(--muted);
 }
 
-.as-cite .as-icon:last-child:not(:first-child) {
+/* The type word of a link (Issue 196): mono capitals in `muted`, beside the mark; no colour of its own. */
+.as-cite-kind,
+.as-link-word {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: var(--tracking);
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.as-link-word {
+  align-self: center;
+}
+
+.as-cite .as-icon.as-cite-out {
   width: 11px;
   height: 11px;
   margin-left: 1px;
@@ -652,4 +669,62 @@
   .as-doc-bar {
     padding: var(--space-2) var(--space-3);
   }
+}
+
+/* The tooltip of detail on a citation and on a row (Issue 196): a card on `ground` with a `line`
+   border, set in the window beside the control by the shell and taking no input. */
+.as-cite-tip {
+  position: fixed;
+  z-index: 6;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 240px;
+  max-width: min(460px, calc(100vw - 16px));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--ground);
+  box-shadow: var(--shadow-raised);
+  color: var(--body);
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.as-cite-tip[hidden] {
+  display: none;
+}
+
+.as-cite-tip-title {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.as-cite-tip dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px var(--space-3);
+  margin: 0;
+}
+
+.as-cite-tip dt {
+  color: var(--muted);
+}
+
+.as-cite-tip dd {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  overflow-wrap: anywhere;
+}
+
+.as-cite-tip-how {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
 }

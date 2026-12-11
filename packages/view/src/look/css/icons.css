@@ -17,3 +17,9 @@
   width: 14px;
   height: 14px;
 }
+
+/* A mark of a service or of the Markdown file (Issue 196): a filled shape in the text's colour. */
+.as-icon[data-glyph] {
+  fill: currentColor;
+  stroke: none;
+}

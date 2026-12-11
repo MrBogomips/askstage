@@ -38,11 +38,51 @@ A web page opens in a new tab that cannot access the board and is not told where
 
 ## <a id="citations" />Citations in a question's text
 
-When the agent includes a link in a plain question, it appears inline as a small control with an icon for its kind followed by the link's text. Hover over it to read its full target, such as "Markdown file: docs/requirements.md#fr-12". One click opens it according to its kind, and a line under the header reports what happened. Links attached to an option appear below it, so opening a link never selects that option. A question can have at most 10 links.
+When the agent includes a link in a plain question, it appears inline as a small control that shows what the link is ([What a link shows](#what-a-link-shows)) followed by the link's text. Hover over it, or reach it with the Tab key, to read its details and full target. One click opens it according to its kind, and a line under the header reports what happened. Links attached to an option appear below it, so opening a link never selects that option. A question can have at most 10 links.
 
 ### <a id="page-citations" />Citations in an agent's page
 
 An agent's page can cite one of its question's links with its own button. Selecting that button opens a Markdown or source file beside the question, marked "Asked by the page". For a web address or a document, it opens the Links dialog at that link so you can open it yourself.
+
+## <a id="what-a-link-shows" />What a link shows
+
+A citation and a row of the Links dialog say what the link is before you open it. AskStage works this out on its own from the link's target, with no request to the web: the agent's text never decides it, and the board fetches no icon.
+
+- **A known service** shows the service's mark and a word for what the address names, such as **PR** or **ISSUE**.
+- **A Markdown file** shows the Markdown mark.
+- **Any other file in your project** shows a word for its language or format, such as **TS** or **XLSX**, with no icon.
+- **Any other web address** shows the globe.
+
+Hover over a citation, or reach it with the Tab key, to see its details: what it is (such as "GitHub pull request #232"), the repository, project or site, the path with the section or lines it points to, the full target, and where it opens. The ↗ arrow marks a link that opens outside the board.
+
+### <a id="services" />Known services
+
+| Service | Recognized address | Words |
+|---|---|---|
+| GitHub | `github.com` | PR, ISSUE, COMMIT, DISCUSSION, RELEASE, RUN, FILE |
+| GitLab | `gitlab.com` | MR, ISSUE, COMMIT, PIPELINE, EPIC, FILE |
+| Jira | `<site>.atlassian.net/browse/<KEY-n>` | JIRA |
+| Confluence | `<site>.atlassian.net/wiki/…` | PAGE |
+| Azure DevOps | `dev.azure.com`, `<org>.visualstudio.com` | PR, WORK ITEM, BUILD, COMMIT, FILE |
+| Bitbucket | `bitbucket.org` | PR, ISSUE, COMMIT |
+| Linear | `linear.app` | ISSUE, PROJECT |
+| Google Docs, Sheets, Slides | `docs.google.com` | DOC, SHEET, SLIDES |
+| Microsoft 365 | `<site>.sharepoint.com`, `onedrive.live.com` | DOC, SHEET, SLIDES |
+| iCloud | `www.icloud.com/numbers`, `/pages`, `/keynote` | SHEET, DOC, SLIDES |
+
+AskStage recognizes the host exactly as written: `github.com.example.org` or a self-hosted GitLab, Jira or GitHub Enterprise server shows the globe.
+
+### <a id="file-words" />Files
+
+| Files | Word |
+|---|---|
+| `md`, `markdown` | the Markdown mark, no word |
+| `ts`, `tsx` · `js`, `jsx`, `mjs`, `cjs` | TS · JS |
+| `cs` · `java` · `kt` · `py` · `go` · `rs` · `rb` · `swift` | C# · JAVA · KT · PY · GO · RS · RB · SWIFT |
+| `c`, `h` · `cpp`, `hpp` | C · C++ |
+| `sql` · `css` · `scss` · `html` · `xml` | SQL · CSS · SCSS · HTML · XML |
+| `json`, `jsonc` · `yaml`, `yml` · `toml` · `sh`, `bash`, `zsh` | JSON · YAML · TOML · SH |
+| documents and pictures | the format: XLSX, DOCX, PPTX, NUMBERS, PAGES, KEY, ODS, ODT, ODP, PDF, CSV, TSV, TXT, PNG, JPG, GIF, WEBP |
 
 ## <a id="markdown" />Reading a file on the board
 
@@ -91,9 +131,9 @@ Nothing. Reading or opening a link is not reported to the agent, and an agent's 
 | Kind | Types |
 |---|---|
 | Markdown file | `md`, `markdown` |
-| Document | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
+| Document | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `numbers`, `pages`, `key`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
 | Source file | `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql` |
 
-The file must be a plain file inside the project, with no symbolic links along its path. A **source file** cannot be linked from a folder whose name starts with a dot, or if it is a `.env`, key, certificate, lock, or `ini` file, or a file whose name suggests a secret (such as `credentials.json`). Markdown files and documents in those locations can still be linked, so check the target before opening them. The list is fixed: a link to any other type is refused.
+The file must be a plain file inside the project, with no symbolic links along its path. A `numbers`, `pages` or `key` document opens only if it is a real Apple iWork file: a key file such as `server.key` is refused. A **source file** cannot be linked from a folder whose name starts with a dot, or if it is a `.env`, key, certificate, lock, or `ini` file, or a file whose name suggests a secret (such as `credentials.json`). Markdown files and documents in those locations can still be linked, so check the target before opening them. The list is fixed: a link to any other type is refused.
 
 The agent declares links in its `ask`: see [Declaring links](/askstage/page-authors/#links).

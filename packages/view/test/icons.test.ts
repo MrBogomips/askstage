@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ICON_NAMES, iconMarkup } from "../src/shell/icons.ts";
+import { ICON_NAMES, iconMarkup, MARK_NAMES, markMarkup } from "../src/shell/icons.ts";
 
 // The board's icon set (DESIGN.md, section 1, "Icons"): fixed markup of the shell's own.
 
@@ -56,5 +56,37 @@ describe("the icon set", () => {
   test("a small icon says so by an attribute the look reads", () => {
     expect(iconMarkup("check", "s")).toContain('class="as-icon" data-size="s"');
     expect(iconMarkup("check")).not.toContain("data-size");
+  });
+
+  test("the marks of the services are filled shapes of their own, with no style, script or address, drawn in the text's colour", () => {
+    expect([...MARK_NAMES].sort() as string[]).toEqual(
+      [
+        "bitbucket",
+        "confluence",
+        "devops",
+        "github",
+        "gitlab",
+        "googledocs",
+        "googlesheets",
+        "googleslides",
+        "icloud",
+        "jira",
+        "linear",
+        "markdown",
+        "office",
+      ].sort(),
+    );
+    const seen = new Set<string>();
+    for (const name of MARK_NAMES) {
+      const markup = markMarkup(name);
+      expect(markup).toStartWith(
+        '<svg class="as-icon" data-glyph="" viewBox="0 0 24 24" aria-hidden="true"',
+      );
+      expect(markup).toContain("<path");
+      expect(markup).not.toMatch(/\s(style|href|fill|stroke)=(?!"?evenodd)|<script|<image|<use/);
+      seen.add(markup);
+    }
+    expect(seen.size).toBe(MARK_NAMES.length);
+    expect(markMarkup("github", "s")).toContain('data-size="s"');
   });
 });

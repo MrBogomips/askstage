@@ -43,6 +43,10 @@ describe("links.css", () => {
       "as-link-target",
       "as-link-actions",
       "as-link-outcome",
+      "as-link-word",
+      "as-cite-kind",
+      "as-cite-out",
+      "as-cite-tip",
     ]) {
       expect(SHEET).toContain(`.${name}`);
     }

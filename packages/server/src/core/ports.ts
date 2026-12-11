@@ -152,10 +152,14 @@ export type LinkFileBytes =
       readonly changing?: true;
     };
 
-/** The absolute path the system's opener is given, after the check made again, or why not. */
+/**
+ * The absolute path the system's opener is given, after the check made again, or why not. A file of
+ * an Apple iWork type is also held to be one: it starts with the ZIP signature, else `not-iwork`
+ * (Issue #196).
+ */
 export type LinkFilePath =
   | { readonly ok: true; readonly path: string }
-  | { readonly ok: false; readonly reason: LinkFileRefusal };
+  | { readonly ok: false; readonly reason: LinkFileRefusal | "not-iwork" };
 
 /**
  * What the board host asks of the link files when the user acts on a link: the text for the
