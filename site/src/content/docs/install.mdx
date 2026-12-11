@@ -3,20 +3,20 @@ title: "Installing the AskStage plugin for Claude Code"
 description: "Requirements, installing AskStage as a Claude Code plugin, checking that it works, its settings, and updating or removing it."
 ---
 
-AskStage is one Claude Code plugin. Once it is installed, the agent of every Claude Code session can ask you questions on a board, and nothing else needs to run in the background.
+AskStage is a single Claude Code plugin. Once you install it, the agent in every Claude Code session can ask you questions on a board, and nothing else needs to run in the background.
 
 ## <a id="requirements" />Requirements
 
 | Requirement | Why |
 |---|---|
-| Claude Code 2.1.311 or later | AskStage is a plugin of Claude Code and talks to its agent. On an older version AskStage creates no board: the agent is told to ask you another way and to tell you to update Claude Code. |
+| Claude Code 2.1.311 or later | AskStage is a Claude Code plugin that talks to the agent. On older versions, AskStage does not create a board: the agent is instructed to ask you another way and tell you to update Claude Code. |
 | Node.js 24.22.1 or later, on your `PATH` | The plugin runs on the `node` it finds there. Version managers such as Volta work: the plugin runs the real Node binary behind the shim. |
 | macOS, Linux, or Windows through WSL | The platforms AskStage supports. |
-| A browser on the same machine | The board opens in your default browser. AskStage starts it with `open` on macOS, `wslview` or `explorer.exe` under WSL, and `xdg-open` on Linux with a display. If the `BROWSER` environment variable is set, AskStage runs that command instead: give its full path, or a name it finds in the absolute folders of your `PATH` outside the project. |
+| A browser on the same machine | The board opens in your default browser. AskStage starts it with `open` on macOS, `wslview` or `explorer.exe` under WSL, and `xdg-open` on Linux with a display. If the `BROWSER` environment variable is set, AskStage runs that command instead. Set it to a full path, or to a command name found in an absolute `PATH` folder outside the project. |
 
-AskStage does not open a board when Claude Code runs over SSH, in a GitHub codespace, in a container, or on a CI machine where `BROWSER` is not set. The agent is then told that no board can be shown, with the variable or file that decided it, and asks you another way.
+AskStage does not open a board when Claude Code runs over SSH, in a GitHub codespace, in a container, or on a CI machine where `BROWSER` is not set. In those environments, the agent is told that no board can be shown, along with the variable or file that caused it, and asks you another way.
 
-AskStage makes no network request of its own and needs no account, key or service.
+AskStage makes no network requests of its own and needs no account, key, or service.
 
 ## <a id="install" />Install the plugin
 
@@ -27,54 +27,54 @@ In Claude Code, add the `mrbogomips` plugin marketplace, then install the plugin
 /plugin install askstage@mrbogomips
 ```
 
-The same from a shell:
+Or run the same commands from a shell:
 
 ```sh
 claude plugin marketplace add MrBogomips/claude-plugins
 claude plugin install askstage@mrbogomips
 ```
 
-Then restart Claude Code, so that the plugin's tools load.
+Then restart Claude Code so the plugin's tools load.
 
-The marketplace lives in the [MrBogomips/claude-plugins](https://github.com/MrBogomips/claude-plugins) repository; its AskStage entry reads the `release` branch of the AskStage repository, which holds the built plugin, one commit per version. Each version also has a GitHub release in the [MrBogomips/askstage](https://github.com/MrBogomips/askstage) repository, with the plugin as a zip, its single-file bundle, and a `SHA256SUMS` file to check both.
+The marketplace lives in the [MrBogomips/claude-plugins](https://github.com/MrBogomips/claude-plugins) repository. Its AskStage entry reads from the `release` branch of the AskStage repository, which holds the built plugin with one commit per version. Each version also has a GitHub release in [MrBogomips/askstage](https://github.com/MrBogomips/askstage) with the plugin as a zip file, its single-file bundle, and a `SHA256SUMS` file to verify both.
 
 ## <a id="what-it-adds" />What the plugin adds
 
-- **Five tools for the agent**: `ask`, `update`, `collect`, `fetch` and `snapshot`. Claude Code may show them with a prefix that names the plugin.
-- **A skill** that you start with `/askstage`; it tells the agent how to write question pages and run a session, with five example pages to copy from.
-- **A module and hooks that Claude Code loads with the plugin**: there is nothing more to install. The module brings your answers and chat messages into the agent's conversation as soon as you send them, and lists the asks waiting for you above the prompt in the terminal: a line that counts them, then one row per ask, with its title linked to its board. The hooks apply your [asking rule](#asking-rule). If they do not run, the agent still gets everything you send the next time it checks, and collects your answers before it finishes.
+- **Five tools for the agent**: `ask`, `update`, `collect`, `fetch`, and `snapshot`. Claude Code may show them with a prefix that names the plugin.
+- **A skill** that you start with `/askstage`: it tells the agent how to write question pages and run a session, and includes five example pages to copy from.
+- **A module and hooks loaded automatically with the plugin**: nothing else needs to be installed. The module brings your answers and chat messages into the agent's conversation as soon as you send them. Above the terminal prompt, it also lists the asks waiting for you: a line showing the count, followed by one row per ask with its title linked to its board. The hooks apply your [asking rule](#asking-rule). If they do not run, the agent still receives everything you send the next time it checks, and collects your answers before finishing.
 
 ## <a id="check" />Check that it works
 
 1. Start Claude Code in a project folder.
 2. Run `/mcp` and look for the `askstage` server. It should be connected and list five tools.
-3. Ask the agent to put a test question to you on AskStage.
-4. Your browser opens a tab with the board. Answer the question, open the answers drawer from its tab at the bottom of the page and press **Send these answers**; the agent receives your answer.
+3. Ask the agent to send you a test question on AskStage. Your browser opens a tab with the board.
+4. Answer the question, open the answers drawer from the tab at the bottom of the page, and press **Send these answers**. The agent receives your answer.
 
-If the server lists no tools, Node.js is missing or too old: see [Troubleshooting](#troubleshooting).
+If the server lists no tools, Node.js is missing or too old; see [Troubleshooting](#troubleshooting).
 
 ## <a id="settings" />Settings
 
-AskStage reads two configuration files, both optional. Each must hold `"version": "1.0"`.
+AskStage reads two configuration files, both optional. Each must contain `"version": "1.0"`.
 
 | File | Where | Applies to |
 |---|---|---|
 | Yours | `$XDG_CONFIG_HOME/askstage/config.json` when `XDG_CONFIG_HOME` is an absolute path, otherwise `~/.config/askstage/config.json` | every project |
-| The project's | `.askstage/config.json` in the project folder | that project; each key it sets wins over yours |
+| The project's | `.askstage/config.json` in the project folder | that project; each key it sets overrides yours |
 
 | Key | Values | Default | Effect |
 |---|---|---|---|
-| `askingRule` | `none`, `always`, `with-references` | `none` | Which of the agent's terminal questions go to AskStage instead: see [the asking rule](#asking-rule). |
-| `snapshotFolder` | a path relative to the project folder | `.askstage/snapshots` | Where the agent's records of a session are written. A path that leaves the project is replaced by the default. AskStage creates only the default folder: a folder you name must already exist. |
-| `lan` | an address and an optional host name | not set | Opens the board to other devices on your network. Only your own file can set it: see [Access from your network](/askstage/lan/). |
+| `askingRule` | `none`, `always`, `with-references` | `none` | Which of the agent's terminal questions go to AskStage instead; see [the asking rule](#asking-rule). |
+| `snapshotFolder` | a path relative to the project folder | `.askstage/snapshots` | Where the agent writes session records. A path that points outside the project falls back to the default. AskStage creates only the default folder; a folder you name must already exist. |
+| `lan` | an address and an optional hostname | not set | Opens the board to other devices on your network. Only your own file can set it; see [Access from your network](/askstage/lan/). |
 
-A file that breaks these rules is not applied at all, and AskStage writes the reason to its [diagnostics](#diagnostics).
+If a file breaks any of these rules, AskStage ignores the entire file and writes the reason to its [diagnostics](#diagnostics).
 
 ```json
 { "version": "1.0", "askingRule": "with-references" }
 ```
 
-The look of the board has files of its own, described in [Layout, themes and preferences](/askstage/look/#token-files).
+Board appearance is configured in separate files, described in [Layout, themes and preferences](/askstage/look/#token-files).
 
 ### <a id="asking-rule" />The asking rule
 
@@ -82,45 +82,45 @@ Claude Code's agent has a built-in way to ask you a question in the terminal. Th
 
 | Value | What goes to AskStage |
 |---|---|
-| `none` | Nothing is taken over: the agent decides where each question goes, by how hard it is to grasp. |
+| `none` | Nothing is taken over; the agent decides where each question goes based on how hard it is to grasp. |
 | `always` | Every terminal question. |
-| `with-references` | A terminal question whose text, options or descriptions hold an `http:` or `https:` address, or a pointer to a project file such as `src/retry.ts`, `README.md#Install` or `app.py:12`. |
+| `with-references` | A terminal question whose text, options, or descriptions contain an `http:` or `https:` address, or a reference to a project file such as `src/retry.ts`, `README.md#Install`, or `app.py:12`. |
 
-The plugin's hooks apply the rule. Without them the agent follows it on its own.
+The plugin's hooks apply the rule. Without them, the agent follows it on its own.
 
 ## <a id="update" />Update
 
-To update, refresh the marketplace, then the plugin, from a shell:
+To update, refresh the marketplace and then update the plugin from a shell:
 
 ```sh
 claude plugin marketplace update mrbogomips
 claude plugin update askstage@mrbogomips
 ```
 
-Each version's changes are listed in the repository's `CHANGELOG.md` and in the notes of its GitHub release. After an update, restart Claude Code so that the new version's tools load.
+After updating, restart Claude Code so the new version's tools load.
 
-Your settings, token files and board preferences are kept across updates: they live in your configuration folder and in your projects, not in the plugin.
+Your settings, token files, and board preferences are kept across updates: they live in your configuration folder and in your projects, not in the plugin. Changes for each version are listed in the repository's `CHANGELOG.md` and in the GitHub release notes.
 
 ## <a id="remove" />Remove
 
 To remove the plugin, run `/plugin uninstall askstage@mrbogomips` in Claude Code, or `claude plugin uninstall askstage@mrbogomips` from a shell.
 
-Removing the plugin leaves the files it worked with, which you can delete by hand:
+Removing the plugin does not delete its configuration or project files. You can delete them manually:
 
 | What | Where |
 |---|---|
-| Your settings, token file and board preferences | `~/.config/askstage/` (or `$XDG_CONFIG_HOME/askstage/`) |
-| Question pages, records and session pictures of a project | `.askstage/` in each project where the agent asked |
+| Your settings, token file, and board preferences | `~/.config/askstage/` (or `$XDG_CONFIG_HOME/askstage/`) |
+| Question pages, records, and session pictures for a project | `.askstage/` in each project where the agent asked questions |
 
 ## <a id="troubleshooting" />Troubleshooting
 
 | What you see | Cause | What to do |
 |---|---|---|
-| The AskStage server lists no tools, and its instructions say "AskStage cannot start: Node 24.22.1 or later was not found on PATH" (or "is needed on PATH; found …") | Node.js is missing or older than 24.22.1 | Install Node.js 24.22.1 or later so that `node` on your `PATH` finds it, then restart the session or reconnect AskStage in `/mcp`. |
-| The agent says no board can be shown | Claude Code runs over SSH, in a codespace, in a container, or on CI without `BROWSER` | Run Claude Code on the machine where your browser is. |
-| No browser tab opens, but the agent got the board's link | The browser could not be started | Open the board's link from the conversation. |
-| A tab says "This link has been used" | The launch link that opened the browser opens the board once, within a minute: its minute had passed, a newer launch link replaced it, or it is not a link AskStage issued | Open the board from the link in the conversation or the terminal. |
-| The agent says AskStage needs a newer Claude Code | Claude Code is older than 2.1.311, so AskStage created no board | Update Claude Code, then restart it. |
+| The AskStage server lists no tools, and its instructions say "AskStage cannot start: Node 24.22.1 or later was not found on PATH" (or "is needed on PATH; found …") | Node.js is missing or older than 24.22.1 | Install Node.js 24.22.1 or later so that `node` on your `PATH` points to it, then restart the session or reconnect AskStage in `/mcp`. |
+| The agent says no board can be shown | Claude Code is running over SSH, in a codespace, in a container, or on CI without `BROWSER` set | Run Claude Code on the same machine as your browser. |
+| No browser tab opens, but the agent received a link to the board | The browser could not be started | Open the board link from the conversation. |
+| A tab says "This link has been used" | A launch link works only once and expires after one minute. The minute has passed, a newer launch link replaced it, or AskStage did not issue the link. | Open the board from the link in the conversation or the terminal. |
+| The agent says AskStage needs a newer version of Claude Code | Claude Code is older than 2.1.311, so AskStage did not create a board | Update Claude Code, then restart it. |
 
 ### <a id="diagnostics" />Diagnostics
 

@@ -3,11 +3,11 @@ title: "Opening the AskStage board from your network"
 description: "Turn on LAN access to open the AskStage board from another device on your network: the risk, the setting, what it does and what it leaves out."
 ---
 
-:::caution[The board travels unencrypted]
-With LAN access on, the board is served over plain HTTP, without encryption. Anyone who can read your network's traffic can read your questions and answers. They can also copy the board's link from that traffic and then **answer and write in the chat as you**, and your agent reads the chat as your instructions. Turn LAN access on only on a network where you trust everyone. Never use it on a public or shared network.
+:::caution[LAN access is unencrypted]
+With LAN access on, the board is served over plain, unencrypted HTTP. Anyone who can see your network traffic can read your questions and answers. They can also copy the board's link from that traffic and **answer and write in the chat as you**. Your agent reads the chat as your instructions. Turn LAN access on only on a network where you trust everyone. Never use it on a public or shared network.
 :::
 
-By default the board answers only on `127.0.0.1`, on the machine where Claude Code runs. LAN access lets you open it from another device on your network, such as a tablet beside your laptop.
+By default, the board listens only on `127.0.0.1` on the machine where Claude Code runs. LAN access lets you open it from another device on your network, such as a tablet beside your laptop.
 
 ```mermaid
 flowchart LR
@@ -21,49 +21,49 @@ flowchart LR
 
 ## <a id="turn-on" />Turn LAN access on
 
-1. Find this machine's address on your network, for example `192.168.1.20`.
-2. Add the `lan` key to your own configuration file, `$XDG_CONFIG_HOME/askstage/config.json` when `XDG_CONFIG_HOME` is an absolute path, otherwise `~/.config/askstage/config.json`:
+1. Find this machine's IP address on your network, for example `192.168.1.20`.
+2. Add the `lan` key to your user configuration file (`$XDG_CONFIG_HOME/askstage/config.json` if `XDG_CONFIG_HOME` is an absolute path, otherwise `~/.config/askstage/config.json`):
 
    ```json title="~/.config/askstage/config.json"
    { "version": "1.0", "lan": { "address": "192.168.1.20", "name": "mybox.local" } }
    ```
 
-3. Start a new Claude Code session: the file is read when a session starts.
+3. Start a new Claude Code session. AskStage reads the configuration file when a session starts.
 
 | Field | Required | Value |
 |---|---|---|
-| `address` | yes | An IPv4 or IPv6 address of this machine, plain: no brackets, no port. |
-| `name` | for IPv6; optional for IPv4 | A host name that reaches that address: letters, digits, `-` and dots. Browsers cannot load the board's pages at an IPv6 address, so IPv6 needs a name. |
+| `address` | Yes | A plain IPv4 or IPv6 address of this machine (no brackets, no port). |
+| `name` | For IPv6; optional for IPv4 | A host name that resolves to that address (letters, digits, `-` and dots). Browsers cannot load the board's pages at an IPv6 address, so IPv6 requires a `name`. |
 
-The project's `.askstage/config.json` cannot turn LAN access on, since an agent or a repository can write it: AskStage ignores `lan` there and says so in its [diagnostics](/askstage/install/#diagnostics). To turn LAN access off, remove the key and start a new session.
+You cannot turn LAN access on from a project's `.askstage/config.json`, because an agent can write to it or a repository can include it. AskStage ignores `lan` in that file and reports this in its [diagnostics](/askstage/install/#diagnostics). To turn LAN access off, remove the `lan` key and start a new session.
 
 ## <a id="what-it-does" />What it does
 
-- **Two addresses:** the board listens on `127.0.0.1` and on your address, on the same port (between 47300 and 47399), and on nothing else.
-- **The link names your address**, or your name when you set one. Open that link on the other device.
-- **The board says it is exposed:** the header shows "On the network · unencrypted".
-- **Requests are checked by name:** only `127.0.0.1`, `localhost`, your address or your name are accepted; any other name gets HTTP status 403. This keeps a web page you have open from reaching your board.
+- **Two addresses:** The board listens on `127.0.0.1` and on the address you set, on the same port (between 47300 and 47399), and on nothing else.
+- **Board link:** The link uses your address, or `name` if you set one. Open that link on the other device.
+- **Exposure notice:** The board header shows "On the network · unencrypted".
+- **Request checks:** The board accepts requests only for `127.0.0.1`, `localhost`, your address or `name`; any other host gets HTTP status 403. This keeps a web page you have open from reaching your board.
 
 ## <a id="what-it-does-not" />What it does not do
 
-- **It does not encrypt.** There is no HTTPS: the board, its link and its token travel in clear text.
+- **It does not encrypt.** There is no HTTPS. The board, its link and its token travel in clear text.
 - **It does not add a password.** Whoever has the link is you, for that board.
-- **It does not open your firewall,** and does not limit which devices can reach the address.
+- **It does not open your firewall.** It also does not limit which devices can reach the address.
 
 ## <a id="missing" />What is missing over the network
 
-Browsers give some features only to encrypted pages: there is no **Capture** button for a picture of the session, and a page that relies on `crypto.subtle`, `crypto.randomUUID`, the clipboard, Web Locks, service workers or notifications may not work.
+Browsers restrict some features to encrypted pages. There is no **Capture** button for a picture of the session, and a page that relies on `crypto.subtle`, `crypto.randomUUID`, the clipboard, Web Locks, service workers or notifications may not work.
 
 ## <a id="links" />Links over the network
 
-**Open in its application** is not offered: the application would start on the session's machine, where you would not see it. **Read here** and web pages work, and the files you read travel unencrypted. Whoever has the board's link can ask for the same files. See [Links over the network](/askstage/links/#lan).
+**Open in its application** is not available because the application would start on the session's machine, where you would not see it. **Read here** and web pages still work, though the files you read travel unencrypted. Anyone with the board's link can request the same files. See [Links over the network](/askstage/links/#lan).
 
 ## <a id="problems" />When it does not work
 
 | What you see | What to do |
 |---|---|
-| A [diagnostics](/askstage/install/#diagnostics) line ending "LAN access stays off." | The setting must name one interface. `0.0.0.0`, `::`, multicast and broadcast addresses, IPv4-mapped IPv6 addresses, a host name in `address` and an IPv6 address without a name are refused. |
-| "LAN access is off for this session: the board could not listen on …" | The address is not one of this machine's: fix it and start a new session. |
-| A diagnostics line saying the project file sets `lan` | Move the key to your own file. |
-| The board does not open from the other device | Use the link exactly as the agent gives it, and check the firewall for ports 47300 to 47399. |
-| The board opens at an IPv6 address, but its pages stay empty | Set a `name` and use the link that names it. |
+| A [diagnostics](/askstage/install/#diagnostics) line ending with "LAN access stays off." | Specify a single interface in `address`. AskStage refuses `0.0.0.0`, `::`, multicast and broadcast addresses, IPv4-mapped IPv6 addresses, a host name in `address` and an IPv6 address without a `name`. |
+| "LAN access is off for this session: the board could not listen on …" | The address does not belong to this machine. Fix it and start a new session. |
+| A diagnostics line saying the project file sets `lan` | Move the `lan` key to your user configuration file. |
+| The board does not open from the other device | Use the exact link the agent gives you, and check your firewall for ports 47300 to 47399. |
+| The board opens at an IPv6 address, but its pages stay empty | Set `name` and use the link with that host name. |

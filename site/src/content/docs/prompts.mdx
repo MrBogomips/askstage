@@ -9,30 +9,30 @@ import roadmapLight from "../../assets/screenshots/roadmap-light.png";
 import sourceDark from "../../assets/screenshots/sequence-source-dark.png";
 import sourceLight from "../../assets/screenshots/sequence-source-light.png";
 
-A good answer needs a good question. With AskStage you tell the agent what you have to decide, and it builds the question as a page you can see and work on: a timeline, a diagram, a chart, a document to review. This page collects prompts that do that well, and says how to write your own.
+A good answer needs a good question. With AskStage, you tell the agent what you have to decide, and it builds the question as a page you can see and work on: a timeline, a diagram, a chart, or a document to review. This page collects prompts that do that well and explains how to write your own.
 
 ## <a id="only-you" />Only you can start AskStage
 
-Every prompt here starts with `/askstage`. It is a command you type in Claude Code: the agent cannot load AskStage's skill by itself, and AskStage tells it not to open a board on its own initiative.
+Every prompt here starts with `/askstage`, a command you type in Claude Code. The agent cannot load AskStage's skill by itself, and AskStage instructs it not to open a board on its own.
 
 That is deliberate:
 
-- **A board opens when you want one.** A browser tab that appears in the middle of a task breaks your focus. With `/askstage`, the board comes when you asked for it.
-- **You choose what deserves a stage.** A simple choice stays in the terminal, where it is quicker. You decide which work is worth a page: a release plan, a design decision, a review.
-- **The agent knows how to ask well.** `/askstage` loads the guide that teaches the agent to write good pages, to link the documents a question rests on, and to close the board when it has what it needs.
+- **A board opens when you want one.** A browser tab appearing in the middle of a task breaks your focus. With `/askstage`, the board opens when you ask for it.
+- **You choose what deserves a stage.** A simple choice stays in the terminal, where it is quicker. You decide which work is worth a page: a release plan, a design decision, or a review.
+- **The agent knows how to ask well.** `/askstage` loads the guide that teaches the agent to write good pages, link the documents a question rests on, and close the board when it has what it needs.
 
-Once you have started it, the agent uses AskStage where a page helps you decide, and keeps simple choices in the terminal. It uses it for:
+Once you start AskStage, the agent uses it where a page helps you decide and keeps simple choices in the terminal. It uses AskStage when:
 
-- several questions that depend on one another;
-- a choice whose consequences are better seen than read: a chart, a what-if with sliders, an order to set;
-- a document or a plan to approve or send back, with comments;
-- a decision you may want to discuss in the chat first;
-- any time you ask for it.
+- several questions depend on one another;
+- the consequences of a choice are easier to see than to read (a chart, a what-if with sliders, or an order to set);
+- you need to approve or send back a document or plan with comments;
+- you may want to discuss a decision in the chat first;
+- you ask for a board.
 
-The agent never answers for you and never opens the board itself: AskStage opens it in your browser when the agent asks, and the agent gets only the answers you send.
+The agent never answers for you and never opens the board itself: AskStage opens it in your browser when the agent asks, and the agent receives only the answers you send.
 
 :::note
-One setting changes this balance: the [asking rule](/askstage/install/#asking-rule) can send the agent's terminal questions to AskStage, all of them or those that point to a file or a web address, without `/askstage`. It is your setting, off unless you turn it on.
+One setting changes this: the [asking rule](/askstage/install/#asking-rule) can send the agent's terminal questions to AskStage without `/askstage`, either all of them or only those that point to a file or a web address. It is your setting, off unless you turn it on.
 :::
 
 ## <a id="plan" />Plan a release
@@ -42,10 +42,10 @@ One setting changes this balance: the [asking rule](/askstage/install/#asking-ru
 team's capacity, show the dependencies, and let me choose what ships
 ```
 
-You get a roadmap: the epics in lanes on a timeline, the release cut as a line, a capacity meter that follows your choices, and a warning when an epic you keep depends on one you dropped.
+You get a roadmap showing the epics in lanes on a timeline, the release cut as a line, a capacity meter that updates with your choices, and a warning when an epic you keep depends on one you dropped.
 
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={roadmapDark} alt="A roadmap page on the AskStage board, dark theme: epics in four lanes from July to December, the 3.0 cut on 31 October and a capacity meter" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={roadmapLight} alt="A roadmap page on the AskStage board, light theme: epics in four lanes from July to December, the 3.0 cut on 31 October and a capacity meter" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={roadmapDark} alt="A roadmap page on the AskStage board, dark theme: epics in four lanes from July to December, the 3.0 cut on 31 October, and a capacity meter" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={roadmapLight} alt="A roadmap page on the AskStage board, light theme: epics in four lanes from July to December, the 3.0 cut on 31 October, and a capacity meter" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="architecture" />Decide an architecture question with the code at hand
 
@@ -54,7 +54,7 @@ You get a roadmap: the epics in lanes on a timeline, the release cut as a line, 
 diagram, cite the code of each step, and ask me where the fraud check runs
 ```
 
-You get a sequence diagram whose steps you can click: each one says what it carries, what it costs and how it fails, and its citation opens the source file at its lines beside the question. A switch compares the two variants before you choose.
+You get a sequence diagram with clickable steps. Each step shows what it carries, what it costs, and how it fails, and its citation opens the source file at the cited lines beside the question. A switch lets you compare the two variants before you choose.
 
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sourceDark} alt="A sequence diagram on the AskStage board, dark theme, with the cited source lines of authorize.ts open beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sourceLight} alt="A sequence diagram on the AskStage board, light theme, with the cited source lines of authorize.ts open beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
@@ -66,7 +66,7 @@ You get a sequence diagram whose steps you can click: each one says what it carr
 approve each one or send it back with a comment, and link the note so I can read it
 ```
 
-You get a document review: each section with its verdict and a comment box, and the note itself readable in the board.
+You get a document review with a verdict and a comment box for each section, and the note itself readable on the board.
 
 ## <a id="what-if" />Weigh a trade-off
 
@@ -75,7 +75,7 @@ You get a document review: each section with its verdict and a comment box, and 
 for traffic and hit rate, and ask me which one we adopt
 ```
 
-You get a what-if: the chart follows the sliders, and the option you choose goes back with the values you had set.
+You get a what-if where the chart updates as you move the sliders, and the option you choose goes back with the values you set.
 
 ## <a id="rank" />Set priorities
 
@@ -84,7 +84,7 @@ You get a what-if: the chart follows the sliders, and the option you choose goes
 effort and the users affected for each, and let me set the order
 ```
 
-You get a ranking you set with move buttons, with the facts of each item beside it.
+You get a ranking you can reorder using move buttons, with the details for each item beside it.
 
 ## <a id="before" />Settle the decisions before a large change
 
@@ -93,15 +93,15 @@ You get a ranking you set with move buttons, with the facts of each item beside 
 each with the files it touches and your recommendation
 ```
 
-You get several linked questions on one board, grouped by topic, each with its sources, so that you can answer them in any order, postpone one, or discuss it in the chat.
+You get several linked questions on one board, grouped by topic, each with its sources, so you can answer them in any order, postpone one, or discuss it in the chat.
 
 ## <a id="write" />Write your own
 
-A prompt that builds a good board says four things:
+A prompt that builds a good board covers four things:
 
-- **The decision.** What you have to choose, approve or set, in your words: "where the fraud check runs", "what ships in 3.0".
-- **The shape.** How you want to see it: a timeline, a sequence diagram, a chart with sliders, a ranking, a document to review. Without it the agent picks one, often a good one.
-- **The sources.** The files, notes or pages the question rests on: the agent links them, and a page can open a source file at the lines it cites.
-- **The answer.** What should come back: one option, an order, a verdict per section, values.
+- **The decision.** What you need to choose, approve, or set, in your own words: "where the fraud check runs" or "what ships in 3.0".
+- **The shape.** How you want to see it: a timeline, a sequence diagram, a chart with sliders, a ranking, or a document to review. Without it, the agent picks one, often a good one.
+- **The sources.** The files, notes, or pages the question rests on. The agent links them, and a page can open a source file at the cited lines.
+- **The answer.** What should come back: one option, an order, a verdict per section, or values.
 
-Then answer at your own pace: the agent keeps working, and the board keeps your drafts until you send them. See [Answering](/askstage/answering/) for the answers drawer, and [Writing pages](/askstage/page-authors/) if you want to know what a page can do.
+Then answer at your own pace: the agent keeps working, and the board saves your drafts until you send them. See [Answering](/askstage/answering/) for the answers drawer, and [Writing pages](/askstage/page-authors/) if you want to know what a page can do.

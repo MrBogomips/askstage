@@ -7,7 +7,7 @@ import { Picture } from "astro:assets";
 import roadmapDark from "../../../assets/screenshots/roadmap-dark.png";
 import roadmapLight from "../../../assets/screenshots/roadmap-light.png";
 
-Ti servono il plugin [installato](/askstage/it/install/) e un progetto aperto in Claude Code. Scrivi `/askstage`, poi di' che cosa vuoi decidere:
+Ti servono il plugin [installato](/askstage/it/install/) e un progetto aperto in Claude Code. Scrivi `/askstage` e indica che cosa vuoi decidere:
 
 ```text frame="terminal" wrap
 > /askstage pianifica con me la release 3.0: metti le epiche su una timeline rispetto alla capacità del team, mostra le dipendenze e fammi scegliere che cosa esce
@@ -16,48 +16,48 @@ Ti servono il plugin [installato](/askstage/it/install/) e un progetto aperto in
   http://127.0.0.1:47312/b/release-3-0-k3f9?t=…
 ```
 
-Le parole dell'agente cambiano. Quello che conta è il link: riapre la bacheca e contiene il token della tua bacheca, quindi tienilo per te.
+La risposta dell'agente cambia ogni volta. Quello che conta è il link: serve a riaprire la bacheca e ne contiene il token, quindi tienilo per te.
 
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="light:sl-hidden" src={roadmapDark} alt="La bacheca per quel prompt, tema scuro: tre domande a sinistra, al centro una pagina roadmap con le epiche su una timeline e un indicatore di capacità di 37 su 42 settimane, a destra la chat con l'agente" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="dark:sl-hidden" src={roadmapLight} alt="La bacheca per quel prompt, tema chiaro: tre domande a sinistra, al centro una pagina roadmap con le epiche su una timeline e un indicatore di capacità di 37 su 42 settimane, a destra la chat con l'agente" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="light:sl-hidden" src={roadmapDark} alt="La bacheca generata da quel prompt, in tema scuro: tre domande a sinistra, al centro una pagina con la roadmap delle epiche su una timeline e un indicatore di capacità a 37 settimane su 42, a destra la chat con l'agente" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="dark:sl-hidden" src={roadmapLight} alt="La bacheca generata da quel prompt, in tema chiaro: tre domande a sinistra, al centro una pagina con la roadmap delle epiche su una timeline e un indicatore di capacità a 37 settimane su 42, a destra la chat con l'agente" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
-## <a id="steps" />Passi
+## <a id="steps" />Passaggi
 
-1. **Apri la bacheca.** Il browser la apre da solo, su un link di avvio che funziona una volta, entro un minuto. Su macOS, e su Linux con `notify-send`, anche una notifica di sistema indica il progetto. Se non si è aperta nessuna scheda, apri il link che ti ha dato l'agente.
+1. **Apri la bacheca.** Il browser la apre da solo con un link di avvio monouso, valido per un minuto. Su macOS (e su Linux con `notify-send`) compare anche una notifica di sistema che indica il progetto. Se non si apre nessuna scheda, apri il link che ti ha dato l'agente.
 
-2. **Lavora sulla pagina.** Fai clic, trascina, scegli: la pagina è dell'agente, costruita per questa domanda. Ogni risposta finisce nel cassetto delle risposte, sul bordo inferiore, come "Ready to send" (pronta da inviare). All'agente non è ancora arrivato nulla. Apri **Value the agent will receive** (valore che l'agente riceverà) su una scheda per leggere esattamente che cosa verrà inviato.
+2. **Lavora sulla pagina.** Fai clic, trascina, scegli: l'agente ha costruito la pagina apposta per questa domanda. Ogni risposta finisce nel cassetto delle risposte, sul bordo inferiore, segnata come "Ready to send" (pronta da inviare). L'agente non ha ancora ricevuto nulla. Apri **Value the agent will receive** (valore che l'agente riceverà) su una scheda per leggere esattamente che cosa stai per inviare.
 
-3. **Invia.** Premi **Send these answers** nel cassetto, oppure **Send n answers** nell'intestazione per tutte le risposte pronte della bacheca. Le domande diventano "Sent" (inviate).
+3. **Invia.** Premi **Send these answers** nel cassetto, oppure **Send n answers** nell'intestazione per inviare tutte le risposte pronte della bacheca. Le domande risultano ora "Sent" (inviate).
 
-4. **L'agente va avanti.** Riceve le risposte come JSON e prosegue il suo lavoro. Quando ha ciò che gli serve, chiude la bacheca con un motivo di una riga, e dopo 15 secondi arriva la schermata di chiusura. Puoi anche premere tu **Close session** in qualsiasi momento: vedi [Chiudere la bacheca](/askstage/it/closing-and-feedback/#closing).
+4. **L'agente prosegue.** Riceve le risposte come JSON e riprende il lavoro. Quando ha ciò che gli serve, chiude la bacheca indicando il motivo in una riga e dopo 15 secondi compare la schermata di chiusura. Puoi anche chiudere la bacheca in qualsiasi momento premendo **Close session**: vedi [Chiudere la bacheca](/askstage/it/closing-and-feedback/#closing).
 
 :::tip[La bacheca è una conversazione, non un modulo]
-Mentre rispondi puoi spingere l'agente:
+Mentre rispondi puoi guidare l'agente:
 
 - **Chiedi in chat**, a destra: "Le Gift cards ci stanno se togliamo Tracing everywhere?"
-- **Fai cambiare la pagina**: premi **Ask changes** (chiedi modifiche) e di' che cosa non va o che cosa manca. L'agente riscrive la pagina, e le tue risposte tornano sulla nuova versione.
-- **Chiedi un'altra vista**: lo stesso perimetro come tabella, il costo di ogni epica, un secondo piano a confronto. Dillo in chat o con **Ask changes**.
+- **Fai modificare la pagina**: premi **Ask changes** (chiedi modifiche) e spiega che cosa non va o che cosa manca. L'agente riscrive la pagina e ritrovi le tue risposte nella nuova versione.
+- **Chiedi un'altra vista**: lo stesso perimetro come tabella, il costo di ogni epica, un secondo piano a confronto. Dillo in chat o premi **Ask changes**.
 :::
 
 ## <a id="result" />Risultato
 
-L'agente ha le risposte che hai inviato, come JSON. Le domande a cui non hai risposto gli tornano come senza risposta, e le risposte non inviate vengono scartate.
+L'agente riceve come JSON le risposte che hai inviato. Le domande a cui non hai risposto gli tornano senza risposta, mentre le risposte non inviate vengono scartate.
 
 ## <a id="if-it-does-not-open" />Se la bacheca non si apre
 
 | Che cosa vedi | Che cosa fare |
 |---|---|
-| Non si apre nessuna scheda | Apri il link della bacheca dalla conversazione. Se l'agente dice che non si può mostrare nessuna bacheca, Claude Code gira via SSH, in un container o in un codespace: vedi [Risoluzione dei problemi](/askstage/it/install/#troubleshooting). |
-| "This link has been used" | Il link di avvio ha superato il suo minuto, o uno più recente l'ha sostituito. Apri la bacheca dal link nella conversazione. |
-| "This link was already used" | Qualcosa ha aperto il link di avvio prima di te. Apri la bacheca dal link nella conversazione; se nessuna tua scheda l'ha aperta un attimo fa, dillo all'agente. |
-| "This board is open in another tab" | Una bacheca vive in una scheda alla volta, la più recente. Usa l'altra scheda, o chiudi questa. |
+| Non si apre nessuna scheda | Apri il link della bacheca dalla conversazione. Se l'agente dice che non è possibile mostrare la bacheca, Claude Code gira via SSH, in un container o in un codespace: vedi [Risoluzione dei problemi](/askstage/it/install/#troubleshooting). |
+| "This link has been used" | Il link di avvio è scaduto (dura un minuto) oppure uno più recente lo ha sostituito. Apri la bacheca dal link nella conversazione. |
+| "This link was already used" | Qualcosa ha aperto il link di avvio prima di te. Apri la bacheca dal link nella conversazione; se la bacheca non si è appena aperta in un'altra tua scheda, avvisa l'agente. |
+| "This board is open in another tab" | Ogni bacheca resta attiva in una sola scheda alla volta, la più recente. Usa l'altra scheda o chiudi questa. |
 
 ## <a id="leaving" />Se chiudi la scheda
 
-Chiudere la scheda non termina la sessione: riapri la bacheca dal suo link e le tue risposte sono ancora lì. Dopo due minuti senza nessuna scheda aperta, la richiesta viene scartata: le risposte non inviate vanno perse, e l'agente chiede di nuovo se gli servono ancora.
+Chiudere la scheda non termina la sessione: se riapri la bacheca dal suo link, le tue risposte sono ancora lì. Dopo due minuti senza schede aperte, la richiesta viene scartata: le risposte non inviate vanno perse e, se gli servono ancora, l'agente te le chiede di nuovo.
 
-## <a id="next" />Poi
+## <a id="next" />Per continuare
 
 - [Rispondere alle domande](/askstage/it/answering/): inviare, rimandare, declinare, chiedere una modifica.
-- [Galleria di prompt](/askstage/it/prompts/): altri prompt che costruiscono una bacheca che valga la pena aprire.
+- [Galleria di prompt](/askstage/it/prompts/): altri prompt per costruire una bacheca che valga la pena aprire.
 - [La chat e lo stato dell'agente](/askstage/it/chat/).

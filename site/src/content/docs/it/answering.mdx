@@ -3,7 +3,7 @@ title: "Rispondere alle domande sulla bacheca di AskStage"
 description: "Rispondi su una pagina o a una domanda semplice, controlla che cosa verrà inviato, poi invia, rimanda o declina, o chiedi prima all'agente di cambiarla."
 ---
 
-Una risposta richiede due passi: la dai sulla pagina, poi la invii. Finché non la invii è una bozza che vedete solo tu e la bacheca.
+Rispondere richiede due passaggi: prima dai la risposta sulla pagina, poi la invii. Finché non la invii, resta una bozza visibile solo a te e alla bacheca.
 
 ## <a id="states" />Gli stati di una domanda
 
@@ -32,80 +32,79 @@ stateDiagram-v2
 %% hot: ready>sent
 ```
 
-L'elenco delle domande scrive ogni stato sotto il titolo della domanda ("Ready to send", "Sent", "Postponed", "Declined", "Not answered"); una domanda aperta mostra solo il titolo. Inviata e declinata sono definitive per la sessione. Una domanda di cui hai chiesto la modifica mostra "Change asked · rewriting" finché l'agente non la riscrive. La legenda è in **What the marks mean**, nel menu Help: vedi [L'avanzamento e i suoi segni](/askstage/it/look/#progress).
+Nell'elenco delle domande lo stato compare sotto il titolo ("Ready to send", "Sent", "Postponed", "Declined", "Not answered"); una domanda aperta mostra solo il titolo. Gli stati "Inviata" e "Declinata" sono definitivi per la sessione. Una domanda di cui hai chiesto la modifica mostra "Change asked · rewriting" finché l'agente non la riscrive. La legenda è in **What the marks mean**, nel menu **Help**: vedi [L'avanzamento e i suoi segni](/askstage/it/look/#progress).
 
 ## <a id="pages" />Le pagine di domande
 
-Una pagina è un documento HTML che l'agente ha scritto per una o più domande: un grafico con opzioni, cursori con un risultato in tempo reale, un elenco da mettere in ordine, un documento da commentare. Lavoraci come ti chiede.
+Una pagina è un documento HTML scritto dall'agente per una o più domande: un grafico con opzioni, cursori con risultato in tempo reale, un elenco da riordinare, un documento da commentare. Usala seguendo le indicazioni che contiene.
 
 :::caution[Fidati dei comandi della bacheca, non di quelli della pagina]
-**Send**, **Postpone**, **Decline…**, **Close session** e la chat sono sempre fuori dal riquadro della pagina. Una pagina può disegnare un pulsante che somiglia a uno di questi: non fidarti, e non digitare mai una password o una chiave in una pagina.
+**Send**, **Postpone**, **Decline…**, **Close session** e la chat sono sempre fuori dal riquadro della pagina. Una pagina può mostrare un pulsante che somiglia a uno di questi: non fidarti e non digitare mai una password o una chiave in una pagina.
 :::
 
 ## <a id="plain" />La domanda semplice
 
-Una domanda che richiede solo un testo e qualche opzione non ha una pagina: la disegna AskStage, con la testata "Plain question · drawn by the shell". Scegli un'opzione (o più d'una, se la domanda lo consente), oppure scrivi la tua risposta nella casella sotto. Un'opzione con l'etichetta "Recommended" è solo un suggerimento: niente parte già scelto. Un link nel testo si apre con un clic: vedi [Le citazioni nel testo di una domanda](/askstage/it/links/#citations).
+Una domanda che richiede solo un testo e qualche opzione non ha una pagina: la disegna AskStage, con la testata "Plain question · drawn by the shell". Scegli un'opzione (o più d'una, se la domanda lo consente), oppure scrivi la risposta nella casella sotto. Un'opzione con l'etichetta "Recommended" è solo un suggerimento: nessuna è già selezionata. I link nel testo si aprono con un clic: vedi [Le citazioni nel testo di una domanda](/askstage/it/links/#citations).
 
 ## <a id="answers-bar" />Il cassetto delle risposte
 
-Ogni risposta che dai diventa una scheda nel cassetto delle risposte, sul bordo inferiore della pagina. Chiuso, è una linguetta che dice che cosa è pronto ("3 ready"). Fai clic sulla linguetta per aprirlo, di nuovo per fissarlo, di nuovo per chiuderlo. Il cassetto aperto contiene le schede e i comandi **Decline…**, **Postpone** e **Send these answers**.
+Ogni risposta che dai diventa una scheda nel cassetto delle risposte, sul bordo inferiore della pagina. Quando è chiuso, appare come una linguetta che indica che cosa è pronto ("3 ready"). Fai clic sulla linguetta per aprirlo, una seconda volta per fissarlo e una terza per chiuderlo. Nel cassetto aperto trovi le schede e i comandi **Decline…**, **Postpone** e **Send these answers**.
 
 ### <a id="marks" />I contrassegni su una scheda
 
-AskStage, mai la pagina, scrive su ogni scheda un contrassegno che dice da dove viene la risposta:
+Su ogni scheda è AskStage, e mai la pagina, a inserire un contrassegno che indica da dove proviene la risposta:
 
 | Contrassegno | Significato |
 |---|---|
-| Produced by the page | L'ha consegnata lo script della pagina. |
+| Produced by the page | L'ha prodotta lo script della pagina. |
 | Typed in the shell | L'hai inserita in una domanda semplice. |
-| Produced by an earlier version of the page | L'agente ha riscritto la pagina dopo la tua risposta. Leggila prima di inviarla. |
-| just changed · changed · read again | La pagina ha cambiato la risposta un attimo fa, o dopo che ne hai letto il valore. |
+| Produced by an earlier version of the page | L'agente ha riscritto la pagina dopo che hai risposto. Leggila prima di inviarla. |
+| just changed · changed · read again | La pagina ha modificato la risposta un attimo fa o dopo che ne hai letto il valore. |
 
 ### <a id="value" />Leggere il valore esatto
 
-Il riepilogo della scheda è una riga scritta dalla pagina. L'agente agisce sul **valore**, e una pagina può descrivere una cosa e consegnarne un'altra. Apri **Value the agent will receive** su una scheda per leggere esattamente che cosa verrà inviato. Quando una risposta conta, leggine prima il valore.
+Il riepilogo della scheda è una riga scritta dalla pagina. L'agente però si basa sul valore, e una pagina può descrivere una cosa e fornirne un'altra. Apri **Value the agent will receive** sulla scheda per leggere esattamente che cosa verrà inviato. Quando una risposta conta, leggine prima il valore.
 
 ## <a id="send" />Inviare le risposte
 
-**Send these answers**, nel cassetto, invia le risposte pronte della pagina in vista. Solo le risposte che invii arrivano all'agente.
+**Send these answers**, nel cassetto, invia le risposte pronte della pagina corrente. Solo le risposte che invii arrivano all'agente.
 
-L'invio aspetta finché ogni scheda non è stata in vista, e si ferma per un secondo dopo che una pagina cambia una risposta: così non invii mai qualcosa che non hai visto. La nota sopra il cassetto dice che cosa sta aspettando.
+L'invio aspetta finché ogni scheda non è stata visualizzata e si ferma per un secondo dopo che una pagina modifica una risposta: così non invii mai qualcosa che non hai visto. La nota sopra il cassetto indica che cosa sta aspettando.
 
 ### <a id="send-all" />Send n answers
 
-**Send n answers**, nell'intestazione, invia tutte le risposte pronte della bacheca. Quando alcune appartengono ad altre pagine, prima te le elenca da leggere.
+**Send n answers**, nell'intestazione, invia tutte le risposte pronte della bacheca. Se alcune appartengono ad altre pagine, prima te le elenca così puoi leggerle.
 
 ## <a id="postpone" />Rimandare una domanda
 
-**Postpone** rimanda le domande aperte della pagina in vista. Restano aperte per dopo, e una risposta pronta non ancora inviata viene eliminata. L'agente viene a sapere che le hai rimandate.
+**Postpone** rimanda le domande aperte della pagina corrente. Restano disponibili per dopo, mentre eventuali risposte pronte non ancora inviate vengono eliminate. L'agente viene informato che le hai rimandate.
 
 ## <a id="decline" />Declinare una domanda
 
-**Decline…** dice all'agente che non risponderai alle domande aperte della pagina in vista. Una finestra chiede prima conferma, e puoi aggiungere un motivo. Un rifiuto è definitivo: se gli serve ancora una risposta, l'agente fa una nuova domanda.
+**Decline…** comunica all'agente che non risponderai alle domande aperte della pagina corrente. Prima si apre una finestra di conferma in cui puoi aggiungere un motivo. Il rifiuto è definitivo: se gli serve ancora una risposta, l'agente fa una nuova domanda.
 
 ## <a id="change" />Chiedere una modifica
 
-Quando una pagina è sbagliata, poco chiara o le manca un'opzione, chiedi all'agente di cambiarla invece di rispondere aggirandola:
+Se una pagina è sbagliata, poco chiara o manca di un'opzione, chiedi all'agente di modificarla invece di aggirare il problema nella risposta:
 
-1. Premi **Ask changes**, nella casella della chat. La casella si lega alla domanda in vista ("Q3 · Retry policy").
-2. Di' che cosa vuoi e premi Invio.
-3. La domanda mostra "Change asked · rewriting" finché l'agente non riscrive la pagina.
+1. Premi **Ask changes** nella casella della chat: la casella si collega alla domanda corrente ("Q3 · Retry policy").
+2. Scrivi che cosa vuoi e premi Invio. La domanda mostra "Change asked · rewriting" finché l'agente non riscrive la pagina.
 
-La bacheca non modifica mai una pagina da sé: una modifica è sempre l'agente che riscrive il suo file.
+La bacheca non modifica mai una pagina da sola: è sempre l'agente a riscriverne il file.
 
 ### <a id="rewrite" />Quando l'agente riscrive una pagina
 
-La nuova versione riceve le risposte che avevi, bozze e inviate. Una bozza porta il contrassegno "Produced by an earlier version of the page" finché la nuova pagina non la consegna di nuovo.
+La nuova versione riceve le risposte precedenti, sia le bozze sia quelle già inviate. Una bozza mantiene il contrassegno "Produced by an earlier version of the page" finché la nuova pagina non la produce di nuovo.
 
 ### <a id="reworded" />Quando l'agente riformula una domanda
 
-Una risposta non inviata non sopravvive alla sua formulazione. Se l'agente riformula una domanda o la sposta in un'altra pagina, rispondi di nuovo. Le domande inviate e declinate non si possono cambiare.
+Una risposta non inviata non sopravvive a un cambio di formulazione. Se l'agente riformula una domanda o la sposta in un'altra pagina, rispondi di nuovo. Le domande inviate e declinate non si possono modificare.
 
 ## <a id="limits" />Limiti
 
 | Che cosa | Limite |
 |---|---|
-| Una risposta, come la riceve l'agente | 12.000 caratteri. Oltre, la risposta non viene salvata e il tuo testo resta com'è. |
+| Una risposta, come la riceve l'agente | 12.000 caratteri. Oltre questo limite la risposta non viene salvata e il testo resta invariato. |
 | Il motivo di un rifiuto | 500 caratteri |
 | Un messaggio in chat | 2.000 caratteri |
 
@@ -113,8 +112,8 @@ Una risposta non inviata non sopravvive alla sua formulazione. Se l'agente rifor
 
 | Che cosa vedi | Che cosa fare |
 |---|---|
-| "The page did not start…" o "The page reloaded or tried to go elsewhere…" | Premi **Load the page again**, o chiedi una modifica all'agente. |
-| "This page sent n message(s) AskStage did not take…" | Una risposta nominata nell'avviso non è stata tenuta; ogni scheda mostrata è conservata. Rispondi di nuovo a quella domanda, o chiedi una modifica. |
-| L'invio resta disattivato | Porta in vista ogni scheda, o aspetta che la pagina si assesti. Se non si assesta mai, chiedi una modifica o rimanda la domanda. |
-| Una risposta è sparita prima che la inviassi | L'agente ha riformulato la domanda. Rispondi di nuovo sulla nuova formulazione. |
-| "Connection lost: trying again…" | Aspetta che la bacheca torni, poi controlla che cosa risulta inviato prima di riprovare. |
+| "The page did not start…" o "The page reloaded or tried to go elsewhere…" | Premi **Load the page again** o chiedi una modifica all'agente. |
+| "This page sent n message(s) AskStage did not take…" | Una risposta indicata nell'avviso non è stata salvata, mentre ogni scheda mostrata è conservata. Rispondi di nuovo a quella domanda o chiedi una modifica. |
+| L'invio resta disattivato | Visualizza ogni scheda o aspetta che la pagina si assesti. Se non si assesta, chiedi una modifica o rimanda la domanda. |
+| Una risposta è sparita prima dell'invio | L'agente ha riformulato la domanda. Rispondi di nuovo alla nuova formulazione. |
+| "Connection lost: trying again…" | Aspetta che la bacheca torni disponibile, poi controlla che cosa risulta inviato prima di riprovare. |

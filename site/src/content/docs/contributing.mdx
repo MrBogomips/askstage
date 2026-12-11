@@ -3,7 +3,7 @@ title: "Contributing to AskStage"
 description: "Report a bug or give feedback from inside the AskStage board, open an Issue on GitHub, propose a feature, or send a pull request with a change."
 ---
 
-AskStage gets better from what you hit while using it. The quickest way to tell the maintainers is from the board itself: your agent writes the report with you, and you post it.
+AskStage improves from what you run into while using it. The quickest way to tell the maintainers is from the board itself: your agent drafts the report with you, and you post it.
 
 ## <a id="report-from-board" />Report a bug or give feedback from the board
 
@@ -21,12 +21,12 @@ flowchart LR
 ```
 
 1. In the board's **Help** menu, choose **Report a bug** or **Give feedback**. The menu says "Sent to your agent. It will ask you a few questions in the chat."
-2. Answer the agent in the chat: for a bug, what happened, what you expected and the steps; for feedback, what you would change and why; and which browser you use.
-3. The dialog "Issue drafted by your agent" opens with the title and the body in fields you can edit. You can also ask the agent in the chat to change the draft. **Close** keeps your edits, and **Open your drafted Issue** in the Help menu brings the dialog back.
+2. Answer the agent in the chat: for a bug, explain what happened, what you expected and the steps; for feedback, say what you would change and why. In either case, state which browser you use.
+3. When the "Issue drafted by your agent" dialog opens, edit the title and body directly, or ask the agent in the chat to revise the draft. **Close** keeps your edits, and **Open your drafted Issue** in the **Help** menu reopens the dialog.
 4. Optionally, add a [picture of the session](#picture).
-5. Press **Continue on GitHub ↗**. Your browser opens GitHub's new Issue page with the title, the body and the labels filled in. Read it there, and post it if you want to.
+5. Press **Continue on GitHub ↗**. Your browser opens GitHub's new Issue page with the title, body and labels filled in. Review it there and post it if you want to.
 
-AskStage itself sends nothing anywhere, and neither your edits nor the picture reach the agent. Once the session is closed, nobody can answer in the chat: **Report a bug** and **Give feedback** then open GitHub's empty form directly, as they do on the closing screen.
+AskStage itself sends nothing, and neither your edits nor the picture reach the agent. Once the session is closed, nobody can answer in the chat, so **Report a bug** and **Give feedback** open GitHub's empty form directly, just as they do on the closing screen.
 
 ### <a id="draft" />What the Issue contains
 
@@ -38,15 +38,15 @@ AskStage itself sends nothing anywhere, and neither your edits nor the picture r
 | Session | Counts only: how many questions, pages and rewrites |
 | Pictures | How many pictures you attached |
 
-The Session section holds counts only, and the agent is told to keep your questions, answers, pages and chat out of the other sections. AskStage refuses to open a draft whose text holds the board's link, its token, a launch or page address, or a path into the session folder. Everything else in the text is yours to check: the repository is public, so read the draft, and any picture you attach, before you post it.
+The Session section holds counts only, and the agent is instructed to keep your questions, answers, pages and chat out of the other sections. AskStage refuses to open a draft if its text contains the board's link, its token, a launch or page address, or a path inside the session folder. Everything else is yours to check: the repository is public, so review the draft and any picture you attach before posting.
 
 ### <a id="picture" />A picture of the session
 
-**Capture**, in the dialog, takes one picture of the board's tab. Your browser asks what to share: choose **this tab**, which it offers first; a window or the whole screen is refused, because it would show the board's address and its token.
+In the dialog, **Capture** takes one picture of the board's tab. When your browser asks what to share, choose **this tab**, which it offers first. Sharing a window or the whole screen is refused because it would show the board's address and token.
 
-The picture shows your questions and answers: look at it with **Full size** before you attach it. On **Continue on GitHub ↗**, it is saved in your project under `.askstage/media/`, and the dialog names the file; on macOS **Show in Finder**, and on Linux with a desktop **Open its folder**, take you to it. Drag it into the Issue on GitHub. AskStage keeps that folder out of git and never deletes the pictures: delete them once the Issue is posted.
+The picture shows your questions and answers, so check it with **Full size** before you attach it. When you press **Continue on GitHub ↗**, the picture is saved in your project under `.askstage/media/` and the dialog names the file. Use **Show in Finder** on macOS or **Open its folder** on Linux with a desktop to locate it, then drag it into the Issue on GitHub. AskStage keeps that folder out of git and never deletes the pictures, so delete them once the Issue is posted.
 
-There is no **Capture** over your network, outside a secure page, or in a browser without screen capture.
+**Capture** is not available over your network, outside a secure page or in a browser without screen capture.
 
 ### <a id="feedback-problems" />When GitHub does not open
 
@@ -56,31 +56,31 @@ There is no **Capture** over your network, outside a secure page, or in a browse
 | "Not opened: the address would be n characters, over 8000. Shorten the text." | Shorten the sections. |
 | "Not opened: the title is empty." | Write a title. |
 | "Not opened: the text holds a character that does not show…" | Retype the part you pasted; indents that mix tabs and spaces often cause this. |
-| "No picture: the browser's sharing was refused or stopped." | Allow the sharing and choose this tab. |
-| "The picture was not saved: …" | GitHub has opened anyway: post the Issue without the picture. |
+| "No picture: the browser's sharing was refused or stopped." | Allow sharing and choose **this tab**. |
+| "The picture was not saved: …" | GitHub has opened anyway; post the Issue without the picture. |
 
 ## <a id="report-from-terminal" />Ask your agent instead
 
-With a board open, you do not need the menu: write in the chat that you want to report a bug in AskStage, or give feedback on it, and the agent drafts the Issue with you the same way. The agent never posts anything itself.
+With a board open, you do not need the menu: write in the chat that you want to report a bug in AskStage or give feedback on it, and the agent drafts the Issue with you the same way. The agent never posts anything itself.
 
-Without a board open there is no dialog to edit the draft in: [open the Issue on GitHub](#github) yourself.
+Without a board open, there is no dialog to edit the draft in, so [open the Issue on GitHub](#github) yourself.
 
 ## <a id="github" />Open an Issue on GitHub
 
 You can also open an Issue yourself at [github.com/MrBogomips/askstage/issues](https://github.com/MrBogomips/askstage/issues). Choose **Bug** for something that did not work as you expected, or **Feedback** for something you would change. Each template has the same sections as the drafted Issue.
 
-Never paste a board link (it carries your token), and never paste your questions, answers or pages: describe the behaviour, or reproduce it on neutral content.
+Never paste a board link (it carries your token), and never paste your questions, answers or pages. Describe the behaviour instead, or reproduce it with neutral content.
 
 ## <a id="feature" />Propose a feature
 
-A feature proposal is feedback: say what you would change and why, through **Give feedback** on the board or the **Feedback** template on GitHub. Describe the problem you meet before the solution you have in mind: it helps the maintainers weigh it against the rest.
+A feature proposal counts as feedback. Say what you would change and why using **Give feedback** on the board or the **Feedback** template on GitHub. Describe the problem you face before the solution you have in mind; this helps the maintainers weigh it against the rest.
 
 ## <a id="code" />Contribute code
 
-AskStage is MIT-licensed, written in TypeScript, and built and tested with Bun. To work on it you need Node 24.22.1 or later and the Bun version named in `package.json` (`packageManager`).
+AskStage is MIT-licensed, written in TypeScript, and built and tested with Bun. To work on it, you need Node 24.22.1 or later and the Bun version specified in `package.json` (`packageManager`).
 
-1. **Start from an Issue**, so that the change is agreed before you write it.
-2. **Fork the repository**, clone your fork, and set up the checkout:
+1. **Start from an Issue** so the change is agreed before you write it.
+2. **Fork the repository**, clone your fork and set up the checkout:
 
    ```sh frame="terminal"
    git clone https://github.com/<you>/askstage.git
@@ -89,13 +89,13 @@ AskStage is MIT-licensed, written in TypeScript, and built and tested with Bun. 
    git switch -c fix/<short-slug>
    ```
 
-   Name the branch `feature/<slug>` or `fix/<slug>`, from `main`.
-3. **Make the change with its tests**, then build and run the checks CI runs. Build first: the checks compare the built bundle with a fresh build.
+   Branch from `main` and name the branch `feature/<slug>` or `fix/<slug>`.
+3. **Make the change with its tests**, then build and run the same checks as CI. Build first, because the checks compare the built bundle against a fresh build.
 
    ```sh frame="terminal"
    bun run build
    bun run check
    ```
 
-4. **Commit** with conventional commits: `<type>(<scope>): <description>`, where the type is `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` or `ci`.
-5. **Open a pull request** against `main`. Say what changed and why, the checks you ran, and `Closes #n` for its Issue. CI runs on the pull request.
+4. **Commit** using conventional commits (`<type>(<scope>): <description>`), where the type is `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` or `ci`.
+5. **Open a pull request** against `main`. State what changed and why, list the checks you ran and include `Closes #n` for the Issue. CI runs on the pull request.

@@ -3,7 +3,7 @@ title: "Link a documenti e pagine web sulla bacheca"
 description: "Leggi una specifica a cui l'agente rimanda, apri un documento nella sua applicazione o una pagina web in una nuova scheda, dalla finestra Links di AskStage."
 ---
 
-Una domanda spesso si appoggia a qualcosa che vorresti leggere prima: una specifica, un foglio di cifre, il codice di cui parla. L'agente li allega come **link**, a tutta la sessione o a una domanda, e la bacheca ne apre uno solo quando premi il suo comando.
+Una domanda rimanda spesso a qualcosa che vuoi leggere prima: una specifica, un foglio di calcolo, il codice di cui parla. L'agente allega questi riferimenti come **link**, per l'intera sessione o per una singola domanda, e la bacheca apre un link solo quando premi il comando corrispondente.
 
 ```mermaid
 flowchart LR
@@ -21,70 +21,70 @@ flowchart LR
 
 ## <a id="where" />Dove compaiono i link
 
-Finché la sessione o la domanda in vista ha dei link, la testata della pagina mostra **Links** e il loro numero. Apre la finestra Links: prima i link delle domande in vista, poi quelli di tutta la sessione.
+Finché la sessione o la domanda visibile ha dei link, la testata della pagina mostra **Links** con il loro numero. Premendo **Links** si apre la finestra Links: prima compaiono i link delle domande visibili, poi quelli dell'intera sessione.
 
-Ogni riga mostra il nome del link, il suo tipo, la sua destinazione per intero e i suoi comandi. Leggi la destinazione prima di premere: il nome è la parola dell'agente, la destinazione è ciò che si apre. Un link non si apre mai quando arriva o quando ci passi sopra. Una pagina può mostrare un file Markdown o sorgente solo subito dopo che ci hai cliccato o scritto, e una pagina web o un documento solo attraverso la finestra dei link, perché lo apra tu.
+Ogni riga mostra il nome del link, il tipo, la destinazione completa e i comandi disponibili. Leggi la destinazione prima di premere: il nome lo sceglie l'agente, la destinazione è ciò che si apre. Un link non si apre mai quando arriva né quando ci passi sopra. Una pagina può mostrare un file Markdown o sorgente solo subito dopo che hai cliccato o scritto al suo interno. Per una pagina web o un documento può solo aprire la finestra Links, così li apri tu.
 
 ## <a id="kinds" />I quattro tipi
 
 | Tipo | Destinazione | Comandi |
 |---|---|---|
 | Pagina web | un indirizzo `http` o `https` | "Open in a new tab ↗" |
-| File Markdown | un file del tuo progetto che termina in `.md` o `.markdown` | **Read here** e **Open in its application** |
-| Documento | un tipo di documento elencato in [Tipi di file](#types) | **Open in its application** |
-| File sorgente | un tipo sorgente elencato in [Tipi di file](#types) | solo **Read here** |
+| File Markdown | un file del progetto con estensione `.md` o `.markdown` | **Read here** e **Open in its application** |
+| Documento | un formato elencato sotto Documento in [Tipi di file](#types) | **Open in its application** |
+| File sorgente | un formato elencato sotto File sorgente in [Tipi di file](#types) | solo **Read here** |
 
-Una pagina web si apre in una nuova scheda che non può raggiungere la bacheca e non sa da dove vieni. Controlla l'host nella riga: la pagina lì è del web. Un indirizzo che il browser leggerebbe come un host diverso da quello scritto viene mostrato, non aperto.
+Una pagina web si apre in una nuova scheda che non può accedere alla bacheca e non sa da dove arrivi. Controlla l'host nella riga: quella è una pagina sul web. Un indirizzo che il browser interpreterebbe con un host diverso da quello scritto viene mostrato, ma non aperto.
 
 ## <a id="citations" />Le citazioni nel testo di una domanda
 
-Un link che l'agente scrive in una domanda semplice compare nella frase come un piccolo comando: un'icona per il tipo, poi le parole dell'agente. Passaci sopra per leggere la destinazione intera, per esempio "Markdown file: docs/requirements.md#fr-12". Un clic lo apre come dice il suo tipo, e una riga sotto la testata dice che cosa è successo. I link di un'opzione stanno sotto l'opzione, così aprirne uno non sceglie mai l'opzione. Una domanda ha al massimo 10 link.
+Un link che l'agente inserisce in una domanda semplice compare nella frase come un piccolo comando: un'icona che indica il tipo, seguita dal testo dell'agente. Passaci sopra con il cursore per vedere la destinazione completa, per esempio "Markdown file: docs/requirements.md#fr-12". Con un clic il link si apre secondo il proprio tipo, e una riga sotto la testata indica che cosa è successo. I link associati a un'opzione compaiono sotto di essa, così aprirne uno non la seleziona mai. Ogni domanda può avere al massimo 10 link.
 
 ### <a id="page-citations" />Le citazioni in una pagina dell'agente
 
-Una pagina può citare uno dei link della sua domanda con un pulsante suo. Un file Markdown o sorgente si apre allora accanto alla domanda, con il contrassegno "Asked by the page"; un indirizzo web o un documento apre la finestra Links su quel link, perché lo apra tu.
+Una pagina può citare uno dei link della propria domanda tramite un pulsante dedicato. In quel caso, un file Markdown o sorgente si apre accanto alla domanda con l'etichetta "Asked by the page"; un indirizzo web o un documento apre invece la finestra Links direttamente su quel link, così lo apri tu.
 
 ## <a id="markdown" />Leggere un file Markdown sulla bacheca
 
-**Read here** apre il file accanto alla domanda, così puoi leggere e rispondere insieme (in una finestra stretta, come finestra di dialogo). La vista mostra il testo formattato e non esegue nulla: il markup nel file compare come testo. **Reload** rilegge il file; **Close** o Esc chiude la vista.
+**Read here** apre il file accanto alla domanda, così puoi consultarlo mentre rispondi (se la finestra è stretta, si apre invece come finestra di dialogo). La vista mostra il testo formattato senza eseguire nulla: il markup presente nel file compare come testo. **Reload** ricarica il file; **Close** o Esc chiude la vista.
 
 ### <a id="lines" />Righe e sezioni citate
 
-Una citazione può nominare delle righe, come `src/retry.ts:40-58`, o un titolo di un file Markdown. La vista mostra prima quella parte, evidenziata, con il resto ripiegato; **Whole file** mostra tutto.
+Una citazione può indicare delle righe, come `src/retry.ts:40-58`, oppure un titolo in un file Markdown. La vista si apre su quella parte, evidenziata, con il resto richiuso; **Whole file** mostra l'intero file.
 
 ### <a id="pictures" />Immagini
 
-Un'immagine del tuo progetto compare nel documento quando il suo percorso resta dentro il progetto e termina in `png`, `jpg`, `jpeg`, `gif` o `webp`. Un'immagine dal web, un SVG, un'immagine animata o una molto grande compare come "Picture not shown" e le sue parole: per disegnare un documento non si scarica nulla dal web.
+Un'immagine del progetto compare nel documento se il percorso rimane all'interno del progetto e ha estensione `png`, `jpg`, `jpeg`, `gif` o `webp`. Un'immagine dal web, un file SVG, un'immagine animata o molto grande compare come "Picture not shown" con il suo testo: per visualizzare un documento non si scarica nulla dal web.
 
 ### <a id="document-links" />I link nel documento
 
-Un link dentro il documento non apre nulla da solo. Premerlo mostra una barra in fondo alla vista con la destinazione intera, e decidi tu:
+I link presenti nel documento non aprono nulla da soli. Quando ne premi uno, in fondo alla vista compare una barra con la destinazione completa e decidi tu:
 
-| Il link porta a | Puoi |
+| Il link porta a | Che cosa puoi fare |
 |---|---|
-| Un indirizzo web | aprirlo in una nuova scheda |
-| Un file Markdown del tuo progetto | **Read here**, poi **Back** per tornare al documento di partenza |
-| Qualsiasi altra cosa | niente: "Not opened from here" |
+| Un indirizzo web | Aprirlo in una nuova scheda |
+| Un file Markdown del progetto | Aprirlo con **Read here**, poi tornare al documento iniziale con **Back** |
+| Qualsiasi altra cosa | Nulla: compare "Not opened from here" |
 
-Un link a un titolo dello stesso documento scorre semplicemente fin lì. Si possono seguire al massimo otto file di fila.
+Un link a un titolo dello stesso documento fa scorrere la vista fino a quella sezione. Puoi seguire al massimo otto file di seguito.
 
 ### <a id="view-problems" />Quando un file non si può mostrare
 
-La vista dice perché al posto del documento: il file non c'è più, supera i 512 KiB (aprilo nella sua applicazione), non è testo UTF-8, oppure nel frattempo l'agente ha sostituito i link. **Reload** riprova.
+Al posto del documento, la vista ne spiega il motivo: il file non esiste più, supera i 512 KiB (in questo caso aprilo nella sua applicazione), non è testo UTF-8 oppure nel frattempo l'agente ha sostituito i link. **Reload** riprova.
 
 ## <a id="application" />Aprire un file nella sua applicazione
 
-**Open in its application** chiede al sistema di aprire il file con la sua applicazione abituale: il visualizzatore per un PDF, il foglio di calcolo per un `.xlsx`. Si avvia sul computer che esegue la sessione. AskStage apre solo i tipi Markdown e documento di [Tipi di file](#types), mai un programma o uno script, e solo un file che l'agente ha dichiarato come link.
+**Open in its application** chiede al sistema di aprire il file con l'applicazione predefinita: il visualizzatore per un PDF, il foglio di calcolo per un `.xlsx`. L'applicazione si avvia sul computer che esegue la sessione. AskStage apre solo i file Markdown e i documenti elencati in [Tipi di file](#types), mai programmi o script, e soltanto file dichiarati come link dall'agente.
 
-Una riga sotto la voce dice che cosa è successo. Quando lì nulla può aprire file (un host remoto, un container, nessuno schermo), indica il percorso perché lo apra tu. Un documento può contenere qualcosa su cui la sua applicazione agisce, come una formula: aprilo come qualsiasi file del tuo progetto.
+Una riga sotto la voce indica che cosa è successo. Se su quella macchina non è possibile aprire file (per esempio su un host remoto, in un container o in assenza di schermo), la riga mostra il percorso così puoi aprirlo tu. Un documento può contenere elementi su cui l'applicazione interviene, come una formula: aprilo come faresti con qualsiasi file del progetto.
 
 ## <a id="lan" />I link attraverso la rete
 
-Su una bacheca raggiunta attraverso la rete ([Accesso dalla rete](/askstage/it/lan/)), **Open in its application** non è offerto: l'applicazione si avvierebbe sul computer della sessione, dove non la vedresti. **Read here** e le pagine web funzionano, e i file che leggi viaggiano senza cifratura, come il resto della bacheca.
+Su una bacheca raggiunta attraverso la rete ([Accesso dalla rete](/askstage/it/lan/)), **Open in its application** non è disponibile: l'applicazione si avvierebbe sul computer della sessione, dove non la vedresti. **Read here** e le pagine web funzionano; i file che leggi viaggiano però senza cifratura, come il resto della bacheca.
 
 ## <a id="privacy" />Che cosa dicono i link all'agente
 
-Niente. Leggere o aprire un link non viene riferito all'agente, e una pagina non sa nulla del percorso o dell'indirizzo di un link. AskStage legge un file collegato solo quando chiedi di vederlo, e per un file Markdown solo i file e le immagini del progetto a cui rimanda. Vedi [Privacy e sicurezza](/askstage/it/privacy/#links).
+Niente. L'agente non sa quando leggi o apri un link, e una pagina non conosce il percorso né l'indirizzo di un link. AskStage legge un file collegato solo quando chiedi di vederlo e, per un file Markdown, solo i file e le immagini del progetto a cui rimanda. Vedi [Privacy e sicurezza](/askstage/it/privacy/#links).
 
 ## <a id="types" />Tipi di file
 
@@ -94,6 +94,6 @@ Niente. Leggere o aprire un link non viene riferito all'agente, e una pagina non
 | Documento | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
 | File sorgente | `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql` |
 
-Il file deve essere un file normale dentro il progetto, senza link simbolici lungo il percorso. Un **file sorgente** non si può collegare da una cartella il cui nome inizia con un punto, né quando è un file `.env`, una chiave, un certificato, un file di lock o `ini` o un file il cui nome indica un segreto (come `credentials.json`). I file Markdown e i documenti in quei posti si possono collegare: controlla la destinazione prima di premere. L'elenco è fisso: un link a qualsiasi altro tipo viene rifiutato.
+Deve trattarsi di un file regolare all'interno del progetto, senza collegamenti simbolici lungo il percorso. Un **file sorgente** non può essere collegato se si trova in una cartella il cui nome inizia con un punto, né se è un file `.env`, una chiave, un certificato, un file di lock o `ini`, oppure un file il cui nome indica un segreto (come `credentials.json`). I file Markdown e i documenti in quei percorsi, invece, si possono collegare: controlla la destinazione prima di premere. L'elenco è fisso: un link a qualsiasi altro tipo viene rifiutato.
 
-L'agente dichiara i link nel suo `ask`: vedi [Dichiarare i link](/askstage/it/page-authors/#links).
+L'agente dichiara i link nel proprio `ask`: vedi [Dichiarare i link](/askstage/it/page-authors/#links).

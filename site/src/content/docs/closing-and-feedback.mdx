@@ -3,7 +3,7 @@ title: "Closing the AskStage board and sending feedback"
 description: "How an AskStage session ends, what happens to unsent answers, what the Help menu holds, and where to report a bug or give feedback from the board."
 ---
 
-A session ends once, and a closed session never reopens: if the agent needs more, it asks again on a new board. What matters at the end is what happens to the answers you have not sent.
+A session ends once and never reopens. If the agent needs more, it asks again on a new board. What matters at the end is what happens to the answers you have not sent.
 
 ## <a id="closing" />Closing the board
 
@@ -28,38 +28,38 @@ flowchart LR
 %% hot: send>closed
 ```
 
-Questions still open go back to the agent as not answered, so it knows which ones you left.
+Any questions still open go back to the agent as not answered, so it knows which ones you left.
 
 ### <a id="agent-closes" />When the agent closes it
 
-When the agent has what it needs, it closes the session with a one-line reason. A notice above the page gives the reason, how many answers were received and how many unsent ones were discarded. The page turns read-only, and a countdown, "Closing in 15 s", leads to the closing screen: **Keep it on screen** stops it, **Close now** skips it.
+When the agent has what it needs, it closes the session with a one-line reason. A notice above the page shows the reason, how many answers were received, and how many unsent answers were discarded. The page becomes read-only, and a countdown ("Closing in 15 s") leads to the closing screen. **Keep it on screen** stops the countdown, and **Close now** skips it.
 
 ### <a id="askstage-closes" />When the agent that asked has finished
 
-If the agent finishes its work without closing the session, AskStage closes it: "This session closed: the agent that asked has finished".
+If the agent finishes its work without closing the session, AskStage closes it and shows "This session closed: the agent that asked has finished".
 
 ### <a id="ended" />A board that has ended
 
-A board also ends when it was opened in another tab, its session is over, or its link is not the running session's. It says why, followed by "You can close this tab."
+A board also ends when it has been opened in another tab, its session is over, or its link is not for the running session. The board says why, followed by "You can close this tab."
 
 ### <a id="unsent" />What happens to unsent answers
 
-An answer you did not send is **discarded** when the session closes, whoever closes it. The agent never sees it, and is not told what it was or how many there were. To keep an answer, send it first, or choose **Send and close**.
+Any answers you have not sent are discarded when the session closes, whoever closes it. The agent never sees them and is not told what they were or how many there were. To keep an answer, send it first or choose **Send and close**.
 
 ### <a id="closing-screen" />The closing screen
 
-"That's a wrap.", why the session ended, and three figures: the answers you sent, the pages built for you and the minutes from the agent's question to the close. Its links are **Star it on GitHub**, **Read the docs**, **Give feedback** and **Report a bug**; since the session is closed, the last two open GitHub's new Issue form directly.
+The closing screen shows "That's a wrap.", why the session ended, and three figures: the answers you sent, the pages built for you, and the minutes from the agent's question to the close. Its links are **Star it on GitHub**, **Read the docs**, **Give feedback**, and **Report a bug**. Because the session is closed, the last two open GitHub's new Issue form directly.
 
 ## <a id="help" />The Help menu
 
-**Help**, in the header, has three groups:
+The **Help** menu in the header has three groups:
 
-- **Learn**: **How AskStage works ↗**, these pages; and **What the marks mean**, the legend of the progress meter ([Progress and its marks](/askstage/look/#progress)).
-- **Feedback**: **Report a bug** and **Give feedback**, and, while the agent has drafted one for you, **Open your drafted Issue**.
+- **Learn**: **How AskStage works ↗** (these pages) and **What the marks mean**, the legend for the progress meter ([Progress and its marks](/askstage/look/#progress)).
+- **Feedback**: **Report a bug** and **Give feedback**, plus **Open your drafted Issue** when the agent has drafted one for you.
 - **About**: **Source on GitHub ↗** and the version you are running.
 
 ## <a id="feedback" />Reporting a bug or giving feedback
 
-**Report a bug** and **Give feedback** hand the job to your agent: it asks you a few questions in the chat and drafts the Issue, you edit it in a dialog, and **Continue on GitHub ↗** opens it in your browser, filled in, for you to post. AskStage itself sends nothing. The agent is told to keep your questions, answers, pages and chat out of the draft, and AskStage refuses to open one that holds the board's link or its token. The repository is public: read the draft, and any picture you attach, before you post it.
+**Report a bug** and **Give feedback** hand the job to your agent. It asks you a few questions in the chat and drafts the Issue. You edit the draft in a dialog, and **Continue on GitHub ↗** opens it pre-filled in your browser for you to post. AskStage itself sends nothing. The agent is told to keep your questions, answers, pages, and chat out of the draft, and AskStage refuses to open a draft that contains the board's link or its token. The repository is public. Read the draft and check any picture you attach before you post it.
 
-[Contributing](/askstage/contributing/#report-from-board) walks through the flow, what the Issue contains, adding a picture of the session, and what to do when GitHub does not open.
+[Contributing](/askstage/contributing/#report-from-board) walks through the flow, what the Issue contains, how to add a picture of the session, and what to do when GitHub does not open.

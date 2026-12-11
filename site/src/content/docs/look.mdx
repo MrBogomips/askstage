@@ -11,11 +11,11 @@ The board fills one browser tab. The agent's page is in the middle; everything a
 
 ## <a id="parts" />The parts of the board
 
-1. **Questions.** The list of questions, each with its number, title and state: a rail on the left, or a strip of steps on top for a short list ([Side or top](#list-form)).
-2. **The agent's page.** The view the agent built for the question, in a sandboxed frame; a question with no page is drawn as a plain question ([Question pages](/askstage/answering/#pages)).
-3. **Links.** The documents and code the question rests on, read beside it or opened in their application ([Links to documents and pages](/askstage/links/)).
+1. **Questions.** The list of questions, each showing its number, title and state: a rail on the left, or a strip of steps along the top for a short list ([Side or top](#list-form)).
+2. **The agent's page.** The view the agent built for the question, shown in a sandboxed frame; a question without a page appears as a plain question ([Question pages](/askstage/answering/#pages)).
+3. **Links.** The documents and code the question relies on, which you can read beside it or open in their application ([Links to documents and pages](/askstage/links/)).
 4. **Chat.** Your messages to the agent, its replies and its status ([Chat and the agent's status](/askstage/chat/)).
-5. **Answers.** The answers drawer under the page: you check the cards and send, and the agent gets them as JSON ([The answers drawer](/askstage/answering/#answers-bar)).
+5. **Answers.** The answers drawer below the page: review the cards and send them, and the agent receives them as JSON ([The answers drawer](/askstage/answering/#answers-bar)).
 
 Across the top, the header holds your progress, **Send n answers**, **View**, **Help** and **Close session**.
 
@@ -23,11 +23,11 @@ Across the top, the header holds your progress, **Send n answers**, **View**, **
 
 ### <a id="list-form" />Side or top
 
-AskStage shows the list as a strip for one topic with up to six questions, and as a rail otherwise. **Question list** in the [View menu](#view) overrides it: **Side**, **Top** or **Auto**.
+AskStage shows the question list as a strip when there is one topic with up to six questions, and as a rail otherwise. **Question list** in the [View menu](#view) overrides this with **Side**, **Top** or **Auto**.
 
 ### <a id="widths" />Area widths
 
-Drag the line between two areas, or Tab to it and press Left or Right (16 px a press).
+Drag the divider between two areas, or Tab to it and press Left or Right (16 px per press).
 
 | Area | Default | Range |
 |---|---|---|
@@ -37,15 +37,15 @@ Drag the line between two areas, or Tab to it and press Left or Right (16 px a p
 
 ### <a id="collapse" />Folding the list and the chat
 
-**Collapse the question list** and **Collapse the chat**, at the head of each column, fold it to a narrow rail. The board also folds them for you while you read a file beside a question in a narrow window, and brings them back when you close it.
+**Collapse the question list** and **Collapse the chat**, at the top of each column, fold each column to a narrow rail. In a narrow window, the board also folds them for you while you read a file beside a question and restores them when you close the file.
 
 ### <a id="narrow" />Narrow and short windows
 
-Send, postpone, decline and close stay in view down to 360 by 420 px; what only informs gives way first. Under 700 px wide a **Chat** button in the header shows the chat in place of the page. Under 480 px wide the list is always the strip and **View** is hidden, though your kept choices still apply.
+The controls to send, postpone, decline and close stay in view down to 360 by 420 px; elements that only display information give way first. Below 700 px wide, a **Chat** button in the header shows the chat in place of the page. Below 480 px wide, the list always appears as a strip and **View** is hidden, though your saved choices still apply.
 
 ## <a id="progress" />Progress and its marks
 
-The header says how far you are: the count ("3 of 8 sent"), a meter with one segment for each question, and the other states as figures ("2 ready · 1 open"). Click a segment to go to its question. **What the marks mean**, in the [Help menu](/askstage/closing-and-feedback/#help), opens the legend:
+The header shows your progress: the count ("3 of 8 sent"), a meter with one segment for each question and counts for the remaining states ("2 ready · 1 open"). Click a segment to go to its question. **What the marks mean**, in the [Help menu](/askstage/closing-and-feedback/#help), opens the legend:
 
 | State | Segment | Meaning |
 |---|---|---|
@@ -57,32 +57,32 @@ The header says how far you are: the count ("3 of 8 sent"), a meter with one seg
 | Declined | dash | You chose not to answer it. |
 | Change asked | none | The agent is rewriting the page. The question keeps its state. |
 
-A shape never stands alone: the list says each state in words too.
+A shape never stands alone: the list also shows each state in words.
 
 ## <a id="view" />The View menu
 
-**View**, in the header, holds five choices; each applies at once and is kept for later boards:
+**View**, in the header, holds five options; each applies immediately and is saved for future boards:
 
-- **Theme**: Neutral, Violet, Blue, Green, Rose, and your own;
+- **Theme**: Neutral, Violet, Blue, Green, Rose and your own;
 - **Mode**: **Light**, **Dark** or **System**;
 - **Question list**: **Side**, **Top** or **Auto**;
 - **Animation**: on or off;
-- **Next question after Send**: off until you turn it on; then a Send moves you to the next question still open or postponed.
+- **Next question after Send**: off by default; when turned on, **Send** moves you to the next open or postponed question.
 
 ## <a id="themes" />Themes and modes
 
-A theme changes the accent colour: the primary button, the selected question, the status dot. **System**, the default mode, follows your system's setting. Every text has a contrast of at least 4.5:1 in every theme and mode. A page may keep its own colours: that is the agent's design, not a fault.
+A theme changes the accent colour for the primary button, the selected question and the status dot. **System**, the default mode, follows your system's setting. All text maintains a contrast ratio of at least 4.5:1 in every theme and mode. An agent's page may keep its own colours; that is the agent's design, not a fault.
 
 ## <a id="token-files" />Token files: your own colours and fonts
 
-A token file changes the board's look without touching AskStage. Both files are optional and named `tokens.json`:
+A token file changes the board's appearance without modifying AskStage. There are two optional `tokens.json` files:
 
 | File | Where | Applies to |
 |---|---|---|
 | Yours | `$XDG_CONFIG_HOME/askstage/tokens.json` when `XDG_CONFIG_HOME` is an absolute path, otherwise `~/.config/askstage/tokens.json` | every project |
-| The project's | `.askstage/tokens.json` in the project folder | that project; it wins over yours, value by value |
+| The project's | `.askstage/tokens.json` in the project folder | that project; overrides yours, value by value |
 
-AskStage reads them when a board opens or reloads, and never writes them: edit a file, then reload the board.
+AskStage reads these files when a board opens or reloads, and never writes to them. To apply changes, edit a file and reload the board.
 
 ### <a id="token-format" />What a token file holds
 
@@ -111,22 +111,22 @@ AskStage reads them when a board opens or reloads, and never writes them: edit a
 
 ### <a id="token-errors" />When a token file has a problem
 
-A value AskStage cannot use is ignored and the rest still applies; the board shows "Token files: n problems" under the header, with the list. Colours are `#RRGGBB` only, lengths `px` only. A set of colours that would make some text too faint is ignored as a whole, for that mode. A whole file is ignored when it is over 64 KiB, not a JSON object, or writable by other users (`chmod go-w` on the file and its folder).
+AskStage ignores any value it cannot use and applies the rest, showing "Token files: n problems" below the header along with the list. Colours must use `#RRGGBB` only and lengths must use `px` only. If a set of colours makes any text too faint, AskStage ignores the entire set for that mode. AskStage ignores an entire file if it is larger than 64 KiB, is not a JSON object or is writable by other users (run `chmod go-w` on the file and its folder).
 
-## <a id="preferences" />Preferences kept for you
+## <a id="preferences" />Saved preferences
 
-AskStage remembers your theme, mode, list form, column widths, animation and next question after Send, for every project. They are in `preferences.json`, in `$XDG_CONFIG_HOME/askstage/` when `XDG_CONFIG_HOME` is an absolute path, otherwise `~/.config/askstage/`.
+AskStage remembers your theme, mode, question list layout, column widths, animation and **Next question after Send** setting across all projects. They are stored in `preferences.json`, inside `$XDG_CONFIG_HOME/askstage/` when `XDG_CONFIG_HOME` is an absolute path, or `~/.config/askstage/` otherwise.
 
 ### <a id="reset" />Editing or resetting your preferences
 
-Edit or delete `preferences.json` while no board is open; deleting it resets every preference.
+Make sure no board is open before you edit or delete `preferences.json`. Deleting the file resets every preference.
 
 ```json
 { "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on", "advance": "off" }
 ```
 
-A value out of range takes its default; AskStage reports it in its [diagnostics](/askstage/install/#diagnostics).
+If a value is out of range, AskStage falls back to its default and reports it in [diagnostics](/askstage/install/#diagnostics).
 
 ## <a id="animation" />Animation
 
-At the first board of your day, an opening screen shows for about two and a half seconds; any key or click lifts it. Animation is off when your system asks for reduced motion, when a token file sets `"animation": "off"`, or when you switch it off in the View menu. The first two win over the switch.
+When you open your first board of the day, an opening screen appears for about two and a half seconds; press any key or click to dismiss it. Animation is disabled when your system requests reduced motion, when a token file sets `"animation": "off"` or when you turn it off in the **View** menu. The first two take precedence over the menu switch.
