@@ -5,6 +5,19 @@ description: "Disponi la bacheca di AskStage con il menu View, leggi l'indicator
 
 La bacheca dovrebbe adattarsi al tuo modo di lavorare: un lungo elenco di domande ha bisogno di una colonna laterale, tre domande richiedono poco spazio, e una chat larga aiuta quando discuti molto. Questa pagina spiega che cosa puoi cambiare e dove AskStage conserva le tue scelte.
 
+## <a id="parts" />Le parti della bacheca
+
+La bacheca occupa una scheda del browser ed è divisa in quattro parti:
+
+- **L'intestazione**, in alto: il logotipo AskStage, il titolo che l'agente ha dato alle sue domande, il tuo avanzamento ("1 of 5 sent", un indicatore con un segmento per ogni domanda e gli altri stati in cifre: "2 ready · 2 open"), il pulsante **Send n answers** (invia n risposte), **View** (vista: tema, modalità, forma dell'elenco, animazione, domanda successiva dopo l'invio), **Help** (aiuto) e, dopo un filetto, **Close session** (chiudi la sessione).
+- **L'elenco delle domande**, a sinistra come colonna laterale raggruppata per argomento, oppure in alto come striscia di passi quando le domande sono poche. Ogni domanda mostra il suo numero e il suo titolo e, sotto il titolo, con un'icona, il suo stato, come "Ready to send" (pronta da inviare) o "Sent" (inviata); una domanda ancora aperta mostra solo il titolo.
+- **L'area principale**, al centro. Mostra la pagina della domanda selezionata in un riquadro la cui testata è una sola riga: "Page by the agent", la parola "Sandboxed", il nome del file, la domanda a cui la pagina risponde, e la sua revisione, e **Links** quando l'agente ne ha allegati ([Link a documenti e pagine](/askstage/it/links/)). Sotto la pagina c'è il **cassetto delle risposte**: una linguetta che dice quante risposte sono pronte e che si apre in una scheda per ogni risposta, con **Decline…** (declina), **Postpone** (rimanda) e **Send these answers** (invia queste risposte; **Send these 3 answers** con tre risposte pronte); vedi [Il cassetto delle risposte](/askstage/it/answering/#answers-bar).
+- **La chat**, a destra: in testa lo stato dell'agente (per esempio "Agent working"), poi i tuoi messaggi all'agente e le sue risposte.
+
+Una domanda che richiede solo un testo e qualche opzione non ha una pagina: AskStage la disegna da sé come domanda semplice, con le sue opzioni e una casella per una risposta libera.
+
+La pagina nel riquadro è opera dell'agente; tutto ciò che le sta intorno è di AskStage. Inviare, rimandare, declinare, chiudere e la chat non sono mai dentro una pagina, quindi solo tu puoi agire sulle tue risposte. La [pagina sulla privacy e la sicurezza](/askstage/it/privacy/#pages) spiega che cosa una pagina può e non può fare.
+
 ## <a id="layout" />Disposizione
 
 ### <a id="list-form" />Di lato o in alto
@@ -26,17 +39,23 @@ Trascina la linea tra l'elenco e l'area principale, o tra l'area principale e la
 | Chat | 330 px | da 230 a 560 px |
 | Area principale | il resto | almeno 280 px |
 
+### <a id="collapse" />Ripiegare l'elenco e la chat
+
+Da 700 px di larghezza in su la chat può ripiegarsi in una colonna stretta, e da 480 px di larghezza anche l'elenco delle domande, ciascuno con il comando in testa alla sua colonna: **Collapse the chat** e **Collapse the question list**. La colonna stretta della chat ha un pulsante **Show the chat**, con un pallino se c'è un messaggio che non hai visto, e **Ask changes**. La colonna stretta dell'elenco ha un pulsante **Show the question list** e un pulsante per ogni domanda, con il suo numero e l'icona del suo stato; premerne uno seleziona quella domanda.
+
+Quando leggi un riferimento accanto a una domanda ([Link a documenti e pagine](/askstage/it/links/#markdown)), la bacheca ripiega la chat sotto i 1600 px di larghezza e l'elenco sotto i 1280 px, e li riapre quando chiudi il riferimento, a meno che tu non li abbia regolati da solo. Lo stato ripiegato non viene conservato per la sessione successiva.
+
 ### <a id="narrow" />Finestre strette e basse
 
 I comandi che inviano, rimandano, rifiutano e chiudono restano dentro la finestra da 360 per 420 px in su. Ciò che serve solo a informare cede spazio per primo.
 
 In una finestra stretta si restringono prima l'elenco e la chat, poi l'area principale. I comandi dell'intestazione vanno a capo su un'altra riga quando non ci stanno, e **Close session** e **Send n answers** restano visibili. L'avanzamento non sparisce mai: sotto i 1440 px di larghezza ha una riga tutta sua sotto i pulsanti dell'intestazione, e una finestra più bassa di 520 px e larga almeno 900 px ne tiene una sola, dove cedono spazio per primi il titolo, l'indicatore e le parole delle cifre.
 
-Sotto i 700 px di larghezza la chat lascia il lato. Un pulsante **Chat** nell'intestazione la mostra al posto della pagina e dell'elenco; di nuovo **Chat**, o Esc, riporta la pagina. Un punto sul pulsante segnala che l'agente ha scritto mentre la chat non era visibile. Lo stato dell'agente, che sta in testa alla chat, passa allora nella seconda riga dell'intestazione. L'intestazione rinuncia al logotipo e alle icone dei suoi pulsanti, che diventano parole in un riquadro, e **Close session** si legge **Close**; **Ask for a change** si legge **Change**. Sotto i 600 px di larghezza il titolo non è mostrato. Se l'agente chiude la sessione mentre la chat è aperta, il suo avviso e il conto alla rovescia compaiono sopra la chat.
+Sotto i 700 px di larghezza la chat lascia il lato. Un pulsante **Chat** nell'intestazione la mostra al posto della pagina e dell'elenco; di nuovo **Chat**, o Esc, riporta la pagina. Un punto sul pulsante segnala che l'agente ha scritto mentre la chat non era visibile. Lo stato dell'agente, che sta in testa alla chat, passa allora nella seconda riga dell'intestazione. L'intestazione rinuncia al logotipo e alle icone dei suoi pulsanti, che diventano parole in un riquadro, e **Close session** si legge **Close**. **Ask changes** sta nella chat che **Chat** mostra. Sotto i 600 px di larghezza il titolo non è mostrato. Se l'agente chiude la sessione mentre la chat è aperta, il suo avviso e il conto alla rovescia compaiono sopra la chat.
 
 Sotto i 480 px di larghezza l'elenco è la striscia, qualunque forma tu abbia scelto, e **View** non è mostrato. Il tema e la modalità salvati valgono ancora, e la forma dell'elenco salvata torna a valere in una finestra più larga. Non sono mostrati nemmeno l'indicatore e la cifra "open" dell'avanzamento; il conteggio e le altre cifre sì.
 
-Sotto i 480 px di larghezza o i 520 px di altezza i comandi sono alti 36 px invece di 44, la striscia diventa un'unica riga compatta che scorre e le spaziature si stringono. In una finestra bassa cedono spazio per primi gli avvisi e le righe delle risposte, ciascuno fino a una riga che scorre, e la pagina per ultima, così che i comandi delle risposte restino visibili.
+Sotto i 480 px di larghezza o i 520 px di altezza i comandi sono alti 36 px invece di 44, la striscia diventa un'unica riga compatta che scorre e le spaziature si stringono. In una finestra bassa cedono spazio per primi gli avvisi, ciascuno fino a una riga che scorre, e la pagina per ultima. Un cassetto delle risposte fissato conserva i suoi comandi, la sua testata e una riga di scheda, e il riquadro della pagina cede spazio a lui.
 
 ## <a id="progress" />L'avanzamento e i suoi segni
 
@@ -70,7 +89,7 @@ Chiudi la legenda con **Close** o con Esc: il focus torna su **Help**.
 - **Mode** (modalità): **Light** (chiaro), **Dark** (scuro) o **System** (sistema);
 - **Question list** (elenco delle domande): **Side**, **Top** o **Auto**, con una riga che dice che cosa fa Auto ("Auto: on top for a short list, at the side for a long one.") e, finché è salvato Auto, quale forma ha preso ora;
 - **Animation** (animazione): attiva o disattivata;
-- **Next question after Send** (domanda successiva dopo l'invio): attiva o disattivata, disattivata finché non la attivi. Quando è attiva e un invio lascia la domanda in vista inviata o declinata, la bacheca seleziona la domanda successiva, nell'ordine dell'elenco, che sia aperta o rimandata, tornando alla prima dopo l'ultima, e resta dov'è quando non ne rimane nessuna. Una domanda pronta da inviare viene saltata. Vale per un invio dalla barra delle risposte e per uno dall'intestazione che invia una risposta della domanda in vista; "Send and close" chiude la sessione e non sposta nulla.
+- **Next question after Send** (domanda successiva dopo l'invio): attiva o disattivata, disattivata finché non la attivi. Quando è attiva e un invio lascia la domanda in vista inviata o declinata, la bacheca seleziona la domanda successiva, nell'ordine dell'elenco, che sia aperta o rimandata, tornando alla prima dopo l'ultima, e resta dov'è quando non ne rimane nessuna. Una domanda pronta da inviare viene saltata. Vale per un invio dal cassetto delle risposte e per uno dall'intestazione che invia una risposta della domanda in vista; "Send and close" chiude la sessione e non sposta nulla.
 
 Una scelta si applica subito e viene conservata; il menu resta aperto, così puoi provare insieme un tema e una modalità. Con la tastiera, Freccia giù sul pulsante **View** apre il menu sulla prima voce e Freccia su sull'ultima; dentro, Freccia giù e Freccia su passano da una voce all'altra e ricominciano dal capo opposto, Home e Fine vanno alla prima e all'ultima, Invio o Spazio sceglie, Esc chiude il menu e riporta il focus su **View**, e Tab lo chiude e prosegue. Un solo menu alla volta è aperto: aprire **Help** chiude **View**.
 

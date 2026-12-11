@@ -1,0 +1,107 @@
+---
+title: "Galleria di prompt: bacheche da chiedere"
+description: "Prompt che avviano AskStage con /askstage e costruiscono bacheche interattive: roadmap, diagrammi di sequenza, revisioni, simulazioni, e perché li avvii tu."
+---
+
+import { Picture } from "astro:assets";
+import roadmapDark from "../../../assets/screenshots/roadmap-dark.png";
+import roadmapLight from "../../../assets/screenshots/roadmap-light.png";
+import sourceDark from "../../../assets/screenshots/sequence-source-dark.png";
+import sourceLight from "../../../assets/screenshots/sequence-source-light.png";
+
+Una buona risposta ha bisogno di una buona domanda. Con AskStage dici all'agente che cosa devi decidere, e l'agente costruisce la domanda come una pagina da vedere e su cui lavorare: una linea del tempo, un diagramma, un grafico, un documento da rivedere. Questa pagina raccoglie prompt che lo fanno bene, e spiega come scrivere i tuoi.
+
+## <a id="only-you" />Solo tu puoi avviare AskStage
+
+Ogni prompt qui comincia con `/askstage`. È un comando che scrivi tu in Claude Code: l'agente non può caricare da solo la skill di AskStage, e AskStage gli dice di non aprire una bacheca di propria iniziativa.
+
+È voluto:
+
+- **La bacheca si apre quando la vuoi tu.** Una scheda del browser che compare a metà lavoro rompe la concentrazione. Con `/askstage` la bacheca arriva quando l'hai chiesta.
+- **Scegli tu che cosa merita un palcoscenico.** Una scelta semplice resta nel terminale, dove è più rapida. Decidi tu quale lavoro vale una pagina: un piano di rilascio, una decisione di progetto, una revisione.
+- **L'agente sa come chiedere bene.** `/askstage` carica la guida che insegna all'agente a scrivere buone pagine, a collegare i documenti su cui poggia una domanda e a chiudere la bacheca quando ha ciò che gli serve.
+
+Una volta avviato, l'agente usa AskStage dove una pagina ti aiuta a decidere, e lascia nel terminale le scelte semplici. Lo usa per:
+
+- più domande che dipendono l'una dall'altra;
+- una scelta le cui conseguenze si capiscono meglio vedendole che leggendole: un grafico, una simulazione con cursori, un ordine da stabilire;
+- un documento o un piano da approvare o rimandare indietro, con commenti;
+- una decisione di cui potresti voler discutere prima in chat;
+- ogni volta che lo chiedi.
+
+L'agente non risponde mai al posto tuo e non apre mai la bacheca da sé: è AskStage ad aprirla nel tuo browser quando l'agente lo chiede, e l'agente riceve solo le risposte che invii.
+
+:::note
+Un'impostazione cambia questo equilibrio: la [regola delle domande](/askstage/it/install/#asking-rule) può mandare ad AskStage le domande del terminale, tutte o quelle che rimandano a un file o a un indirizzo web, senza `/askstage`. È un'impostazione tua, spenta finché non la accendi.
+:::
+
+## <a id="plan" />Pianificare un rilascio
+
+```text
+/askstage pianifica con me il rilascio 3.0: metti gli epic su una linea del tempo
+rispetto alla capacità del team, mostra le dipendenze e fammi scegliere cosa esce
+```
+
+Ottieni una roadmap: gli epic su corsie lungo una linea del tempo, la data di rilascio come una linea, un indicatore di capacità che segue le tue scelte, e un avviso quando un epic che tieni dipende da uno che hai tolto.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={roadmapDark} alt="Una pagina con una roadmap sulla bacheca di AskStage, tema scuro: epic su quattro corsie da luglio a dicembre, il rilascio 3.0 al 31 ottobre e un indicatore di capacità" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={roadmapLight} alt="Una pagina con una roadmap sulla bacheca di AskStage, tema chiaro: epic su quattro corsie da luglio a dicembre, il rilascio 3.0 al 31 ottobre e un indicatore di capacità" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+## <a id="architecture" />Decidere una questione di architettura con il codice sotto mano
+
+```text
+/askstage mostrami il flusso di pagamento del checkout come diagramma di sequenza
+cliccabile, cita il codice di ogni passo e chiedimi dove va il controllo antifrode
+```
+
+Ottieni un diagramma di sequenza con passi cliccabili: ognuno dice cosa trasporta, quanto costa e come fallisce, e la sua citazione apre il file sorgente alle righe giuste accanto alla domanda. Un interruttore confronta le due varianti prima che tu scelga.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sourceDark} alt="Un diagramma di sequenza sulla bacheca di AskStage, tema scuro, con le righe citate di authorize.ts aperte accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sourceLight} alt="Un diagramma di sequenza sulla bacheca di AskStage, tema chiaro, con le righe citate di authorize.ts aperte accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+## <a id="review" />Rivedere un documento sezione per sezione
+
+```text
+/askstage rivedi con me la nota di progetto sulla cache, sezione per sezione:
+fammi approvare ognuna o rimandarla con un commento, e collega la nota da leggere
+```
+
+Ottieni una revisione: ogni sezione con il suo esito e una casella per il commento, e la nota stessa leggibile nella bacheca.
+
+## <a id="what-if" />Pesare un compromesso
+
+```text
+/askstage confronta tre strategie di cache per latenza e costo mensile, con
+cursori per il traffico e la percentuale di hit, e chiedimi quale adottiamo
+```
+
+Ottieni una simulazione: il grafico segue i cursori, e l'opzione che scegli torna con i valori che avevi impostato.
+
+## <a id="rank" />Stabilire le priorità
+
+```text
+/askstage ordina con me i dodici difetti aperti per il prossimo sprint: mostra
+lo sforzo e gli utenti colpiti per ciascuno, e fammi stabilire l'ordine
+```
+
+Ottieni una classifica che imposti con i pulsanti di spostamento, con i dati di ogni voce accanto.
+
+## <a id="before" />Chiarire le decisioni prima di un grande cambiamento
+
+```text
+/askstage prima di rifattorizzare il modulo di autenticazione, fammi le domande
+che ti servono, ognuna con i file che tocca e la tua raccomandazione
+```
+
+Ottieni più domande collegate su una bacheca, raggruppate per argomento, ognuna con le sue fonti: puoi rispondere in qualsiasi ordine, rimandarne una o discuterla in chat.
+
+## <a id="write" />Scrivere i tuoi
+
+Un prompt che costruisce una buona bacheca dice quattro cose:
+
+- **La decisione.** Che cosa devi scegliere, approvare o stabilire, con parole tue: "dove va il controllo antifrode", "che cosa esce nella 3.0".
+- **La forma.** Come vuoi vederla: una linea del tempo, un diagramma di sequenza, un grafico con cursori, una classifica, un documento da rivedere. Senza, l'agente ne sceglie una, spesso buona.
+- **Le fonti.** I file, le note o le pagine su cui poggia la domanda: l'agente li collega, e una pagina può aprire un file sorgente alle righe che cita.
+- **La risposta.** Che cosa deve tornare: un'opzione, un ordine, un esito per sezione, dei valori.
+
+Poi rispondi con calma: l'agente continua a lavorare, e la bacheca conserva le bozze finché non le invii. Vedi [Rispondere](/askstage/it/answering/) per il cassetto delle risposte, e [Scrivere le pagine](/askstage/it/page-authors/) per sapere che cosa può fare una pagina.

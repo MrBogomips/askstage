@@ -5,6 +5,19 @@ description: "Arrange the AskStage board with its View menu, read the progress m
 
 The board should fit the way you work: a long list of questions needs a rail, three questions need little room, and a wide chat helps when you discuss a lot. This page covers what you can change and where AskStage keeps your choices.
 
+## <a id="parts" />The parts of the board
+
+The board fills one browser tab and has four parts:
+
+- **The header**, across the top: the AskStage wordmark, the title the agent gave its questions, your progress ("1 of 5 sent", a meter with one segment for each question, and the other states in figures: "2 ready · 2 open"), the **Send n answers** button, **View** (theme, mode, the form of the list, animation, next question after Send), **Help** and, after a rule, **Close session**.
+- **The question list**, on the left as a rail grouped by topic, or across the top as a strip of steps when there are only a few questions. Each question shows its number and its title, and under the title, with an icon, its state, such as "Ready to send" or "Sent"; a question still open shows its title only.
+- **The main area**, in the middle. It shows the selected question's page in a frame whose head is one row: "Page by the agent", the word "Sandboxed", the file name, the question the page answers, its revision and **Links** when the agent attached any ([Links to documents and pages](/askstage/links/)). Under the page is the **answers drawer**: a tab that says how many answers are ready, which opens into one card for each answer, with **Decline…**, **Postpone** and **Send these answers** (**Send these 3 answers** with three ready); see [The answers drawer](/askstage/answering/#answers-bar).
+- **The chat**, on the right: the agent's status (for example "Agent working") at its head, then your messages to the agent and its replies.
+
+A question that needs only a text and a few options has no page: AskStage draws it itself as a plain question, with its options and a box for a free answer.
+
+The page in the frame is the agent's work; everything around it is AskStage's. Sending, postponing, declining, closing and the chat are never inside a page, so only you can act on your answers. The [privacy and security page](/askstage/privacy/#pages) explains what a page can and cannot do.
+
 ## <a id="layout" />Layout
 
 ### <a id="list-form" />Side or top
@@ -26,17 +39,23 @@ Drag the line between the list and the main area, or between the main area and t
 | Chat | 330 px | 230 to 560 px |
 | Main area | the rest | at least 280 px |
 
+### <a id="collapse" />Folding the list and the chat
+
+From 700 px wide the chat can fold to a narrow rail, and from 480 px wide the question list can, each by the control at the head of its column: **Collapse the chat** and **Collapse the question list**. The chat's rail has a **Show the chat** button, with a dot while there is a message you have not seen, and **Ask changes**. The list's rail has a **Show the question list** button and one button per question, with its number and the icon of its state; pressing one selects that question.
+
+When you read a reference beside a question ([Links to documents and pages](/askstage/links/#markdown)), the board folds the chat under 1600 px wide and the list under 1280 px wide for you, and brings them back when you close the reference, unless you set them yourself. Folding is not kept for the next session.
+
 ### <a id="narrow" />Narrow and short windows
 
 The controls that send, postpone, decline and close stay inside the window from 360 by 420 px up. What only informs gives way first.
 
 In a narrow window the list and the chat narrow first, then the main area. The header's controls wrap onto another row when they do not fit, and **Close session** and **Send n answers** stay in view. The progress never disappears: under 1440 px wide it has a row of its own under the header's buttons, and a window under 520 px high and 900 px wide or more keeps one row instead, where the title, the meter and the figures' words give way first.
 
-Under 700 px wide the chat leaves the side. A **Chat** button in the header shows it in place of the page and the list; **Chat** again, or Escape, brings the page back. A dot on the button says that the agent wrote while the chat was out of view. The agent's status, which is at the head of the chat, then stands in the header's second row. The header drops the wordmark and the icons of its buttons, which become words in a border, and **Close session** reads **Close**; **Ask for a change** reads **Change**. Under 600 px wide the title is not shown. If the agent closes the session while the chat is showing, its notice and the countdown show above the chat.
+Under 700 px wide the chat leaves the side. A **Chat** button in the header shows it in place of the page and the list; **Chat** again, or Escape, brings the page back. A dot on the button says that the agent wrote while the chat was out of view. The agent's status, which is at the head of the chat, then stands in the header's second row. The header drops the wordmark and the icons of its buttons, which become words in a border, and **Close session** reads **Close**. **Ask changes** is in the chat that **Chat** shows. Under 600 px wide the title is not shown. If the agent closes the session while the chat is showing, its notice and the countdown show above the chat.
 
 Under 480 px wide the list is the strip, whatever form you keep, and **View** is not shown. Your kept theme and mode still apply, and your kept form of the list applies again in a wider window. The meter and the "open" figure of the progress are not shown either; the count and the other figures are.
 
-Under 480 px wide or under 520 px high the controls are 36 px high instead of 44, the strip becomes one compact row that scrolls and the spacing tightens. In a short window the notices and the answers' rows give way first, each down to one line that scrolls, and the page last, so that the answers' controls stay in view.
+Under 480 px wide or under 520 px high the controls are 36 px high instead of 44, the strip becomes one compact row that scrolls and the spacing tightens. In a short window the notices give way first, each down to one line that scrolls, and the page last. A pinned answers drawer keeps its commands, its head and one card line, and the page's frame gives way to it.
 
 ## <a id="progress" />Progress and its marks
 
@@ -70,7 +89,7 @@ Close the legend with **Close** or Escape: the focus goes back to **Help**.
 - **Mode**: **Light**, **Dark** or **System**;
 - **Question list**: **Side**, **Top** or **Auto**, with a line saying what Auto does ("Auto: on top for a short list, at the side for a long one.") and, while Auto is kept, which form it took now;
 - **Animation**: on or off;
-- **Next question after Send**: on or off, off until you turn it on. When it is on and a Send leaves the question on screen sent or declined, the board selects the next question in the list's order that is open or postponed, going back to the first after the last, and stays where it is when none is left. A question ready to send is passed over. It applies to a Send in the answers bar, and to one in the header that sends an answer of the question on screen; "Send and close" closes the session and moves nothing.
+- **Next question after Send**: on or off, off until you turn it on. When it is on and a Send leaves the question on screen sent or declined, the board selects the next question in the list's order that is open or postponed, going back to the first after the last, and stays where it is when none is left. A question ready to send is passed over. It applies to a Send in the answers drawer, and to one in the header that sends an answer of the question on screen; "Send and close" closes the session and moves nothing.
 
 A choice applies at once and is kept; the menu stays open, so you can try a theme and a mode together. With the keyboard, Down on the **View** button opens the menu on its first item and Up on its last; inside, Down and Up move from item to item and wrap, Home and End go to the first and the last, Enter or Space chooses, Escape closes the menu and gives the focus back to **View**, and Tab closes it and moves on. One menu is open at a time: opening **Help** closes **View**.
 

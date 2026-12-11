@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-mode="view">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mock-up {{LETTER}} · {{PRODUCT}} home</title>
+<link rel="stylesheet" href="platform.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+/* Rules of this mock-up only; shared ones go in mock.css */
+</style>
+</head>
+<body>
+<p class="mock-note"><strong>Mock-up {{LETTER}}{{VERSION}}</strong> · {{WHAT IT LEADS WITH}}. The copy is a placeholder and every link is inert. <a href="README.md">Compare the proposals</a></p>
+
+<header class="header">
+  <div class="wrap">
+    <a class="wordmark" href="#"><span><span class="mr">Mr</span><span class="bogomips">Bogomips</span></span></a>
+    <a class="site-name" href="#">{{PRODUCT}}</a>
+    <ul class="nav">
+      <li><a href="#">{{SECTION}}</a></li>
+    </ul>
+    <div class="tools">
+      <span class="lang"><b>English</b> · <a href="#">Italiano</a></span>
+      <button class="toggle" type="button" id="mode" aria-pressed="false">Reading</button>
+      <button class="toggle" type="button" id="theme" aria-pressed="false">Light</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1>{{LIGHT TEXT}} <b class="k1">{{KEY WORD}}</b>, <b class="k2">{{KEY WORD}}</b> and <b class="k3">{{KEY WORD}}</b>.</h1>
+        <p class="tagline">{{WHAT THE READER GAINS, IN ONE OR TWO SENTENCES}}</p>
+        <div class="actions">
+          <a class="button primary" href="#">{{PRIMARY ACTION}}</a>
+          <a class="button" href="#">{{SECOND ACTION}}</a>
+        </div>
+        <p class="note">{{KIND OF PRODUCT}} · documents {{PRODUCT}} {{RELEASE}} · {{LICENCE}}</p>
+      </div>
+      <div class="visual"><!-- The main visual: half of the hero, with numbers the page repeats below --></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>{{BLOCK HEADING}}</h2>
+      <p class="lede">{{BLOCK LEDE}}</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="links"><a href="#">{{LINK}}</a></div>
+  </div>
+</footer>
+
+<script>
+for (const [id, attr, on, offLabel, onLabel] of [
+  ["theme", "theme", "light", "Light", "Dark"],
+  ["mode", "mode", "reading", "Reading", "View"],
+]) {
+  const button = document.getElementById(id);
+  const sync = () => {
+    const active = document.documentElement.dataset[attr] === on;
+    button.setAttribute("aria-pressed", String(active));
+    button.textContent = active ? onLabel : offLabel;
+  };
+  button.addEventListener("click", () => {
+    const html = document.documentElement;
+    html.dataset[attr] = html.dataset[attr] === on ? (attr === "theme" ? "dark" : "view") : on;
+    sync();
+  });
+  sync();
+}
+</script>
+</body>
+</html>

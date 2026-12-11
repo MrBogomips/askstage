@@ -1,55 +1,172 @@
 ---
-title: "AskStage: a local board for your agent's questions"
-description: "AskStage shows your coding agent's questions as pages on a local board in your browser, keeps your answers and hands them back to the agent."
+title: "AskStage: better questions, better answers, better work"
+description: "AskStage gives your coding agent's questions a stage: pages you see, click and discuss in your browser, with the spec and the code beside them."
+landing: true
 ---
 
-A question in the terminal works well for a simple choice. It works badly for five related decisions, a trade-off you would rather see as a chart, a priority order to set, a document to approve section by section, or a question you want to talk over before you answer.
+import { Picture } from "astro:assets";
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import LandingHero from "@mrbogomips/theme/components/LandingHero.astro";
+import LandingSection from "@mrbogomips/components/LandingSection.astro";
+import BlockGrid from "@mrbogomips/components/BlockGrid.astro";
+import Block from "@mrbogomips/components/Block.astro";
+import CycleDiagram from "@mrbogomips/components/CycleDiagram.astro";
+import CtaBand from "@mrbogomips/components/CtaBand.astro";
+import LinkCard from "@mrbogomips/components/LinkCard.astro";
+import roadmapDark from "../../assets/screenshots/roadmap-dark.png";
+import roadmapLight from "../../assets/screenshots/roadmap-light.png";
+import sourceDark from "../../assets/screenshots/sequence-source-dark.png";
+import sourceLight from "../../assets/screenshots/sequence-source-light.png";
+import specDark from "../../assets/screenshots/markdown-dark.png";
+import specLight from "../../assets/screenshots/markdown-light.png";
+import plainDark from "../../assets/screenshots/plain-dark.png";
+import plainLight from "../../assets/screenshots/plain-light.png";
+import compareDark from "../../assets/screenshots/sequence-dark.png";
+import compareLight from "../../assets/screenshots/sequence-light.png";
 
-AskStage gives those questions a place of their own. Your agent in Claude Code writes the interface of each question as an HTML page. AskStage shows the pages on a **board** in your browser, beside the list of questions and a chat with the agent. It keeps your answers until you send them, then hands them back to the agent as JSON while the agent goes on working.
+<LandingHero
+  tagline="Your agent gets the work right when your answers are right, and your answers are only as good as its questions. AskStage gives those questions a stage: each one shaped into a page you can see, click and talk over, with the spec and the code beside it."
+  actions={[
+    { text: "Install the plugin", href: "/askstage/install/" },
+    { text: "See the prompt gallery", href: "/askstage/prompts/" },
+  ]}
+  note="Claude Code plugin · documents AskStage 1.2.0 · MIT licence"
+>
+  Better <b>questions</b>, better <b>answers</b>, better <b>work</b>.
+  <Fragment slot="visual">
+    <CycleDiagram
+      title="How a question reaches you and its answer goes back"
+      description="You start AskStage with /askstage. The agent writes its questions as pages; AskStage frames them on a local board in your browser; you look, click and talk them over; your answers go back to the agent as JSON while it keeps working. AskStage itself listens on 127.0.0.1 and makes no outbound call."
+      steps={[
+        { name: "You ask", detail: "/askstage …" },
+        { name: "Pages", detail: "by the agent" },
+        { name: "Board", detail: "in your browser" },
+        { name: "You decide", detail: "see, click, talk" },
+        { name: "Answers", detail: "back as JSON" },
+      ]}
+      centre={["127.0.0.1", "0 outbound calls"]}
+    />
+  </Fragment>
+</LandingHero>
 
-AskStage runs on your machine and ships as one Claude Code plugin.
+<LandingSection
+  title="Better answers start with better questions"
+  id="better-questions"
+  lede="A wall of terminal text asks you to rebuild the problem in your head. A stage hands it to you: the question shaped for how you decide, the context one click away, the agent a message away."
+>
+  <BlockGrid>
+    <Block title="See the trade-off" ink={1}>Roadmaps, sequence diagrams, charts, what-ifs with sliders, an order to set: the agent draws each question the way it is best understood.</Block>
+    <Block title="Context beside the question" ink={2}>The spec, the design note, the exact lines of code: what a question rests on opens next to it, not in a window you have to find.</Block>
+    <Block title="Talk it over first" ink={3}>Ask the agent in the chat, or ask it to change the page: it rewrites the page and gives back the answers you had drafted.</Block>
+    <Block title="Answer on your terms" ink={1}>Your drafts wait until you send them. Postpone, decline, come back later: the agent keeps working and never answers for you.</Block>
+  </BlockGrid>
+</LandingSection>
 
-## <a id="looks" />What the board looks like
+<LandingSection
+  title="AskStage at work"
+  id="at-work"
+  lede="One planning session of a fictional checkout team: a roadmap, a sequence diagram that cites its code, the spec and a plain question, on one board."
+>
+  <Tabs>
+    <TabItem label="Roadmap">
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={roadmapDark} alt="The AskStage board in the dark theme: a roadmap page with epics on a timeline, a capacity meter of 37 of 42 weeks, the question list on the left and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={roadmapLight} alt="The AskStage board in the light theme: a roadmap page with epics on a timeline, a capacity meter of 37 of 42 weeks, the question list on the left and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
-The board fills one browser tab and has four parts:
+      **A roadmap you can play with.** The agent drew the epics against the team's capacity: click one in or out, and the meter, the dependencies and the release cut react. The chat stays beside it.
+    </TabItem>
+    <TabItem label="Code">
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sourceDark} alt="A sequence diagram of a checkout flow in the dark theme; the selected step's citation has opened authorize.ts at lines 19 to 23 beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sourceLight} alt="A sequence diagram of a checkout flow in the light theme; the selected step's citation has opened authorize.ts at lines 19 to 23 beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
-- **The header**, across the top: the AskStage wordmark, the title the agent gave its questions, your progress ("1 of 5 sent", a meter with one segment for each question, and the other states in figures: "2 ready · 2 open"), the **Send n answers** button, **View** (theme, mode, the form of the list, animation, next question after Send), **Help** and, after a rule, **Close session**.
-- **The question list**, on the left as a rail grouped by topic, or across the top as a strip of steps when there are only a few questions. Each question shows its number and its title, and under the title, with an icon, its state, such as "Ready to send" or "Sent"; a question still open shows its title only.
-- **The main area**, in the middle. It shows the selected question's page in a frame whose head is one row: "Page by the agent", the word "Sandboxed", the file name, the question the page answers, its revision, **Links** when the agent attached any ([Links to documents and pages](/askstage/links/)) and **Ask for a change**. Under the page is the **answers bar**: one row for each answer that is ready, with **Postpone**, **Decline** and **Send these answers** (**Send these 3 answers** with three ready).
-- **The chat**, on the right: the agent's status (for example "Agent working") at its head, then your messages to the agent and its replies.
+      **A diagram that cites its code.** Click a step of the flow to see what it carries and how it fails; its citation opens the source file at its lines, beside the question.
+    </TabItem>
+    <TabItem label="Spec">
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={specDark} alt="A plain question with three options in the dark theme, and the linked spec read as Markdown beside it" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={specLight} alt="A plain question with three options in the light theme, and the linked spec read as Markdown beside it" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
-A question that needs only a text and a few options has no page: AskStage draws it itself as a plain question, with its options and a box for a free answer.
+      **The spec, read in the board.** What the agent links to opens next to the question: Markdown with its tables, source files at their lines.
+    </TabItem>
+    <TabItem label="Plain">
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={plainDark} alt="A plain question drawn by AskStage in the dark theme: three options, the recommended one marked, and a box for a free answer" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={plainLight} alt="A plain question drawn by AskStage in the light theme: three options, the recommended one marked, and a box for a free answer" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
-The page in the frame is the agent's work; everything around it is AskStage's. Sending, postponing, declining, closing and the chat are never inside a page, so only you can act on your answers. The [privacy and security page](/askstage/privacy/#pages) explains what a page can and cannot do.
+      **Simple questions stay simple.** A question that needs only options gets a plain form drawn by AskStage, with the recommended choice marked.
+    </TabItem>
+    <TabItem label="Compare">
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={compareDark} alt="Two variants of a payment flow compared in the dark theme, with what each costs in latency and in risk" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
+      <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={compareLight} alt="Two variants of a payment flow compared in the light theme, with what each costs in latency and in risk" widths={[960, 1440]} sizes="(min-width: 72rem) 1152px, 100vw" />
 
-## <a id="when" />When your agent uses it
+      **Compare before you choose.** Two variants of the same flow, with their latency and their risk side by side: the answer is the one you pick.
+    </TabItem>
+  </Tabs>
+</LandingSection>
 
-You start it: type `/askstage`, and the agent then uses AskStage for:
+<LandingSection
+  title="Prompts that build a stage"
+  id="prompts"
+  lede="You describe the decision; the agent builds the page. Type /askstage and what you need: the agent cannot load AskStage by itself and is told not to open a board without it, so a board opens when you ask for one."
+>
 
-- several questions that depend on one another;
-- a choice whose consequences are better seen than read: a chart, a what-if with sliders, an order to set;
-- a document or a plan to approve or send back, with comments;
-- a decision you may want to discuss in the chat first;
-- any time you ask for it.
+```text
+/askstage plan the 3.0 release with me: put the epics on a timeline against the
+team's capacity, show the dependencies, and let me choose what ships
+```
 
-A simple, self-explanatory choice stays in the terminal. You can change this balance with the asking rule, a setting that sends every terminal question to AskStage, or only the ones that point to a file or a web address: see [the asking rule](/askstage/install/#asking-rule).
+```text
+/askstage walk me through the checkout payment flow as a clickable sequence
+diagram, cite the code of each step, and ask me where the fraud check runs
+```
 
-Without `/askstage` the agent does not open a board on its own initiative. It never answers for you and never opens the board itself. AskStage opens it in your browser when the agent asks, and the agent gets only the answers you send.
+The first builds the roadmap above, the second the sequence diagram. [More prompts, and why only you can type `/askstage`](/askstage/prompts/).
 
-## <a id="need" />What you need
+</LandingSection>
 
-- Claude Code, with the AskStage plugin installed.
-- Node.js 24.22.1 or later on your `PATH`.
-- macOS, Linux, or Windows through WSL.
-- A browser on the same machine as Claude Code. AskStage does not open a board when Claude Code runs over SSH, in a container or in a codespace; the agent then asks you another way.
+<LandingSection
+  title="One frame for every question"
+  id="frame"
+  lede="The page is the agent's work; everything around it is AskStage's, the same in every session."
+>
+  <BlockGrid>
+    <Block title="Every question, grouped" code="list" ink={1}>Each question's state at a glance: open, ready to send, sent.</Block>
+    <Block title="The agent's page, sandboxed" code="page" ink={2}>It holds no token and cannot reach your files or the controls of your answers.</Block>
+    <Block title="Send, postpone, decline" code="answers" ink={3}>Only you act on your answers, and your drafts wait for you.</Block>
+    <Block title="The agent, a message away" code="chat" ink={1}>Questions, change requests, and what the agent is doing now.</Block>
+  </BlockGrid>
+</LandingSection>
 
-[Install](/askstage/install/) has the details and how to check that the plugin works.
+<LandingSection
+  title="Yours, on your machine"
+  id="local"
+  lede="AskStage is a local shell, not a service."
+>
+  <BlockGrid>
+    <Block title="127.0.0.1" ink={1}>The board listens on loopback; on your network only if you turn it on.</Block>
+    <Block title="0 outbound calls" ink={2}>No telemetry, and no call to a model of its own.</Block>
+    <Block title="1 plugin" ink={3}>One Claude Code plugin, MIT licensed.</Block>
+    <Block title="5 tools" ink={1}>For the agent: ask, update, collect, fetch and snapshot.</Block>
+  </BlockGrid>
+</LandingSection>
 
-## <a id="next" />Where to go next
+<CtaBand
+  title="Give your next decision a stage"
+  note="Two commands in Claude Code, then type /askstage."
+  actions={[
+    { text: "Install", href: "/askstage/install/" },
+    { text: "Walk through a first session", href: "/askstage/first-session/" },
+  ]}
+  id="install"
+>
 
-- [Install AskStage](/askstage/install/) and check that it works.
-- [Walk through a first session](/askstage/first-session/), from the agent's question to its closing.
-- [Answer questions](/askstage/answering/): pages, plain questions, the answers bar, change requests.
-- [Read what the agent links to](/askstage/links/): documents, Markdown files and web pages, opened only when you press a control.
-- [Read the privacy and security model](/askstage/privacy/) before you open the board from another device.
-- [Write question pages](/askstage/page-authors/), if you write pages or teach an agent to write them.
+```text title="Claude Code"
+/plugin marketplace add MrBogomips/claude-plugins
+/plugin install askstage@mrbogomips
+```
+
+</CtaBand>
+
+<LandingSection title="Where to go next" id="next">
+    <LinkCard href="/askstage/install/" title="Install" text="Requirements, the plugin, and how to check that it works." ink={1} />
+    <LinkCard href="/askstage/prompts/" title="Prompt gallery" text="Prompts that build boards, and how to write your own." ink={2} />
+    <LinkCard href="/askstage/answering/" title="Answering" text="Pages, plain questions, the answers drawer, change requests." ink={3} />
+    <LinkCard href="/askstage/privacy/" title="Privacy and security" text="What a page can and cannot do, and the local guarantees." ink={1} />
+</LandingSection>

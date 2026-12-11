@@ -16,6 +16,8 @@ The column headed "Chat with the agent" holds the agent's status, one thread for
 
 You can drag the line between the main area and the chat to make the column wider or narrower: see [Layout](/askstage/look/#widths).
 
+From 700 px wide the chat folds to a narrow rail with the control **Collapse the chat** at the head of the column. The rail has a **Show the chat** button, with a dot while there is a message you have not seen, and **Ask changes**, which opens the chat with the question on screen bound to the message. The folded state lasts for this session only.
+
 ## <a id="messages" />Writing to the agent
 
 A message is for the whole board, not for one question. If the agent is waiting for you, it gets the message at once; otherwise the plugin brings it into the agent's conversation as soon as you send it; failing that, the agent gets it at its next check. Until the agent has read it, your message shows "Not read by the agent yet" below it.
@@ -28,7 +30,9 @@ The agent's replies appear in the thread under the label "Agent". The agent is t
 
 ## <a id="change-requests" />Change requests
 
-**Ask for a change**, in a page's head, binds the chat box to the question on screen and puts the cursor in it. Above the box a line says "Change to question 3", with **Cancel** beside it, and the box asks "What should change on question 3?". Your message then shows as "You · change asked on question 3", and the agent rewrites the page. **Cancel** unbinds the box before you send. [Asking for a change](/askstage/answering/#change) says what happens to the question and your answers.
+**Ask changes**, in the box beside **Send**, binds the box to the question on screen and puts the cursor in it. A reference made of the question's number and title, such as "Q3 · Retry policy", with a cross, stands above the text, and the box asks "What should change on question 3?". Your message then shows as "You · change asked on question 3", and the agent rewrites the page. The cross, or Backspace at the very start of the text, removes the reference before you send, and the message then goes as a plain chat message. [Asking for a change](/askstage/answering/#change) says what happens to the question and your answers.
+
+Another question selected meanwhile leaves the note on its question; press **Ask changes** again to bind the one on screen. A question already sent or declined can be bound too.
 
 ## <a id="status" />The agent's status
 
@@ -47,7 +51,7 @@ The agent can show one line about what it is doing, up to 120 characters, for ex
 
 ## <a id="closed" />When the session closes
 
-When the agent closes the session, the thread gets its reason as "Agent · closed the session". The chat box, **Send** and the **Ask for a change** button go: nothing can be said to a closed board. If you still have something to say, say it in the terminal. A board that has ended in its tab shows no status of the agent at all.
+When the agent closes the session, the thread gets its reason as "Agent · closed the session". The chat box, **Send** and the **Ask changes** button go: nothing can be said to a closed board. If you still have something to say, say it in the terminal. A board that has ended in its tab shows no status of the agent at all.
 
 ## <a id="problems" />When a message is not sent
 

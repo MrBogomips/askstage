@@ -7,8 +7,8 @@ const REPO_URL = "https://github.com/MrBogomips/askstage";
 
 export default defineSiteConfig("askstage", {
   valueProposition: {
-    en: "a local board for your agent's questions",
-    it: "una bacheca locale per le domande del tuo agente",
+    en: "better questions, better answers, better work",
+    it: "domande migliori, risposte e lavoro migliori",
   },
   starlight: {
     title: "AskStage",
@@ -22,6 +22,7 @@ export default defineSiteConfig("askstage", {
         items: [
           { label: "Install", translations: { it: "Installazione" }, slug: "install" },
           { label: "A first session", translations: { it: "Una prima sessione" }, slug: "first-session" },
+          { label: "Prompt gallery", translations: { it: "Galleria di prompt" }, slug: "prompts" },
         ],
       },
       {

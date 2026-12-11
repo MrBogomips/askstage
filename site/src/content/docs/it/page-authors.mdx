@@ -1,6 +1,6 @@
 ---
 title: "Scrivere pagine di domande per AskStage"
-description: "Il contratto delle pagine di AskStage: dichiarare una richiesta, il file della pagina, cosa può fare, i messaggi ready, answer, state, closed e cite, e i limiti."
+description: "Il contratto delle pagine di AskStage: dichiarare una richiesta, il file della pagina, cosa può fare, i messaggi ready, answer, state, closed e cite e i limiti."
 ---
 
 Questa pagina è per chi scrive pagine di domande: una persona che scrive HTML a mano, o l'agente a cui il plugin di AskStage lo insegna. Spiega il contratto tra una pagina e la bacheca: come si dichiarano domande e pagine, che cosa può fare il documento di una pagina, e i cinque messaggi che una pagina e la bacheca si scambiano. Una pagina scritta secondo questo contratto funziona su ogni bacheca che serve la stessa versione principale.
@@ -14,10 +14,10 @@ Il plugin include una skill che insegna tutto questo all'agente, con [le sue not
 3. Quando l'utente seleziona una delle sue domande, la bacheca carica la pagina in un riquadro isolato (sandbox).
 4. La pagina dice `ready`. La bacheca risponde con `state`: le domande della pagina, le risposte conservate, il tema, e se la richiesta è chiusa.
 5. L'utente lavora sulla pagina. La pagina consegna ogni risposta alla bacheca con `answer`.
-6. La bacheca mostra la risposta nella sua barra delle risposte. All'agente non arriva nulla finché l'utente non preme Send.
+6. La bacheca mostra la risposta nel suo cassetto delle risposte, come scheda. All'agente non arriva nulla finché l'utente non preme Send.
 7. L'agente riceve le risposte inviate con `collect`, e agisce sui loro valori.
 
-La bacheca fornisce tutto ciò che sta intorno alla pagina: l'elenco delle domande, la barra delle risposte con Send, Postpone e Decline, la chat e la chiusura. Una pagina fornisce solo l'interfaccia delle sue domande.
+La bacheca fornisce tutto ciò che sta intorno alla pagina: l'elenco delle domande, il cassetto delle risposte con Send, Postpone e Decline, la chat e la chiusura. Una pagina fornisce solo l'interfaccia delle sue domande.
 
 ## <a id="ask" />Dichiarare domande e pagine
 
@@ -80,9 +80,10 @@ L'agente può allegare link con nome a tutta la richiesta, o a una domanda, perc
 }
 ```
 
-- Fino a 20 link per la richiesta e 10 per una domanda; i link di una domanda rientrano nei suoi 12.000 caratteri.
+- Fino a 20 link per la richiesta e 10 per una domanda, compresi quelli che il suo testo e le descrizioni delle sue opzioni scrivono; i link di una domanda rientrano nei suoi 12.000 caratteri.
 - Un `url` è un indirizzo `http` o `https` in ASCII, scritto come deve essere aperto, senza nome utente né password.
-- Un `file` è un percorso relativo dentro il progetto, senza `.` né `..`, che finisce con un tipo che la bacheca ammette. Deve essere un file regolare quando il link viene dichiarato, senza collegamenti simbolici sul suo percorso. Un file di un altro tipo, come HTML, uno script o un file office con macro, rende non valido l'`ask`.
+- Un `file` è un percorso relativo dentro il progetto, senza `.` né `..`, che finisce con un tipo che la bacheca ammette (vedi [Tipi di file](/askstage/it/links/#types)): un documento, un file Markdown o un file di codice. Deve essere un file regolare quando il link viene dichiarato, senza collegamenti simbolici sul suo percorso. Un file di un altro tipo, come un file office con macro, rende non valido l'`ask`, e lo stesso vale per un file di blocco, per un file con sul percorso una cartella o un nome che inizia con un punto, o il cui nome dice che contiene un segreto.
+- Un `file` è solo il percorso e non ammette righe. Le righe appartengono a una citazione: si scrivono in fondo alla destinazione di un link nel testo di una domanda semplice, `[il ciclo di retry](src/retry.ts:40-58)` o `[la guardia](docs/design.md:12)`, oppure nel `lines` del `cite` di una pagina (sezione seguente), per un file di codice o Markdown. La vista mostra prima quelle righe, con tre righe di contesto per lato, e **Cited lines | Whole file** mostra il resto. Al massimo 500 righe per volta. Nel testo di una domanda semplice, un intervallo scritto al contrario, righe con un'ancora a un titolo e righe su un documento o un indirizzo web rendono non valido l'`ask` o l'`update`, con il link indicato per nome.
 - `update` con l'azione `links` sostituisce l'intero elenco della richiesta, o con `questionId` quello di una domanda; un elenco vuoto li toglie. La domanda conserva la sua formulazione e la sua bozza. L'azione è rifiutata per una domanda a cui l'utente ha già risposto o che ha declinato.
 
 La bacheca mostra ogni link con il suo nome, il suo tipo e la sua destinazione intera, e ne apre uno solo quando l'utente preme il suo comando. **A una pagina non viene detto nulla dei link:** `state` non ne contiene e una pagina non conosce mai il numero, il percorso o l'indirizzo di un link. Non può aprirne uno da sola; può chiedere alla bacheca di mostrare un link della sua domanda, come spiega la sezione seguente. Nulla di ciò che l'utente fa con un link torna all'agente. Ciò che l'utente vede è descritto in [Link a documenti e pagine web](/askstage/it/links/).
@@ -167,12 +168,12 @@ Invialo una volta, quando la pagina è in grado di ricevere messaggi. La bacheca
 |---|---|
 | `question` | L'ID di una domanda a cui questa pagina è stata dichiarata per rispondere. |
 | `value` | Qualsiasi valore JSON: al massimo 12.000 caratteri come testo JSON (`JSON.stringify(value).length`) e 32 livelli di profondità, composto solo da `null`, booleani, numeri finiti, stringhe, array e oggetti semplici. `null` ritira la bozza. |
-| `summary` | Obbligatorio a meno che `value` sia `null`. Una riga da 1 a 200 caratteri, mostrata nella barra delle risposte e nell'elenco. |
+| `summary` | Obbligatorio a meno che `value` sia `null`. Una riga da 1 a 200 caratteri, mostrata nel cassetto delle risposte e nell'elenco. |
 
 Un `answer` crea una bozza, che sostituisce la bozza precedente della stessa domanda. Tieni conto di che cosa ne fa la bacheca:
 
 - **Tiene l'ultima.** La bacheca accetta una risposta da una pagina ogni 150 ms; delle risposte che arrivano nel frattempo, ogni domanda tiene solo l'ultima. Leggi `state` per sapere che cosa conserva la bacheca.
-- **Sospende Send dopo una modifica.** Per circa un secondo dopo che una pagina consegna o modifica una risposta, Send è disattivato e la riga è contrassegnata. Una pagina che continua a modificare una risposta tiene disattivato Send per le proprie risposte.
+- **Sospende Send dopo una modifica.** Per circa un secondo dopo che una pagina consegna o modifica una risposta, Send è disattivato e la scheda è contrassegnata. Una pagina che continua a modificare una risposta tiene disattivato Send per le proprie risposte.
 - **Rifiuta in silenzio.** Una risposta per una domanda che non è della pagina, un valore oltre i limiti, un riepilogo che viola la sua regola, o una risposta per una domanda già inviata o declinata viene rifiutata. L'utente viene avvisato; alla pagina non viene detto perché, e riceve di nuovo `state`.
 
 Consegna una risposta **nel gestore dell'input dell'utente**, appena quell'input ne produce una: mai con un timer, al caricamento, o in risposta a `state`. Costruisci il riepilogo con le parole e i conteggi della pagina stessa ("Approved, 2 comments"), mai con testo scritto dall'utente: un a capo o un carattere invisibile al suo interno fa rifiutare la risposta dalla bacheca.
@@ -292,10 +293,12 @@ Una domanda che richiede solo un testo e delle opzioni non ha bisogno di una pag
 
 | Campo | Regola |
 |---|---|
-| `text` | Obbligatorio. Da 1 a 4.000 caratteri; può contenere a capo. |
-| `options` | Facoltativo. Fino a 20, ciascuna con `id`, `label` e facoltativamente `description` e `recommended`. Un'opzione raccomandata è contrassegnata come tale; nessuna è scelta in partenza. |
+| `text` | Obbligatorio. Da 1 a 4.000 caratteri di Markdown. Può scrivere link `[etichetta](destinazione)`: un indirizzo `http` o `https`, oppure un percorso del progetto, eventualmente seguito da `#ancora`. Ogni link supera i controlli di un link dichiarato; insieme a quelli dichiarati, una domanda ne ha al massimo 10. |
+| `options` | Facoltativo. Fino a 20, ciascuna con `id`, `label` e facoltativamente `description` (fino a 4.000 caratteri di Markdown, con link ammessi come in `text`) e `recommended`. Un'opzione raccomandata è contrassegnata come tale; nessuna è scelta in partenza. |
 | `multiple` | Facoltativo, predefinito `false`: se si possono scegliere più opzioni. |
 | `free` | Facoltativo, predefinito `true`: se viene offerta una casella per la risposta libera. |
+
+Un link scritto nel testo o nella descrizione di un'opzione viene mostrato all'utente come citazione, a un clic dalla sua frase; per le pagine vedi [Citare un link](#citing).
 
 Il valore che l'agente riceve da una domanda semplice è sempre `{ "options": [ids], "text": "…" }`: gli ID delle opzioni scelte nell'ordine di dichiarazione (vuoto se nessuna) e la risposta libera così come è stata scritta (vuota se assente). Almeno uno dei due non è vuoto.
 
