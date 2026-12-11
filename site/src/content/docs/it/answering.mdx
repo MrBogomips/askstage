@@ -9,6 +9,7 @@ Una risposta richiede due passi: la dai sulla pagina, poi la invii. Finché non 
 
 ```mermaid
 stateDiagram-v2
+  direction LR
   accTitle: Gli stati di una domanda
   accDescr: Una domanda nasce aperta. Rispondere sulla pagina la rende pronta da inviare, e Send la rende inviata. Postpone mette da parte una domanda aperta o pronta, a cui puoi ancora rispondere. Decline la chiude senza risposta. Una domanda non inviata quando la sessione si chiude torna all'agente come senza risposta.
   state "Aperta" as open

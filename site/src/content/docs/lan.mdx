@@ -14,7 +14,7 @@ flowchart LR
   accTitle: The board with LAN access on
   accDescr: The board listens on 127.0.0.1 for the browser on this machine, and on the address you set for a device on your network. The traffic to the other device is unencrypted.
   board[Board on this machine] --- local[127.0.0.1: this machine's browser]
-  board -. unencrypted .- lan[192.168.1.20: your tablet]
+  board -.->|unencrypted| lan[192.168.1.20: your tablet]
 %% ink1: board
 %% ink3: lan
 ```

@@ -14,7 +14,7 @@ flowchart LR
   accTitle: La bacheca con l'accesso LAN attivo
   accDescr: La bacheca ascolta su 127.0.0.1 per il browser di questo computer, e sull'indirizzo che hai impostato per un dispositivo della tua rete. Il traffico verso l'altro dispositivo non è cifrato.
   board[Bacheca su questo computer] --- local[127.0.0.1: il browser di questo computer]
-  board -. senza cifratura .- lan[192.168.1.20: il tuo tablet]
+  board -.->|senza cifratura| lan[192.168.1.20: il tuo tablet]
 %% ink1: board
 %% ink3: lan
 ```

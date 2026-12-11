@@ -9,6 +9,7 @@ An answer takes two steps: you give it on the page, then you send it. Until you 
 
 ```mermaid
 stateDiagram-v2
+  direction LR
   accTitle: The states of a question
   accDescr: A question starts open. Answering it on the page makes it ready to send, and Send makes it sent. Postpone sets an open or ready question aside, and you can still answer it. Decline ends it without an answer. A question that is not sent when the session closes goes back to the agent as not answered.
   state "Open" as open

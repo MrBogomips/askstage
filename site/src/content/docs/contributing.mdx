@@ -11,10 +11,10 @@ AskStage gets better from what you hit while using it. The quickest way to tell 
 flowchart LR
   accTitle: Reporting from the board
   accDescr: You choose Report a bug or Give feedback in the Help menu. The agent asks you a few questions in the chat and drafts the Issue. You edit it in the dialog. Continue on GitHub opens the filled-in Issue in your browser, and you decide whether to post it. AskStage itself sends nothing.
-  help[Help menu: Report a bug] --> chat[The agent asks in the chat]
-  chat --> draft[Draft in the dialog: you edit it]
+  help[Help: Report a bug] --> chat[Agent asks in chat]
+  chat --> draft[You edit the draft]
   draft --> gh[Continue on GitHub]
-  gh --> post{You post it, or not}
+  gh --> post([You decide to post])
 %% ink1: post
 %% ink2: draft
 %% hot: draft>gh

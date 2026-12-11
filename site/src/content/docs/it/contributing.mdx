@@ -11,10 +11,10 @@ AskStage migliora con ciò che incontri mentre lo usi. Il modo più rapido per d
 flowchart LR
   accTitle: Segnalare dalla bacheca
   accDescr: Scegli Report a bug o Give feedback nel menu Help. L'agente ti fa qualche domanda in chat e prepara la Issue. La modifichi nella finestra. Continue on GitHub apre la Issue compilata nel tuo browser, e decidi tu se pubblicarla. AskStage da sé non invia nulla.
-  help[Menu Help: Report a bug] --> chat[L'agente chiede in chat]
-  chat --> draft[Bozza nella finestra: la modifichi]
+  help[Help: Report a bug] --> chat[L’agente chiede in chat]
+  chat --> draft[Modifichi la bozza]
   draft --> gh[Continue on GitHub]
-  gh --> post{La pubblichi, o no}
+  gh --> post([Decidi se pubblicarla])
 %% ink1: post
 %% ink2: draft
 %% hot: draft>gh
