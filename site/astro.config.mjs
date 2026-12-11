@@ -10,6 +10,7 @@ export default defineSiteConfig("askstage", {
     en: "better questions, better answers, better work",
     it: "domande migliori, risposte e lavoro migliori",
   },
+  zoomImages: true,
   starlight: {
     title: "AskStage",
     social: [{ icon: "github", label: "GitHub", href: REPO_URL }],
