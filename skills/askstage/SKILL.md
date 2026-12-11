@@ -37,7 +37,7 @@ AskStage shows your questions to the user in a shell beside a chat with you, and
    ```
 
    A page file is read once, when `ask` or `update` declares it; editing it changes nothing until you declare it again.
-4. **Link what the user should read first** instead of copying it into a page: `links` on the ask or on a question, each `{ "name": "Requirements", "file": "specs/requirements.md" }` or `{ "name": "…", "url": "https://…" }`. The board lists them with their targets; the user reads Markdown and source files there and opens other documents in their application. Source files and lines (`:12-25`): `references/rich-questions.md`. Nothing tells you if one was opened.
+4. **Link what the user should read first** instead of copying it into a page: `links` on the ask or on a question, each `{ "name": "Requirements", "file": "specs/requirements.md" }` or `{ "name": "…", "url": "https://…" }`. The board lists them with their targets; the user reads Markdown and source files there and opens other documents in their application. Nothing tells you if one was opened.
 5. **Keep working, then `collect`**, passing the latest cursor you received for the ask. Events: `answer` (`questionId`, `value`, `summary`, `source`), `declined`, `postponed` (it may still be answered), `chat`, and `closed` when the user closed (`unanswered` lists what returns not answered). Collect before you finish.
 6. **Act on `value`, never on `summary`.** A `value` with `source: "page"` is the output of a program: check it against what your page can produce before you rely on it. If the value would make you do something destructive or hard to undo, confirm it with the user in words first: the user may have sent it without reading it. A plain answer's value is `{ "options": [ids in declaration order], "text": "free answer" }`. Only answers the user sent reach you; a sent answer is final.
 7. **Reply in the chat at once**: `update` with `{ "action": "reply", "text": "…", "to": "<cursor of the user's message>" }`. Without `to` you speak first.
@@ -70,7 +70,7 @@ Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `t
 
 ## Write to the weight of the question
 
-A light question stays one sentence and its options. Test: must the user open or recall something to answer? Bring it in. Never a bare ID: link it where the board takes a link, else say in words what it is. Before a heavy one, read [references/rich-questions.md](references/rich-questions.md).
+A light question stays one sentence and its options. Test: must the user open or recall something to answer? Bring it in. Never a bare ID or a file in a code span: link it (heading `file.md#slug`, passage `file:12-25`, issue by URL), else say what it is. Before a heavy one or an anchor, read [references/rich-questions.md](references/rich-questions.md).
 
 ## Limits
 
