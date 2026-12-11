@@ -38,11 +38,51 @@ Una pagina web si apre in una nuova scheda che non può accedere alla bacheca e 
 
 ## <a id="citations" />Le citazioni nel testo di una domanda
 
-Un link che l'agente inserisce in una domanda semplice compare nella frase come un piccolo comando: un'icona che indica il tipo, seguita dal testo dell'agente. Passaci sopra con il cursore per vedere la destinazione completa, per esempio "Markdown file: docs/requirements.md#fr-12". Con un clic il link si apre secondo il proprio tipo, e una riga sotto la testata indica che cosa è successo. I link associati a un'opzione compaiono sotto di essa, così aprirne uno non la seleziona mai. Ogni domanda può avere al massimo 10 link.
+Un link che l'agente inserisce in una domanda semplice compare nella frase come un piccolo comando, che mostra che cos'è il link ([Che cosa mostra un link](#what-a-link-shows)), seguito dal testo dell'agente. Passaci sopra con il cursore, o raggiungilo con il tasto Tab, per vederne il dettaglio e la destinazione completa. Con un clic il link si apre secondo il proprio tipo, e una riga sotto la testata indica che cosa è successo. I link associati a un'opzione compaiono sotto di essa, così aprirne uno non la seleziona mai. Ogni domanda può avere al massimo 10 link.
 
 ### <a id="page-citations" />Le citazioni in una pagina dell'agente
 
 Una pagina può citare uno dei link della propria domanda tramite un pulsante dedicato. In quel caso, un file Markdown o sorgente si apre accanto alla domanda con l'etichetta "Asked by the page"; un indirizzo web o un documento apre invece la finestra Links direttamente su quel link, così lo apri tu.
+
+## <a id="what-a-link-shows" />Che cosa mostra un link
+
+Una citazione e una riga della finestra Links dicono che cos'è il link prima che tu lo apra. AskStage lo ricava da sé dalla destinazione del link, senza alcuna richiesta al web: il testo dell'agente non lo decide mai, e la bacheca non scarica nessuna icona.
+
+- **Un servizio noto** mostra il marchio del servizio e una parola per ciò che l'indirizzo indica, come **PR** o **ISSUE**.
+- **Un file Markdown** mostra il marchio di Markdown.
+- **Ogni altro file del progetto** mostra una parola per il suo linguaggio o formato, come **TS** o **XLSX**, senza icona.
+- **Ogni altro indirizzo web** mostra il globo.
+
+Passa il cursore su una citazione, o raggiungila con il tasto Tab, per vederne il dettaglio: che cos'è (per esempio "GitHub pull request #232"), il repository, il progetto o il sito, il percorso con la sezione o le righe a cui punta, la destinazione completa e dove si apre. La freccia ↗ indica un link che si apre fuori dalla bacheca.
+
+### <a id="services" />Servizi noti
+
+| Servizio | Indirizzo riconosciuto | Parole |
+|---|---|---|
+| GitHub | `github.com` | PR, ISSUE, COMMIT, DISCUSSION, RELEASE, RUN, FILE |
+| GitLab | `gitlab.com` | MR, ISSUE, COMMIT, PIPELINE, EPIC, FILE |
+| Jira | `<sito>.atlassian.net/browse/<CHIAVE-n>` | JIRA |
+| Confluence | `<sito>.atlassian.net/wiki/…` | PAGE |
+| Azure DevOps | `dev.azure.com`, `<org>.visualstudio.com` | PR, WORK ITEM, BUILD, COMMIT, FILE |
+| Bitbucket | `bitbucket.org` | PR, ISSUE, COMMIT |
+| Linear | `linear.app` | ISSUE, PROJECT |
+| Google Documenti, Fogli, Presentazioni | `docs.google.com` | DOC, SHEET, SLIDES |
+| Microsoft 365 | `<sito>.sharepoint.com`, `onedrive.live.com` | DOC, SHEET, SLIDES |
+| iCloud | `www.icloud.com/numbers`, `/pages`, `/keynote` | SHEET, DOC, SLIDES |
+
+AskStage riconosce l'host esattamente come è scritto: `github.com.example.org`, o un server GitLab, Jira o GitHub Enterprise installato in proprio, mostra il globo.
+
+### <a id="file-words" />File
+
+| File | Parola |
+|---|---|
+| `md`, `markdown` | il marchio di Markdown, nessuna parola |
+| `ts`, `tsx` · `js`, `jsx`, `mjs`, `cjs` | TS · JS |
+| `cs` · `java` · `kt` · `py` · `go` · `rs` · `rb` · `swift` | C# · JAVA · KT · PY · GO · RS · RB · SWIFT |
+| `c`, `h` · `cpp`, `hpp` | C · C++ |
+| `sql` · `css` · `scss` · `html` · `xml` | SQL · CSS · SCSS · HTML · XML |
+| `json`, `jsonc` · `yaml`, `yml` · `toml` · `sh`, `bash`, `zsh` | JSON · YAML · TOML · SH |
+| documenti e immagini | il formato: XLSX, DOCX, PPTX, NUMBERS, PAGES, KEY, ODS, ODT, ODP, PDF, CSV, TSV, TXT, PNG, JPG, GIF, WEBP |
 
 ## <a id="markdown" />Leggere un file sulla bacheca
 
@@ -91,9 +131,9 @@ Niente. L'agente non sa quando leggi o apri un link, e una pagina non conosce il
 | Tipo | Estensioni |
 |---|---|
 | File Markdown | `md`, `markdown` |
-| Documento | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
+| Documento | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `numbers`, `pages`, `key`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
 | File sorgente | `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql` |
 
-Deve trattarsi di un file regolare all'interno del progetto, senza collegamenti simbolici lungo il percorso. Un **file sorgente** non può essere collegato se si trova in una cartella il cui nome inizia con un punto, né se è un file `.env`, una chiave, un certificato, un file di lock o `ini`, oppure un file il cui nome indica un segreto (come `credentials.json`). I file Markdown e i documenti in quei percorsi, invece, si possono collegare: controlla la destinazione prima di premere. L'elenco è fisso: un link a qualsiasi altro tipo viene rifiutato.
+Deve trattarsi di un file regolare all'interno del progetto, senza collegamenti simbolici lungo il percorso. Un documento `numbers`, `pages` o `key` si apre solo se è davvero un file Apple iWork: un file di chiave come `server.key` viene rifiutato. Un **file sorgente** non può essere collegato se si trova in una cartella il cui nome inizia con un punto, né se è un file `.env`, una chiave, un certificato, un file di lock o `ini`, oppure un file il cui nome indica un segreto (come `credentials.json`). I file Markdown e i documenti in quei percorsi, invece, si possono collegare: controlla la destinazione prima di premere. L'elenco è fisso: un link a qualsiasi altro tipo viene rifiutato.
 
 L'agente dichiara i link nel proprio `ask`: vedi [Dichiarare i link](/askstage/it/page-authors/#links).
