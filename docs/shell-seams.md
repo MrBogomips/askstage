@@ -334,6 +334,7 @@ Minor 1.4 (Issue #124) lets a request name what the document open in the view li
 | `unknown-link` | The key is not one of the ask's links now: the agent replaced them, or it never was [F7]. |
 | `link-kind` | `read` or `picture` from anything but a Markdown file, `open` of a web address. |
 | `link-missing` | The file is no longer there, or no longer a plain file of the project with one name and no symbolic link on its path [F2]. Also the answer when the session has no project root. The detail says instead that the file kept changing while it was read (or its change time is ahead of the clock) when that was the cause (Issue #128); the reason is the same. |
+| `link-not-iwork` | A `numbers`, `pages` or `key` document that is not a single-file iWork document: its first four bytes are not the ZIP signature (a PEM key named `server.key`, an empty file). Checked when the file is opened, before the system's opener starts; the detail names no path (Issue #196, page contract 1.6).
 | `link-too-large` | `read`: the file is over what the view reads; `picture`: it is over `LINK_PICTURE_BYTES`. |
 | `link-not-text` | `read` only: the file is not UTF-8 text. |
 | `not-local` | `open` only: the connection did not come to a loopback address with a loopback `Host` [F5]. |
