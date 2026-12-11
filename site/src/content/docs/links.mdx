@@ -23,7 +23,7 @@ flowchart LR
 
 While the session or the question in view has links, the head of the page shows **Links** and their number. It opens the Links dialog: first the links of the questions in view, then those for the whole session.
 
-Each row shows the link's name, its kind and its whole target, and its controls. Read the target before you press: the name is the agent's word, the target is what opens. A link never opens when it arrives, when you point at it, or because a page asks.
+Each row shows the link's name, its kind and its whole target, and its controls. Read the target before you press: the name is the agent's word, the target is what opens. A link never opens when it arrives or when you point at it. A page can show a Markdown or source file only right after you click or type in it, and a web page or a document only through the Links dialog, for you to open.
 
 ## <a id="kinds" />The four kinds
 
@@ -94,6 +94,6 @@ Nothing. Reading or opening a link is not reported to the agent, and a page lear
 | Document | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
 | Source file | `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql` |
 
-The file must be a plain file inside the project, with no symbolic link on its path. Files in a folder whose name starts with a dot, `.env` files, keys, certificates, lock files, `ini` files and files whose name says they hold a secret (such as `credentials.json`) cannot be linked. The list is fixed: a link to any other type is refused.
+The file must be a plain file inside the project, with no symbolic link on its path. A **source file** cannot be linked from a folder whose name starts with a dot, nor when it is a `.env`, key, certificate, lock or `ini` file or a file named for a secret (such as `credentials.json`). Markdown files and documents in such places can be linked: check the target before you press. The list is fixed: a link to any other type is refused.
 
 The agent declares links in its `ask`: see [Declaring links](/askstage/page-authors/#links).

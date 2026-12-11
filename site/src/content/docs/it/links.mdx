@@ -23,7 +23,7 @@ flowchart LR
 
 Finché la sessione o la domanda in vista ha dei link, la testata della pagina mostra **Links** e il loro numero. Apre la finestra Links: prima i link delle domande in vista, poi quelli di tutta la sessione.
 
-Ogni riga mostra il nome del link, il suo tipo, la sua destinazione per intero e i suoi comandi. Leggi la destinazione prima di premere: il nome è la parola dell'agente, la destinazione è ciò che si apre. Un link non si apre mai quando arriva, quando ci passi sopra o perché una pagina lo chiede.
+Ogni riga mostra il nome del link, il suo tipo, la sua destinazione per intero e i suoi comandi. Leggi la destinazione prima di premere: il nome è la parola dell'agente, la destinazione è ciò che si apre. Un link non si apre mai quando arriva o quando ci passi sopra. Una pagina può mostrare un file Markdown o sorgente solo subito dopo che ci hai cliccato o scritto, e una pagina web o un documento solo attraverso la finestra dei link, perché lo apra tu.
 
 ## <a id="kinds" />I quattro tipi
 
@@ -94,6 +94,6 @@ Niente. Leggere o aprire un link non viene riferito all'agente, e una pagina non
 | Documento | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
 | File sorgente | `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql` |
 
-Il file deve essere un file normale dentro il progetto, senza link simbolici lungo il percorso. Non si possono collegare i file in una cartella il cui nome inizia con un punto, i file `.env`, le chiavi, i certificati, i file di lock, i file `ini` e i file il cui nome dice che contengono un segreto (come `credentials.json`). L'elenco è fisso: un link a qualsiasi altro tipo viene rifiutato.
+Il file deve essere un file normale dentro il progetto, senza link simbolici lungo il percorso. Un **file sorgente** non si può collegare da una cartella il cui nome inizia con un punto, né quando è un file `.env`, una chiave, un certificato, un file di lock o `ini` o un file il cui nome indica un segreto (come `credentials.json`). I file Markdown e i documenti in quei posti si possono collegare: controlla la destinazione prima di premere. L'elenco è fisso: un link a qualsiasi altro tipo viene rifiutato.
 
 L'agente dichiara i link nel suo `ask`: vedi [Dichiarare i link](/askstage/it/page-authors/#links).
