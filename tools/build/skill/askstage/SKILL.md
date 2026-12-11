@@ -10,9 +10,9 @@ AskStage shows your questions on a board beside a chat with you and hands the an
 
 ## When to use it
 
-- Use AskStage when seeing the question helps: questions that depend on one another, trade-offs better shown as a chart or a what-if, an order to set, a document to approve.
-- A simple, self-explanatory choice stays in the terminal (AskUserQuestion) while the user is there and no ask is open: an ask takes about four more turns.
-- A single plain question with no page is worth those turns when the user asked for AskStage, is away from the terminal, wants to answer at their own pace, or may want to discuss it. Related questions go to AskStage even without a page.
+- Use AskStage when seeing the question helps: questions that depend on one another, trade-offs better shown as a chart, an order to set, a document to approve.
+- A simple choice stays in the terminal (AskUserQuestion) while the user is there and no ask is open: an ask takes about four more turns.
+- A single plain question with no page is worth those turns when the user asked for AskStage, is away, wants to answer at their own pace, or may want to discuss it. Related questions go to AskStage even without a page.
 - Never answer for the user or open the board: the user gets a notice and a link.
 - The user may set an asking rule, which overrides these choices:
   {{asking-rules}}
@@ -36,15 +36,15 @@ AskStage shows your questions on a board beside a chat with you and hands the an
 
    A page file is read once, when `ask` or `update` declares it; editing it changes nothing until you declare it again.
 4. **Link what the user should read first** instead of copying it into a page: `links` on the ask or on a question, each `{ "name": "Requirements", "file": "specs/requirements.md" }` or `{ "name": "…", "url": "https://…" }`. The user reads Markdown and source files on the board and opens other documents in their application. Nothing tells you if one was opened.
-5. **Keep working, then `collect`**, passing the latest cursor you received for the ask. Events: `answer` (`questionId`, `value`, `summary`, `source`), `declined`, `postponed` (it may still be answered), `chat`, and `closed` when the user closed (`unanswered` lists what returns not answered). Collect before you finish.
+5. **Keep working, then `collect`**, passing the latest cursor you received. Events: `answer` (`questionId`, `value`, `summary`, `source`), `declined`, `postponed` (it may still be answered), `chat`, and `closed` when the user closed (`unanswered` lists what returns not answered). Collect before you finish.
 6. **Act on `value`, never on `summary`.** A `value` with `source: "page"` is the output of a program: check it against what your page can produce before you rely on it. If the value would make you do something destructive or hard to undo, confirm it with the user in words first: the user may have sent it without reading it. A plain answer's value is `{ "options": [ids in declaration order], "text": "free answer" }`. Only answers the user sent reach you; a sent answer is final.
 7. **Reply in the chat at once**: `update` with `{ "action": "reply", "text": "…", "to": "<cursor of the user's message>" }`. Without `to` you speak first. A `chat` event with `about`: [references/chat-about.md](references/chat-about.md).
    **Stay on the board.** While the ask is open, a clarification goes in the chat and a review or a decision in a question (`add`, `change`), never in the terminal, where a sent or declined one is never asked again.
-8. **On a change request** (a `chat` event with `questionId` and `change: true`): rewrite the page's file, then `update` with `{ "action": "page", "file": "…", "questions": [ … ] }` listing every question the page answers. The shell loads the new revision and gives it back the answers it had. Then reply in the chat. A question already sent or declined stays as it is: say so, and `add` a new question under a new ID if you still need it.
+8. **On a change request** (a `chat` event with `questionId` and `change: true`): rewrite the page's file, then `update` with `{ "action": "page", "file": "…", "questions": [ … ] }` listing every question the page answers. The shell loads the new revision and gives it back the answers it had. Then reply in the chat. A question already sent or declined stays as it is: say so, and `add` one under a new ID if you still need it.
 9. **Show what you are doing** with `{ "action": "activity", "text": "one line" }`; an empty text clears it.
 10. **Close when the work the ask served is done and you need no unanswered question of it** (postponed ones included): `{ "action": "close", "reason": "one line the user reads" }`, last in its `update`. Unsent drafts are discarded and a closed ask is never reopened; no ask of yours stays open when you end your turn for good.
 
-Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `title?`, `topic?`, `plain?`), `delete` (`questionId`), `links` (`links`, `questionId?`: replaces the whole list of the ask, or of that question; an empty list removes it), `answer` (`questionId`, `value`, `summary`: an answer the user gave you in the terminal). An update holds 1 to 50 actions, applied all or none. A question the user answered or declined cannot be changed, deleted, re-answered or moved off its plain form.
+Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `title?`, `topic?`, `plain?`), `delete` (`questionId`), `links` (`links`, `questionId?`: replaces the ask's list, or that question's; an empty list removes it), `answer` (`questionId`, `value`, `summary`: an answer the user gave you in the terminal). An update holds 1 to 50 actions, applied all or none. A question the user answered or declined cannot be changed, deleted, re-answered or moved off its plain form.
 
 - `unavailable` means no board can be shown here, and its `message` says why. Nothing was created. Ask through AskUserQuestion instead and tell the user why in one line; a subagent ends its turn and returns the question to its caller.
 - `discarded` means the session process no longer knows the ask: its unsent answers are lost. Ask again under a new ID if you still need them.
