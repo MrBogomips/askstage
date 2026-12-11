@@ -305,8 +305,7 @@ describe("T-4: the controls stay where the user aimed", () => {
 
     // The page fills the board, and refuses messages: a long notice appears above the page, and the
     // head line's commands are the page frame's own: the frame gives way, they do not move out.
-    for (const id of ids)
-      await board.draft(id, { note: "value ".repeat(60) }, `Answer ${id}`);
+    for (const id of ids) await board.draft(id, { note: "value ".repeat(60) }, `Answer ${id}`);
     for (const message of ["text", { askstage: 2, type: "ready" }, post1("nobody", 1)]) {
       await postBare(frame, message);
     }
