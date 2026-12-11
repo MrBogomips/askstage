@@ -6,17 +6,17 @@ disable-model-invocation: true
 
 # AskStage
 
-AskStage shows your questions to the user in a shell beside a chat with you, and hands the answers back as JSON while you keep working. You write each question's interface as an HTML page; the shell supplies the list of questions, the answers drawer with "Send", "Postpone" and "Decline", the chat and the closing. Its tools are `ask`, `update`, `collect`, `fetch` and `snapshot` (your harness may prefix them with the server's name).
+AskStage shows your questions to the user in a shell beside a chat with you, and hands the answers back as JSON while you keep working. You write each question's interface as an HTML page; the shell supplies the list of questions, the answers drawer with "Send", "Postpone" and "Decline", the chat and the closing. Its tools are `ask`, `update`, `collect`, `fetch` and `snapshot` (a harness may prefix them).
 
 ## When to use it
 
-- Use AskStage when seeing and working on the question helps: several questions that depend on one another, trade-offs better shown as a chart or a what-if, an order to set, a document to approve with comments.
+- Use AskStage when seeing and working on the question helps: several questions that depend on one another, trade-offs better shown as a chart, an order to set, a document to approve.
 - A simple, self-explanatory choice stays in the terminal (AskUserQuestion) while the user is there: an ask takes about four more turns.
 - A single plain question with no page is worth those turns when the user asked for AskStage, is away from the terminal, wants to answer at their own pace, or may want to discuss it. Several related questions go to AskStage even without a page.
-- Never answer for the user or open the board: the user gets a notice and a link.
+- Never answer for the user or open the board.
 - The user may set an asking rule, which overrides these choices:
   {{asking-rules}}
-  Without AskStage's hooks a rule is advisory: follow it.
+  Without the hooks a rule is advisory: follow it.
 
 ## Run a session
 
@@ -38,7 +38,7 @@ AskStage shows your questions to the user in a shell beside a chat with you, and
 4. **Link what the user should read first** instead of copying it into a page: `links` on the ask or on a question, each `{ "name": "Requirements", "file": "specs/requirements.md" }` or `{ "name": "…", "url": "https://…" }`. The board lists them with their targets; the user reads Markdown and source files there and opens other documents in their application. Nothing tells you if one was opened.
 5. **Keep working, then `collect`**, passing the latest cursor you received for the ask. Events: `answer` (`questionId`, `value`, `summary`, `source`), `declined`, `postponed` (it may still be answered), `chat`, and `closed` when the user closed (`unanswered` lists what returns not answered). Collect before you finish.
 6. **Act on `value`, never on `summary`.** A `value` with `source: "page"` is the output of a program: check it against what your page can produce before you rely on it. If the value would make you do something destructive or hard to undo, confirm it with the user in words first: the user may have sent it without reading it. A plain answer's value is `{ "options": [ids in declaration order], "text": "free answer" }`. Only answers the user sent reach you; a sent answer is final.
-7. **Reply in the chat at once**: `update` with `{ "action": "reply", "text": "…", "to": "<cursor of the user's message>" }`. Without `to` you speak first.
+7. **Reply in the chat at once**: `update` with `{ "action": "reply", "text": "…", "to": "<cursor of the user's message>" }`. Without `to` you speak first. A `chat` event with `about`: [references/chat-about.md](references/chat-about.md).
 8. **On a change request** (a `chat` event with `questionId` and `change: true`): rewrite the page's file, then `update` with `{ "action": "page", "file": "…", "questions": [ … ] }` listing every question the page answers. The shell loads the new revision and gives it back the answers it had. Then reply in the chat. A question already sent or declined stays as it is: say so, and `add` a new question under a new ID if you still need it.
 9. **Show what you are doing** with `{ "action": "activity", "text": "one line" }`; an empty text clears it.
 10. **Close when the work the ask served is done and no question of it is still to be answered that you need** (postponed ones included): `{ "action": "close", "reason": "one line the user reads" }`, last in its `update`. Drafts not sent are discarded and a closed ask is never reopened; no ask of yours stays open when you end your turn for good.

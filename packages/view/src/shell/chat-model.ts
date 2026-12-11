@@ -169,6 +169,8 @@ const CHAT_REFUSALS: Readonly<Record<string, string>> = {
   "unknown-question": "that question is not in this session any more",
   "outdated-question": "that question has changed since you chose it",
   "change-needs-question": "a change request needs a question",
+  "unknown-link": "that file is no longer one of the session's links",
+  "link-kind": "only a Markdown or a source file can be talked about",
   offline: "the connection to the session is lost",
 };
 
