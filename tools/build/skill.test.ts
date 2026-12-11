@@ -132,6 +132,8 @@ describe("the skill", () => {
     expect(skill).toContain('then `update` with `{ "action": "page"');
     expect(pages).toContain("can send it out");
     expect(skill).toContain("confirm it with the user in words");
+    expect(skill).toContain("**Stay on the board.**");
+    expect(skill).toContain("with your file-reading tool");
   });
 });
 
