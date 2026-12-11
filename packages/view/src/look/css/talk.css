@@ -1,0 +1,237 @@
+/*
+ * Talking to the agent about the file (DESIGN.md, section 6, "The enlarged view"; EXPERIENCE.md,
+ * "Links", 7; Issue #197): the column at the right of the enlarged view, which holds the ask's chat
+ * and the threads pinned to passages; a passage chosen, marked; the button and the small composer
+ * beside it; the number of a thread in the margin of its block or row. The chat's own parts (the
+ * messages, the composer, the reference row) are the board's: this sheet only places them. Tokens only.
+ */
+.as-talk {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-3);
+}
+
+.as-talk-tabs {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.as-talk-tabs > button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink-1);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.as-talk-pane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.as-talk-pane[hidden] {
+  display: none;
+}
+
+.as-talk-messages {
+  flex: 1 1 0;
+}
+
+/* What a message about a file says before its text: the reference, then the passage selected. */
+.as-msg-about {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.as-msg-quote,
+.as-talk-quote {
+  display: block;
+  margin: 0 0 4px;
+  padding: 0 0 0 var(--space-2);
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-small);
+  max-height: 4.8em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.as-talk-quote[hidden] {
+  display: none;
+}
+
+.as-talk-composer {
+  flex: none;
+}
+
+.as-talk-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.as-talk-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.as-talk-empty[hidden] {
+  display: none;
+}
+
+.as-talk-threads {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.as-tcard {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  overflow-wrap: anywhere;
+}
+
+.as-tcard[data-moved] {
+  border-style: dashed;
+}
+
+.as-tcard-where {
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.as-tcard-number {
+  font-weight: 600;
+}
+
+.as-tcard-moved,
+.as-tcard-wait {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.as-tcard-msg {
+  margin: var(--space-1) 0 0;
+}
+
+.as-tcard-msg[data-from="agent"] {
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+
+/* A passage the user chose: the blocks or rows it touches, tinted. */
+.as-doc-body [data-chosen] {
+  background: var(--surface);
+  outline: 1px solid var(--ink-1);
+  outline-offset: 2px;
+}
+
+/* The button and the small composer beside a chosen passage: within the main part, over the document. */
+.as-ask-here,
+.as-ask-pop {
+  position: absolute;
+  z-index: 2;
+}
+
+.as-ask-here[hidden],
+.as-ask-pop[hidden] {
+  display: none;
+}
+
+.as-ask-here {
+  border-color: var(--ink-1);
+  background: var(--ground);
+}
+
+.as-ask-pop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(340px, calc(100% - 16px));
+  padding: var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--ground);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.as-ask-where {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * The number of a thread in the margin of its first block or row: an empty element laid at the
+ * block's top, its number drawn here and never text (a selection that crosses it holds no digit).
+ */
+.as-big-main > .as-doc-body,
+.as-code {
+  position: relative;
+}
+
+.as-pin {
+  position: absolute;
+  right: var(--space-2);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--ink-1);
+  border-radius: 999px;
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-style: normal;
+  line-height: 18px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.as-pin::before {
+  content: attr(data-pin);
+}
+
+.as-doc-body > .as-pin {
+  max-width: none;
+  margin: 0;
+}
+
+.as-code > .as-pin {
+  right: auto;
+  left: 4px;
+}
+
+/* In the enlarged view a row's gutter is wide enough for a pin beside the number. */
+.as-big-main .as-code > div > i {
+  width: 76px;
+}
+
+.as-big-main .as-code > .as-code-gap {
+  padding-left: 90px;
+}

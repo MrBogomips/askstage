@@ -21,13 +21,18 @@
 // here" was pressed, and a second click of a double click lands on it.
 
 import { type BoardLink, documentWritesTarget, kindIsSource } from "@askstage/contract";
+import type { ThreadItem } from "../chat-model.ts";
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
+import { icon } from "../icon.ts";
 import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
+import { linesOf } from "./code-lex.ts";
 import { drawCode } from "./code-view.ts";
 import { leavePage } from "./dialog.ts";
+import { Enlarged } from "./enlarged.ts";
 import { Hold, type HoldClock, systemHoldClock } from "./hold.ts";
-import { renderMarkdown } from "./markdown.ts";
+import { type BlockSpan, renderMarkdown } from "./markdown.ts";
+import { markLines, stampSpans } from "./md-lines.ts";
 import { type Cited, citedTargetOf } from "./model.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
 import { Pane, type PaneDeps } from "./pane.ts";
@@ -40,6 +45,7 @@ import {
 } from "./pictures.ts";
 import { sectionOf, showSection } from "./section.ts";
 import type { Headings } from "./slug.ts";
+import { Talk, type TalkContext, type TalkDeps } from "./talk.ts";
 import { viewParts } from "./view-parts.ts";
 import {
   arrived,
@@ -59,12 +65,14 @@ import {
   ASKED_BY_PAGE,
   CITED_LINES,
   CITED_SECTION,
+  ENLARGE,
   HIDDEN_IN_FILE,
   LINES_BEYOND_AFTER,
   LINES_BEYOND_BEFORE,
   READ_OFFLINE,
   READING,
   readRefusal,
+  SHRINK,
 } from "./words.ts";
 
 /** What a citation points to in the file it opens: its heading or its lines. */
@@ -91,6 +99,8 @@ export type MarkdownViewDeps = {
   readonly overlayClosed: () => void;
   /** Whether the board is reached over the network, where no file is opened. */
   readonly network: () => boolean;
+  /** The talk with the agent in the enlarged view (Issue #197); without it there is no column. */
+  readonly talk?: Omit<TalkDeps, "context" | "random">;
   /** The view closed over the Links dialog: that dialog is drawn again, the focus on this link. */
   readonly back: (key: number) => void;
   /** The time the hold on the bar's control reads; the system's by default. */
@@ -128,6 +138,8 @@ export class MarkdownView {
   #byPage = false;
   /** The whole file is read, not the cited part. */
   #whole = true;
+  /** A Markdown citation with lines shows the blocks formatted (the default) or the numbered rows (Issue #197). */
+  #formatted = true;
   /** How the user came to the file shown: the link's own file, then each file followed. */
   #way: Way = [];
   #dialog: HTMLDialogElement | undefined;
@@ -141,8 +153,25 @@ export class MarkdownView {
   #choice: HTMLElement | undefined;
   #citedButton: HTMLButtonElement | undefined;
   #wholeButton: HTMLButtonElement | undefined;
+  #choices: HTMLElement | undefined;
+  #looks: HTMLElement | undefined;
+  #formattedButton: HTMLButtonElement | undefined;
+  #sourceButton: HTMLButtonElement | undefined;
   #openApp: HTMLButtonElement | undefined;
+  #enlarge: HTMLButtonElement | undefined;
+  #talkToggle: HTMLButtonElement | undefined;
   #close: HTMLButtonElement | undefined;
+  /** The enlarged view, made when it is first asked for (Issue #197). */
+  #big: Enlarged | undefined;
+  /** The head, the body and the bar are in the enlarged view, not in the pane. */
+  #enlarged = false;
+  /** The talk with the agent: the column is shown (the user's choice, kept while the view lives). */
+  #talkOpen = true;
+  readonly #talk: Talk | undefined;
+  /** The lines each block of the formatted document stands for, to be written on it for the talk. */
+  #spans: readonly BlockSpan[] = [];
+  /** The board's thread of messages, as last told. */
+  #thread: readonly ThreadItem[] = [];
   #headings: Headings | undefined;
   /**
    * The offset a document drawn again (Back, Reload) is held at while its pictures arrive: each
@@ -177,6 +206,9 @@ export class MarkdownView {
     this.#pane = new Pane(
       deps.pane ?? { element: () => undefined, wide: () => false, changed: () => undefined },
     );
+    if (deps.talk !== undefined) {
+      this.#talk = new Talk({ ...deps.talk, context: () => this.#talkContext() });
+    }
   }
 
   get isOpen(): boolean {
@@ -200,6 +232,7 @@ export class MarkdownView {
    */
   open(link: BoardLink, cited: Citation = {}, byPage = false): void {
     const dialog = this.#dialog ?? this.#make();
+    if (this.#enlarged) this.#shrink(false);
     // Open in the pane, the view shows the other link in its place: the pane stays as it is.
     const replacing = this.#pane.isOpen;
     if (this.isOpen && !replacing) return;
@@ -212,6 +245,7 @@ export class MarkdownView {
     const lines = cited.lines;
     this.#cited = anchor === undefined && lines === undefined ? undefined : { anchor, lines };
     this.#whole = this.#cited === undefined;
+    this.#formatted = true;
     this.#link = link;
     this.#way = startWay(link.file ?? "");
     this.#shown += 1;
@@ -257,12 +291,23 @@ export class MarkdownView {
     return this.#way.length <= 1 ? this.#cited : undefined;
   }
 
-  /** The choice between the marked part and the whole file: shown while the own file has a citation. */
+  /**
+   * The choices of the head: the marked part or the whole file, shown while the own file has a
+   * citation; and, for a Markdown file cited by its lines, the blocks formatted or the numbered rows.
+   */
   #drawChoice(): void {
     const cited = this.#citedHere;
     const choice = this.#choice;
+    const looks = this.#looks;
     if (choice === undefined || this.#citedButton === undefined) return;
     choice.hidden = cited === undefined;
+    if (looks !== undefined) {
+      looks.hidden = cited?.lines === undefined || this.#link?.kind !== "markdown";
+      this.#formattedButton?.setAttribute("aria-pressed", String(this.#formatted));
+      this.#sourceButton?.setAttribute("aria-pressed", String(!this.#formatted));
+    }
+    if (this.#choices !== undefined)
+      this.#choices.hidden = choice.hidden && looks?.hidden !== false;
     if (cited === undefined) return;
     this.#citedButton.textContent = cited.lines === undefined ? CITED_SECTION : CITED_LINES;
     this.#citedButton.setAttribute("aria-pressed", String(!this.#whole));
@@ -273,6 +318,14 @@ export class MarkdownView {
   #choose(whole: boolean): void {
     if (this.#whole === whole || this.#body === undefined || this.#text === "") return;
     this.#whole = whole;
+    this.#drawChoice();
+    this.#drawDocument(this.#text, { keep: 0 });
+  }
+
+  /** The user chose the formatted blocks or the numbered rows of the cited lines: drawn again, nothing is asked. */
+  #look(formatted: boolean): void {
+    if (this.#formatted === formatted || this.#body === undefined || this.#text === "") return;
+    this.#formatted = formatted;
     this.#drawChoice();
     this.#drawDocument(this.#text, { keep: 0 });
   }
@@ -288,6 +341,8 @@ export class MarkdownView {
     if (link === undefined || this.#reload === undefined || this.#close === undefined) return;
     const own = this.#way.length <= 1;
     this.#drawChoice();
+    this.#drawEnlarge();
+    this.#syncTalk();
     this.#title?.replaceChildren(el("bdi", {}, own ? link.name : nameOf(fileOf(this.#way))));
     // The whole target of a citation (its heading or its lines) with the file's path; a followed file has none.
     const shown =
@@ -346,6 +401,9 @@ export class MarkdownView {
       this.#reload,
       this.#citedButton,
       this.#wholeButton,
+      this.#formattedButton,
+      this.#sourceButton,
+      this.#enlarge,
       this.#openApp,
       this.#close,
       ...(this.#body?.querySelectorAll<HTMLElement>(".as-doc-link") ?? []),
@@ -360,6 +418,8 @@ export class MarkdownView {
 
   /** Closes whichever container holds the view: the pane, or the dialog without its `close` event read twice. */
   #closeContainer(): void {
+    // The content comes back to the pane first: the enlarged dialog holds nothing of the view once it is gone.
+    if (this.#enlarged) this.#shrink(false);
     if (this.#pane.isOpen) this.#pane.hide();
     else if (this.#dialog?.open === true) this.#dialog.close();
   }
@@ -369,6 +429,7 @@ export class MarkdownView {
   #openPane(): void {
     this.#drawLinksBack();
     this.#pane.show(this.#content);
+    this.#drawEnlarge();
     // The pane changes the main area's width, and a click aimed where a control stood must not land
     // on the one that moved there: the holds on the answers start again, as for an overlay (T-4).
     this.#deps.overlayClosed();
@@ -416,6 +477,8 @@ export class MarkdownView {
     const dialog = this.#dialog;
     if (!this.isOpen || dialog === undefined || this.#pane.usable === this.#pane.isOpen) return;
     const scroll = this.#body?.scrollTop ?? 0;
+    // Under 700 px the view is the dialog already: the enlarged view gives the content back first.
+    if (this.#enlarged) this.#shrink(false);
     if (this.#pane.usable) {
       this.#quiet += 1;
       dialog.close();
@@ -427,7 +490,111 @@ export class MarkdownView {
       dialog.showModal();
       this.#deps.overlayClosed();
     }
+    this.#drawEnlarge();
     if (this.#body !== undefined) this.#body.scrollTop = scroll;
+  }
+
+  // ---- The enlarged view ----
+
+  /** "Enlarge" is in the pane's head only, and is "Back to the side view" while the view is enlarged. */
+  #drawEnlarge(): void {
+    const button = this.#enlarge;
+    if (button === undefined) return;
+    // Where the view is a dialog the control is not made: the dialog is as large as the window allows.
+    if (!this.#pane.isOpen) {
+      button.remove();
+      return;
+    }
+    button.hidden = false;
+    if (!button.isConnected) this.#reload?.before(button);
+    const words = this.#enlarged ? SHRINK : ENLARGE;
+    button.setAttribute("aria-label", words);
+    button.setAttribute("title", words);
+    button.replaceChildren(icon(this.#enlarged ? "shrink" : "expand"));
+  }
+
+  /** The pane's content moves into the modal: same file, same place, same choices and controls. */
+  #enlargeNow(): void {
+    const body = this.#body;
+    const [head, , bar] = this.#content;
+    if (this.#enlarged || !this.#pane.isOpen || body === undefined) return;
+    if (head === undefined || bar === undefined) return;
+    this.#big ??= new Enlarged({
+      cancelled: () => this.#shrink(true),
+      closed: () => this.#shrink(true),
+    });
+    const scroll = body.scrollTop;
+    this.#enlarged = true;
+    this.#big.show(head, body, bar);
+    if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
+    this.#drawEnlarge();
+    this.#syncTalk();
+    body.scrollTop = scroll;
+    // The modal covers the board: a click aimed where a control stood must not land on what moved there (T-4).
+    this.#deps.overlayClosed();
+    this.#enlarge?.focus({ preventScroll: true });
+  }
+
+  /** Esc, the shrink control or Close: the content goes back to the pane, and the focus to the control that opened it. */
+  #shrink(focus: boolean): void {
+    if (!this.#enlarged) return;
+    const body = this.#body;
+    const scroll = body?.scrollTop ?? 0;
+    this.#enlarged = false;
+    this.#big?.hide();
+    if (this.#pane.isOpen) this.#pane.show(this.#content);
+    this.#drawLinksBack();
+    this.#drawEnlarge();
+    if (body !== undefined) body.scrollTop = scroll;
+    this.#deps.overlayClosed();
+    this.#syncTalk();
+    if (focus) this.#enlarge?.focus({ preventScroll: true });
+  }
+
+  // ---- Talking to the agent about the file ----
+
+  /**
+   * What the talk may read of the view: only while the enlarged view shows the link's own file. A file
+   * followed from it is no declared link, so nothing can be said about it.
+   */
+  #talkContext(): TalkContext | undefined {
+    const link = this.#link;
+    const body = this.#body;
+    const big = this.#big;
+    if (!this.#enlarged || link === undefined || body === undefined || big === undefined) {
+      return undefined;
+    }
+    if (this.#way.length > 1 || link.file === undefined) return undefined;
+    return { link, body, main: big.main, cited: this.#cited, text: this.#text };
+  }
+
+  /** The board's thread of messages changed: the chat and the threads of the enlarged view follow. */
+  threadChanged(thread: readonly ThreadItem[]): void {
+    this.#thread = thread;
+    this.#talk?.threadChanged(thread);
+  }
+
+  /**
+   * The enlarged view opened or closed, the file or the way changed, or the document was drawn again:
+   * the column, its control, the blocks' lines and the pins follow.
+   */
+  #syncTalk(): void {
+    const talk = this.#talk;
+    const toggle = this.#talkToggle;
+    const big = this.#big;
+    if (talk === undefined || toggle === undefined) return;
+    const on = this.#talkContext() !== undefined;
+    if (!on) toggle.remove();
+    else if (!toggle.isConnected) (this.#enlarge ?? this.#reload)?.before(toggle);
+    toggle.setAttribute("aria-pressed", String(this.#talkOpen));
+    if (big !== undefined) {
+      big.side.toggleAttribute("data-open", on && this.#talkOpen);
+      if (big.side.firstElementChild !== talk.element) big.side.replaceChildren(talk.element);
+      if (!big.main.contains(talk.floating[0] ?? null)) big.main.append(...talk.floating);
+    }
+    if (on) stampSpans(this.#spans);
+    talk.refresh();
+    if (on) talk.threadChanged(this.#thread);
   }
 
   #tell(): void {
@@ -564,7 +731,9 @@ export class MarkdownView {
     this.#file?.querySelector(".as-doc-hidden")?.remove();
     const cited = this.#citedHere;
     const file = fileOf(this.#way);
-    if (kindIsSource(link.kind) || (cited?.lines !== undefined && !this.#whole)) {
+    const lines = cited?.lines;
+    const rows = kindIsSource(link.kind) || (lines !== undefined && !this.#formatted);
+    if (rows) {
       this.#drawCodeRows(body, text, file, cited);
       return;
     }
@@ -575,9 +744,31 @@ export class MarkdownView {
       undefined,
       file,
     );
+    // A Markdown file's citation with lines, formatted: the blocks that touch them, marked, with
+    // their context, the rest folded (Issue #197). A file shown unformatted has no blocks to mark:
+    // its numbered rows are shown, as the Source choice would.
+    if (lines !== undefined && rendered.spans.length === 0) {
+      this.#drawCodeRows(body, text, file, cited);
+      return;
+    }
     this.#headings = rendered.headings;
+    this.#spans = rendered.spans;
     body.replaceChildren(...rendered.nodes);
     body.scrollTop = at.keep;
+    const placed =
+      lines === undefined
+        ? undefined
+        : markLines(rendered.spans, lines, linesOf(text).length, !this.#whole);
+    if (placed?.beyond === true) {
+      body.prepend(
+        el(
+          "p",
+          { class: "as-doc-trouble", role: "status" },
+          `${LINES_BEYOND_BEFORE}${linesOf(text).length}${LINES_BEYOND_AFTER}`,
+        ),
+      );
+    }
+    if (placed?.hit !== undefined && this.#whole) placed.hit.scrollIntoView({ block: "center" });
     // The document's links came after the pane's controls were held: they are held for the rest of it.
     if (this.#fresh.active) this.#freshHold();
     const heading =
@@ -588,12 +779,24 @@ export class MarkdownView {
       this.#toHeading(`#${at.fragment}`);
       this.#holdHeading = this.#headings?.find(`#${at.fragment}`);
     } else if (at.keep > 0) this.#holdAt = at.keep;
+    // The talk's pins are laid once the blocks are marked and the section is shown.
+    this.#syncTalk();
+    // A picture in a block that is folded away is not asked for.
+    const pictures =
+      lines === undefined
+        ? rendered.pictures
+        : rendered.pictures.filter(({ place }) => place.closest("[hidden]") === null);
     void fillPictures(
-      askablePictures(rendered.pictures, text),
+      askablePictures(pictures, text),
       key,
       (target) => this.#deps.picture(key, via, target),
       () => mine === this.#reads,
-      (img) => img.addEventListener("load", () => this.#holdPlace(mine)),
+      (img) =>
+        img.addEventListener("load", () => {
+          this.#holdPlace(mine);
+          // The picture moved what lies below it: the pins are laid again.
+          this.#talk?.repin();
+        }),
       (ms) => new Promise((done) => (this.#deps.clock ?? systemHoldClock).after(ms, done)),
     );
   }
@@ -620,6 +823,8 @@ export class MarkdownView {
       this.#file?.append(el("span", { class: "as-doc-hidden" }, ` · ${HIDDEN_IN_FILE}`));
     body.scrollTop = 0;
     drawn.hit?.scrollIntoView({ block: "center" });
+    this.#spans = [];
+    this.#syncTalk();
   }
 
   /** The place and the heading are no longer held: the user scrolled, or another document is read. */
@@ -775,7 +980,13 @@ export class MarkdownView {
       choice,
       citedButton,
       wholeButton,
+      choices,
+      looks,
+      formattedButton,
+      sourceButton,
       openApp,
+      enlarge,
+      talkToggle,
       close,
     } = viewParts();
     citedButton.addEventListener("click", (event) => {
@@ -783,6 +994,12 @@ export class MarkdownView {
     });
     wholeButton.addEventListener("click", (event) => {
       if (!this.#fresh.blocks(event)) this.#choose(true);
+    });
+    formattedButton.addEventListener("click", (event) => {
+      if (!this.#fresh.blocks(event)) this.#look(true);
+    });
+    sourceButton.addEventListener("click", (event) => {
+      if (!this.#fresh.blocks(event)) this.#look(false);
     });
     reload.addEventListener("click", (event) => {
       if (this.#fresh.blocks(event)) return;
@@ -807,7 +1024,24 @@ export class MarkdownView {
     // The board hears of the close in the same task as the click or the key, not at the dialog's
     // `close` event, which the browser queues: Send must be held from the moment the view goes.
     close.addEventListener("click", (event) => {
-      if (!this.#fresh.blocks(event)) this.#closeByUser();
+      if (this.#fresh.blocks(event)) return;
+      // In the enlarged view Close brings the view back to its place; the pane's Close ends it.
+      if (this.#enlarged) this.#shrink(true);
+      else this.#closeByUser();
+    });
+    talkToggle.addEventListener("click", (event) => {
+      if (this.#fresh.blocks(event)) return;
+      this.#talkOpen = !this.#talkOpen;
+      this.#syncTalk();
+    });
+    // A passage chosen by the user's own act, in the enlarged view only (the talk reads nothing otherwise).
+    for (const type of ["mouseup", "keyup"]) {
+      body.addEventListener(type, (event) => this.#talk?.chose(event));
+    }
+    enlarge.addEventListener("click", (event) => {
+      if (this.#fresh.blocks(event)) return;
+      if (this.#enlarged) this.#shrink(true);
+      else this.#enlargeNow();
     });
     dialog.addEventListener("cancel", () => this.#tell());
     // Escape, Close or a close from the shell: the Links dialog comes back once the view is closed.
@@ -853,7 +1087,13 @@ export class MarkdownView {
     this.#choice = choice;
     this.#citedButton = citedButton;
     this.#wholeButton = wholeButton;
+    this.#choices = choices;
+    this.#looks = looks;
+    this.#formattedButton = formattedButton;
+    this.#sourceButton = sourceButton;
     this.#openApp = openApp;
+    this.#enlarge = enlarge;
+    this.#talkToggle = talkToggle;
     this.#close = close;
     return dialog;
   }

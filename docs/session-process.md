@@ -54,7 +54,7 @@ the board on `127.0.0.1`.
   request; a picture's header is
   read by `packages/server/src/board-host/picture-header.ts`, which also refuses an animated picture and
   gives the size the `picture` answer carries. Nothing about a link is told to the agent or a
-  page; `snapshot` lists links by name and target.
+  page, but what the user says in a chat message about a file (`about`, Issue #197): `shell-commands.ts` (`aboutOf`) turns the link's number into its path, holds the parts to a citation's grammar (`contract/src/page/about.ts`) and logs the event; `log.ts` indexes the thread IDs a reply may name (`updates.ts`). `snapshot` lists links by name and target.
 - **`snapshot`** writes a JSON record of the session under `.askstage/snapshots/`, or the folder the
   `snapshotFolder` key names: the questions with their status and the answers sent, the pages by
   file and revision, the chat thread. It holds no script, page content or draft (page contract,

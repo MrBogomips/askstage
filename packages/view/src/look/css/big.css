@@ -1,0 +1,81 @@
+/*
+ * The enlarged view (DESIGN.md, section 6, "The enlarged view"; Issue #197): the reference pane's file
+ * in a modal dialog of its own, up to 1,100 px wide and 88% of the window's height, the text at a
+ * reading width of about 78 characters. The head is the pane's head, moved; the document and its
+ * bar stand at the left and the side column, which holds the chat and the threads, at the right.
+ * Tokens only.
+ */
+.as-doc-big {
+  width: min(1100px, calc(100% - 48px));
+  height: min(88dvh, calc(100dvh - 48px));
+  max-height: min(88dvh, calc(100dvh - 48px));
+}
+
+.as-doc-big .as-doc-head {
+  padding: var(--space-3) var(--space-4);
+}
+
+.as-big-split {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.as-big-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.as-big-main > .as-doc-body {
+  padding: var(--space-5) var(--space-6);
+}
+
+.as-big-main > .as-doc-body > * {
+  max-width: 78ch;
+}
+
+.as-big-main > .as-doc-body > .as-code {
+  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-6));
+  padding: var(--space-4) 0;
+}
+
+.as-big-main > .as-doc-bar {
+  padding: var(--space-2) var(--space-6);
+}
+
+.as-big-side {
+  display: none;
+  flex-direction: column;
+  width: 340px;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.as-big-side[data-open] {
+  display: flex;
+}
+
+/* A small window gives the whole of the dialog to the document. */
+@media (max-width: 899.98px) {
+  .as-big-side[data-open] {
+    width: 280px;
+  }
+}
+
+.as-doc-big .as-doc-links {
+  display: none;
+}
+
+.as-doc-enlarge {
+  min-width: 32px;
+  padding-inline: var(--space-2);
+}
+
+.as-doc-enlarge[hidden] {
+  display: none;
+}

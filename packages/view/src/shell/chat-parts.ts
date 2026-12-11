@@ -6,6 +6,7 @@
 import { authorOf, type ThreadItem, targetWords } from "./chat-model.ts";
 import { el, theirs } from "./dom.ts";
 import { icon } from "./icon.ts";
+import { aboutLineOf } from "./links/about-model.ts";
 
 /** What a user's message says while the agent has not read it. */
 export const UNREAD_TEXT = "Not read by the agent yet";
@@ -32,9 +33,32 @@ export const messageNode = (
       ...(item.closing === true ? { "data-closing": "" } : {}),
     },
     el("span", { "data-shell": "msg-author", class: "as-msg-author" }, authorOf(item, numberOf)),
+    // A message about a file says which, and shows the passage the user selected (Issue #197).
+    ...aboutNodes(item),
     theirs(item.text),
     ...(item.from === "user" ? [unreadMark()] : []),
   );
+
+/** What a message about a file says before its text: the reference, and the passage if one was selected. */
+const aboutNodes = (item: ThreadItem): readonly Node[] => {
+  if (item.about === undefined) return [];
+  return [
+    el(
+      "span",
+      { "data-shell": "msg-about", class: "as-msg-about" },
+      theirs(aboutLineOf(item.about)),
+    ),
+    ...(item.about.quote === undefined
+      ? []
+      : [
+          el(
+            "span",
+            { "data-shell": "msg-quote", class: "as-msg-quote" },
+            theirs(item.about.quote),
+          ),
+        ]),
+  ];
+};
 
 /** What an empty thread says: what the chat is for. */
 export const threadEmptyNode = (): HTMLLIElement =>

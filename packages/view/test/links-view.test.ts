@@ -678,6 +678,8 @@ describe("closing", () => {
       "",
       "Cited section",
       "Whole file",
+      "Formatted",
+      "Source",
       "Reload",
       "Open in its application",
       "Close",

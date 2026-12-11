@@ -4,6 +4,7 @@
 // copy shares them safely, page bytes included.
 
 import {
+  type About,
   type AnswerSource,
   type BoardFeedback,
   type Json,
@@ -71,6 +72,10 @@ export type ThreadRecord = {
   readonly when: string;
   readonly questionId?: string;
   readonly change?: true;
+  /** A user's message about a file (Issue #197): the file, the lines or heading, the passage and the thread. */
+  readonly about?: About;
+  /** An agent's reply: the thread it answers (Issue #197). */
+  readonly thread?: string;
   /** A user's message: the `seq` of its event, for its cursor and whether the agent read it. */
   readonly seq?: number;
   /** An agent's reply: the cursor of the message it answers. */

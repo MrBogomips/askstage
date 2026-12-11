@@ -31,6 +31,8 @@ export class EventLog {
   #groups = 0;
   // The cursors of the user's chat messages, which a reply may answer; empty once a tombstone.
   #chats = new Set<string>();
+  // The threads of the user's messages about a file (Issue #197), which a reply may answer.
+  #threads = new Set<string>();
 
   /** The `seq` of the latest event, 0 before the first. */
   get latestSeq(): number {
@@ -49,7 +51,11 @@ export class EventLog {
     );
     for (const entry of entries) {
       this.#entries.push(entry);
-      if (entry.event.type === "chat") this.#chats.add(entry.event.cursor);
+      if (entry.event.type === "chat") {
+        this.#chats.add(entry.event.cursor);
+        const thread = entry.event.about?.thread;
+        if (thread !== undefined) this.#threads.add(thread);
+      }
     }
     return entries;
   }
@@ -69,6 +75,11 @@ export class EventLog {
     return this.#chats.has(cursor);
   }
 
+  /** Whether an ID is the thread of a user's chat message in this log. */
+  isThread(thread: string): boolean {
+    return this.#threads.has(thread);
+  }
+
   /** Whether any entry is an answer, a decline or a postpone: the ask is no longer waiting. */
   hasActed(): boolean {
     return this.#entries.some(({ event }) => ACTED.has(event.type));
@@ -85,5 +96,6 @@ export class EventLog {
   /** Forgets the chat index, which only a live ask reads. */
   forgetChats(): void {
     this.#chats = new Set();
+    this.#threads = new Set();
   }
 }

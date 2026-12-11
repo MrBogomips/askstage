@@ -4,7 +4,18 @@
 // its application" are not in the head until the view puts them there.
 
 import { el } from "../dom.ts";
-import { BACK, CITED_SECTION, OPEN_IN_APP, RELOAD, WHOLE_FILE } from "./words.ts";
+import { icon } from "../icon.ts";
+import {
+  BACK,
+  CITED_SECTION,
+  ENLARGE,
+  FORMATTED,
+  OPEN_IN_APP,
+  RELOAD,
+  SOURCE_TEXT,
+  TALK_TOGGLE,
+  WHOLE_FILE,
+} from "./words.ts";
 
 const TITLE_ID = "as-doc-title";
 
@@ -25,7 +36,17 @@ export type ViewParts = {
   readonly choice: HTMLElement;
   readonly citedButton: HTMLButtonElement;
   readonly wholeButton: HTMLButtonElement;
+  /** The choice a Markdown citation with lines gives: the blocks formatted, or the numbered rows (Issue #197). */
+  readonly looks: HTMLElement;
+  /** What holds both choices: it is hidden while neither shows. */
+  readonly choices: HTMLElement;
+  readonly formattedButton: HTMLButtonElement;
+  readonly sourceButton: HTMLButtonElement;
   readonly openApp: HTMLButtonElement;
+  /** Opens the enlarged view, and in it brings the view back to its place; hidden where the view is a dialog (Issue #197). */
+  readonly enlarge: HTMLButtonElement;
+  /** Shows or hides the column of the chat and the threads in the enlarged view; in the head only there. */
+  readonly talkToggle: HTMLButtonElement;
   readonly close: HTMLButtonElement;
 };
 
@@ -38,10 +59,34 @@ export const viewParts = (): ViewParts => {
   const stepBack = button("back", BACK);
   const reload = button("reload", RELOAD);
   const openApp = button("open", OPEN_IN_APP);
+  const enlarge = el(
+    "button",
+    {
+      type: "button",
+      class: "as-btn as-doc-enlarge",
+      "data-action": "enlarge",
+      "aria-label": ENLARGE,
+      title: ENLARGE,
+      hidden: "",
+    },
+    icon("expand"),
+  );
   const close = el(
     "button",
     { "data-shell": "links-doc-close", class: "as-btn", type: "button" },
     "Close",
+  );
+  const talkToggle = el(
+    "button",
+    {
+      type: "button",
+      class: "as-btn as-doc-enlarge",
+      "data-action": "talk",
+      "aria-label": TALK_TOGGLE,
+      title: TALK_TOGGLE,
+      "aria-pressed": "true",
+    },
+    icon("chat"),
   );
   const outcome = el("p", { class: "as-link-outcome", role: "status" });
   const citedButton = button("cited", CITED_SECTION);
@@ -54,6 +99,17 @@ export const viewParts = (): ViewParts => {
     citedButton,
     wholeButton,
   );
+  const formattedButton = button("formatted", FORMATTED);
+  const sourceButton = button("rows", SOURCE_TEXT);
+  formattedButton.setAttribute("aria-pressed", "true");
+  sourceButton.setAttribute("aria-pressed", "false");
+  const looks = el(
+    "div",
+    { class: "as-doc-choice", role: "group", "aria-label": "How to show it", hidden: "" },
+    formattedButton,
+    sourceButton,
+  );
+  const choices = el("div", { class: "as-doc-choices", hidden: "" }, choice, looks);
   const body = el("div", {
     class: "as-doc-body",
     tabindex: "0",
@@ -73,8 +129,8 @@ export const viewParts = (): ViewParts => {
     linksBack,
     title,
     file,
-    choice,
-    el("div", { class: "as-doc-actions" }, reload, openApp, close),
+    choices,
+    el("div", { class: "as-doc-actions" }, enlarge, reload, openApp, close),
     outcome,
   );
   const content = [head, body, bar];
@@ -97,7 +153,13 @@ export const viewParts = (): ViewParts => {
     choice,
     citedButton,
     wholeButton,
+    looks,
+    formattedButton,
+    sourceButton,
+    choices,
     openApp,
+    enlarge,
+    talkToggle,
     close,
   };
 };
