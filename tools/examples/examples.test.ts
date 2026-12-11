@@ -134,7 +134,7 @@ describe("examples", () => {
     }
   });
 
-  // A comment the shell never took must not stay on show once the question is final.
+  // A comment typed must not stay on show once the question is final.
   describe("document-review.html shows what the shell holds once the question is final", () => {
     const questions = [{ id: "adr-0007", title: "Approve ADR 0007", topic: "Review" }];
     const old = {
@@ -175,9 +175,11 @@ describe("examples", () => {
       expect(shown).toBe("");
     });
 
-    test("a state that still holds the old answer, open", async () => {
+    // A comment typed is not an answer until the user presses a decision: while the question is open
+    // `state` does not take it away, whatever answer it holds.
+    test("a state that still holds the old answer, open, leaves the comment the user typed", async () => {
       const shown = await typed((page) => page.say(stateOf(questions, () => ({ answer: old }))));
-      expect(shown).toBe("");
+      expect(shown).toBe("Typed.");
     });
 
     test("a closed session", async () => {

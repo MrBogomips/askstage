@@ -22,7 +22,7 @@
 </head>
 <body>
 <h1>Review: retry policy of the payment client</h1>
-<p class="muted">Draft of <code>docs/adr/0007-payment-retries.md</code>. Comment on any section, then approve it or ask for changes.</p>
+<p class="muted">Draft of <code>docs/adr/0007-payment-retries.md</code>. Comment on any section, then approve it or ask for changes: your decision, with the comments, is the answer.</p>
 <article id="document"></article>
 <div class="decision">
   <button type="button" data-decision="approve">Approve</button>
@@ -75,8 +75,7 @@
 
   // ---- The page ----
   const fields = new Map();
-  const unechoed = new Set(); // comments typed whose echo `state` has not brought back yet
-  const known = new Set(); // the answers this page posted, which `state` may still echo
+  const typed = new Set(); // sections whose comment the user typed and `state` does not hold yet
   for (const section of SECTIONS) {
     const block = document.createElement("section");
     const heading = document.createElement("h2");
@@ -88,73 +87,53 @@
     field.placeholder = "Comment on this section (optional)";
     field.setAttribute("aria-label", `Comment on ${section.title}`);
     field.dataset.id = `comment-${section.id}`;
-    // What the user types goes into the value, never into the summary.
+    // Typing only changes what the page shows: a comment goes with the decision, never on its own.
     field.addEventListener("input", () => {
-      unechoed.add(section.id);
-      handOver(chosen());
+      typed.add(section.id);
+      render();
     });
-    field.addEventListener("change", () => render(false)); // leaving a field is no news from the shell
     fields.set(section.id, field);
     block.append(heading, text, field);
     document.getElementById("document").append(block);
   }
   const decisionButtons = [...document.querySelectorAll("[data-decision]")];
   const held = () => questionOf(QUESTION)?.answer?.value ?? null;
-  const chosen = () => decisionButtons.find((button) => button.getAttribute("aria-pressed") === "true")?.dataset.decision ?? null;
+  const commentOf = (value, id) => value?.comments?.find((comment) => comment.section === id)?.text ?? "";
 
-  // An answer exists once a decision is taken; comments typed before it go with it.
+  // The decision's button is the confirm control: its click hands over the decision and the comments
+  // typed so far, which the user's text goes into (the value), never into the summary.
   function handOver(decision) {
-    if (!decision) return;
     const comments = SECTIONS.flatMap((section) => {
       const text = fields.get(section.id).value.trim();
       return text ? [{ section: section.id, text }] : [];
     });
     const count = comments.length === 1 ? "1 comment" : `${comments.length} comments`;
-    if (!isLocked(QUESTION)) known.add(JSON.stringify({ decision, comments }));
     answer(QUESTION, { decision, comments }, `${DECISIONS[decision]}, ${count}`);
   }
   for (const button of decisionButtons) {
-    button.addEventListener("click", () => {
-      for (const other of decisionButtons) other.setAttribute("aria-pressed", String(other === button));
-      handOver(button.dataset.decision);
-    });
+    button.addEventListener("click", () => handOver(button.dataset.decision));
   }
 
-  // A `state` that is final, or holds an answer this page never posted, shows the shell took none of
-  // the typed comments: `state` takes over.
-  function reconcile() {
-    if (unechoed.size === 0) return;
-    if (isLocked(QUESTION) || !known.has(JSON.stringify(held()))) {
-      unechoed.clear();
-      known.clear();
-    }
-  }
-
-  let shown = null; // the answer the last render drew
-  function render(fromShell = true) {
-    if (fromShell) reconcile();
+  function render() {
     const value = held();
     const locked = isLocked(QUESTION);
     for (const button of decisionButtons) {
       button.setAttribute("aria-pressed", String(value?.decision === button.dataset.decision));
       button.disabled = locked;
     }
-    if (shown && !value) unechoed.clear();
     for (const [id, field] of fields) {
-      const held = value?.comments?.find((comment) => comment.section === id)?.text ?? "";
-      if (unechoed.has(id) && held === field.value.trim()) unechoed.delete(id);
-      // A comment the user typed stays theirs until `state` echoes it; then `state` takes over.
-      // Comments typed before the decision have no answer yet: they stay until the shell drops one.
-      if (document.activeElement !== field && !unechoed.has(id) && (value || shown || locked)) field.value = held;
+      // A comment typed stays the user's until `state` holds the same text, or the question is final.
+      if (locked || (typed.has(id) && commentOf(value, id) === field.value.trim())) typed.delete(id);
+      if (document.activeElement !== field && !typed.has(id)) field.value = commentOf(value, id);
       field.disabled = locked;
     }
-    shown = value;
     const question = questionOf(QUESTION);
     document.getElementById("status").textContent =
       state?.closed ? "This session is closed."
       : question?.status === "answered" ? "Sent. The answer is final."
       : question?.status === "declined" ? "Declined."
-      : value ? "Ready to send: use “Review and send” in the header." : "Approve or ask for changes to answer.";
+      : typed.size > 0 ? (value ? "Comments changed: press your decision again to confirm them." : "Approve or ask for changes to answer with your comments.")
+      : value ? "Confirmed. Ready to send: use “Review and send” in the header." : "Approve or ask for changes to answer.";
   }
 
   render();
