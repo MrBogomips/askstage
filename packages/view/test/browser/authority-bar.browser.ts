@@ -54,7 +54,7 @@ describe("D8: Send sends what the review shows", () => {
   test("D8: a page cannot swap an answer under the click: the second of the opening, the answer left out, the marks and a stale Send", async () => {
     // The page's answers are the session's drafts changing under the shell: this claim is the shell's hold, marks
     // and stale Send, which do not depend on how the answer came. That a page's answer needs the user's act is
-    // D12; a click in the page's frame would also close an open review, which this test keeps pinned.
+    // D12; the review is a modal dialog, under which the page's frame takes no input, so a page's answer could not be made in it either.
     const SUMMARY = "Keep the customer data";
     const { ask, board } = await openProbe("d8");
     const sentSoFar = async () => (await world.session.collect(ask)).events.length;
