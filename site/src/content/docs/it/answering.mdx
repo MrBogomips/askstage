@@ -3,37 +3,13 @@ title: "Rispondere alle domande sulla bacheca di AskStage"
 description: "Rispondi su una pagina o a una domanda semplice, controlla che cosa verrà inviato, poi invia, rimanda o declina, o chiedi prima all'agente di cambiarla."
 ---
 
+import QuestionStates from "../../../components/QuestionStates.astro";
+
 Rispondere richiede due passaggi: prima dai la risposta sulla pagina, poi la invii. Finché non la invii, resta una bozza visibile solo a te e alla bacheca.
 
 ## <a id="states" />Gli stati di una domanda
 
-```mermaid
-stateDiagram-v2
-  direction LR
-  accTitle: Gli stati di una domanda
-  accDescr: Una domanda nasce aperta. Rispondere sulla pagina la rende pronta da inviare, e Send la rende inviata. Postpone mette da parte una domanda aperta o pronta, a cui puoi ancora rispondere. Decline la chiude senza risposta. Una domanda non inviata quando la sessione si chiude torna all'agente come senza risposta.
-  state "Aperta" as open
-  state "Pronta da inviare" as ready
-  state "Inviata" as sent
-  state "Rimandata" as postponed
-  state "Declinata" as declined
-  state "Senza risposta" as unanswered
-  [*] --> open
-  open --> ready: rispondi
-  ready --> sent: Send
-  open --> postponed: Postpone
-  ready --> postponed: Postpone
-  postponed --> ready: rispondi
-  open --> declined: Decline
-  ready --> declined: Decline
-  postponed --> declined: Decline
-  open --> unanswered: la sessione si chiude
-  ready --> unanswered: la sessione si chiude
-  postponed --> unanswered: la sessione si chiude
-%% ink1: sent
-%% ink3: declined
-%% hot: ready>sent
-```
+<QuestionStates lang="it" />
 
 Nell'elenco delle domande lo stato compare sotto il titolo ("Ready to send", "Sent", "Postponed", "Declined", "Not answered"); una domanda aperta mostra solo il titolo. Gli stati "Inviata" e "Declinata" sono definitivi per la sessione. Una domanda di cui hai chiesto la modifica mostra "Change asked · rewriting" finché l'agente non la riscrive. La legenda è in **What the marks mean**, nel menu **Help**: vedi [L'avanzamento e i suoi segni](/askstage/it/look/#progress).
 

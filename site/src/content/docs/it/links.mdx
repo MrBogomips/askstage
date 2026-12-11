@@ -12,22 +12,11 @@ import fileChatDark from "../../../assets/screenshots/file-chat-dark.png";
 import fileChatLight from "../../../assets/screenshots/file-chat-light.png";
 import fileThreadDark from "../../../assets/screenshots/file-thread-dark.png";
 import fileThreadLight from "../../../assets/screenshots/file-thread-light.png";
+import LinkOpens from "../../../components/LinkOpens.astro";
 
 Una domanda rimanda spesso a qualcosa che vuoi leggere prima: una specifica, un foglio di calcolo, il codice di cui parla. L'agente allega questi riferimenti come **link**, per l'intera sessione o per una singola domanda, e la bacheca apre un link solo quando premi il comando corrispondente.
 
-```mermaid
-flowchart LR
-  accTitle: Che cosa apre un link
-  accDescr: L'agente dichiara un link. Compare nella finestra Links o come citazione nella domanda. Niente si apre finché non lo premi. Allora una pagina web si apre in una nuova scheda, un file Markdown o sorgente si apre accanto alla domanda, e un documento si apre nella sua applicazione.
-  agent[L'agente dichiara un link] --> list[Finestra Links o citazione]
-  list --> you{Lo premi tu}
-  you --> web[Pagina web: nuova scheda]
-  you --> read[File Markdown o sorgente: accanto alla domanda]
-  you --> app[Documento: la sua applicazione]
-%% ink1: you
-%% ink2: read
-%% hot: list>you
-```
+<LinkOpens lang="it" />
 
 ## <a id="where" />Dove compaiono i link
 

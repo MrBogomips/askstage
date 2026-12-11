@@ -1,0 +1,64 @@
+---
+// A message from the board to the agent (chat page): three lifelines, the message, its delivery, the
+// "Not read by the agent yet" mark on the board until the agent picks it up, and the reply.
+import { pickLabels } from "@mrbogomips/components";
+import StageFigure from "./stage/StageFigure.astro";
+import StageNode from "./stage/StageNode.astro";
+import StageArrow from "./stage/StageArrow.astro";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "A message from the board to the agent",
+    desc: "You write in the chat and press Enter. The message shows as not read by the agent yet until the agent picks it up. The agent replies in the chat at once, or rewrites the page when you asked for a change.",
+    you: "You",
+    board: "Board",
+    agent: "Agent",
+    message: "message, Enter",
+    delivered: "delivered",
+    unread: "Not read by the agent yet",
+    reply: "reply, or a rewritten page",
+    thread: "“Agent” in the thread",
+  },
+  it: {
+    title: "Un messaggio dalla bacheca all'agente",
+    desc: "Scrivi in chat e premi Invio. Il messaggio risulta non ancora letto dall'agente finché l'agente non lo prende. L'agente risponde subito in chat, o riscrive la pagina quando hai chiesto una modifica.",
+    you: "Tu",
+    board: "Bacheca",
+    agent: "Agente",
+    message: "messaggio, Invio",
+    delivered: "consegnato",
+    unread: "Not read by the agent yet",
+    reply: "risposta, o pagina riscritta",
+    thread: "“Agent” nel thread",
+  },
+};
+
+const { lang } = Astro.props;
+const t = pickLabels(TEXT, lang, "ChatMessage");
+const X = { you: 90, board: 320, agent: 550 };
+const top = 64;
+const bottom = 318;
+---
+<StageFigure title={t.title} description={t.desc} width={640} height={330} lang={lang} id={`as-chat-${lang}`}>
+  {Object.values(X).map((x) => <path class="as-lifeline" d={`M${x} ${top} V${bottom}`} />)}
+
+  <StageNode x={X.you - 60} y={20} w={120} h={44} title={t.you} />
+  <StageNode x={X.board - 70} y={20} w={140} h={44} title={t.board} main />
+  <StageNode x={X.agent - 60} y={20} w={120} h={44} title={t.agent} ink={2} />
+
+  <StageArrow points={[[X.you, 112], [X.board - 6, 112]]} hot label={{ x: (X.you + X.board) / 2, y: 102, text: t.message }} />
+  <StageArrow points={[[X.board + 6, 150], [X.agent, 150]]} label={{ x: (X.board + X.agent) / 2, y: 140, text: t.delivered }} />
+
+  <g class="mb-dg-node as-ink3">
+    <rect class="as-node" x={X.board - 104} y="172" width="208" height="34" />
+    <path class="as-inkline" d={`M${X.board - 104} 172 V206`} />
+    <text class="as-m" x={X.board} y="194" font-size="12.5" text-anchor="middle">{t.unread}</text>
+  </g>
+
+  <StageArrow points={[[X.agent, 244], [X.board + 6, 244]]} dashed label={{ x: (X.board + X.agent) / 2, y: 234, text: t.reply }} />
+  <StageArrow points={[[X.board - 6, 286], [X.you, 286]]} dashed label={{ x: (X.you + X.board) / 2, y: 276, text: t.thread }} />
+</StageFigure>

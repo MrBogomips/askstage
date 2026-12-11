@@ -1,0 +1,72 @@
+---
+// The states of a question (answering page): open, ready and postponed in one group, since Decline and
+// the session's close leave from any of the three; Send, the hot edge, is the one way to Sent.
+import { pickLabels } from "@mrbogomips/components";
+import StageFigure from "./stage/StageFigure.astro";
+import StageNode from "./stage/StageNode.astro";
+import StageArrow from "./stage/StageArrow.astro";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "The states of a question",
+    desc: "A question starts open. Answering it on the page makes it ready to send, and Send makes it sent. Postpone sets an open or ready question aside, and you can still answer it. Decline ends it without an answer. A question that is not sent when the session closes goes back to the agent as not answered.",
+    open: "Open",
+    ready: "Ready to send",
+    sent: "Sent",
+    postponed: "Postponed",
+    declined: "Declined",
+    unanswered: "Not answered",
+    answer: "you answer",
+    postpone: "Postpone",
+    send: "Send",
+    decline: "Decline",
+    closes: "session closes",
+    group: "not sent yet",
+  },
+  it: {
+    title: "Gli stati di una domanda",
+    desc: "Una domanda nasce aperta. Rispondere sulla pagina la rende pronta da inviare, e Send la rende inviata. Postpone mette da parte una domanda aperta o pronta, a cui puoi ancora rispondere. Decline la chiude senza risposta. Una domanda non inviata quando la sessione si chiude torna all'agente come senza risposta.",
+    open: "Aperta",
+    ready: "Pronta da inviare",
+    sent: "Inviata",
+    postponed: "Rimandata",
+    declined: "Declinata",
+    unanswered: "Senza risposta",
+    answer: "rispondi",
+    postpone: "Postpone",
+    send: "Send",
+    decline: "Decline",
+    closes: "la sessione si chiude",
+    group: "non ancora inviata",
+  },
+};
+
+const { lang } = Astro.props;
+const t = pickLabels(TEXT, lang, "QuestionStates");
+---
+<StageFigure title={t.title} description={t.desc} width={680} height={316} lang={lang} id={`as-states-${lang}`}>
+  <rect class="as-group" x="44" y="30" width="404" height="214" />
+  <text class="as-tag" x="56" y="234" font-size="11.5">{t.group}</text>
+
+  <circle class="as-start" cx="22" cy="78" r="6" />
+  <StageArrow points={[[28, 78], [64, 78]]} />
+
+  <StageArrow points={[[180, 78], [264, 78]]} label={{ x: 222, y: 68, text: t.answer }} />
+  <StageArrow points={[[122, 100], [190, 170]]} />
+  <StageArrow points={[[316, 100], [270, 170]]} label={{ x: 226, y: 140, text: t.postpone }} />
+  <StageArrow points={[[296, 170], [350, 100]]} label={{ x: 336, y: 144, text: t.answer, anchor: "start" }} />
+  <StageArrow points={[[424, 78], [508, 78]]} hot label={{ x: 466, y: 68, text: t.send }} />
+  <StageArrow points={[[448, 172], [508, 172]]} label={{ x: 478, y: 162, text: t.decline }} />
+  <StageArrow points={[[260, 244], [260, 278], [508, 278]]} label={{ x: 386, y: 270, text: t.closes }} />
+
+  <StageNode x={64} y={56} w={116} h={44} title={t.open} />
+  <StageNode x={264} y={56} w={160} h={44} title={t.ready} />
+  <StageNode x={158} y={170} w={150} h={44} title={t.postponed} />
+  <StageNode x={508} y={56} w={150} h={44} title={t.sent} main />
+  <StageNode x={508} y={150} w={150} h={44} title={t.declined} ink={3} />
+  <StageNode x={508} y={256} w={150} h={44} title={t.unanswered} shape="box" />
+</StageFigure>

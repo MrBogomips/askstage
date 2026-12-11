@@ -3,21 +3,15 @@ title: "Aprire la bacheca di AskStage dalla tua rete"
 description: "Attiva l'accesso LAN per aprire la bacheca di AskStage da un altro dispositivo della tua rete: il rischio, l'impostazione, che cosa fa e che cosa no."
 ---
 
+import LanAccess from "../../../components/LanAccess.astro";
+
 :::caution[La bacheca viaggia senza cifratura]
 Con l'accesso LAN attivo, la bacheca usa HTTP in chiaro, senza cifratura. Chiunque possa leggere il traffico della rete può vedere domande e risposte. Da quel traffico può anche copiare il link della bacheca e **rispondere e scrivere in chat al posto tuo**: l'agente legge la chat come tue istruzioni. Attiva l'accesso LAN solo su una rete in cui ti fidi di tutti. Non usarlo mai su una rete pubblica o condivisa.
 :::
 
 Per impostazione predefinita la bacheca risponde solo su `127.0.0.1`, sul computer dove gira Claude Code. L'accesso LAN ti permette di aprirla da un altro dispositivo della rete, come un tablet accanto al portatile.
 
-```mermaid
-flowchart LR
-  accTitle: La bacheca con l'accesso LAN attivo
-  accDescr: La bacheca ascolta su 127.0.0.1 per il browser di questo computer, e sull'indirizzo che hai impostato per un dispositivo della tua rete. Il traffico verso l'altro dispositivo non è cifrato.
-  board[Bacheca su questo computer] --- local[127.0.0.1: il browser di questo computer]
-  board -.->|senza cifratura| lan[192.168.1.20: il tuo tablet]
-%% ink1: board
-%% ink3: lan
-```
+<LanAccess lang="it" />
 
 ## <a id="turn-on" />Attivare l'accesso LAN
 

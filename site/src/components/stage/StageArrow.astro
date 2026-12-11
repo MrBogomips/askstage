@@ -1,0 +1,26 @@
+---
+// An edge of a docs diagram: a polyline ending in a drawn head (no marker, so no id to collide when the
+// zoom viewer copies the diagram), plain, dashed (what the diagram says a dash means: a reply, an
+// unencrypted link) or hot (the one edge that matters most), with an optional label on a halo of the
+// ground colour. headless draws a plain line. An arrow into the main node is drawn after the nodes and
+// ends on the node, so it reaches it in reading mode too, where the ink offset is hidden.
+import { arrow, type Point } from "@mrbogomips/components";
+
+interface Props {
+  points: readonly Point[];
+  hot?: boolean;
+  dashed?: boolean;
+  headless?: boolean;
+  label?: { x: number; y: number; text: string; anchor?: "start" | "middle" | "end" };
+}
+
+const { points, hot = false, dashed = false, headless = false, label } = Astro.props;
+const { line, head } = headless
+  ? { line: points.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x} ${y}`).join(" "), head: undefined }
+  : arrow(points, 10);
+---
+<g class:list={["as-arrow", hot && "as-hot"]}>
+  <path class:list={["as-line", dashed && "as-dash"]} d={line} />
+  {head && <path class="as-head" d={head} />}
+  {label && <text class="as-elabel" x={label.x} y={label.y} font-size="12.5" text-anchor={label.anchor ?? "middle"}>{label.text}</text>}
+</g>

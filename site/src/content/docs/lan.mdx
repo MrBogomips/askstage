@@ -3,21 +3,15 @@ title: "Opening the AskStage board from your network"
 description: "Turn on LAN access to open the AskStage board from another device on your network: the risk, the setting, what it does and what it leaves out."
 ---
 
+import LanAccess from "../../components/LanAccess.astro";
+
 :::caution[LAN access is unencrypted]
 With LAN access on, the board is served over plain, unencrypted HTTP. Anyone who can see your network traffic can read your questions and answers. They can also copy the board's link from that traffic and **answer and write in the chat as you**. Your agent reads the chat as your instructions. Turn LAN access on only on a network where you trust everyone. Never use it on a public or shared network.
 :::
 
 By default, the board listens only on `127.0.0.1` on the machine where Claude Code runs. LAN access lets you open it from another device on your network, such as a tablet beside your laptop.
 
-```mermaid
-flowchart LR
-  accTitle: The board with LAN access on
-  accDescr: The board listens on 127.0.0.1 for the browser on this machine, and on the address you set for a device on your network. The traffic to the other device is unencrypted.
-  board[Board on this machine] --- local[127.0.0.1: this machine's browser]
-  board -.->|unencrypted| lan[192.168.1.20: your tablet]
-%% ink1: board
-%% ink3: lan
-```
+<LanAccess lang="en" />
 
 ## <a id="turn-on" />Turn LAN access on
 

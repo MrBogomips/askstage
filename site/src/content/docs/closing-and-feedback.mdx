@@ -3,6 +3,8 @@ title: "Closing the AskStage board and sending feedback"
 description: "How an AskStage session ends, what happens to unsent answers, what the Help menu holds, and where to report a bug or give feedback from the board."
 ---
 
+import CloseSession from "../../components/CloseSession.astro";
+
 A session ends once and never reopens. If the agent needs more, it asks again on a new board. What matters at the end is what happens to the answers you have not sent.
 
 ## <a id="closing" />Closing the board
@@ -11,22 +13,7 @@ A session ends once and never reopens. If the agent needs more, it asks again on
 
 Press **Close session** in the header at any time.
 
-```mermaid
-flowchart LR
-  accTitle: Closing the session yourself
-  accDescr: Close session closes at once when no answer is ready. With answers ready and not sent, a dialog offers Cancel, Close without sending, and Send and close.
-  close[Close session] --> ready{Answers ready?}
-  ready -- no --> closed[Session closed]
-  ready -- yes --> dialog[Send them first?]
-  dialog --> cancel[Cancel]
-  dialog --> drop[Close without sending]
-  dialog --> send[Send and close]
-  drop --> closed
-  send --> closed
-%% ink1: closed
-%% ink2: send
-%% hot: send>closed
-```
+<CloseSession lang="en" />
 
 Any questions still open go back to the agent as not answered, so it knows which ones you left.
 

@@ -1,0 +1,45 @@
+---
+// The board with LAN access on (LAN page): the board listens on loopback for this machine's browser and
+// on the address you set for a device on your network; that second path, dashed, is unencrypted.
+import { pickLabels } from "@mrbogomips/components";
+import StageFigure from "./stage/StageFigure.astro";
+import StageNode from "./stage/StageNode.astro";
+import StageArrow from "./stage/StageArrow.astro";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "The board with LAN access on",
+    desc: "The board listens on 127.0.0.1 for the browser on this machine, and on the address you set for a device on your network. The traffic to the other device is unencrypted.",
+    board: "Board",
+    boardDetail: "on this machine",
+    local: "this machine's browser",
+    lan: "your tablet",
+    unencrypted: "unencrypted",
+  },
+  it: {
+    title: "La bacheca con l'accesso LAN attivo",
+    desc: "La bacheca ascolta su 127.0.0.1 per il browser di questo computer, e sull'indirizzo che hai impostato per un dispositivo della tua rete. Il traffico verso l'altro dispositivo non è cifrato.",
+    board: "Bacheca",
+    boardDetail: "su questo computer",
+    local: "il browser di questo computer",
+    lan: "il tuo tablet",
+    unencrypted: "senza cifratura",
+  },
+};
+
+const { lang } = Astro.props;
+const t = pickLabels(TEXT, lang, "LanAccess");
+---
+<StageFigure title={t.title} description={t.desc} width={640} height={196} lang={lang} id={`as-lan-${lang}`}>
+
+  <StageNode x={20} y={70} w={180} h={56} title={t.board} detail={t.boardDetail} main />
+  <StageNode x={400} y={18} w={230} h={56} title="127.0.0.1" detail={t.local} mono />
+  <StageNode x={400} y={122} w={230} h={56} title="192.168.1.20" detail={t.lan} mono ink={3} />
+
+  <StageArrow points={[[200, 86], [300, 86], [300, 46], [400, 46]]} headless />
+  <StageArrow points={[[200, 110], [300, 110], [300, 150], [400, 150]]} dashed label={{ x: 350, y: 140, text: t.unencrypted }} />
+</StageFigure>

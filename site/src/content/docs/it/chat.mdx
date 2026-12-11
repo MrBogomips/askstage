@@ -3,21 +3,11 @@ title: "La chat e lo stato dell'agente in AskStage"
 description: "Scrivi al tuo agente dalla bacheca di AskStage, leggi le sue risposte e segui che cosa sta facendo con lo stato dell'agente e la sua riga di attività."
 ---
 
+import ChatMessage from "../../../components/ChatMessage.astro";
+
 Alcune domande richiedono un chiarimento prima di rispondere: manca un'opzione, una cifra sembra sbagliata o vuoi sapere perché l'agente te lo chiede. Con la chat a destra puoi scrivergli senza uscire dalla bacheca.
 
-```mermaid
-sequenceDiagram
-  accTitle: Un messaggio dalla bacheca all'agente
-  accDescr: Scrivi in chat e premi Invio. Il messaggio risulta non ancora letto dall'agente finché l'agente non lo prende. L'agente risponde subito in chat, o riscrive la pagina quando hai chiesto una modifica.
-  participant you as Tu
-  participant board as Bacheca
-  participant agent as Agente
-  you->>board: messaggio, Invio
-  board->>agent: consegnato
-  Note over board: "Not read by the agent yet"
-  agent->>board: risposta, o pagina riscritta
-  board->>you: "Agent" nel thread
-```
+<ChatMessage lang="it" />
 
 ## <a id="column" />La colonna della chat
 
