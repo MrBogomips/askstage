@@ -17,6 +17,7 @@ In this order: what is being decided, in one or two sentences; what constrains i
 
 The reference view opens a Markdown file at the heading an anchor names, with "Cited section / Whole file", or at the lines a target ends in, marked. An anchor that names no heading opens the file at its top with "This document has no heading for …": the user lands on the wrong place.
 
+- **Every target whole, so it opens wherever the board runs.** A web address with its scheme and host: `https://github.com/owner/repo/pull/232`, never `#232`, `www.…` or a relative address. A file by its whole path from the project root: `design/specs/epics.md:548`, never a bare name (`epics.md`), `./`, `../` or a path from the folder you work in; never a `/` or `~` path, which the board refuses and which would show the user's folders. Check the path with `ls` from the project root before you ask.
 - **Prefer the heading.** When what you cite has a heading of its own (a requirement `#### REQ-001: …`, a decision, a section), link the heading, not its lines: the view shows the whole section, and the anchor stays right when the file changes above it.
 - **Find the heading, do not guess it:** `grep -nE '^#{1,6} ' specs/requirements.md`, and make the slug from the text after the `#`s, as GitHub does:
   1. lower case;
@@ -39,7 +40,7 @@ The reference view opens a Markdown file at the heading an anchor names, with "C
 
 - Can the user answer without leaving the board?
 - Is every ID one click from its sentence, or said in words? Is any file still in a code span?
-- Does every `#anchor` match a heading you read with `grep`, and every `:lines` the passage?
+- Is every target whole (a path from the project root, an `https://` address)? Does every `#anchor` match a heading you read with `grep`, and every `:lines` the passage?
 - Would a table or a diagram replace a paragraph?
 - Are the options still short?
 - Does a linked document say something better than this text? Then link it.

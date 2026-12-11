@@ -68,7 +68,7 @@ Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `t
 
 ## Write to the weight of the question
 
-A light question stays one sentence and its options. Test: must the user open or recall something to answer? Bring it in. Never a bare ID or a file in a code span: link it (heading `file.md#slug`, passage `file:12-25`, issue by URL), else say what it is. Before a heavy one or an anchor, read [references/rich-questions.md](references/rich-questions.md).
+A light question stays one sentence and its options. Test: must the user open or recall something to answer? Bring it in. Never a bare ID or a file in a code span: link it, whole: a path from the project root (`file.md#slug`, `file:12-25`) or an `https://` URL; else say what it is. Before a heavy one or an anchor, read [references/rich-questions.md](references/rich-questions.md).
 
 ## Limits
 
