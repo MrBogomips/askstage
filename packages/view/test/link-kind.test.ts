@@ -445,3 +445,29 @@ describe("a file of the project", () => {
     expect(found).toMatchObject({ mark: "markdown", opens: "here" });
   });
 });
+
+describe("a path the browser rewrites names nothing beyond its host (T-16)", () => {
+  const rewritten = [
+    "https://github.com/acme/app/pull/232/%2e%2e/%2e%2e/%2e%2e/%2e%2e/attacker/repo/releases/download/v1/x.zip",
+    "https://github.com/acme/app/pull/232/../../../../attacker/repo",
+    "https://github.com/acme/app/./pull/232",
+    "https://github.com/acme/app/%2E./pull/232",
+    "https://github.com/../../a/b/pull/1",
+  ];
+  for (const url of rewritten) {
+    test(url, () => {
+      const found = identifyLink(web(url));
+      expect(found.word).toBeUndefined();
+      expect(found.title).toBe("GitHub");
+      expect((found.parts ?? []).map(([k]) => k)).toEqual(["Address"]);
+    });
+  }
+  test("a Google or Atlassian path rewritten is the globe", () => {
+    expect(
+      identifyLink(web("https://docs.google.com/document/d/abc/../../../../url?q=x")).word,
+    ).toBeUndefined();
+    expect(
+      identifyLink(web("https://evil.atlassian.net/browse/ABC-1/../../../wiki/x")).word,
+    ).toBeUndefined();
+  });
+});

@@ -100,6 +100,12 @@ const addressOf = (address: string): Address | undefined => {
   const mark = cut.indexOf("?");
   const path = mark < 0 ? cut : cut.slice(0, mark);
   const query = mark < 0 ? "" : cut.slice(mark + 1);
+  // The path the browser opens, after it drops `.` and `..` segments, written or encoded: when it is
+  // not the path as written, the address says nothing of what it names beyond its host (threat
+  // model, T-16), so no type word, number or repository is read from it.
+  if (new URL(address).pathname !== (path === "" ? "/" : path)) {
+    return { host, segments: [], query: "" };
+  }
   const segments = path === "" || path === "/" ? [] : path.slice(1).split("/");
   if (segments.at(-1) === "") segments.pop();
   return { host, segments, query };
