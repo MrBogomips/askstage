@@ -3,6 +3,14 @@ title: "Links to documents and web pages on the board"
 description: "Read a specification the agent points to, open a document in its application or a web page in a new tab, from the AskStage board's Links dialog."
 ---
 
+import { Picture } from "astro:assets";
+import fileFormattedDark from "../../assets/screenshots/file-formatted-dark.png";
+import fileFormattedLight from "../../assets/screenshots/file-formatted-light.png";
+import fileChatDark from "../../assets/screenshots/file-chat-dark.png";
+import fileChatLight from "../../assets/screenshots/file-chat-light.png";
+import fileThreadDark from "../../assets/screenshots/file-thread-dark.png";
+import fileThreadLight from "../../assets/screenshots/file-thread-light.png";
+
 A question often refers to something you want to read first: a specification, a sheet of figures, or the relevant code. The agent attaches these as links to the whole session or to a single question, and the board opens a link only when you select it.
 
 ```mermaid
@@ -92,6 +100,13 @@ AskStage recognizes the host exactly as written: `github.com.example.org` or a s
 
 A citation can specify lines, such as `src/retry.ts:40-58`, or a heading in a Markdown file. The view shows that part first, marked, with the rest folded. Select **Whole file** to show the entire file.
 
+### <a id="formatted" />Formatted or source
+
+Cited lines of a Markdown file are shown formatted, with a few lines of context around them. **Source** shows them as written.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={fileFormattedDark} alt="A question citing a section of a specification; beside it the cited section is shown formatted: its heading, a paragraph and a table" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={fileFormattedLight} alt="A question citing a section of a specification; beside it the cited section is shown formatted: its heading, a paragraph and a table" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+
 ### <a id="pictures" />Pictures
 
 A picture in your project appears in the document if its path stays inside the project and ends in `png`, `jpg`, `jpeg`, `gif`, or `webp`. A picture from the web, an SVG, an animated picture, or a very large one appears as "Picture not shown" along with its text: nothing is fetched from the web to render a document.
@@ -112,6 +127,19 @@ A link to a heading in the same document scrolls directly to it. You can follow 
 
 If a file cannot be displayed, the view explains why in place of the document: the file is missing, it is larger than 512 KiB (open it in its application), it is not UTF-8 text, or the agent has replaced the links in the meantime. Select **Reload** to try again.
 
+## <a id="enlarged" />The enlarged view and the agent
+
+**Enlarge the view** (⤢) opens the file in a large window, with the chat beside it. A message you send there tells the agent which file and lines you are reading; select a passage, or click a block, to narrow it down.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={fileChatDark} alt="The enlarged view of a specification: a table row selected, and beside it the chat, where the question about that row and the agent's answer are shown" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={fileChatLight} alt="The enlarged view of a specification: a table row selected, and beside it the chat, where the question about that row and the agent's answer are shown" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+**Ask the agent about this** pins a question to a passage, in a Markdown file or in source code alike. The agent's answer appears in the passage's thread.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={fileThreadDark} alt="The enlarged view of a source file: lines 19 to 23 marked, a numbered pin beside them, and in the Threads column the question about them with the agent's answer" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={fileThreadLight} alt="The enlarged view of a source file: lines 19 to 23 marked, a numbered pin beside them, and in the Threads column the question about them with the agent's answer" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+
 ## <a id="application" />Opening a file in its application
 
 **Open in its application** asks your system to open the file with its default application, such as your PDF viewer for a PDF or your spreadsheet program for an `.xlsx` file. The application launches on the machine running the session. AskStage opens only files the agent declared as links and only the Markdown and document types listed in [File types](#types), never a program or a script.
@@ -124,7 +152,7 @@ When you reach a board over the network ([Access from your network](/askstage/la
 
 ## <a id="privacy" />What links tell the agent
 
-Nothing. Reading or opening a link is not reported to the agent, and an agent's page learns nothing about a link's path or address. AskStage reads a linked file only when you ask to view it, and for a Markdown file it reads only the project files and pictures that the file links to. See [Privacy and security](/askstage/privacy/#links).
+Only what you write to it. Reading or opening a link is not reported to the agent; a message you send from the [enlarged view](#enlarged) carries the file's path, the lines and the passage you selected. An agent's page learns nothing about a link's path or address. AskStage reads a linked file only when you ask to view it, and for a Markdown file it reads only the project files and pictures that the file links to. See [Privacy and security](/askstage/privacy/#links).
 
 ## <a id="types" />File types
 
