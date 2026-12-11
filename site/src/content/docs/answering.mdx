@@ -1,129 +1,120 @@
 ---
 title: "Answering questions on the AskStage board"
-description: "How to answer on question pages and plain questions, read the answers drawer and its marks, send, postpone or decline, and ask the agent for a change."
+description: "Answer on a page or a plain question, check what will be sent, then send, postpone or decline, or ask the agent to change the question first."
 ---
 
-On the board, an answer goes through two steps: you give it on a page, then you send it. Until you send, the answer is a draft that only you and the board can see, so you can change your mind, check what will be sent, or ask the agent to change the question first.
+An answer takes two steps: you give it on the page, then you send it. Until you send, it is a draft that only you and the board can see.
 
 ## <a id="states" />The states of a question
 
-The question list shows each question with its number and its title. A state is an icon and words, in one line under the title, and the colour only adds to them. The header's meter shows the same states, one segment for each question, and **What the marks mean**, in the Help menu, explains every mark: see [Progress and its marks](/askstage/look/#progress).
+```mermaid
+stateDiagram-v2
+  direction LR
+  accTitle: The states of a question
+  accDescr: A question starts open. Answering it on the page makes it ready to send, and Send makes it sent. Postpone sets an open or ready question aside, and you can still answer it. Decline ends it without an answer. A question that is not sent when the session closes goes back to the agent as not answered.
+  state "Open" as open
+  state "Ready to send" as ready
+  state "Sent" as sent
+  state "Postponed" as postponed
+  state "Declined" as declined
+  state "Not answered" as unanswered
+  [*] --> open
+  open --> ready: you answer
+  ready --> sent: Send
+  open --> postponed: Postpone
+  ready --> postponed: Postpone
+  postponed --> ready: you answer
+  open --> declined: Decline
+  ready --> declined: Decline
+  open --> unanswered: session closes
+%% ink1: sent
+%% ink3: declined
+%% hot: ready>sent
+```
 
-| State in the list | Meaning |
-|---|---|
-| (the title only) | Open: nothing answered yet. |
-| Ready to send | You gave an answer and have not sent it. |
-| Sent · *summary* | You sent it. A sent answer is final for this session. |
-| Change asked · rewriting | You asked the agent for a change and it has not rewritten the page yet. It stands in the place of the question's state, with a pencil, in the rail and in the strip. |
-| Postponed | You put it off; it stays open. |
-| Declined | You told the agent you will not answer it. This is final. |
-| Not answered | The session closed while the question was still open. |
-
-In the rail, a sent answer's summary follows "Sent"; a step of the strip is too narrow for it, and in a small window keeps the title and the state's icon. Questions that share a page are selected together.
+The question list writes each state under the question's title; an open question shows its title only. Sent and declined are final for the session. A question you asked to change shows "Change asked · rewriting" until the agent rewrites it. The legend is under **What the marks mean** in the Help menu: see [Progress and its marks](/askstage/look/#progress).
 
 ## <a id="pages" />Question pages
 
-A page is an HTML document the agent wrote for one or more questions: a chart with options, sliders with a live outcome, a list to put in order, a document with a comment box per section. The head of the frame around it is one row: "Page by the agent", "Sandboxed", the file name, the numbers of the questions it answers and its revision, with **Links** and their number at its end while the session or the question has links ([Links to documents and pages](/askstage/links/)). In a small window the revision goes first, then the file, then the longer words ("Agent page", "Q 4"); who made the page, "Sandboxed" and the question are always there. Once the session is closed the head also says "Read-only".
+A page is an HTML document the agent wrote for one or more questions: a chart with options, sliders with a live outcome, a list to put in order, a document to comment on. Work on it as it asks.
 
-A page can draw anything, including a button that looks like one of the board's. The board's real controls, **Send**, **Postpone**, **Decline…**, **Close session** and the chat, are always outside the page's frame. Do not trust a button inside a page that claims to be one of them, and never type a password or a key into a page.
+:::caution[Trust the board's controls, not the page's]
+**Send**, **Postpone**, **Decline…**, **Close session** and the chat are always outside the page's frame. A page can draw a button that looks like one of them: do not trust it, and never type a password or a key into a page.
+:::
 
 ## <a id="plain" />The plain question
 
-A question that needs only a text and a few options has no page. AskStage draws it in the same frame, headed "Plain question · drawn by the shell":
-
-- the question's text;
-- its options, as buttons; an option the agent recommends is tagged "Recommended", but nothing starts chosen;
-- you choose one option, or several when the question allows it;
-- a free answer box, labelled "Or write your own answer", unless the agent turned it off.
-
-The text and each option's description are Markdown: headings, emphasis, lists, quotations, code, tables. Markup written in the text shows as characters, and a picture shows as "Picture not shown". A long text scrolls in its own box while the options and the free answer stay at the foot.
-
-A link the agent writes in the text or in an option's description is a small control in the sentence: an icon for its kind, then the agent's words. Point at it to read its kind and whole target, for example "Markdown file: docs/requirements.md#fr-12". One click opens a web page in a new tab, asks your system to open a document, or opens a Markdown file or a source file beside the question. A line under the head says what happened ("Opened in a new tab: …", "Asked your system to open …", or why nothing opened). A citation does nothing for a second after the question is drawn. On a board reached over the network a document cannot be opened in an application: its citation opens the Links dialog at that link. [Links to documents and pages](/askstage/links/#citations) has the rest.
-
-A free answer reaches the answers drawer a moment after you stop typing, and at once when you leave the box.
+A question that needs only a text and a few options has no page: AskStage draws it, headed "Plain question · drawn by the shell". Choose an option (or several, when the question allows it), or write your own answer in the box below. An option tagged "Recommended" is only a suggestion: nothing starts chosen. A link in the text opens with one click: see [Citations in a question's text](/askstage/links/#citations).
 
 ## <a id="answers-bar" />The answers drawer
 
-Every answer you give, on a page or a plain question, becomes a card in the answers drawer, at the bottom edge of the page. At rest the drawer is only a tab, near the right corner, that says what is ready: "No answers ready", "3 ready", "3 ready · 1 changed", or "Nothing left to answer" when every question of the page is settled. Point at the tab to preview the cards; the preview has no command.
-
-Click the tab (or press Enter or Space on it) to step from closed to open, to pinned, to closed again; the tab's last icon says which step comes next: "Open the answers", "Pin the answers", "Close the answers". An open drawer closes at your first click in the page; a pinned one stays until you close it. Escape closes it and returns the focus to the tab. Showing another question closes it too.
-
-The open drawer shows the cards and the commands **Decline…**, **Postpone** and **Send these answers**. A card holds AskStage's marks, the question's title, the summary, and the exact value on request. A new answer makes the tab pulse twice (not with animation off or reduced motion). A closed session has no tab and no drawer.
+Every answer you give becomes a card in the answers drawer, at the bottom edge of the page. Closed, it is a tab that says what is ready ("3 ready"). Click the tab to open it, again to pin it, again to close it. The open drawer holds the cards and the commands **Decline…**, **Postpone** and **Send these answers**.
 
 ### <a id="marks" />The marks on a card
 
-The marks are written by AskStage, never by the page, and tell you where the answer came from and whether it moved:
+AskStage, never the page, writes a mark on each card that says where the answer came from:
 
 | Mark | Meaning |
 |---|---|
-| Produced by the page | The page's script handed over this answer. |
+| Produced by the page | The page's script handed it over. |
 | Typed in the shell | You entered it in a plain question. |
-| Produced by an earlier version of the page | The agent rewrote the page after you answered; the new version has not handed the answer over again. |
-| just changed | The page handed over or changed this answer a moment ago. |
-| changed · read again | You had opened the value, and the page changed it afterwards. It stays until you open or close the value again. A screen reader and a tooltip give it in full: "changed since you read the value: read it again". |
-| the value holds characters that do not show: they are spelled out in the value | Hidden characters, such as direction marks, are in the answer. The value view writes each one out as its code, for example `⟨U+200F⟩`. |
+| Produced by an earlier version of the page | The agent rewrote the page after you answered. Read it before you send it. |
+| just changed · changed · read again | The page changed the answer a moment ago, or after you read its value. |
 
 ### <a id="value" />Reading the exact value
 
-The summary is one line the page wrote to describe your answer. The agent acts on the **value**, and a page can describe one thing and hand over another. Open **Value the agent will receive** on a card of the pinned drawer to read exactly what will be sent. When an answer matters, read its value before you send it.
+The card's summary is one line the page wrote. The agent acts on the **value**, and a page can describe one thing and hand over another. Open **Value the agent will receive** on a card to read exactly what will be sent. When an answer matters, read its value first.
 
 ## <a id="send" />Sending your answers
 
-**Send these answers**, in the answers drawer, sends the ready answers of the page on screen; with several ready it names their number, as in **Send these 3 answers**. Only answers you send reach the agent; a sent answer is final for the session. With **Next question after Send** on in the [View menu](/askstage/look/#view), the board then selects the next question still to answer.
+**Send these answers**, in the drawer, sends the ready answers of the page on screen. Only answers you send reach the agent.
 
-The board sends what the cards show when you click, then the drawer closes and the focus returns to its tab. For one second after you open the drawer, Send, **Postpone** and **Decline…** do nothing. Send stays off, with a note, until every card has been in view; scroll a tall card through. A click on it before then says "Not sent yet: some answers have not been shown. Scroll them into view, then send." If the page changes an answer after you read its value, the card says "changed · read again" and has to be in view again before Send works.
-
-For about a second after a page hands over or changes an answer, sending is held too. A click in that second sends nothing and says "Not sent: an answer changed a moment ago. Read the answers, then send again." A Send reached while the View or the Help menu is still open closes the menu and sends nothing; it says "Not sent: a menu was open over the answers. Read the answers, then send again."
+Send waits until every card has been in view, and holds for a second after a page changes an answer, so you never send something you have not seen. The note above the drawer says what it is waiting for.
 
 ### <a id="send-all" />Send n answers
 
-**Send n answers**, in the header, sends every ready answer of the board, from every page. When every ready answer belongs to the page on screen, it opens the answers drawer pinned, and you read the cards and press **Send these answers** there. In a narrow window, where the chat has the place of the page, it first brings the page back. When answers are ready on other pages too, it first lists them, each with its mark of origin and its value on request. An answer a page changed in the last second is left out and named: read it, then send it from the list again. The list does not change while it is open; if an answer changes meanwhile, nothing is sent and you are asked to open the list again.
+**Send n answers**, in the header, sends every ready answer of the board. When some belong to other pages, it lists them first for you to read.
 
 ## <a id="postpone" />Postponing a question
 
-**Postpone** puts off the open questions of the page on screen, or the plain question on screen. They stay open for later, and a ready answer you had not sent is dropped. The agent learns that you postponed them and may come back to them.
+**Postpone** puts off the open questions of the page on screen. They stay open for later, and a ready answer you had not sent is dropped. The agent learns that you postponed them.
 
 ## <a id="decline" />Declining a question
 
-**Decline…** tells the agent that you will not answer the open questions of the page on screen, and asks first. A dialog lists the questions it covers, says that the agent is told and that it cannot be taken back, and says how many of them have an answer ready, which is discarded. You may add a reason, up to 500 characters. **Decline n** acts after a second; **Cancel** or Escape declines nothing. A decline is final: the agent cannot change or reopen that question, and asks a new one if it still needs an answer.
+**Decline…** tells the agent that you will not answer the open questions of the page on screen. A dialog asks first, and you may add a reason. A decline is final: the agent asks a new question if it still needs an answer.
 
 ## <a id="change" />Asking for a change
 
 When a page is wrong, unclear or missing an option, ask the agent to change it rather than answering around it:
 
-1. Press **Ask changes**, in the chat box beside Send. A reference made of the question's number and title, such as "Q3 · Retry policy", with a cross, appears above the text, and the box asks "What should change on question 3?". The cross, or Backspace at the very start of the text, removes the reference, and the message then goes as a plain chat message.
-2. Say what you want and press Enter. The message shows in the chat as "You · change asked on question 3".
-3. The question is marked "Change asked · rewriting" in the list until the agent rewrites the page or rewords the question, or the session closes. The mark lives in this tab: reload the board and it is gone.
+1. Press **Ask changes**, in the chat box. The box is bound to the question on screen ("Q3 · Retry policy").
+2. Say what you want and press Enter.
+3. The question shows "Change asked · rewriting" until the agent rewrites the page.
 
-The board never edits a page itself. A change is always the agent rewriting its file.
+The board never edits a page itself: a change is always the agent rewriting its file.
 
-## <a id="rewrite" />When the agent rewrites a page
+### <a id="rewrite" />When the agent rewrites a page
 
-The board loads the new version and gives it back the answers you had: your drafts and your sent answers come back on the new page. The revision in the frame's head goes up by one, and a draft is marked "Produced by an earlier version of the page" until the new page hands it over again. Read it before you send it.
+The new version gets back the answers you had, drafts and sent alike. A draft is marked "Produced by an earlier version of the page" until the new page hands it over again.
 
-The agent may also move questions to other pages, or give a page's question a plain form; the list follows.
+### <a id="reworded" />When the agent rewords a question
 
-## <a id="reworded" />When the agent rewords a question
+An unsent answer does not outlive its wording. If the agent rewords a question or moves it to another page, answer it again. Sent and declined questions cannot be changed.
 
-An unsent answer does not outlive its question. If the agent changes a question's wording, or moves the question to another page, your unsent answer to it is dropped: answer again on the new wording. Sent and declined questions cannot be changed.
+## <a id="limits" />Limits
 
-If the agent rewords a question just as you click **Postpone** or confirm a decline, nothing is done, not even for the other questions of the page: "Not done: postponing was refused, the question was reworded as you clicked. Read the new wording, then try again." AskStage never applies a decline to a wording you did not see.
-
-## <a id="limits" />Limits you may meet
-
-- **An answer is at most 12,000 characters as the agent receives it.** In a plain question, quotation marks, backslashes and line breaks count as two, and the options you chose count too. Past the limit the box says "Too long: not saved. An answer is at most 12,000 characters as the agent receives it. Shorten it to save it." Your text stays as you typed it, nothing is cut, and the answers drawer holds no answer for the question until you shorten it.
-- **A decline reason** is at most 500 characters.
-- **A chat message** is at most 2,000 characters.
+| What | Limit |
+|---|---|
+| An answer, as the agent receives it | 12,000 characters. Past it the answer is not saved, and your text stays as you typed it. |
+| A decline reason | 500 characters |
+| A chat message | 2,000 characters |
 
 ## <a id="problems" />When something goes wrong
 
-| What you see | Cause | What to do |
-|---|---|---|
-| "The page did not start: it never said it was ready. It may be broken." | The page did not start within 10 seconds | Press **Load the page again**, or ask the agent for a change. |
-| "The page reloaded or tried to go elsewhere. Its address works once, so it shows nothing now." | The page reloaded or navigated | Press **Load the page again**. Answers it had not handed over yet are lost. |
-| "This page sent n message(s) AskStage did not take: …. The answers below are what AskStage holds." | The page sent something it may not, such as an answer for a question that is not its own, or a value over the limit | An answer the notice names was not kept; every answer shown is held. Answer that question again on the page if you still can. If it keeps happening, ask the agent for a change; its reasons are in the browser's console. A message from another window, such as a browser extension, is ignored without a notice. |
-| "…AskStage did not take: an answer lost when the connection dropped." | The connection to AskStage dropped while the page's answer was on its way | Wait for the board to come back, then answer that question again on the page. |
-| Sending stays off | A page keeps changing its answer, or a card has not been in view yet | Wait for it to settle, or scroll each card into view; the note above the drawer says which. If a page never settles, ask for a change or postpone the question. |
-| An answer you gave disappeared before you sent it | The agent reworded the question or moved it | Answer again on the new wording. |
-| "Not saved: the session refused that answer (…)" | A plain answer the session did not take | If the answer was too long, the message ends "The form keeps what you typed.": shorten it. Otherwise it ends "The form shows the answer that is held.", and the form goes back to that answer. |
-| "Connection lost: trying again…" | The board lost its connection to AskStage | Wait for it to come back, then read what the board shows as sent or closed before you try again. A change of theme or layout made meanwhile is not kept. |
+| What you see | What to do |
+|---|---|
+| "The page did not start…" or "The page reloaded or tried to go elsewhere…" | Press **Load the page again**, or ask the agent for a change. |
+| "This page sent n message(s) AskStage did not take…" | An answer the notice names was not kept; every card shown is held. Answer that question again, or ask for a change. |
+| Sending stays off | Scroll each card into view, or wait for the page to settle. If it never settles, ask for a change or postpone the question. |
+| An answer disappeared before you sent it | The agent reworded the question. Answer again on the new wording. |
+| "Connection lost: trying again…" | Wait for the board to come back, then check what it shows as sent before you try again. |

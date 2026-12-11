@@ -3,66 +3,75 @@ title: "Chat and the agent's status in AskStage"
 description: "Write to your agent from the AskStage board, read its replies, and follow what it is doing through the agent's status and its activity line."
 ---
 
-Some questions need a word before an answer: an option is missing, a figure looks wrong, or you want to know why the agent is asking. The chat at the right of the board lets you say it without leaving the board, and the agent's status, at the head of the chat, tells you whether it is working or waiting for you.
+Some questions need a word before an answer: an option is missing, a figure looks wrong, or you want to know why the agent is asking. The chat at the right of the board lets you say it without leaving the board.
+
+```mermaid
+sequenceDiagram
+  accTitle: A message from the board to the agent
+  accDescr: You write in the chat and press Enter. The message shows as not read by the agent yet until the agent picks it up. The agent replies in the chat at once, or rewrites the page when you asked for a change.
+  participant you as You
+  participant board as Board
+  participant agent as Agent
+  you->>board: message, Enter
+  board->>agent: delivered
+  Note over board: "Not read by the agent yet"
+  agent->>board: reply, or a rewritten page
+  board->>you: "Agent" in the thread
+```
 
 ## <a id="column" />The chat column
 
-The column headed "Chat with the agent" holds the agent's status, one thread for the whole board, newest message last, and a box at the bottom, "Ask or tell the agent". A chat with nothing in it says what it is for: "Ask the agent about a question, or tell it what to change."
+The column "Chat with the agent" holds the agent's status, one thread for the whole board, and the box "Ask or tell the agent".
 
-- **Enter** sends; **Shift+Enter** starts a new line. A hint under the box says so: "Enter to send" and "Shift+Enter for a new line".
-- **Send** is an outlined button beside the hint: the filled button of the board is the header's **Send n answers**.
-- A message is at most 2,000 characters. A message that is empty or only blanks is not sent.
-- While a message is on its way, sending waits.
-
-You can drag the line between the main area and the chat to make the column wider or narrower: see [Layout](/askstage/look/#widths).
-
-From 700 px wide the chat folds to a narrow rail with the control **Collapse the chat** at the head of the column. The rail has a **Show the chat** button, with a dot while there is a message you have not seen, and **Ask changes**, which opens the chat with the question on screen bound to the message. The folded state lasts for this session only.
+- **Enter** sends; **Shift+Enter** starts a new line.
+- A message is at most 2,000 characters.
+- Drag the line beside the column to resize it ([Area widths](/askstage/look/#widths)), or fold it with **Collapse the chat**.
 
 ## <a id="messages" />Writing to the agent
 
-A message is for the whole board, not for one question. If the agent is waiting for you, it gets the message at once; otherwise the plugin brings it into the agent's conversation as soon as you send it; failing that, the agent gets it at its next check. Until the agent has read it, your message shows "Not read by the agent yet" below it.
+A message is for the whole board, not one question. The agent gets it at once when it is waiting for you, or as soon as it can otherwise; until it has read it, your message shows "Not read by the agent yet".
 
-The agent reads your messages as your instructions, as if you had typed them in the terminal. That is what makes the chat useful, and it is also why the board's link must stay with you: see [Privacy and security](/askstage/privacy/#link).
+The agent reads your messages as your instructions, as if you had typed them in the terminal. That is why the board's link must stay with you: see [Privacy and security](/askstage/privacy/#link).
+
+:::tip[What to ask]
+"Why do you recommend Standard?" · "Add an option for no retries." · "Show the same plan as a table." The agent answers in the thread, or rewrites the page.
+:::
 
 ## <a id="replies" />The agent's replies
 
-The agent's replies appear in the thread under the label "Agent". The agent is taught to reply at once, since you are waiting. The chat shows only what you and the agent say to each other here: it is not a transcript of the agent's work in the terminal.
+Replies appear in the thread under "Agent". The agent is taught to reply at once, since you are waiting. The chat is what you and the agent say to each other here, not a transcript of its work in the terminal.
 
 ## <a id="change-requests" />Change requests
 
-**Ask changes**, in the box beside **Send**, binds the box to the question on screen and puts the cursor in it. A reference made of the question's number and title, such as "Q3 · Retry policy", with a cross, stands above the text, and the box asks "What should change on question 3?". Your message then shows as "You · change asked on question 3", and the agent rewrites the page. The cross, or Backspace at the very start of the text, removes the reference before you send, and the message then goes as a plain chat message. [Asking for a change](/askstage/answering/#change) says what happens to the question and your answers.
-
-Another question selected meanwhile leaves the note on its question; press **Ask changes** again to bind the one on screen. A question already sent or declined can be bound too.
+**Ask changes**, beside **Send**, binds your message to the question on screen ("Q3 · Retry policy"). The agent then rewrites the page. The cross on the reference turns it back into a plain message. [Asking for a change](/askstage/answering/#change) says what happens to your answers.
 
 ## <a id="status" />The agent's status
 
-A dot and a few words at the head of the chat say what the agent is doing. In a window under 700 px wide, where the chat is behind its **Chat** button, they stand in the header's second row instead:
+A dot and a few words at the head of the chat say what the agent is doing:
 
 | Status | Meaning |
 |---|---|
-| Agent working | The agent is at work. When it has said what it is doing, its activity line follows after a colon. |
-| Agent waiting for you | The agent is waiting for an answer or a message from you. |
+| Agent working | The agent is at work, followed by its activity line when it gave one. |
+| Agent waiting for you | It waits for an answer or a message from you. |
 | Agent closed the session | The agent closed the session. |
-| Session closed | You closed the session, or AskStage closed it because the agent that asked has finished. |
+| Session closed | You closed it, or the agent that asked has finished. |
 
 ### <a id="activity" />The activity line
 
-The agent can show one line about what it is doing, up to 120 characters, for example "Agent working: rewriting the page of question 4". The agent sets the line, changes it and clears it; it shows only while the agent is working.
+One line, up to 120 characters, that the agent sets while it works: "Agent working: rewriting the page of question 4".
 
 ## <a id="closed" />When the session closes
 
-When the agent closes the session, the thread gets its reason as "Agent · closed the session". The chat box, **Send** and the **Ask changes** button go: nothing can be said to a closed board. If you still have something to say, say it in the terminal. A board that has ended in its tab shows no status of the agent at all.
+The thread gets the agent's reason as "Agent · closed the session", and the chat box goes: a closed board takes no more messages. Say anything left in the terminal.
 
 ## <a id="problems" />When a message is not sent
 
-A message the session refuses shows "Not sent:" and the reason under the box. Your text stays in the box: fix the cause and send again.
+The box shows "Not sent:" and the reason, and keeps your text: fix the cause and send again.
 
 | Reason shown | What to do |
 |---|---|
 | the session is closed | Write to the agent in the terminal. |
-| the text holds characters that AskStage does not accept | Remove invisible or direction-control characters, often picked up by copy and paste, and send again. |
-| that question is not in this session any more | The agent removed the question. Cancel the change request and send the message to the whole board. |
-| that question has changed since you chose it | The agent reworded the question. Read the new wording, then ask for a change again if you still need one. |
+| the text holds characters that AskStage does not accept | Remove invisible or direction-control characters, often picked up by copy and paste. |
+| that question is not in this session any more | Remove the question's reference and send the message to the whole board. |
+| that question has changed since you chose it | Read the new wording, then ask again if you still need a change. |
 | the connection to the session is lost | Wait for the board to reconnect, then send again. |
-
-A page that keeps handing over answers can hold its own **Send these answers** for a moment; it does not stop the chat.

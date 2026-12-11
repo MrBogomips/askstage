@@ -1,49 +1,63 @@
 ---
 title: "A first session on the AskStage board"
-description: "Follow one AskStage session end to end: the agent asks, the board opens in your browser, you answer and send, and the agent collects and closes."
+description: "Start AskStage with one prompt, work the page your agent builds, send your answers, and push the agent from the chat when the page is not right yet."
 ---
 
-At the end of this walkthrough your agent will have asked you questions on a board, you will have sent your answers, and the agent will have them. You need the plugin [installed](/askstage/install/) and a project open in Claude Code.
+import { Picture } from "astro:assets";
+import roadmapDark from "../../assets/screenshots/roadmap-dark.png";
+import roadmapLight from "../../assets/screenshots/roadmap-light.png";
+
+You need the plugin [installed](/askstage/install/) and a project open in Claude Code. Type `/askstage`, then say what you want to decide:
+
+```text frame="terminal" wrap
+> /askstage plan the 3.0 release with me: put the epics on a timeline against the team's capacity, show the dependencies, and let me choose what ships
+
+● I drafted the 3.0 scope from the team's estimates and put three questions on the AskStage board: what ships in 3.0, where the risk check runs, and the feature's name at launch. Your browser should have opened it; if not, here is the link:
+  http://127.0.0.1:47312/b/release-3-0-k3f9?t=…
+```
+
+The agent's words vary. The link is the part to keep: it reopens the board, and it carries your board's token, so keep it to yourself.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="light:sl-hidden" src={roadmapDark} alt="The board for that prompt, dark theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="dark:sl-hidden" src={roadmapLight} alt="The board for that prompt, light theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="steps" />Steps
 
-1. **Give the agent something to decide with you.** Start the skill with `/askstage`, then ask for a plan, a review or a design choice. The agent writes a page for each question that needs one, then asks. In the terminal it carries on with its work.
+1. **Open the board.** Your browser opens it by itself, on a launch link that works once, within a minute. On macOS, and on Linux with `notify-send`, a system notification also names the project. If no tab opened, open the link the agent gave you.
 
-2. **The board opens in your browser.** AskStage starts your browser on a one-time launch link, which opens the board once, within a minute. On macOS, and on Linux when `notify-send` is installed, a system notification also names the project and how many questions there are. The agent also has the board's link and can show it to you in the conversation: keep it, it is how you reopen the board.
+2. **Work the page.** Click, drag, choose: the page is the agent's, built for this question. Each answer lands in the answers drawer at the bottom edge as "Ready to send". Nothing has reached the agent yet. Open **Value the agent will receive** on a card to read exactly what will be sent.
 
-3. **The opening screen lifts.** At the first board of your day, for about two and a half seconds, the board shows the AskStage mark and a line such as `~/askstage $ 5 questions from your agent`. Press any key or click to lift it at once.
+3. **Send.** Press **Send these answers** in the drawer, or **Send n answers** in the header for every ready answer on the board. The questions turn "Sent".
 
-4. **Pick a question.** The first open question is selected. Its page loads in a frame whose head says "Page by the agent", "Sandboxed", the page's file and the question it answers; for a question with no page, AskStage draws a plain question, headed "Plain question · drawn by the shell", with its options and a free answer box.
+4. **The agent carries on.** It gets your answers as JSON and goes on with its work. When it has what it needs, it closes the board with a one-line reason, and the closing screen follows after 15 seconds. You can also press **Close session** yourself at any time: see [Closing the board](/askstage/closing-and-feedback/#closing).
 
-5. **Answer on the page.** Choose, drag, order or comment, as the page asks. Each answer the page hands over becomes a card in the answers drawer, whose tab at the bottom edge of the page says "1 ready". The question turns "Ready to send" in the list. Nothing has reached the agent yet.
+:::tip[The board is a conversation, not a form]
+You can push the agent while you answer:
 
-6. **Check what will be sent.** Each card shows a one-line summary written by the page. Pin the drawer from its tab. Open **Value the agent will receive** on a card to read the exact value. Do this whenever the answer matters: the summary is the page's own description, the value is what the agent acts on.
-
-7. **Send.** Press **Send these answers** in the drawer once every card has been in view (with several ready, **Send these 3 answers**) to send the ready answers of the page on screen, or **Send n answers** in the header to send every ready answer on the board. The questions turn "Sent", with their summary, and the header counts them ("2 of 5 sent").
-
-8. **Talk to the agent if you need to.** Type in the chat box at the right ("Ask or tell the agent") and press Enter. To have a page changed, press **Ask changes** in the chat box, beside Send, and say what you want: the agent rewrites the page and your answers come back on the new version.
-
-9. **The agent collects and closes.** The agent picks up your answers and, when it has what it needs, closes the session with a one-line reason. The board shows one notice above the page, with the reason in quotes, how many answers were received and discarded, and a countdown of 15 seconds to the closing screen. The page turns read-only, and the header has nothing left to send or close.
+- **Ask it in the chat**, on the right: "Could Gift cards make it if we drop Tracing everywhere?"
+- **Have the page changed**: press **Ask changes** and say what is wrong or missing. The agent rewrites the page, and your answers come back on the new version.
+- **Ask for another view**: the same scope as a table, the cost of each epic, a second plan side by side. Say it in the chat or with **Ask changes**.
+:::
 
 ## <a id="result" />Result
 
-The closing screen shows the AskStage mark and wordmark, says "That's a wrap.", why the session ended, and three figures: the answers you sent, the pages built for you, and the minutes since the agent asked. The agent has your answers as JSON and goes on with its work.
-
-You can also close the board yourself with **Close session** at any time. Questions you did not answer go back to the agent as not answered; see [Closing the board](/askstage/closing-and-feedback/#closing).
+The agent has your sent answers as JSON. Questions you did not answer go back to it as not answered, and answers you did not send are discarded.
 
 ## <a id="if-it-does-not-open" />If the board does not open
 
-- **No tab opened.** Open the board's link from the conversation. If the agent says that no board can be shown, Claude Code is running over SSH, in a container or in a codespace: see [Troubleshooting](/askstage/install/#troubleshooting).
-- **"This link has been used".** The launch link had passed its minute, a newer launch link replaced it, or it is not a link AskStage issued. Open the board from the link in the conversation.
-- **"This link was already used".** The launch link had already opened the board once: you opened it again, or something else on your computer opened it first. Open the board from the link in the conversation. If the board did not open in another tab of yours a moment ago, tell the agent: it has been told too, and will close that board and ask again.
-- **"This board is open in another tab".** A board lives in one tab at a time: the newest tab takes over. Use the other tab, or close this one.
+| What you see | What to do |
+|---|---|
+| No tab opened | Open the board's link from the conversation. If the agent says that no board can be shown, Claude Code is running over SSH, in a container or in a codespace: see [Troubleshooting](/askstage/install/#troubleshooting). |
+| "This link has been used" | The launch link passed its minute, or a newer one replaced it. Open the board from the link in the conversation. |
+| "This link was already used" | Something opened the launch link before you. Open the board from the link in the conversation; if no tab of yours opened it a moment ago, tell the agent. |
+| "This board is open in another tab" | A board lives in one tab at a time, the newest. Use the other tab, or close this one. |
 
 ## <a id="leaving" />If you close the tab
 
-Closing the tab does not end the session. Reopen the board from its link and your answers are still there. If no tab has the board open for two minutes, the ask is discarded: answers you had not sent are lost, and the agent asks again if it still needs them. Opened after that, while the agent's session is still running, the board's link shows a page that says "This ask was discarded." A board still on screen when its ask is discarded says "This session is over: the agent's session ended or it was left too long. Unsent answers are lost; the agent can ask again."
+Closing the tab does not end the session: reopen the board from its link and your answers are still there. After two minutes with no tab open, the ask is discarded: unsent answers are lost, and the agent asks again if it still needs them.
 
 ## <a id="next" />Next
 
-- [Answering questions](/askstage/answering/): the marks on each answer, postponing and declining, change requests.
-- [The chat and the agent's status](/askstage/chat/).
-- [Layout, themes and preferences](/askstage/look/).
+- [Answering questions](/askstage/answering/): sending, postponing, declining, asking for a change.
+- [Prompt gallery](/askstage/prompts/): more prompts that build a board worth opening.
+- [Chat and the agent's status](/askstage/chat/).

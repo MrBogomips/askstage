@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-mode="view">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hero visual proposals · AskStage home</title>
+<link rel="stylesheet" href="platform.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+/* Rules of this comparison page only */
+.proposal-tag { display: inline-block; margin-bottom: var(--space-16); color: var(--color-muted); font: var(--font-weight-bold) var(--type-size-100) var(--font-family-mono); text-transform: uppercase; }
+.proposal-tag b { color: var(--ink-1-text); }
+.hero + .hero { border-top: var(--stroke-hairline) solid var(--color-line); }
+.hero h1 { font-size: clamp(var(--type-size-500), calc(.25rem + 4vw), var(--type-size-600)); }
+.why { max-width: 52ch; margin-top: var(--space-16); color: var(--color-muted); font-size: var(--type-size-100); }
+
+/* SVG paint, always through tokens */
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { font-family: var(--font-family-sans); }
+svg .m { font-family: var(--font-family-mono); }
+.f-ground { fill: var(--color-ground); } .f-surface { fill: var(--color-surface); } .f-none { fill: none; }
+.f-line { fill: var(--color-line); } .f-text { fill: var(--color-text); } .f-body { fill: var(--color-body); } .f-muted { fill: var(--color-muted); }
+.f-i1 { fill: var(--ink-1-fill); } .f-i2 { fill: var(--ink-2-fill); } .f-i3 { fill: var(--ink-3-fill); }
+.t-i1 { fill: var(--ink-1-text); } .t-i2 { fill: var(--ink-2-text); } .t-i3 { fill: var(--ink-3-text); }
+.s-line { stroke: var(--color-line); } .s-text { stroke: var(--color-text); } .s-muted { stroke: var(--color-muted); }
+.s-i1 { stroke: var(--ink-1-text); } .s-i2 { stroke: var(--ink-2-text); } .s-i3 { stroke: var(--ink-3-text); }
+.w1 { stroke-width: var(--stroke-hairline); } .w2 { stroke-width: var(--stroke-diagram); } .w3 { stroke-width: var(--stroke-edge); }
+.dash { stroke-dasharray: 4 4; }
+.b { font-weight: var(--font-weight-bold); } .k { font-weight: var(--font-weight-black); }
+
+/* C: screenshot with pins and a terminal card */
+.shot { position: relative; margin-bottom: var(--space-48); }
+.shot .frame { border: var(--stroke-hairline) solid var(--color-line); border-radius: var(--radius-max); overflow: hidden; box-shadow: var(--space-8) var(--space-8) 0 0 var(--ink-2-fill); }
+.shot img { display: block; width: 100%; height: auto; }
+.shot .sl-light { display: none; }
+[data-theme="light"] .shot .sl-light { display: block; }
+[data-theme="light"] .shot .sl-dark { display: none; }
+.pin { position: absolute; display: flex; align-items: center; gap: var(--space-8); transform: translate(-12px, -12px); font: var(--font-weight-bold) var(--type-size-100) var(--font-family-sans); color: var(--color-text); white-space: nowrap; }
+.pin i { display: grid; place-items: center; width: 24px; height: 24px; border: var(--stroke-edge) solid var(--ink-1-fill); border-radius: var(--radius-soft); background: var(--color-ground); font: var(--font-weight-black) 12px var(--font-family-mono); font-style: normal; }
+.pin span { padding: 2px var(--space-8); border: var(--stroke-hairline) solid var(--color-line); background: var(--color-ground); }
+.pin.p2 i { border-color: var(--ink-2-fill); } .pin.p3 i { border-color: var(--ink-3-fill); }
+.term { position: absolute; left: -4%; bottom: -18%; width: 62%; padding: var(--space-12) var(--space-16); border: var(--stroke-hairline) solid var(--color-text); border-radius: var(--radius-max); background: var(--color-ground); font: var(--font-weight-regular) clamp(10px, 1.1vw, var(--type-size-100))/1.5 var(--font-family-mono); color: var(--color-body); }
+.term .bar { display: flex; gap: 6px; margin-bottom: var(--space-8); }
+.term .bar i { width: 10px; height: 10px; border: var(--stroke-hairline) solid var(--color-muted); }
+.term .p { color: var(--ink-1-text); } .term .ok { color: var(--ink-3-text); } .term .dim { color: var(--color-muted); }
+@media (max-width: 40rem) { .pin span { display: none; } .term { position: static; width: 100%; margin-top: var(--space-16); } .shot { margin-bottom: 0; } }
+</style>
+</head>
+<body>
+<p class="mock-note"><strong>Hero visual · 4 proposals</strong> · Each block is the same hero with a different main visual. The copy is a placeholder and every link is inert.</p>
+
+<header class="header">
+  <div class="wrap">
+    <a class="wordmark" href="#"><span><span class="mr">Mr</span><span class="bogomips">Bogomips</span></span></a>
+    <a class="site-name" href="#">AskStage</a>
+    <div class="tools">
+      <span class="lang"><b>English</b> · <a href="#">Italiano</a></span>
+      <button class="toggle" type="button" id="mode" aria-pressed="false">Reading</button>
+      <button class="toggle" type="button" id="theme" aria-pressed="false">Light</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ A: from a wall of text to a stage ============ -->
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="proposal-tag"><b>A</b> · From a wall of text to a stage</span>
+      <h1>Better <b class="k1">questions</b>, better <b class="k2">answers</b>, better <b class="k3">work</b>.</h1>
+      <p class="tagline">Six tangled questions in a terminal become one stage in your browser: each question a view you can click, with the spec and the code a click away.</p>
+      <div class="actions"><a class="button primary" href="#">Install AskStage</a><a class="button" href="#">See the prompts</a></div>
+      <p class="why">Leads with the contrast: what answering looks like today, and what it looks like on AskStage.</p>
+    </div>
+    <div class="visual">
+      <svg viewBox="0 0 640 440" role="img" aria-label="A terminal with a long list of questions turns into the AskStage board: a list of questions, an interactive diagram, linked source lines, a chat and the answers.">
+        <!-- terminal -->
+        <rect x="0" y="40" width="250" height="330" rx="4" class="f-surface s-line w1"/>
+        <rect x="12" y="52" width="8" height="8" class="f-none s-muted w1"/><rect x="26" y="52" width="8" height="8" class="f-none s-muted w1"/><rect x="40" y="52" width="8" height="8" class="f-none s-muted w1"/>
+        <text x="238" y="60" text-anchor="end" class="m f-muted" font-size="12">terminal</text>
+        <g class="mono" font-size="12">
+          <text x="14" y="88" class="f-text">Before I start I need 6 decisions:</text>
+          <text x="14" y="108" class="f-body">1. Retry policy? (a) backoff (b) fixed</text>
+          <text x="14" y="124" class="f-body">   (c) none — see src/pay/retry.ts:42</text>
+          <text x="14" y="142" class="f-body">2. Where does the risk check run?</text>
+          <text x="14" y="158" class="f-body">   inline adds 180 ms, deferred…</text>
+          <text x="14" y="176" class="f-body">3. Rank these 5 risks: R1 R2 R3…</text>
+          <text x="14" y="194" class="f-body">4. What ships in 3.0? 42 wk of…</text>
+        </g>
+        <rect x="14" y="206" width="210" height="6" class="f-line"/><rect x="14" y="220" width="180" height="6" class="f-line"/>
+        <rect x="14" y="234" width="222" height="6" class="f-line"/><rect x="14" y="248" width="150" height="6" class="f-line"/>
+        <rect x="14" y="262" width="200" height="6" class="f-line"/><rect x="14" y="276" width="120" height="6" class="f-line"/>
+        <text x="14" y="310" class="m f-muted" font-size="12">Answer with 1a 2b 3…</text>
+        <text x="14" y="340" class="m t-i1" font-size="12">❯ <tspan class="f-text">/askstage</tspan> <tspan class="f-muted">put these on a board</tspan></text>
+
+        <!-- arrow -->
+        <path d="M258 205 H296" class="s-i1 w3"/><path d="M290 197 L300 205 L290 213" class="f-none s-i1 w3"/>
+
+        <!-- browser / stage -->
+        <rect x="306" y="0" width="334" height="410" rx="4" class="f-ground s-text w1"/>
+        <path d="M306 26 H640" class="s-line w1"/>
+        <text x="318" y="18" class="f-text k" font-size="11">Ask<tspan class="b">Stage</tspan></text>
+        <text x="380" y="18" class="m f-muted" font-size="11">127.0.0.1 · 2 of 6 sent</text>
+        <rect x="576" y="7" width="56" height="14" rx="2" class="f-none s-text w1"/><text x="604" y="17" text-anchor="middle" class="f-text b" font-size="12">Send 2</text>
+        <!-- questions list -->
+        <path d="M392 26 V410" class="s-line w1"/>
+        <g font-size="11">
+          <text x="316" y="46" class="m f-muted" font-size="12">QUESTIONS</text>
+          <text x="316" y="64" class="t-i3 b">✓</text><text x="328" y="64" class="f-body">Retry policy</text>
+          <rect x="310" y="72" width="78" height="20" class="f-surface"/><path d="M310 72 V92" class="s-i1 w3"/>
+          <text x="316" y="86" class="t-i1 b">●</text><text x="328" y="86" class="f-text b">Risk check</text>
+          <text x="316" y="108" class="t-i3 b">✓</text><text x="328" y="108" class="f-body">Rank risks</text>
+          <text x="316" y="130" class="f-muted">○</text><text x="328" y="130" class="f-body">3.0 scope</text>
+          <text x="316" y="152" class="f-muted">○</text><text x="328" y="152" class="f-body">Naming</text>
+          <text x="316" y="174" class="f-muted">○</text><text x="328" y="174" class="f-body">Rollout</text>
+        </g>
+        <!-- interactive view: sequence -->
+        <text x="402" y="46" class="m f-muted" font-size="12">PAGE BY THE AGENT · SANDBOXED</text>
+        <text x="402" y="64" class="f-text b" font-size="11">Where does the risk check run?</text>
+        <g font-size="12" class="f-text b">
+          <rect x="404" y="76" width="50" height="16" rx="2" class="f-surface s-line w1"/><text x="429" y="87" text-anchor="middle">Shopper</text>
+          <rect x="468" y="76" width="50" height="16" rx="2" class="f-surface s-line w1"/><text x="493" y="87" text-anchor="middle">Checkout</text>
+          <rect x="532" y="76" width="50" height="16" rx="2" class="f-surface s-line w1"/><text x="557" y="87" text-anchor="middle">Risk</text>
+        </g>
+        <path d="M429 92 V250 M493 92 V250 M557 92 V250" class="s-line w1 dash"/>
+        <path d="M429 112 H489" class="s-muted w2"/><path d="M485 108 L491 112 L485 116" class="f-none s-muted w2"/>
+        <path d="M493 138 H551" class="s-i1 w3"/><path d="M546 132 L555 138 L546 144" class="f-none s-i1 w3"/>
+        <text x="522" y="132" text-anchor="middle" class="t-i1 b" font-size="12">score() · 180 ms</text>
+        <path d="M557 164 H497" class="s-muted w2 dash"/>
+        <path d="M493 190 H433" class="s-muted w2 dash"/>
+        <!-- click marker -->
+        <rect x="510" y="146" width="16" height="16" rx="2" class="f-ground s-i2 w3"/><text x="518" y="158" text-anchor="middle" class="t-i2 k" font-size="11">↖</text>
+        <text x="404" y="270" class="f-muted" font-size="12">Click a step: cost, payload, failure</text>
+        <!-- linked source -->
+        <rect x="404" y="282" width="226" height="64" rx="2" class="f-surface s-i3 w2"/>
+        <text x="412" y="296" class="m t-i3 b" font-size="12">src/checkout/authorize.ts:19-23</text>
+        <rect x="412" y="304" width="150" height="5" class="f-line"/><rect x="412" y="314" width="190" height="5" class="f-muted"/>
+        <rect x="412" y="324" width="170" height="5" class="f-muted"/><rect x="412" y="334" width="110" height="5" class="f-line"/>
+        <!-- chat + answers -->
+        <rect x="404" y="354" width="150" height="20" rx="2" class="f-none s-line w1"/>
+        <text x="412" y="368" class="f-body" font-size="12">💬 What if we defer it?</text>
+        <rect x="404" y="382" width="226" height="20" rx="2" class="f-surface s-text w1"/>
+        <text x="412" y="396" class="f-text b" font-size="12">Answers ▴ 2 ready · JSON to the agent</text>
+        <!-- figures -->
+        <g font-size="11">
+          <text x="0" y="404" class="f-text k">6 → 1</text>
+          <text x="0" y="420" class="f-muted" font-size="11">questions in one board</text>
+          <text x="130" y="404" class="f-text k">0</text>
+          <text x="130" y="420" class="f-muted" font-size="11">outbound calls</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ B: anatomy of the stage ============ -->
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="proposal-tag"><b>B</b> · Anatomy of the stage</span>
+      <h1>A <b class="k1">stage</b> for the questions that <b class="k2">matter</b>.</h1>
+      <p class="tagline">One web shell built for answering: the questions in a list, each one a view you can work on, the sources one click away, the agent in a chat, the answers sent as JSON.</p>
+      <div class="actions"><a class="button primary" href="#">Install AskStage</a><a class="button" href="#">A first session</a></div>
+      <p class="why">Leads with the product as a tool: five parts, each named, each a reason. The numbers return in the page's blocks.</p>
+    </div>
+    <div class="visual">
+      <svg viewBox="0 0 640 460" role="img" aria-label="The AskStage board with five numbered parts: questions, interactive view, sources, chat, answers.">
+        <rect x="70" y="20" width="500" height="380" rx="4" class="f-ground s-text w2"/>
+        <path d="M70 48 H570" class="s-line w1"/>
+        <text x="84" y="39" class="f-text k" font-size="12">AskStage</text>
+        <rect x="490" y="28" width="70" height="14" rx="2" class="f-none s-text w1"/><text x="525" y="38" text-anchor="middle" class="f-text b" font-size="12">Send 3</text>
+        <!-- columns -->
+        <path d="M170 48 V400 M450 48 V400" class="s-line w1"/>
+        <!-- list -->
+        <g><rect x="82" y="62" width="76" height="10" class="f-line"/><rect x="82" y="80" width="60" height="10" class="f-i1"/><rect x="82" y="98" width="70" height="10" class="f-line"/><rect x="82" y="116" width="54" height="10" class="f-line"/><rect x="82" y="134" width="66" height="10" class="f-line"/></g>
+        <!-- view: a what-if chart -->
+        <text x="184" y="70" class="f-text b" font-size="11">Which retry policy?</text>
+        <path d="M188 250 V90 M188 250 H436" class="s-muted w1"/>
+        <path d="M188 230 C240 220 280 160 330 140 S410 110 436 104" class="f-none s-i1 w3"/>
+        <path d="M188 240 C250 236 300 210 350 200 S420 190 436 186" class="f-none s-i2 w2 dash"/>
+        <circle cx="330" cy="140" r="5" class="f-ground s-i1 w3"/>
+        <rect x="200" y="268" width="230" height="4" class="f-line"/><rect x="200" y="268" width="130" height="4" class="f-i1"/><rect x="326" y="262" width="8" height="16" rx="1" class="f-ground s-text w2"/>
+        <text x="200" y="296" class="f-muted" font-size="11">max retries · 4</text>
+        <!-- sources -->
+        <rect x="184" y="310" width="252" height="76" rx="2" class="f-surface s-i3 w2"/>
+        <text x="194" y="327" class="m t-i3 b" font-size="11">specs/payments.md#retries</text>
+        <text x="194" y="343" class="m f-body" font-size="11">src/pay/retry.ts:42-58</text>
+        <text x="194" y="359" class="m f-body" font-size="11">RFC 9110 · Retry-After ↗</text>
+        <text x="194" y="375" class="f-muted" font-size="12">read in the board · lines highlighted</text>
+        <!-- chat -->
+        <rect x="460" y="62" width="100" height="34" rx="2" class="f-surface s-line w1"/><rect x="468" y="72" width="70" height="5" class="f-muted"/><rect x="468" y="82" width="50" height="5" class="f-muted"/>
+        <rect x="474" y="104" width="86" height="26" rx="2" class="f-none s-i2 w1"/><rect x="482" y="114" width="60" height="5" class="f-muted"/>
+        <rect x="460" y="350" width="100" height="36" rx="2" class="f-none s-line w1"/>
+        <!-- answers drawer -->
+        <rect x="184" y="392" width="252" height="0" class="s-line"/>
+        <!-- callouts -->
+        <g font-size="11">
+          <path d="M120 150 V430" class="s-i1 w1 dash"/><rect x="108" y="426" width="24" height="24" rx="2" class="f-ground s-i1 w3"/><text x="120" y="443" text-anchor="middle" class="f-text k">1</text>
+          <text x="0" y="470" class="f-text b" font-size="12" dy="-36">Questions,</text><text x="0" y="448" class="f-muted" font-size="11">in a list</text>
+
+          <path d="M310 140 V8" class="s-i1 w1 dash"/><rect x="298" y="-14" width="24" height="24" rx="2" class="f-ground s-i1 w3"/><text x="310" y="3" text-anchor="middle" class="f-text k">2</text>
+          <text x="330" y="0" class="f-text b" font-size="12">A view to work on</text><text x="330" y="13" class="f-muted" font-size="11">charts, diagrams, what-ifs</text>
+
+          <path d="M436 348 H600" class="s-i3 w1 dash"/><rect x="600" y="336" width="24" height="24" rx="2" class="f-ground s-i3 w3"/><text x="612" y="353" text-anchor="middle" class="f-text k">3</text>
+          <text x="582" y="380" class="f-text b" font-size="12">Sources,</text><text x="582" y="393" class="f-muted" font-size="11">one click</text>
+
+          <path d="M560 80 H600" class="s-i2 w1 dash"/><rect x="600" y="68" width="24" height="24" rx="2" class="f-ground s-i2 w3"/><text x="612" y="85" text-anchor="middle" class="f-text k">4</text>
+          <text x="582" y="112" class="f-text b" font-size="12">Chat with</text><text x="582" y="125" class="f-muted" font-size="11">the agent</text>
+
+          <path d="M70 35 H40" class="s-text w1 dash"/><rect x="16" y="23" width="24" height="24" rx="2" class="f-ground s-text w3"/><text x="28" y="40" text-anchor="middle" class="f-text k">5</text>
+          <text x="0" y="66" class="f-text b" font-size="12">Answers</text><text x="0" y="79" class="f-muted" font-size="11">as JSON</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ C: the real board, pinned ============ -->
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="proposal-tag"><b>C</b> · The real board, pinned</span>
+      <h1>Your agent asks. You <b class="k1">see</b>, <b class="k2">click</b>, <b class="k3">decide</b>.</h1>
+      <p class="tagline">Type <code>/askstage</code> and the agent's questions open in your browser as pages you can work on: a diagram to step through, the code it cites, a chat to argue it out.</p>
+      <div class="actions"><a class="button primary" href="#">Install AskStage</a><a class="button" href="#">See the prompts</a></div>
+      <p class="why">Leads with proof: a real screenshot, three pins on what makes it different, and the terminal command that opened it.</p>
+    </div>
+    <div class="visual">
+      <div class="shot">
+        <div class="frame">
+          <img class="sl-dark" src="../../../site/src/assets/screenshots/sequence-source-dark.png" alt="The AskStage board with a sequence diagram and the cited source lines">
+          <img class="sl-light" src="../../../site/src/assets/screenshots/sequence-source-light.png" alt="">
+        </div>
+        <div class="pin" style="left:38%;top:53%"><i>1</i><span>Click a step</span></div>
+        <div class="pin p3" style="left:58%;top:12%"><i>2</i><span>The code it cites, lines lit</span></div>
+        <div class="pin p2" style="left:6%;top:27%"><i>3</i><span>Every question, one list</span></div>
+        <div class="term">
+          <div class="bar"><i></i><i></i><i></i></div>
+          <div><span class="p">❯</span> /askstage where should the risk check run? show me the flow</div>
+          <div class="ok">● Board ready · 3 questions · open the link</div>
+          <div class="dim">Waiting for your answers. I keep working meanwhile.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ D: the question at the centre of its context ============ -->
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="proposal-tag"><b>D</b> · The question in its context</span>
+      <h1>Every question with its <b class="k1">context</b> on <b class="k2">stage</b>.</h1>
+      <p class="tagline">A good answer needs the spec, the code, the numbers and a chance to discuss. AskStage puts them around the question, so you decide without hunting.</p>
+      <div class="actions"><a class="button primary" href="#">Install AskStage</a><a class="button" href="#">How links work</a></div>
+      <p class="why">Leads with the integrated navigation: the question in the middle, the documents and views it links around it, the loop with the agent outside.</p>
+    </div>
+    <div class="visual">
+      <svg viewBox="0 0 640 460" role="img" aria-label="A question card in the middle, linked to a spec, source lines, a web page, a diagram and a chart; an outer loop between the agent and you: ask, see, discuss, answer.">
+        <!-- outer loop -->
+        <rect x="20" y="20" width="600" height="420" rx="4" class="f-none s-line w1 dash"/>
+        <text x="320" y="14" text-anchor="middle" class="m f-muted" font-size="12">agent  →  ask  →  see  →  discuss  →  answer  →  agent</text>
+        <path d="M310 10 H330" class="f-none"/>
+        <!-- edges -->
+        <g class="s-muted w1">
+          <path d="M320 230 L130 100"/><path d="M320 230 L510 100"/><path d="M320 230 L110 300"/>
+          <path d="M320 230 L530 300"/><path d="M320 230 L320 395"/>
+        </g>
+        <!-- centre card -->
+        <rect x="220" y="168" width="200" height="124" rx="4" class="f-ground s-text w2"/>
+        <rect x="228" y="176" width="200" height="124" rx="4" class="f-none s-i1 w3" transform="translate(0,0)" opacity="0"/>
+        <path d="M220 168 H420" class="s-i1 w3"/>
+        <text x="234" y="190" class="m f-muted" font-size="11">QUESTION 3 OF 6</text>
+        <text x="234" y="210" class="f-text b" font-size="13">Which retry policy?</text>
+        <g font-size="12">
+          <rect x="234" y="222" width="10" height="10" class="f-none s-text w1"/><text x="252" y="231" class="f-body">Fixed delay</text>
+          <rect x="234" y="240" width="10" height="10" class="f-i1"/><text x="252" y="249" class="f-text b">Exponential backoff ★</text>
+          <rect x="234" y="258" width="10" height="10" class="f-none s-text w1"/><text x="252" y="267" class="f-body">No retries</text>
+        </g>
+        <text x="234" y="284" class="f-muted" font-size="11">💬 2 messages · draft kept</text>
+        <!-- satellites -->
+        <g font-size="12">
+          <rect x="40" y="70" width="170" height="52" rx="2" class="f-surface s-i3 w2"/>
+          <text x="50" y="88" class="m t-i3 b">specs/payments.md</text><text x="50" y="104" class="f-muted" font-size="11">read in the board</text>
+
+          <rect x="430" y="70" width="170" height="52" rx="2" class="f-surface s-i3 w2"/>
+          <text x="440" y="88" class="m t-i3 b">src/pay/retry.ts:42</text><text x="440" y="104" class="f-muted" font-size="11">the cited lines, highlighted</text>
+
+          <rect x="30" y="276" width="160" height="52" rx="2" class="f-surface s-i2 w2"/>
+          <text x="40" y="294" class="t-i2 b">Sequence diagram</text><text x="40" y="310" class="f-muted" font-size="11">click a step to see its cost</text>
+
+          <rect x="450" y="276" width="160" height="52" rx="2" class="f-surface s-i2 w2"/>
+          <text x="460" y="294" class="t-i2 b">What-if chart</text>
+          <path d="M460 318 L490 312 L520 304 L550 300 L590 296" class="f-none s-i1 w2"/>
+
+          <rect x="240" y="378" width="160" height="44" rx="2" class="f-surface s-line w2"/>
+          <text x="250" y="396" class="m f-text b">RFC 9110 ↗</text><text x="250" y="411" class="f-muted" font-size="11">opens on your click only</text>
+        </g>
+        <!-- figures -->
+        <g>
+          <text x="40" y="190" class="f-text k" font-size="22">4</text><text x="40" y="206" class="f-muted" font-size="11">kinds of link</text>
+          <text x="560" y="190" class="f-text k" font-size="22">1</text><text x="560" y="206" class="f-muted" font-size="11">board</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+for (const [id, attr, on, offLabel, onLabel] of [
+  ["theme", "theme", "light", "Light", "Dark"],
+  ["mode", "mode", "reading", "Reading", "View"],
+]) {
+  const button = document.getElementById(id);
+  const sync = () => {
+    const active = document.documentElement.dataset[attr] === on;
+    button.setAttribute("aria-pressed", String(active));
+    button.textContent = active ? onLabel : offLabel;
+  };
+  button.addEventListener("click", () => {
+    const html = document.documentElement;
+    html.dataset[attr] = html.dataset[attr] === on ? (attr === "theme" ? "dark" : "view") : on;
+    sync();
+  });
+  sync();
+}
+</script>
+</body>
+</html>

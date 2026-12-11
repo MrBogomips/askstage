@@ -1,0 +1,81 @@
+---
+// The home's hero visual: a terminal full of questions turns, with /askstage, into the board. The layout
+// (the terminal in front of the board, the arrow between them) carries the meaning, so it is an inline SVG
+// on the theme's custom properties rather than a Mermaid diagram.
+import { getImage } from "astro:assets";
+import "./stage-diagrams.css";
+import shotDark from "../assets/screenshots/roadmap-dark.png";
+import shotLight from "../assets/screenshots/roadmap-light.png";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "From a terminal full of questions to a board",
+    desc: "In the terminal the agent lists six decisions in plain text. You type /askstage and the same questions open on one board in your browser: a roadmap you can click, the list of questions, the chat with the agent. AskStage makes no outbound call.",
+    lines: ["Before I start, 6 decisions:", "1. Do gift cards ship in 3.0?", "2. Where does the risk check", "   run? See authorize.ts:19", "3. Rank these five risks…"],
+    reply: "Reply 1y 2b 3…",
+    prompt: ["/askstage plan the 3.0", "release with me"],
+    figures: ["6 → 1", "questions,", "one board"],
+  },
+  it: {
+    title: "Da un terminale pieno di domande a una bacheca",
+    desc: "Nel terminale l'agente elenca sei decisioni in testo semplice. Scrivi /askstage e le stesse domande si aprono in una sola bacheca nel browser: una roadmap da cliccare, l'elenco delle domande, la chat con l'agente. AskStage non fa chiamate in uscita.",
+    lines: ["Prima di iniziare, 6 decisioni:", "1. Le gift card vanno nella 3.0?", "2. Dove gira il controllo del", "   rischio? Vedi authorize.ts:19", "3. Ordina questi cinque rischi…"],
+    reply: "Rispondi 1s 2b 3…",
+    prompt: ["/askstage pianifica con me", "la release 3.0"],
+    figures: ["6 → 1", "domande,", "una bacheca"],
+  },
+} as const;
+
+const { lang } = Astro.props;
+const t = TEXT[lang];
+const id = `as-hero-${lang}`;
+const [dark, light] = await Promise.all([
+  getImage({ src: shotDark, format: "webp", width: 1200 }),
+  getImage({ src: shotLight, format: "webp", width: 1200 }),
+]);
+// The board: 2880 × 1800 screenshot, ratio 1.6.
+const board = { x: 110, y: 150, w: 350 };
+const boardH = board.w / 1.6;
+---
+<svg class="as-dia" viewBox="0 0 468 380" role="img" aria-labelledby={`${id}-title`} aria-describedby={`${id}-desc`}>
+  <title id={`${id}-title`}>{t.title}</title>
+  <desc id={`${id}-desc`}>{t.desc}</desc>
+
+  <g class="as-ink2">
+    <rect class="as-offset" x={board.x + 8} y={board.y + 8} width={board.w} height={boardH} />
+  </g>
+  <rect class="as-frame" x={board.x} y={board.y} width={board.w} height={boardH} />
+  <image class="as-shot-dark" href={dark.src} x={board.x} y={board.y} width={board.w} height={boardH} />
+  <image class="as-shot-light" href={light.src} x={board.x} y={board.y} width={board.w} height={boardH} />
+
+  <g class="as-ink1">
+    <rect class="as-offset" x="6" y="6" width="300" height="196" />
+  </g>
+  <rect class="as-card" x="0" y="0" width="300" height="196" />
+  <rect class="as-dot" x="12" y="12" width="9" height="9" />
+  <rect class="as-dot" x="27" y="12" width="9" height="9" />
+  <rect class="as-dot" x="42" y="12" width="9" height="9" />
+  <g class="as-m" font-size="12.5">
+    {t.lines.map((line, i) => (
+      <text x="14" y={44 + i * 18} class={i === 0 ? "as-b" : "as-muted"} xml:space="preserve">{line}</text>
+    ))}
+  </g>
+  <text class="as-m as-muted" x="14" y="148" font-size="12.5">{t.reply}</text>
+  <g class="as-m as-b" font-size="13.5">
+    <text x="14" y="170"><tspan class="as-t1">❯ </tspan>{t.prompt[0]}</text>
+    <text x="30" y="186">{t.prompt[1]}</text>
+  </g>
+
+  <g class="as-ink1">
+    <path class="as-inkline" d="M50 208 V290 H90" />
+    <path class="as-inkhead" d="M88 281 L102 290 L88 299 Z" />
+  </g>
+
+  <text class="as-k" x="0" y="336" font-size="22">{t.figures[0]}</text>
+  <text class="as-muted" x="0" y="354" font-size="12">{t.figures[1]}</text>
+  <text class="as-muted" x="0" y="369" font-size="12">{t.figures[2]}</text>
+</svg>

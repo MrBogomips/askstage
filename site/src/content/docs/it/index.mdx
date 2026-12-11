@@ -10,7 +10,9 @@ import LandingHero from "@mrbogomips/theme/components/LandingHero.astro";
 import LandingSection from "@mrbogomips/components/LandingSection.astro";
 import BlockGrid from "@mrbogomips/components/BlockGrid.astro";
 import Block from "@mrbogomips/components/Block.astro";
-import CycleDiagram from "@mrbogomips/components/CycleDiagram.astro";
+import StageHero from "../../../components/StageHero.astro";
+import PinnedBoard from "../../../components/PinnedBoard.astro";
+import ContextMap from "../../../components/ContextMap.astro";
 import CtaBand from "@mrbogomips/components/CtaBand.astro";
 import LinkCard from "@mrbogomips/components/LinkCard.astro";
 import roadmapDark from "../../../assets/screenshots/roadmap-dark.png";
@@ -34,18 +36,7 @@ import compareLight from "../../../assets/screenshots/sequence-light.png";
 >
   Domande <b>migliori</b>, risposte <b>migliori</b>, lavoro <b>migliore</b>.
   <Fragment slot="visual">
-    <CycleDiagram
-      title="Come una domanda arriva a te e la risposta torna indietro"
-      description="Avvii AskStage con /askstage. L'agente scrive le sue domande come pagine; AskStage le inquadra su una bacheca locale nel browser; tu guardi, clicchi e ne discuti; le risposte tornano all'agente in JSON mentre continua a lavorare. AskStage ascolta su 127.0.0.1 e non fa chiamate in uscita."
-      steps={[
-        { name: "Chiedi", detail: "/askstage …" },
-        { name: "Pagine", detail: "dall'agente" },
-        { name: "Bacheca", detail: "nel browser" },
-        { name: "Decidi", detail: "guardi, clicchi" },
-        { name: "Risposte", detail: "in JSON" },
-      ]}
-      centre={["127.0.0.1", "0 chiamate in uscita"]}
-    />
+    <StageHero lang="it" />
   </Fragment>
 </LandingHero>
 
@@ -60,6 +51,22 @@ import compareLight from "../../../assets/screenshots/sequence-light.png";
     <Block title="Prima parlane" ink={3}>Chiedi all'agente in chat, o chiedigli di cambiare la pagina: la riscrive e ti restituisce le risposte che avevi preparato.</Block>
     <Block title="Rispondi alle tue condizioni" ink={1}>Le bozze aspettano finché non le invii. Rimanda, rifiuta, torna più tardi: l'agente continua a lavorare e non risponde mai al posto tuo.</Block>
   </BlockGrid>
+</LandingSection>
+
+<LandingSection
+  title="Il tuo agente chiede. Tu guardi, clicchi, decidi."
+  id="see-click-decide"
+  lede="Scrivi /askstage e le domande dell'agente si aprono nel browser come pagine su cui lavorare: un flusso da percorrere passo per passo, il codice citato alle sue righe, tutte le domande della sessione in un elenco. L'agente continua a lavorare mentre rispondi."
+>
+  <PinnedBoard lang="it" />
+</LandingSection>
+
+<LandingSection
+  title="Ogni domanda con il suo contesto in scena"
+  id="context"
+  lede="Una buona risposta ha bisogno della specifica, del codice, dei numeri e di poterne parlare. AskStage li mette intorno alla domanda, così decidi senza cercare: il Markdown letto nella bacheca, i sorgenti alle loro righe, le pagine web aperte solo quando le clicchi."
+>
+  <ContextMap lang="it" />
 </LandingSection>
 
 <LandingSection
@@ -119,19 +126,6 @@ cliccabile, cita il codice di ogni passo e chiedimi dove va il controllo antifro
 
 Il primo costruisce la roadmap qui sopra, il secondo il diagramma di sequenza. [Altri prompt, e perché solo tu puoi scrivere `/askstage`](/askstage/it/prompts/).
 
-</LandingSection>
-
-<LandingSection
-  title="Una cornice per ogni domanda"
-  id="frame"
-  lede="La pagina è il lavoro dell'agente; tutto ciò che la circonda è di AskStage, uguale in ogni sessione."
->
-  <BlockGrid>
-    <Block title="Ogni domanda, raggruppata" code="elenco" ink={1}>Lo stato di ogni domanda a colpo d'occhio: aperta, pronta da inviare, inviata.</Block>
-    <Block title="La pagina dell'agente, isolata" code="pagina" ink={2}>Non ha alcun token e non raggiunge i tuoi file né i comandi delle tue risposte.</Block>
-    <Block title="Invia, rimanda, rifiuta" code="risposte" ink={3}>Solo tu agisci sulle tue risposte, e le bozze ti aspettano.</Block>
-    <Block title="L'agente, a un messaggio" code="chat" ink={1}>Domande, richieste di modifica, e ciò che l'agente sta facendo.</Block>
-  </BlockGrid>
 </LandingSection>
 
 <LandingSection

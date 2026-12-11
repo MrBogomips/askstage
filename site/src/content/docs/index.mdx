@@ -10,7 +10,9 @@ import LandingHero from "@mrbogomips/theme/components/LandingHero.astro";
 import LandingSection from "@mrbogomips/components/LandingSection.astro";
 import BlockGrid from "@mrbogomips/components/BlockGrid.astro";
 import Block from "@mrbogomips/components/Block.astro";
-import CycleDiagram from "@mrbogomips/components/CycleDiagram.astro";
+import StageHero from "../../components/StageHero.astro";
+import PinnedBoard from "../../components/PinnedBoard.astro";
+import ContextMap from "../../components/ContextMap.astro";
 import CtaBand from "@mrbogomips/components/CtaBand.astro";
 import LinkCard from "@mrbogomips/components/LinkCard.astro";
 import roadmapDark from "../../assets/screenshots/roadmap-dark.png";
@@ -34,18 +36,7 @@ import compareLight from "../../assets/screenshots/sequence-light.png";
 >
   Better <b>questions</b>, better <b>answers</b>, better <b>work</b>.
   <Fragment slot="visual">
-    <CycleDiagram
-      title="How a question reaches you and its answer goes back"
-      description="You start AskStage with /askstage. The agent writes its questions as pages; AskStage frames them on a local board in your browser; you look, click and talk them over; your answers go back to the agent as JSON while it keeps working. AskStage itself listens on 127.0.0.1 and makes no outbound call."
-      steps={[
-        { name: "You ask", detail: "/askstage …" },
-        { name: "Pages", detail: "by the agent" },
-        { name: "Board", detail: "in your browser" },
-        { name: "You decide", detail: "see, click, talk" },
-        { name: "Answers", detail: "back as JSON" },
-      ]}
-      centre={["127.0.0.1", "0 outbound calls"]}
-    />
+    <StageHero lang="en" />
   </Fragment>
 </LandingHero>
 
@@ -60,6 +51,22 @@ import compareLight from "../../assets/screenshots/sequence-light.png";
     <Block title="Talk it over first" ink={3}>Ask the agent in the chat, or ask it to change the page: it rewrites the page and gives back the answers you had drafted.</Block>
     <Block title="Answer on your terms" ink={1}>Your drafts wait until you send them. Postpone, decline, come back later: the agent keeps working and never answers for you.</Block>
   </BlockGrid>
+</LandingSection>
+
+<LandingSection
+  title="Your agent asks. You see, click, decide."
+  id="see-click-decide"
+  lede="Type /askstage and the agent's questions open in your browser as pages you work on: a flow to step through, the code it cites at its lines, every question of the session in one list. The agent keeps working while you answer."
+>
+  <PinnedBoard lang="en" />
+</LandingSection>
+
+<LandingSection
+  title="Every question with its context on stage"
+  id="context"
+  lede="A good answer needs the spec, the code, the numbers and a chance to talk it over. AskStage puts them around the question, so you decide without hunting: Markdown read in the board, source files at their lines, web pages opened only when you click them."
+>
+  <ContextMap lang="en" />
 </LandingSection>
 
 <LandingSection
@@ -119,19 +126,6 @@ diagram, cite the code of each step, and ask me where the fraud check runs
 
 The first builds the roadmap above, the second the sequence diagram. [More prompts, and why only you can type `/askstage`](/askstage/prompts/).
 
-</LandingSection>
-
-<LandingSection
-  title="One frame for every question"
-  id="frame"
-  lede="The page is the agent's work; everything around it is AskStage's, the same in every session."
->
-  <BlockGrid>
-    <Block title="Every question, grouped" code="list" ink={1}>Each question's state at a glance: open, ready to send, sent.</Block>
-    <Block title="The agent's page, sandboxed" code="page" ink={2}>It holds no token and cannot reach your files or the controls of your answers.</Block>
-    <Block title="Send, postpone, decline" code="answers" ink={3}>Only you act on your answers, and your drafts wait for you.</Block>
-    <Block title="The agent, a message away" code="chat" ink={1}>Questions, change requests, and what the agent is doing now.</Block>
-  </BlockGrid>
 </LandingSection>
 
 <LandingSection

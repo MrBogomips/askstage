@@ -1,0 +1,43 @@
+/* Shared paint of the site's inline SVG diagrams (StageHero, PinnedBoard, ContextMap, BoardAnatomy):
+   only the theme's custom properties, so each diagram follows the theme and the reading mode. */
+.as-dia { display: block; width: 100%; height: auto; overflow: visible; }
+.as-dia text { font-family: var(--font-family-sans); fill: var(--diagram-label); }
+.as-dia .as-m, .as-dia .as-m text { font-family: var(--font-family-mono); }
+.as-dia .as-b { font-weight: var(--font-weight-bold); }
+.as-dia .as-k { font-weight: var(--font-weight-black); }
+.as-dia .as-muted { fill: var(--color-muted); }
+.as-dia .as-t1 { fill: var(--diagram-stroke-1); }
+.as-dia .as-t2 { fill: var(--diagram-stroke-2); }
+.as-dia .as-t3 { fill: var(--diagram-stroke-3); }
+
+.as-dia .as-node { fill: var(--diagram-node); stroke: var(--color-line); stroke-width: var(--stroke-hairline); }
+.as-dia .as-frame { fill: var(--color-ground); stroke: var(--diagram-label); stroke-width: var(--stroke-diagram); }
+.as-dia .as-card { fill: var(--color-ground); stroke: var(--diagram-label); stroke-width: var(--stroke-diagram); }
+.as-dia .as-bar { fill: var(--color-line); }
+.as-dia .as-dot { fill: none; stroke: var(--color-muted); stroke-width: var(--stroke-hairline); }
+.as-dia .as-edge { fill: none; stroke: var(--diagram-edge); stroke-width: var(--stroke-hairline); }
+.as-dia .as-dash { stroke-dasharray: 4 4; }
+
+.as-dia .as-ink1 { --_ink: var(--ink-1-fill); --_ink-text: var(--diagram-stroke-1); }
+.as-dia .as-ink2 { --_ink: var(--ink-2-fill); --_ink-text: var(--diagram-stroke-2); }
+.as-dia .as-ink3 { --_ink: var(--ink-3-fill); --_ink-text: var(--diagram-stroke-3); }
+.as-dia .as-offset { fill: var(--_ink); }
+.as-dia .as-inkline { fill: none; stroke: var(--_ink); stroke-width: calc(2 * var(--stroke-diagram)); }
+.as-dia .as-inkthin { fill: none; stroke: var(--_ink-text); stroke-width: var(--stroke-diagram); }
+.as-dia .as-inkhead { fill: var(--_ink); }
+.as-dia .as-inkfill { fill: var(--_ink); }
+.as-dia .as-inktext { fill: var(--_ink-text); }
+.as-dia .as-badge { fill: var(--color-ground); stroke: var(--_ink); stroke-width: var(--stroke-edge); }
+.as-dia .as-label { fill: var(--color-ground); stroke: var(--color-line); stroke-width: var(--stroke-hairline); }
+
+/* The screenshots inside a diagram swap with the theme. */
+[data-theme="light"] .as-dia .as-shot-dark,
+:root:not([data-theme="light"]) .as-dia .as-shot-light { display: none; }
+
+/* Reading mode removes ornaments: the ink offsets go. */
+[data-mode="reading"] .as-dia .as-offset { display: none; }
+
+/* On a narrow screen the details are too small to read: only the main labels stay. */
+@media (max-width: 40rem) {
+  .as-dia .as-detail { display: none; }
+}

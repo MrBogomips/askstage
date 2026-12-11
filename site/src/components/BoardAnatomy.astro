@@ -1,0 +1,120 @@
+---
+// The board's five parts, numbered on a sketch of its layout. Each number points at a place of the
+// layout, so it is an inline SVG on the theme's custom properties rather than a Mermaid diagram.
+import "./stage-diagrams.css";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "The five parts of the AskStage board",
+    desc: "A sketch of the board. 1: the questions, in a list on the left. 2: in the middle, the agent's page, a view to work on such as a chart with a slider. 3: in the page's head, Links, which lists the sources the question rests on: a spec, source lines, a web page. 4: on the right, the chat with the agent. 5: under the page, the answers drawer, from which your answers go to the agent as JSON.",
+    page: "Which retry policy?",
+    slider: "max retries · 4",
+    links: ["specs/payments.md#retries", "src/pay/retry.ts:42-58", "RFC 9110 · Retry-After ↗"],
+    send: "Send 3",
+    linksLabel: "Links 3",
+    drawer: "Answers ▴  2 ready",
+    parts: [
+      ["Questions", "in a list"],
+      ["The agent's page", "a view to work on"],
+      ["Links", "the sources, one click"],
+      ["Chat", "with the agent"],
+      ["Answers", "drawer, sent as JSON"],
+    ],
+  },
+  it: {
+    title: "Le cinque parti della bacheca di AskStage",
+    desc: "Uno schizzo della bacheca. 1: le domande, in un elenco a sinistra. 2: al centro, la pagina dell'agente, una vista su cui lavorare come un grafico con un cursore. 3: nella testata della pagina, Links, che elenca le fonti su cui poggia la domanda: una specifica, righe di codice, una pagina web. 4: a destra, la chat con l'agente. 5: sotto la pagina, il cassetto delle risposte, da cui le risposte vanno all'agente in JSON.",
+    page: "Quale politica di retry?",
+    slider: "retry massimi · 4",
+    links: ["specs/payments.md#retries", "src/pay/retry.ts:42-58", "RFC 9110 · Retry-After ↗"],
+    send: "Send 3",
+    linksLabel: "Links 3",
+    drawer: "Answers ▴  2 ready",
+    parts: [
+      ["Domande", "in un elenco"],
+      ["La pagina dell'agente", "una vista su cui lavorare"],
+      ["Link", "le fonti, a un clic"],
+      ["Chat", "con l'agente"],
+      ["Risposte", "il cassetto, in JSON"],
+    ],
+  },
+} as const;
+
+const { lang } = Astro.props;
+const t = TEXT[lang];
+const id = `as-anatomy-${lang}`;
+const F = { x: 110, y: 60, w: 460, h: 340 };
+const listR = F.x + 90;
+const chatL = F.x + F.w - 100;
+const calls = [
+  { bx: 60, by: 160, line: `M${F.x + 10} 160 H73`, lx: 60, ly: 194, anchor: "middle", ink: 1 },
+  { bx: 236, by: 22, line: `M236 250 V35`, lx: 216, ly: 20, anchor: "end", ink: 1 },
+  { bx: 440, by: 22, line: `M440 93 V35`, lx: 460, ly: 20, anchor: "start", ink: 3 },
+  { bx: 620, by: 120, line: `M${F.x + F.w} 120 H607`, lx: 620, ly: 154, anchor: "middle", ink: 2 },
+  { bx: 300, by: 440, line: `M300 390 V427`, lx: 326, ly: 438, anchor: "start", ink: 2 },
+];
+---
+<svg class="as-dia" viewBox="0 0 680 470" role="img" aria-labelledby={`${id}-title`} aria-describedby={`${id}-desc`}>
+  <title id={`${id}-title`}>{t.title}</title>
+  <desc id={`${id}-desc`}>{t.desc}</desc>
+
+  <g class="as-ink2"><rect class="as-offset" x={F.x + 8} y={F.y + 8} width={F.w} height={F.h} /></g>
+  <rect class="as-frame" x={F.x} y={F.y} width={F.w} height={F.h} />
+  <path class="as-edge" d={`M${F.x} ${F.y + 32} H${F.x + F.w} M${listR} ${F.y + 32} V${F.y + F.h} M${chatL} ${F.y + 32} V${F.y + F.h}`} />
+  <text class="as-k" x={F.x + 12} y={F.y + 21} font-size="14">AskStage</text>
+  <rect class="as-card" x={F.x + F.w - 84} y={F.y + 7} width="74" height="19" rx="2" />
+  <text class="as-b" x={F.x + F.w - 47} y={F.y + 21} font-size="12" text-anchor="middle">{t.send}</text>
+
+  <rect class="as-bar" x={F.x + 12} y="110" width="68" height="10" />
+  <g class="as-ink1"><rect class="as-inkfill" x={F.x + 12} y="130" width="56" height="10" /></g>
+  <rect class="as-bar" x={F.x + 12} y="150" width="64" height="10" />
+  <rect class="as-bar" x={F.x + 12} y="170" width="48" height="10" />
+  <rect class="as-bar" x={F.x + 12} y="190" width="60" height="10" />
+
+  <path class="as-edge" d={`M${listR} 118 H${chatL}`} />
+  <g class="as-ink3">
+    <rect class="as-node" x={chatL - 74} y="98" width="64" height="16" rx="2" />
+    <text class="as-m as-b as-inktext" x={chatL - 42} y="110" font-size="10.5" text-anchor="middle">{t.linksLabel}</text>
+    <rect class="as-node" x={chatL - 196} y="120" width="186" height="60" />
+    <path class="as-inkline" d={`M${chatL - 196} 120 H${chatL - 10}`} />
+  </g>
+  <g class="as-m" font-size="10.5">
+    {t.links.map((l, i) => <text x={chatL - 188} y={138 + i * 16} class={i === 0 ? "as-t3 as-b" : ""}>{l}</text>)}
+  </g>
+
+  <text class="as-b" x={listR + 12} y="110" font-size="12.5">{t.page}</text>
+  <path class="as-edge" d={`M${listR + 16} 300 V190 M${listR + 16} 300 H${chatL - 14}`} />
+  <g class="as-ink1"><path class="as-inkline" d={`M${listR + 16} 286 C${listR + 60} 280 ${listR + 90} 240 ${listR + 130} 222 S${chatL - 40} 198 ${chatL - 14} 194`} /></g>
+  <g class="as-ink2"><path class="as-inkthin as-dash" d={`M${listR + 16} 294 C${listR + 70} 292 ${listR + 110} 276 ${listR + 150} 270 S${chatL - 30} 262 ${chatL - 14} 258`} /></g>
+  <rect class="as-bar" x={listR + 22} y="316" width="180" height="4" />
+  <g class="as-ink1"><rect class="as-inkfill" x={listR + 22} y="316" width="110" height="4" /></g>
+  <rect class="as-card" x={listR + 128} y="310" width="8" height="16" />
+  <text class="as-muted as-detail" x={listR + 22} y="342" font-size="11">{t.slider}</text>
+
+  <g class="as-ink2">
+    <rect class="as-node" x={listR + 8} y="356" width={chatL - listR - 16} height="36" />
+    <path class="as-inkline" d={`M${listR + 8} 356 H${chatL - 8}`} />
+  </g>
+  <text class="as-b" x={listR + 18} y="379" font-size="12">{t.drawer}</text>
+
+  <rect class="as-node" x={chatL + 8} y="108" width="84" height="34" />
+  <rect class="as-bar" x={chatL + 16} y="118" width="62" height="5" />
+  <rect class="as-bar" x={chatL + 16} y="128" width="42" height="5" />
+  <g class="as-ink2"><rect class="as-inkthin" x={chatL + 20} y="152" width="72" height="26" /></g>
+  <rect class="as-bar" x={chatL + 28} y="162" width="50" height="5" />
+  <rect class="as-node" x={chatL + 8} y="354" width="84" height="38" />
+
+  {calls.map((c, i) => (
+    <g class={`as-ink${c.ink}`}>
+      <path class="as-inkthin as-dash" d={c.line} />
+      <rect class="as-badge" x={c.bx - 13} y={c.by - 13} width="26" height="26" rx="2" />
+      <text class="as-m as-k" x={c.bx} y={c.by + 5} font-size="14" text-anchor="middle">{i + 1}</text>
+      <text class="as-b" x={c.lx} y={c.ly} font-size="14" text-anchor={c.anchor}>{t.parts[i]![0]}</text>
+      <text class="as-muted as-detail" x={c.lx} y={c.ly + 17} font-size="12" text-anchor={c.anchor}>{t.parts[i]![1]}</text>
+    </g>
+  ))}
+</svg>
