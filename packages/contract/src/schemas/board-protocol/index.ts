@@ -2,6 +2,7 @@
 // delivery's presence, origin and agent messages join it from `push/`. Every request of the shell
 // carries an `id`, which `done`, `issued` or `refused` names.
 
+import type { About, AboutRequest } from "../../page/about.ts";
 import type { LinkKind } from "../../page/links.ts";
 import type { PlainQuestion } from "../../page/plain.ts";
 import type { PreferencePatch, Preferences } from "../../preferences.ts";
@@ -55,8 +56,9 @@ import version from "./version.json" with { type: "json" };
 // (Issue #124): `read` takes `via`, `document` names its `file`, the request `picture` and the message
 // `picture`, and the refusals `link-not-named`, `link-target`, `link-picture` and `link-busy`. 1.5: showing
 // a saved session picture (Issue #92): the request `reveal` and the refusals `unknown-picture` and
-// `picture-missing`. 1.6: the opening state's optional `activation` (Issue #171). 1.7: the link kind `source` (Issue #163).
-export const BOARD_PROTOCOL_VERSION = "1.7";
+// `picture-missing`. 1.6: the opening state's optional `activation` (Issue #171). 1.7: the link kind `source` (Issue #163). 1.8: the chat
+// request's optional `about` and the thread entries' `about` and `thread` (Issue #197).
+export const BOARD_PROTOCOL_VERSION = "1.8";
 
 /** The latest chat messages a `state` message carries. */
 export const THREAD_WINDOW = 50;
@@ -196,6 +198,8 @@ export type ChatRequest = Request & {
   readonly text: string;
   readonly questionId?: string;
   readonly change?: true;
+  /** Minor 1.8: the message is about a file the ask declared a link to (Issue #197). */
+  readonly about?: AboutRequest;
 };
 export type CloseRequest = Request & { readonly type: "close" };
 /** Minor 1.2: any non-empty subset of the six preferences (`advance` from minor 1.3). */
@@ -329,6 +333,10 @@ export type ThreadEntry = {
   readonly cursor?: string;
   /** An agent's reply: the cursor of the message it answers. */
   readonly to?: string;
+  /** Minor 1.8, a user's message: the file it is about; with a `thread`, the passage it is pinned to. */
+  readonly about?: About;
+  /** Minor 1.8, an agent's reply: the thread it answers. */
+  readonly thread?: string;
   /** A user's message: whether the agent has received it. */
   readonly read?: boolean;
   /** The agent's reason for closing. */

@@ -15,6 +15,7 @@
 
 import type { Duplex } from "node:stream";
 import {
+  ABOUT_QUOTE_CHARS,
   type AgentStatus,
   BOARD_CLOSE_CODES,
   BOARD_MESSAGE_MAX_BYTES,
@@ -89,8 +90,13 @@ const QUESTION_OPENING_MAX_BYTES =
 // A page names its file, and the pages together list each question at most once.
 const PAGES_OPENING_MAX_BYTES =
   PAGE_LIMITS.pages * (6 * PAGE_LIMITS.fileChars + 64) + PAGE_LIMITS.questions * (ID_MAX_BYTES + 8);
-// The thread's window, each message with its cursor, question and the cursor it answers.
-const THREAD_OPENING_MAX_BYTES = THREAD_WINDOW * (6 * PAGE_LIMITS.chatChars + 512);
+// The thread's window, each message with its cursor, question, the cursor it answers and, from
+// board protocol 1.8, what it is about: a file's path, a heading, a passage of at most
+// `ABOUT_QUOTE_CHARS` characters, the lines and the thread, each character escaped to six bytes.
+const ABOUT_OPENING_MAX_BYTES =
+  6 * (PAGE_LIMITS.linkFileChars + PAGE_LIMITS.linkNameChars + ABOUT_QUOTE_CHARS) + 256;
+const THREAD_OPENING_MAX_BYTES =
+  THREAD_WINDOW * (6 * PAGE_LIMITS.chatChars + ABOUT_OPENING_MAX_BYTES + 512);
 // The look message, sent after the state: each diagnostic's path and message in characters, as
 // above, and a theme's twenty colours at under 30 bytes each, with its name and ID; the colours,
 // the three font lists (under 700 characters, a quote escaped to 2 bytes) and the eight sizes, and
@@ -308,6 +314,7 @@ const shellCommandOf = (request: ShellCommandRequest): ShellCommand => {
         text: request.text,
         ...(request.questionId === undefined ? {} : { questionId: request.questionId }),
         ...(request.change === undefined ? {} : { change: request.change }),
+        ...(request.about === undefined ? {} : { about: request.about }),
       };
     case "close":
       return { kind: "close" };

@@ -65,6 +65,8 @@ export type UpdateContext = {
   readonly when: string;
   /** Whether a cursor is that of a user's chat message of this ask. */
   readonly isChatCursor: (cursor: string) => boolean;
+  /** Whether an ID is the thread of a user's message about a file in this ask (Issue #197). */
+  readonly isThread: (thread: string) => boolean;
 };
 
 type Step =
@@ -281,12 +283,15 @@ const reply = (
   action: Extract<UpdateAction, { action: "reply" }>,
   context: UpdateContext,
 ): Step => {
-  const { questionId, to, text } = action;
+  const { questionId, to, text, thread } = action;
   if (questionId !== undefined && questionOf(body, questionId) === undefined) {
     return missing(body, questionId);
   }
   if (to !== undefined && !context.isChatCursor(to)) {
     return refused(`to: "${to}" is not the cursor of a chat message of this ask`);
+  }
+  if (thread !== undefined && !context.isThread(thread)) {
+    return refused(`thread: "${thread}" is not the thread of a message about a file in this ask`);
   }
   pushThread(body, {
     from: "agent",
@@ -294,6 +299,7 @@ const reply = (
     when: context.when,
     ...(questionId === undefined ? {} : { questionId }),
     ...(to === undefined ? {} : { to }),
+    ...(thread === undefined ? {} : { thread }),
   });
   return done({ action: "reply", ...(questionId === undefined ? {} : { questionId }) }, false);
 };

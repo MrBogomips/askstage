@@ -398,7 +398,7 @@ const UPDATE: Wording = {
     askId: ID_SHAPE,
     actions: `a list of 1 to ${L.actions} actions`,
     "actions[]":
-      "an action: {action: add, question, after?}, {action: change, questionId, title?, topic?, plain?}, {action: delete, questionId}, {action: page, file, questions}, {action: links, links, questionId?}, {action: answer, questionId, value, summary}, {action: reply, text, questionId?, to?}, {action: activity, text}, {action: close, reason} or {action: feedback, kind, title, environment, and happened, expected and steps for a bug or change for a feedback}",
+      "an action: {action: add, question, after?}, {action: change, questionId, title?, topic?, plain?}, {action: delete, questionId}, {action: page, file, questions}, {action: links, links, questionId?}, {action: answer, questionId, value, summary}, {action: reply, text, questionId?, to?, thread?}, {action: activity, text}, {action: close, reason} or {action: feedback, kind, title, environment, and happened, expected and steps for a bug or change for a feedback}",
     "actions[].action":
       '"add", "change", "delete", "page", "links", "answer", "reply", "activity", "close" or "feedback"',
     "actions[].kind": '"bug" or "feedback"',
@@ -417,6 +417,7 @@ const UPDATE: Wording = {
     "actions[].value": `a JSON value of at most ${L.valueChars} characters as JSON text, nested at most ${L.valueDepth} levels`,
     "actions[].summary": ONE_LINE(L.summaryChars),
     "actions[].to": "the cursor of the user's chat message you answer",
+    "actions[].thread": "the thread of a chat message of this ask, from its about.thread",
     "actions[].reason": ONE_LINE(L.reasonChars),
     title: ONE_LINE(L.titleChars),
     topic: ONE_LINE(L.topicChars),

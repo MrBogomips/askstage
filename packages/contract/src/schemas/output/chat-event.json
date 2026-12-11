@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:output:chat-event",
   "title": "Chat event",
-  "description": "The user's message in the board's chat. With `questionId` and `change: true` it is a change request for that question: rewrite its page, or change its plain form, with update. Reply with update (`reply`, `to` set to this cursor).",
+  "description": "The user's message in the board's chat. With `questionId` and `change: true` it is a change request for that question: rewrite its page, or change its plain form, with update. Reply with update (`reply`, `to` set to this cursor). With `about` the message is about a file the ask declared a link to; when `about` has a `thread`, reply with update (`reply`, `thread` set to it) and the reply shows in that thread of the board.",
   "type": "object",
   "properties": {
     "cursor": {
@@ -21,6 +21,9 @@
     },
     "change": {
       "const": true
+    },
+    "about": {
+      "$ref": "urn:askstage:output:about"
     },
     "who": {
       "type": "string",

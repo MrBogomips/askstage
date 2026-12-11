@@ -406,6 +406,7 @@ export class Ask {
       ...(files.links === undefined ? {} : { links: files.links }),
       when,
       isChatCursor: (cursor) => this.#log.isChat(cursor),
+      isThread: (thread) => this.#log.isThread(thread),
     };
     const applied = applyActions(body, actions, context);
     if (!applied.ok) {

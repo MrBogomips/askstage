@@ -40,6 +40,7 @@ describe("the agent's close", () => {
       pages: fakePages,
       when: WHEN,
       isChatCursor: () => false,
+      isThread: () => false,
     });
     expect(applied).toEqual({
       ok: false,

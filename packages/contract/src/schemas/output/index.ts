@@ -1,7 +1,9 @@
 // The output format: the events of an ask's log, which `collect`, `fetch` and push delivery carry.
 
+import type { About } from "../../page/about.ts";
 import type { SchemaSet } from "../../versions.ts";
 import type { Json } from "../input/index.ts";
+import about from "./about.json" with { type: "json" };
 import answerEvent from "./answer-event.json" with { type: "json" };
 import askState from "./ask-state.json" with { type: "json" };
 import chatEvent from "./chat-event.json" with { type: "json" };
@@ -16,7 +18,8 @@ import questionState from "./question-state.json" with { type: "json" };
 import time from "./time.json" with { type: "json" };
 import unavailableReason from "./unavailable-reason.json" with { type: "json" };
 
-export const OUTPUT_FORMAT_VERSION = "1.0";
+// 1.1: the chat event's optional `about` (Issue #197).
+export const OUTPUT_FORMAT_VERSION = "1.1";
 
 export const outputFormat: SchemaSet = {
   name: "output",
@@ -30,6 +33,7 @@ export const outputFormat: SchemaSet = {
     askState,
     questionState,
     unavailableReason,
+    about,
     answerEvent,
     declinedEvent,
     postponedEvent,
@@ -82,6 +86,8 @@ export type ChatEvent = UserActEvent & {
   readonly text: string;
   readonly questionId?: string;
   readonly change?: true;
+  /** From 1.1: the file the message is about, as the user chose it (Issue #197). */
+  readonly about?: About;
 };
 /** The user closed the ask: the open and postponed questions return as not answered. */
 export type UserClosedEvent = UserActEvent & {

@@ -152,6 +152,9 @@
               },
               "to": {
                 "$ref": "urn:askstage:output:cursor"
+              },
+              "thread": {
+                "$ref": "urn:askstage:input:id"
               }
             },
             "required": ["action", "text"],

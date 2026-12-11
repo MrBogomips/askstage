@@ -139,6 +139,12 @@
           "change": {
             "const": true
           },
+          "about": {
+            "$ref": "urn:askstage:output:about"
+          },
+          "thread": {
+            "$ref": "urn:askstage:input:id"
+          },
           "cursor": {
             "$ref": "urn:askstage:output:cursor"
           },

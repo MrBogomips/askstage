@@ -17,7 +17,7 @@ import { isOneLine } from "./text.ts";
 const FIELDS: ReadonlySet<string> = new Set(["askstage", "type", "link", "anchor", "lines"]);
 
 // The lines as a page writes them, before the citation's own grammar looks at the numbers.
-const LINES_WRITTEN = /^[0-9]{1,7}(?:-[0-9]{1,7})?$/;
+export const LINES_WRITTEN = /^[0-9]{1,7}(?:-[0-9]{1,7})?$/;
 
 /** What the shell takes of a cite message: the name, and at most one of an anchor or lines. */
 export type PageCite = {

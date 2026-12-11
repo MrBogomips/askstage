@@ -1,6 +1,7 @@
 // The page contract's shared rules: what the session process and the shell both hold a page and an
 // answer to. Pure ECMAScript: no runtime API.
 
+export * from "./about.ts";
 export * from "./bridge.ts";
 export * from "./cite-message.ts";
 export * from "./files.ts";

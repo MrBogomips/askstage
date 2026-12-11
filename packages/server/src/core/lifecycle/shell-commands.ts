@@ -3,9 +3,13 @@
 // refused command changes nothing. Only "Send" turns a draft into an answer the agent receives.
 
 import {
+  type About,
+  type AboutRequest,
+  aboutProblem,
   isOneLine,
   isText,
   type Json,
+  kindReadsHere,
   PAGE_LIMITS,
   plainValueOf,
   type RefusalReason,
@@ -22,6 +26,7 @@ import {
   questionOf,
   replaceQuestion,
 } from "./body.ts";
+import type { LinkRecord } from "./links.ts";
 
 /**
  * What a postpone or a decline applies to: the questions named with the wording each was shown at
@@ -55,6 +60,8 @@ export type ShellCommand =
       readonly text: string;
       readonly questionId?: string;
       readonly change?: true;
+      /** The file the message is about, by the link's number (Issue #197). */
+      readonly about?: AboutRequest;
     }
   | { readonly kind: "close" };
 
@@ -254,6 +261,36 @@ const settle = (
   return applied(next, groups);
 };
 
+/** Every link of the ask, its own and its questions', by number. */
+const linkOf = (body: Body, key: number): LinkRecord | undefined =>
+  [...body.links, ...body.questions.flatMap((question) => question.links ?? [])].find(
+    (link) => link.key === key,
+  );
+
+/**
+ * What a message says it is about, with the link's number turned into the link's path: the link must
+ * be one of the ask now and a file the view reads (a Markdown or a source file), and the parts are
+ * held to the grammar of a citation's. Nothing the agent hears names a number.
+ */
+const aboutOf = (
+  body: Body,
+  request: AboutRequest,
+): { readonly about: About } | { readonly refusal: ShellResult } => {
+  const link = linkOf(body, request.link);
+  if (link === undefined) {
+    return { refusal: refuse("unknown-link", "the ask has no such link now") };
+  }
+  if (link.file === undefined || !kindReadsHere(link.kind)) {
+    return {
+      refusal: refuse("link-kind", "a message can be about a Markdown or a source file only"),
+    };
+  }
+  const problem = aboutProblem(request);
+  if (problem !== undefined) return { refusal: refuse("invalid", problem) };
+  const { link: _, ...parts } = request;
+  return { about: { file: link.file, ...parts } };
+};
+
 const chat = (
   body: Body,
   command: Extract<ShellCommand, { kind: "chat" }>,
@@ -269,9 +306,12 @@ const chat = (
   if (change === true && questionId === undefined) {
     return refuse("change-needs-question", "a change request names its question");
   }
+  const filed = command.about === undefined ? undefined : aboutOf(body, command.about);
+  if (filed !== undefined && "refusal" in filed) return filed.refusal;
   const about = {
     ...(questionId === undefined ? {} : { questionId }),
     ...(change === true ? { change } : {}),
+    ...(filed === undefined ? {} : { about: filed.about }),
   };
   const next = copyBody(body);
   pushThread(next, {

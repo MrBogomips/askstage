@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:output:about",
+  "title": "About",
+  "description": "What a chat message of the user is about: the path of a file the ask declared a link to, the lines (\"12\" or \"12-25\") or the heading the user is reading, a passage the user selected (up to 1,000 characters), and the thread a question is pinned to. A reply may name the thread with update (`reply`, `thread`).",
+  "type": "object",
+  "properties": {
+    "file": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "lines": {
+      "type": "string",
+      "pattern": "^[0-9]{1,7}(-[0-9]{1,7})?$"
+    },
+    "anchor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "quote": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "thread": {
+      "$ref": "urn:askstage:input:id"
+    }
+  },
+  "required": ["file"],
+  "not": {
+    "properties": {
+      "lines": true,
+      "anchor": true
+    },
+    "required": ["lines", "anchor"]
+  },
+  "additionalProperties": false
+}

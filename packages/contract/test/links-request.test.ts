@@ -29,9 +29,9 @@ const problemsOf = (checked: { ok: boolean; problems?: readonly RequestProblem[]
 const askProblems = (value: unknown) => problemsOf(validateAskRequest(value));
 const updateProblems = (value: unknown) => problemsOf(validateUpdateRequest(value));
 
-describe("the input format at 1.2", () => {
-  test("F1: the version is 1.2 and a link has a schema of its own", () => {
-    expect(INPUT_FORMAT_VERSION).toBe("1.2");
+describe("the input format at 1.3", () => {
+  test("F1: the version is 1.3 and a link has a schema of its own", () => {
+    expect(INPUT_FORMAT_VERSION).toBe("1.3");
     expect(validateAgainst(SCHEMA_IDS.link, WEB).ok).toBe(true);
     expect(validateAgainst(SCHEMA_IDS.link, DOC).ok).toBe(true);
     expect(validateAgainst(SCHEMA_IDS.link, { name: "x", kind: "web", url: "u" }).ok).toBe(false);

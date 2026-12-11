@@ -13,8 +13,8 @@ import question from "./question.json" with { type: "json" };
 import update from "./update.json" with { type: "json" };
 
 // 1.1: the update action `feedback`. 1.2: links on the ask and on a question, and the update action
-// `links` (Issue #82).
-export const INPUT_FORMAT_VERSION = "1.2";
+// `links` (Issue #82). 1.3: the `reply` action's optional `thread` (Issue #197).
+export const INPUT_FORMAT_VERSION = "1.3";
 
 export const inputFormat: SchemaSet = {
   name: "input",
@@ -90,6 +90,8 @@ export type ReplyAction = {
   readonly text: string;
   readonly questionId?: string;
   readonly to?: string;
+  /** From 1.3: the thread of a user's question about a file that this reply answers (Issue #197). */
+  readonly thread?: string;
 };
 export type ActivityAction = { readonly action: "activity"; readonly text: string };
 export type CloseAction = { readonly action: "close"; readonly reason: string };
