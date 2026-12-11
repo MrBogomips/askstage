@@ -3,35 +3,31 @@ title: "Disposizione, temi e preferenze in AskStage"
 description: "Disponi la bacheca di AskStage con il menu View, leggi l'indicatore di avanzamento, aggiungi colori e font tuoi con i file di token e gestisci le preferenze."
 ---
 
-La bacheca dovrebbe adattarsi al tuo modo di lavorare: un lungo elenco di domande ha bisogno di una colonna laterale, tre domande richiedono poco spazio, e una chat larga aiuta quando discuti molto. Questa pagina spiega che cosa puoi cambiare e dove AskStage conserva le tue scelte.
+import BoardAnatomy from "../../../components/BoardAnatomy.astro";
+
+La bacheca occupa una scheda del browser. La pagina dell'agente sta al centro; tutto ciò che la circonda è di AskStage, così solo tu puoi inviare, declinare o chiudere.
+
+<BoardAnatomy lang="it" />
 
 ## <a id="parts" />Le parti della bacheca
 
-La bacheca occupa una scheda del browser ed è divisa in quattro parti:
+1. **Domande.** L'elenco delle domande, ciascuna con numero, titolo e stato: una colonna a sinistra, o una striscia di passi in alto per un elenco breve ([Di lato o in alto](#list-form)).
+2. **La pagina dell'agente.** La vista che l'agente ha costruito per la domanda, in un riquadro isolato; una domanda senza pagina è disegnata come domanda semplice ([Le pagine di domande](/askstage/it/answering/#pages)).
+3. **Link.** I documenti e il codice su cui si appoggia la domanda, da leggere accanto a essa o da aprire nella loro applicazione ([Link a documenti e pagine](/askstage/it/links/)).
+4. **Chat.** I tuoi messaggi all'agente, le sue risposte e il suo stato ([La chat e lo stato dell'agente](/askstage/it/chat/)).
+5. **Risposte.** Il cassetto delle risposte sotto la pagina: controlli le schede e invii, e l'agente le riceve come JSON ([Il cassetto delle risposte](/askstage/it/answering/#answers-bar)).
 
-- **L'intestazione**, in alto: il logotipo AskStage, il titolo che l'agente ha dato alle sue domande, il tuo avanzamento ("1 of 5 sent", un indicatore con un segmento per ogni domanda e gli altri stati in cifre: "2 ready · 2 open"), il pulsante **Send n answers** (invia n risposte), **View** (vista: tema, modalità, forma dell'elenco, animazione, domanda successiva dopo l'invio), **Help** (aiuto) e, dopo un filetto, **Close session** (chiudi la sessione).
-- **L'elenco delle domande**, a sinistra come colonna laterale raggruppata per argomento, oppure in alto come striscia di passi quando le domande sono poche. Ogni domanda mostra il suo numero e il suo titolo e, sotto il titolo, con un'icona, il suo stato, come "Ready to send" (pronta da inviare) o "Sent" (inviata); una domanda ancora aperta mostra solo il titolo.
-- **L'area principale**, al centro. Mostra la pagina della domanda selezionata in un riquadro la cui testata è una sola riga: "Page by the agent", la parola "Sandboxed", il nome del file, la domanda a cui la pagina risponde, e la sua revisione, e **Links** quando l'agente ne ha allegati ([Link a documenti e pagine](/askstage/it/links/)). Sotto la pagina c'è il **cassetto delle risposte**: una linguetta che dice quante risposte sono pronte e che si apre in una scheda per ogni risposta, con **Decline…** (declina), **Postpone** (rimanda) e **Send these answers** (invia queste risposte; **Send these 3 answers** con tre risposte pronte); vedi [Il cassetto delle risposte](/askstage/it/answering/#answers-bar).
-- **La chat**, a destra: in testa lo stato dell'agente (per esempio "Agent working"), poi i tuoi messaggi all'agente e le sue risposte.
-
-Una domanda che richiede solo un testo e qualche opzione non ha una pagina: AskStage la disegna da sé come domanda semplice, con le sue opzioni e una casella per una risposta libera.
-
-La pagina nel riquadro è opera dell'agente; tutto ciò che le sta intorno è di AskStage. Inviare, rimandare, declinare, chiudere e la chat non sono mai dentro una pagina, quindi solo tu puoi agire sulle tue risposte. La [pagina sulla privacy e la sicurezza](/askstage/it/privacy/#pages) spiega che cosa una pagina può e non può fare.
+In alto, l'intestazione contiene l'avanzamento, **Send n answers**, **View**, **Help** e **Close session**.
 
 ## <a id="layout" />Disposizione
 
 ### <a id="list-form" />Di lato o in alto
 
-L'elenco delle domande assume una di due forme:
-
-- la **colonna** laterale (rail), a sinistra, raggruppata per argomento: ogni argomento con il suo conteggio ("0 / 2 sent"), ogni domanda con il suo numero, il suo titolo e il suo stato;
-- la **striscia** (strip), una riga di passi sotto l'intestazione, uno per domanda.
-
-AskStage sceglie la striscia per un solo argomento con al massimo sei domande, e la colonna negli altri casi. **Question list** (elenco delle domande), nel [menu View](#view), lo cambia: **Side** (di lato) è la colonna, **Top** (in alto) è la striscia, e **Auto** restituisce la scelta ad AskStage. Quando la striscia scorre, mostra il passo della domanda che stai guardando: selezionare una domanda porta il suo passo nella striscia e non sposta nient'altro. La tua scelta viene conservata per le bacheche successive.
+AskStage mostra l'elenco come striscia per un solo argomento con al massimo sei domande, e come colonna negli altri casi. **Question list** nel [menu View](#view) lo cambia: **Side** (di lato), **Top** (in alto) o **Auto**.
 
 ### <a id="widths" />Larghezza delle aree
 
-Trascina la linea tra l'elenco e l'area principale, o tra l'area principale e la chat. Con la tastiera, raggiungi la linea con Tab e premi Freccia sinistra o Freccia destra: ogni pressione la sposta di 16 px.
+Trascina la linea tra due aree, oppure raggiungila con Tab e premi Freccia sinistra o destra (16 px a pressione).
 
 | Area | Predefinita | Intervallo |
 |---|---|---|
@@ -41,80 +37,52 @@ Trascina la linea tra l'elenco e l'area principale, o tra l'area principale e la
 
 ### <a id="collapse" />Ripiegare l'elenco e la chat
 
-Da 700 px di larghezza in su la chat può ripiegarsi in una colonna stretta, e da 480 px di larghezza anche l'elenco delle domande, ciascuno con il comando in testa alla sua colonna: **Collapse the chat** e **Collapse the question list**. La colonna stretta della chat ha un pulsante **Show the chat**, con un pallino se c'è un messaggio che non hai visto, e **Ask changes**. La colonna stretta dell'elenco ha un pulsante **Show the question list** e un pulsante per ogni domanda, con il suo numero e l'icona del suo stato; premerne uno seleziona quella domanda.
-
-Quando leggi un riferimento accanto a una domanda ([Link a documenti e pagine](/askstage/it/links/#markdown)), la bacheca ripiega la chat sotto i 1600 px di larghezza e l'elenco sotto i 1280 px, e li riapre quando chiudi il riferimento, a meno che tu non li abbia regolati da solo. Lo stato ripiegato non viene conservato per la sessione successiva.
+**Collapse the question list** e **Collapse the chat**, in cima a ciascuna colonna, la ripiegano in una barra stretta. La bacheca le ripiega anche da sé mentre leggi un file accanto a una domanda in una finestra stretta, e le riapre quando lo chiudi.
 
 ### <a id="narrow" />Finestre strette e basse
 
-I comandi che inviano, rimandano, rifiutano e chiudono restano dentro la finestra da 360 per 420 px in su. Ciò che serve solo a informare cede spazio per primo.
-
-In una finestra stretta si restringono prima l'elenco e la chat, poi l'area principale. I comandi dell'intestazione vanno a capo su un'altra riga quando non ci stanno, e **Close session** e **Send n answers** restano visibili. L'avanzamento non sparisce mai: sotto i 1440 px di larghezza ha una riga tutta sua sotto i pulsanti dell'intestazione, e una finestra più bassa di 520 px e larga almeno 900 px ne tiene una sola, dove cedono spazio per primi il titolo, l'indicatore e le parole delle cifre.
-
-Sotto i 700 px di larghezza la chat lascia il lato. Un pulsante **Chat** nell'intestazione la mostra al posto della pagina e dell'elenco; di nuovo **Chat**, o Esc, riporta la pagina. Un punto sul pulsante segnala che l'agente ha scritto mentre la chat non era visibile. Lo stato dell'agente, che sta in testa alla chat, passa allora nella seconda riga dell'intestazione. L'intestazione rinuncia al logotipo e alle icone dei suoi pulsanti, che diventano parole in un riquadro, e **Close session** si legge **Close**. **Ask changes** sta nella chat che **Chat** mostra. Sotto i 600 px di larghezza il titolo non è mostrato. Se l'agente chiude la sessione mentre la chat è aperta, il suo avviso e il conto alla rovescia compaiono sopra la chat.
-
-Sotto i 480 px di larghezza l'elenco è la striscia, qualunque forma tu abbia scelto, e **View** non è mostrato. Il tema e la modalità salvati valgono ancora, e la forma dell'elenco salvata torna a valere in una finestra più larga. Non sono mostrati nemmeno l'indicatore e la cifra "open" dell'avanzamento; il conteggio e le altre cifre sì.
-
-Sotto i 480 px di larghezza o i 520 px di altezza i comandi sono alti 36 px invece di 44, la striscia diventa un'unica riga compatta che scorre e le spaziature si stringono. In una finestra bassa cedono spazio per primi gli avvisi, ciascuno fino a una riga che scorre, e la pagina per ultima. Un cassetto delle risposte fissato conserva i suoi comandi, la sua testata e una riga di scheda, e il riquadro della pagina cede spazio a lui.
+Inviare, rimandare, declinare e chiudere restano in vista fino a 360 per 420 px; ciò che informa soltanto cede per primo. Sotto i 700 px di larghezza un pulsante **Chat** nell'intestazione mostra la chat al posto della pagina. Sotto i 480 px l'elenco è sempre la striscia e **View** è nascosto, ma le scelte salvate valgono ancora.
 
 ## <a id="progress" />L'avanzamento e i suoi segni
 
-L'intestazione ti dice a che punto sei, prima a parole e poi con delle forme:
+L'intestazione dice a che punto sei: il conteggio ("3 of 8 sent"), un indicatore con un segmento per ogni domanda, e gli altri stati in cifre ("2 ready · 1 open"). Fai clic su un segmento per andare alla sua domanda. **What the marks mean**, nel [menu Help](/askstage/it/closing-and-feedback/#help), apre la legenda:
 
-- **Il conteggio**, "3 of 8 sent" (3 su 8 inviate), a tutto peso, con una spunta quando ogni domanda è inviata o declinata.
-- **L'indicatore**, un segmento per ogni domanda nell'ordine dell'elenco: un blocco pieno è inviata, uno vuoto è pronta da inviare, due barre sono rimandata, un trattino è declinata, e la sola pista è aperta (senza risposta, a sessione chiusa). Punta un segmento per leggere la sua domanda e il suo stato ("Question 4 · Ready to send"). Fai clic su un segmento per andare alla sua domanda, come faresti dall'elenco. I segmenti sono una scorciatoia per il puntatore: la tastiera passa dall'elenco. Con più di 16 domande l'indicatore è una sola barra, e un clic su di essa non seleziona nulla.
-- **Gli altri stati, in cifre con icone**: "2 ready · 1 open · 1 postponed · 1 declined". Uno stato senza domande viene omesso.
+| Stato | Segmento | Significato |
+|---|---|---|
+| Sent | blocco pieno | Il tuo agente ce l'ha. Una risposta inviata è definitiva. |
+| Ready to send | blocco vuoto | Data qui, non ancora inviata. |
+| Open | sola pista | In attesa della tua risposta. |
+| Not answered | sola pista | La sessione si è chiusa prima che ricevesse una risposta. |
+| Postponed | due barre | Messa da parte. Puoi ancora rispondere in questa sessione. |
+| Declined | trattino | Hai scelto di non rispondere. |
+| Change asked | nessuno | L'agente sta riscrivendo la pagina. La domanda mantiene il suo stato. |
 
-Una forma non basta mai da sola a dire uno stato: l'elenco lo dice anche a parole, e un lettore di schermo legge l'avanzamento come un'unica frase.
-
-**What the marks mean** (che cosa significano i segni), nel [menu Help](/askstage/it/closing-and-feedback/#help), apre la legenda: per ogni stato, il suo segmento nell'indicatore, la sua icona nell'elenco, il suo nome e una riga su che cosa significa.
-
-| Stato | Che cosa dice la legenda |
-|---|---|
-| Sent | Il tuo agente ce l'ha. Una risposta inviata è definitiva. |
-| Ready to send | Data qui, non ancora inviata. |
-| Open | In attesa della tua risposta. |
-| Not answered | La sessione si è chiusa prima che ricevesse una risposta. Prende il posto di Open a sessione chiusa. |
-| Postponed | Messa da parte. Puoi ancora rispondere in questa sessione. |
-| Declined | Hai scelto di non rispondere. |
-| Change asked | L'agente sta riscrivendo la pagina. La domanda mantiene il suo stato. La mostra l'elenco; l'indicatore non ha un segmento per lei. |
-
-Chiudi la legenda con **Close** o con Esc: il focus torna su **Help**.
+Una forma non basta mai da sola: l'elenco dice ogni stato anche a parole.
 
 ## <a id="view" />Il menu View
 
-**View** (vista), nell'intestazione, è l'unico menu per l'aspetto della bacheca. Contiene cinque scelte, e ogni valore di un gruppo è in vista, quello in uso cerchiato:
+**View**, nell'intestazione, contiene cinque scelte; ognuna si applica subito e viene conservata per le bacheche successive:
 
-- **Theme** (tema): ogni tema con un pallino del suo colore e il suo nome;
-- **Mode** (modalità): **Light** (chiaro), **Dark** (scuro) o **System** (sistema);
-- **Question list** (elenco delle domande): **Side**, **Top** o **Auto**, con una riga che dice che cosa fa Auto ("Auto: on top for a short list, at the side for a long one.") e, finché è salvato Auto, quale forma ha preso ora;
-- **Animation** (animazione): attiva o disattivata;
-- **Next question after Send** (domanda successiva dopo l'invio): attiva o disattivata, disattivata finché non la attivi. Quando è attiva e un invio lascia la domanda in vista inviata o declinata, la bacheca seleziona la domanda successiva, nell'ordine dell'elenco, che sia aperta o rimandata, tornando alla prima dopo l'ultima, e resta dov'è quando non ne rimane nessuna. Una domanda pronta da inviare viene saltata. Vale per un invio dal cassetto delle risposte e per uno dall'intestazione che invia una risposta della domanda in vista; "Send and close" chiude la sessione e non sposta nulla.
-
-Una scelta si applica subito e viene conservata; il menu resta aperto, così puoi provare insieme un tema e una modalità. Con la tastiera, Freccia giù sul pulsante **View** apre il menu sulla prima voce e Freccia su sull'ultima; dentro, Freccia giù e Freccia su passano da una voce all'altra e ricominciano dal capo opposto, Home e Fine vanno alla prima e all'ultima, Invio o Spazio sceglie, Esc chiude il menu e riporta il focus su **View**, e Tab lo chiude e prosegue. Un solo menu alla volta è aperto: aprire **Help** chiude **View**.
-
-Sotto i 480 px di larghezza **View** non è mostrato. Il tema, la modalità e la forma dell'elenco salvati valgono ancora.
+- **Theme** (tema): Neutral, Violet, Blue, Green, Rose e i tuoi;
+- **Mode** (modalità): **Light**, **Dark** o **System**;
+- **Question list**: **Side**, **Top** o **Auto**;
+- **Animation**: attiva o disattivata;
+- **Next question after Send**: disattivata finché non la attivi; allora un invio ti porta alla domanda successiva ancora aperta o rimandata.
 
 ## <a id="themes" />Temi e modalità
 
-Il gruppo **Theme** del menu View elenca cinque temi, **Neutral**, **Violet**, **Blue**, **Green** e **Rose**, seguiti dai temi aggiunti da un file di token di design. Un tema cambia il colore d'accento della bacheca: il pulsante principale, la domanda selezionata e il pallino dello stato. I grigi sono gli stessi in tutti e cinque.
-
-Il gruppo **Mode** è **Light**, **Dark** o **System**. **System**, il valore finché non scegli, segue l'impostazione del tuo sistema.
-
-Ogni colore del testo di ogni tema e modalità ha un contrasto di almeno 4,5:1 rispetto al suo sfondo, e il focus della tastiera è sempre mostrato da un contorno di 2 px. Gli stati sono sempre scritti a parole, mai indicati solo dal colore.
-
-Una pagina può seguire il tema della bacheca, ma non è obbligata: una pagina che mantiene i propri colori funziona come previsto.
+Un tema cambia il colore d'accento: il pulsante principale, la domanda selezionata, il pallino dello stato. **System**, la modalità predefinita, segue l'impostazione del sistema. Ogni testo ha un contrasto di almeno 4,5:1 in ogni tema e modalità. Una pagina può tenere i suoi colori: è una scelta dell'agente, non un difetto.
 
 ## <a id="token-files" />File di token: colori e font tuoi
 
-Un file di token cambia l'aspetto della bacheca senza toccare AskStage: colori, font, raggi degli angoli, spaziature, animazione e temi tuoi. I file sono due, entrambi facoltativi, entrambi chiamati `tokens.json`:
+Un file di token cambia l'aspetto della bacheca senza toccare AskStage. Entrambi i file sono facoltativi e si chiamano `tokens.json`:
 
 | File | Dove | Vale per |
 |---|---|---|
 | Il tuo | `$XDG_CONFIG_HOME/askstage/tokens.json` quando `XDG_CONFIG_HOME` è un percorso assoluto, altrimenti `~/.config/askstage/tokens.json` | tutti i progetti |
 | Quello del progetto | `.askstage/tokens.json` nella cartella del progetto | quel progetto; prevale sul tuo, valore per valore |
 
-AskStage li legge ogni volta che una bacheca si apre o si ricarica, e non li scrive mai. Modifica un file, poi ricarica la bacheca per vedere la modifica.
+AskStage li legge quando una bacheca si apre o si ricarica, e non li scrive mai: modifica un file, poi ricarica la bacheca.
 
 ### <a id="token-format" />Che cosa contiene un file di token
 
@@ -134,60 +102,31 @@ AskStage li legge ogni volta che una bacheca si apre o si ricarica, e non li scr
 
 | Chiave | Che cosa imposta | Valori accettati |
 |---|---|---|
-| `tokens` | `font-sans`, `font-mono`, `font-brand` | Fino a 8 nomi di famiglie di font separati da virgole, ciascuno che inizia con una lettera. Il font deve essere installato sul tuo computer: AskStage non carica nessun font da internet. |
+| `tokens` | `font-sans`, `font-mono`, `font-brand` | Fino a 8 famiglie di font installate, separate da virgole. Nessun font viene caricato da internet. |
 | | `radius-control`, `radius-panel` | da `0px` a `24px` |
 | | da `space-1` a `space-6` | da `0px` fino a una volta e mezza il valore predefinito: `6px`, `12px`, `18px`, `24px`, `30px`, `36px` |
 | | `animation` | `on` o `off` |
-| `dark`, `light` | `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink`, per ogni tema in quella modalità | `#RGB` o `#RRGGBB` |
-| `themes` | Temi tuoi, elencati dopo i cinque predefiniti; fino a 8 in tutto | Un nome da 1 a 24 tra lettere, cifre, spazi e `-`, che inizia con una lettera e contiene colori `dark` e `light` come sopra. Un tema del progetto sostituisce uno dei tuoi con lo stesso nome, confrontato senza distinguere maiuscole e minuscole e considerando uguali spazi e `-`. |
+| `dark`, `light` | `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink` | `#RGB` o `#RRGGBB` |
+| `themes` | Fino a 8 temi tuoi, dopo i cinque predefiniti | Un nome da 1 a 24 tra lettere, cifre, spazi e `-`, con colori `dark` e `light` come sopra |
 
 ### <a id="token-errors" />Quando un file di token ha un problema
 
-Un valore che AskStage non può usare viene ignorato, e il resto del file si applica comunque. La bacheca mostra allora "Token files: n problems" sotto l'intestazione. Aprilo per vedere l'elenco: ogni riga indica il file ("Your token file" o "The project's token file"), il punto del file e che cosa è stato ignorato. Un valore rifiutato non viene mai ripetuto nel messaggio.
-
-- **Un valore viene ignorato.** I nomi di colore (`red`), le funzioni come `rgb(...)` o `var(...)` e la trasparenza non sono accettati: scrivi `#RRGGBB`. Le lunghezze sono solo in `px`.
-- **I colori di una modalità vengono ignorati tutti insieme.** Se un colore renderebbe troppo tenue qualche testo della bacheca (sotto 4,5:1, o 3:1 per il bordo di un campo) in un qualsiasi tema, vengono ignorati tutti i colori che il file imposta per quella modalità. Gli avvisi della bacheca stessa sono disegnati con questi colori, quindi AskStage non applica un insieme che li nasconderebbe. Il messaggio indica la coppia, il tema e il rapporto: correggi quel colore e si applicano anche gli altri.
-- **Un intero file viene ignorato** quando supera i 64 KiB, non è JSON valido o non è un oggetto JSON, non si può leggere, non è un file regolare, o può essere scritto da altri utenti del computer. Nell'ultimo caso, esegui `chmod go-w` sul file e sulla sua cartella.
-- **Un font non compare.** Non è installato; viene usata la famiglia successiva nell'elenco.
-- **Il tuo tema è sparito dal menu View.** Il suo file è stato ignorato, o il nome del tema è cambiato. La bacheca mostra Neutral, e la tua scelta torna quando torna il tema.
+Un valore che AskStage non può usare viene ignorato e il resto vale comunque; la bacheca mostra "Token files: n problems" sotto l'intestazione, con l'elenco. I colori sono solo `#RRGGBB`, le lunghezze solo `px`. Un insieme di colori che renderebbe un testo troppo tenue viene ignorato per intero, per quella modalità. Un file intero viene ignorato quando supera i 64 KiB, non è un oggetto JSON o è scrivibile da altri utenti (`chmod go-w` sul file e sulla sua cartella).
 
 ## <a id="preferences" />Le preferenze conservate per te
 
-AskStage ricorda le tue scelte sulla bacheca, per utente, per ogni progetto e per ogni sessione successiva:
-
-| Preferenza | Si imposta con | Valori |
-|---|---|---|
-| Tema | il menu View, Theme | il nome di un tema |
-| Modalità | il menu View, Mode | `light`, `dark`, oppure `system` finché non scegli |
-| Forma dell'elenco | il menu View, Question list | `rail` (Side), `strip` (Top), oppure `auto` finché non scegli |
-| Larghezza dell'elenco e della chat | trascinando le linee tra le aree | vedi [Larghezza delle aree](#widths) |
-| Animazione | il menu View, Animation | `on` o `off` |
-| Domanda successiva dopo l'invio | il menu View, Next question after Send | `on` o `off`; `off` finché non la attivi |
-
-Sono conservate in `preferences.json`, nella stessa cartella della tua configurazione: `$XDG_CONFIG_HOME/askstage/` quando `XDG_CONFIG_HOME` è un percorso assoluto, altrimenti `~/.config/askstage/`. AskStage scrive il file un attimo dopo ogni modifica, leggibile solo da te, e non tocca mai il tuo `config.json` né i file di token. Una bacheca lo legge quando si apre, quindi una modifica fatta in un'altra sessione compare dopo che questa bacheca si è riconnessa.
-
-Se né `XDG_CONFIG_HOME` né `HOME` sono un percorso assoluto, le preferenze durano solo per la sessione. Mentre la bacheca ha perso la connessione, una modifica non viene conservata e il comando torna com'era.
+AskStage ricorda tema, modalità, forma dell'elenco, larghezza delle colonne, animazione e domanda successiva dopo l'invio, per tutti i progetti. Stanno in `preferences.json`, in `$XDG_CONFIG_HOME/askstage/` quando `XDG_CONFIG_HOME` è un percorso assoluto, altrimenti in `~/.config/askstage/`.
 
 ### <a id="reset" />Modificare o azzerare le preferenze
 
-Puoi modificare o cancellare `preferences.json` a mano mentre nessuna bacheca è aperta. Cancellarlo riporta ogni preferenza al suo valore predefinito. Le chiavi che AskStage non conosce vengono mantenute quando riscrive il file.
+Modifica o elimina `preferences.json` mentre nessuna bacheca è aperta; eliminarlo azzera tutte le preferenze.
 
 ```json
 { "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on", "advance": "off" }
 ```
 
-Un valore fuori intervallo viene ignorato e prende il suo valore predefinito; gli altri si applicano comunque. Un file che non è JSON non viene applicato, e la modifica successiva lo sostituisce. AskStage segnala entrambi i casi nella sua [diagnostica](/askstage/it/install/#diagnostics), una volta per sessione. Tieni le preferenze nel file stesso: un file che è un collegamento viene ignorato e sostituito alla modifica successiva.
+Un valore fuori intervallo prende il suo valore predefinito; AskStage lo segnala nella sua [diagnostica](/askstage/it/install/#diagnostics).
 
 ## <a id="animation" />Animazione
 
-Alla prima bacheca della tua giornata, la schermata di apertura mostra il marchio di AskStage e una riga come `~/askstage $ 5 questions from your agent` per circa due secondi e mezzo, poi scompare; le bacheche successive nello stesso giorno si aprono subito. Quando una sessione finisce, la schermata di chiusura fa scorrere le sue cifre fino al valore finale. Un tasto qualsiasi o un clic fa scomparire subito la schermata di apertura. Entrambe le schermate sono sempre scure, qualunque tema tu abbia scelto.
-
-L'animazione è attiva per impostazione predefinita. È disattivata quando vale almeno una di queste condizioni:
-
-- il tuo sistema chiede di ridurre il movimento;
-- un file di token imposta `"animation": "off"` sotto `tokens`;
-- hai disattivato **Animation** nel [menu View](#view), che scrive `"animation": "off"` nel tuo `preferences.json`.
-
-Le prime due prevalgono sull'interruttore: con una qualsiasi delle due l'animazione resta disattivata, qualunque cosa dica il menu View.
-
-Con l'animazione disattivata, la schermata di apertura non viene mostrata, la schermata di chiusura compare per intero con le sue cifre finali, e sulla bacheca non si muove nulla.
+Alla prima bacheca della giornata, una schermata di apertura compare per circa due secondi e mezzo; un tasto qualsiasi o un clic la fa sparire. L'animazione è disattivata quando il sistema chiede movimento ridotto, quando un file di token imposta `"animation": "off"`, o quando la disattivi nel menu View. I primi due prevalgono sull'interruttore.

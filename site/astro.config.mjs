@@ -44,6 +44,7 @@ export default defineSiteConfig("askstage", {
         items: [
           { label: "Privacy and security", translations: { it: "Privacy e sicurezza" }, slug: "privacy" },
           { label: "Writing pages", translations: { it: "Scrivere le pagine" }, slug: "page-authors" },
+          { label: "Contributing", translations: { it: "Contribuire" }, slug: "contributing" },
         ],
       },
     ],

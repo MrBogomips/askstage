@@ -1,108 +1,65 @@
 ---
 title: "Chiudere la bacheca e inviare feedback"
-description: "Come finisce una sessione di AskStage, che fine fanno le risposte non inviate, il menu Help e come segnalare bug o dare feedback con una bozza di Issue GitHub."
+description: "Come finisce una sessione di AskStage, che fine fanno le risposte non inviate, che cosa offre il menu Help e dove segnalare un bug o dare un feedback."
 ---
 
-Una sessione finisce una volta sola, e una sessione chiusa non si riapre mai: se all'agente serve altro, rifà le domande su una nuova bacheca. Alla fine conta soprattutto che cosa succede alle risposte che non hai inviato, quindi questa pagina comincia da lì. Poi tratta il menu Help e come segnalare ai manutentori di AskStage un bug o un'idea.
+Una sessione finisce una volta sola, e una sessione chiusa non si riapre: se all'agente serve altro, chiede di nuovo su una nuova bacheca. Alla fine conta che cosa succede alle risposte che non hai inviato.
 
 ## <a id="closing" />Chiudere la bacheca
 
 ### <a id="close-yourself" />Quando la chiudi tu
 
-Premi **Close session** (chiudi la sessione) nell'intestazione, in qualsiasi momento (in una finestra più stretta di 700 px si legge **Close**).
+Premi **Close session** nell'intestazione in qualsiasi momento.
 
-- **Se non c'è nulla di pronto da inviare,** la sessione si chiude subito.
-- **Se ci sono risposte pronte e non inviate,** la bacheca prima chiede: "Send n ready answers before closing?" ("Send 1 ready answer before closing?" se è una sola), oppure "Send n of m ready answers before closing?" quando alcune di esse restano escluse dall'invio. Elenca quelle risposte e offre **Cancel** (annulla), **Close without sending** (chiudi senza inviare) e **Send and close** (invia e chiudi). Una risposta che una pagina ha modificato nell'ultimo secondo viene esclusa dall'invio e indicata per nome.
+```mermaid
+flowchart LR
+  accTitle: Chiudere tu la sessione
+  accDescr: Close session chiude subito quando nessuna risposta è pronta. Con risposte pronte e non inviate, una finestra offre Cancel, Close without sending e Send and close.
+  close[Close session] --> ready{Risposte pronte?}
+  ready -- no --> closed[Sessione chiusa]
+  ready -- sì --> dialog[Inviarle prima?]
+  dialog --> cancel[Cancel]
+  dialog --> drop[Close without sending]
+  dialog --> send[Send and close]
+  drop --> closed
+  send --> closed
+%% ink1: closed
+%% ink2: send
+%% hot: send>closed
+```
 
-Le domande ancora aperte tornano all'agente come senza risposta, così sa quali hai lasciato. La schermata di chiusura dice quante sono: "You closed the session. 2 questions stay open: your agent knows they are not answered."
+Le domande ancora aperte tornano all'agente come senza risposta, così sa quali hai lasciato.
 
 ### <a id="agent-closes" />Quando la chiude l'agente
 
-Quando l'agente ha ciò che gli serve, chiude la sessione con un motivo di una riga.
-
-1. Sopra la pagina compare un solo avviso: "The agent closed this session.", il motivo dell'agente tra virgolette, quante risposte sono state ricevute e quante risposte non inviate sono state scartate ("the agent will not see them": l'agente non le vedrà) e "The page is read-only." L'avviso tiene tre righe di un motivo lungo; la chat lo contiene per intero. In una finestra piccola ne tiene una e dice i conteggi in breve, così ciò che è stato scartato non scorre fuori vista, salvo in una finestra dove l'avviso non riesce a tenere insieme la frase, una riga del motivo, i conteggi e il conto alla rovescia: lì i conteggi scorrono dentro l'avviso, e la sua prima riga e il conto alla rovescia restano in vista.
-2. La chat riceve il motivo come "Agent · closed the session", e lo stato dell'agente, in testa alla chat, dice "Agent closed the session".
-3. La pagina passa in sola lettura, e la testata della pagina dice "Read-only". Scompaiono il cassetto delle risposte e la casella della chat (con **Ask changes**), e con loro **Send n answers** e **Close session** nell'intestazione: una sessione chiusa non ha nulla da inviare e nulla da chiudere.
-4. Dentro l'avviso parte un conto alla rovescia: "Closing in 15 s". **Keep it on screen** (tienila sullo schermo) lo ferma, e la bacheca resta, in sola lettura, perché tu possa leggerla. **Close now** (chiudi ora) passa alla schermata di chiusura.
+Quando l'agente ha ciò che gli serve, chiude la sessione con un motivo di una riga. Un avviso sopra la pagina riporta il motivo, quante risposte sono state ricevute e quante non inviate sono state scartate. La pagina diventa di sola lettura, e un conto alla rovescia, "Closing in 15 s", porta alla schermata di chiusura: **Keep it on screen** lo ferma, **Close now** lo salta.
 
 ### <a id="askstage-closes" />Quando l'agente che ha fatto le domande ha finito
 
-Se l'agente che ha fatto le domande finisce il suo lavoro senza chiudere la sessione, la chiude AskStage. La bacheca dice "This session closed: the agent that asked has finished", e la schermata di chiusura dice "The agent that asked has finished: the session is over."
+Se l'agente finisce il suo lavoro senza chiudere la sessione, la chiude AskStage: "This session closed: the agent that asked has finished".
 
 ### <a id="ended" />Una bacheca terminata
 
-Una bacheca può anche terminare senza una chiusura: è stata aperta in un'altra scheda, la sua sessione è finita, oppure il suo link non è quello della sessione in corso. Dice allora perché, seguito da "You can close this tab." (puoi chiudere questa scheda), e conserva solo il logotipo, il titolo e **Help**: niente avanzamento, niente stato dell'agente, niente **Send n answers**, niente **Close session** e niente **View**, perché le sue scelte non potrebbero essere conservate.
+Una bacheca termina anche quando è stata aperta in un'altra scheda, la sua sessione è finita, o il suo link non è quello della sessione in corso. Dice perché, seguito da "You can close this tab."
 
 ### <a id="unsent" />Che fine fanno le risposte non inviate
 
-Una risposta che non hai inviato viene **scartata** quando la sessione si chiude, chiunque la chiuda. L'agente non la vede mai, e non gli viene detto che cosa fosse né quante fossero. All'agente arrivano solo le risposte che hai inviato. Per conservare una risposta, inviala prima di chiudere, oppure scegli **Send and close**.
+Una risposta che non hai inviato viene **scartata** quando la sessione si chiude, chiunque la chiuda. L'agente non la vede mai, e non gli viene detto che cosa fosse né quante fossero. Per tenere una risposta, inviala prima, o scegli **Send and close**.
 
 ### <a id="closing-screen" />La schermata di chiusura
 
-La schermata di chiusura mostra il marchio e il logotipo AskStage, dice "That's a wrap.", perché la sessione è finita, e tre cifre che scorrono fino al valore finale: le risposte che hai inviato, le pagine costruite per te (una pagina che l'agente ha riscritto conta una volta) e i minuti dalla domanda dell'agente alla chiusura, ciascuna etichetta al singolare per uno ("1 answer sent", "1 page built for you", "1 minute, start to finish"). I suoi link sono **Star it on GitHub**, **Read the docs**, **Give feedback** e **Report a bug**. A quel punto la sessione è chiusa, quindi **Give feedback** e **Report a bug** aprono direttamente il modulo di nuova Issue di GitHub, senza l'aiuto dell'agente.
+"That's a wrap.", perché la sessione è finita, e tre cifre: le risposte che hai inviato, le pagine costruite per te e i minuti dalla domanda dell'agente alla chiusura. I suoi link sono **Star it on GitHub**, **Read the docs**, **Give feedback** e **Report a bug**; poiché la sessione è chiusa, gli ultimi due aprono direttamente il modulo di GitHub per una nuova Issue.
 
 ## <a id="help" />Il menu Help
 
-**Help** (aiuto), nell'intestazione, apre un menu di tre gruppi:
+**Help**, nell'intestazione, ha tre gruppi:
 
-- **Learn** (impara): **How AskStage works ↗** (come funziona AskStage), queste pagine, in una nuova scheda; e **What the marks mean** (che cosa significano i segni), la legenda dell'indicatore nell'intestazione e delle icone dell'elenco (vedi [L'avanzamento e i suoi segni](/askstage/it/look/#progress)).
-- **Feedback**: una riga che dice che cosa fanno le sue voci ("Your agent asks you a few questions in the chat and drafts the Issue. You read it and post it yourself.": l'agente ti fa qualche domanda in chat e prepara la Issue; la leggi e la pubblichi tu), poi **Report a bug** (segnala un bug) e **Give feedback** (dai un feedback). Mentre l'agente ha una Issue preparata per te, il gruppo contiene anche **Open your drafted Issue** (apri la tua Issue preparata), che la riapre con le tue modifiche.
-- **About** (informazioni): **Source on GitHub ↗** (codice sorgente su GitHub), in una nuova scheda, e il logotipo AskStage con la versione che stai usando.
-
-Il menu si usa anche da tastiera. Sul pulsante **Help**, Freccia giù lo apre sulla prima voce e Freccia su sull'ultima; dentro, Freccia giù e Freccia su passano da una voce all'altra e ricominciano dal capo opposto, Home e Fine vanno alla prima e all'ultima voce, e Tab lo chiude e prosegue. Esc o un clic fuori dal menu lo chiude.
+- **Learn**: **How AskStage works ↗**, queste pagine; e **What the marks mean**, la legenda dell'indicatore di avanzamento ([L'avanzamento e i suoi segni](/askstage/it/look/#progress)).
+- **Feedback**: **Report a bug** e **Give feedback** e, finché l'agente ne ha preparata una per te, **Open your drafted Issue**.
+- **About**: **Source on GitHub ↗** e la versione che stai usando.
 
 ## <a id="feedback" />Segnalare un bug o dare un feedback
 
-AskStage di per sé non invia nulla da nessuna parte. Il tuo agente ti aiuta a scrivere la segnalazione, il tuo browser apre GitHub con la segnalazione già compilata, e sei tu a decidere se pubblicarla.
+**Report a bug** e **Give feedback** affidano il lavoro al tuo agente: ti fa qualche domanda in chat e prepara la Issue, tu la modifichi in una finestra, e **Continue on GitHub ↗** la apre nel tuo browser, già compilata, perché la pubblichi tu. AskStage da sé non invia nulla. La bozza non contiene mai le tue domande, le tue risposte, il contenuto di una pagina o la chat, e AskStage si rifiuta di aprirne una che contiene il link della bacheca o il suo token. Solo un'immagine della sessione, se scegli di allegarla, mostra ciò che è sullo schermo.
 
-1. Nel menu Help, scegli **Report a bug** o **Give feedback**. L'agente riceve un messaggio di chat con parole fisse, "I want to report a bug in AskStage." o "I want to give feedback on AskStage.", e il menu dice "Sent to your agent. It will ask you a few questions in the chat."
-2. Rispondi alle domande dell'agente in chat: per un bug, che cosa è successo, che cosa ti aspettavi e i passi; per un feedback, che cosa cambieresti e perché; e quale browser usi.
-3. L'agente prepara la bozza della Issue, e si apre la finestra di dialogo "Issue drafted by your agent", con il titolo e il corpo in campi che puoi modificare. Puoi anche chiedere all'agente in chat di cambiarla.
-4. Se vuoi, aggiungi un'[immagine della sessione](#picture).
-5. Premi **Continue on GitHub ↗** (continua su GitHub). Il browser apre la pagina di nuova Issue di GitHub in una nuova scheda, con il titolo, il corpo e le etichette già compilati. Rileggila lì e pubblicala se vuoi.
-
-Una volta chiusa la sessione, o terminata la bacheca, nessuno può rispondere in chat: la riga del gruppo dice allora "Each opens GitHub's form in a new tab." (ognuna apre il modulo di GitHub in una nuova scheda), ed entrambe le voci aprono la pagina di nuova Issue di GitHub con il formato vuoto.
-
-**Close** o Esc nasconde la finestra di dialogo e conserva le tue modifiche. Se l'agente manda una nuova bozza e tu non hai modificato nulla, questa sostituisce la vecchia. Se hai fatto modifiche, le tue modifiche restano, e "Your agent sent a new draft." offre **Use the new draft** (usa la nuova bozza).
-
-### <a id="draft" />Che cosa contiene la Issue preparata
-
-| Sezione | Che cosa contiene |
-|---|---|
-| Title | `[bug]` o `[feedback]` e una riga. |
-| What happened, What I expected, Steps | Per un bug. Un feedback ha invece "What I would change, and why". |
-| Environment | La versione di AskStage, Claude Code e la sua versione, il tuo browser, il tuo sistema, e se hai usato la bacheca in locale o attraverso la tua rete. |
-| Session | Solo conteggi: quante domande, pagine e riscritture. AskStage li ricava da sé. |
-| Pictures | Quante immagini hai allegato. |
-
-Non contiene mai le tue domande, le tue risposte, il contenuto di una pagina o la chat. AskStage si rifiuta inoltre di proseguire quando il testo contiene qualcosa che non deve finire in una Issue pubblica, quindi il link della bacheca e il suo token non escono mai per questa strada.
-
-Né le tue modifiche né l'immagine arrivano all'agente.
-
-### <a id="picture" />Un'immagine della sessione
-
-Un'immagine può mostrare un problema di disposizione meglio delle parole. **Capture** (cattura), nella finestra di dialogo, scatta un'immagine di una scheda del browser:
-
-1. Premi **Capture**. Il browser chiede che cosa condividere; scegli **questa scheda**, che il browser propone per prima. La finestra di dialogo si sposta mentre viene scattata l'immagine, e il browser smette subito di condividere.
-2. Guarda l'anteprima. "It shows your questions and answers. Look at it before you attach it: the repository is public." **Full size** (dimensioni reali) la mostra alla sua dimensione effettiva, così puoi leggerne ogni parte.
-3. **Remove** (rimuovi) la scarta; **Capture again** (cattura di nuovo) la sostituisce.
-4. Quando premi **Continue on GitHub ↗**, l'immagine viene salvata nel progetto come `.askstage/media/` seguito da un nome `.png` generato, e la finestra di dialogo dice "Drop the picture saved at … into the Issue." Trascina quel file nella Issue su GitHub.
-
-Viene conservata solo una scheda: una finestra o l'intero schermo mostrerebbero l'indirizzo della bacheca con il suo token, e vengono rifiutati con "No picture: share this tab, not a window or the screen, which would show the board's address and its token."
-
-Il pulsante **Capture** non c'è quando raggiungi la bacheca attraverso la tua rete, fuori da una pagina sicura, o in un browser senza cattura dello schermo. Un browser che non sa condividere una singola scheda non produce nessuna immagine.
-
-AskStage tiene `.askstage/media/` fuori da git quando crea il file `.askstage/.gitignore` del progetto, e non cancella mai le immagini: cancellale tu una volta pubblicata la Issue.
-
-### <a id="feedback-problems" />Quando GitHub non si apre
-
-| Messaggio | Che cosa fare |
-|---|---|
-| "Not opened: the text holds …" (un indirizzo della bacheca, di avvio o di una pagina; un parametro `t=`; un percorso nella cartella della sessione; il token o l'indirizzo di questa bacheca) | Togli quella parte dal titolo o dal corpo, poi continua. |
-| "Not opened: the address would be n characters, over 8000. Shorten the text." | GitHub e i browser accettano un indirizzo lungo fino a 8.000 caratteri. Accorcia le sezioni. |
-| "Not opened: the title is empty." | Scrivi un titolo. |
-| "Not opened: the text holds a character that does not show, which GitHub would keep hidden. Retype the part you pasted." | Riscrivi la parte incollata. Spesso la causa sono rientri che mescolano tabulazioni e spazi, come nel codice incollato. |
-| "No picture: the browser's sharing was refused or stopped." | Consenti la condivisione e scegli questa scheda. Questo messaggio compare anche quando la scheda non ha prodotto un'immagine entro 5 secondi. |
-| "The picture was not saved: …" | L'immagine superava 8 MiB, la sessione aveva già salvato 20 immagini, o non è stato possibile salvarla nella cartella del progetto. GitHub si è aperto comunque; pubblica la Issue senza l'immagine. |
-
-Gli spazi e le tabulazioni alla fine di una riga vengono eliminati quando GitHub si apre.
+[Contribuire](/askstage/it/contributing/#report-from-board) spiega passo per passo il percorso, che cosa contiene la Issue, come aggiungere un'immagine della sessione e che cosa fare quando GitHub non si apre.
