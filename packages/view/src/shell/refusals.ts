@@ -25,6 +25,8 @@ const PHRASES: Readonly<Record<string, string>> = {
   "outdated-page": EARLIER_VERSION,
   "outdated-question": EARLIER_VERSION,
   "no-user-act": "an answer without a fresh act of yours in the page",
+  "repeated-answer":
+    "a second answer to the same question too soon after your last act (wait a few seconds, then confirm again)",
 };
 
 /**
@@ -47,6 +49,7 @@ const PAGE_REASONS = new Set<string>([
   "outdated-page",
   "outdated-question",
   "no-user-act",
+  "repeated-answer",
 ] satisfies readonly BridgeRefusal[]);
 
 /** Whether `reason` is one of the page contract's table. */

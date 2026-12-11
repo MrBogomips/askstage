@@ -178,6 +178,10 @@ describe("Issue #93: what the user is told of a refused message", () => {
     ["outdated-page", "an answer from an earlier version of the page or question"],
     ["outdated-question", "an answer from an earlier version of the page or question"],
     ["no-user-act", "an answer without a fresh act of yours in the page"],
+    [
+      "repeated-answer",
+      "a second answer to the same question too soon after your last act (wait a few seconds, then confirm again)",
+    ],
   ] as const)("%s is %s", (reason, phrase) => {
     expect(refusalPhrase(reason)).toBe(phrase);
   });
@@ -213,6 +217,7 @@ describe("Issue #93: what the user is told of a refused message", () => {
       "outdated-page",
       "outdated-question",
       "no-user-act",
+      "repeated-answer",
     ];
     const text = refusalNotice(9, codes);
     for (const code of codes.filter((code) => code.includes("-"))) {
@@ -239,6 +244,7 @@ describe("Issue #105: a loss that is not the page's is not its refusal", () => {
       "outdated-page",
       "outdated-question",
       "no-user-act",
+      "repeated-answer",
     ]) {
       expect(isPageReason(reason), reason).toBe(true);
     }

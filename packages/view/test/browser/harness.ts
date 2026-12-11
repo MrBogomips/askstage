@@ -280,7 +280,7 @@ const LATCH_SEEN_MS = 350;
 
 /**
  * The user's act in a page: a real click in its frame, which raises the browser's activation and gives
- * the frame the focus. The shell takes one answer for each act (page contract, 5.2), so it first waits
+ * the frame the focus. The shell takes one answer to each question for each act (page contract, 5.2), so it first waits
  * for the activation an earlier act or script of the test raised to lapse (about five seconds) and for
  * the shell's latch to see that. Any `evaluate` of the test raises the activation again: a test that
  * wants a second answer pays the five seconds.
@@ -309,7 +309,7 @@ export const postBare = (frame: Frame, message: unknown): Promise<Loose> =>
 /**
  * Posts a message to the shell from a page's frame, as a page does. An answer is posted after the
  * user's act, as a page posts it from a control's handler (`userAct`, which waits for an earlier act
- * to lapse: the shell takes one answer for each act, page contract, 5.2); the tests of the gate itself
+ * to lapse: the shell takes one answer to each question for each act, page contract, 5.2); the tests of the gate itself
  * and those of messages the shell refuses before it asks for the act use `postBare`.
  */
 export async function post(frame: Frame, message: unknown): Promise<Loose> {
@@ -543,7 +543,7 @@ export class Board {
   /**
    * Puts a draft in the session as the shell does when a page's answer is taken (the request `draft`
    * on the shell's own socket), for a test that needs many drafts and not the bridge: the bridge takes
-   * one answer for each act of the user (page contract, 5.2), and the tests of that gate post by a real
+   * one answer to each question for each act of the user (page contract, 5.2), and the tests of that gate post by a real
    * click. Resolves with the session's reply.
    */
   async draft(questionId: string, value: unknown, summary = "an answer"): Promise<Message> {

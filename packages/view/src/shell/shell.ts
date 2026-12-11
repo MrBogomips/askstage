@@ -118,7 +118,7 @@ export class Shell {
   readonly #links: Links;
   /** A page's citation of a declared link (`page-cite.ts`; Issue #165). */
   readonly #pageCites: PageCites;
-  /** The user's act behind a page's answer: one answer for each (`page-act.ts`; Issue #211). */
+  /** The user's act behind a page's answer: one answer for each question (`page-act.ts`; Issue #211). */
   readonly #answerActs: AnswerActs;
   /** Measures the closing notice's floor again (`notice-floor.ts`). */
   readonly #noticeFloor: () => void;
@@ -692,9 +692,10 @@ export class Shell {
       this.#refuse(refusal ?? "not-covered");
       return;
     }
-    // The last check, so that an answer refused for any other reason keeps the act it came with:
-    // an answer, a withdrawal included, is taken only on the user's act, one answer for each (Issue #211).
-    const noAct = this.#answerActs.take();
+    // The last check of the shell's own, so that an answer it refuses for another reason keeps the act it
+    // came with (the session process's later refusal does not): an answer, a withdrawal included, is
+    // taken only on the user's act, one for each question (Issue #211).
+    const noAct = this.#answerActs.take(question.id);
     if (noAct !== undefined) {
       this.#refuse(noAct);
       return;

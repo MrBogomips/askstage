@@ -13,6 +13,7 @@ import {
 } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { part, say } from "../dom.ts";
+import { leavePage } from "../leave-page.ts";
 import { Hold, type HoldClock } from "../links/hold.ts";
 import { canCapture, NotATab, pngOf, takePicture } from "./capture.ts";
 import { DraftState, handOver } from "./hand-over.ts";
@@ -170,6 +171,7 @@ export class FeedbackDialog {
    */
   #show(): void {
     this.#told = false;
+    leavePage();
     this.#dialog.showModal();
     if (this.#reveal !== undefined) this.#hold.start([part("feedback-reveal")]);
   }

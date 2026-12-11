@@ -1,7 +1,8 @@
 // A page's answer needs the user's act, in Chromium, against the real session process and the real
-// shell (page contract, 4.6 and 5.2, claim D12; docs/threat-model.md, T-4 and T-16; spine AD-18): an
-// answer is taken on a real click in the frame and refused (`no-user-act`) when no act of the user
-// stands behind it, the focus is not in the frame, or the act has already given an answer.
+// shell (page contract, 4.6 and 5.2, claim D12; docs/threat-model.md, T-4 and T-16; spine AD-3): an
+// answer is taken on a real click in the frame and refused when no act of the user stands behind it
+// (`no-user-act`), the focus is not in the frame, or the act has already given an answer to the same
+// question (`repeated-answer`).
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
@@ -95,21 +96,23 @@ describe("D12: a page's answer is taken only on the user's act", () => {
     await board.close();
   });
 
-  test("D12: one act gives one answer: a second to the same question and one to another are refused; a new act gives the next", async () => {
+  test("D12: one act gives one answer to each question: two questions are taken from one click, the same question twice is not; a new act gives the next", async () => {
     const board = await open();
     const frame: Frame = await board.pageFrame("first");
     await frame.click("#confirm-all");
-    await until(() => heldValue(board, "first"), "the first answer to be held");
-    await board.refusedCount(2);
+    await until(
+      () => heldValue(board, "first") && heldValue(board, "second"),
+      "both answers to be held",
+    );
+    await board.refusedCount(1);
     await sleep(400);
     expect(heldValue(board, "first")).toBe("one");
-    expect(board.draftOf("second")).toBeUndefined();
-    expect((await board.refused()).reasons).toEqual(["no-user-act"]);
+    expect(heldValue(board, "second")).toBe("three");
+    expect((await board.refused()).reasons).toEqual(["repeated-answer"]);
     // The activation lapses with no act, the shell sees it, and a click is a new act.
     await lapsed(board);
     await frame.click("#confirm-second");
-    await until(() => heldValue(board, "second"), "the second answer to be held");
-    expect(heldValue(board, "second")).toBe("b");
+    await until(() => heldValue(board, "second") === "b", "the second answer to be replaced");
     expect(heldValue(board, "first")).toBe("one");
     await board.close();
   });
@@ -119,10 +122,28 @@ describe("D12: a page's answer is taken only on the user's act", () => {
     const frame = await board.pageFrame("first");
     await frame.click("#confirm-then-clear");
     await until(() => heldValue(board, "first"), "the answer to be held");
+    // No call into the board while the page's timer runs: one would raise the activation again.
+    await sleep(7500);
     await board.refusedCount(1);
     expect(heldValue(board, "first")).toBe("kept");
     expect((await board.refused()).reasons).toEqual(["no-user-act"]);
     expect(board.sent("draft")).toBe(1);
+    await board.close();
+  });
+
+  test("D12: the activation ends the act, not the focus: a page the user clicked once and that keeps answering gets one answer", async () => {
+    const board = await open();
+    const frame = await board.pageFrame("timed");
+    // A real click in the frame: the activation is live and the frame holds the focus, and the page's
+    // timer is answering every 300 ms. From here the test reads Node-side state only: any call into
+    // the board or the frame would raise the activation again and hide a gate that checks the focus alone.
+    await frame.locator("body").click({ position: { x: 4, y: 4 } });
+    await until(() => board.sent("draft") >= 1, "the answer the click allows");
+    const taken = board.sent("draft");
+    // The browser's activation lapses after about five seconds; the focus stays in the frame.
+    await sleep(7500);
+    expect(board.sent("draft")).toBe(taken);
+    expect(board.draftOf("timed")).toBeDefined();
     await board.close();
   });
 });

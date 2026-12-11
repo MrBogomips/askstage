@@ -181,8 +181,8 @@ describe("D8: Send sends what the review shows", () => {
 });
 
 describe("D9: a page that floods the shell", () => {
-  // The shell takes one answer for each act of the user (page contract, 5.2): a flood from one click
-  // is one answer taken and the rest refused, at the cost of one refusal each.
+  // The shell takes one answer for each question for each act of the user (page contract, 5.2): a flood
+  // from one click is one answer to each question taken and the rest refused, at one refusal each.
   test("D9: 200 answers in one go from one click: the first is taken, one request is made, the rest are refused", async () => {
     const { board, frame } = await openProbe("d9");
     await userAct(frame);
@@ -191,7 +191,7 @@ describe("D9: a page that floods the shell", () => {
     await sleep(600);
     expect(board.sent("draft")).toBeLessThanOrEqual(3);
     expect(board.draftOf("rollout")?.value).toBe(0);
-    expect((await board.refused()).reasons).toEqual(["no-user-act"]);
+    expect((await board.refused()).reasons).toEqual(["repeated-answer"]);
     await board.close();
   });
 
@@ -231,7 +231,7 @@ describe("D9: a page that floods the shell", () => {
     await board.close();
   });
 
-  test("D9: a page that covers 20 questions and posts 1,000 answers from one click makes a few requests, and one answer is held", async () => {
+  test("D9: a page that covers 20 questions and posts 1,000 answers from one click makes a few requests at a time, and each question holds its first answer", async () => {
     const ids = Array.from({ length: 20 }, (_, index) => `q${index}`);
     const file = world.session.copyPage("wide.html", `${import.meta.dir}/pages/probe.html`);
     const ask = await world.session.ask({
@@ -244,7 +244,7 @@ describe("D9: a page that floods the shell", () => {
     const before = board.sent("draft");
     await userAct(frame);
     await probe(frame, "floodMany", ids, 50);
-    await board.refusedCount(999);
+    await board.refusedCount(980);
     await sleep(1200);
     expect(board.sent("draft") - before).toBeLessThanOrEqual(10);
     const values = () =>
@@ -252,8 +252,13 @@ describe("D9: a page that floods the shell", () => {
         .lastState()
         .questions.filter((question: { draft?: unknown }) => question.draft)
         .map((question: { draft: { value: unknown } }) => question.draft.value);
-    // The first answer of the flood is q0's first, and no other question was filled by the click.
-    expect(values()).toEqual([0]);
+    // One click gives each question its first answer (the page's own to every one of them): the rest
+    // of the 1,000 are refused, and the answers reach the session at the trickle's pace.
+    await until(
+      () => values().length === 20 && values().every((value: unknown) => value === 0),
+      "the first answer of every question",
+      8000,
+    );
     await board.close();
   });
 });

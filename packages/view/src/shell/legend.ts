@@ -7,6 +7,7 @@
 import { el, part } from "./dom.ts";
 import { icon } from "./icon.ts";
 import type { IconName } from "./icons.ts";
+import { leavePage } from "./leave-page.ts";
 
 type Row = {
   /** The meter's segment, or none: a change asked is in the list only. */
@@ -129,6 +130,7 @@ export class Legend {
     this.#rows?.replaceChildren(...legendRows(this.#deps.closed()));
     if (dialog.open) return;
     this.#told = false;
+    leavePage();
     dialog.showModal();
     // The modal's own focus would land on Close, at the foot, and scroll a small window to it.
     dialog.scrollTop = 0;
