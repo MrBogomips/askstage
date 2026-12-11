@@ -25,6 +25,9 @@ export const CITED_SECTION = "Cited section";
 /** The mark on a reference a page asked for (Issue #165), as "Produced by the page" marks an answer. */
 export const ASKED_BY_PAGE = "Asked by the page";
 export const CITED_LINES = "Cited lines";
+/** The choice of a Markdown citation with lines: the blocks formatted, or the file's own numbered rows. */
+export const FORMATTED = "Formatted";
+export const SOURCE_TEXT = "Source";
 export const WHOLE_FILE = "Whole file";
 /** Said when a citation names lines the file does not have, or a heading it has not. */
 export const LINES_BEYOND_BEFORE = "This file has ";

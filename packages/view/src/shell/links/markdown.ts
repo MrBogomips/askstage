@@ -94,9 +94,21 @@ export type PictureSlot = {
   readonly place: HTMLElement;
 };
 
+/**
+ * The source lines a top-level block of the document stands for (Issue #197), 1-based and inclusive,
+ * with the elements it became: what a citation's lines and a selection are mapped by.
+ */
+export type BlockSpan = {
+  readonly from: number;
+  readonly to: number;
+  readonly nodes: readonly HTMLElement[];
+};
+
 export type RenderedDocument = {
   /** What to put in the view's body. */
   readonly nodes: readonly Child[];
+  /** The blocks of the document with their source lines; none for a text shown unformatted or as words. */
+  readonly spans: readonly BlockSpan[];
   /** The pictures of the project the document names, to ask for; empty when the file's folder is not given. */
   readonly pictures: readonly PictureSlot[];
   /** The headings a link of the document can name. */
@@ -361,8 +373,18 @@ const asWords = (child: Child): Child => {
 
 // ---- The document ----
 
+/** How many line ends a text holds: the lines a block's source runs past its first. */
+const linesIn = (raw: string): number => raw.split("\n").length - 1;
+
+const spanOf = (from: number, to: number, nodes: readonly HTMLElement[]): BlockSpan => ({
+  from,
+  to,
+  nodes,
+});
+
 const unformatted = (text: string): RenderedDocument => ({
   nodes: [node("p", { class: "as-doc-trouble" }, FORMAT_FAILED), node("pre", AUTO, text)],
+  spans: [],
   pictures: [],
   headings: new Headings(),
 });
@@ -395,12 +417,27 @@ export const renderMarkdown = (
       pictures: [],
     };
     const nodes: Child[] = [];
+    const spans: BlockSpan[] = [];
     const lexed = lex === undefined ? boundedLex(rest, now) : { tokens: lex(rest), trimmed: false };
     if (lexed.trimmed) nodes.push(node("p", { class: "as-doc-trouble" }, PARTLY_UNFORMATTED));
-    if (front !== undefined && front.trim() !== "") nodes.push(codeBlock(front));
-    nodes.push(...blocks(lexed.tokens, 0, ctx));
+    // The lines the front matter took off the text: the lexer's first line is the one after them.
+    const taken = text.split("\n").length - rest.split("\n").length;
+    if (front !== undefined && front.trim() !== "") {
+      const made = codeBlock(front);
+      nodes.push(made);
+      spans.push(spanOf(1, taken, [made]));
+    }
+    let line = taken + 1;
+    for (const token of lexed.tokens) {
+      const made = block(token, 0, ctx);
+      nodes.push(...made);
+      const shown = made.filter((child): child is HTMLElement => typeof child !== "string");
+      if (shown.length > 0) spans.push(spanOf(line, line + linesIn(token.raw.trimEnd()), shown));
+      line += linesIn(token.raw);
+    }
     return {
       nodes: options.words === true ? nodes.map(asWords) : nodes,
+      spans: options.words === true ? [] : spans,
       pictures: ctx.pictures,
       headings: ctx.headings,
     };

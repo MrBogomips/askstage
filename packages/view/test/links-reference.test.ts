@@ -162,14 +162,53 @@ describe("a Markdown file's citation", () => {
   const TEXT =
     "# Top\n\nintro\n\n## Risks\n\nrisk text\n\n### Detail\n\ndetail text\n\n## Other\n\nother text\n";
 
-  test("F12: lines show the raw lines, marked; the whole file is the formatted document", async () => {
+  test("F12: lines show the blocks that hold them, formatted and marked, with context dimmed and the rest folded; Source shows the raw rows; the whole file is the formatted document, the cited blocks marked", async () => {
     await reading(notes, { lines: { from: 5, to: 7 } }, TEXT);
+    const blocks = [...body().children].filter((node) => !node.hasAttribute("hidden"));
+    expect(blocks.map((node) => node.tagName)).toEqual(["DIV", "P", "H2", "P", "H3", "DIV"]);
+    expect(blocks.map((node) => node.textContent)).toEqual([
+      "⋯ lines 1–2 folded",
+      "intro",
+      "Risks",
+      "risk text",
+      "Detail",
+      "⋯ lines 10–15 folded",
+    ]);
+    // The blocks that hold lines 5 to 7 carry the edge; the lines around them are dimmed context.
+    expect(
+      blocks.filter((node) => node.hasAttribute("data-hit")).map((node) => node.tagName),
+    ).toEqual(["H2", "P"]);
+    expect(blocks.filter((node) => node.hasAttribute("data-context"))).toHaveLength(2);
+    expect(rows()).toHaveLength(0);
+    expect(buttons()).toContain("Open in its application");
+    // Source: the file's own numbered rows, today's view.
+    one('[data-action="rows"]').click();
     expect(marked().map((row) => row.getAttribute("data-line"))).toEqual(["5", "6", "7"]);
     expect(body().querySelector("h1")).toBeNull();
-    expect(buttons()).toContain("Open in its application");
+    one('[data-action="formatted"]').click();
+    expect(rows()).toHaveLength(0);
+    // The whole file, formatted, the cited blocks marked: nothing is read again.
     one('[data-action="whole"]').click();
     expect(body().querySelector("h1")?.textContent).toBe("Top");
-    expect(rows()).toHaveLength(0);
+    expect(body().querySelector("[data-hit]")?.tagName).toBe("H2");
+    expect([...body().children].some((node) => node.hasAttribute("hidden"))).toBe(false);
+    expect(reads).toHaveLength(1);
+  });
+
+  test("F12: a block cited in part is shown whole", async () => {
+    const table = "intro\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\nafter\n";
+    await reading(notes, { lines: { from: 5, to: 5 } }, table);
+    const hit = body().querySelector("[data-hit]");
+    expect(hit?.tagName).toBe("TABLE");
+    expect(hit?.querySelectorAll("tr")).toHaveLength(3);
+  });
+
+  test("F12: the choice between formatted and source is for a Markdown file cited by lines only", async () => {
+    await reading(notes, { anchor: "risks" }, TEXT);
+    expect(one(".as-doc-choice[aria-label='How to show it']").hasAttribute("hidden")).toBe(true);
+    shown.shut();
+    shown.open(code, { lines: { from: 2, to: 3 } });
+    expect(one(".as-doc-choice[aria-label='How to show it']").hasAttribute("hidden")).toBe(true);
   });
 
   test("F12: an anchor shows its section alone, marked, and the whole file shows every section", async () => {

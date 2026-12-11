@@ -24,10 +24,12 @@ import { type BoardLink, documentWritesTarget, kindIsSource } from "@askstage/co
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
 import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
+import { linesOf } from "./code-lex.ts";
 import { drawCode } from "./code-view.ts";
 import { leavePage } from "./dialog.ts";
 import { Hold, type HoldClock, systemHoldClock } from "./hold.ts";
 import { renderMarkdown } from "./markdown.ts";
+import { markLines } from "./md-lines.ts";
 import { type Cited, citedTargetOf } from "./model.ts";
 import { clear, openOutcome, say } from "./outcome.ts";
 import { Pane, type PaneDeps } from "./pane.ts";
@@ -128,6 +130,8 @@ export class MarkdownView {
   #byPage = false;
   /** The whole file is read, not the cited part. */
   #whole = true;
+  /** A Markdown citation with lines shows the blocks formatted (the default) or the numbered rows (Issue #197). */
+  #formatted = true;
   /** How the user came to the file shown: the link's own file, then each file followed. */
   #way: Way = [];
   #dialog: HTMLDialogElement | undefined;
@@ -141,6 +145,10 @@ export class MarkdownView {
   #choice: HTMLElement | undefined;
   #citedButton: HTMLButtonElement | undefined;
   #wholeButton: HTMLButtonElement | undefined;
+  #choices: HTMLElement | undefined;
+  #looks: HTMLElement | undefined;
+  #formattedButton: HTMLButtonElement | undefined;
+  #sourceButton: HTMLButtonElement | undefined;
   #openApp: HTMLButtonElement | undefined;
   #close: HTMLButtonElement | undefined;
   #headings: Headings | undefined;
@@ -212,6 +220,7 @@ export class MarkdownView {
     const lines = cited.lines;
     this.#cited = anchor === undefined && lines === undefined ? undefined : { anchor, lines };
     this.#whole = this.#cited === undefined;
+    this.#formatted = true;
     this.#link = link;
     this.#way = startWay(link.file ?? "");
     this.#shown += 1;
@@ -257,12 +266,23 @@ export class MarkdownView {
     return this.#way.length <= 1 ? this.#cited : undefined;
   }
 
-  /** The choice between the marked part and the whole file: shown while the own file has a citation. */
+  /**
+   * The choices of the head: the marked part or the whole file, shown while the own file has a
+   * citation; and, for a Markdown file cited by its lines, the blocks formatted or the numbered rows.
+   */
   #drawChoice(): void {
     const cited = this.#citedHere;
     const choice = this.#choice;
+    const looks = this.#looks;
     if (choice === undefined || this.#citedButton === undefined) return;
     choice.hidden = cited === undefined;
+    if (looks !== undefined) {
+      looks.hidden = cited?.lines === undefined || this.#link?.kind !== "markdown";
+      this.#formattedButton?.setAttribute("aria-pressed", String(this.#formatted));
+      this.#sourceButton?.setAttribute("aria-pressed", String(!this.#formatted));
+    }
+    if (this.#choices !== undefined)
+      this.#choices.hidden = choice.hidden && looks?.hidden !== false;
     if (cited === undefined) return;
     this.#citedButton.textContent = cited.lines === undefined ? CITED_SECTION : CITED_LINES;
     this.#citedButton.setAttribute("aria-pressed", String(!this.#whole));
@@ -273,6 +293,14 @@ export class MarkdownView {
   #choose(whole: boolean): void {
     if (this.#whole === whole || this.#body === undefined || this.#text === "") return;
     this.#whole = whole;
+    this.#drawChoice();
+    this.#drawDocument(this.#text, { keep: 0 });
+  }
+
+  /** The user chose the formatted blocks or the numbered rows of the cited lines: drawn again, nothing is asked. */
+  #look(formatted: boolean): void {
+    if (this.#formatted === formatted || this.#body === undefined || this.#text === "") return;
+    this.#formatted = formatted;
     this.#drawChoice();
     this.#drawDocument(this.#text, { keep: 0 });
   }
@@ -346,6 +374,8 @@ export class MarkdownView {
       this.#reload,
       this.#citedButton,
       this.#wholeButton,
+      this.#formattedButton,
+      this.#sourceButton,
       this.#openApp,
       this.#close,
       ...(this.#body?.querySelectorAll<HTMLElement>(".as-doc-link") ?? []),
@@ -564,7 +594,9 @@ export class MarkdownView {
     this.#file?.querySelector(".as-doc-hidden")?.remove();
     const cited = this.#citedHere;
     const file = fileOf(this.#way);
-    if (kindIsSource(link.kind) || (cited?.lines !== undefined && !this.#whole)) {
+    const lines = cited?.lines;
+    const rows = kindIsSource(link.kind) || (lines !== undefined && !this.#formatted);
+    if (rows) {
       this.#drawCodeRows(body, text, file, cited);
       return;
     }
@@ -575,9 +607,30 @@ export class MarkdownView {
       undefined,
       file,
     );
+    // A Markdown file's citation with lines, formatted: the blocks that touch them, marked, with
+    // their context, the rest folded (Issue #197). A file shown unformatted has no blocks to mark:
+    // its numbered rows are shown, as the Source choice would.
+    if (lines !== undefined && rendered.spans.length === 0) {
+      this.#drawCodeRows(body, text, file, cited);
+      return;
+    }
     this.#headings = rendered.headings;
     body.replaceChildren(...rendered.nodes);
     body.scrollTop = at.keep;
+    const placed =
+      lines === undefined
+        ? undefined
+        : markLines(rendered.spans, lines, linesOf(text).length, !this.#whole);
+    if (placed?.beyond === true) {
+      body.prepend(
+        el(
+          "p",
+          { class: "as-doc-trouble", role: "status" },
+          `${LINES_BEYOND_BEFORE}${linesOf(text).length}${LINES_BEYOND_AFTER}`,
+        ),
+      );
+    }
+    if (placed?.hit !== undefined && this.#whole) placed.hit.scrollIntoView({ block: "center" });
     // The document's links came after the pane's controls were held: they are held for the rest of it.
     if (this.#fresh.active) this.#freshHold();
     const heading =
@@ -588,8 +641,13 @@ export class MarkdownView {
       this.#toHeading(`#${at.fragment}`);
       this.#holdHeading = this.#headings?.find(`#${at.fragment}`);
     } else if (at.keep > 0) this.#holdAt = at.keep;
+    // A picture in a block that is folded away is not asked for.
+    const pictures =
+      lines === undefined
+        ? rendered.pictures
+        : rendered.pictures.filter(({ place }) => place.closest("[hidden]") === null);
     void fillPictures(
-      askablePictures(rendered.pictures, text),
+      askablePictures(pictures, text),
       key,
       (target) => this.#deps.picture(key, via, target),
       () => mine === this.#reads,
@@ -775,6 +833,10 @@ export class MarkdownView {
       choice,
       citedButton,
       wholeButton,
+      choices,
+      looks,
+      formattedButton,
+      sourceButton,
       openApp,
       close,
     } = viewParts();
@@ -783,6 +845,12 @@ export class MarkdownView {
     });
     wholeButton.addEventListener("click", (event) => {
       if (!this.#fresh.blocks(event)) this.#choose(true);
+    });
+    formattedButton.addEventListener("click", (event) => {
+      if (!this.#fresh.blocks(event)) this.#look(true);
+    });
+    sourceButton.addEventListener("click", (event) => {
+      if (!this.#fresh.blocks(event)) this.#look(false);
     });
     reload.addEventListener("click", (event) => {
       if (this.#fresh.blocks(event)) return;
@@ -853,6 +921,10 @@ export class MarkdownView {
     this.#choice = choice;
     this.#citedButton = citedButton;
     this.#wholeButton = wholeButton;
+    this.#choices = choices;
+    this.#looks = looks;
+    this.#formattedButton = formattedButton;
+    this.#sourceButton = sourceButton;
     this.#openApp = openApp;
     this.#close = close;
     return dialog;
