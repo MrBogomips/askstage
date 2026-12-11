@@ -396,7 +396,7 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(ruleOf(chat, ".as-composer-hint")).toContain("white-space: nowrap");
   });
 
-  test("the page's head is one row that never wraps, only its bar does (the controls go to a second row), and keeps the file's own case", async () => {
+  test("the page's head and its bar are one row that never wraps, and the head keeps the file's own case", async () => {
     const head = await read("page-head.css");
     const row = ruleOf(head, ".as-frame-head,\n.as-page-bar > .as-frame-head");
     expect(row).toContain("flex-wrap: nowrap");
@@ -404,13 +404,10 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     const file = ruleOf(head, ".as-fh-file");
     expect(file).toContain("direction: rtl");
     expect(file).toContain("text-transform: none");
-    // The head's own row never wraps; the bar that holds it wraps the group of controls to a second
-    // row where it is too narrow for the head's shortest forms and the controls together.
-    expect(head.match(/flex-wrap: wrap/g)?.length).toBe(1);
-    expect(ruleOf(head, ".as-page-bar")).toContain("flex-wrap: wrap");
-    expect(head).toMatch(
-      /\n\.as-page-bar > \.as-frame-head \{\s*flex: 1 1 220px;\s*min-width: 220px;/,
-    );
+    // Neither the head nor the bar that holds it wraps: Postpone, Decline… and Links stay on the row.
+    expect(head).not.toContain("flex-wrap: wrap");
+    expect(ruleOf(head, ".as-page-bar")).toContain("flex-wrap: nowrap");
+    expect(head).toMatch(/\n\.as-page-bar > \.as-frame-head \{\s*flex: 1 1 0;\s*min-width: 0;/);
   });
 
   test("the header's type in a small window follows the measure, and the mono and brand parts opt out (Issue #117)", async () => {

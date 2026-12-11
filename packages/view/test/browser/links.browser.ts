@@ -836,7 +836,7 @@ describe("the closing screen", () => {
 });
 
 describe("the layout and the keyboard", () => {
-  test("the page's bar keeps Links in it, at 360, 480, 700 and 1440 px wide: one row where the main area is wide enough, and the controls wrap together to a second row where it is not", async () => {
+  test("the page's bar keeps Links in it, at 360, 480, 700 and 1440 px wide: always one row, and Postpone, Decline… and Links are visible and take the click at each", async () => {
     const ask = await askOf(world, "layout");
     const board = await Board.open(world, ask);
     await board.select("guarantee");
@@ -860,17 +860,28 @@ describe("the layout and the keyboard", () => {
       if (bar === null || head === null || links === null) {
         throw new Error(`a part of the bar is missing at ${width}`);
       }
-      // The head is on the first row, and no part leaves the bar. Where the bar is wide enough for
-      // the head's shortest forms and the controls, it is one row, as tall as a button; where it is
-      // not, the controls go together to a second row, at the right.
+      // The head line is one row at every width, as tall as a button, and no part leaves the bar.
       expect(Math.abs(head.top - bar.top)).toBeLessThan(14);
       expect(links.right).toBeLessThanOrEqual(bar.right + 1);
-      if (links.top >= head.bottom - 2) {
-        expect(bar.bottom - bar.top).toBeLessThan(110);
-      } else {
-        expect(bar.bottom - bar.top).toBeLessThan(54);
-        expect(head.right).toBeLessThanOrEqual(links.left + 1);
-      }
+      expect(bar.bottom - bar.top).toBeLessThan(54);
+      expect(head.right).toBeLessThanOrEqual(links.left + 1);
+      // The three controls are on the row, in view and the topmost thing at their centres.
+      const hit = await board.page.evaluate(() =>
+        ["postpone", "decline", "links-open"].map((name) => {
+          const button = document.querySelector(`[data-shell="${name}"]`) as HTMLElement;
+          const rect = button.getBoundingClientRect();
+          const at = document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+          );
+          return [name, rect.width > 0 && at !== null && button.contains(at)];
+        }),
+      );
+      expect(hit).toEqual([
+        ["postpone", true],
+        ["decline", true],
+        ["links-open", true],
+      ]);
       // Links keeps its number at every width.
       expect(await board.part("links-open").getAttribute("aria-label")).toBe("Links 3");
       expect(await board.part("links-open").locator(".as-links-count").isVisible()).toBe(true);
@@ -951,13 +962,8 @@ describe("the layout and the keyboard", () => {
         const bar = document.querySelector('[data-shell="page-bar"]')?.getBoundingClientRect();
         return {
           height: (bar?.height ?? 0) < 110,
-          // On the head's row, or, where the bar is too narrow for both, on a second row.
-          line:
-            Math.abs(top("links-open") - top("page-head")) < 14 ||
-            top("links-open") >=
-              (document.querySelector('[data-shell="page-head"]')?.getBoundingClientRect().bottom ??
-                0) -
-                2,
+          // On the head's row, at every width.
+          line: Math.abs(top("links-open") - top("page-head")) < 14,
           shown: top("links-open") > 0,
         };
       });

@@ -603,12 +603,7 @@ textarea.as-field,
   font-weight: 400;
 }
 
-.as-mark:is(
-  [data-mark="earlier"],
-  [data-mark="changed"],
-  [data-mark="fresh"],
-  [data-mark="hidden-text"]
-) {
+.as-mark:is([data-mark="earlier"], [data-mark="changed"], [data-mark="hidden-text"]) {
   border-color: var(--warn);
   color: var(--warn);
 }

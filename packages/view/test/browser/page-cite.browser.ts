@@ -88,10 +88,15 @@ const askOf = () => {
 
 const WIDE = { width: 1100, height: 800 };
 const NARROW = { width: 690, height: 800 };
-const open = async (size = WIDE): Promise<Board> =>
-  Board.open(world, await askOf(), {
+const open = async (size = WIDE): Promise<Board> => {
+  const board = await Board.open(world, await askOf(), {
     before: (page: Page) => page.setViewportSize(size),
   });
+  // Under 700 px wide the shell lays its sides out when it loads, and a citation does nothing for a
+  // second after a layout move (T-16): a click before then is dropped, by design, and the test with it.
+  if (size === NARROW) await sleep(1_200);
+  return board;
+};
 
 const pane = (board: Board) => board.page.locator('[data-shell="ref"]');
 const paneOpen = async (board: Board) =>

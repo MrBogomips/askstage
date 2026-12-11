@@ -168,19 +168,71 @@ describe("the hold", () => {
     expect(part("decline").getAttribute("aria-disabled")).toBe("true");
   });
 
-  test("a notice above the page that appears or goes holds them, and a change of its words does not", async () => {
+  // The layout happy-dom has none of: the buttons stand below the notices that show, and Links, when
+  // it shows, pushes the group right (the page's head line, `page-head.css`).
+  const layOut = (heights: Record<string, number>) => {
+    for (const name of ["postpone", "decline"]) {
+      (part(name) as unknown as { getBoundingClientRect: () => object }).getBoundingClientRect =
+        () => {
+          const top = Object.entries(heights).reduce(
+            (sum, [notice, height]) => sum + (part(notice).hidden ? 0 : height),
+            0,
+          );
+          const left = (name === "postpone" ? 400 : 440) - (part("links-open").hidden ? 0 : 60);
+          return { top, left };
+        };
+    }
+  };
+
+  test("a notice above the page that appears, grows or goes holds them", async () => {
+    layOut({ refused: 40 });
+    commands.holdAgain();
     hold.advance(1_000);
     const refused = part("refused");
     refused.hidden = false;
     await later();
     expect(part("postpone").getAttribute("aria-disabled")).toBe("true");
     hold.advance(1_000);
+    // Its words change and its height does not: the buttons stay where they are.
     refused.textContent = "A page's messages were refused (3).";
     await later();
     expect(part("postpone").getAttribute("aria-disabled")).toBeNull();
+    // The words grow a line, and the buttons move under the pointer.
+    layOut({ refused: 60 });
+    refused.textContent = "A page's messages were refused (3), of several kinds.";
+    await later();
+    expect(part("postpone").getAttribute("aria-disabled")).toBe("true");
+    hold.advance(1_000);
     refused.hidden = true;
     await later();
     expect(part("decline").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  test("a notice set hidden again, or shown again with the same words, holds nothing: a page streaming answers cannot keep them held", async () => {
+    layOut({ "notice-box": 30 });
+    commands.holdAgain();
+    hold.advance(1_000);
+    const box = part("notice-box");
+    box.hidden = true;
+    await later();
+    box.hidden = true;
+    await later();
+    expect(part("postpone").getAttribute("aria-disabled")).toBeNull();
+    expect(part("decline").getAttribute("aria-disabled")).toBeNull();
+  });
+
+  test("Links appearing or changing its count moves the group sideways and holds them", async () => {
+    layOut({});
+    commands.holdAgain();
+    hold.advance(1_000);
+    part("links-open").hidden = false;
+    await later();
+    expect(part("postpone").getAttribute("aria-disabled")).toBe("true");
+    hold.advance(1_000);
+    // A count that changes the button's width in a browser moves the group; here nothing moved.
+    (part("links-open").querySelector(".as-links-count") as HTMLElement).textContent = "2";
+    await later();
+    expect(part("postpone").getAttribute("aria-disabled")).toBeNull();
   });
 
   test("a repeated Enter on a button is cancelled", () => {

@@ -100,7 +100,7 @@ beforeEach(() => {
     rows: [],
     held: [],
     heldNote: "Left out:",
-    marks: { marksOf: () => ({ changedSinceRead: false, fresh: false }) } as never,
+    marks: { marksOf: () => ({ changedSinceRead: false }) } as never,
     actions: [
       { value: CANCEL, label: "Cancel" },
       { value: "send", label: "Send", primary: true },
@@ -163,7 +163,7 @@ describe("one opening, one tell, in the task of the click or the key", () => {
       rows: [],
       held: [],
       heldNote: "",
-      marks: { marksOf: () => ({ changedSinceRead: false, fresh: false }) } as never,
+      marks: { marksOf: () => ({ changedSinceRead: false }) } as never,
       actions: [{ value: CANCEL, label: "Cancel" }],
       closed: () => {
         told += 1;

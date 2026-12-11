@@ -4,7 +4,7 @@ These notes say what the board shows when it does not take something a page sent
 
 ## What works
 
-- **A page's message the board does not take is said in plain words.** A notice above the answers reads, for example, "This page sent 2 message(s) AskStage did not take: an answer to a question already sent or declined. The answers below are what AskStage holds." The answer the notice names was not kept; the answers bar and the list show exactly what the board holds, and the agent is told nothing.
+- **A page's message the board does not take is said in plain words.** A notice above the answers reads, for example, "This page sent 2 message(s) AskStage did not take: an answer to a question already sent or declined. What AskStage holds is in the question list and in Review and send." The answer the notice names was not kept; the answers bar and the list show exactly what the board holds, and the agent is told nothing.
 - **A message from another window is ignored without a notice.** A browser extension, another tab or a window that opened the board can post to it. The board ignores such a message as before, and no longer shows a notice the user cannot act on.
 - **A page's author finds every refusal in the browser's console**, one line for each burst, with the count and the reasons the page contract names (`foreign-source`, `not-covered`, `too-large` and the others). The console never shows what a message held.
 

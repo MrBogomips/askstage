@@ -71,7 +71,6 @@ export const askWithList = (options: ListOptions): Promise<string> => {
           changedSinceRead: rows.some(
             (row) => row.questionId === questionId && marks.readAnother(questionId, row.number),
           ),
-          fresh: false,
         }),
       },
       now: 0,

@@ -24,7 +24,6 @@ export const CHANGED_WORDS = "changed · read again";
 export type MarkFacts = {
   readonly origin: Origin;
   readonly changedSinceRead: boolean;
-  readonly fresh: boolean;
   /** The value holds characters that do not show. */
   readonly hiddenText: boolean;
 };
@@ -59,10 +58,6 @@ export const marksView = (facts: MarkFacts): HTMLElement => {
         },
         CHANGED_WORDS,
       ),
-    );
-  } else if (facts.fresh) {
-    marks.append(
-      el("span", { "data-shell": "mark", class: "as-mark", "data-mark": "fresh" }, "just changed"),
     );
   }
   if (facts.hiddenText) {

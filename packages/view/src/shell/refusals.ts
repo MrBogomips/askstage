@@ -52,7 +52,7 @@ export function isPageReason(reason: string): reason is BridgeRefusal {
   return PAGE_REASONS.has(reason);
 }
 
-const KEPT_LINE = "The answers below are what AskStage holds.";
+const KEPT_LINE = "What AskStage holds is in the question list and in Review and send.";
 
 /** What the user is told of an answer AskStage could not keep for a cause that is not the page's. */
 export const UNKEPT_NOTICE = `AskStage could not keep an answer of this page. ${KEPT_LINE}`;

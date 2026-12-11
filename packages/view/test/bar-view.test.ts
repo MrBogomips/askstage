@@ -47,7 +47,7 @@ const board = (draft: Record<string, unknown> = {}): Board =>
 const options = (over: Record<string, unknown> = {}) => ({
   board: board(),
   rows: [{ questionId: "q2", number: 4, source: "page" as const }],
-  marks: { marksOf: () => ({ changedSinceRead: false, fresh: false }) },
+  marks: { marksOf: () => ({ changedSinceRead: false }) },
   now: 0,
   open: new Set<string>(),
   toggled: () => {},
@@ -110,7 +110,7 @@ describe("the shape of a row", () => {
 
 describe("the marks that ask for a second look", () => {
   test("changed since read: the words are short and the whole sentence is the title and the name", () => {
-    const li = row({ marks: { marksOf: () => ({ changedSinceRead: true, fresh: false }) } });
+    const li = row({ marks: { marksOf: () => ({ changedSinceRead: true }) } });
     const mark = li.querySelector('[data-mark="changed"]') as HTMLElement;
     expect(mark.textContent).toBe("changed · read again");
     expect(mark.title).toBe("changed since you read the value: read it again");

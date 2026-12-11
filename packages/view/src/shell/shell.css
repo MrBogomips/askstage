@@ -284,7 +284,7 @@ textarea {
   font: inherit;
   min-height: 36px;
 }
-/* A label that changes ("Send 12 answers") never wraps another way, so no control moves under the
+/* A label that changes ("Send 12 answers", the review's Send) never wraps another way, so no control moves under the
    pointer when the count of answers changes (T-4). */
 .as-dialog-actions button {
   flex: none;

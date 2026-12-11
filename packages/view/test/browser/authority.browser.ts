@@ -306,7 +306,7 @@ describe("D3: a message from another window", () => {
     await board.foreignCount(2);
     await until(() => board.shown("refused"), "the notice");
     expect(await board.text("refused")).toBe(
-      "This page sent 2 message(s) AskStage did not take: an answer to a question that is not this page's; a message that breaks the page rules. The answers below are what AskStage holds.",
+      "This page sent 2 message(s) AskStage did not take: an answer to a question that is not this page's; a message that breaks the page rules. What AskStage holds is in the question list and in Review and send.",
     );
     expect(await board.text("refused")).not.toMatch(/not-covered|unknown-type|foreign-source/);
     expect((await board.refused()).reasons).toEqual(["not-covered", "unknown-type"]);
@@ -408,7 +408,7 @@ describe("Issue #93: the notice speaks only of the page shown", () => {
     await board.refusedCount(1);
     await until(() => board.shown("refused"), "the second notice");
     expect(await board.text("refused")).toBe(
-      "This page sent 1 message(s) AskStage did not take: an answer to a question that is not this page's. The answers below are what AskStage holds.",
+      "This page sent 1 message(s) AskStage did not take: an answer to a question that is not this page's. What AskStage holds is in the question list and in Review and send.",
     );
     expect((await board.refused()).reasons).toEqual(["not-covered"]);
 

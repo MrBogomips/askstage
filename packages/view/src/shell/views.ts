@@ -27,10 +27,10 @@ export const barView = (options: BarOptions): readonly HTMLElement[] =>
     const question = questionOf(board, row.questionId);
     if (draft === undefined || question === undefined) return el("li");
     const origin = originOf(draft);
-    const { changedSinceRead, fresh } = marks.marksOf(row.questionId, now);
+    const { changedSinceRead } = marks.marksOf(row.questionId, now);
     const value = valueView(draft.value);
     // The mark of origin and the value view are not optional (threat model, T-4).
-    const shellMarks = marksView({ origin, changedSinceRead, fresh, hiddenText: value.found });
+    const shellMarks = marksView({ origin, changedSinceRead, hiddenText: value.found });
     const details = el("details", { "data-shell": "value", class: "as-value" });
     details.open = options.open.has(row.questionId);
     const opener = el("summary", {}, "Value the agent will receive");

@@ -17,8 +17,6 @@ export type BarRow = {
 export type RowMarks = {
   /** The user read an earlier answer's value: read this one again. */
   readonly changedSinceRead: boolean;
-  /** A page handed it over a moment ago. */
-  readonly fresh: boolean;
 };
 
 export class AnswerMarks {

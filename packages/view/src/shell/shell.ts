@@ -18,6 +18,7 @@ import { BoardConnection, type Reply, type Request } from "./connection.ts";
 import { el, part, say, theirs } from "./dom.ts";
 import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
+import { keepHeadFit } from "./head-fit.ts";
 import { keepHeaderFit } from "./header-fit.ts";
 import { Links } from "./links/index.ts";
 import { clear as clearSaid, say as saySaid } from "./links/outcome.ts";
@@ -259,6 +260,7 @@ export class Shell {
       list: (link) => this.#links.fromPage(link, {}),
     });
     this.#noticeFloor = keepNoticeFloor(part("notice-box"), part("notice"), part("closing-bar"));
+    keepHeadFit(part("page-head"));
     this.#headerFit = keepHeaderFit(part("header"));
     this.#wireControls();
     this.#watchTheme();

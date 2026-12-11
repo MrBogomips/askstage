@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ShownRecord, visibleSpan } from "../src/shell/shown-record.ts";
 
 // "Send only what was shown" (EXPERIENCE.md, Answering; threat model, T-4): a row counts as
-// in view whole, or a part at a time for a card taller than the cards' box.
+// in view whole, or a part at a time for a row taller than the rows' box.
 
 const rect = (left: number, top: number, right: number, bottom: number) => ({
   left,
@@ -88,7 +88,7 @@ describe("the record of what was shown", () => {
     expect(record.unshown([])).toBe(0);
   });
 
-  test("starting over forgets everything: closing, unpinning and another page do it", () => {
+  test("starting over forgets everything: closing and another page do it", () => {
     const record = new ShownRecord();
     record.add("a:1", { from: 0, to: 90 });
     record.reset();

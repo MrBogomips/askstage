@@ -9,7 +9,7 @@
 // whose second candidate is remote pass it. The page's policy still blocks every such load, so
 // what passes is an example that breaks in the browser, not a leak; a review of a new example
 // looks for them. Labels that imitate the shell's controls are caught in a button's text, value,
-// `aria-label` or `title`, as the shell's own whole phrases ("Send", "Send these answers", "Close
+// `aria-label` or `title`, as the shell's own whole phrases ("Send", "Send these answers", "Review and send (3)", "Close
 // session", "Chat with the agent"...; "Send a reminder" is an option); an `aria-labelledby`,
 // an `<img alt>` inside a button, an `<a>` or a clickable `<div>` without a role are not.
 
@@ -280,7 +280,7 @@ const MAX_GROWTH = 100;
 // selectors allowed before or after: "Send a reminder" and "Close the account" are options.
 const MARKS = String.raw`(?:[\p{S}\p{P}\uFE0E\uFE0F]|\s)*`;
 const SHELL_CONTROL = new RegExp(
-  `^${MARKS}(?:send(?:\\s+(?:these\\s+)?(?:\\d+\\s+)?answers?)?|close(?:\\s+(?:session|now))?|chat(?:\\s+with\\s+the\\s+agent)?|postpone|decline)${MARKS}$`,
+  `^${MARKS}(?:review\\s+and\\s+send(?:\\s*\\(\\s*\\d*\\s*\\))?|send(?:\\s+(?:these\\s+)?(?:\\d+\\s+)?answers?)?|close(?:\\s+(?:session|now))?|chat(?:\\s+with\\s+the\\s+agent)?|postpone|decline)${MARKS}$`,
   "iu",
 );
 const CONTROLS = "input, select, textarea, button[aria-pressed], [aria-checked], [data-id]";

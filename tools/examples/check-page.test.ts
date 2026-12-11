@@ -224,6 +224,8 @@ describe("a page's side of the messages", () => {
       "Close now",
       "Send these answers",
       "Send these 3 answers",
+      "Review and send (3)",
+      "Review and send",
       "Chat with the agent",
       "Send \u2713",
       "\u2713 Send",

@@ -3,8 +3,8 @@
 // still open to an answer, each at the wording the user sees, so that one the agent reworded
 // meanwhile makes the session refuse the request whole. Decline… confirms nothing: it opens the
 // Decline dialog. Both are held for a second from each new page shown and from the close of
-// anything the shell drew over the board, and whenever a notice above the page appears or goes (that
-// moves the head line), as a control that opens something is (`links/hold.ts`), and a held key
+// anything the shell drew over the board, and whenever something moves them (a notice above the page
+// that appears, goes or grows, Links appearing or changing its count), as a control that opens something is (`links/hold.ts`), and a held key
 // never acts. Sending is not here: the review is the only place that sends.
 
 import type { Reply, Request } from "./connection.ts";
@@ -41,6 +41,8 @@ export class PageCommands {
   readonly #hold: Hold;
   #shown: readonly string[] = [];
   #pageKey: string | undefined;
+  /** Where the buttons were when last looked at (`#placeOf`). */
+  #placed = "";
   /** A request is out: the session has not answered it yet. */
   #busy = false;
 
@@ -65,12 +67,31 @@ export class PageCommands {
         if (event.repeat) event.preventDefault();
       });
     }
-    // A notice above the page that appears or goes moves the head line under a pointer aimed at it:
-    // the buttons are held for a second. Only its coming and going counts, not a change of its words,
-    // so a page that keeps refusing messages cannot keep the buttons from being used.
-    const moved = new MutationObserver(() => this.holdAgain());
-    for (const name of ["look-note", "notice-box", "refused", "send-note"]) {
-      moved.observe(part(name), { attributes: true, attributeFilter: ["hidden"] });
+    // What moves the two buttons under a pointer aimed at them holds them for a second: a notice
+    // above the page that appears, goes or grows (the head line moves down), and Links appearing or
+    // changing its count (the group moves sideways). It is the position that counts, measured after
+    // the change: a change that moves nothing (a notice hidden again, a count that stays) holds
+    // nothing, so a page that streams answers or refused messages cannot keep the buttons held.
+    this.#placed = this.#placeOf();
+    const watched = [
+      ...["look-note", "notice-box", "refused", "send-note"],
+      ...["page-bar", "page-head", "page-tools", "links-open"],
+    ].map((name) => part(name));
+    const check = (): void => this.#checkMoved();
+    const changed = new MutationObserver(check);
+    for (const element of watched) {
+      changed.observe(element, {
+        attributes: true,
+        attributeFilter: ["hidden"],
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
+    // A change that no mutation shows (a face that loads, a window that narrows) resizes a box.
+    if (typeof ResizeObserver !== "undefined") {
+      const resized = new ResizeObserver(check);
+      for (const element of watched) resized.observe(element);
     }
   }
 
@@ -99,7 +120,24 @@ export class PageCommands {
 
   /** Something the shell drew over the board closed: it may have covered the buttons. */
   holdAgain(): void {
+    this.#placed = this.#placeOf();
     this.#hold.start([part("postpone"), part("decline")]);
+  }
+
+  /** Where the two buttons are now, to the half pixel. */
+  #placeOf(): string {
+    return ["postpone", "decline"]
+      .map((name) => {
+        const box = part(name).getBoundingClientRect();
+        return `${Math.round(box.top * 2)},${Math.round(box.left * 2)}`;
+      })
+      .join(";");
+  }
+
+  /** The buttons are held again only when something moved them. */
+  #checkMoved(): void {
+    const now = this.#placeOf();
+    if (now !== this.#placed) this.holdAgain();
   }
 
   /** The board ended (the session is over, another tab holds the board): nothing stays open. */

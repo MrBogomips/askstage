@@ -188,10 +188,10 @@ describe("Issue #93: what the user is told of a refused message", () => {
 
   test("the notice has a fixed form: the count, each phrase once in the order first seen, a closing line", () => {
     expect(refusalNotice(3, ["not-covered", "unknown-type", "not-a-message", "locked"])).toBe(
-      "This page sent 3 message(s) AskStage did not take: an answer to a question that is not this page's; a message that breaks the page rules; an answer to a question already sent or declined. The answers below are what AskStage holds.",
+      "This page sent 3 message(s) AskStage did not take: an answer to a question that is not this page's; a message that breaks the page rules; an answer to a question already sent or declined. What AskStage holds is in the question list and in Review and send.",
     );
     expect(refusalNotice(1, ["outdated-page", "outdated-question"])).toBe(
-      "This page sent 1 message(s) AskStage did not take: an answer from an earlier version of the page or question. The answers below are what AskStage holds.",
+      "This page sent 1 message(s) AskStage did not take: an answer from an earlier version of the page or question. What AskStage holds is in the question list and in Review and send.",
     );
   });
 
@@ -262,14 +262,14 @@ describe("Issue #105: a loss that is not the page's is not its refusal", () => {
 
   test("the notice's own wording; with refusals of the page too, both sentences and one closing line", () => {
     expect(UNKEPT_NOTICE).toBe(
-      "AskStage could not keep an answer of this page. The answers below are what AskStage holds.",
+      "AskStage could not keep an answer of this page. What AskStage holds is in the question list and in Review and send.",
     );
     expect(refusalNotice(0, [], 1)).toBe(UNKEPT_NOTICE);
     expect(refusalNotice(2, ["locked"], 1)).toBe(
-      "This page sent 2 message(s) AskStage did not take: an answer to a question already sent or declined. AskStage could not keep an answer of this page. The answers below are what AskStage holds.",
+      "This page sent 2 message(s) AskStage did not take: an answer to a question already sent or declined. AskStage could not keep an answer of this page. What AskStage holds is in the question list and in Review and send.",
     );
     expect(refusalNotice(2, ["locked"])).toBe(
-      "This page sent 2 message(s) AskStage did not take: an answer to a question already sent or declined. The answers below are what AskStage holds.",
+      "This page sent 2 message(s) AskStage did not take: an answer to a question already sent or declined. What AskStage holds is in the question list and in Review and send.",
     );
   });
 

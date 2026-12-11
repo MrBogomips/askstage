@@ -1,5 +1,5 @@
 // The look on the real board (Issue #31): the style sheets and fonts under the board page's policy,
-// themes and modes, the token files, the list's two forms, the splitters, "Send n answers" (Issue
+// themes and modes, the token files, the list's two forms, the splitters, "Review and send (n)" (Issue
 // #24), the question before closing (Issue #3), and the brand screens with and without motion
 // (Issue #4). The T-4 layout rule with the look loaded is in authority-bar.browser.ts.
 
