@@ -111,8 +111,8 @@ describe("the keyboard's way to a Send (Issue #206)", () => {
     const { ask, board, frame } = await open();
     await post(frame, answer({ keep: true }, "Keep it"));
     await until(async () => board.draftOf("rollout") !== undefined, "the draft");
-    // The user's own act in the shell arms the silent keys: a click, here, on the header's button
-    // away from its work (the page frame's keys are the page's).
+    // The focus coming to a control of the shell is the user's own act that arms the silent keys
+    // (the page frame's keys are the page's).
     await board.part("send-all").focus();
     return { ask, board };
   };

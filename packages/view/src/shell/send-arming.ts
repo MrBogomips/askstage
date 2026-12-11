@@ -112,13 +112,11 @@ export const watchArming = (arming: Arming, doc: Document, win: Window): void =>
     },
     { capture: true },
   );
-  // Firefox reports the window's blur before the frame is the active element: it is read after.
+  // The window loses the focus as the frame takes it. Firefox reports that before the frame is the
+  // active element (`<body>` is, then), and a page can hand the focus straight back from its own
+  // focus handler: so a blur with the focus on no control of the shell disarms at once. One from
+  // `<body>` that is no frame's (the user left the window) only costs a click to arm again.
   win.addEventListener("blur", () => {
-    if (frameHasFocus()) arming.disarm();
-    else {
-      setTimeout(() => {
-        if (frameHasFocus()) arming.disarm();
-      }, 0);
-    }
+    if (frameHasFocus() || doc.activeElement === doc.body) arming.disarm();
   });
 };
