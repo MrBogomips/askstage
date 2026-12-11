@@ -13,7 +13,7 @@ Il plugin include una skill che insegna tutto questo all'agente, insieme alle [n
 2. Chiama `ask` passando le domande e le pagine che vi rispondono. AskStage legge subito ogni file e ne conserva i byte.
 3. Quando l'utente seleziona una domanda associata a una pagina, la bacheca carica quella pagina in un riquadro isolato (sandbox).
 4. La pagina invia `ready`. La bacheca risponde con `state`, che contiene le domande della pagina, le risposte salvate, il tema e se la richiesta è chiusa.
-5. L'utente interagisce con la pagina, che consegna ogni risposta alla bacheca con `answer`.
+5. L'utente interagisce con la pagina e conferma una risposta con un controllo della pagina, come un pulsante **Confirm**. La pagina consegna la risposta alla bacheca con `answer`.
 6. La bacheca conta la risposta nel pulsante "Review and send". All'agente non arriva nulla finché l'utente non apre la revisione e preme **Send**.
 7. L'agente recupera con `collect` le risposte inviate e agisce sui relativi valori.
 
@@ -174,9 +174,10 @@ Ogni `answer` crea una bozza che sostituisce quella precedente per la stessa dom
 
 - **Tiene l'ultima.** La bacheca accetta una risposta da una pagina ogni 150 ms; se nel frattempo ne arrivano altre, per ogni domanda conserva solo l'ultima. Leggi `state` per sapere che cosa ha salvato la bacheca.
 - **Trattiene una risposta dopo una modifica.** Per circa un secondo dopo che la pagina consegna o modifica una risposta, la revisione la lascia fuori e la nomina. Una pagina che continua a modificare una risposta la tiene fuori dalla revisione.
-- **Rifiuta in silenzio.** Vengono rifiutate le risposte per domande non assegnate alla pagina, i valori oltre i limiti, i riepiloghi che violano la regola e le risposte per domande già inviate o declinate. L'utente riceve un avviso; alla pagina non viene comunicato il motivo e riceve di nuovo `state`.
+- **Accetta una risposta solo per un gesto dell'utente, una per gesto.** La bacheca accetta un `answer` solo mentre l'utente ha appena fatto clic o digitato nella pagina, e una sola per ogni gesto, di qualunque domanda; rifiuta le altre come `no-user-act`. Così si fermano le risposte prodotte da un timer, da un valore predefinito che l'utente non ha toccato o da uno script, e un solo clic non può riempire più domande. Non dimostra che il clic fosse sul tuo pulsante **Confirm**. Anche una seconda risposta entro circa cinque secondi dall'ultimo gesto dell'utente nella pagina viene rifiutata: la pagina mostra ciò che conserva `state` e l'utente preme di nuovo **Confirm**.
+- **Rifiuta in silenzio.** Vengono rifiutate le risposte senza un gesto dell'utente, le risposte per domande non assegnate alla pagina, i valori oltre i limiti, i riepiloghi che violano la regola e le risposte per domande già inviate o declinate. L'utente riceve un avviso; alla pagina non viene comunicato il motivo e riceve di nuovo `state`.
 
-Consegna una risposta **nel gestore dell'input dell'utente**, appena quell'input ne produce una: mai con un timer, al caricamento o in risposta a `state`. Costruisci il riepilogo con parole e conteggi della pagina stessa ("Approved, 2 comments"), mai con testo scritto dall'utente: un a capo o un carattere invisibile farebbe rifiutare la risposta dalla bacheca.
+Un'interazione con la pagina non è una risposta. Muovere un cursore, digitare un tasto, riordinare o lasciare un valore predefinito cambia soltanto ciò che la pagina disegna: consegna una risposta **dal gestore del clic di un controllo di conferma** (un pulsante **Confirm**, o un pulsante che è esso stesso la scelta) e indica nell'etichetta e nel riepilogo che cosa conferma. Mai con un timer, al caricamento, in risposta a `state` o a ogni input; ogni domanda della pagina ha il proprio **Confirm**. `value` resta un JSON libero entro i limiti qui sopra. Tieni nella pagina ciò che l'utente non ha ancora confermato, disegna da `state` ciò che conserva la bacheca e scrivi «Confirmed» solo quando `state` conserva la risposta. L'agente si fida soltanto di ciò che gli arriva con `collect`, mai di ciò che una pagina mostra o fa. Costruisci il riepilogo con parole e conteggi della pagina stessa ("Approved, 2 comments"), mai con testo scritto dall'utente: un a capo o un carattere invisibile farebbe rifiutare la risposta dalla bacheca.
 
 ### <a id="state" />state
 

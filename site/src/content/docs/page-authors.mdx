@@ -13,7 +13,7 @@ The plugin ships a skill that teaches the agent all of this, with [its own notes
 2. It calls `ask` with the questions and the pages that answer them. AskStage reads each page file at that moment and keeps those bytes.
 3. When the user selects one of a page's questions, the board loads that page in a sandboxed frame.
 4. The page says `ready`. The board replies with `state`: the page's questions, any held answers, the theme and whether the ask is closed.
-5. The user works on the page. The page hands each answer to the board with `answer`.
+5. The user works on the page and confirms an answer with a control of the page, such as a **Confirm** button. The page hands the answer to the board with `answer`.
 6. The board counts the answer in its "Review and send" button. Nothing reaches the agent until the user opens the review and presses **Send**.
 7. The agent receives the sent answers with `collect` and acts on their values.
 
@@ -174,9 +174,10 @@ An `answer` creates a draft, replacing any earlier draft for the same question. 
 
 - **It keeps the last.** The board accepts one answer from a page every 150 ms; if multiple answers arrive in the meantime, each question keeps only the last. Read `state` to see what the board holds.
 - **It holds an answer after a change.** For about a second after a page hands over or changes an answer, the review leaves it out and names it. A page that keeps changing an answer keeps it out of the review.
-- **It refuses silently.** An answer is refused if it targets a question that does not belong to the page, exceeds the value limits, breaks the summary rule or targets a question already sent or declined. The user is notified; the page is not told why and receives `state` again.
+- **It takes an answer only on the user's act, one for each act.** The board takes an `answer` only while the user has just clicked or typed in the page, and only one for each such act, of any question; it refuses the others as `no-user-act`. This stops answers made by a timer, by a default the user never touched or by a script, and it stops one click from filling several questions. It does not prove that the click was on your **Confirm** button. A second answer within about five seconds of the user's last act is refused too: the page shows what `state` holds, and the user presses **Confirm** again.
+- **It refuses silently.** An answer is refused if it has no user act behind it, targets a question that does not belong to the page, exceeds the value limits, breaks the summary rule or targets a question already sent or declined. The user is notified; the page is not told why and receives `state` again.
 
-Post an answer **in the user's input handler**, as soon as that input produces one: never on a timer, on load or in reply to `state`. Build the summary from the page's own wording and counts ("Approved, 2 comments"), never from text the user typed: a line break or invisible character makes the board refuse the answer.
+An interaction on a page is not an answer. A slider's move, a typed key, a reorder or a default only changes what the page draws; post an answer **from the click handler of a confirm control** (a **Confirm** button, or a button that is itself the choice) and say what it confirms in the label and the summary. Never post on a timer, on load, in reply to `state` or on every input, and give each question of a page its own **Confirm**. `value` stays free JSON within the limits above. Keep what the user has not confirmed in the page, draw what the board holds from `state`, and say "Confirmed" only when `state` holds the answer. The agent trusts only what reaches it through `collect`, never what a page shows or does. Build the summary from the page's own wording and counts ("Approved, 2 comments"), never from text the user typed: a line break or invisible character makes the board refuse the answer.
 
 ### <a id="state" />state
 
