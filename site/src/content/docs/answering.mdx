@@ -1,9 +1,14 @@
 ---
 title: "Answering questions on the AskStage board"
-description: "Answer on a page or a plain question, check what will be sent, then send, postpone or decline, or ask the agent to change the question first."
+description: "Answer on a page or a plain question, check what will be sent in the review, then send, postpone or decline, or ask the agent to change the question first."
 ---
 
+import { Picture } from "astro:assets";
 import QuestionStates from "../../components/QuestionStates.astro";
+import headDark from "../../assets/screenshots/head-line-dark.png";
+import headLight from "../../assets/screenshots/head-line-light.png";
+import reviewDark from "../../assets/screenshots/review-dark.png";
+import reviewLight from "../../assets/screenshots/review-light.png";
 
 An answer takes two steps: you give it on the page, then you send it. Until you send, it is a draft that only you and the board can see.
 
@@ -18,20 +23,23 @@ The question list shows each state under the question's title; an open question 
 A page is an HTML document the agent wrote for one or more questions: a chart with options, sliders with a live outcome, a list to put in order or a document to comment on. Follow the instructions on the page.
 
 :::caution[Trust the board's controls, not the page's]
-**Send**, **Postpone**, **Decline…**, **Close session** and the chat are always outside the page's frame. A page can draw a button that looks like one of them. Do not trust it, and never type a password or a key into a page.
+**Review and send**, **Postpone**, **Decline…**, **Close session** and the chat are always outside the page's frame. A page can draw a button that looks like one of them. Do not trust it, and never type a password or a key into a page.
 :::
 
 ## <a id="plain" />The plain question
 
 A question that needs only text and a few options has no page. AskStage draws it with the heading "Plain question · drawn by the shell". Choose an option (or several, when the question allows it), or write your own answer in the box below. An option tagged "Recommended" is only a suggestion, and no option is selected by default. Links in the text open with one click. See [Citations in a question's text](/askstage/links/#citations).
 
-## <a id="answers-bar" />The answers drawer
+## <a id="review" />Review and send
 
-Every answer you give becomes a card in the answers drawer at the bottom edge of the page. When closed, the drawer appears as a tab showing what is ready ("3 ready"). Click the tab to open the drawer, again to pin it, and again to close it. The open drawer shows the cards and the commands **Decline…**, **Postpone** and **Send these answers**.
+An answer you give changes nothing on the page: it counts in the header's button, "Review and send (3)", and turns its question "Ready to send" in the list. That button opens the review, a dialog over the board that lists every ready answer, from every page, one row each. It sends nothing by itself.
 
-### <a id="marks" />The marks on a card
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={reviewDark} alt="The review dialog in the dark theme, over the board: three rows, each with where the answer came from, the question, the page's summary and Value the agent will receive, then Cancel and Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={reviewLight} alt="The review dialog in the light theme, over the board: three rows, each with where the answer came from, the question, the page's summary and Value the agent will receive, then Cancel and Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
-AskStage, never the page, adds a mark to each card showing where the answer came from:
+### <a id="marks" />The marks on a row
+
+AskStage, never the page, adds a mark to each row showing where the answer came from:
 
 | Mark | Meaning |
 |---|---|
@@ -42,25 +50,28 @@ AskStage, never the page, adds a mark to each card showing where the answer came
 
 ### <a id="value" />Reading the exact value
 
-The card's summary is a single line written by the page. The agent acts on the **value**, and a page can describe one thing while handing over another. Open **Value the agent will receive** on a card to read exactly what will be sent. When an answer matters, read its value first.
+A row's summary is a single line written by the page. The agent acts on the **value**, and a page can describe one thing while handing over another. Open **Value the agent will receive** on a row to read exactly what will be sent. When an answer matters, read its value first.
 
 ## <a id="send" />Sending your answers
 
-**Send these answers**, in the drawer, sends the ready answers for the page on screen. Only answers you send reach the agent.
+**Send n answers**, at the foot of the review, is the one way an answer reaches the agent. **Cancel** or Esc closes the review and sends nothing.
 
-**Send** waits until every card has been in view, and holds for a second after a page changes an answer, so you never send something you have not seen. The note above the drawer says what it is waiting for.
-
-### <a id="send-all" />Send n answers
-
-**Send n answers**, in the header, sends every ready answer on the board. When some belong to other pages, it lists them first for you to read.
+Send is held for a second after the review opens, and then stays off until every row has been in view, so you never send something you have not seen. A note in the review says what it is waiting for. An answer a page changed a moment ago is left out and named under the rows; send it from the next review. What you read is what is sent: if a page changes an answer while the review is open, nothing is sent, and you open the review again.
 
 ## <a id="postpone" />Postponing a question
 
-**Postpone** sets aside the questions of the page on screen that are not sent or declined. You can answer them later, and any ready answer you have not sent is dropped. The agent is notified that you postponed them.
+Postpone and Decline… are two icon buttons on the head line of the page, beside Links: a clock and a crossed circle. Point at one to see its name.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={headDark} alt="The head line of a question in the dark theme: two icon buttons, a clock and a crossed circle, then Links; the clock shows its name, Postpone this question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={headLight} alt="The head line of a question in the light theme: two icon buttons, a clock and a crossed circle, then Links; the clock shows its name, Postpone this question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+The head line is always one row. When the window is narrow it drops "Agent page" and "Q n" first, then cuts the file's name with an ellipsis; the buttons stay.
+
+The clock, **Postpone**, sets aside the questions of the page on screen that are not sent or declined. You can answer them later, and any ready answer you have not sent is dropped. The agent is notified that you postponed them.
 
 ## <a id="decline" />Declining a question
 
-**Decline…** tells the agent that you will not answer the questions of the page on screen that are not sent or declined, postponed ones included. A confirmation dialog opens first, and you may add a reason. Declining is final. If the agent still needs an answer, it asks a new question.
+The crossed circle, **Decline…**, tells the agent that you will not answer the questions of the page on screen that are not sent or declined, postponed ones included. A confirmation dialog opens first, and you may add a reason. Declining is final. If the agent still needs an answer, it asks a new question.
 
 ## <a id="change" />Asking for a change
 
@@ -92,7 +103,9 @@ An unsent answer does not outlive its wording. If the agent rewords a question o
 | What you see | What to do |
 |---|---|
 | "The page did not start…" or "The page reloaded or tried to go elsewhere…" | Click **Load the page again**, or ask the agent for a change. |
-| "This page sent n message(s) AskStage did not take…" | An answer the notice names was not kept; the cards in the drawer are what AskStage holds. Answer that question again, or ask for a change. |
-| Sending stays disabled | Scroll each card into view, or wait for the page to settle. If it never settles, ask for a change or postpone the question. |
+| "This page sent n message(s) AskStage did not take…" | An answer the notice names was not kept; what AskStage holds is in the question list and in Review and send. Answer that question again, or ask for a change. |
+| Send stays dimmed in the review | Scroll each row into view, or wait for the page to settle. If it never settles, ask for a change or postpone the question. |
+| "Not sent: an answer changed while the review was open" | A page changed an answer after the review was drawn. Nothing was sent. Open the review again and read it. |
+| "Review and send" does nothing | A menu was open over the board. It is closed now; click again. |
 | An answer disappeared before you sent it | The agent reworded the question. Answer it again using the new wording. |
 | "Connection lost: trying again…" | Wait for the board to reconnect, then check which answers show as sent before trying again. |

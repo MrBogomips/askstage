@@ -1,9 +1,14 @@
 ---
 title: "Rispondere alle domande sulla bacheca di AskStage"
-description: "Rispondi su una pagina o a una domanda semplice, controlla che cosa verrà inviato, poi invia, rimanda o declina, o chiedi prima all'agente di cambiarla."
+description: "Rispondi su una pagina o a una domanda semplice, controlla nella revisione che cosa verrà inviato, poi invia, rimanda o declina, o chiedi prima una modifica."
 ---
 
+import { Picture } from "astro:assets";
 import QuestionStates from "../../../components/QuestionStates.astro";
+import headDark from "../../../assets/screenshots/head-line-dark.png";
+import headLight from "../../../assets/screenshots/head-line-light.png";
+import reviewDark from "../../../assets/screenshots/review-dark.png";
+import reviewLight from "../../../assets/screenshots/review-light.png";
 
 Rispondere richiede due passaggi: prima dai la risposta sulla pagina, poi la invii. Finché non la invii, resta una bozza visibile solo a te e alla bacheca.
 
@@ -18,20 +23,23 @@ Nell'elenco delle domande lo stato compare sotto il titolo ("Ready to send", "Se
 Una pagina è un documento HTML scritto dall'agente per una o più domande: un grafico con opzioni, cursori con risultato in tempo reale, un elenco da riordinare, un documento da commentare. Usala seguendo le indicazioni che contiene.
 
 :::caution[Fidati dei comandi della bacheca, non di quelli della pagina]
-**Send**, **Postpone**, **Decline…**, **Close session** e la chat sono sempre fuori dal riquadro della pagina. Una pagina può mostrare un pulsante che somiglia a uno di questi: non fidarti e non digitare mai una password o una chiave in una pagina.
+**Review and send**, **Postpone**, **Decline…**, **Close session** e la chat sono sempre fuori dal riquadro della pagina. Una pagina può mostrare un pulsante che somiglia a uno di questi: non fidarti e non digitare mai una password o una chiave in una pagina.
 :::
 
 ## <a id="plain" />La domanda semplice
 
 Una domanda che richiede solo un testo e qualche opzione non ha una pagina: la disegna AskStage, con la testata "Plain question · drawn by the shell". Scegli un'opzione (o più d'una, se la domanda lo consente), oppure scrivi la risposta nella casella sotto. Un'opzione con l'etichetta "Recommended" è solo un suggerimento: nessuna è già selezionata. I link nel testo si aprono con un clic: vedi [Le citazioni nel testo di una domanda](/askstage/it/links/#citations).
 
-## <a id="answers-bar" />Il cassetto delle risposte
+## <a id="review" />Rivedi e invia
 
-Ogni risposta che dai diventa un riquadro nel cassetto delle risposte, sul bordo inferiore della pagina. Quando è chiuso, appare come una linguetta che indica che cosa è pronto ("3 ready"). Fai clic sulla linguetta per aprirlo, una seconda volta per fissarlo e una terza per chiuderlo. Nel cassetto aperto trovi i riquadri e i comandi **Decline…**, **Postpone** e **Send these answers**.
+Una risposta che dai non cambia nulla sulla pagina: si somma nel pulsante dell'intestazione, "Review and send (3)", e segna la sua domanda come "Ready to send" nell'elenco. Quel pulsante apre la revisione, una finestra sopra la bacheca che elenca ogni risposta pronta, di tutte le pagine, una riga ciascuna. Da solo non invia nulla.
 
-### <a id="marks" />I contrassegni su un riquadro
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={reviewDark} alt="La finestra di revisione nel tema scuro, sopra la bacheca: tre righe, ciascuna con la provenienza della risposta, la domanda, il riepilogo della pagina e Value the agent will receive, poi Cancel e Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={reviewLight} alt="La finestra di revisione nel tema chiaro, sopra la bacheca: tre righe, ciascuna con la provenienza della risposta, la domanda, il riepilogo della pagina e Value the agent will receive, poi Cancel e Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
-Su ogni riquadro è AskStage, e mai la pagina, a inserire un contrassegno che indica da dove proviene la risposta:
+### <a id="marks" />I contrassegni su una riga
+
+Su ogni riga è AskStage, e mai la pagina, a inserire un contrassegno che indica da dove proviene la risposta:
 
 | Contrassegno | Significato |
 |---|---|
@@ -42,25 +50,28 @@ Su ogni riquadro è AskStage, e mai la pagina, a inserire un contrassegno che in
 
 ### <a id="value" />Leggere il valore esatto
 
-Il riepilogo del riquadro è una riga scritta dalla pagina. L'agente però si basa sul valore, e una pagina può descrivere una cosa e fornirne un'altra. Apri **Value the agent will receive** sul riquadro per leggere esattamente che cosa verrà inviato. Quando una risposta conta, leggine prima il valore.
+Il riepilogo di una riga è una riga scritta dalla pagina. L'agente però si basa sul valore, e una pagina può descrivere una cosa e fornirne un'altra. Apri **Value the agent will receive** su una riga per leggere esattamente che cosa verrà inviato. Quando una risposta conta, leggine prima il valore.
 
 ## <a id="send" />Inviare le risposte
 
-**Send these answers**, nel cassetto, invia le risposte pronte della pagina corrente. Solo le risposte che invii arrivano all'agente.
+**Send n answers**, in fondo alla revisione, è l'unico modo in cui una risposta arriva all'agente. **Cancel** o Esc chiude la revisione senza inviare nulla.
 
-L'invio aspetta finché ogni riquadro non è stato visualizzato e si ferma per un secondo dopo che una pagina modifica una risposta: così non invii mai qualcosa che non hai visto. La nota sopra il cassetto indica che cosa sta aspettando.
-
-### <a id="send-all" />Send n answers
-
-**Send n answers**, nell'intestazione, invia tutte le risposte pronte della bacheca. Se alcune appartengono ad altre pagine, prima te le elenca così puoi leggerle.
+Send resta fermo per un secondo dopo l'apertura della revisione e poi disattivato finché ogni riga non è stata visualizzata: così non invii mai qualcosa che non hai visto. Una nota nella revisione indica che cosa sta aspettando. Una risposta che una pagina ha modificato un attimo fa viene lasciata fuori e nominata sotto le righe: la invii dalla revisione successiva. Ciò che leggi è ciò che viene inviato: se una pagina modifica una risposta mentre la revisione è aperta, non viene inviato nulla e riapri la revisione.
 
 ## <a id="postpone" />Rimandare una domanda
 
-**Postpone** rimanda le domande della pagina corrente non ancora inviate né declinate. Puoi rispondere più tardi, mentre eventuali risposte pronte non ancora inviate vengono eliminate. L'agente viene informato che le hai rimandate.
+Postpone e Decline… sono due pulsanti con un'icona nella testata della pagina, accanto a Links: un orologio e un cerchio barrato. Posizionati su uno per vederne il nome.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={headDark} alt="La testata di una domanda nel tema scuro: due pulsanti con icona, un orologio e un cerchio barrato, poi Links; l'orologio mostra il suo nome, Postpone this question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={headLight} alt="La testata di una domanda nel tema chiaro: due pulsanti con icona, un orologio e un cerchio barrato, poi Links; l'orologio mostra il suo nome, Postpone this question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+La testata è sempre su una riga. Quando la finestra è stretta toglie prima "Agent page" e "Q n", poi accorcia il nome del file con i puntini di sospensione; i pulsanti restano.
+
+L'orologio, **Postpone**, rimanda le domande della pagina corrente non ancora inviate né declinate. Puoi rispondere più tardi, mentre eventuali risposte pronte non ancora inviate vengono eliminate. L'agente viene informato che le hai rimandate.
 
 ## <a id="decline" />Declinare una domanda
 
-**Decline…** comunica all'agente che non risponderai alle domande della pagina corrente non ancora inviate né declinate, comprese quelle rimandate. Prima si apre una finestra di conferma in cui puoi aggiungere un motivo. Il rifiuto è definitivo: se gli serve ancora una risposta, l'agente fa una nuova domanda.
+Il cerchio barrato, **Decline…**, comunica all'agente che non risponderai alle domande della pagina corrente non ancora inviate né declinate, comprese quelle rimandate. Prima si apre una finestra di conferma in cui puoi aggiungere un motivo. Il rifiuto è definitivo: se gli serve ancora una risposta, l'agente fa una nuova domanda.
 
 ## <a id="change" />Chiedere una modifica
 
@@ -92,7 +103,9 @@ Una risposta non inviata non sopravvive a un cambio di formulazione. Se l'agente
 | Che cosa vedi | Che cosa fare |
 |---|---|
 | "The page did not start…" o "The page reloaded or tried to go elsewhere…" | Premi **Load the page again** o chiedi una modifica all'agente. |
-| "This page sent n message(s) AskStage did not take…" | Una risposta indicata nell'avviso non è stata salvata; i riquadri nel cassetto sono ciò che AskStage conserva. Rispondi di nuovo a quella domanda o chiedi una modifica. |
-| L'invio resta disattivato | Visualizza ogni riquadro o aspetta che la pagina si assesti. Se non si assesta, chiedi una modifica o rimanda la domanda. |
+| "This page sent n message(s) AskStage did not take…" | Una risposta indicata nell'avviso non è stata salvata; ciò che AskStage conserva è nell'elenco delle domande e in Review and send. Rispondi di nuovo a quella domanda o chiedi una modifica. |
+| Send resta disattivato nella revisione | Visualizza ogni riga o aspetta che la pagina si assesti. Se non si assesta, chiedi una modifica o rimanda la domanda. |
+| "Not sent: an answer changed while the review was open" | Una pagina ha modificato una risposta dopo che la revisione era stata disegnata. Non è stato inviato nulla. Riapri la revisione e leggila. |
+| "Review and send" non fa nulla | Un menu era aperto sopra la bacheca: ora è chiuso, premi di nuovo. |
 | Una risposta è sparita prima dell'invio | L'agente ha riformulato la domanda. Rispondi di nuovo alla nuova formulazione. |
 | "Connection lost: trying again…" | Aspetta che la bacheca torni disponibile, poi controlla che cosa risulta inviato prima di riprovare. |
