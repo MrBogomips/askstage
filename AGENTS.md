@@ -85,7 +85,7 @@ bun run test:browser:smoke   # what CI runs after the check: a few browser files
 bun run test:browser         # the full browser suite, run by hand
 ```
 
-CI runs on a pull request only, not on the merge to `main`. The full browser suite runs by hand (`gh workflow run browser.yml --ref <branch>`): before a release tag, and on a pull request that changes the review, Send or the page frame's defences (threat model, T-4) or the pinned Playwright (a browser update: threat model, T-3), at the coordinator's judgment.
+CI runs on a pull request only, not on the merge to `main`. The full browser suite runs by hand (`gh workflow run browser.yml --ref <branch>`): before a release tag, and on a pull request that changes the answers drawer, Send or the page frame's defences (threat model, T-4) or the pinned Playwright (a browser update: threat model, T-3), at the coordinator's judgment.
 
 `bun run check` compares the built bundle in `dist/` with a fresh build: after a change to the sources, run `bun run build` first, or that one test fails on the old bundle.
 
