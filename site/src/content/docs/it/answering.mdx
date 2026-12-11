@@ -26,7 +26,10 @@ stateDiagram-v2
   postponed --> ready: rispondi
   open --> declined: Decline
   ready --> declined: Decline
+  postponed --> declined: Decline
   open --> unanswered: la sessione si chiude
+  ready --> unanswered: la sessione si chiude
+  postponed --> unanswered: la sessione si chiude
 %% ink1: sent
 %% ink3: declined
 %% hot: ready>sent
@@ -48,11 +51,11 @@ Una domanda che richiede solo un testo e qualche opzione non ha una pagina: la d
 
 ## <a id="answers-bar" />Il cassetto delle risposte
 
-Ogni risposta che dai diventa una scheda nel cassetto delle risposte, sul bordo inferiore della pagina. Quando è chiuso, appare come una linguetta che indica che cosa è pronto ("3 ready"). Fai clic sulla linguetta per aprirlo, una seconda volta per fissarlo e una terza per chiuderlo. Nel cassetto aperto trovi le schede e i comandi **Decline…**, **Postpone** e **Send these answers**.
+Ogni risposta che dai diventa un riquadro nel cassetto delle risposte, sul bordo inferiore della pagina. Quando è chiuso, appare come una linguetta che indica che cosa è pronto ("3 ready"). Fai clic sulla linguetta per aprirlo, una seconda volta per fissarlo e una terza per chiuderlo. Nel cassetto aperto trovi i riquadri e i comandi **Decline…**, **Postpone** e **Send these answers**.
 
-### <a id="marks" />I contrassegni su una scheda
+### <a id="marks" />I contrassegni su un riquadro
 
-Su ogni scheda è AskStage, e mai la pagina, a inserire un contrassegno che indica da dove proviene la risposta:
+Su ogni riquadro è AskStage, e mai la pagina, a inserire un contrassegno che indica da dove proviene la risposta:
 
 | Contrassegno | Significato |
 |---|---|
@@ -63,13 +66,13 @@ Su ogni scheda è AskStage, e mai la pagina, a inserire un contrassegno che indi
 
 ### <a id="value" />Leggere il valore esatto
 
-Il riepilogo della scheda è una riga scritta dalla pagina. L'agente però si basa sul valore, e una pagina può descrivere una cosa e fornirne un'altra. Apri **Value the agent will receive** sulla scheda per leggere esattamente che cosa verrà inviato. Quando una risposta conta, leggine prima il valore.
+Il riepilogo del riquadro è una riga scritta dalla pagina. L'agente però si basa sul valore, e una pagina può descrivere una cosa e fornirne un'altra. Apri **Value the agent will receive** sul riquadro per leggere esattamente che cosa verrà inviato. Quando una risposta conta, leggine prima il valore.
 
 ## <a id="send" />Inviare le risposte
 
 **Send these answers**, nel cassetto, invia le risposte pronte della pagina corrente. Solo le risposte che invii arrivano all'agente.
 
-L'invio aspetta finché ogni scheda non è stata visualizzata e si ferma per un secondo dopo che una pagina modifica una risposta: così non invii mai qualcosa che non hai visto. La nota sopra il cassetto indica che cosa sta aspettando.
+L'invio aspetta finché ogni riquadro non è stato visualizzato e si ferma per un secondo dopo che una pagina modifica una risposta: così non invii mai qualcosa che non hai visto. La nota sopra il cassetto indica che cosa sta aspettando.
 
 ### <a id="send-all" />Send n answers
 
@@ -77,11 +80,11 @@ L'invio aspetta finché ogni scheda non è stata visualizzata e si ferma per un 
 
 ## <a id="postpone" />Rimandare una domanda
 
-**Postpone** rimanda le domande aperte della pagina corrente. Restano disponibili per dopo, mentre eventuali risposte pronte non ancora inviate vengono eliminate. L'agente viene informato che le hai rimandate.
+**Postpone** rimanda le domande della pagina corrente non ancora inviate né declinate. Puoi rispondere più tardi, mentre eventuali risposte pronte non ancora inviate vengono eliminate. L'agente viene informato che le hai rimandate.
 
 ## <a id="decline" />Declinare una domanda
 
-**Decline…** comunica all'agente che non risponderai alle domande aperte della pagina corrente. Prima si apre una finestra di conferma in cui puoi aggiungere un motivo. Il rifiuto è definitivo: se gli serve ancora una risposta, l'agente fa una nuova domanda.
+**Decline…** comunica all'agente che non risponderai alle domande della pagina corrente non ancora inviate né declinate, comprese quelle rimandate. Prima si apre una finestra di conferma in cui puoi aggiungere un motivo. Il rifiuto è definitivo: se gli serve ancora una risposta, l'agente fa una nuova domanda.
 
 ## <a id="change" />Chiedere una modifica
 
@@ -113,7 +116,7 @@ Una risposta non inviata non sopravvive a un cambio di formulazione. Se l'agente
 | Che cosa vedi | Che cosa fare |
 |---|---|
 | "The page did not start…" o "The page reloaded or tried to go elsewhere…" | Premi **Load the page again** o chiedi una modifica all'agente. |
-| "This page sent n message(s) AskStage did not take…" | Una risposta indicata nell'avviso non è stata salvata, mentre ogni scheda mostrata è conservata. Rispondi di nuovo a quella domanda o chiedi una modifica. |
-| L'invio resta disattivato | Visualizza ogni scheda o aspetta che la pagina si assesti. Se non si assesta, chiedi una modifica o rimanda la domanda. |
+| "This page sent n message(s) AskStage did not take…" | Una risposta indicata nell'avviso non è stata salvata; i riquadri nel cassetto sono ciò che AskStage conserva. Rispondi di nuovo a quella domanda o chiedi una modifica. |
+| L'invio resta disattivato | Visualizza ogni riquadro o aspetta che la pagina si assesti. Se non si assesta, chiedi una modifica o rimanda la domanda. |
 | Una risposta è sparita prima dell'invio | L'agente ha riformulato la domanda. Rispondi di nuovo alla nuova formulazione. |
 | "Connection lost: trying again…" | Aspetta che la bacheca torni disponibile, poi controlla che cosa risulta inviato prima di riprovare. |

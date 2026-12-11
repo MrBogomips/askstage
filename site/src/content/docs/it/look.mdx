@@ -1,6 +1,6 @@
 ---
 title: "Disposizione, temi e preferenze in AskStage"
-description: "Disponi la bacheca di AskStage con il menu View, leggi l'indicatore di avanzamento, aggiungi colori e font tuoi con i file di token e gestisci le preferenze."
+description: "Disponi la bacheca di AskStage con il menu View, leggi l'avanzamento, aggiungi colori e font con i file di token di design e gestisci le preferenze."
 ---
 
 import BoardAnatomy from "../../../components/BoardAnatomy.astro";
@@ -15,7 +15,7 @@ La bacheca occupa una scheda del browser. La pagina dell'agente è al centro; tu
 2. **Pagina dell'agente.** La vista creata dall'agente per la domanda, in un riquadro isolato; una domanda senza pagina viene mostrata come domanda semplice ([Le pagine di domande](/askstage/it/answering/#pages)).
 3. **Link.** I documenti e il codice su cui si basa la domanda, da leggere di fianco o da aprire nella rispettiva applicazione ([Link a documenti e pagine](/askstage/it/links/)).
 4. **Chat.** I tuoi messaggi all'agente, le sue risposte e il suo stato ([La chat e lo stato dell'agente](/askstage/it/chat/)).
-5. **Risposte.** Il cassetto delle risposte sotto la pagina: qui controlli le schede e le invii; l'agente le riceve come JSON ([Il cassetto delle risposte](/askstage/it/answering/#answers-bar)).
+5. **Risposte.** Il cassetto delle risposte sotto la pagina: qui controlli i riquadri e invii le risposte; l'agente le riceve come JSON ([Il cassetto delle risposte](/askstage/it/answering/#answers-bar)).
 
 Nell'intestazione in alto trovi l'indicatore di avanzamento, **Send n answers**, **View**, **Help** e **Close session**.
 
@@ -73,9 +73,9 @@ La forma non è mai l'unico indizio: l'elenco indica ogni stato anche a parole.
 
 Un tema cambia il colore d'accento usato per il pulsante principale, la domanda selezionata e il pallino dello stato. **System** è la modalità predefinita e segue l'impostazione del sistema. Ogni testo mantiene un contrasto di almeno 4,5:1 in tutti i temi e le modalità. Una pagina può mantenere i propri colori: è una scelta dell'agente, non un difetto.
 
-## <a id="token-files" />File di token: colori e font personalizzati
+## <a id="token-files" />File di token di design: colori e font personalizzati
 
-Un file di token cambia l'aspetto della bacheca senza toccare AskStage. Puoi usare due file, entrambi facoltativi e chiamati `tokens.json`:
+Un file di token di design cambia l'aspetto della bacheca senza toccare AskStage. Puoi usare due file, entrambi facoltativi e chiamati `tokens.json`:
 
 | File | Dove | Vale per |
 |---|---|---|
@@ -84,7 +84,7 @@ Un file di token cambia l'aspetto della bacheca senza toccare AskStage. Puoi usa
 
 AskStage li legge quando apri o ricarichi una bacheca e non vi scrive mai: per applicare le modifiche, aggiorna il file e ricarica la bacheca.
 
-### <a id="token-format" />Che cosa contiene un file di token
+### <a id="token-format" />Che cosa contiene un file di token di design
 
 ```json
 {
@@ -104,14 +104,14 @@ AskStage li legge quando apri o ricarichi una bacheca e non vi scrive mai: per a
 |---|---|---|
 | `tokens` | `font-sans`, `font-mono`, `font-brand` | Fino a 8 famiglie di font installate, separate da virgole. Nessun font viene caricato da internet. |
 | | `radius-control`, `radius-panel` | da `0px` a `24px` |
-| | da `space-1` a `space-6` | da `0px` fino a una volta e mezza il valore predefinito: `6px`, `12px`, `18px`, `24px`, `30px`, `36px` |
+| | da `space-1` a `space-6` | da `0px` fino a una volta e mezza il valore predefinito. I predefiniti sono `4px`, `8px`, `12px`, `16px`, `20px`, `24px`; i massimi `6px`, `12px`, `18px`, `24px`, `30px`, `36px` |
 | | `animation` | `on` o `off` |
 | `dark`, `light` | `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink` | `#RGB` o `#RRGGBB` |
 | `themes` | Fino a 8 temi personalizzati, dopo i cinque predefiniti | Un nome da 1 a 24 caratteri (lettere, cifre, spazi e `-`), con colori `dark` e `light` come sopra |
 
-### <a id="token-errors" />Errori nei file di token
+### <a id="token-errors" />Errori nei file di token di design
 
-Se AskStage non può usare un valore, lo ignora e applica comunque il resto; sotto l'intestazione compare "Token files: n problems" con l'elenco dei problemi. I colori devono essere in formato `#RRGGBB` e le lunghezze in `px`. Se un insieme di colori rende un testo troppo tenue, viene ignorato del tutto in quella modalità. L'intero file viene ignorato se supera i 64 KiB, non è un oggetto JSON o è scrivibile da altri utenti (`chmod go-w` sul file e sulla relativa cartella).
+Se AskStage non può usare un valore, lo ignora e applica comunque il resto; sotto l'intestazione compare "Token files: n problems" con l'elenco dei problemi. I colori vanno scritti come `#RGB` o `#RRGGBB`, le lunghezze in `px`. Se un insieme di colori rende un testo troppo tenue, viene ignorato del tutto in quella modalità. L'intero file viene ignorato se supera i 64 KiB, non è un oggetto JSON o è scrivibile da altri utenti (`chmod go-w` sul file e sulla relativa cartella).
 
 ## <a id="preferences" />Preferenze salvate
 
@@ -129,4 +129,4 @@ Un valore fuori intervallo torna al valore predefinito; AskStage lo segnala nell
 
 ## <a id="animation" />Animazione
 
-Quando apri la prima bacheca della giornata, compare una schermata di apertura per circa due secondi e mezzo; basta un clic o un tasto qualsiasi per chiuderla. L'animazione è disattivata quando il sistema richiede la riduzione del movimento, quando un file di token imposta `"animation": "off"` o quando la disattivi nel menu **View**. Le prime due condizioni prevalgono sull'interruttore.
+Quando apri la prima bacheca della giornata, compare una schermata di apertura per circa due secondi e mezzo; basta un clic o un tasto qualsiasi per chiuderla. L'animazione è disattivata quando il sistema richiede la riduzione del movimento, quando un file di token di design imposta `"animation": "off"` o quando la disattivi nel menu **View**. Le prime due condizioni prevalgono sull'interruttore.

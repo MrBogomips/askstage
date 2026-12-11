@@ -49,7 +49,7 @@ The agent declares everything in the `ask` input. The table after the example li
 | `questions` | Required. 1 to 100 questions. |
 | `questions[].id` | Required. Same character set and length as `askId`; unique within the ask. |
 | `questions[].title` | Required. One line, at most 200 characters. |
-| `questions[].topic` | Optional. One line, at most 80 characters. The rail groups questions by topic. |
+| `questions[].topic` | Optional. One line, at most 80 characters. The list of questions groups them by topic. |
 | `questions[].plain` | The built-in form, for a question with no page: see [The plain question](#plain). |
 | `pages` | Optional. At most 50 pages. |
 | `pages[].file` | Required. The page's path under `.askstage/pages/`. |
@@ -57,7 +57,7 @@ The agent declares everything in the `ask` input. The table after the example li
 
 Every question is answered in exactly one way: listed by exactly one page, or given `plain`. One page may answer several related questions.
 
-"One line" means no line break and no invisible or direction-control character, with at least one visible character. Everything the agent declares is shown as text, never as markup.
+"One line" means no line break and no invisible or direction-control character, with at least one visible character. Everything the agent declares is shown as text, never as markup: a plain question's text and option descriptions are Markdown that the board formats itself, and any HTML in them shows as written.
 
 ### <a id="links" />Declaring links
 
@@ -86,13 +86,13 @@ The agent can attach named links to the whole ask or to a single question so the
 - A `file` is the path alone and takes no line numbers. Line numbers belong to a citation, for a source file or a Markdown file: append them to a link target in a plain question's text (`[the retry loop](src/retry.ts:40-58)` or `[the guard](docs/design.md:12)`), or pass them in the `lines` field of a page's `cite` message (next section). The view shows those lines first, with three lines of context on each side, and **Cited lines | Whole file** shows the rest. At most 500 lines can be cited at once. In a plain question's text, a reversed range, line numbers combined with a heading anchor, or line numbers on a document or web address invalidate the `ask` or `update`, naming the link.
 - Calling `update` with the `links` action replaces the whole link list for the ask, or for one question when `questionId` is given; an empty list removes them. The question keeps its wording and its draft. The action is refused for a question the user has already answered or declined.
 
-The board shows each link by its name, with its type and full target, and opens it only when the user activates its control. **A page is told nothing about links:** `state` carries none, and a page never learns a link's number, path or address. It cannot open a link itself; it can ask the board to show one of its question's links, as described in the next section. Nothing the user does with a link comes back to the agent. For what the user sees, see [Links to documents and web pages](/askstage/links/).
+The board shows each link by its name, with its type and full target, and opens it only when the user activates its control. **A page is told nothing about links:** `state` carries none, and a page never learns a link's internal number (the one the board names it by), path or address. It cannot open a link itself; it can ask the board to show one of its question's links, as described in the next section. Nothing the user does with a link comes back to the agent. For what the user sees, see [Links to documents and web pages](/askstage/links/).
 
 #### <a id="citing" />Citing a link
 
 A page can cite a link declared on its question. Declare the link on the question the page answers, then post `cite` from a button's click handler: `{ askstage: 1, type: "cite", link: "Retry loop", lines: "12-25" }`. `link` must match the link's declared `name` exactly. `anchor` (a Markdown heading) and `lines` (`"12"` or `"12-25"`, for a Markdown or source file) are optional and mutually exclusive. The message takes no other fields.
 
-- The board shows a Markdown or source file beside the question (or in a dialog under 700 px wide), marked "Asked by the page". For a web address or a document, it only opens the **Links** dialog at that link: the user opens it from there, and a page cannot open a tab or start an application.
+- The board shows a Markdown or source file beside the question (or in a dialog when the window is under 700 px wide), marked "Asked by the page". For a web address or a document, it only opens the **Links** dialog at that link: the user opens it from there, and a page cannot open a tab or start an application.
 - The board honours `cite` only right after the user clicks or types in the page. Use a button, never an `<a href>`: a `cite` posted on load, in reply to `state` or on a timer does nothing. One click produces one citation: if a page cites twice on one click, or on two clicks within about five seconds, only the first takes effect.
 - Nothing comes back: no `state` change and no error. If `link` matches no link declared on the page's questions, or matches links on two of them, the message does nothing. Declare each link once, under a name unique across the page's questions.
 - Label the button with what the user is about to read ("Retry loop, lines 12 to 25").
@@ -293,7 +293,7 @@ A question that needs only text and options needs no page: give it `plain` and t
 
 | Field | Rule |
 |---|---|
-| `text` | Required. 1 to 4,000 characters of Markdown. It may contain links `[label](target)`: an `http` or `https` address, or a project path optionally followed by `#anchor`. Each link must pass the same checks as a declared link; combined with declared links, a question can have at most 10. |
+| `text` | Required. 1 to 4,000 characters of Markdown. It may contain links `[label](target)`: an `http` or `https` address, or a project path optionally followed by `#anchor` or, for a Markdown or source file, by lines (`:12`, `:12-25`). Each link must pass the same checks as a declared link; combined with declared links, a question can have at most 10. |
 | `options` | Optional. Up to 20 options, each with `id`, `label`, and optionally `description` (up to 4,000 characters of Markdown, with links allowed as in `text`) and `recommended`. A recommended option is labelled, but nothing starts chosen. |
 | `multiple` | Optional, default `false`: whether several options may be chosen. |
 | `free` | Optional, default `true`: whether a free answer box is offered. |

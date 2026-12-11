@@ -104,14 +104,14 @@ AskStage reads these files when a board opens or reloads, and never writes to th
 |---|---|---|
 | `tokens` | `font-sans`, `font-mono`, `font-brand` | Up to 8 installed font families, separated by commas. No font is loaded from the internet. |
 | | `radius-control`, `radius-panel` | `0px` to `24px` |
-| | `space-1` to `space-6` | `0px` up to one and a half times the default: `6px`, `12px`, `18px`, `24px`, `30px`, `36px` |
+| | `space-1` to `space-6` | `0px` up to one and a half times the default. The defaults are `4px`, `8px`, `12px`, `16px`, `20px`, `24px`; the maxima `6px`, `12px`, `18px`, `24px`, `30px`, `36px` |
 | | `animation` | `on` or `off` |
 | `dark`, `light` | `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink` | `#RGB` or `#RRGGBB` |
 | `themes` | Up to 8 themes of your own, after the five presets | A name of 1 to 24 letters, digits, spaces and `-`, holding `dark` and `light` colours as above |
 
 ### <a id="token-errors" />When a token file has a problem
 
-AskStage ignores any value it cannot use and applies the rest, showing "Token files: n problems" below the header along with the list. Colours must use `#RRGGBB` only and lengths must use `px` only. If a set of colours makes any text too faint, AskStage ignores the entire set for that mode. AskStage ignores an entire file if it is larger than 64 KiB, is not a JSON object or is writable by other users (run `chmod go-w` on the file and its folder).
+AskStage ignores any value it cannot use and applies the rest, showing "Token files: n problems" below the header along with the list. Colours must be `#RGB` or `#RRGGBB`, and lengths must use `px` only. If a set of colours makes any text too faint, AskStage ignores the entire set for that mode. AskStage ignores an entire file if it is larger than 64 KiB, is not a JSON object or is writable by other users (run `chmod go-w` on the file and its folder).
 
 ## <a id="preferences" />Saved preferences
 
