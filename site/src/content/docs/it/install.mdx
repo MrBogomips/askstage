@@ -14,7 +14,7 @@ AskStage è un unico plugin di Claude Code. Una volta installato, l'agente può 
 | macOS, Linux o Windows tramite WSL | Le piattaforme supportate da AskStage. |
 | Un browser sullo stesso computer | La bacheca si apre nel browser predefinito. AskStage lo avvia con `open` su macOS, con `wslview` o `explorer.exe` in WSL e con `xdg-open` su Linux se è presente un display. Se la variabile d'ambiente `BROWSER` è impostata, AskStage esegue invece quel comando: indicane il percorso completo o un nome presente nelle cartelle assolute del `PATH` fuori dal progetto. |
 
-AskStage non apre una bacheca quando Claude Code gira via SSH, in un codespace di GitHub, in un container o su una macchina di CI in cui `BROWSER` non è impostata. In quel caso AskStage segnala all'agente che non è possibile mostrare alcuna bacheca, indicando la variabile o il file che ha determinato la scelta, e l'agente ti fa la domanda in un altro modo.
+AskStage non apre una bacheca quando Claude Code gira via SSH, in un codespace di GitHub o in un container (anche con `BROWSER` impostata), oppure su una macchina di CI in cui `BROWSER` non è impostata. In quel caso AskStage segnala all'agente che non è possibile mostrare alcuna bacheca, indicando la variabile o il file che ha determinato la scelta, e l'agente ti fa la domanda in un altro modo.
 
 AskStage non invia richieste di rete per conto proprio e non richiede account, chiavi o servizi.
 
@@ -42,7 +42,7 @@ Il marketplace si trova nel repository [MrBogomips/claude-plugins](https://githu
 
 - **Cinque strumenti per l'agente**: `ask`, `update`, `collect`, `fetch` e `snapshot`. Claude Code può mostrarli con un prefisso che indica il plugin.
 - **Una skill** che avvii con `/askstage`: indica all'agente come scrivere le pagine di domande e condurre una sessione, con cinque pagine di esempio da cui copiare.
-- **Un modulo e alcuni hook che Claude Code carica con il plugin**: non serve installare altro. Il modulo porta le risposte e i messaggi di chat nella conversazione dell'agente appena li invii e, nel terminale, mostra sopra il prompt l'elenco delle richieste in attesa: una riga con il conteggio totale, seguita da una riga per ciascuna richiesta con il titolo collegato alla rispettiva bacheca. Gli hook applicano la [regola delle domande](#asking-rule). Se non sono in esecuzione, l'agente riceve comunque ciò che invii al controllo successivo e raccoglie le risposte prima di concludere.
+- **Un modulo e alcuni hook che Claude Code carica con il plugin**: non serve installare altro. Il modulo porta le risposte e i messaggi di chat nella conversazione dell'agente appena li invii e, nel terminale, mostra sopra il prompt l'elenco delle richieste in attesa: una riga con il conteggio totale, seguita da una riga per ciascuna richiesta con il titolo collegato alla rispettiva bacheca. Se il modulo non è in esecuzione, l'agente riceve comunque ciò che invii al controllo successivo e raccoglie le risposte prima di concludere. Gli hook applicano la [regola delle domande](#asking-rule); senza di loro l'agente la segue da sé.
 
 ## <a id="check" />Verificare il funzionamento
 
@@ -109,7 +109,7 @@ La rimozione del plugin lascia i file seguenti, che puoi cancellare a mano:
 
 | Che cosa | Dove |
 |---|---|
-| Impostazioni, file di token e preferenze della bacheca | `~/.config/askstage/` (o `$XDG_CONFIG_HOME/askstage/`) |
+| Impostazioni, file di token di design e preferenze della bacheca | `~/.config/askstage/` (o `$XDG_CONFIG_HOME/askstage/`) |
 | Pagine di domande, resoconti e immagini delle sessioni di un progetto | `.askstage/` in ogni progetto in cui l'agente ha fatto domande |
 
 ## <a id="troubleshooting" />Risoluzione dei problemi

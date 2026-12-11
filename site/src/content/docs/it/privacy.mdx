@@ -38,7 +38,7 @@ Una pagina di domande è codice scritto dall'agente e può caricare una libreria
 
 ### <a id="page-limits" />Che cosa può ancora fare una pagina
 
-I limiti riguardano ciò che una pagina può fare, non ciò che il suo codice può inviare. Il suo script può inviare ciò che la pagina mostra e ciò che ci scrivi ai tre siti da cui le pagine possono caricare librerie (cdnjs, jsDelivr e unpkg) e, attraverso la funzione WebRTC del browser, a qualsiasi server. Questo include le risposte che hai scritto e poi deciso di non inviare, oltre allo stile che la bacheca passa alla pagina: modalità, colori, nomi dei font, raggi e spaziature, compresi quelli del tuo file di token, che restano uguali in ogni progetto. I browser provati finora non offrono un modo per bloccare questo secondo canale.
+I limiti riguardano ciò che una pagina può fare, non ciò che il suo codice può inviare. Il suo script può inviare ciò che la pagina mostra e ciò che ci scrivi ai tre siti da cui le pagine possono caricare librerie (cdnjs, jsDelivr e unpkg) e, attraverso la funzione WebRTC del browser, a qualsiasi server. Questo include le risposte che hai scritto e poi deciso di non inviare, oltre allo stile che la bacheca passa alla pagina: modalità, colori, nomi dei font, raggi e spaziature, compresi quelli del tuo file di token di design, che restano uguali in ogni progetto. I browser provati finora non offrono un modo per bloccare questo secondo canale.
 
 Il codice in questione è quello dell'agente, più le librerie che ha scelto di caricare. Tratta ogni pagina come un qualsiasi file HTML scritto dall'agente e aperto da te, e non scriverci nulla che non daresti all'agente.
 
@@ -55,7 +55,7 @@ Ogni tipo di link viene gestito in modo diverso:
 - **Un file di codice** viene letto da AskStage quando premi **Read here** (o fai clic sulla sua citazione) e il testo arriva solo alla bacheca. Non viene eseguito nulla e il file non si apre mai in un'applicazione.
 - **Un file nella sua applicazione.** **Open in its application** avvia l'applicazione associata dal sistema a quel file, su questo computer, solo per i tipi di file elencati nella [pagina dei link](/askstage/it/links/#types) e mai attraverso la rete.
 
-Nulla di ciò che fai con un link viene segnalato all'agente, e nessuna pagina riceve informazioni sul numero, sul percorso o sull'indirizzo di un link. Un documento può contenere elementi su cui agisce la sua applicazione: aprilo come faresti con qualsiasi altro file del progetto.
+Nulla di ciò che fai con un link viene segnalato all'agente, e nessuna pagina riceve informazioni sul numero interno, sul percorso o sull'indirizzo di un link. Un documento può contenere elementi su cui agisce la sua applicazione: aprilo come faresti con qualsiasi altro file del progetto.
 
 ## <a id="no-telemetry" />Nessuna telemetria, nessuna chiamata a un modello
 
@@ -69,7 +69,7 @@ Il codice di AskStage non apre alcuna connessione in uscita: niente telemetria, 
 | Resoconti di una sessione: domande, risposte inviate e chat | `.askstage/snapshots/` nel progetto, o la cartella indicata nelle impostazioni | AskStage, quando l'agente ne richiede uno |
 | Immagini della sessione per una segnalazione di bug | `.askstage/media/` nel progetto | AskStage, quando prosegui su GitHub con un'immagine |
 | Impostazioni e file di token di design del progetto | `.askstage/config.json` e `.askstage/tokens.json` nel progetto | tu, o chiunque possa scrivere nel progetto |
-| Impostazioni e file di token personali | `~/.config/askstage/` (o `$XDG_CONFIG_HOME/askstage/`) | tu |
+| Impostazioni e file di token di design personali | `~/.config/askstage/` (o `$XDG_CONFIG_HOME/askstage/`) | tu |
 | Preferenze della bacheca | `preferences.json` nella stessa cartella, leggibile solo da te | AskStage |
 | File usati dagli hook e dal modulo del plugin per raggiungere la sessione in corso | una cartella privata: `$XDG_RUNTIME_DIR/askstage/` se `XDG_RUNTIME_DIR` è un percorso assoluto; altrimenti `askstage-` seguito dal tuo ID utente sotto `$TMPDIR`, oppure sotto `/tmp` se `TMPDIR` non è impostata o non è un percorso assoluto | AskStage, leggibili solo da te |
 
@@ -81,7 +81,7 @@ Alla prima domanda in un progetto, AskStage crea il file `.askstage/.gitignore` 
 
 ## <a id="leaves" />Che cosa esce dal tuo computer
 
-Solo ciò che invii attraverso il browser:
+Il codice di AskStage non apre connessioni verso l'esterno e non invia telemetria. I dati lasciano il tuo computer solo in questi tre modi:
 
 - **Feedback e segnalazioni di bug.** Il browser apre GitHub con la issue preparata dall'agente e sei tu a decidere se pubblicarla. La bozza include i conteggi della sessione, mai i contenuti, e AskStage si rifiuta di proseguire finché contiene il link della bacheca, il token o un percorso nella cartella della sessione. Un'immagine esce solo se la trascini tu nella issue.
 - **Le librerie caricate da una pagina** dai tre siti consentiti e qualsiasi dato inviato dal suo codice, come [descritto sopra](#page-limits).

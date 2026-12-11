@@ -26,7 +26,10 @@ stateDiagram-v2
   postponed --> ready: you answer
   open --> declined: Decline
   ready --> declined: Decline
+  postponed --> declined: Decline
   open --> unanswered: session closes
+  ready --> unanswered: session closes
+  postponed --> unanswered: session closes
 %% ink1: sent
 %% ink3: declined
 %% hot: ready>sent
@@ -77,11 +80,11 @@ The card's summary is a single line written by the page. The agent acts on the *
 
 ## <a id="postpone" />Postponing a question
 
-**Postpone** sets aside the open questions for the page on screen. They stay open for later, and any ready answer you have not sent is dropped. The agent is notified that you postponed them.
+**Postpone** sets aside the questions of the page on screen that are not sent or declined. You can answer them later, and any ready answer you have not sent is dropped. The agent is notified that you postponed them.
 
 ## <a id="decline" />Declining a question
 
-**Decline…** tells the agent that you will not answer the open questions for the page on screen. A confirmation dialog opens first, and you may add a reason. Declining is final. If the agent still needs an answer, it asks a new question.
+**Decline…** tells the agent that you will not answer the questions of the page on screen that are not sent or declined, postponed ones included. A confirmation dialog opens first, and you may add a reason. Declining is final. If the agent still needs an answer, it asks a new question.
 
 ## <a id="change" />Asking for a change
 
@@ -113,7 +116,7 @@ An unsent answer does not outlive its wording. If the agent rewords a question o
 | What you see | What to do |
 |---|---|
 | "The page did not start…" or "The page reloaded or tried to go elsewhere…" | Click **Load the page again**, or ask the agent for a change. |
-| "This page sent n message(s) AskStage did not take…" | An answer the notice names was not kept; every card shown is held. Answer that question again, or ask for a change. |
+| "This page sent n message(s) AskStage did not take…" | An answer the notice names was not kept; the cards in the drawer are what AskStage holds. Answer that question again, or ask for a change. |
 | Sending stays disabled | Scroll each card into view, or wait for the page to settle. If it never settles, ask for a change or postpone the question. |
 | An answer disappeared before you sent it | The agent reworded the question. Answer it again using the new wording. |
 | "Connection lost: trying again…" | Wait for the board to reconnect, then check which answers show as sent before trying again. |

@@ -14,7 +14,7 @@ AskStage is a single Claude Code plugin. Once you install it, the agent in every
 | macOS, Linux, or Windows through WSL | The platforms AskStage supports. |
 | A browser on the same machine | The board opens in your default browser. AskStage starts it with `open` on macOS, `wslview` or `explorer.exe` under WSL, and `xdg-open` on Linux with a display. If the `BROWSER` environment variable is set, AskStage runs that command instead. Set it to a full path, or to a command name found in an absolute `PATH` folder outside the project. |
 
-AskStage does not open a board when Claude Code runs over SSH, in a GitHub codespace, in a container, or on a CI machine where `BROWSER` is not set. In those environments, the agent is told that no board can be shown, along with the variable or file that caused it, and asks you another way.
+AskStage does not open a board when Claude Code runs over SSH, in a GitHub codespace or in a container (even with `BROWSER` set), or on a CI machine where `BROWSER` is not set. In those environments, the agent is told that no board can be shown, along with the variable or file that caused it, and asks you another way.
 
 AskStage makes no network requests of its own and needs no account, key, or service.
 
@@ -42,7 +42,7 @@ The marketplace lives in the [MrBogomips/claude-plugins](https://github.com/MrBo
 
 - **Five tools for the agent**: `ask`, `update`, `collect`, `fetch`, and `snapshot`. Claude Code may show them with a prefix that names the plugin.
 - **A skill** that you start with `/askstage`: it tells the agent how to write question pages and run a session, and includes five example pages to copy from.
-- **A module and hooks loaded automatically with the plugin**: nothing else needs to be installed. The module brings your answers and chat messages into the agent's conversation as soon as you send them. Above the terminal prompt, it also lists the asks waiting for you: a line showing the count, followed by one row per ask with its title linked to its board. The hooks apply your [asking rule](#asking-rule). If they do not run, the agent still receives everything you send the next time it checks, and collects your answers before finishing.
+- **A module and hooks loaded automatically with the plugin**: nothing else needs to be installed. The module brings your answers and chat messages into the agent's conversation as soon as you send them. Above the terminal prompt, it also lists the asks waiting for you: a line showing the count, followed by one row per ask with its title linked to its board. If the module does not run, the agent still receives everything you send the next time it checks, and collects your answers before finishing. The hooks apply your [asking rule](#asking-rule); without them, the agent follows it on its own.
 
 ## <a id="check" />Check that it works
 
@@ -109,7 +109,7 @@ Removing the plugin does not delete its configuration or project files. You can 
 
 | What | Where |
 |---|---|
-| Your settings, token file, and board preferences | `~/.config/askstage/` (or `$XDG_CONFIG_HOME/askstage/`) |
+| Your settings, token files, and board preferences | `~/.config/askstage/` (or `$XDG_CONFIG_HOME/askstage/`) |
 | Question pages, records, and session pictures for a project | `.askstage/` in each project where the agent asked questions |
 
 ## <a id="troubleshooting" />Troubleshooting

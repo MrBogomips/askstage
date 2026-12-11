@@ -55,7 +55,7 @@ The agent can attach [links](/askstage/links/) to its questions: web addresses a
 
 Right after you click or type in a page, the page may ask the board to show one of its question's links beside the question, marked "Asked by the page". Even then, the board shows only what the agent declared, and a web address or a document is only listed in the Links dialog.
 
-Nothing you do with a link is reported to the agent, and a page receives no information about a link's number, path or address. A document can contain content that its application acts on, so open one as you would any other file in your project.
+Nothing you do with a link is reported to the agent, and a page receives no information about a link's internal number, path or address. A document can contain content that its application acts on, so open one as you would any other file in your project.
 
 ## <a id="no-telemetry" />No telemetry, no model calls
 
@@ -68,8 +68,8 @@ AskStage's own code makes no outbound connections: no telemetry, no update check
 | Question pages | `.askstage/pages/` in the project | the agent |
 | Session records: questions, sent answers and the chat | `.askstage/snapshots/` in the project, or the folder named in your settings | AskStage, when the agent asks for one |
 | Session pictures for a bug report | `.askstage/media/` in the project | AskStage, when you continue to GitHub with a picture |
-| Project settings and token file | `.askstage/config.json` and `.askstage/tokens.json` in the project | you, or anyone who can write to the project |
-| Your settings and token file | `~/.config/askstage/` (or `$XDG_CONFIG_HOME/askstage/`) | you |
+| Project settings and design token file | `.askstage/config.json` and `.askstage/tokens.json` in the project | you, or anyone who can write to the project |
+| Your settings and design token file | `~/.config/askstage/` (or `$XDG_CONFIG_HOME/askstage/`) | you |
 | Your board preferences | `preferences.json` in the same folder, readable only by you | AskStage |
 | Files the plugin's hooks and module use to reach the running session | a private folder: `$XDG_RUNTIME_DIR/askstage/` when `XDG_RUNTIME_DIR` is an absolute path; otherwise `askstage-` followed by your user ID under `$TMPDIR`, or under `/tmp` when `TMPDIR` is unset or not an absolute path | AskStage (readable only by you) |
 
@@ -81,7 +81,7 @@ At the first question in a project, AskStage writes a `.askstage/.gitignore` tha
 
 ## <a id="leaves" />What leaves your machine
 
-Only what you send through your browser:
+AskStage's own code makes no outbound connection and sends no telemetry. Data leaves your machine only in these three ways:
 
 - **Feedback and bug reports.** Your browser opens GitHub with the issue the agent drafted, and you decide whether to post it. The draft includes counts from your session, never its content, and AskStage refuses to continue as long as it contains the board's link, its token or a path into the session folder. A picture leaves only if you drag it into the issue yourself.
 - **Libraries and anything a page sends.** Any library a page loads from the three library sites, and anything a page's code sends, as [described above](#page-limits).
