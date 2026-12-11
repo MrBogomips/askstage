@@ -160,7 +160,7 @@ A question with no page is drawn by the shell: the text, the options, a free ans
 3. **An option's citations** stand in a row under the option, outside its button: a control never holds another. Choosing the option is the button's; opening a citation never chooses it.
 4. **A long text scrolls in its own box**, and what asks stays in view: when the text is taller than the 42% of the frame the foot leaves it and the form would not fit, the options and the free answer are pinned at the foot of the frame, at most 58% of its height (the foot scrolls inside itself past that), and the text's box scrolls above them, a tab stop of its own. A short question looks as it did, whatever its number of options: the whole form scrolls in its frame and the options follow the text directly.
 
-### Links (FR-26 to FR-29)
+### Links (FR-26 to FR-30)
 
 The agent may attach named links to the ask and to a question: a web page, a Markdown file of the project, a source file of the project, or another document of the project.
 

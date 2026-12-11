@@ -59,6 +59,34 @@ export type TalkDeps = {
 /** A passage the user chose: the lines, and the text if it was selected. */
 type Chosen = { readonly lines: LinkLines; readonly quote?: string; readonly cut: boolean };
 
+/** Whether the selection holds some text of `node`: a block it only touches at its edge has none. */
+const overlaps = (range: Range, node: Element): boolean => {
+  const inner = document.createRange();
+  inner.selectNodeContents(node);
+  const clipped = range.cloneRange();
+  if (range.compareBoundaryPoints(0, inner) < 0)
+    clipped.setStart(inner.startContainer, inner.startOffset);
+  if (range.compareBoundaryPoints(2, inner) > 0)
+    clipped.setEnd(inner.endContainer, inner.endOffset);
+  return clipped.toString().trim() !== "";
+};
+
+/**
+ * The lines the blocks or rows a selection holds text of stand for, first to last. A selection that
+ * starts or ends between blocks, or runs on to the start of the next one (a triple click does), takes
+ * no block it holds no text of.
+ */
+const linesOfSelection = (selection: Selection, body: HTMLElement): LinkLines | undefined => {
+  if (selection.rangeCount === 0) return undefined;
+  const range = selection.getRangeAt(0);
+  const held = [...body.querySelectorAll("[data-from], [data-line]")].filter((node) =>
+    range.intersectsNode(node),
+  );
+  while (held.length > 0 && !overlaps(range, held[0] as Element)) held.shift();
+  while (held.length > 0 && !overlaps(range, held.at(-1) as Element)) held.pop();
+  return unionOf(linesAt(held[0] ?? null, body), linesAt(held.at(-1) ?? null, body));
+};
+
 const reasonOf = (reply: Reply): string =>
   reply.type === "refused" ? reply.reason : reply.type === "offline" ? "offline" : "unexpected";
 
@@ -71,6 +99,8 @@ export class Talk {
   readonly #items = new Map<string, HTMLElement>();
   #keys: readonly string[] = [];
   #thread: readonly ThreadItem[] = [];
+  /** What the column and the pins were last drawn from: a state that changes nothing of them redraws nothing. */
+  #drawn = "";
   #chosen: Chosen | undefined;
   /** The reference was removed by its cross: the message goes with no file until the user chooses again. */
   #removed = false;
@@ -138,6 +168,8 @@ export class Talk {
   /** The board's state changed: the messages of the chat, the threads, the pins and the composers follow. */
   threadChanged(thread: readonly ThreadItem[]): void {
     this.#thread = thread;
+    // A state arrives often: with no enlarged view there is nothing to draw, and refresh draws it all on opening.
+    if (this.#context() === undefined) return;
     this.#drawMessages();
     this.#drawThreads();
     this.#drawComposers();
@@ -145,6 +177,8 @@ export class Talk {
 
   /** The talk is on, off or on another file, or the document was drawn again: the chip, the pins and the marks follow. */
   refresh(): void {
+    this.#drawn = "";
+    if (this.#context() !== undefined) this.#drawMessages();
     this.#chosen = undefined;
     this.#removed = false;
     this.#popping = undefined;
@@ -192,12 +226,16 @@ export class Talk {
     const ctx = this.#context();
     const file = ctx?.link.file;
     const threads = ctx === undefined || file === undefined ? [] : threadsOf(this.#thread, file);
+    const moved = threads.map((thread) => this.#moved(thread, ctx));
+    const signature = JSON.stringify([threads, moved]);
+    if (signature === this.#drawn) return;
+    this.#drawn = signature;
     parts.threadsEmpty.hidden = threads.length > 0;
     parts.threadsTab.textContent =
       threads.length === 0 ? TALK.threadsTab : `${TALK.threadsTab} ${threads.length}`;
     parts.threads.replaceChildren(
-      ...threads.map((thread) =>
-        threadCard(thread, this.#moved(thread, ctx), () => this.#showThread(thread)),
+      ...threads.map((thread, index) =>
+        threadCard(thread, moved[index] === true, () => this.#showThread(thread)),
       ),
     );
     this.#drawPins(threads, ctx);
@@ -323,10 +361,7 @@ export class Talk {
       ctx.body.contains(selection.anchorNode) &&
       ctx.body.contains(selection.focusNode)
     ) {
-      const lines = unionOf(
-        linesAt(selection.anchorNode, ctx.body),
-        linesAt(selection.focusNode, ctx.body),
-      );
+      const lines = linesOfSelection(selection, ctx.body);
       const quote = quoteOf(selection.toString());
       if (lines !== undefined) {
         chosen = { lines, ...(quote.text === "" ? {} : { quote: quote.text }), cut: quote.cut };

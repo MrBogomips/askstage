@@ -184,4 +184,40 @@ describe("Issue #197: the enlarged view and the talk about a file", () => {
       next.events.find((event: { type: string }) => event.type === "chat").about,
     ).toBeUndefined();
   });
+
+  test("a selection over two rows of a source file carries the rows' text and none of the line numbers", async () => {
+    const { ask, board, page } = await open();
+    await page.locator(".as-cite").nth(1).click();
+    await page.locator(".as-ref").getByRole("button", { name: "Enlarge the view" }).click();
+    const big = page.locator('[data-shell="links-doc-big"]');
+    await big.waitFor({ state: "visible" });
+    expect(await big.locator('[data-talk="chip-text"]').textContent()).toBe(
+      "About: src/retry.ts:10-12",
+    );
+    await page.evaluate(() => {
+      const rows = document.querySelectorAll(
+        '.as-doc-big .as-code [data-line="10"], .as-doc-big .as-code [data-line="11"]',
+      );
+      const range = document.createRange();
+      range.setStartBefore(rows[0] as Node);
+      range.setEndAfter(rows[1] as Node);
+      const selection = getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    });
+    await big.locator('.as-code [data-line="11"]').dispatchEvent("mouseup");
+    expect(await big.locator('[data-talk="chip-text"]').textContent()).toBe(
+      "About: src/retry.ts:10-11",
+    );
+    await big.locator('[data-talk="text"]').fill("These two?");
+    await big.locator('[data-talk="send"]').click();
+    await until(async () => (await board.text("thread")).includes("These two?"), "the message");
+    const events = await world.session.collect(ask);
+    const chat = events.events.find((event: { type: string }) => event.type === "chat");
+    expect(chat.about).toMatchObject({ file: "src/retry.ts", lines: "10-11" });
+    expect(chat.about.quote).toContain("export const line10 = 10;");
+    expect(chat.about.quote).toContain("export const line11 = 11;");
+    // The gutter's numbers are not in the file: they are not in the passage.
+    expect(chat.about.quote).not.toMatch(/(^|\n)\s*1[01]\s*export/);
+  });
 });
