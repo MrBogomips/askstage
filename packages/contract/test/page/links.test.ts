@@ -40,6 +40,9 @@ describe("the limits", () => {
       "odt",
       "ods",
       "odp",
+      "numbers",
+      "pages",
+      "key",
       "png",
       "jpg",
       "jpeg",
@@ -184,6 +187,10 @@ describe("a project file", () => {
       "memo.odt",
       "sheet.ods",
       "slides.odp",
+      "budget.numbers",
+      "report.Pages",
+      "talk.KEY",
+      "docs/single.numbers",
       "pic.jpg",
       "pic.jpeg",
       "pic.gif",
@@ -534,9 +541,21 @@ describe("a source file (1.4)", () => {
     ]) {
       expect(list).not.toContain(type);
     }
-    for (const file of ["a/server.pem", "a/.env", "id_rsa.key", "yarn.lock", "x.env", "app.ini"]) {
+    for (const file of ["a/server.pem", "a/.env", "yarn.lock", "x.env", "app.ini"]) {
       expect(linkFileFault(file)).toContain("must end in one of");
     }
+  });
+
+  test("Issue #196: numbers, pages and key are documents, never source: only the system's opener shows them", () => {
+    for (const type of ["numbers", "pages", "key"]) {
+      expect(LINK_EXTENSIONS as readonly string[]).toContain(type);
+      expect(SOURCE_EXTENSIONS as readonly string[]).not.toContain(type);
+      expect(linkKind({ file: `a/b.${type}` })).toBe("document");
+      expect(linkKind({ file: `a/b.${type.toUpperCase()}` })).toBe("document");
+    }
+    // The type `key` is Keynote's, by its extension alone: the grammar does not tell a Keynote file
+    // from any other file that ends in `.key`.
+    expect(linkFileFault("talks/launch.key")).toBeUndefined();
   });
 
   test("F12: a source file in a dotfile or a dot folder, or a lock file, is refused", () => {

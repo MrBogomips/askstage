@@ -16,24 +16,21 @@
 // controls are held for a second from the question's drawing (`hold.ts`), as every control that opens
 // something is (T-16).
 
-import { type BoardLink, kindReadsHere, type LinkKind } from "@askstage/contract";
+import { type BoardLink, kindReadsHere } from "@askstage/contract";
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
-import { icon } from "../icon.ts";
-import type { IconName } from "../icons.ts";
+import { icon, markIcon } from "../icon.ts";
 import { Hold, type HoldClock } from "./hold.ts";
+import { identifyLink } from "./link-kind.ts";
 import type { Child } from "./markdown.ts";
 import { type Cited, citedLink, citedTargetOf } from "./model.ts";
 import { openOutcome } from "./outcome.ts";
+import { Tip } from "./tip.ts";
+import { tipContent } from "./tip-words.ts";
 import { webAddressOf, webCitation } from "./web-control.ts";
 import { CITE_ACTION, KIND_WORDS, OPENED_FILE, OPENED_WEB, type Words } from "./words.ts";
 
-const KIND_ICON: Readonly<Record<LinkKind, IconName>> = {
-  web: "globe",
-  markdown: "page-lines",
-  document: "page-fold",
-  source: "code",
-};
+const TIP_ID = "as-cite-tip";
 
 export type CitationDeps = {
   /** Asks the session process to open the file the link `key` names (the board request `open`). */
@@ -61,6 +58,7 @@ export const textOf = (label: readonly Child[]): string =>
 export class Citations {
   readonly #deps: CitationDeps;
   readonly #hold: Hold;
+  readonly #tip = new Tip(() => document.body, TIP_ID);
 
   constructor(deps: CitationDeps) {
     this.#deps = deps;
@@ -104,47 +102,70 @@ export class Citations {
 
   /** The question was drawn (or drawn again): its citations do nothing for a second. */
   holdIn(root: HTMLElement): void {
+    this.#tip.hide();
     this.#hold.start([...root.querySelectorAll<HTMLElement>(".as-cite")]);
   }
 
   /** Lifts the hold, for the form that is gone. */
   release(): void {
+    this.#tip.hide();
     this.#hold.clear();
   }
 
   #control(cited: Cited, label: readonly Child[]): HTMLElement {
     const { link } = cited;
     const whole = citedTargetOf(cited);
-    const title = `${KIND_WORDS[link.kind]}: ${whole}`;
     const direct = link.kind === "web" || (link.kind === "document" && !this.#deps.network());
     const action = link.kind === "document" && !direct ? "shows the link" : CITE_ACTION[link.kind];
     // The name opens with what the link is and where it goes, then the agent's words: the label cannot
     // come first and lead the reader.
     const name = `${KIND_WORDS[link.kind]}, ${whole}, ${action}: ${textOf(label)}`;
+    // What the link is, drawn from its target alone (`link-kind.ts`); the label is the agent's.
+    const identity = identifyLink(link, cited);
+    const arrow = icon("out", "s");
+    arrow.classList.add("as-cite-out");
     const content: Child[] = [
-      icon(KIND_ICON[link.kind], "s"),
+      ...(identity.mark === undefined ? [] : [markIcon(identity.mark, "s")]),
+      ...(identity.word === undefined
+        ? []
+        : [el("span", { class: "as-cite-kind" }, identity.word)]),
       el("bdi", {}, ...label),
-      ...(direct ? [icon("out", "s")] : []),
+      ...(direct ? [arrow] : []),
     ];
+    const control = this.#made(link, cited, label, content, name, direct);
+    this.#tip.bind(control, control, () =>
+      tipContent(identity, link.kind === "document" && !direct),
+    );
+    return control;
+  }
+
+  #made(
+    link: BoardLink,
+    cited: Cited,
+    label: readonly Child[],
+    content: Child[],
+    name: string,
+    direct: boolean,
+  ): HTMLElement {
+    const whole = citedTargetOf(cited);
     if (link.kind === "web") {
       const checked = webAddressOf(link.url ?? "");
-      if (checked.ok) return this.#web(checked.address, content, title, name);
+      if (checked.ok) return this.#web(checked.address, content, name);
       return this.#button(
         content,
-        title,
         `${KIND_WORDS[link.kind]}, ${whole}, shows the link: ${textOf(label)}`,
         () => this.#deps.showInLinks(link.key),
       );
     }
     if (kindReadsHere(link.kind)) {
-      return this.#button(content, title, name, () => this.#deps.readHere(link, cited), link.key);
+      return this.#button(content, name, () => this.#deps.readHere(link, cited), link.key);
     }
-    if (!direct) return this.#button(content, title, name, () => this.#deps.showInLinks(link.key));
-    return this.#button(content, title, name, () => void this.#openFile(link));
+    if (!direct) return this.#button(content, name, () => this.#deps.showInLinks(link.key));
+    return this.#button(content, name, () => void this.#openFile(link));
   }
 
-  #web(address: string, content: Child[], title: string, name: string): HTMLElement {
-    const control = webCitation(address, content, title, name);
+  #web(address: string, content: Child[], name: string): HTMLElement {
+    const control = webCitation(address, content, name, TIP_ID);
     // The browser opens the tab on this click: the hold cancels it, and says nothing then.
     this.#hold.guard(control);
     control.addEventListener("click", () => {
@@ -154,20 +175,14 @@ export class Citations {
     return control;
   }
 
-  #button(
-    content: Child[],
-    title: string,
-    name: string,
-    act: () => void,
-    key?: number,
-  ): HTMLElement {
+  #button(content: Child[], name: string, act: () => void, key?: number): HTMLElement {
     const button = el(
       "button",
       {
         type: "button",
         class: "as-cite",
-        title,
         "aria-label": name,
+        "aria-describedby": TIP_ID,
         "data-action": "cite",
         "data-key": key === undefined ? undefined : String(key),
       },

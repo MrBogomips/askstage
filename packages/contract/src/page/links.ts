@@ -8,8 +8,10 @@ import { BLANK_ONE, isOneLine } from "./text.ts";
 /**
  * The extensions of a source file, a file of text the shell reads beside the question and never
  * hands to the system's opener (page contract, 3.1, kind "Source file"; threat model T-16). Common
- * text source types only. Not on it, on purpose: `env`; any key, certificate or lock type (`key`,
- * `pem`, `crt`, `lock`, `ini`); and `txt`, which is a document (an application shows it) since 1.2. A
+ * text source types only. Not on it, on purpose: `env`; any key, certificate or lock type (`pem`,
+ * `crt`, `lock`, `ini`); and `txt`, which is a document (an application shows it) since 1.2. `key` is
+ * not a source type either: it is Keynote's document type (Issue #196), which only the system's
+ * opener shows, and no file of it is ever read by the shell. A
  * name that is a dotfile, or in a folder whose name starts with a dot, or a lock file under another
  * extension, is refused as a source file by `sourceFault`.
  */
@@ -61,6 +63,9 @@ export const LINK_EXTENSIONS = [
   "odt",
   "ods",
   "odp",
+  "numbers",
+  "pages",
+  "key",
   "png",
   "jpg",
   "jpeg",

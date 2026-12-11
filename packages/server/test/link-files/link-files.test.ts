@@ -317,6 +317,20 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
       expect(pathOf(join(root, "gone"), "docs/a.pdf")).toBe("not-found");
     });
 
+    test("Issue #196: an iWork file (numbers, pages, key) is a single plain file; one saved as a package, which is a folder, is refused", () => {
+      const root = project();
+      for (const type of ["numbers", "pages", "key"]) {
+        writeFileSync(join(root, "docs", `single.${type}`), "x");
+        mkdirSync(join(root, "docs", `package.${type}`));
+        // What a package holds is no more reachable than the folder is.
+        writeFileSync(join(root, "docs", `package.${type}`, "Index.zip"), "x");
+        expect(checkOf(root, `docs/single.${type}`)).toBe("ok");
+        expect(pathOf(root, `docs/single.${type}`)).toBe("path");
+        expect(checkOf(root, `docs/package.${type}`)).toBe("not-a-file");
+        expect(pathOf(root, `docs/package.${type}`)).toBe("not-a-file");
+      }
+    });
+
     test("F2: reads nothing of the file: one over the view's limit, or not text, still has a path", () => {
       const root = project();
       writeFileSync(join(root, "docs", "deck.pptx"), Buffer.alloc(LINK_VIEW_BYTES + 10, 0xff));
