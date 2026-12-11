@@ -4,10 +4,10 @@ description: "Attiva l'accesso LAN per aprire la bacheca di AskStage da un altro
 ---
 
 :::caution[La bacheca viaggia senza cifratura]
-Con l'accesso LAN attivo, la bacheca è servita in HTTP semplice, senza cifratura. Chiunque possa leggere il traffico della tua rete può leggere le tue domande e le tue risposte. Può anche copiare il link della bacheca da quel traffico e poi **rispondere e scrivere in chat al posto tuo**, e il tuo agente legge la chat come tue istruzioni. Attiva l'accesso LAN solo su una rete in cui ti fidi di tutti. Non usarlo mai su una rete pubblica o condivisa.
+Con l'accesso LAN attivo, la bacheca usa HTTP in chiaro, senza cifratura. Chiunque possa leggere il traffico della rete può vedere domande e risposte. Da quel traffico può anche copiare il link della bacheca e **rispondere e scrivere in chat al posto tuo**: l'agente legge la chat come tue istruzioni. Attiva l'accesso LAN solo su una rete in cui ti fidi di tutti. Non usarlo mai su una rete pubblica o condivisa.
 :::
 
-Per impostazione predefinita la bacheca risponde solo su `127.0.0.1`, sul computer dove gira Claude Code. L'accesso LAN ti permette di aprirla da un altro dispositivo della tua rete, come un tablet accanto al tuo portatile.
+Per impostazione predefinita la bacheca risponde solo su `127.0.0.1`, sul computer dove gira Claude Code. L'accesso LAN ti permette di aprirla da un altro dispositivo della rete, come un tablet accanto al portatile.
 
 ```mermaid
 flowchart LR
@@ -21,49 +21,49 @@ flowchart LR
 
 ## <a id="turn-on" />Attivare l'accesso LAN
 
-1. Trova l'indirizzo di questo computer nella tua rete, per esempio `192.168.1.20`.
-2. Aggiungi la chiave `lan` al tuo file di configurazione, `$XDG_CONFIG_HOME/askstage/config.json` quando `XDG_CONFIG_HOME` è un percorso assoluto, altrimenti `~/.config/askstage/config.json`:
+1. Trova l'indirizzo di questo computer sulla rete, per esempio `192.168.1.20`.
+2. Aggiungi la chiave `lan` al tuo file di configurazione (`$XDG_CONFIG_HOME/askstage/config.json` se `XDG_CONFIG_HOME` è un percorso assoluto, altrimenti `~/.config/askstage/config.json`):
 
    ```json title="~/.config/askstage/config.json"
    { "version": "1.0", "lan": { "address": "192.168.1.20", "name": "mybox.local" } }
    ```
 
-3. Avvia una nuova sessione di Claude Code: il file viene letto all'avvio di una sessione.
+3. Avvia una nuova sessione di Claude Code: il file viene letto all'avvio della sessione.
 
 | Campo | Obbligatorio | Valore |
 |---|---|---|
-| `address` | sì | Un indirizzo IPv4 o IPv6 di questo computer, semplice: senza parentesi, senza porta. |
-| `name` | per IPv6; facoltativo per IPv4 | Un nome host che raggiunge quell'indirizzo: lettere, cifre, `-` e punti. I browser non caricano le pagine della bacheca a un indirizzo IPv6, quindi IPv6 richiede un nome. |
+| `address` | sì | Un indirizzo IPv4 o IPv6 di questo computer, senza parentesi né porta. |
+| `name` | per IPv6; facoltativo per IPv4 | Un nome host che punta a quell'indirizzo: lettere, cifre, `-` e punti. I browser non caricano le pagine della bacheca su un indirizzo IPv6, quindi per IPv6 serve un nome. |
 
-Il file `.askstage/config.json` del progetto non può attivare l'accesso LAN, perché un agente o un repository possono scriverlo: AskStage lì ignora `lan` e lo dice nella sua [diagnostica](/askstage/it/install/#diagnostics). Per disattivare l'accesso LAN, togli la chiave e avvia una nuova sessione.
+Il file `.askstage/config.json` del progetto non può attivare l'accesso LAN, perché un agente o un repository può scriverlo: in quel file AskStage ignora `lan` e lo segnala nella [diagnostica](/askstage/it/install/#diagnostics). Per disattivare l'accesso LAN, rimuovi la chiave e avvia una nuova sessione.
 
 ## <a id="what-it-does" />Che cosa fa
 
-- **Due indirizzi:** la bacheca ascolta su `127.0.0.1` e sul tuo indirizzo, sulla stessa porta (tra 47300 e 47399), e su nient'altro.
-- **Il link indica il tuo indirizzo**, o il tuo nome se l'hai impostato. Apri quel link sull'altro dispositivo.
-- **La bacheca dice di essere esposta:** l'intestazione mostra "On the network · unencrypted".
-- **Le richieste sono controllate per nome:** sono accettati solo `127.0.0.1`, `localhost`, il tuo indirizzo o il tuo nome; qualsiasi altro nome riceve lo stato HTTP 403. È questo che impedisce a una pagina web che hai aperto di raggiungere la tua bacheca.
+- **Due indirizzi:** la bacheca ascolta solo su `127.0.0.1` e sull'indirizzo configurato, sulla stessa porta (tra 47300 e 47399).
+- **Il link riporta l'indirizzo configurato**, oppure il nome host se lo hai impostato. Apri quel link sull'altro dispositivo.
+- **La bacheca segnala di essere esposta:** l'intestazione mostra "On the network · unencrypted".
+- **Controllo del nome nelle richieste:** la bacheca accetta solo `127.0.0.1`, `localhost`, l'indirizzo o il nome configurati; qualsiasi altro nome riceve lo stato HTTP 403. Questo impedisce a una pagina web aperta di raggiungere la bacheca.
 
 ## <a id="what-it-does-not" />Che cosa non fa
 
-- **Non cifra.** Non c'è HTTPS: la bacheca, il suo link e il suo token viaggiano in chiaro.
-- **Non aggiunge una password.** Per quella bacheca, chi ha il link vale come te.
-- **Non apre il tuo firewall,** e non limita quali dispositivi possono raggiungere l'indirizzo.
+- **Non cifra.** Non c'è HTTPS: la bacheca, il link e il token viaggiano in chiaro.
+- **Non aggiunge una password.** Per quella bacheca, chi ha il link è come se fossi tu.
+- **Non apre il firewall** e non limita quali dispositivi possono raggiungere l'indirizzo.
 
-## <a id="missing" />Che cosa manca attraverso la rete
+## <a id="missing" />Che cosa manca via rete
 
-I browser danno alcune funzioni solo alle pagine cifrate: non c'è il pulsante **Capture** per un'immagine della sessione, e una pagina che si affida a `crypto.subtle`, `crypto.randomUUID`, agli appunti, a Web Locks, ai service worker o alle notifiche può non funzionare.
+I browser abilitano alcune funzioni solo sulle pagine cifrate. Il pulsante **Capture** per un'immagine della sessione non è disponibile. Una pagina che usa `crypto.subtle`, `crypto.randomUUID`, gli appunti, Web Locks, i service worker o le notifiche può non funzionare.
 
-## <a id="links" />I link attraverso la rete
+## <a id="links" />I link via rete
 
-**Open in its application** non è offerto: l'applicazione si avvierebbe sul computer della sessione, dove non la vedresti. **Read here** e le pagine web funzionano, e i file che leggi viaggiano senza cifratura. Chi ha il link della bacheca può chiedere gli stessi file. Vedi [I link attraverso la rete](/askstage/it/links/#lan).
+**Open in its application** non è disponibile: l'applicazione si aprirebbe sul computer su cui gira la sessione, dove non la vedresti. **Read here** e le pagine web funzionano, ma i file che leggi viaggiano senza cifratura. Chi ha il link della bacheca può richiedere gli stessi file. Vedi [I link via rete](/askstage/it/links/#lan).
 
 ## <a id="problems" />Quando non funziona
 
 | Che cosa vedi | Che cosa fare |
 |---|---|
-| Una riga della [diagnostica](/askstage/it/install/#diagnostics) che finisce con "LAN access stays off." | L'impostazione deve indicare una sola interfaccia. Sono rifiutati `0.0.0.0`, `::`, gli indirizzi multicast e broadcast, gli indirizzi IPv6 mappati su IPv4, un nome host in `address` e un indirizzo IPv6 senza nome. |
-| "LAN access is off for this session: the board could not listen on …" | L'indirizzo non è di questo computer: correggilo e avvia una nuova sessione. |
-| Una riga della diagnostica che dice che il file del progetto imposta `lan` | Sposta la chiave nel tuo file. |
-| La bacheca non si apre dall'altro dispositivo | Usa il link esattamente come te lo dà l'agente, e controlla il firewall per le porte da 47300 a 47399. |
-| La bacheca si apre a un indirizzo IPv6, ma le sue pagine restano vuote | Imposta un `name` e usa il link che lo indica. |
+| Una riga della [diagnostica](/askstage/it/install/#diagnostics) che termina con "LAN access stays off." | La configurazione deve indicare una sola interfaccia. AskStage rifiuta `0.0.0.0`, `::`, gli indirizzi multicast e broadcast, gli indirizzi IPv6 mappati su IPv4, un nome host in `address` e un indirizzo IPv6 senza `name`. |
+| "LAN access is off for this session: the board could not listen on …" | L'indirizzo non appartiene a questo computer: correggilo e avvia una nuova sessione. |
+| Una riga della diagnostica che segnala `lan` nel file del progetto | Sposta la chiave nel tuo file di configurazione. |
+| La bacheca non si apre dall'altro dispositivo | Usa il link esattamente come te lo fornisce l'agente e controlla il firewall sulle porte da 47300 a 47399. |
+| La bacheca si apre su un indirizzo IPv6, ma le pagine restano vuote | Imposta `name` e usa il link che lo contiene. |

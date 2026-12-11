@@ -16,48 +16,48 @@ You need the plugin [installed](/askstage/install/) and a project open in Claude
   http://127.0.0.1:47312/b/release-3-0-k3f9?t=…
 ```
 
-The agent's words vary. The link is the part to keep: it reopens the board, and it carries your board's token, so keep it to yourself.
+The agent's wording varies. Keep the link, and do not share it: it reopens the board and carries your board's token.
 
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="light:sl-hidden" src={roadmapDark} alt="The board for that prompt, dark theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="dark:sl-hidden" src={roadmapLight} alt="The board for that prompt, light theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="light:sl-hidden" src={roadmapDark} alt="The board for that prompt, dark theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="dark:sl-hidden" src={roadmapLight} alt="The board for that prompt, light theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="steps" />Steps
 
-1. **Open the board.** Your browser opens it by itself, on a launch link that works once, within a minute. On macOS, and on Linux with `notify-send`, a system notification also names the project. If no tab opened, open the link the agent gave you.
+1. **Open the board.** Your browser opens it automatically using a one-time launch link that expires after one minute. On macOS, and on Linux with `notify-send`, a system notification also names the project. If no tab opens, open the link the agent gave you.
 
-2. **Work the page.** Click, drag, choose: the page is the agent's, built for this question. Each answer lands in the answers drawer at the bottom edge as "Ready to send". Nothing has reached the agent yet. Open **Value the agent will receive** on a card to read exactly what will be sent.
+2. **Use the page.** Click, drag, or choose options on the page the agent built for the question. Each answer lands in the answers drawer at the bottom edge as "Ready to send". Nothing is sent to the agent yet. Open **Value the agent will receive** on a card to see exactly what will be sent.
 
-3. **Send.** Press **Send these answers** in the drawer, or **Send n answers** in the header for every ready answer on the board. The questions turn "Sent".
+3. **Send your answers.** Click **Send these answers** in the drawer, or **Send n answers** in the header to send every ready answer on the board. The questions change to "Sent".
 
-4. **The agent carries on.** It gets your answers as JSON and goes on with its work. When it has what it needs, it closes the board with a one-line reason, and the closing screen follows after 15 seconds. You can also press **Close session** yourself at any time: see [Closing the board](/askstage/closing-and-feedback/#closing).
+4. **Let the agent continue.** The agent receives your answers as JSON and resumes its work. When it has what it needs, it closes the board with a one-line reason, and the closing screen appears 15 seconds later. You can also click **Close session** yourself at any time; see [Closing the board](/askstage/closing-and-feedback/#closing).
 
-:::tip[The board is a conversation, not a form]
+:::tip[Steer the agent from the board]
 You can push the agent while you answer:
 
-- **Ask it in the chat**, on the right: "Could Gift cards make it if we drop Tracing everywhere?"
-- **Have the page changed**: press **Ask changes** and say what is wrong or missing. The agent rewrites the page, and your answers come back on the new version.
-- **Ask for another view**: the same scope as a table, the cost of each epic, a second plan side by side. Say it in the chat or with **Ask changes**.
+- **Ask in the chat** on the right: "Could Gift cards make it if we drop Tracing everywhere?"
+- **Request page changes**: click **Ask changes** and say what is wrong or missing. The agent rewrites the page and restores your answers on the new version.
+- **Ask for another view**: request the same scope as a table, the cost of each epic, or a second plan side by side, either in the chat or with **Ask changes**.
 :::
 
 ## <a id="result" />Result
 
-The agent has your sent answers as JSON. Questions you did not answer go back to it as not answered, and answers you did not send are discarded.
+The agent has your sent answers as JSON. Questions you did not answer are returned as not answered, and unsent answers are discarded.
 
 ## <a id="if-it-does-not-open" />If the board does not open
 
 | What you see | What to do |
 |---|---|
-| No tab opened | Open the board's link from the conversation. If the agent says that no board can be shown, Claude Code is running over SSH, in a container or in a codespace: see [Troubleshooting](/askstage/install/#troubleshooting). |
-| "This link has been used" | The launch link passed its minute, or a newer one replaced it. Open the board from the link in the conversation. |
-| "This link was already used" | Something opened the launch link before you. Open the board from the link in the conversation; if no tab of yours opened it a moment ago, tell the agent. |
-| "This board is open in another tab" | A board lives in one tab at a time, the newest. Use the other tab, or close this one. |
+| No tab opened | Open the board from the link in the conversation. If the agent says that no board can be shown, Claude Code is running over SSH, in a container, or in a codespace; see [Troubleshooting](/askstage/install/#troubleshooting). |
+| "This link has been used" | The launch link expired after one minute, or a newer one replaced it. Open the board from the link in the conversation. |
+| "This link was already used" | Something else opened the launch link before you did. Open the board from the link in the conversation. If none of your tabs opened it just now, tell the agent. |
+| "This board is open in another tab" | A board can be open in only one tab at a time, always the newest. Use the other tab, or close this one. |
 
 ## <a id="leaving" />If you close the tab
 
-Closing the tab does not end the session: reopen the board from its link and your answers are still there. After two minutes with no tab open, the ask is discarded: unsent answers are lost, and the agent asks again if it still needs them.
+Closing the tab does not end the session. If you reopen the board from its link, your answers are still there. After two minutes with no tab open, the ask is discarded: unsent answers are lost, and the agent asks again if it still needs them.
 
 ## <a id="next" />Next
 
-- [Answering questions](/askstage/answering/): sending, postponing, declining, asking for a change.
+- [Answering questions](/askstage/answering/): sending, postponing, declining, and asking for a change.
 - [Prompt gallery](/askstage/prompts/): more prompts that build a board worth opening.
 - [Chat and the agent's status](/askstage/chat/).

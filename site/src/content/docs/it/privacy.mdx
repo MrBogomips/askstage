@@ -3,13 +3,13 @@ title: "Privacy e sicurezza in AskStage"
 description: "Che cosa AskStage tiene in locale, perché il link della bacheca deve restare privato, come sono isolate le pagine, che cosa salva e dove, e che cosa esce."
 ---
 
-Le tue risposte sono decisioni sul tuo progetto, e il tuo agente può eseguire comandi sul tuo computer. Una bacheca che facesse trapelare quelle risposte, o lasciasse rispondere qualcun altro al posto tuo, farebbe danni reali. Questa pagina dice in parole semplici che cosa protegge AskStage, come lo fa e che cosa lascia a te.
+Le tue risposte sono decisioni sul progetto, e l'agente può eseguire comandi sul tuo computer. Una bacheca che facesse trapelare quelle risposte, o lasciasse rispondere qualcun altro al posto tuo, causerebbe danni reali. Questa pagina spiega in termini semplici che cosa protegge AskStage, come lo fa e che cosa resta a tuo carico.
 
 ## <a id="local" />In locale per impostazione predefinita
 
-La bacheca gira sul tuo computer e risponde solo su `127.0.0.1`, su una porta tra 47300 e 47399. Gli altri dispositivi non possono raggiungerla a meno che tu non attivi personalmente l'[accesso LAN](/askstage/it/lan/), nel tuo file di configurazione personale.
+La bacheca gira sul tuo computer e risponde solo su `127.0.0.1`, su una porta tra 47300 e 47399. Gli altri dispositivi non possono raggiungerla, a meno che non attivi tu l'[accesso LAN](/askstage/it/lan/) nel tuo file di configurazione personale.
 
-La bacheca rifiuta inoltre qualsiasi richiesta indirizzata a un nome diverso dal suo e qualsiasi richiesta proveniente da un altro sito, quindi una pagina web aperta nel tuo browser non può raggiungere la tua bacheca, anche se entrambe girano sullo stesso computer.
+Inoltre, rifiuta qualsiasi richiesta indirizzata a un nome diverso dal proprio e qualsiasi richiesta proveniente da un altro sito: una pagina web aperta nel browser non può quindi raggiungerla, anche se girano entrambe sullo stesso computer.
 
 ## <a id="link" />Il link della bacheca è una chiave
 
@@ -19,68 +19,70 @@ Il link della bacheca ha questo aspetto:
 http://127.0.0.1:47312/b/checkout-plan-p8r3?t=…
 ```
 
-La parte `t=` è il **token** della bacheca. Per quella bacheca, chi ha il link conta come te: può leggere le tue domande e le tue risposte, inviare risposte, chiudere la sessione e scrivere in chat, che il tuo agente legge come tue istruzioni.
+La parte `t=` è il **token** della bacheca. Per quella bacheca, chi ha il link è riconosciuto come te: può leggere domande e risposte, inviare risposte, chiudere la sessione e scrivere in chat messaggi che l'agente legge come tue istruzioni.
 
-- Non condividere il link, non incollarlo in una Issue o in una chat, e non mostrarlo in uno screenshot.
-- AskStage non mette mai il token su una riga di comando. Quando apre il tuo browser, gli passa invece un link di avvio monouso, che apre la bacheca una volta sola, entro un minuto, e non contiene di per sé nessun token.
+- Non condividere il link, non incollarlo in una issue o in una chat e non mostrarlo in uno screenshot.
+- AskStage non inserisce mai il token sulla riga di comando. Quando avvia il browser, gli passa invece un link di avvio monouso: apre la bacheca una sola volta entro un minuto e non contiene alcun token.
 - Il link resta nella cronologia del browser, nello storico del terminale e nella conversazione dell'agente, che Claude Code può conservare su disco.
 
-Se una scheda dice "This link was already used", qualcos'altro sul tuo computer potrebbe aver aperto per primo il link di avvio della bacheca. Avvisa l'agente: è stato avvisato anche lui, e chiuderà quella bacheca per poi rifare le domande.
+Se una scheda mostra "This link was already used", qualcos'altro sul tuo computer potrebbe aver aperto per primo il link di avvio della bacheca. Avvisa l'agente: è stato informato anche lui e chiuderà quella bacheca per poi rifare le domande.
 
-## <a id="pages" />Le pagine sono tenute separate dalla bacheca e dal tuo computer
+## <a id="pages" />Le pagine restano isolate dalla bacheca e dal computer
 
-Una pagina di domande è codice scritto dal tuo agente, e può caricare una libreria da internet. AskStage esegue ogni pagina in un riquadro isolato (sandbox) senza accesso alla bacheca:
+Una pagina di domande è codice scritto dall'agente e può caricare una libreria da internet. AskStage esegue ogni pagina in un riquadro isolato (sandbox) senza accesso alla bacheca:
 
-- non contiene nessun token e non può chiamare la bacheca;
-- vede solo le proprie domande e le relative risposte: non le altre pagine, non la chat, non il link della bacheca;
-- non può inviare, rimandare, declinare, chiudere né scrivere in chat: può solo consegnare una risposta, che aspetta nel cassetto delle risposte finché non la invii;
-- non può leggere né scrivere i tuoi file, conservare nulla tra un caricamento e l'altro, aprire finestre, avviare download, portarti su un altro sito, né usare la fotocamera, il microfono o la posizione.
+- non contiene alcun token e non può chiamare la bacheca;
+- vede solo le proprie domande e le relative risposte, ma non le altre pagine, la chat né il link della bacheca;
+- non può inviare, rimandare, declinare, chiudere né scrivere in chat: può solo consegnare una risposta, che resta nel cassetto delle risposte finché non la invii;
+- non può leggere né scrivere i tuoi file, salvare dati tra un caricamento e l'altro, aprire finestre, avviare download, reindirizzarti su un altro sito né accedere a fotocamera, microfono o posizione.
 
-### <a id="page-limits" />Che cosa una pagina può ancora fare
+### <a id="page-limits" />Che cosa può ancora fare una pagina
 
-Una pagina è limitata in ciò che può fare, non in ciò che il suo codice può inviare. Il suo script può inviare ciò che la pagina mostra, e ciò che vi scrivi dentro, ai tre siti di librerie da cui le pagine possono caricare (cdnjs, jsDelivr e unpkg) e, attraverso la funzione WebRTC del browser, a qualsiasi server. Questo comprende le risposte che hai scritto e poi hai deciso di non inviare, e l'aspetto che la bacheca passa alla pagina: la modalità, i colori, i nomi dei font, i raggi e le spaziature, anche quelli del tuo file di token, che sono gli stessi in ogni progetto. I browser provati finora non offrono un modo per chiudere questa seconda strada.
+I limiti riguardano ciò che una pagina può fare, non ciò che il suo codice può inviare. Il suo script può inviare ciò che la pagina mostra e ciò che ci scrivi ai tre siti da cui le pagine possono caricare librerie (cdnjs, jsDelivr e unpkg) e, attraverso la funzione WebRTC del browser, a qualsiasi server. Questo include le risposte che hai scritto e poi deciso di non inviare, oltre allo stile che la bacheca passa alla pagina: modalità, colori, nomi dei font, raggi e spaziature, compresi quelli del tuo file di token, che restano uguali in ogni progetto. I browser provati finora non offrono un modo per bloccare questo secondo canale.
 
-Il codice in questione è quello del tuo agente, più le librerie che ha scelto di caricare. Tratta una pagina come qualsiasi altro file HTML che il tuo agente scrive e tu apri, e non scrivere in una pagina nulla che non daresti all'agente.
+Il codice in questione è quello dell'agente, più le librerie che ha scelto di caricare. Tratta ogni pagina come un qualsiasi file HTML scritto dall'agente e aperto da te, e non scriverci nulla che non daresti all'agente.
 
-Una pagina può anche disegnare un avviso o un pulsante che imita quelli della bacheca. I veri comandi stanno fuori dal riquadro della pagina, e il valore esatto di ogni risposta è a un clic di distanza nel cassetto delle risposte: vedi [Leggere il valore esatto](/askstage/it/answering/#value).
+Una pagina può anche disegnare un avviso o un pulsante che imita quelli della bacheca. I veri comandi si trovano fuori dal riquadro della pagina, e puoi verificare con un clic il valore esatto di ogni risposta nel cassetto delle risposte: vedi [Leggere il valore esatto](/askstage/it/answering/#value).
 
 ## <a id="links" />I link si aprono solo quando lo chiedi
 
-L'agente può allegare alle sue domande dei [link](/askstage/it/links/): indirizzi web e file del tuo progetto (documenti, file Markdown e file di codice). AskStage ne apre o ne legge uno solo quando premi il suo comando nella finestra Links, e mai perché un link arriva, una pagina chiede di aprirlo o lo chiede l'agente. Una pagina può chiedere alla bacheca di mostrare un link della sua domanda accanto alla domanda, subito dopo un tuo clic o un tasto premuto nella pagina, con il segno "Asked by the page"; mostra solo ciò che l'agente ha dichiarato, e un indirizzo web o un documento viene allora soltanto elencato nella finestra Links:
+L'agente può allegare [link](/askstage/it/links/) alle domande: indirizzi web e file del progetto (documenti, file Markdown e file di codice). AskStage li apre o li legge solo quando premi il relativo comando nella finestra **Links**, mai al loro arrivo né su richiesta di una pagina o dell'agente. Una pagina può chiedere alla bacheca di mostrare un link della propria domanda accanto alla domanda stessa, con l'etichetta "Asked by the page", subito dopo un tuo clic o la pressione di un tasto nella pagina. La bacheca mostra soltanto ciò che l'agente ha dichiarato, e un indirizzo web o un documento viene comunque solo elencato nella finestra **Links**.
 
-- **Un indirizzo web** si apre in una nuova scheda che non può raggiungere la bacheca e non ne sa nulla. La riga mostra prima l'indirizzo intero.
-- **Un file Markdown** viene letto da AskStage quando premi **Read here**, e il suo testo va alla sola bacheca. Nulla di ciò che contiene viene eseguito, e nulla viene scaricato dal web. Un'immagine compare solo se è un file del tuo progetto: AskStage lo legge e lo passa alla bacheca come dati. Un link a un altro file Markdown del tuo progetto viene letto quando premi **Read here** su di esso.
-- **Un file di codice** viene letto da AskStage quando premi **Read here** (o fai clic sulla sua citazione), e il suo testo va alla sola bacheca. Non esegue nulla e non viene mai aperto in un'applicazione.
-- **Un file nella sua applicazione.** **Open in its application** avvia l'applicazione che il tuo sistema ha per quel file, su questo computer, solo per i tipi di file elencati nella [pagina dei link](/askstage/it/links/#types), e mai attraverso la rete.
+Ogni tipo di link viene gestito in modo diverso:
 
-Nulla di ciò che fai con un link viene segnalato all'agente, e a una pagina non viene detto nulla del numero, del percorso o dell'indirizzo di un link. Un documento può contenere ciò su cui la sua applicazione agisce: aprilo come apriresti qualsiasi file del tuo progetto.
+- **Un indirizzo web** si apre in una nuova scheda che non può raggiungere la bacheca e non ne sa nulla. La riga mostra prima l'indirizzo completo.
+- **Un file Markdown** viene letto da AskStage quando premi **Read here** e il testo arriva solo alla bacheca. Nulla di ciò che contiene viene eseguito e nulla viene scaricato dal web. Un'immagine compare solo se è un file del progetto: AskStage lo legge e lo passa alla bacheca come dati. Un link a un altro file Markdown del progetto viene letto quando premi **Read here** su quel link.
+- **Un file di codice** viene letto da AskStage quando premi **Read here** (o fai clic sulla sua citazione) e il testo arriva solo alla bacheca. Non viene eseguito nulla e il file non si apre mai in un'applicazione.
+- **Un file nella sua applicazione.** **Open in its application** avvia l'applicazione associata dal sistema a quel file, su questo computer, solo per i tipi di file elencati nella [pagina dei link](/askstage/it/links/#types) e mai attraverso la rete.
+
+Nulla di ciò che fai con un link viene segnalato all'agente, e nessuna pagina riceve informazioni sul numero, sul percorso o sull'indirizzo di un link. Un documento può contenere elementi su cui agisce la sua applicazione: aprilo come faresti con qualsiasi altro file del progetto.
 
 ## <a id="no-telemetry" />Nessuna telemetria, nessuna chiamata a un modello
 
-Il codice di AskStage non apre nessuna connessione in uscita: niente telemetria, niente controllo degli aggiornamenti, niente font o script da internet per la bacheca. Non contiene chiavi e non chiama nessun modello. La chat va all'agente della tua sessione di Claude Code, non a un servizio di AskStage.
+Il codice di AskStage non apre alcuna connessione in uscita: niente telemetria, niente controllo degli aggiornamenti, niente font o script da internet per la bacheca. Non contiene chiavi e non chiama alcun modello. I messaggi della chat arrivano all'agente della tua sessione di Claude Code, non a un servizio di AskStage.
 
 ## <a id="stored" />Che cosa viene salvato e dove
 
 | Che cosa | Dove | Chi lo scrive |
 |---|---|---|
 | Pagine di domande | `.askstage/pages/` nel progetto | l'agente |
-| Resoconti di una sessione: domande, risposte inviate, la chat | `.askstage/snapshots/` nel progetto, o la cartella indicata nelle tue impostazioni | AskStage, quando l'agente ne chiede uno |
+| Resoconti di una sessione: domande, risposte inviate e chat | `.askstage/snapshots/` nel progetto, o la cartella indicata nelle impostazioni | AskStage, quando l'agente ne richiede uno |
 | Immagini della sessione per una segnalazione di bug | `.askstage/media/` nel progetto | AskStage, quando prosegui su GitHub con un'immagine |
 | Impostazioni e file di token di design del progetto | `.askstage/config.json` e `.askstage/tokens.json` nel progetto | tu, o chiunque possa scrivere nel progetto |
-| Le tue impostazioni e il tuo file di token | `~/.config/askstage/` (o `$XDG_CONFIG_HOME/askstage/`) | tu |
-| Le tue preferenze della bacheca | `preferences.json` nella stessa cartella, leggibile solo da te | AskStage |
-| File che gli hook e il modulo del plugin usano per raggiungere la sessione in corso | una cartella privata: `$XDG_RUNTIME_DIR/askstage/` quando `XDG_RUNTIME_DIR` è un percorso assoluto, altrimenti `askstage-` seguito dal tuo ID utente sotto `$TMPDIR`, oppure sotto `/tmp` quando `TMPDIR` non è impostata o non è un percorso assoluto | AskStage, leggibili solo da te |
+| Impostazioni e file di token personali | `~/.config/askstage/` (o `$XDG_CONFIG_HOME/askstage/`) | tu |
+| Preferenze della bacheca | `preferences.json` nella stessa cartella, leggibile solo da te | AskStage |
+| File usati dagli hook e dal modulo del plugin per raggiungere la sessione in corso | una cartella privata: `$XDG_RUNTIME_DIR/askstage/` se `XDG_RUNTIME_DIR` è un percorso assoluto; altrimenti `askstage-` seguito dal tuo ID utente sotto `$TMPDIR`, oppure sotto `/tmp` se `TMPDIR` non è impostata o non è un percorso assoluto | AskStage, leggibili solo da te |
 
-Un resoconto non contiene il contenuto delle pagine né le risposte non inviate. Le risposte non inviate sono conservate dalla sessione in corso, non vengono mai scritte in un resoconto, e vengono scartate quando la sessione finisce.
+Un resoconto non include il contenuto delle pagine né le risposte non inviate. Le risposte non inviate restano nella sessione in corso, non vengono mai scritte in un resoconto e vengono scartate quando la sessione termina.
 
-### <a id="git" />Tenere i file della sessione fuori da git
+### <a id="git" />Escludere i file della sessione da git
 
-Alla prima domanda in un progetto, AskStage scrive un file `.askstage/.gitignore` che tiene `snapshots/` e `media/` fuori da git, a meno che quel file esista già: in quel caso AskStage lo lascia com'è. La cartella delle pagine non è ignorata. Se fai il commit di `.askstage/`, pubblichi ciò che contiene: i resoconti contengono le tue risposte e la chat, e le immagini mostrano le tue domande e le tue risposte.
+Alla prima domanda in un progetto, AskStage crea il file `.askstage/.gitignore` per escludere `snapshots/` e `media/` da git; se il file esiste già, lo lascia intatto. La cartella delle pagine non è ignorata. Se fai il commit di `.askstage/`, pubblichi tutto ciò che c'è nella cartella: i resoconti contengono risposte e chat, e le immagini mostrano domande e risposte.
 
 ## <a id="leaves" />Che cosa esce dal tuo computer
 
-Solo ciò che invii attraverso il tuo browser:
+Solo ciò che invii attraverso il browser:
 
-- **Feedback e segnalazioni di bug.** Il tuo browser apre GitHub con la Issue preparata dall'agente, e sei tu a decidere se pubblicarla. La bozza contiene i conteggi della tua sessione, mai il suo contenuto, e AskStage si rifiuta di proseguire finché contiene il link della bacheca, il suo token o un percorso nella cartella della sessione. Un'immagine esce solo se la trascini tu stesso nella Issue.
-- **Le librerie che una pagina carica**, dai tre siti di librerie, e qualsiasi cosa il codice di una pagina invii, come [descritto sopra](#page-limits).
-- **La bacheca stessa, attraverso la tua rete**, se attivi l'[accesso LAN](/askstage/it/lan/): in quel caso viaggia senza cifratura, con il testo di ogni file Markdown o di codice che leggi lì.
+- **Feedback e segnalazioni di bug.** Il browser apre GitHub con la issue preparata dall'agente e sei tu a decidere se pubblicarla. La bozza include i conteggi della sessione, mai i contenuti, e AskStage si rifiuta di proseguire finché contiene il link della bacheca, il token o un percorso nella cartella della sessione. Un'immagine esce solo se la trascini tu nella issue.
+- **Le librerie caricate da una pagina** dai tre siti consentiti e qualsiasi dato inviato dal suo codice, come [descritto sopra](#page-limits).
+- **La bacheca stessa, sulla tua rete**, se attivi l'[accesso LAN](/askstage/it/lan/): in quel caso il traffico viaggia senza cifratura, incluso il testo di ogni file Markdown o di codice letto sulla bacheca.

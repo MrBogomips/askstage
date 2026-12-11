@@ -3,7 +3,7 @@ title: "Links to documents and web pages on the board"
 description: "Read a specification the agent points to, open a document in its application or a web page in a new tab, from the AskStage board's Links dialog."
 ---
 
-A question often leans on something you would like to read first: a specification, a sheet of figures, the code it is about. The agent attaches those as **links**, to the whole session or to one question, and the board opens one only when you press its control.
+A question often refers to something you want to read first: a specification, a sheet of figures, or the relevant code. The agent attaches these as links to the whole session or to a single question, and the board opens a link only when you select it.
 
 ```mermaid
 flowchart LR
@@ -21,70 +21,70 @@ flowchart LR
 
 ## <a id="where" />Where links appear
 
-While the session or the question in view has links, the head of the page shows **Links** and their number. It opens the Links dialog: first the links of the questions in view, then those for the whole session.
+When the session or a question in view has links, the header at the top of the board shows **Links** with the link count. Selecting it opens the Links dialog, which lists links for the questions in view first, followed by links for the whole session.
 
-Each row shows the link's name, its kind and its whole target, and its controls. Read the target before you press: the name is the agent's word, the target is what opens. A link never opens when it arrives or when you point at it. A page can show a Markdown or source file only right after you click or type in it, and a web page or a document only through the Links dialog, for you to open.
+Each row shows the link's name, its kind, its full target, and its controls. Read the target before opening a link: the agent chooses the name, while the target is what actually opens. A link never opens when it arrives or when you hover over it. An agent's page can display a Markdown or source file only right after you click or type in it; for a web page or a document, it can only open the Links dialog so you can open the link yourself.
 
 ## <a id="kinds" />The four kinds
 
 | Kind | Target | Controls |
 |---|---|---|
 | Web page | an `http` or `https` address | "Open in a new tab ↗" |
-| Markdown file | a file of your project ending in `.md` or `.markdown` | **Read here** and **Open in its application** |
+| Markdown file | a file in your project ending in `.md` or `.markdown` | **Read here** and **Open in its application** |
 | Document | a document type listed in [File types](#types) | **Open in its application** |
 | Source file | a source type listed in [File types](#types) | **Read here** only |
 
-A web page opens in a new tab that cannot reach the board and is not told where you came from. Check the host in the row: the page there is the web's. An address your browser would read as another host than the one written is shown, not opened.
+A web page opens in a new tab that cannot access the board and is not told where you came from. Check the host in the row: that page comes from the web. If your browser would interpret an address as a different host from the one written, AskStage shows the address instead of opening it.
 
 ## <a id="citations" />Citations in a question's text
 
-A link the agent writes in a plain question shows in the sentence as a small control: an icon for its kind, then the agent's words. Point at it to read its whole target, for example "Markdown file: docs/requirements.md#fr-12". One click opens it as its kind says, and a line under the head says what happened. An option's links stand under the option, so opening one never chooses the option. A question has at most 10 links.
+When the agent includes a link in a plain question, it appears inline as a small control with an icon for its kind followed by the link's text. Hover over it to read its full target, such as "Markdown file: docs/requirements.md#fr-12". One click opens it according to its kind, and a line under the header reports what happened. Links attached to an option appear below it, so opening a link never selects that option. A question can have at most 10 links.
 
 ### <a id="page-citations" />Citations in an agent's page
 
-A page can cite one of its question's links with a button of its own. A Markdown or source file then opens beside the question, marked "Asked by the page"; a web address or a document opens the Links dialog at that link, for you to open.
+An agent's page can cite one of its question's links with its own button. Selecting that button opens a Markdown or source file beside the question, marked "Asked by the page". For a web address or a document, it opens the Links dialog at that link so you can open it yourself.
 
 ## <a id="markdown" />Reading a Markdown file on the board
 
-**Read here** opens the file beside the question, so you can read and answer at once (in a narrow window, as a dialog). The view shows formatted text and runs nothing: markup in the file shows as text. **Reload** reads the file again; **Close** or Escape closes the view.
+**Read here** opens the file beside the question so you can read and answer at the same time (or in a dialog if the window is narrow). The view displays formatted text and executes nothing: markup in the file appears as text. **Reload** reads the file again; **Close** or Escape closes the view.
 
 ### <a id="lines" />Cited lines and sections
 
-A citation can name lines, such as `src/retry.ts:40-58`, or a heading of a Markdown file. The view shows that part first, marked, with the rest folded; **Whole file** shows everything.
+A citation can specify lines, such as `src/retry.ts:40-58`, or a heading in a Markdown file. The view shows that part first, marked, with the rest folded. Select **Whole file** to show the entire file.
 
 ### <a id="pictures" />Pictures
 
-A picture of your project shows in the document when its path stays inside the project and ends in `png`, `jpg`, `jpeg`, `gif` or `webp`. A picture from the web, an SVG, an animated picture or a very large one shows as "Picture not shown" and its words: nothing is fetched from the web to draw a document.
+A picture in your project appears in the document if its path stays inside the project and ends in `png`, `jpg`, `jpeg`, `gif`, or `webp`. A picture from the web, an SVG, an animated picture, or a very large one appears as "Picture not shown" along with its text: nothing is fetched from the web to render a document.
 
 ### <a id="document-links" />Links in the document
 
-A link inside the document opens nothing by itself. Pressing it shows a bar at the foot of the view with its whole target, and you decide:
+A link inside the document does not open anything on its own. Selecting it displays a bar at the bottom of the view with its full target, letting you decide what to do:
 
 | The link goes to | You can |
 |---|---|
 | A web address | open it in a new tab |
-| A Markdown file of your project | **Read here**, then **Back** to the document you came from |
+| A Markdown file in your project | **Read here**, then **Back** to return to the previous document |
 | Anything else | nothing: "Not opened from here" |
 
-A link to a heading of the same document just scrolls there. At most eight files can be followed in a row.
+A link to a heading in the same document scrolls directly to it. You can follow at most eight files in a row.
 
 ### <a id="view-problems" />When a file cannot be shown
 
-The view says why in place of the document: the file is gone, it is larger than 512 KiB (open it in its application), it is not UTF-8 text, or the agent replaced the links meanwhile. **Reload** tries again.
+If a file cannot be displayed, the view explains why in place of the document: the file is missing, it is larger than 512 KiB (open it in its application), it is not UTF-8 text, or the agent has replaced the links in the meantime. Select **Reload** to try again.
 
 ## <a id="application" />Opening a file in its application
 
-**Open in its application** asks your system to open the file with its usual application: the viewer for a PDF, the spreadsheet program for an `.xlsx`. It starts on the machine that runs the session. AskStage opens only the Markdown and document types in [File types](#types), never a program or a script, and only a file the agent declared as a link.
+**Open in its application** asks your system to open the file with its default application, such as your PDF viewer for a PDF or your spreadsheet program for an `.xlsx` file. The application launches on the machine running the session. AskStage opens only files the agent declared as links and only the Markdown and document types listed in [File types](#types), never a program or a script.
 
-A line under the row says what happened. When nothing can open files there (a remote host, a container, no display), it names the path for you to open yourself. A document can carry what its application acts on, such as a formula: open it as you would any file of your project.
+A line under the row reports what happened. If nothing on that machine can open files (such as on a remote host, in a container, or without a display), the line shows the path so you can open it yourself. A document can contain content its application acts on, such as a formula; open it as you would any other file in your project.
 
 ## <a id="lan" />Links over the network
 
-On a board reached over the network ([Access from your network](/askstage/lan/)), **Open in its application** is not offered: the application would start on the session's machine, where you would not see it. **Read here** and web pages work, and the files you read travel unencrypted, like the rest of the board.
+When you reach a board over the network ([Access from your network](/askstage/lan/)), **Open in its application** is not available because the application would start on the session's machine, where you would not see it. **Read here** and web page links still work, and the files you read travel unencrypted, like the rest of the board.
 
 ## <a id="privacy" />What links tell the agent
 
-Nothing. Reading or opening a link is not reported to the agent, and a page learns nothing about a link's path or address. AskStage reads a linked file only when you ask to see it, and for a Markdown file only the project's files and pictures it links to. See [Privacy and security](/askstage/privacy/#links).
+Nothing. Reading or opening a link is not reported to the agent, and an agent's page learns nothing about a link's path or address. AskStage reads a linked file only when you ask to view it, and for a Markdown file it reads only the project files and pictures that the file links to. See [Privacy and security](/askstage/privacy/#links).
 
 ## <a id="types" />File types
 
@@ -94,6 +94,6 @@ Nothing. Reading or opening a link is not reported to the agent, and a page lear
 | Document | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
 | Source file | `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql` |
 
-The file must be a plain file inside the project, with no symbolic link on its path. A **source file** cannot be linked from a folder whose name starts with a dot, nor when it is a `.env`, key, certificate, lock or `ini` file or a file named for a secret (such as `credentials.json`). Markdown files and documents in such places can be linked: check the target before you press. The list is fixed: a link to any other type is refused.
+The file must be a plain file inside the project, with no symbolic links along its path. A **source file** cannot be linked from a folder whose name starts with a dot, or if it is a `.env`, key, certificate, lock, or `ini` file, or a file whose name suggests a secret (such as `credentials.json`). Markdown files and documents in those locations can still be linked, so check the target before opening them. The list is fixed: a link to any other type is refused.
 
 The agent declares links in its `ask`: see [Declaring links](/askstage/page-authors/#links).

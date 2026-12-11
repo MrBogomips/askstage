@@ -3,7 +3,7 @@ title: "Contribuire ad AskStage"
 description: "Segnala un bug o dai un feedback dalla bacheca di AskStage, apri una Issue su GitHub, proponi una funzione o invia una pull request con una modifica."
 ---
 
-AskStage migliora con ciò che incontri mentre lo usi. Il modo più rapido per dirlo a chi lo mantiene è dalla bacheca stessa: il tuo agente scrive la segnalazione con te, e la pubblichi tu.
+AskStage migliora grazie a ciò che incontri mentre lo usi. Il modo più rapido per segnalarlo a chi mantiene il progetto è direttamente dalla bacheca: l'agente prepara la segnalazione insieme a te e la pubblichi tu.
 
 ## <a id="report-from-board" />Segnalare un bug o dare un feedback dalla bacheca
 
@@ -20,67 +20,67 @@ flowchart LR
 %% hot: draft>gh
 ```
 
-1. Nel menu **Help** della bacheca, scegli **Report a bug** o **Give feedback**. Il menu dice "Sent to your agent. It will ask you a few questions in the chat."
-2. Rispondi all'agente in chat: per un bug, che cosa è successo, che cosa ti aspettavi e i passi; per un feedback, che cosa cambieresti e perché; e quale browser usi.
-3. Si apre la finestra "Issue drafted by your agent", con il titolo e il corpo in campi che puoi modificare. Puoi anche chiedere all'agente in chat di cambiare la bozza. **Close** conserva le tue modifiche, e **Open your drafted Issue** nel menu Help riapre la finestra.
+1. Nel menu **Help** della bacheca scegli **Report a bug** o **Give feedback**. Il menu mostra "Sent to your agent. It will ask you a few questions in the chat."
+2. Rispondi all'agente in chat: per un bug spiega che cosa è successo, che cosa ti aspettavi e i passaggi; per un feedback, che cosa cambieresti e perché. Specifica anche quale browser usi.
+3. Nella finestra "Issue drafted by your agent" che si apre, modifica titolo e corpo nei rispettivi campi oppure chiedi all'agente in chat di aggiornare la bozza. **Close** conserva le modifiche e **Open your drafted Issue** nel menu **Help** riapre la finestra.
 4. Se vuoi, aggiungi un'[immagine della sessione](#picture).
-5. Premi **Continue on GitHub ↗**. Il browser apre la pagina di GitHub per una nuova Issue, con il titolo, il corpo e le etichette già compilati. Leggila lì, e pubblicala se vuoi.
+5. Premi **Continue on GitHub ↗**. Il browser apre la pagina di GitHub per una nuova Issue, con titolo, corpo ed etichette già compilati. Rileggila lì e pubblicala se vuoi.
 
-AskStage da sé non invia nulla, e né le tue modifiche né l'immagine arrivano all'agente. A sessione chiusa nessuno può rispondere in chat: **Report a bug** e **Give feedback** aprono allora direttamente il modulo vuoto di GitHub, come fanno nella schermata di chiusura.
+AskStage non invia nulla da solo, e né le tue modifiche né l'immagine arrivano all'agente. A sessione chiusa nessuno può rispondere in chat: in quel caso **Report a bug** e **Give feedback** aprono direttamente il modulo vuoto di GitHub, come nella schermata di chiusura.
 
 ### <a id="draft" />Che cosa contiene la Issue
 
 | Sezione | Che cosa contiene |
 |---|---|
-| Titolo | `[bug]` o `[feedback]` e una riga |
-| What happened, What I expected, Steps | Per un bug. Un feedback ha invece "What I would change, and why". |
-| Environment | La versione di AskStage, Claude Code e la sua versione, il tuo browser, il tuo sistema, e se hai usato la bacheca in locale o attraverso la rete |
-| Session | Solo conteggi: quante domande, pagine e riscritture |
-| Pictures | Quante immagini hai allegato |
+| Titolo | `[bug]` o `[feedback]` seguito da una riga |
+| What happened, What I expected, Steps | Per un bug; un feedback usa invece la sezione "What I would change, and why" |
+| Environment | La versione di AskStage, Claude Code e la sua versione, il browser, il sistema e se hai usato la bacheca in locale o via rete |
+| Session | Solo conteggi: numero di domande, pagine e riscritture |
+| Pictures | Numero di immagini allegate |
 
-La sezione Session contiene solo dei conteggi, e all'agente è chiesto di tenere fuori dalle altre sezioni le tue domande, le risposte, le pagine e la chat. AskStage si rifiuta di aprire una bozza il cui testo contiene il link della bacheca, il suo token, un indirizzo di avvio o di pagina, o un percorso nella cartella della sessione. Il resto del testo lo controlli tu: il repository è pubblico, quindi rileggi la bozza, e le immagini che alleghi, prima di pubblicarla.
+La sezione Session contiene solo conteggi, e all'agente viene chiesto di escludere dalle altre sezioni domande, risposte, pagine e chat. AskStage rifiuta di aprire una bozza che contiene il link della bacheca, il relativo token, un percorso nella cartella della sessione oppure un indirizzo di avvio o di pagina. Il resto del testo lo controlli tu: il repository è pubblico, quindi rileggi la bozza e controlla le immagini che alleghi prima di pubblicarla.
 
 ### <a id="picture" />Un'immagine della sessione
 
-**Capture**, nella finestra, scatta un'immagine della scheda della bacheca. Il browser chiede che cosa condividere: scegli **questa scheda**, che offre per prima; una finestra o lo schermo intero vengono rifiutati, perché mostrerebbero l'indirizzo della bacheca e il suo token.
+Nella finestra, **Capture** acquisisce un'immagine della scheda della bacheca. Quando il browser chiede che cosa condividere, scegli **questa scheda** (l'opzione proposta per prima): una finestra o lo schermo intero vengono rifiutati perché mostrerebbero l'indirizzo della bacheca e il token.
 
-L'immagine mostra le tue domande e le tue risposte: guardala con **Full size** prima di allegarla. Con **Continue on GitHub ↗** viene salvata nel progetto sotto `.askstage/media/`, e la finestra indica il file; su macOS **Show in Finder**, e su Linux con un desktop **Open its folder**, ti ci portano. Trascinala nella Issue su GitHub. AskStage tiene quella cartella fuori da git e non cancella mai le immagini: eliminale quando la Issue è pubblicata.
+L'immagine mostra le tue domande e risposte: controllala con **Full size** prima di allegarla. Quando premi **Continue on GitHub ↗**, l'immagine viene salvata nel progetto in `.askstage/media/` e la finestra indica il file. Per raggiungerlo usa **Show in Finder** su macOS o **Open its folder** su Linux (con un ambiente desktop), poi trascina l'immagine nella Issue su GitHub. AskStage esclude quella cartella da git e non cancella mai le immagini: eliminale dopo aver pubblicato la Issue.
 
-Non c'è **Capture** attraverso la rete, fuori da una pagina sicura, o in un browser senza cattura dello schermo.
+**Capture** non è disponibile via rete, su una pagina non sicura o in un browser senza cattura dello schermo.
 
 ### <a id="feedback-problems" />Quando GitHub non si apre
 
 | Messaggio | Che cosa fare |
 |---|---|
-| "Not opened: the text holds …" | Togli dal titolo o dal corpo l'indirizzo, il token o il percorso che nomina, poi continua. |
+| "Not opened: the text holds …" | Rimuovi dal titolo o dal corpo l'indirizzo, il token o il percorso indicato nel messaggio, poi continua. |
 | "Not opened: the address would be n characters, over 8000. Shorten the text." | Accorcia le sezioni. |
 | "Not opened: the title is empty." | Scrivi un titolo. |
 | "Not opened: the text holds a character that does not show…" | Riscrivi la parte che hai incollato; spesso la causa sono rientri che mescolano tabulazioni e spazi. |
-| "No picture: the browser's sharing was refused or stopped." | Consenti la condivisione e scegli questa scheda. |
+| "No picture: the browser's sharing was refused or stopped." | Consenti la condivisione e scegli **questa scheda**. |
 | "The picture was not saved: …" | GitHub si è aperto comunque: pubblica la Issue senza l'immagine. |
 
 ## <a id="report-from-terminal" />Chiederlo direttamente all'agente
 
-Con una bacheca aperta non ti serve il menu: scrivi in chat che vuoi segnalare un bug in AskStage, o dare un feedback, e l'agente prepara la Issue con te nello stesso modo. L'agente non pubblica mai nulla da sé.
+Con una bacheca aperta non ti serve il menu: scrivi in chat che vuoi segnalare un bug in AskStage o dare un feedback, e l'agente prepara la Issue insieme a te allo stesso modo. L'agente non pubblica mai nulla da solo.
 
 Senza una bacheca aperta non c'è la finestra in cui modificare la bozza: [apri tu la Issue su GitHub](#github).
 
 ## <a id="github" />Aprire una Issue su GitHub
 
-Puoi anche aprire tu una Issue su [github.com/MrBogomips/askstage/issues](https://github.com/MrBogomips/askstage/issues). Scegli **Bug** per qualcosa che non ha funzionato come ti aspettavi, o **Feedback** per qualcosa che cambieresti. Ogni modello ha le stesse sezioni della Issue preparata dall'agente. I modelli sono in inglese, come le Issue del repository.
+Puoi anche aprire tu una Issue su [github.com/MrBogomips/askstage/issues](https://github.com/MrBogomips/askstage/issues). Scegli **Bug** per qualcosa che non ha funzionato come ti aspettavi o **Feedback** per qualcosa che cambieresti. Ogni modello ha le stesse sezioni della Issue preparata dall'agente. I modelli sono in inglese, come le Issue del repository.
 
-Non incollare mai un link della bacheca (contiene il tuo token), e non incollare mai le tue domande, risposte o pagine: descrivi il comportamento, o riproducilo su contenuti neutri.
+Non incollare mai un link della bacheca (contiene il token) né le tue domande, risposte o pagine: descrivi il comportamento o riproducilo con contenuti neutri.
 
 ## <a id="feature" />Proporre una funzione
 
-Una proposta di funzione è un feedback: di' che cosa cambieresti e perché, con **Give feedback** dalla bacheca o con il modello **Feedback** su GitHub. Descrivi il problema che incontri prima della soluzione che hai in mente: aiuta a valutarla rispetto al resto.
+Una proposta di funzione è un feedback: spiega che cosa cambieresti e perché usando **Give feedback** dalla bacheca oppure il modello **Feedback** su GitHub. Descrivi il problema che incontri prima della soluzione che hai in mente: aiuta a valutarla rispetto al resto.
 
 ## <a id="code" />Contribuire con il codice
 
-AskStage ha licenza MIT, è scritto in TypeScript e si compila e si testa con Bun. Per lavorarci ti servono Node 24.22.1 o successivo e la versione di Bun indicata in `package.json` (`packageManager`).
+AskStage ha licenza MIT, è scritto in TypeScript e si compila e testa con Bun. Per lavorarci ti servono Node 24.22.1 o successivo e la versione di Bun indicata in `package.json` (`packageManager`).
 
-1. **Parti da una Issue**, così la modifica è concordata prima che tu la scriva.
-2. **Fai un fork del repository**, clona il tuo fork e prepara la copia di lavoro:
+1. **Parti da una Issue**, così concordi la modifica prima di scriverla.
+2. **Fai un fork del repository**, clonalo e prepara la copia di lavoro:
 
    ```sh frame="terminal"
    git clone https://github.com/<tu>/askstage.git
@@ -90,12 +90,12 @@ AskStage ha licenza MIT, è scritto in TypeScript e si compila e si testa con Bu
    ```
 
    Chiama il ramo `feature/<slug>` o `fix/<slug>`, partendo da `main`.
-3. **Fai la modifica con i suoi test**, poi compila ed esegui i controlli che esegue la CI. Compila prima: i controlli confrontano il pacchetto compilato con una compilazione nuova.
+3. **Apporta la modifica con i relativi test**, poi compila ed esegui i controlli della CI. Compila prima: i controlli confrontano il pacchetto compilato con una nuova compilazione.
 
    ```sh frame="terminal"
    bun run build
    bun run check
    ```
 
-4. **Fai il commit** con i conventional commit: `<type>(<scope>): <description>`, dove il tipo è `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` o `ci`. Commit, Issue e pull request si scrivono in inglese.
-5. **Apri una pull request** verso `main`. Di' che cosa è cambiato e perché, i controlli che hai eseguito, e `Closes #n` per la sua Issue. La CI gira sulla pull request.
+4. **Fai il commit** nel formato conventional commit: `<type>(<scope>): <description>`, dove `<type>` è `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` o `ci`. Commit, Issue e pull request si scrivono in inglese.
+5. **Apri una pull request** verso `main`. Indica che cosa è cambiato e perché, elenca i controlli eseguiti e aggiungi `Closes #n` per la Issue corrispondente. La CI gira sulla pull request.

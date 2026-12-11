@@ -3,7 +3,7 @@ title: "Chat and the agent's status in AskStage"
 description: "Write to your agent from the AskStage board, read its replies, and follow what it is doing through the agent's status and its activity line."
 ---
 
-Some questions need a word before an answer: an option is missing, a figure looks wrong, or you want to know why the agent is asking. The chat at the right of the board lets you say it without leaving the board.
+Before answering a question, you might notice a missing option, spot a figure that looks wrong, or want to know why the agent is asking. The chat on the right lets you write to the agent without leaving the board.
 
 ```mermaid
 sequenceDiagram
@@ -21,57 +21,57 @@ sequenceDiagram
 
 ## <a id="column" />The chat column
 
-The column "Chat with the agent" holds the agent's status, one thread for the whole board, and the box "Ask or tell the agent".
+The "Chat with the agent" column shows the agent's status, a single thread for the whole board, and the "Ask or tell the agent" box.
 
-- **Enter** sends; **Shift+Enter** starts a new line.
-- A message is at most 2,000 characters.
-- Drag the line beside the column to resize it ([Area widths](/askstage/look/#widths)), or fold it with **Collapse the chat**.
+- **Enter** sends a message; **Shift+Enter** starts a new line.
+- Messages can be up to 2,000 characters long.
+- Drag the divider beside the column to resize it ([Area widths](/askstage/look/#widths)), or hide the column with **Collapse the chat**.
 
 ## <a id="messages" />Writing to the agent
 
-A message is for the whole board, not one question. The agent gets it at once when it is waiting for you, or as soon as it can otherwise; until it has read it, your message shows "Not read by the agent yet".
+Each message applies to the whole board, not a single question. When the agent is waiting for you, it receives your message right away; otherwise, it picks it up as soon as it can. Until the agent reads it, your message shows "Not read by the agent yet".
 
-The agent reads your messages as your instructions, as if you had typed them in the terminal. That is why the board's link must stay with you: see [Privacy and security](/askstage/privacy/#link).
+The agent reads your messages as instructions, as if you had typed them in the terminal. That is why you must keep the board's link to yourself; see [Privacy and security](/askstage/privacy/#link).
 
 :::tip[What to ask]
-"Why do you recommend Standard?" · "Add an option for no retries." · "Show the same plan as a table." The agent answers in the thread, or rewrites the page.
+"Why do you recommend Standard?" · "Add an option for no retries." · "Show the same plan as a table." The agent answers in the thread or rewrites the page.
 :::
 
 ## <a id="replies" />The agent's replies
 
-Replies appear in the thread under "Agent". The agent is taught to reply at once, since you are waiting. The chat is what you and the agent say to each other here, not a transcript of its work in the terminal.
+Replies appear in the thread under "Agent". The agent is instructed to reply at once, since you are waiting. The chat contains only what you and the agent say to each other, not a transcript of its work in the terminal.
 
 ## <a id="change-requests" />Change requests
 
-**Ask changes**, beside **Send**, binds your message to the question on screen ("Q3 · Retry policy"). The agent then rewrites the page. The cross on the reference turns it back into a plain message. [Asking for a change](/askstage/answering/#change) says what happens to your answers.
+**Ask changes**, next to **Send**, attaches your message to the question on screen (for example, "Q3 · Retry policy"). The agent then rewrites the page. Click the cross on the reference to turn it back into a plain message. See [Asking for a change](/askstage/answering/#change) for what happens to your answers.
 
 ## <a id="status" />The agent's status
 
-A dot and a few words at the head of the chat say what the agent is doing:
+A dot and a short label at the top of the chat show what the agent is doing:
 
 | Status | Meaning |
 |---|---|
-| Agent working | The agent is at work, followed by its activity line when it gave one. |
-| Agent waiting for you | It waits for an answer or a message from you. |
+| Agent working | The agent is working, followed by its activity line if it has set one. |
+| Agent waiting for you | The agent is waiting for an answer or a message from you. |
 | Agent closed the session | The agent closed the session. |
-| Session closed | You closed it, or the agent that asked has finished. |
+| Session closed | You closed the session, or the agent that asked has finished. |
 
 ### <a id="activity" />The activity line
 
-One line, up to 120 characters, that the agent sets while it works: "Agent working: rewriting the page of question 4".
+While it works, the agent can set a single line of up to 120 characters, such as "Agent working: rewriting the page of question 4".
 
 ## <a id="closed" />When the session closes
 
-The thread gets the agent's reason as "Agent · closed the session", and the chat box goes: a closed board takes no more messages. Say anything left in the terminal.
+The thread shows the agent's reason under "Agent · closed the session", and the chat box disappears. A closed board accepts no further messages. If you have anything else to say, write to the agent in the terminal.
 
 ## <a id="problems" />When a message is not sent
 
-The box shows "Not sent:" and the reason, and keeps your text: fix the cause and send again.
+The chat box shows "Not sent:" followed by the reason and keeps your text. Fix the cause and send it again.
 
 | Reason shown | What to do |
 |---|---|
 | the session is closed | Write to the agent in the terminal. |
-| the text holds characters that AskStage does not accept | Remove invisible or direction-control characters, often picked up by copy and paste. |
-| that question is not in this session any more | Remove the question's reference and send the message to the whole board. |
+| the text holds characters that AskStage does not accept | Remove invisible or direction-control characters, often picked up when copying and pasting. |
+| that question is not in this session any more | Remove the question reference and send the message to the whole board. |
 | that question has changed since you chose it | Read the new wording, then ask again if you still need a change. |
-| the connection to the session is lost | Wait for the board to reconnect, then send again. |
+| the connection to the session is lost | Wait for the board to reconnect, then send it again. |
