@@ -44,6 +44,6 @@ None.
 
 ## What can go wrong
 
-- A service's page of a kind the rules do not know shows the mark and no word: that is the rule, not a fault.
+- A service's page of a kind the rules do not know shows the mark and no word: that is the rule, not a fault. On Atlassian, Google and iCloud hosts, which serve other products too, a path outside the known prefixes shows the globe.
 - A link whose host is a look-alike shows the globe. Check the address in the tooltip or in the row.
 - The tooltip is drawn by the board over the question; in a very small window it moves to stay inside it.
