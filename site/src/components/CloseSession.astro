@@ -44,8 +44,6 @@ const OPT = { x: 376, w: 196 };
   <StageArrow points={[[348, 196], [362, 196], [362, 140], [OPT.x, 140]]} />
   <StageArrow points={[[348, 196], [OPT.x, 196]]} />
   <StageArrow points={[[348, 196], [362, 196], [362, 252], [OPT.x, 252]]} />
-  <StageArrow points={[[OPT.x + OPT.w, 196], [596, 196], [596, 90]]} />
-  <StageArrow points={[[OPT.x + OPT.w, 252], [636, 252], [636, 90]]} hot />
 
   <StageNode x={6} y={40} w={140} h={44} title={t.close} mono />
   <StageNode x={176} y={22} w={194} h={80} title={t.ready} shape="diamond" />
@@ -54,4 +52,7 @@ const OPT = { x: 376, w: 196 };
   <StageNode x={OPT.x} y={176} w={OPT.w} h={40} title="Close without sending" mono />
   <StageNode x={OPT.x} y={232} w={OPT.w} h={40} title="Send and close" mono ink={2} />
   <StageNode x={520} y={40} w={150} h={44} title={t.closed} main />
+
+  <StageArrow points={[[OPT.x + OPT.w, 196], [596, 196], [596, 84]]} />
+  <StageArrow points={[[OPT.x + OPT.w, 252], [636, 252], [636, 84]]} hot />
 </StageFigure>

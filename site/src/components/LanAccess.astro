@@ -35,10 +35,11 @@ const { lang } = Astro.props;
 const t = pickLabels(TEXT, lang, "LanAccess");
 ---
 <StageFigure title={t.title} description={t.desc} width={640} height={196} lang={lang} id={`as-lan-${lang}`}>
-  <StageArrow points={[[206, 86], [300, 86], [300, 46], [400, 46]]} headless />
-  <StageArrow points={[[206, 110], [300, 110], [300, 150], [400, 150]]} dashed label={{ x: 350, y: 140, text: t.unencrypted }} />
 
   <StageNode x={20} y={70} w={180} h={56} title={t.board} detail={t.boardDetail} main />
   <StageNode x={400} y={18} w={230} h={56} title="127.0.0.1" detail={t.local} mono />
   <StageNode x={400} y={122} w={230} h={56} title="192.168.1.20" detail={t.lan} mono ink={3} />
+
+  <StageArrow points={[[200, 86], [300, 86], [300, 46], [400, 46]]} headless />
+  <StageArrow points={[[200, 110], [300, 110], [300, 150], [400, 150]]} dashed label={{ x: 350, y: 140, text: t.unencrypted }} />
 </StageFigure>

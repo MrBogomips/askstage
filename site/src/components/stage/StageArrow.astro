@@ -1,7 +1,9 @@
 ---
 // An edge of a docs diagram: a polyline ending in a drawn head (no marker, so no id to collide when the
-// zoom viewer copies the diagram), plain, dashed (unencrypted, optional) or hot (the one edge that
-// matters most), with an optional label on a halo of the ground colour. headless draws a plain line.
+// zoom viewer copies the diagram), plain, dashed (what the diagram says a dash means: a reply, an
+// unencrypted link) or hot (the one edge that matters most), with an optional label on a halo of the
+// ground colour. headless draws a plain line. An arrow into the main node is drawn after the nodes and
+// ends on the node, so it reaches it in reading mode too, where the ink offset is hidden.
 import { arrow, type Point } from "@mrbogomips/components";
 
 interface Props {
