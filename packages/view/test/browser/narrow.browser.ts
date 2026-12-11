@@ -4,7 +4,7 @@
 // look.browser.ts, and the controls in view at every size in authority-bar.browser.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { Board, newAsk, post, sleep, startWorld, stopWorld, until, type World } from "./harness.ts";
+import { Board, newAsk, sleep, startWorld, stopWorld, until, type World } from "./harness.ts";
 
 let world: World;
 beforeAll(async () => {
@@ -12,14 +12,6 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await stopWorld(world);
-});
-
-const answer = (value: unknown) => ({
-  askstage: 1,
-  type: "answer",
-  question: "rollout",
-  value,
-  summary: "Canary first",
 });
 
 const attribute = (board: Board, name: string, attributeName: string) =>
@@ -304,9 +296,11 @@ describe("the chat in place of the main area, under 700 px wide", () => {
 
   test("an answer a page hands over while the chat covers the page is held again when the page comes back (threat model, T-4)", async () => {
     const board = await openAt("narrow-hold", 600);
-    const frame = await board.pageFrame("rollout");
+    await board.pageFrame("rollout");
     await board.part("chat-toggle").click();
-    await post(frame, answer({ order: ["canary", "all"] }));
+    // The chat covers the page: a page cannot be clicked, so it cannot hand an answer over (page contract,
+    // 5.2). The draft the session holds changes, as it does for the shell, and the hold is the shell's.
+    await board.draft("rollout", { order: ["canary", "all"] }, "Canary first");
     await until(async () => board.draftOf("rollout") !== undefined, "the draft");
     // Past the hold counted from the painting under the chat, which nobody saw.
     await sleep(1_300);

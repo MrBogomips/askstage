@@ -36,6 +36,7 @@ import {
 import { overNetwork, showNetwork } from "./network.ts";
 import { movedWords, nextQuestionAfterSend } from "./next-question.ts";
 import { keepNoticeFloor } from "./notice-floor.ts";
+import { AnswerActs } from "./page-act.ts";
 import { frameActed, LATCH_POLL_MS, linksOfPage, PageCites, userActive } from "./page-cite.ts";
 import { PageCommands } from "./page-commands.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
@@ -117,6 +118,8 @@ export class Shell {
   readonly #links: Links;
   /** A page's citation of a declared link (`page-cite.ts`; Issue #165). */
   readonly #pageCites: PageCites;
+  /** The user's act behind a page's answer: one answer for each (`page-act.ts`; Issue #211). */
+  readonly #answerActs: AnswerActs;
   /** Measures the closing notice's floor again (`notice-floor.ts`). */
   readonly #noticeFloor: () => void;
   /** Measures the header's type in the look's face again (`header-fit.ts`). */
@@ -263,6 +266,14 @@ export class Shell {
       list: (link) => {
         this.#links.fromPage(link, {});
         this.#extras.pageMovedFocus();
+      },
+    });
+    this.#answerActs = new AnswerActs({
+      acted: () => this.#slot !== undefined && frameActed(this.#slot.frame),
+      active: userActive,
+      poll: (run) => {
+        const timer = setInterval(run, LATCH_POLL_MS);
+        return () => clearInterval(timer);
       },
     });
     this.#noticeFloor = keepNoticeFloor(part("notice-box"), part("notice"), part("closing-bar"));
@@ -506,6 +517,7 @@ export class Shell {
     this.#slot?.stop();
     this.#slot = undefined;
     this.#trickle.clear();
+    this.#answerActs.reset();
     this.#forgetRefusals();
   }
 
@@ -679,6 +691,13 @@ export class Shell {
               : undefined;
     if (refusal !== undefined || question === undefined) {
       this.#refuse(refusal ?? "not-covered");
+      return;
+    }
+    // The last check, so that an answer refused for any other reason keeps the act it came with:
+    // an answer, a withdrawal included, is taken only on the user's act, one answer for each (Issue #211).
+    const noAct = this.#answerActs.take();
+    if (noAct !== undefined) {
+      this.#refuse(noAct);
       return;
     }
     const draft = {

@@ -979,7 +979,9 @@ describe("F8: what a page hands over under a followed document", () => {
     await sleep(1_300);
     await openView(board, "Index", false);
     await followAndRead(board, "Plan");
-    await post(frame, answer("delete"));
+    // A page cannot hand this over now: a dialog holds the focus, and an answer needs the user's act in the page
+    // (page contract, 5.2). The swap is the draft the session holds changing, as it does for the shell.
+    await board.draft("rollout", "delete", "Keep the customer data");
     await sleep(1_400);
     await board.page.keyboard.press("Escape");
     await until(async () => !(await viewOf(board).isVisible()), "the view to close");

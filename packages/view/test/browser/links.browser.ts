@@ -624,7 +624,9 @@ describe("F8: the holds when the dialog closes", () => {
       await until(async () => board.draftOf("rollout") !== undefined, "the draft");
       await sleep(1_300);
       await openLinks(board);
-      await post(frame, answer("delete"));
+      // A page cannot hand this over now: a dialog holds the focus, and an answer needs the user's act in the page
+      // (page contract, 5.2). The swap is the draft the session holds changing, as it does for the shell.
+      await board.draft("rollout", "delete", "Keep the customer data");
       // The hold runs out while the dialog stays open: the user cannot have seen the swap.
       await sleep(1400);
       await close(board);

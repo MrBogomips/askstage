@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Confirming page</title>
+<style>button { display: block; width: 300px; height: 40px; margin: 6px; }</style>
+</head>
+<body>
+<p>A page whose answers go only from a confirm control (page contract, 4.6).</p>
+<button id="confirm-first" type="button">Confirm the first</button>
+<button id="confirm-second" type="button">Confirm the second</button>
+<button id="confirm-all" type="button">One click, three answers</button>
+<button id="confirm-then-clear" type="button">Confirm, then withdraw six seconds later</button>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  const answer = (question, value) => say({ type: "answer", question, value, summary: `${question}: ${value}` });
+  const on = (id, run) => document.getElementById(id).addEventListener("click", run);
+  on("confirm-first", () => answer("first", "a"));
+  on("confirm-second", () => answer("second", "b"));
+  // The same act, a second answer to the same question and one to another: only the first is the user's.
+  on("confirm-all", () => { answer("first", "one"); answer("first", "two"); answer("second", "three"); });
+  on("confirm-then-clear", () => {
+    answer("first", "kept");
+    // The page's own timer, long after the user's act: a withdrawal is an answer too.
+    setTimeout(() => say({ type: "answer", question: "first", value: null }), 6500);
+  });
+  say({ type: "ready" });
+</script>
+</body>
+</html>

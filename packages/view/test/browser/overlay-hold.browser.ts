@@ -47,6 +47,9 @@ afterAll(async () => {
 
 const VIEWPORT = { width: 700, height: 420 };
 
+// A page cannot swap an answer under an open overlay any more: the focus is in the overlay, and an answer
+// needs the user's act in the page (page contract, 5.2). The swaps below change the draft the session
+// holds (`board.draft`), as they do for the shell; the first answer, before any overlay, is posted by a click.
 const answer = (value: unknown) => ({
   askstage: 1,
   type: "answer",
@@ -186,10 +189,10 @@ const slug = (name: string): string => name.replace(/\W+/g, "-");
 for (const [name, overlay] of Object.entries(OVERLAYS)) {
   for (const [how, close] of Object.entries(overlay.closers)) {
     test(`T-4: a page swaps an answer under the open ${name} (${how} closes it): the review then leaves it out and names it, and nothing is sent`, async () => {
-      const { ask, board, frame } = await readyBoard(`overlay-${slug(name)}`, true);
+      const { ask, board } = await readyBoard(`overlay-${slug(name)}`, true);
       await overlay.open(board);
       expect(await overlay.isOpen(board)).toBe(true);
-      await post(frame, answer("delete"));
+      await board.draft("rollout", "delete", "Keep the customer data");
       // The hold runs out while the overlay stays open: the user cannot have seen the swap.
       await sleep(1400);
       await (close as (board: Board) => Promise<unknown>)(board);
@@ -271,9 +274,9 @@ describe("a menu left open over the board (threat model, T-4, Rules)", () => {
 
   for (const menu of ["view", "help"] as const) {
     test(`"Review and send" in the header that finds the ${menu} menu still open closes it and opens no review`, async () => {
-      const { ask, board, frame } = await readyBoard(`menu-click-all-${menu}`, true);
+      const { ask, board } = await readyBoard(`menu-click-all-${menu}`, true);
       await board.part(menu).click();
-      await post(frame, answer("delete"));
+      await board.draft("rollout", "delete", "Keep the customer data");
       await sleep(1400);
       // A click that moves no focus and presses nothing outside: only the handler can tell.
       await board.part("send-all").evaluate((send) => (send as HTMLElement).click());
@@ -297,12 +300,12 @@ describe("a Send that the session refuses leaves the board open and the answers 
 
   for (const [name, opener] of Object.entries(OPENERS)) {
     test(`${name}: an answer swapped under its dialog makes the session refuse its Send, and nothing is sent`, async () => {
-      const { ask, board, frame } = await readyBoard(`list-refused-${slug(name)}`, true);
+      const { ask, board } = await readyBoard(`list-refused-${slug(name)}`, true);
       await board.part(opener).click();
       await board.part("list-dialog").waitFor({ state: "visible" });
       // The second of the opening runs out, and every row is in view.
       await sleep(1_300);
-      await post(frame, answer("delete"));
+      await board.draft("rollout", "delete", "Keep the customer data");
       await sleep(300);
       await board.clickListSend();
       await until(
