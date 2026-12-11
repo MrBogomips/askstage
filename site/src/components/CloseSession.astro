@@ -35,15 +35,15 @@ const TEXT = {
 
 const { lang } = Astro.props;
 const t = pickLabels(TEXT, lang, "CloseSession");
-const OPT = { x: 376, w: 196 };
+const OPT = { x: 370, w: 222 };
 ---
 <StageFigure title={t.title} description={t.desc} width={680} height={286} lang={lang} id={`as-close-${lang}`}>
   <StageArrow points={[[146, 62], [176, 62]]} />
   <StageArrow points={[[370, 62], [520, 62]]} label={{ x: 445, y: 52, text: t.no }} />
   <StageArrow points={[[273, 102], [273, 176]]} label={{ x: 285, y: 144, text: t.yes, anchor: "start" }} />
-  <StageArrow points={[[348, 196], [362, 196], [362, 140], [OPT.x, 140]]} />
+  <StageArrow points={[[348, 196], [354, 196], [354, 140], [OPT.x, 140]]} />
   <StageArrow points={[[348, 196], [OPT.x, 196]]} />
-  <StageArrow points={[[348, 196], [362, 196], [362, 252], [OPT.x, 252]]} />
+  <StageArrow points={[[348, 196], [354, 196], [354, 252], [OPT.x, 252]]} />
 
   <StageNode x={6} y={40} w={140} h={44} title={t.close} mono />
   <StageNode x={176} y={22} w={194} h={80} title={t.ready} shape="diamond" />
@@ -53,6 +53,6 @@ const OPT = { x: 376, w: 196 };
   <StageNode x={OPT.x} y={232} w={OPT.w} h={40} title="Send and close" mono ink={2} />
   <StageNode x={520} y={40} w={150} h={44} title={t.closed} main />
 
-  <StageArrow points={[[OPT.x + OPT.w, 196], [596, 196], [596, 84]]} />
-  <StageArrow points={[[OPT.x + OPT.w, 252], [636, 252], [636, 84]]} hot />
+  <StageArrow points={[[OPT.x + OPT.w, 196], [608, 196], [608, 84]]} />
+  <StageArrow points={[[OPT.x + OPT.w, 252], [646, 252], [646, 84]]} hot />
 </StageFigure>
