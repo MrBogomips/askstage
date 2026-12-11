@@ -13,10 +13,10 @@ These notes say what a user can do with the keys that send answers. The docsite 
 
 ## Limits
 
-- A key pressed while the focus is **inside an agent's page** never reaches the shell (the page is isolated). Click outside the page first. A plain question's fields count as the page.
+- A key pressed while the focus is **inside an agent's page** never reaches the shell (the page is isolated). Click outside the page first. A plain question's fields are the shell's own, so the keys work there.
 - A key held down does nothing. A second press while a Send is on its way does nothing.
 - Under a dialog other than the review (which takes Cmd+Enter itself and ignores the silent keys), the activation or closing screen, or a hidden tab, nothing is sent. With a menu open the silent send closes the menu and says "Not sent: a menu was open over the board. It is closed now; press the keys again."
-- The session refuses the whole silent Send if it holds a newer draft of any answer than the one the board showed: "Not sent: an answer changed as it was sent. Nothing was sent; open the review to read it."
+- The session refuses the whole silent Send if it holds a newer draft of any answer than the one the board showed: "Not sent: an answer changed as it was sent. Nothing was sent; open the review again to read it."
 
 ## What can go wrong
 

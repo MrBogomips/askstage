@@ -5,7 +5,7 @@
 // Decline dialog. Both are held for a second from each new page shown and from the close of
 // anything the shell drew over the board, and whenever something moves them (a notice above the page
 // that appears, goes or grows, Links appearing or changing its count), as a control that opens something is (`links/hold.ts`), and a held key
-// never acts. Sending is not here: the review is the only place that sends.
+// never acts. Sending is not here: the review, and the silent Send of the keys, are where an answer is sent.
 
 import type { Reply, Request } from "./connection.ts";
 import { DeclineDialog } from "./decline-dialog.ts";

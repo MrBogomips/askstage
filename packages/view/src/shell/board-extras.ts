@@ -381,8 +381,8 @@ export class BoardExtras {
   }
 
   /**
-   * "Review and send (n)": the review first, then only what it listed. It is the only place that
-   * sends: every ready answer of the board, each with its mark of origin and its value on request;
+   * "Review and send (n)": the review first, then only what it listed. It is the place that
+   * sends, but for the silent Send of the keys (`send-keys.ts`): every ready answer of the board, each with its mark of origin and its value on request;
    * an answer a page changed a moment ago is left out and named, and the Send in it waits for the
    * second after the opening and for every row to have been in view (Issue #24; threat model, T-4).
    */

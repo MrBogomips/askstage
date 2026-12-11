@@ -1,4 +1,4 @@
-// The review, the one place that sends (threat model, T-4, Rules; EXPERIENCE.md, Answering, step 4),
+// The review, the place that sends but for the silent Send (threat model, T-4, Rules and R-15; EXPERIENCE.md, Answering, step 4),
 // and the question before closing: each answer with the shell's marks and its value on request, and
 // the ones left out because a page changed them a moment ago. It is drawn once and does not change
 // while it is open: what the user reads is what the click sends, by draft number, and the session

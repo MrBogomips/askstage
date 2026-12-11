@@ -1,5 +1,5 @@
 // The keyboard's way to the review and to a Send (EXPERIENCE.md, section 5, Keyboard; threat model,
-// T-4, Rules and R-17). Cmd+Enter (Ctrl+Enter elsewhere) opens the review, and in the review it
+// T-4, Rules and R-15). Cmd+Enter (Ctrl+Enter elsewhere) opens the review, and in the review it
 // confirms Send by the Send button's own click, so the hold and the rows-in-view rule are the click's.
 // Cmd+Shift+Enter (Ctrl+Shift+Enter) sends the ready answers without the review, always: the PO
 // accepted that risk. What guards it: a held key never repeats it, the request names each answer by
