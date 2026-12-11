@@ -36,6 +36,7 @@ The remote branch is deleted by GitHub on merge (the repository's `delete_branch
 2. **Worktree.** From the main checkout: `git fetch origin && git worktree add ../askstage-worktrees/<slug> -b feature/<slug> origin/main` (or `fix/<slug>`), then `./setup.sh` in it. Label the Issue `in-progress` and comment `Branch <branch>`.
 3. **Design lane only.** If the change reverses a decision the PO took, stop and ask on the Issue (`needs-po`) before any code.
 4. **Implement.** One `askstage-implementer` call with the brief of section 3. It commits; you check its report. A defect found on the way and not fixed here becomes its own Issue (`source:review`). Design lane: then update the binding documents, briefly, in the same branch: amend the FR, NFR or AD in place or add the next ID, update the page contract, `DESIGN.md` or `EXPERIENCE.md`.
+   **The site, for what a user can see.** A change the user can see on the board (a new control, view or decoration) adds or updates its section of the site in the same branch, in English and Italian, with at least one picture of the real board in the dark and the light theme, captured by a script under `drafts/showcase/` (as `screenshots.ts` does, never by hand). Pictures and little text; the PO asks for the editorial review. A change with nothing to see needs no picture.
 5. **Check.** `bun run check` in the worktree, green, once. Then `git fetch origin && git rebase origin/main`, and `bun run check` again only if the rebase brought changes.
 6. **Review.** Pin `base=$(git merge-base origin/main HEAD)` and `head=$(git rev-parse HEAD)`. Run `askstage-reviewer` with the brief of section 3; in parallel, `askstage-security-reviewer` only when `git diff --stat $base..$head` touches the paths of section 1's table.
 7. **Findings.** H findings go back to the implementer as fixes, with their IDs, and their tests when the path is one where a mistake costs (`AGENTS.md`, Git and pull requests); there is no re-review round. Each M and L finding is filed as an Issue (`source:review`, its severity) and listed in the pull request. An H finding the fix cannot close goes to the PO on the Issue (`needs-po`); the pull request is not marked ready.
@@ -65,6 +66,7 @@ Closes #<n>
 - bun run check: <result and counts>
 - Browser: the smoke in CI; the full suite (`browser.yml`) <run, and its result | not run>
 - By eye: <the mockup or manual check for interface changes, or "None">
+- Site: <the section and its pictures, or "Nothing to see">
 - Review: <reviewer(s)>, <counts by severity>; fixed: <H IDs>; filed: <#Issues for M and L>
 
 ## Defaults taken
