@@ -3,6 +3,34 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.3.0
+
+### Added
+
+- Citations and the rows of the Links dialog say what a link is: a known service (GitHub, GitLab,
+  Jira, Confluence, Azure DevOps, Bitbucket, Linear, Google Docs, Microsoft 365, iCloud) shows its
+  mark and a type word (PR, ISSUE, MR…), a Markdown file the Markdown mark, any other file a word for
+  its language or format; a tooltip shows the repository, the path and the lines.
+- Apple iWork documents (`numbers`, `pages`, `key`) can be linked and opened in their application.
+- Cited lines of a Markdown file are shown formatted, with a few lines of context; **Source** shows
+  them as written.
+- **Enlarge the view** opens a cited file in a large window, with the chat beside it: a message there
+  tells the agent which file, lines and passage you mean, and a question can be pinned to a passage,
+  with the agent's answer in its thread. For Markdown and source files alike.
+
+### Changed
+
+- The skill writes every reference as a whole link (a path from the project root, or a full
+  `https://` address) and prefers a heading anchor to line numbers.
+- While an ask is open, the skill keeps the follow-up on the board: a clarification goes in the chat
+  and a review or a decision in a question, never in the terminal.
+
+### Fixed
+
+- A `key` file opens in its application only when it is a real Keynote document, and a web address
+  whose path the browser rewrites (`..` segments) no longer shows another object's type or number
+  (security).
+
 ## 1.2.0
 
 ### Added
