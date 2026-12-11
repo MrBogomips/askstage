@@ -1,6 +1,6 @@
 # Issue #197: the file view, enlarged, and talking to the agent about a passage
 
-These notes say what a user can do with a file the agent linked once it is read in the board: cited lines of a Markdown file shown formatted, an enlarged view, and two ways to talk to the agent about the file. The docsite is written from them. The binding texts are `docs/EXPERIENCE.md` ("Links", steps 7, 10 and 11), `docs/DESIGN.md` (the Markdown view and the enlarged view), `docs/page-contract.md` (1.7: `about` and `thread`, claim F14) and `docs/threat-model.md` (T-16).
+These notes say what a user can do with a file the agent linked once it is read in the board: cited lines of a Markdown file shown formatted, an enlarged view, and two ways to talk to the agent about the file. The docsite is written from them. The binding texts are `docs/EXPERIENCE.md` ("Links", steps 7, 11 and 12), `docs/DESIGN.md` (the Markdown view and the enlarged view), `docs/page-contract.md` (1.7: `about` and `thread`, claim F14) and `docs/threat-model.md` (T-16).
 
 ## What a user sees
 
