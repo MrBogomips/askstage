@@ -189,8 +189,8 @@ describe("a step of the strip", () => {
   });
 });
 
-// The controls at rest: the drawer's commands are there once it is pinned, and a page left closes it.
-const CONTROLS = ["send-all", "drawer-tab", "close"];
+// The controls at rest: they stay where they are when the strip scrolls.
+const CONTROLS = ["send-all", "close"];
 const placesOf = async (board: Board) =>
   Object.fromEntries(
     await Promise.all(CONTROLS.map(async (name) => [name, await box(board.part(name))] as const)),
@@ -311,7 +311,6 @@ describe("the page's head, one row", () => {
       await board.page.waitForTimeout(80);
       const state = await board.page.evaluate(() => {
         const head = document.querySelector('[data-shell="page-head"]') as HTMLElement;
-        const bar = document.querySelector('[data-shell="page-bar"]') as HTMLElement;
         const shown = (selector: string) => {
           const node = head.querySelector(selector) as HTMLElement | null;
           return node !== null && getComputedStyle(node).display !== "none";

@@ -8,8 +8,6 @@ import {
   KEYFRAMES,
   STATUS_PULSE_MS,
   type Step,
-  TAB_PULSE_MS,
-  TAB_PULSES,
 } from "./schedule.ts";
 import {
   BRAND,
@@ -116,9 +114,6 @@ export const motionCss = (): string =>
     ...steps("[data-entering]", BOARD_ENTRANCE),
     rule('.as-status[data-agent="working"] .as-status-dot', [
       `animation: as-pulse ${STATUS_PULSE_MS}ms ease-in-out infinite`,
-    ]),
-    rule(".as-drawer-tab[data-pulse]", [
-      `animation: as-tab-pulse ${TAB_PULSE_MS}ms ease-in-out ${TAB_PULSES}`,
     ]),
     "/* Animation off (the `animation` token), or the system asks for reduced motion (#4). */",
     rule(everything(':root[data-animation="off"]'), STILL),

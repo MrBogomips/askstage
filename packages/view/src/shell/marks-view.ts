@@ -1,7 +1,6 @@
 // The shell's marks on one answer (threat model, T-4; DESIGN.md, "Marks"): where it came from,
-// which is never left out, then the marks that ask for a second look. A card of the answers drawer
-// and a row of the list of "Send n answers" draw the same ones, first in the item, before any text
-// of the agent or a page.
+// which is never left out, then the marks that ask for a second look. A row of the review draws them
+// first in the item, before any text of the agent or a page.
 
 import { el } from "./dom.ts";
 

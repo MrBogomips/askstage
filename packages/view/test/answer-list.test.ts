@@ -3,11 +3,13 @@ import { Window } from "happy-dom";
 import { askWithList, CANCEL, closeListDialog } from "../src/shell/answer-list.ts";
 import { AnswerMarks } from "../src/shell/answers.ts";
 import type { Board } from "../src/shell/model.ts";
+import { UNSHOWN_NOTE } from "../src/shell/notes.ts";
+import type { ProofDeps } from "../src/shell/review-proof.ts";
 import { queueDialogClose } from "./queued-close.ts";
 
-// The list of "Send n answers" and of the question before closing is a modal over the answers drawer:
-// whichever way it closes, the board hears of it in the same task, once for each opening (threat
-// model, T-4, Rules).
+// The review and the question before closing are modals over the board: whichever way they close,
+// the board hears of it in the same task, once for each opening, and a button that sends is held
+// for a second from the opening and off until every row has been in view (threat model, T-4, Rules).
 
 const window = new Window();
 const globals = globalThis as unknown as Record<string, unknown>;
@@ -28,6 +30,62 @@ const button = (name: string) =>
   doc.querySelector(`[data-shell="list-${name}"]`) as HTMLButtonElement;
 
 const BOARD = { document: { questions: [] }, state: { questions: [] } } as unknown as Board;
+
+/**
+ * A clock the test moves and the rectangles of what is in view: the box scrolls and the rows lie
+ * in it, in the dialog's own coordinates, as a browser would say them.
+ */
+const fake = () => {
+  let now = 0;
+  const timers: { at: number; run: () => void }[] = [];
+  const state = {
+    covered: false,
+    /** The top of the first row, and each row's height; the box shows `view` px from its top. */
+    scroll: 0,
+    view: 300,
+    heights: new Map<string, number>(),
+  };
+  const BOX = { left: 0, top: 100 };
+  const rectOf = (node: Element) => {
+    const row = (node as HTMLElement).dataset?.question;
+    if (row !== undefined) {
+      let top = BOX.top - state.scroll;
+      for (const [id, height] of state.heights) {
+        if (id === row) return { left: 10, top, right: 400, bottom: top + height };
+        top += height + 8;
+      }
+    }
+    if ((node as HTMLElement).tagName === "DIALOG")
+      return { left: 0, top: 0, right: 500, bottom: 800 };
+    return { left: 0, top: BOX.top, right: 500, bottom: BOX.top + state.view };
+  };
+  const deps: ProofDeps = {
+    clock: {
+      now: () => now,
+      after: (ms, run) => {
+        const timer = { at: now + ms, run };
+        timers.push(timer);
+        return () => timers.splice(timers.indexOf(timer), 1);
+      },
+    },
+    covered: () => state.covered,
+    rectOf,
+    viewport: () => ({ left: 0, top: 0, right: 1000, bottom: 1000 }),
+  };
+  const advance = (ms: number): void => {
+    now += ms;
+    for (const timer of [...timers].filter((t) => t.at <= now)) {
+      timers.splice(timers.indexOf(timer), 1);
+      timer.run();
+    }
+  };
+  /** The user scrolls the rows' box: the shell hears the scroll. */
+  const scrollTo = (to: number): void => {
+    state.scroll = to;
+    doc.querySelector(".as-answers")?.dispatchEvent(new window.Event("scroll") as unknown as Event);
+  };
+  return { deps, state, advance, scrollTo };
+};
 
 let told: number;
 let settled: Promise<string>;
@@ -160,6 +218,7 @@ describe("the answers it lists", () => {
         { value: "send", label: "Send", primary: true, needsAnswers: true },
       ],
       closed: () => {},
+      proof: fake().deps,
     });
     expect(doc.querySelector('[data-mark="changed"]')).not.toBeNull();
     expect((doc.querySelector('[data-shell="list-held"]') as HTMLElement).hidden).toBe(false);
@@ -186,10 +245,151 @@ describe("the answers it lists", () => {
         { value: "send", label: "Send", needsAnswers: true },
       ],
       closed: () => {},
+      proof: fake().deps,
     });
     expect(button("send").disabled).toBe(true);
     expect((doc.querySelector('[data-shell="list-held"]') as HTMLElement).hidden).toBe(true);
     button(CANCEL).click();
     await pending;
+  });
+});
+
+describe("a button that sends: held from the opening, off until every row has been in view", () => {
+  const board = {
+    document: {
+      questions: [
+        { id: "q1", title: "First", wording: 1 },
+        { id: "q2", title: "Second", wording: 1 },
+      ],
+      pages: [],
+    },
+    state: {
+      questions: ["q1", "q2"].map((id, n) => ({
+        id,
+        status: "open",
+        draft: { number: n + 1, source: "page", value: id, summary: id, outdated: false },
+      })),
+    },
+  } as unknown as Board;
+
+  const open = (proof: ReturnType<typeof fake>) => {
+    doc.body.innerHTML = "";
+    return askWithList({
+      title: "Review and send",
+      intro: "Intro.",
+      board,
+      rows: [
+        { questionId: "q1", number: 1, source: "page" },
+        { questionId: "q2", number: 2, source: "page" },
+      ],
+      held: [],
+      heldNote: "",
+      marks: new AnswerMarks(),
+      actions: [
+        { value: CANCEL, label: "Cancel" },
+        { value: "send", label: "Send 2 answers", primary: true, needsAnswers: true },
+      ],
+      closed: () => {},
+      proof: proof.deps,
+    });
+  };
+  const note = () => doc.querySelector('[data-shell="list-note"]') as HTMLElement;
+  const waiting = () => button("send").getAttribute("aria-disabled");
+
+  test("a click in the second after the opening does nothing at all, and the button looks held", async () => {
+    const clock = fake();
+    clock.state.heights.set("q1", 80);
+    clock.state.heights.set("q2", 80);
+    const pending = open(clock);
+    expect(waiting()).toBe("true");
+    button("send").click();
+    expect(dialog()).not.toBeNull();
+    expect(note().hidden).toBe(true);
+    clock.advance(999);
+    button("send").click();
+    expect(dialog()).not.toBeNull();
+    clock.advance(1);
+    expect(waiting()).toBe("false");
+    button("send").click();
+    expect(await pending).toBe("send");
+  });
+
+  test("a held key never acts: the repeat of Enter on Send is cancelled", async () => {
+    const clock = fake();
+    clock.state.heights.set("q1", 80);
+    clock.state.heights.set("q2", 80);
+    const pending = open(clock);
+    const repeat = new window.KeyboardEvent("keydown", {
+      key: "Enter",
+      repeat: true,
+      cancelable: true,
+    });
+    button("send").dispatchEvent(repeat as unknown as Event);
+    expect(repeat.defaultPrevented).toBe(true);
+    button(CANCEL).click();
+    await pending;
+  });
+
+  test("a row that has not been in view keeps Send off: the click says why and sends nothing, until the row is scrolled into view", async () => {
+    const clock = fake();
+    // The box shows 120 px: the first row is in view, the second lies below it.
+    clock.state.view = 120;
+    clock.state.heights.set("q1", 80);
+    clock.state.heights.set("q2", 80);
+    const pending = open(clock);
+    clock.advance(1_000);
+    expect(waiting()).toBe("true");
+    button("send").click();
+    expect(dialog()).not.toBeNull();
+    expect(note().hidden).toBe(false);
+    expect(note().textContent).toBe(UNSHOWN_NOTE);
+    // Scrolled so that the second row is whole in the box: both have been in view now.
+    clock.scrollTo(60);
+    expect(waiting()).toBe("false");
+    expect(note().hidden).toBe(true);
+    button("send").click();
+    expect(await pending).toBe("send");
+  });
+
+  test("a row taller than the box counts a part at a time, and not before the last part has shown", async () => {
+    const clock = fake();
+    clock.state.view = 100;
+    clock.state.heights.set("q1", 250);
+    clock.state.heights.set("q2", 40);
+    const pending = open(clock);
+    clock.advance(1_000);
+    expect(waiting()).toBe("true");
+    clock.scrollTo(100);
+    expect(waiting()).toBe("true");
+    clock.scrollTo(150);
+    clock.scrollTo(250);
+    expect(waiting()).toBe("false");
+    button(CANCEL).click();
+    await pending;
+  });
+
+  test("what is in view while something covers the dialog does not count", async () => {
+    const clock = fake();
+    clock.state.heights.set("q1", 80);
+    clock.state.heights.set("q2", 80);
+    clock.state.covered = true;
+    const pending = open(clock);
+    clock.advance(1_000);
+    expect(waiting()).toBe("true");
+    clock.state.covered = false;
+    clock.scrollTo(0);
+    expect(waiting()).toBe("false");
+    button(CANCEL).click();
+    await pending;
+  });
+
+  test("Cancel is never held, and a button that does not send needs no proof", async () => {
+    const clock = fake();
+    clock.state.heights.set("q1", 80);
+    clock.state.heights.set("q2", 80);
+    const pending = open(clock);
+    expect(button(CANCEL).getAttribute("aria-disabled")).toBeNull();
+    button(CANCEL).click();
+    expect(await pending).toBe(CANCEL);
   });
 });

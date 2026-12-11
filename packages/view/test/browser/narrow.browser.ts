@@ -307,33 +307,25 @@ describe("the chat in place of the main area, under 700 px wide", () => {
     const frame = await board.pageFrame("rollout");
     await board.part("chat-toggle").click();
     await post(frame, answer({ order: ["canary", "all"] }));
-    await board.row("rollout").waitFor({ state: "attached" });
+    await until(async () => board.draftOf("rollout") !== undefined, "the draft");
     // Past the hold counted from the painting under the chat, which nobody saw.
     await sleep(1_300);
-    expect(await board.sendHeld()).toBe(false);
 
+    // The page comes back: what it handed over meanwhile is held again, so a review opened at once
+    // leaves the answer out and names it, and has nothing to send.
     await board.part("chat-toggle").click();
-    expect(await board.sendHeld()).toBe(true);
-    // The answer is of the page shown, so the header's Send pins the drawer and sends nothing: Send
-    // there is held, from the pinning and from the answer's own hold, as under the activation screen.
-    const seen = await board.page.evaluate(() => {
-      const part = (name: string) => document.querySelector(`[data-shell="${name}"]`);
-      (part("send-all") as HTMLButtonElement).click();
-      return {
-        pinned: part("answers")?.hasAttribute("data-pinned") === true,
-        held: part("send")?.getAttribute("aria-disabled"),
-        listed: document.querySelectorAll('[data-shell="list-dialog"] [data-shell="row"]').length,
-      };
-    });
-    expect(seen).toEqual({ pinned: true, held: "true", listed: 0 });
-    expect(board.sent("send")).toBe(0);
-    // The hold is a moment, not for good.
-    await until(
-      async () => !(await board.sendHeld()),
-      "the hold to end",
-      4_000,
-      () => board.drawerState(),
+    await board.part("send-all").click();
+    await board.part("list-dialog").waitFor({ state: "visible" });
+    expect(await board.part("list-held").isVisible()).toBe(true);
+    expect(await board.page.locator('[data-shell="list-dialog"] [data-shell="row"]').count()).toBe(
+      0,
     );
+    expect(await board.part("list-send").isDisabled()).toBe(true);
+    expect(board.sent("send")).toBe(0);
+    await board.closeReview();
+    // The hold is a moment, not for good: the next review lists it.
+    await board.openReview();
+    await board.row("rollout").waitFor({ state: "attached" });
     await board.close();
   });
 });
@@ -371,9 +363,7 @@ describe("a window under 520 px high", () => {
     const board = await openAt("short-controls", 1000, 800);
     expect(await height(board, "close")).toBeCloseTo(44, 0);
     await board.page.setViewportSize({ width: 1000, height: 420 });
-    // The drawer's commands are there once it is open.
-    await board.openDrawer();
-    for (const name of ["close", "help", "send-all", "decline"]) {
+    for (const name of ["close", "help", "send-all", "postpone", "decline"]) {
       expect([name, await height(board, name)]).toEqual([name, 36]);
     }
     await board.close();

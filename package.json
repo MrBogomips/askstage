@@ -19,7 +19,7 @@
     "format": "biome check --write .",
     "test": "bun test --timeout 30000 --coverage",
     "test:browser": "bun test --timeout 120000 ./packages/view/test/browser/*.browser.ts",
-    "test:browser:smoke": "bun test --timeout 120000 ./packages/view/test/browser/delivery.browser.ts ./packages/view/test/browser/drawer.browser.ts ./packages/view/test/browser/chat.browser.ts ./packages/view/test/browser/links.browser.ts ./packages/view/test/browser/closing.browser.ts",
+    "test:browser:smoke": "bun test --timeout 120000 ./packages/view/test/browser/delivery.browser.ts ./packages/view/test/browser/review.browser.ts ./packages/view/test/browser/chat.browser.ts ./packages/view/test/browser/links.browser.ts ./packages/view/test/browser/closing.browser.ts",
     "check:imports": "bun tools/check-imports.ts",
     "check:licences": "bun tools/check-licences.ts"
   },

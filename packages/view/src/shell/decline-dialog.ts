@@ -1,4 +1,4 @@
-// The Decline dialog (EXPERIENCE.md, Layout, "Answers drawer", "Decline…"; threat model, T-4,
+// The Decline dialog (EXPERIENCE.md, Layout, "Decline…"; threat model, T-4,
 // Rules): "Decline…" confirms nothing and opens this modal dialog of the shell. It says which
 // questions it covers, that the agent is told and that it cannot be taken back, takes an optional
 // reason, and declines only on "Decline n" or Enter in the field, neither of which acts in the first
@@ -21,7 +21,7 @@ export type Declined = { readonly reason?: string } | undefined;
 
 export type DeclineDeps = {
   readonly clock?: HoldClock;
-  /** Called when the dialog closed, whatever closed it: it may have covered the drawer's commands. */
+  /** Called when the dialog closed, whatever closed it: it may have covered the page's head line. */
   readonly overlayClosed: () => void;
 };
 

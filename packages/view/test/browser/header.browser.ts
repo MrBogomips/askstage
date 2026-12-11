@@ -127,9 +127,9 @@ describe("the header's order and controls", () => {
     await board.close();
   });
 
-  test("the Send control is an outline with no answer ready, and the header's one filled control with one", async () => {
+  test("the review button is an outline with no answer ready, and the header's one filled control with one", async () => {
     const board = await open("head-send");
-    expect(await board.text("send-all")).toBe("Send answers");
+    expect(await board.text("send-all")).toBe("Review and send");
     expect(await board.part("send-all").isDisabled()).toBe(true);
     expect(await board.part("send-all").locator("svg.as-icon").count()).toBe(1);
     expect(await style(board, "send-all", "background-color")).toBe("rgba(0, 0, 0, 0)");
@@ -137,14 +137,10 @@ describe("the header's order and controls", () => {
       await colourOf(board, "--line"),
     );
     expect(await style(board, "send-all", "opacity")).toBe("1");
-    // The answers drawer's, where an outline would be taken for another field, is the pale fill.
-    expect(await board.part("send").isDisabled()).toBe(true);
-    expect(await style(board, "send", "background-color")).toBe(await colourOf(board, "--line"));
-    expect(await style(board, "send", "color")).toBe(await colourOf(board, "--muted"));
 
     await board.select("retention");
     await board.page.click('[data-option="d30"]');
-    await until(async () => (await board.text("send-all")) === "Send 1 answer", "the count");
+    await until(async () => (await board.text("send-all")) === "Review and send (1)", "the count");
     expect(await board.part("send-all").isDisabled()).toBe(false);
     expect(await style(board, "send-all", "background-color")).toBe(
       await colourOf(board, "--ink-1"),

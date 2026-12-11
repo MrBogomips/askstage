@@ -149,7 +149,7 @@ describe("the widest digit of the face (Issue #132)", () => {
       keepHeaderFit(header, { measure: digits(wide), family: () => "f" });
       return header.style.getPropertyValue("--send-sizer");
     };
-    expect(set({ "1": 15 })).toBe('"Send 111 answers"');
+    expect(set({ "1": 15 })).toBe('"Review and send (111)"');
     expect(set({ "8": 12 })).toBe("");
   });
 
@@ -160,7 +160,7 @@ describe("the widest digit of the face (Issue #132)", () => {
     let wide: Record<string, number> = { "1": 15 };
     const measure: Measure = { width: (f, t) => digits(wide).width(f, t), ch: () => 0 };
     const run = keepHeaderFit(header, { measure, family: () => "f" });
-    expect(header.style.getPropertyValue("--send-sizer")).toBe('"Send 111 answers"');
+    expect(header.style.getPropertyValue("--send-sizer")).toBe('"Review and send (111)"');
     wide = { "8": 15 };
     run();
     expect(header.style.getPropertyValue("--send-sizer")).toBe("");

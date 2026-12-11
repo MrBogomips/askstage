@@ -275,14 +275,16 @@ describe("Issue #106: the notice goes on a reload, and a refusal that is not the
     const before = world.consoleLines.length;
     await post(frame, answer({ summary: "the first" }));
     await until(() => board.draftOf("rollout"), "the draft");
+    // The news of the Send's outcome is held back: the shell does not know the question is answered.
     board.hold("board");
+    board.hold("state");
     await board.clickSend();
     await until(
       async () => (await world.session.collect(ask)).events.length > 0,
       "the answer to reach the agent",
     );
     // The page still posts for a question the session holds as answered: the shell, not yet told by
-    // the held board news, passes it on, and the session's refusal is held back.
+    // the held news, passes it on, and the session's refusal is held back.
     board.hold("refused");
     await post(frame, answer({ value: 2, summary: "after it was sent" }));
     await until(
@@ -290,6 +292,7 @@ describe("Issue #106: the notice goes on a reload, and a refusal that is not the
       "the session's refusal",
     );
     board.release("board");
+    board.release("state");
     const other = await board.pageFrame("guarantee");
     const states = async () =>
       (await shellSaid(other)).filter((message) => message.type === "state").length;

@@ -4,8 +4,7 @@
 // next question still to answer once a Send has left the question shown no longer open.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { Board, post, startWorld, stopWorld, until, type World } from "./harness.ts";
-import { PAGES_FOLDER } from "./session.ts";
+import { Board, startWorld, stopWorld, until, type World } from "./harness.ts";
 
 let world: World;
 beforeAll(async () => {
@@ -55,7 +54,7 @@ const current = (board: Board): Promise<string | null> =>
 const segment = (board: Board, id: string) =>
   board.page.locator(`[data-shell="progress-meter"] i[data-question="${id}"]`);
 
-/** The user answers a plain question with its one option and sends it from the answers drawer. */
+/** The user answers a plain question with its one option and sends it from the review. */
 const answerAndSend = async (board: Board, id: string) => {
   await board.select(id);
   await board.page.click('[data-shell="plain-options"] .as-option');
@@ -302,8 +301,7 @@ describe("Next question after Send", () => {
     await board.select("a");
     await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => board.draftOf("a") !== undefined, "the draft of a");
-    // An answer ready on another page too, so that the header's Send lists them (one of the shown
-    // page's alone would pin the drawer).
+    // An answer ready on another page too.
     await board.select("b");
     await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => board.draftOf("b") !== undefined, "the draft of b");
@@ -311,8 +309,7 @@ describe("Next question after Send", () => {
     await board.page.setViewportSize({ width: 600, height: 800 });
     await board.part("chat-toggle").click();
     expect(await board.part("root").getAttribute("data-chat")).toBe("open");
-    await board.part("send-all").click();
-    await board.part("list-send").click();
+    await board.clickSend();
     await until(
       async () => /^Question 3 · /.test((await board.part("moved").textContent()) ?? ""),
       "the move to be announced",
@@ -364,8 +361,7 @@ describe("Next question after Send", () => {
     await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => board.draftOf("b") !== undefined, "the draft of b");
     await board.select("a");
-    await board.part("send-all").click();
-    await board.part("list-send").click();
+    await board.clickSend();
     await until(async () => (await current(board)) === "c", "the selection to move to c");
     await board.close();
   });
@@ -377,7 +373,7 @@ describe("Next question after Send", () => {
     await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => board.draftOf("a") !== undefined, "the draft of a");
     await board.part("close").click();
-    await board.page.locator('[data-shell="list-send"]').click();
+    await board.clickListSend();
     await until(async () => (await board.lastState()).closed !== undefined, "the session closed");
     await board.page.waitForTimeout(300);
     expect(await current(board)).toBe("a");
@@ -412,57 +408,6 @@ describe("Next question after Send", () => {
     expect(board.up.filter((m) => m.type === "preferences").at(-1)?.set).toEqual({
       advance: "off",
     });
-    await board.close();
-  });
-
-  test("on: the page the selection moves to holds Send, and a double-click sends none of its answers (T-4)", async () => {
-    count += 1;
-    const ask = await world.session.ask({
-      askId: `meter-${count}`,
-      title: "Meter",
-      questions: [plain("z"), { id: "p1", title: "Page one" }, { id: "p2", title: "Page two" }],
-      pages: [{ file: `${PAGES_FOLDER}/probe.html`, questions: ["p1", "p2"] }],
-    });
-    const board = await Board.open(world, ask);
-    await defaults(board);
-    await board.page.setViewportSize({ width: 1280, height: 800 });
-    await turnOn(board);
-    // The page hands over an answer to p2 while it is shown, and the user goes back to z.
-    const frame = await board.pageFrame("p1");
-    await post(frame, {
-      askstage: 1,
-      type: "answer",
-      question: "p2",
-      value: "early",
-      summary: "Handed over early",
-    });
-    await until(async () => board.draftOf("p2") !== undefined, "the draft of p2");
-    await board.select("z");
-    await board.page.click('[data-shell="plain-options"] .as-option');
-    await until(async () => board.draftOf("z") !== undefined, "the draft of z");
-    // The user pins the drawer and, past the second, Send is free: the user double-clicks it.
-    await board.openDrawer();
-    await board.waitSendFree();
-    const box = await board.part("send").boundingBox();
-    if (box === null) throw new Error("no Send");
-    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-    await board.page.mouse.dblclick(x, y);
-    await until(async () => (await current(board)) === "p1", "the selection to move to the page");
-    // The bar now shows p2, new to it: Send is held, and every click over the next 600 ms is too.
-    expect(await board.sendHeld()).toBe(true);
-    expect(await board.part("send").getAttribute("aria-disabled")).toBe("true");
-    for (let step = 0; step < 6; step += 1) {
-      await board.page.mouse.click(x, y);
-      await board.page.waitForTimeout(100);
-    }
-    const named = board.up
-      .filter((m) => m.type === "send")
-      .flatMap((m) => m.answers.map((a: { questionId: string }) => a.questionId));
-    expect(named).toContain("z");
-    expect(named).not.toContain("p1");
-    expect(named).not.toContain("p2");
-    const p2 = board.lastState().questions.find((q: { id: string }) => q.id === "p2");
-    expect(p2?.status).not.toBe("answered");
     await board.close();
   });
 
@@ -530,8 +475,7 @@ describe("Next question after Send", () => {
     await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => board.draftOf("c") !== undefined, "the draft of c");
     await board.select("a");
-    await board.part("send-all").click();
-    await board.part("list-send").click();
+    await board.clickSend();
     await until(
       async () =>
         board.lastState().questions.find((q: { id: string }) => q.id === "c")?.status ===
@@ -559,45 +503,6 @@ describe("Next question after Send", () => {
     expect(after).toEqual([]);
     expect(await current(board)).toBe("a");
     expect(await board.violations()).toEqual([]);
-    await board.close();
-  });
-});
-
-describe("a segment of the meter, with a page", () => {
-  test("a click to a page holds that page's Send, whatever the page handed over earlier (T-4)", async () => {
-    count += 1;
-    const ask = await world.session.ask({
-      askId: `meter-${count}`,
-      title: "Meter",
-      questions: [plain("z"), { id: "p1", title: "Page one" }, { id: "p2", title: "Page two" }],
-      pages: [{ file: `${PAGES_FOLDER}/probe.html`, questions: ["p1", "p2"] }],
-    });
-    const board = await Board.open(world, ask);
-    await defaults(board);
-    await board.page.setViewportSize({ width: 1280, height: 800 });
-    const frame = await board.pageFrame("p1");
-    await post(frame, {
-      askstage: 1,
-      type: "answer",
-      question: "p2",
-      value: "early",
-      summary: "Handed over early",
-    });
-    await until(async () => board.draftOf("p2") !== undefined, "the draft of p2");
-    await board.select("z");
-    await until(async () => (await current(board)) === "z", "z to be shown");
-    await segment(board, "p1").click();
-    expect(await current(board)).toBe("p1");
-    // The bar now shows p2's answer, new to it: Send is held, and a click over the hold sends nothing.
-    expect(await board.sendHeld()).toBe(true);
-    const before = board.sent("send");
-    // The drawer closed with the page left: a click on Send pins it first, and a click inside the
-    // second after the pinning is silent.
-    for (let step = 0; step < 4; step += 1) {
-      await board.clickNow("send");
-      await board.page.waitForTimeout(100);
-    }
-    expect(board.sent("send")).toBe(before);
     await board.close();
   });
 });

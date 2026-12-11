@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # AskStage
 
-AskStage shows your questions on a board beside a chat with you and hands the answers back as JSON while you keep working. You write each question as an HTML page; the shell supplies the list, "Send", "Postpone", "Decline", the chat and the closing. Its tools are `ask`, `update`, `collect`, `fetch` and `snapshot`.
+AskStage shows your questions on a board beside a chat with you and hands the answers back as JSON while you keep working. You write each question as an HTML page; the shell supplies the list, the review with "Send", "Postpone" and "Decline", the chat and the closing. Its tools are `ask`, `update`, `collect`, `fetch` and `snapshot`.
 
 ## When to use it
 

@@ -193,55 +193,6 @@ body {
 [data-shell="closing-bar"] {
   flex: none;
 }
-/* The answers drawer, in the main area under the page (EXPERIENCE.md, Layout): a tab on the page's
-   bottom edge, and a panel that is closed (no height), a preview (the cards, no command) or pinned
-   (the cards and the commands). It gives way before the page does, down to its floor; the cards
-   scroll in their own box and the commands keep their place at its foot (threat model, T-4). */
-[data-shell="answers"] {
-  position: relative;
-  flex: 0 10000 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-[data-shell="drawer-tab"] {
-  position: absolute;
-  right: var(--space-3);
-  bottom: 100%;
-}
-[data-shell="drawer-panel"] {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-height: 0;
-  min-height: 0;
-  overflow: hidden;
-  visibility: hidden;
-}
-/* Open, the drawer is as tall as its cards, up to 46% of the main area; past it they scroll. */
-[data-shell="answers"][data-open] {
-  max-height: 46%;
-}
-[data-shell="answers"][data-open] [data-shell="drawer-panel"] {
-  max-height: 100vh;
-  visibility: visible;
-}
-[data-shell="rows"] {
-  flex: 1 1 auto;
-  min-height: 24px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow: auto;
-}
-[data-shell="rows"]:empty {
-  min-height: 0;
-}
-[data-shell="send-note"],
-[data-shell="actions"] {
-  flex: none;
-}
 [data-shell="row"] {
   display: flex;
   flex-wrap: wrap;
@@ -260,20 +211,8 @@ body {
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
 }
-[data-shell="actions"] {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: space-between;
-}
-/* The preview holds no command. */
-[data-shell="answers"]:not([data-cmds]) [data-shell="actions"] {
-  display: none;
-}
-[data-shell="send"][aria-disabled="true"] {
-  opacity: 0.5;
-}
 [data-shell="send-note"] {
+  flex: none;
   margin: 0;
   color: var(--warn);
 }
@@ -345,9 +284,9 @@ textarea {
   font: inherit;
   min-height: 36px;
 }
-/* A label that changes ("Send these 12 answers") never wraps another way and never grows the row, so
-   no control moves under the pointer when the count of answers changes (T-4). The field gives way. */
-[data-shell="actions"] button {
+/* A label that changes ("Send 12 answers") never wraps another way, so no control moves under the
+   pointer when the count of answers changes (T-4). */
+.as-dialog-actions button {
   flex: none;
   white-space: nowrap;
 }

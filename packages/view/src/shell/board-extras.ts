@@ -1,6 +1,7 @@
 // What the look adds to the plain shell, wired to it in one place: the theme and mode controls, the
-// token files' look and what they got wrong, the list as rail or strip, the splitters, "Send n
-// answers" in the header, the question before closing, and the brand screens. `shell.ts` calls in
+// token files' look and what they got wrong, the list as rail or strip, the splitters, "Review and
+// send (n)" in the header and the review it opens, the question before closing, and the brand
+// screens. `shell.ts` calls in
 // here; nothing here reaches into it beyond the hooks it hands over.
 
 import type { LookMessage } from "@askstage/contract";
@@ -19,7 +20,7 @@ import { lookOf } from "./look-of.ts";
 import { boardMenus } from "./menu.ts";
 import { allRowsOf, type Board } from "./model.ts";
 import { mediaQueries, narrowForm } from "./narrow-model.ts";
-import { HELD_NOTE, MENU_OPEN_NOTE } from "./notes.ts";
+import { MENU_OPEN_NOTE } from "./notes.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
 import { Splitters } from "./splitters.ts";
 import { showCurrent } from "./strip-scroll.ts";
@@ -29,16 +30,14 @@ import { ViewMenu } from "./view-menu.ts";
 export type ShellHooks = {
   readonly request: (request: Request) => Promise<Reply>;
   readonly select: (questionId: string) => void;
-  /** The drawer's record of what the user read: the lists share it. */
+  /** The record of what the user read: the lists share it. */
   readonly marks: AnswerMarks;
-  /** Draws the answers drawer again, so its hold and its marks show what the holds now say. */
-  readonly redrawBar: () => void;
+  /** Holds Postpone and Decline… again: something that may have covered them closed. */
+  readonly holdCommands: () => void;
+  /** The user may have read values in the review: the lists say "Ready · changed" of what changes after. */
+  readonly read: () => void;
   /** A Send of this list was applied by the session (Issue #91). */
   readonly sent: (from: string | undefined, questionIds: readonly string[]) => void;
-  /** The header's Send for answers of the page shown: the drawer opens pinned (Issue #154). */
-  readonly pinDrawer: () => void;
-  /** The questions the page shown holds, or the plain question alone. */
-  readonly shownWith: () => readonly string[];
   /** The thread holds a message the user has not seen: the collapsed chat's rail says so. */
   readonly unread: (unread: boolean) => void;
 };
@@ -117,13 +116,13 @@ export class BoardExtras {
       this.#splitters.refit();
       showCurrent(part("strip"));
     });
-    part("send-all").addEventListener("click", () => void this.#sendAll());
+    part("send-all").addEventListener("click", () => void this.#review());
   }
 
   /**
-   * "Send" found a menu open: it may be covering the answers drawer, where a page swapped an answer
-   * unseen. The menu closes, which starts the holds again, and true says the Send is not to go
-   * through (threat model, T-4).
+   * The header's button found a menu open: it may be covering the board, where a page swapped an
+   * answer unseen. The menu closes, which starts the holds again, and true says the review is not
+   * to open (threat model, T-4).
    */
   menuClosed(): boolean {
     return boardMenus.closeAll();
@@ -140,7 +139,7 @@ export class BoardExtras {
     this.#start();
   }
 
-  /** The main area comes back from the chat, if the chat has its place (the header's Send, Issue #154). */
+  /** The main area comes back from the chat, if the chat has its place (a question picked in the chat). */
   showMain(): void {
     this.#chatPanel.showMain();
   }
@@ -248,22 +247,20 @@ export class BoardExtras {
    */
   #inView(): void {
     const now = performance.now();
-    this.#hooks.marks.shown(now);
     this.#changes.shown(now);
     if (this.#active !== undefined) this.#hooks.select(this.#active);
   }
 
   /**
    * Something the shell drew over the board at the user's request (a menu, the legend, the
-   * feedback dialog) closed. It may have covered the answers drawer and "Send", so the hold of every
-   * unsent answer of a page starts again at once: both "Send"s check it when they are clicked. The
-   * drawer is drawn again to show it, and only the drawer: while a pointer button is down (a press
-   * outside a menu closed it) the drawing waits until it is up, since a press and a release on
-   * elements that were replaced between them make no click (threat model, T-4).
+   * feedback dialog) closed. It may have covered the page's head line, so the hold of every unsent
+   * answer of a page starts again at once, and Postpone and Decline… are held again: the review
+   * opens from what is held then. They are held while a pointer button is down only after it is up
+   * (a press outside a menu closed it), since a press and a release on elements that were
+   * changed between them make no click (threat model, T-4).
    */
   overlayClosed(): void {
     const now = performance.now();
-    this.#hooks.marks.shown(now);
     this.#changes.shown(now);
     if (this.#pointerDown) {
       if (!this.#redrawAfterPointer) {
@@ -273,16 +270,16 @@ export class BoardExtras {
           once: true,
           capture: true,
         });
-        // A release outside the window may never reach the document: the drawer is drawn by then.
+        // A release outside the window may never reach the document: the buttons are held by then.
         setTimeout(() => this.#redraw(), 600);
       }
-    } else this.#hooks.redrawBar();
+    } else this.#hooks.holdCommands();
   }
 
   #redraw(): void {
     if (!this.#redrawAfterPointer) return;
     this.#redrawAfterPointer = false;
-    this.#hooks.redrawBar();
+    this.#hooks.holdCommands();
   }
 
   // ---- The list ----
@@ -357,34 +354,26 @@ export class BoardExtras {
     };
   }
 
-  /** "Send n answers": the list first, then only what it listed (Issue #24; threat model, T-4). */
-  async #sendAll(): Promise<void> {
+  /**
+   * "Review and send (n)": the review first, then only what it listed. It is the only place that
+   * sends: every ready answer of the board, each with its mark of origin and its value on request;
+   * an answer a page changed a moment ago is left out and named, and the Send in it waits for the
+   * second after the opening and for every row to have been in view (Issue #24; threat model, T-4).
+   */
+  async #review(): Promise<void> {
     const board = this.#board;
     if (board === undefined) return;
-    if (this.menuClosed()) {
-      const held = this.#hooks.marks.held(performance.now());
-      return say(part("send-note"), held ? HELD_NOTE : MENU_OPEN_NOTE);
-    }
-    // The answers are shown in the main area: where the chat has its place, it gives it back first.
-    this.showMain();
-    const everything = allRowsOf(board);
-    const shown = this.#hooks.shownWith();
-    if (everything.length > 0 && everything.every((row) => shown.includes(row.questionId))) {
-      // Every ready answer is of the page shown: the drawer shows them, pinned, and its Send is held
-      // and waits for each card to be in view; nothing is listed or sent from here.
-      this.#hooks.pinDrawer();
-      return;
-    }
-    const { included, held } = this.#split(everything);
+    if (this.menuClosed()) return say(part("send-note"), MENU_OPEN_NOTE);
+    const { included, held } = this.#split(allRowsOf(board));
     const choice = await askWithList({
-      title: included.length === 1 ? "Send 1 answer?" : `Send ${included.length} answers?`,
+      title: "Review and send",
       intro:
         "These are the answers the agent will receive, from every page. Open a value to read exactly what is sent.",
       board,
       rows: included,
       held,
       heldNote:
-        "Not in this Send, because a page changed them a moment ago: read them, then send them from this list again:",
+        "Not in this Send, because a page changed them a moment ago: read them, then send them from the review again:",
       marks: this.#hooks.marks,
       closed: () => this.overlayClosed(),
       actions: [
@@ -397,6 +386,7 @@ export class BoardExtras {
         },
       ],
     });
+    this.#hooks.read();
     if (choice === "send") await this.#send(included);
   }
 
@@ -426,9 +416,9 @@ export class BoardExtras {
     }
     const why =
       reply.type === "refused" && (reply.reason === "stale" || reply.reason === "no-draft")
-        ? "an answer changed while the list was open"
+        ? "an answer changed while the review was open"
         : `the session refused it (${reasonOf(reply)})`;
-    say(part("send-note"), `Not sent: ${why}. Nothing was sent; open the list again to read it.`);
+    say(part("send-note"), `Not sent: ${why}. Nothing was sent; open the review again to read it.`);
     return false;
   }
 

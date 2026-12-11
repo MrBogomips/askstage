@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { ShownRecord, visibleSpan } from "../src/shell/drawer-seen.ts";
+import { ShownRecord, visibleSpan } from "../src/shell/shown-record.ts";
 
-// "Send only what was shown" (EXPERIENCE.md, Answers drawer; threat model, T-4): a card counts as
+// "Send only what was shown" (EXPERIENCE.md, Answering; threat model, T-4): a row counts as
 // in view whole, or a part at a time for a card taller than the cards' box.
 
 const rect = (left: number, top: number, right: number, bottom: number) => ({

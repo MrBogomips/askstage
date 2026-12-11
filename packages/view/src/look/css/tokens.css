@@ -10,7 +10,6 @@
   --target: 44px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --time-hover: 150ms;
-  --time-drawer: 200ms;
   --shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.28);
   --recess-line: color-mix(in srgb, var(--text) 10%, transparent);
   --recess-edge: color-mix(in srgb, var(--shade) 55%, transparent);

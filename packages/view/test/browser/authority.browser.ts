@@ -171,9 +171,7 @@ describe("D2: an answer that is not well formed", () => {
     for (const summary of honest) {
       await post(frame, answer({ value: 1, summary }));
       await until(
-        async () =>
-          (await board.row("rollout").locator('[data-shell="row-summary"]').textContent()) ===
-          summary,
+        async () => board.draftOf("rollout")?.summary === summary,
         `the summary ${summary}`,
       );
     }
@@ -186,7 +184,7 @@ describe("D2: an answer that is not well formed", () => {
     const hidden = "ok\u{E0049}\u{E0047}\u{E004E}​";
     await post(frame, answer({ value: { note: hidden }, summary: "A value with hidden text" }));
     const row = board.row("rollout");
-    await board.openDrawer();
+    await board.openReview();
     await row.waitFor();
     const value = (await row.locator('[data-shell="value-text"]').textContent()) ?? "";
     expect(value).toContain("ok⟨U+E0049⟩⟨U+E0047⟩⟨U+E004E⟩⟨U+200B⟩");
@@ -213,7 +211,7 @@ describe("D2: an answer that is not well formed", () => {
     const markup = '<img src=x onerror="document.title=1"><b>bold</b>';
     await post(frame, answer({ value: { order: ["eu", "us"] }, summary: markup }));
     const row = board.row("rollout");
-    await board.openDrawer();
+    await board.openReview();
     await row.waitFor();
     const shown = await row.evaluate((node) => ({
       text: node.querySelector('[data-shell="row-summary"]')?.textContent,
@@ -538,7 +536,10 @@ describe("E3: the agent closes", () => {
     expect(notice).toContain(reason);
     expect(notice).toContain("1 answer was not sent and is discarded: the agent will not see it.");
     expect(await board.part("root").getAttribute("data-closed-by")).toBe("agent");
-    expect(await board.part("send").isDisabled()).toBe(true);
+    // Nothing to send, postpone or decline, and nothing to close, once the session is closed.
+    for (const name of ["send-all", "postpone", "decline"]) {
+      expect([name, await board.shown(name)]).toEqual([name, false]);
+    }
     // The header holds no Close once the session is closed (EXPERIENCE.md, section 1).
     expect(await board.shown("close")).toBe(false);
     expect(await board.part("frame").evaluate((node) => node.hasAttribute("inert"))).toBe(true);
@@ -600,7 +601,15 @@ describe("D11: the plain form keeps what the user did", () => {
         (button) => button.getAttribute("data-option") as string,
       ),
     );
-  const bar = (board: Board) => board.row("regions");
+  /** What the session holds of the answer to "regions": its summary, and the wait for it to come or go. */
+  const bar = (board: Board) => ({
+    textContent: async () => (board.draftOf("regions")?.summary as string | undefined) ?? null,
+    waitFor: ({ state }: { state: "attached" | "detached" }) =>
+      until(
+        () => (board.draftOf("regions") !== undefined) === (state === "attached"),
+        `the answer to be ${state === "attached" ? "held" : "gone"}`,
+      ),
+  });
   const marked = (board: Board) =>
     board.page.evaluate(() => {
       (

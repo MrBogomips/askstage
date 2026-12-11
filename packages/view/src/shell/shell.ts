@@ -11,7 +11,6 @@ import {
   type RefusedMessage,
 } from "@askstage/contract";
 import { AnswerMarks } from "./answers.ts";
-import { AnswersDrawer } from "./answers-drawer.ts";
 import { BoardExtras } from "./board-extras.ts";
 import { ChatColumn } from "./chat.ts";
 import { drawClosedNotice } from "./closed-notice.ts";
@@ -37,6 +36,7 @@ import { overNetwork, showNetwork } from "./network.ts";
 import { movedWords, nextQuestionAfterSend } from "./next-question.ts";
 import { keepNoticeFloor } from "./notice-floor.ts";
 import { frameActed, LATCH_POLL_MS, linksOfPage, PageCites, userActive } from "./page-cite.ts";
+import { PageCommands } from "./page-commands.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
 import { type PlainDrawn, plainForm, plainKeyOf, typedToKeep } from "./plain-form.ts";
 import { OverLongMemory } from "./plain-overlong.ts";
@@ -104,10 +104,10 @@ export class Shell {
   #advanceFrom: { readonly from: string; readonly sent: readonly string[] } | undefined;
   /** The answers the plain form on screen produced itself: none of them draws it again. */
   readonly #produced = new Set<string>();
-  /** What the look adds: themes, the list's forms, the header's Send, the brand screens. */
+  /** What the look adds: themes, the list's forms, the header's review, the brand screens. */
   readonly #extras: BoardExtras;
-  /** The answers drawer: its cards, its tab and its commands (`answers-drawer.ts`). */
-  readonly #answers: AnswersDrawer;
+  /** Postpone and Decline… in the page's head line (`page-commands.ts`). */
+  readonly #commands: PageCommands;
   readonly #feedback: Feedback;
   readonly #overLong = new OverLongMemory();
   readonly #chat: ChatColumn;
@@ -173,22 +173,16 @@ export class Shell {
       request: (request) => this.#connection.request(request),
       select: (questionId) => this.#select(questionId),
       marks: this.#marks,
-      redrawBar: () => this.#redrawBar(),
+      holdCommands: () => this.#commands.holdAgain(),
+      read: () => this.#drawLists(),
       sent: (from, sent) => this.#sentAnswers(from, sent),
-      pinDrawer: () => this.#answers.pin(),
-      shownWith: () => this.#shownIds(),
       unread: (unread) => this.#sides?.sides.unread(unread),
     });
-    this.#answers = new AnswersDrawer({
+    this.#commands = new PageCommands({
       board: () => this.#board,
-      active: () => this.#active,
       request: (request) => this.#connection.request(request),
-      marks: this.#marks,
-      menuClosed: () => this.#extras.menuClosed(),
       overlayClosed: () => this.#extras.overlayClosed(),
-      sent: (from, sent) => this.#sentAnswers(from, sent),
       redrawPlain: () => this.#redrawPlain(),
-      read: () => this.#drawLists(),
     });
     // Over the network, in plain HTTP: the header says so (threat model, T-8).
     showNetwork(part("root"), part("network"), location.hostname);
@@ -321,7 +315,7 @@ export class Shell {
     if (page === undefined) this.#showPlain(board, active);
     else this.#showPage(board, page);
     markReadOnly(part("page-head"), board.state.closed !== undefined);
-    this.#renderBar(board, shownWith(board, active));
+    this.#renderCommands(board, shownWith(board, active));
     this.#renderClosed(board);
     this.#feedback.heard(board.state.feedback);
     this.#links.render(board.document, shownWith(board, active));
@@ -351,26 +345,13 @@ export class Shell {
     }
   }
 
-  /** The user read a value: the lists show "Ready · changed" of what the page changes after it. */
+  /** The user read a value in the review: the lists show "Ready · changed" of what the page changes after it. */
   #drawLists(): void {
     const board = this.#board;
     const active = this.#active;
     if (board === undefined || active === undefined || this.#ended) return;
     if (part("list").childElementCount > 0) this.#drawRail(board, active);
     this.#extras.render(board, active, this.#chat.marks.questions);
-  }
-
-  /** The questions shown with the selected one: its page's, or the plain question alone. */
-  #shownIds(): readonly string[] {
-    const board = this.#board;
-    return board === undefined || this.#active === undefined ? [] : shownWith(board, this.#active);
-  }
-
-  /** The holds started again (an overlay closed): the drawer shows them, nothing else is drawn. */
-  #redrawBar(): void {
-    const board = this.#board;
-    if (board === undefined || this.#active === undefined || this.#ended) return;
-    this.#renderBar(board, shownWith(board, this.#active));
   }
 
   #clearMoved(): void {
@@ -603,15 +584,16 @@ export class Shell {
     });
   }
 
-  // ---- The answers drawer ----
+  // ---- The page's commands ----
 
-  #renderBar(board: Board, shown: readonly string[]): void {
+  #renderCommands(board: Board, shown: readonly string[]): void {
     this.#overLong.retain(board.document.questions.filter((q) => isOpenToAnswer(board, q.id)));
     this.#marks.forget(
       board.document.questions.filter((q) => !isOpenToAnswer(board, q.id)).map((q) => q.id),
     );
     const active = this.#active ?? "";
-    this.#answers.render(board, shown, pageOf(board, active)?.file ?? `plain:${active}`);
+    const page = pageOf(board, active);
+    this.#commands.render(board, shown, page?.file ?? `plain:${active}`, page === undefined);
   }
 
   #renderClosed(board: Board): void {
@@ -832,8 +814,8 @@ export class Shell {
   // ---- The shell's own controls ----
 
   #wireControls(): void {
-    // Close asks first when answers are ready and not sent (Issue #3). Send, Postpone and Decline
-    // are the answers drawer's own (`answers-drawer.ts`).
+    // Close asks first when answers are ready and not sent (Issue #3). Sending is the review's alone
+    // (`board-extras.ts`); Postpone and Decline… are the page head's (`page-commands.ts`).
     part("close").addEventListener("click", () => void this.#extras.close());
   }
 
@@ -870,7 +852,7 @@ export class Shell {
   #end(why: keyof typeof ENDED_TEXT): void {
     this.#ended = true;
     this.#dropSlot();
-    this.#answers.end();
+    this.#commands.end();
     part("work").hidden = true;
     // A seam for the brand screens: why the board ended, beside the words that say it.
     part("root").dataset.ended = why;

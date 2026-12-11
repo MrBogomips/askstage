@@ -17,7 +17,6 @@ const SHELL_SHEETS = [
   "status.css",
   "chat.css",
   "notice.css",
-  "drawer.css",
   "header.css",
 ];
 const GENERATED = { "tokens.css": tokensCss(), "motion.css": motionCss() };
@@ -121,9 +120,8 @@ describe("the hand-written sheets", () => {
       expect(css).not.toMatch(/(?<![\w.#-])\d*\.?\d+m?s\b/);
       const transitions = [...css.matchAll(/transition:([^;]+);/g)].map((m) => m[1] as string);
       for (const value of transitions) {
-        // The drawer's own movement has its time in the table too (`DRAWER_MS`).
         for (const part of value.split(","))
-          expect(part).toMatch(/var\(--time-(?:hover|drawer)\) var\(--ease\)/);
+          expect(part).toMatch(/var\(--time-hover\) var\(--ease\)/);
       }
     }
     expect(FIXED["time-hover"]).toBe(`${HOVER_MS}ms`);
@@ -251,82 +249,48 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     return css.slice(start, css.indexOf("}", start));
   };
 
-  test("the main area does not scroll and the page's least height is the drawer's tab", async () => {
+  test("the main area does not scroll and the page's least height is its head line", async () => {
     const board = await read("board.css");
     expect(ruleOf(board, ".as-main")).toContain("overflow: hidden");
-    // The page prefers the shell's size for it and gives way last, down to the tab's height.
+    // The page prefers the shell's size for it and gives way last, down to the height of its head
+    // line, which holds Postpone, Decline… and Links.
     const frame = ruleOf(board, ".as-frame");
     expect(frame).toContain("flex: 1 1 min(120px, 20vh)");
-    expect(frame.match(/min-height: [^;]+/g)).toEqual(["min-height: var(--tab-height)"]);
-    expect(await read("drawer.css")).toContain("--tab-height: 30px;");
-    // Pinned, the drawer keeps its commands, its head and one card line, and the page frame may
-    // shrink to nothing (and clips what is left of it); closed or previewed it keeps the tab's height.
-    const pinned = ruleOf(board, ".as-main:has(> .as-drawer[data-cmds]) > .as-frame");
-    expect(pinned).toContain("min-height: 0");
-    expect(pinned).toContain("overflow: hidden");
-    // A closed board has no tab, so its page frame keeps no floor for it: the closing notice gives
-    // way to nothing before the page does (Issue #81).
+    expect(frame.match(/min-height: [^;]+/g)).toEqual(["min-height: calc(var(--target) + 5px)"]);
+    // A closed board has no head line controls, so its page frame keeps no floor for them: the
+    // closing notice gives way to nothing before the page does (Issue #81).
     const closed = ruleOf(board, ":root[data-closed] .as-frame");
     expect(closed).toContain("min-height: 0");
     // Without a floor the frame is clipped: what it holds would otherwise overflow the main area.
     expect(closed).toContain("overflow: hidden");
     // No rule of the main area itself, in any query, makes it scroll; its notices scroll in their own box.
     expect(board).not.toMatch(/\.as-main\s*\{[^}]*overflow(?:-y)?:\s*(?:auto|scroll)/);
+    // Nothing is drawn over the page frame but the recess: no drawer, no tab.
+    expect(board).not.toContain("as-drawer");
+    expect(ruleOf(board, ".as-main > .as-warn")).toContain("flex: 0 1000000 auto");
+    expect(ruleOf(board, ".as-notice")).toContain("flex: 0 1000000 auto");
   });
 
-  test("no label sizes a command of the drawer, the commands keep their place and the cards give way", async () => {
-    const drawer = await read("drawer.css");
-    // The commands are one row: Decline… and Postpone at the left, Send at the right; nothing in it
-    // wraps, and no width is given by a label.
-    const cmds = ruleOf(drawer, ".as-drawer-cmds");
-    expect(cmds).toContain("display: flex");
-    expect(cmds).toContain("flex-wrap: nowrap");
-    expect(cmds).toContain("justify-content: space-between");
-    expect(cmds).not.toContain("margin-left");
-    const send = ruleOf(drawer, '.as-drawer-cmds .as-btn[data-variant="primary"]');
-    // A width that no label gives: the same for "Send these answers" and "Send these 12 answers".
-    expect(send).toContain("flex: 0 1 24ch");
-    expect(send).toContain("min-width: 0");
-    expect(ruleOf(drawer, ".as-drawer")).toContain("margin-top: calc(-1 * var(--main-gap))");
-    expect(ruleOf(drawer, ".as-drawer-cmds .as-btn")).toContain("white-space: nowrap");
-    // The panel is capped at 46% of the main area, and no less than its floor; the cards scroll in
-    // their own box, the head and the commands do not.
-    expect(ruleOf(drawer, ".as-drawer[data-open]")).toContain(
-      "max-height: max(var(--drawer-min), 46%)",
-    );
-    // A note in the drawer keeps its line on top of the floor, so that the cap never squeezes the
-    // head or the commands.
-    expect(drawer).toContain(".as-drawer[data-open]:has(.as-drawer-note:not([hidden]))");
-    const cards = ruleOf(drawer, ".as-drawer-cards");
-    expect(cards).toContain("overflow: auto");
-    expect(cards).toContain("min-height: 24px");
-    expect(ruleOf(drawer, ".as-drawer-cmds")).toContain("flex: none");
-    // The drawer gives way before the page, and a notice before the drawer.
-    expect(ruleOf(drawer, ".as-drawer")).toContain("flex: 0 10000 auto");
-    const board = await read("board.css");
-    expect(ruleOf(board, ".as-notice")).toContain("flex: 0 1000000 auto");
-    expect(ruleOf(board, ".as-main > .as-warn")).toContain("flex: 0 1000000 auto");
-    // The preview holds no command.
-    expect(drawer).toContain(".as-drawer:not([data-cmds]) .as-drawer-cmds {");
-    // The strip keeps to two rows of steps and scrolls past them.
+  test("the strip keeps to two rows of steps and scrolls past them", async () => {
     const list = await read("list.css");
     expect(ruleOf(list, ".as-strip")).toContain("max-height: 136px");
     expect(ruleOf(list, ".as-strip")).toContain("overflow-y: auto");
   });
 
-  test("the tab: 30 px drawn, a click area as high as a control that never goes into the page, 44 px, 36 in a small window", async () => {
-    const drawer = await read("drawer.css");
-    expect(ruleOf(drawer, ".as-drawer-tab")).toContain("height: var(--tab-height)");
-    expect(ruleOf(drawer, ".as-drawer-tab")).toContain("bottom: 100%");
-    // The room for the click area under the page is the main area's, whatever the spacing tokens say.
-    expect(ruleOf(await read("board.css"), ".as-main")).toContain(
-      "padding-bottom: max(min(var(--space-4), 3vh), calc(var(--target) - var(--tab-height)))",
+  test("the review's rows scroll in their own box, and its note keeps its line from the opening", async () => {
+    const board = await read("board.css");
+    expect(ruleOf(board, ".as-list-dialog .as-answers")).toContain("overflow: auto");
+    expect(ruleOf(board, ".as-list-dialog[open]")).toContain("overflow: hidden");
+    expect(ruleOf(board, ".as-list-note")).toContain("min-height: var(--note-floor)");
+    expect(ruleOf(board, ".as-list-note[hidden]")).toContain("visibility: hidden");
+  });
+
+  test("Postpone and Decline…: an icon each, as wide as a control is high, with a tooltip that takes no input; 44 px, 36 in a small window", async () => {
+    const head = await read("page-head.css");
+    expect(ruleOf(head, ".as-page-tools > .as-page-cmd")).toContain("width: var(--target)");
+    expect(ruleOf(head, ".as-page-cmd[data-tip]:is(:hover, :focus-visible)::after")).toContain(
+      "pointer-events: none",
     );
-    // Below the tab's edge by what the target adds to it; while the drawer is open, no further than the tab.
-    expect(ruleOf(drawer, ".as-drawer-tab::after")).toContain(
-      "inset: 0 0 calc(var(--tab-height) - var(--target))",
-    );
-    expect(ruleOf(drawer, ".as-drawer[data-open] .as-drawer-tab::after")).toContain("inset: 0");
     expect(FIXED.target).toBe("44px");
   });
 
@@ -339,7 +303,6 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
       ["list.css", ".as-strip"],
       ["board.css", ".as-main"],
       ["board.css", ".as-chat"],
-      ["drawer.css", ".as-drawer-tab"],
     ] as const) {
       expect(ruleOf(await read(sheet), selector)).toContain("background: var(--surface)");
     }
@@ -351,9 +314,7 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     // A user's message sits on `ground`, the agent's has none of its own.
     expect(ruleOf(board, ".as-msg")).toContain("background: var(--ground)");
     expect(ruleOf(board, '.as-msg[data-from="agent"]')).toContain("background: transparent");
-    expect(ruleOf(await read("drawer.css"), ".as-well")).toContain(
-      "box-shadow: var(--shadow-well)",
-    );
+    expect(ruleOf(await read("board.css"), ".as-well")).toContain("box-shadow: var(--shadow-well)");
     // The recess is used by that one rule, the wells by the summary and the value (DESIGN.md: "and only that").
     const sheets = await Promise.all(SHELL_SHEETS.map(read));
     const uses = (token: string): number =>
@@ -435,7 +396,7 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(ruleOf(chat, ".as-composer-hint")).toContain("white-space: nowrap");
   });
 
-  test("the page's head is one row that never wraps, and keeps the file's own case", async () => {
+  test("the page's head is one row that never wraps, only its bar does (the controls go to a second row), and keeps the file's own case", async () => {
     const head = await read("page-head.css");
     const row = ruleOf(head, ".as-frame-head,\n.as-page-bar > .as-frame-head");
     expect(row).toContain("flex-wrap: nowrap");
@@ -443,7 +404,13 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     const file = ruleOf(head, ".as-fh-file");
     expect(file).toContain("direction: rtl");
     expect(file).toContain("text-transform: none");
-    expect(head).not.toContain("flex-wrap: wrap");
+    // The head's own row never wraps; the bar that holds it wraps the group of controls to a second
+    // row where it is too narrow for the head's shortest forms and the controls together.
+    expect(head.match(/flex-wrap: wrap/g)?.length).toBe(1);
+    expect(ruleOf(head, ".as-page-bar")).toContain("flex-wrap: wrap");
+    expect(head).toMatch(
+      /\n\.as-page-bar > \.as-frame-head \{\s*flex: 1 1 220px;\s*min-width: 220px;/,
+    );
   });
 
   test("the header's type in a small window follows the measure, and the mono and brand parts opt out (Issue #117)", async () => {
@@ -493,10 +460,10 @@ describe("the shell's layout rule (threat model, T-4; shell-seams.md)", () => {
     expect(net).toContain("order: 9");
     expect(net).toContain("white-space: normal");
     expect(net).not.toContain("overflow");
-    // No text sizes a control: only "Send n answers" has a width in `ch`, and its sizer fixes it.
-    expect(header.match(/min-width: \d+ch/g)).toEqual(["min-width: 17ch"]);
+    // No text sizes a control: only "Review and send (n)" has a width in `ch`, and its sizer fixes it.
+    expect(header.match(/min-width: \d+ch/g)).toEqual(["min-width: 21ch"]);
     expect(ruleOf(header, '.as-header > .as-btn[data-variant="primary"]::after')).toContain(
-      'content: var(--send-sizer, "Send 888 answers")',
+      'content: var(--send-sizer, "Review and send (888)")',
     );
   });
 

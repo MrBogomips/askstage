@@ -29,28 +29,19 @@ ${HEADER_MARKUP}
       </div>
     </div>
     <p data-shell="refused" class="as-warn" role="status" data-count="0" data-reasons="" data-foreign="0" hidden></p>
+    <p data-shell="send-note" class="as-warn" role="status" hidden></p>
     <section data-shell="page" class="as-frame" aria-label="Question">
       <div data-shell="page-bar" class="as-page-bar">
         <p data-shell="page-head" class="as-frame-head"></p>
+        <div data-shell="page-tools" class="as-page-tools">
+        <button data-shell="postpone" class="as-btn as-quiet as-page-cmd" type="button" data-tip="Postpone this page's open questions" aria-label="Postpone this page's open questions">${iconMarkup("clock")}</button>
+        <button data-shell="decline" class="as-btn as-quiet as-page-cmd" type="button" data-tip="Decline this page's open questions…" aria-label="Decline this page's open questions…">${iconMarkup("declined")}</button>
         <button data-shell="links-open" class="as-btn as-quiet as-links-open" type="button" aria-haspopup="dialog" aria-label="Links" hidden>${iconMarkup("link")}<span class="as-links-word">Links</span><span class="as-links-count"></span></button>
+        </div>
       </div>
       <p data-shell="opened" class="as-opened" role="status" hidden></p>
       <div data-shell="page-trouble" class="as-warn" role="alert" hidden></div>
       <div data-shell="page-body" class="as-frame-body"></div>
-    </section>
-    <section data-shell="answers" class="as-drawer" aria-label="Answers on this page">
-      <button data-shell="drawer-tab" class="as-drawer-tab" type="button" aria-expanded="false" aria-controls="as-drawer-panel" data-dot="none"><span class="as-drawer-dot" aria-hidden="true"></span><span class="as-visually-hidden">Answers: </span><span data-shell="drawer-tab-text">No answers ready</span><span class="as-visually-hidden">. </span><span data-shell="drawer-tab-next" class="as-visually-hidden">Open the answers</span><span data-shell="drawer-tab-act" class="as-drawer-tab-act">${iconMarkup("chevron", "s")}</span></button>
-    <p data-shell="send-note" class="as-warn as-drawer-note" role="status" hidden></p>
-      <div data-shell="drawer-panel" id="as-drawer-panel" class="as-drawer-panel" role="region" aria-label="Answers on this page" tabindex="-1">
-        <ul data-shell="rows" class="as-answer-list as-drawer-cards" inert></ul>
-        <div data-shell="actions" class="as-actions as-drawer-cmds" inert>
-          <div class="as-drawer-cmd-group">
-            <button data-shell="decline" class="as-btn" type="button">Decline…</button>
-            <button data-shell="postpone" class="as-btn" type="button">Postpone</button>
-          </div>
-          <button data-shell="send" class="as-btn" data-variant="primary" type="button">Send these answers</button>
-        </div>
-      </div>
     </section>
   </main>
   <aside data-shell="ref" class="as-ref" aria-labelledby="as-doc-title" hidden></aside>

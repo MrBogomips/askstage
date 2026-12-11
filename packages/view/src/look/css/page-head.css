@@ -1,6 +1,6 @@
 /*
  * The page's head, one row (DESIGN.md, section 6, "Page frame"; EXPERIENCE.md, section 1, "Page
- * frame"): the page's bar holds the head and "Links". Who made the page, "Sandboxed" and the question it answers never go. Where the row is short the rest
+ * frame"): the page's bar holds the head, the two icon buttons Postpone and Decline…, and "Links". Who made the page, "Sandboxed" and the question it answers never go. Where the row is short the rest
  * gives way by the row's own width (a container query), in this order: the revision, then the file
  * (cut at its start first, so its name stays), then the long words ("Agent page", "Q 4"). Each word with a
  * short form is two elements and the look shows one: the other is `display: none`, so it is not heard.
@@ -9,6 +9,7 @@
 
 .as-page-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   padding-bottom: 1px;
   container: bar / inline-size;
@@ -30,8 +31,12 @@
   container-type: inline-size;
 }
 
+/* The head keeps at least what its parts need in their shortest forms; where the bar is too narrow
+   for that and the three controls beside it, the controls (one group) go to a second row, at the
+   right, and nothing is cut. */
 .as-page-bar > .as-frame-head {
-  flex: 1 1 0;
+  flex: 1 1 220px;
+  min-width: 220px;
   margin: 0;
 }
 
@@ -154,9 +159,45 @@
   }
 }
 
-.as-page-bar > .as-btn {
+.as-page-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+}
+
+.as-page-tools > .as-btn {
   flex: none;
   margin: 2px 4px;
+}
+
+/* Postpone and Decline…: an icon each, as wide as a control is high, with the words in a tooltip
+   (`data-tip`) and in the name for a screen reader. The tooltip shows on a pointer resting on the
+   button or on the keyboard's focus, takes no input, and is the one thing the shell draws over the
+   page besides the recess (threat model, T-4). */
+.as-page-tools > .as-page-cmd {
+  position: relative;
+  justify-content: center;
+  width: var(--target);
+  padding: 0;
+  margin-inline: 0;
+}
+
+.as-page-cmd[data-tip]:is(:hover, :focus-visible)::after {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 0;
+  z-index: 4;
+  padding: 4px 8px;
+  border-radius: var(--radius-control);
+  background: var(--text);
+  color: var(--ground);
+  content: attr(data-tip);
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 1.3;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 /* A narrow window, under 700 px wide, or a short one: the spacing is fixed, whatever the tokens say,
@@ -167,7 +208,16 @@
     padding: 4px 8px;
   }
 
-  .as-page-bar > .as-btn {
+  .as-page-bar {
+    padding-bottom: 0;
+  }
+
+  .as-page-tools > .as-btn {
     margin-block: 0;
+  }
+
+  /* The frame's floor is its head line, which has no margin here. */
+  .as-frame {
+    min-height: var(--target);
   }
 }

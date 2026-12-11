@@ -2,7 +2,7 @@
 // controls that move under the pointer): after the screen under the pointer changed by itself, the
 // controls of what came do nothing for one second, in their handler and in how they look and read,
 // so a click or a key aimed at what was there never lands on what is there now. The length is the
-// answers drawer's hold on "Send". A pointer and a key are both held: the handler of the click is,
+// review's hold on "Send". A pointer and a key are both held: the handler of the click is,
 // and a press with Enter or Space ends as a click.
 
 import { SEND_HOLD_MS } from "../answers.ts";

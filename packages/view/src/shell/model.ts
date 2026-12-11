@@ -1,6 +1,6 @@
 // What the shell knows of the ask, as the session process last told it, and what it derives from it:
 // the list by topic with each question's state, the page or plain form a question is answered in,
-// the rows of the answers drawer, and the `state` a page receives. Pure.
+// the rows of the review, and the `state` a page receives. Pure.
 
 import type {
   BoardDocument,
@@ -115,7 +115,7 @@ export const isOpenToAnswer = (board: Board, questionId: string): boolean => {
 export const shownWith = (board: Board, questionId: string): readonly string[] =>
   pageOf(board, questionId)?.questions ?? [questionId];
 
-/** The answers drawer's rows: the drafts of the questions shown, in the ask's order. */
+/** The rows of the review: the drafts of the questions shown, in the ask's order. */
 export const barRowsOf = (board: Board, shown: readonly string[]): readonly BarRow[] =>
   board.document.questions.flatMap((question) => {
     const draft = shown.includes(question.id) ? statusOf(board, question.id)?.draft : undefined;

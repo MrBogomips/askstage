@@ -30,12 +30,12 @@
 /* Under 480 px the plain question's head ("Plain question", "drawn by the shell": 256 px) would
    otherwise be cut: Links keeps its icon and number alone. The number is up to four digits. */
 @container bar (max-width: 479.98px) {
-  .as-page-bar > .as-links-open:not([hidden]) .as-links-word {
+  .as-page-bar .as-links-open:not([hidden]) .as-links-word {
     display: none;
   }
 
   /* Icon and number alone, closer. */
-  .as-page-bar > .as-links-open:not([hidden]) {
+  .as-page-bar .as-links-open:not([hidden]) {
     gap: var(--space-1);
     padding-inline: 6px;
   }
