@@ -15,7 +15,14 @@
 // A refusal is a value, never an exception, and says nothing of what a link on the path points to.
 
 import { closeSync, constants } from "node:fs";
-import { LINK_VIEW_BYTES, linkFileSegments } from "@askstage/contract";
+import {
+  IWORK_EXTENSIONS,
+  isIworkBytes,
+  LINK_VIEW_BYTES,
+  linkFileExtension,
+  linkFileSegments,
+  ZIP_SIGNATURE,
+} from "@askstage/contract";
 import type {
   LinkFileAccess,
   LinkFileBytes,
@@ -79,6 +86,18 @@ const regular = (fd: number, looks: Looks): boolean => {
   return stat.isFile() && stat.nlink === 1n;
 };
 
+// Whether the open file starts as an iWork document does, a ZIP archive: `key` is also the extension
+// of a private key, and nothing else is handed to the opener under an iWork name (Issue #196). The
+// descriptor is the one the regular-file look was made on, at its start; four bytes are read.
+const looksLikeIwork = (fd: number, looks: Looks): boolean => {
+  const head = Buffer.alloc(ZIP_SIGNATURE.length);
+  const got = looks.read(fd, head, 0, head.length);
+  return isIworkBytes(head.subarray(0, got));
+};
+
+const isIworkName = (segments: readonly string[]): boolean =>
+  (IWORK_EXTENSIONS as readonly string[]).includes(linkFileExtension(segments.at(-1) ?? "") ?? "");
+
 const NOT_A_FILE = { ok: false, reason: "not-a-file" } as const;
 
 // A `not-a-file` for a file that kept changing, or whose change time is ahead of the clock.
@@ -112,7 +131,13 @@ export const linkFilesOf = (
     if (!opened.ok) return opened;
     return withLink(
       opened,
-      ({ fd, path }): LinkFilePath => (regular(fd, looks) ? { ok: true, path } : NOT_A_FILE),
+      ({ fd, path, segments }): LinkFilePath => {
+        if (!regular(fd, looks)) return NOT_A_FILE;
+        if (isIworkName(segments) && !looksLikeIwork(fd, looks)) {
+          return { ok: false, reason: "not-iwork" };
+        }
+        return { ok: true, path };
+      },
       NOT_A_FILE,
     );
   };

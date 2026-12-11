@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   checkLink,
+  isIworkBytes,
   LINK_EXTENSIONS,
   LINK_VIEW_BYTES,
   linkFileFault,
@@ -553,9 +554,40 @@ describe("a source file (1.4)", () => {
       expect(linkKind({ file: `a/b.${type}` })).toBe("document");
       expect(linkKind({ file: `a/b.${type.toUpperCase()}` })).toBe("document");
     }
-    // The type `key` is Keynote's, by its extension alone: the grammar does not tell a Keynote file
-    // from any other file that ends in `.key`.
     expect(linkFileFault("talks/launch.key")).toBeUndefined();
+  });
+
+  test("Issue #196: an iWork name is held to a source file's name rules: no dotfile, no dot folder, no secret, no lock", () => {
+    for (const file of [
+      "secrets/deck.key",
+      "credentials.pages",
+      "a/service-account.numbers",
+      "a/passwords.key",
+      ".ssh/x.key",
+      "a/.gnupg/x.key",
+      ".hidden.numbers",
+      "a/.deck.pages",
+      "deck.lock.key",
+    ]) {
+      const fault = linkFileFault(file);
+      expect({ file, refused: fault !== undefined }).toEqual({ file, refused: true });
+    }
+    expect(linkFileFault("secrets/deck.key")).toContain("an iWork document");
+    // What the name does not say is left to the look at the file's first bytes, when it is opened.
+    expect(linkFileFault("id_rsa.key")).toBeUndefined();
+    expect(linkFileFault("keyboard.numbers")).toBeUndefined();
+  });
+
+  test("Issue #196: only a ZIP archive's first four bytes pass for an iWork document", () => {
+    expect(isIworkBytes(Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 0x14]))).toBe(true);
+    for (const bytes of [
+      new TextEncoder().encode("-----BEGIN PRIVATE KEY-----"),
+      new Uint8Array(),
+      Uint8Array.from([0x50, 0x4b, 0x03]),
+      Uint8Array.from([0x50, 0x4b, 0x05, 0x06]),
+    ]) {
+      expect(isIworkBytes(bytes)).toBe(false);
+    }
   });
 
   test("F12: a source file in a dotfile or a dot folder, or a lock file, is refused", () => {

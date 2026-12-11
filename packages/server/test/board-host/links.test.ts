@@ -265,6 +265,17 @@ describe("open", () => {
     });
   });
 
+  test("Issue #196: an iWork file whose bytes are no ZIP archive is refused as link-not-iwork, with no path in the detail, and nothing is started", async () => {
+    await withBoard(async ({ host, board, keys, paths }) => {
+      host.linkFiles.write("docs/figures.xlsx", "not-iwork");
+      await board.send(shell("open", 1, { key: keys.Figures }));
+      const reply = await refusal(board, 1, "link-not-iwork");
+      expect(reply.detail).toContain("not an iWork document");
+      expect(reply.detail).not.toContain("figures");
+      expect(paths).toEqual([]);
+    });
+  });
+
   test.each([
     ["failed", "open-failed"],
     ["no-opener", "no-opener"],

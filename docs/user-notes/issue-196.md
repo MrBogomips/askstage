@@ -36,6 +36,8 @@ The host must be exactly the service's: `github.com.example.org`, `evilgithub.co
 
 `numbers`, `pages` and `key` (Apple Numbers, Pages and Keynote) may be linked, as documents opened in their application (word: `NUMBERS`, `PAGES`, `KEY`). Only a single file opens. An iWork file saved as a package is a folder, and a folder is refused, as any file that is not a plain file of the project is: the row says "Not opened: the file is no longer there, or is no longer a plain file of the project."
 
+Because `.key` is also the extension of private keys, these three types are held to the rules of a source file's name: a link to a file in a dot folder (`.ssh/x.key`), a dotfile, a lock file or a name that says it holds a secret (`secrets/deck.key`, `credentials.pages`) is refused when the agent declares it. And when the user presses "Open in its application" the session process looks at the file's first four bytes: a single-file iWork document is a ZIP archive and starts `PK\x03\x04`. A PEM key, an empty file or any other content is not opened, and the row says "Not opened: the file is not an iWork document, which is a single file of a ZIP archive. The file is <path>, in your project." (the board message's reason is `link-not-iwork`).
+
 ## Settings
 
 None.

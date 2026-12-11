@@ -54,6 +54,7 @@
         "link-target",
         "link-picture",
         "link-busy",
+        "link-not-iwork",
         "unknown-picture",
         "picture-missing"
       ]

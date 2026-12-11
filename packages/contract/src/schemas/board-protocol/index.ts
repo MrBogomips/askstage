@@ -469,6 +469,9 @@ export type RefusalReason =
   | "link-picture"
   // Minor 1.4: the ask asked for linked files faster than the session process answers them.
   | "link-busy"
+  // Issue #196: an `open` of a Numbers, Pages or Keynote file that is no ZIP archive, as every
+  // single-file iWork document is (a `.key` file may be a private key).
+  | "link-not-iwork"
   // Minor 1.5: the number is not one of the pictures this ask saved in this run.
   | "unknown-picture"
   // Minor 1.5: the picture is no longer there, or no longer a plain file under the media folder.

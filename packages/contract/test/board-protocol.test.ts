@@ -1020,6 +1020,8 @@ describe("refused", () => {
     "link-target",
     "link-picture",
     "link-busy",
+    // Issue #196: an iWork file that is no ZIP archive.
+    "link-not-iwork",
     // Minor 1.5: showing a saved session picture (Issue #92).
     "unknown-picture",
     "picture-missing",

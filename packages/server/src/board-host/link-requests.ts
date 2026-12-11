@@ -66,6 +66,8 @@ const CHANGING: [RefusalReason, string] = [
   "the file kept changing while it was read, or its change time is ahead of the clock: try again once it is written",
 ];
 
+const NOT_IWORK = "the file is not an iWork document: it does not start as a single-file one does";
+
 const readRefusals: Readonly<Record<LinkReadRefusal | "too-large", [RefusalReason, string]>> = {
   "invalid-path": ["link-missing", MISSING],
   "not-found": ["link-missing", MISSING],
@@ -293,8 +295,10 @@ export const openLink = async (
     ]);
   }
   const path = serving.links?.absolutePath(link.file);
-  if (path === undefined || !path.ok) {
-    return refused(request, readRefusals[(path?.reason ?? "not-found") satisfies LinkFileRefusal]);
+  if (path === undefined) return refused(request, readRefusals["not-found"]);
+  if (!path.ok) {
+    if (path.reason === "not-iwork") return refused(request, ["link-not-iwork", NOT_IWORK]);
+    return refused(request, readRefusals[path.reason satisfies LinkFileRefusal]);
   }
   if (serving.opener === undefined) return refused(request, openRefusals["no-opener"]);
   const opening = await serving.opener.open(path.path);

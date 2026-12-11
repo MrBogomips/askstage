@@ -340,6 +340,10 @@ describe("Open in its application", () => {
     ],
     ["open-busy", "Not opened: another file is being opened. Try again in a moment."],
     [
+      "link-not-iwork",
+      "Not opened: the file is not an iWork document, which is a single file of a ZIP archive. The file is docs/note-1.md, in your project.",
+    ],
+    [
       "link-name",
       "Not opened: on this system AskStage opens only files whose path is made of letters, digits, spaces, dots, hyphens and underscores. The file is docs/note-1.md, in your project.",
     ],

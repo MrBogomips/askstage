@@ -78,6 +78,12 @@ export const openRefusal = (reason: string, file: string): Words => {
       ];
     case "open-busy":
       return ["Not opened: another file is being opened. Try again in a moment."];
+    case "link-not-iwork":
+      return [
+        "Not opened: the file is not an iWork document, which is a single file of a ZIP archive. The file is ",
+        { file },
+        ", in your project.",
+      ];
     case "not-local":
       return [NETWORK_NOTE];
     case "unknown-link":

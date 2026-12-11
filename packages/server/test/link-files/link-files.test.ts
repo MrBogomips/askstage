@@ -320,7 +320,7 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
     test("Issue #196: an iWork file (numbers, pages, key) is a single plain file; one saved as a package, which is a folder, is refused", () => {
       const root = project();
       for (const type of ["numbers", "pages", "key"]) {
-        writeFileSync(join(root, "docs", `single.${type}`), "x");
+        writeFileSync(join(root, "docs", `single.${type}`), Buffer.from([0x50, 0x4b, 0x03, 0x04]));
         mkdirSync(join(root, "docs", `package.${type}`));
         // What a package holds is no more reachable than the folder is.
         writeFileSync(join(root, "docs", `package.${type}`, "Index.zip"), "x");
@@ -329,6 +329,42 @@ describe.each(openers)("the link files, with %s", (_name, open) => {
         expect(checkOf(root, `docs/package.${type}`)).toBe("not-a-file");
         expect(pathOf(root, `docs/package.${type}`)).toBe("not-a-file");
       }
+    });
+
+    test("Issue #196: an iWork file is handed to the opener only when it starts as a ZIP archive does: a PEM key, an empty file or anything else is refused", () => {
+      const root = project();
+      mkdirSync(join(root, "secrets"));
+      mkdirSync(join(root, ".ssh"));
+      const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
+      const refusals: Record<string, string | Buffer> = {
+        "docs/id_rsa.key": "-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n",
+        "docs/empty.key": "",
+        "docs/short.numbers": Buffer.from([0x50, 0x4b, 0x03]),
+        "docs/not.pages": "PK is not enough",
+      };
+      for (const [name, content] of Object.entries(refusals))
+        writeFileSync(join(root, name), content);
+      writeFileSync(join(root, "docs", "deck.key"), zip);
+      writeFileSync(join(root, "docs", "budget.numbers"), zip);
+      writeFileSync(join(root, "docs", "memo.PAGES"), zip);
+      writeFileSync(join(root, "secrets", "deck.key"), zip);
+      writeFileSync(join(root, ".ssh", "x.key"), zip);
+      for (const name of Object.keys(refusals)) {
+        // The declaration takes the name; the look at the bytes is made when it is opened.
+        expect(checkOf(root, name)).toBe("ok");
+        expect({ name, result: pathOf(root, name) }).toEqual({ name, result: "not-iwork" });
+      }
+      for (const name of ["docs/deck.key", "docs/budget.numbers", "docs/memo.PAGES"]) {
+        expect({ name, result: pathOf(root, name) }).toEqual({ name, result: "path" });
+      }
+      // By name, refused before any file is looked at, whatever the file holds.
+      expect(checkOf(root, "secrets/deck.key")).toBe("invalid-path");
+      expect(pathOf(root, "secrets/deck.key")).toBe("invalid-path");
+      expect(checkOf(root, ".ssh/x.key")).toBe("invalid-path");
+      expect(pathOf(root, ".ssh/x.key")).toBe("invalid-path");
+      // A file that is not an iWork name is not looked at for it.
+      writeFileSync(join(root, "docs", "plain.pdf"), "no zip");
+      expect(pathOf(root, "docs/plain.pdf")).toBe("path");
     });
 
     test("F2: reads nothing of the file: one over the view's limit, or not text, still has a path", () => {
