@@ -20,6 +20,7 @@ The `chat` event gains an optional `about`: the path of the link, the lines or t
 ## Settings and limits
 
 - No setting. The column's visibility is kept while the board is open, not across reloads.
+- A thread keeps its number while the board is open. After the board is loaded again, the column lists the threads of the last 50 chat messages only, numbered from there.
 - At most 1,000 characters of selected text go with a message; the message itself is 2,000 characters, as always.
 - Talk is for the file the link names. A file reached by following a link inside a document has no column: it is not a link the agent declared.
 
