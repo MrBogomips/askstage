@@ -3,6 +3,7 @@ import type { BoardDocument, BoardLink } from "@askstage/contract";
 import { Window } from "happy-dom";
 import type { ThreadItem } from "../src/shell/chat-model.ts";
 import type { Reply, Request } from "../src/shell/connection.ts";
+import { Passages } from "../src/shell/links/about-model.ts";
 import { Links } from "../src/shell/links/index.ts";
 import { queueDialogClose } from "./queued-close.ts";
 
@@ -233,5 +234,48 @@ describe("questions pinned to a passage (B)", () => {
     expect(one(`[data-thread="${id}"]`).hasAttribute("data-moved")).toBe(true);
     expect(one(`[data-thread="${id}"]`).textContent).toContain("Moved");
     expect(doc.querySelector(".as-pin")).toBeNull();
+  });
+});
+
+describe("what the talk keeps and what it does not resend", () => {
+  test("a thread question that carried a selection does not send the passage again with the next chat message", async () => {
+    await enlarged({});
+    select(block(7));
+    choose(block(7));
+    one('[data-talk="ask-here"]').click();
+    type('[data-talk="pop-text"]', "Why?");
+    one('[data-talk="pop-send"]').click();
+    await later();
+    expect((sent[0] as Extract<Request, { type: "chat" }>).about?.quote).toBe("risk text");
+    expect(one('[data-talk="quote"]').hidden).toBe(true);
+    type('[data-talk="text"]', "And this?");
+    one('[data-talk="send"]').click();
+    await later();
+    const next = sent[1] as Extract<Request, { type: "chat" }>;
+    expect(next.about?.quote).toBeUndefined();
+    expect(next.about?.thread).toBeUndefined();
+  });
+
+  test("a thread keeps its number when it drops out of the board's last messages, and a single line is said as one", async () => {
+    await enlarged({});
+    links.threadChanged([...thread("t-1", "7"), ...thread("t-2", "11")]);
+    const numbers = () =>
+      [...doc.querySelectorAll(".as-tcard")].map(
+        (card) => `${card.getAttribute("data-number")}:${card.getAttribute("data-thread")}`,
+      );
+    expect(numbers()).toEqual(["1:t-1", "2:t-2"]);
+    expect(one('[data-thread="t-1"] .as-tcard-where').textContent).toContain("line 7");
+    // The first thread leaves the window: it stays, numbered as it was.
+    links.threadChanged(thread("t-2", "11").map((item) => ({ ...item, cursor: item.cursor })));
+    expect(numbers()).toEqual(["1:t-1", "2:t-2"]);
+  });
+
+  test("a baseline is not taken while the text is still on its way", () => {
+    const passages = new Passages();
+    const lines = { from: 1, to: 1 };
+    expect(passages.moved("t-1", lines, "")).toBe(false);
+    // The text arrives: that is the baseline, so a first sight is not "moved".
+    expect(passages.moved("t-1", lines, "first")).toBe(false);
+    expect(passages.moved("t-1", lines, "other")).toBe(true);
   });
 });

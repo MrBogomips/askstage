@@ -99,6 +99,11 @@ export const aboutProblem = (about: {
     if (quoteHidesCharacters(quote)) {
       return "a quoted passage holds a character that does not show or that reorders the text";
     }
+    // As the shell makes it: trimmed, with something to read, line ends as `\n`.
+    const made = quoteOf(quote);
+    if (made.text !== quote || made.cut) {
+      return "a quoted passage is trimmed, holds something that shows, and has \\n for line ends";
+    }
   }
   return undefined;
 };

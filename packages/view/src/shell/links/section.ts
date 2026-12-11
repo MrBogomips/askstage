@@ -43,6 +43,7 @@ export const showSection = (
   const inside = new Set(section);
   for (const child of body.children) {
     if (inside.has(child)) child.setAttribute("data-hit", "");
-    else if (alone) child.setAttribute("hidden", "");
+    // A thread's pin is no part of the document: it is hidden with its block by the talk, not here.
+    else if (alone && !child.classList.contains("as-pin")) child.setAttribute("hidden", "");
   }
 };

@@ -158,6 +158,8 @@ describe("the blocks of cited lines", () => {
     expect([...box.children].some((node) => node.hasAttribute("hidden"))).toBe(false);
     expect(box.querySelectorAll("[data-hit]")).toHaveLength(1);
     expect(box.querySelector("[data-fold]")).toBeNull();
+    // The whole file is all in view: nothing is dimmed.
+    expect(box.querySelector("[data-context]")).toBeNull();
   });
 
   test("lines past the end of the file are no citation: nothing is marked or folded", () => {

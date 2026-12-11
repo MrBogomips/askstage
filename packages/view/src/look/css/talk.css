@@ -226,3 +226,12 @@
   right: auto;
   left: 4px;
 }
+
+/* In the enlarged view a row's gutter is wide enough for a pin beside the number. */
+.as-big-main .as-code > div > i {
+  width: 76px;
+}
+
+.as-big-main .as-code > .as-code-gap {
+  padding-left: 90px;
+}

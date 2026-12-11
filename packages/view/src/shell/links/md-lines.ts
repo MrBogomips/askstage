@@ -54,7 +54,8 @@ export const markLines = (
   for (const span of spans) {
     for (const node of span.nodes) {
       if (inside.has(span)) node.setAttribute("data-hit", "");
-      else if (shown.has(span)) node.setAttribute("data-context", "");
+      // The words of the whole file are all in view: no block is dimmed there.
+      else if (alone && shown.has(span)) node.setAttribute("data-context", "");
       else if (alone && near.length > 0) node.setAttribute("hidden", "");
     }
   }

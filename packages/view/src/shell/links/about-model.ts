@@ -1,4 +1,4 @@
-// Talking to the agent about the file in the enlarged view (EXPERIENCE.md, "Links", 7; page contract,
+// Talking to the agent about the file in the enlarged view (EXPERIENCE.md, "Links", 12; page contract,
 // 6.2 and 6.3; Issue #197): the pure part. What a reference reads like, how the lines a selection or a
 // clicked block touches are told from the blocks' own numbers, which messages of the board's thread
 // are threads of this file and what each holds, and whether a thread's lines still hold what they
@@ -151,6 +151,8 @@ export class Passages {
 
   /** Keeps the text of a thread's lines the first time they are seen; says whether they moved since. */
   moved(id: string, lines: LinkLines, text: string): boolean {
+    // A text still on its way is no baseline: nothing is known of the lines yet.
+    if (text === "") return false;
     const now = textAt(text, lines);
     const before = this.#seen.get(id);
     if (before === undefined) {

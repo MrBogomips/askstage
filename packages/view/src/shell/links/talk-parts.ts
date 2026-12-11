@@ -1,5 +1,5 @@
 // The parts of the talk with the agent in the enlarged view, as elements, built apart from the class
-// that wires them (`talk.ts`; EXPERIENCE.md, "Links", 7; DESIGN.md, the enlarged view). What the user,
+// that wires them (`talk.ts`; EXPERIENCE.md, "Links", 12; DESIGN.md, the enlarged view). What the user,
 // the agent or the file wrote goes in as text, in a `bdi` (threat model, T-10 and T-16).
 
 import { el, theirs } from "../dom.ts";
@@ -232,7 +232,13 @@ export const threadCard = (thread: FileThread, moved: boolean, show: () => void)
   const where = el("button", { type: "button", class: "as-btn as-quiet as-tcard-where" });
   where.append(
     el("span", { class: "as-tcard-number" }, String(thread.number)),
-    ` · ${thread.lines === undefined ? "" : `lines ${linesText(thread.lines)}`}`,
+    ` · ${
+      thread.lines === undefined
+        ? ""
+        : thread.lines.from === thread.lines.to
+          ? `line ${thread.lines.from}`
+          : `lines ${linesText(thread.lines)}`
+    }`,
   );
   where.setAttribute("aria-label", `${TALK.show}: thread ${thread.number}`);
   where.addEventListener("click", show);

@@ -1,4 +1,4 @@
-// The enlarged view (EXPERIENCE.md, "Links", 7; DESIGN.md, the Markdown view; Issue #197): the file
+// The enlarged view (EXPERIENCE.md, "Links", 11; DESIGN.md, the Markdown view; Issue #197): the file
 // the reference pane shows, in a large modal dialog of its own, at a reading width. It is one
 // container more of the one view, as the pane and the dialog are: the head, the body and the bar are
 // moved into it, so there is no second renderer and no second set of controls. The dialog holds the

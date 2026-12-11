@@ -76,6 +76,7 @@
 }
 
 .as-doc-fold {
+  user-select: none;
   margin: var(--space-3) 0;
   padding: 2px 0;
   border-top: 1px dashed var(--line);
@@ -122,6 +123,7 @@
 }
 
 .as-code > .as-code-gap {
+  user-select: none;
   padding: 4px 0 4px 58px;
   color: var(--muted);
   font-size: 11px;

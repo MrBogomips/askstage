@@ -1,4 +1,4 @@
-// Talking to the agent about the file in the enlarged view (EXPERIENCE.md, "Links", 7; page contract,
+// Talking to the agent about the file in the enlarged view (EXPERIENCE.md, "Links", 12; page contract,
 // 6.2 and 6.3; threat model, T-16; Issue #197), two ways in one column at the right of the modal:
 //
 // - the ask's chat, the same thread as the board's, whose composer carries a reference, "About:
@@ -101,6 +101,9 @@ export class Talk {
   #thread: readonly ThreadItem[] = [];
   /** What the column and the pins were last drawn from: a state that changes nothing of them redraws nothing. */
   #drawn = "";
+  /** The threads of each file seen, by ID, with the number each took (see `#threadsOf`). */
+  readonly #known = new Map<string, Map<string, FileThread>>();
+  #pinThreads: readonly FileThread[] = [];
   #chosen: Chosen | undefined;
   /** The reference was removed by its cross: the message goes with no file until the user chooses again. */
   #removed = false;
@@ -129,6 +132,8 @@ export class Talk {
       void this.#sendChat();
     });
     this.#ask.addEventListener("click", () => this.#openPop());
+    // The window changed: what lies where the pins were has moved.
+    globalThis.addEventListener?.("resize", () => this.repin());
     this.#pop.cancel.addEventListener("click", () => this.#closePop());
     this.#pop.send.addEventListener("click", () => void this.#sendThread());
     this.#pop.text.addEventListener("keydown", (event) => {
@@ -225,7 +230,8 @@ export class Talk {
     const parts = this.#parts;
     const ctx = this.#context();
     const file = ctx?.link.file;
-    const threads = ctx === undefined || file === undefined ? [] : threadsOf(this.#thread, file);
+    const threads = ctx === undefined || file === undefined ? [] : this.#threadsOf(file);
+    this.#pinThreads = threads;
     const moved = threads.map((thread) => this.#moved(thread, ctx));
     const signature = JSON.stringify([threads, moved]);
     if (signature === this.#drawn) return;
@@ -239,6 +245,28 @@ export class Talk {
       ),
     );
     this.#drawPins(threads, ctx);
+  }
+
+  /**
+   * The threads of `file`, numbered in the order they were first seen here, and kept once seen: the
+   * board's thread holds its last messages only, so an old thread would drop out of the window and
+   * the numbers after it would shift. What this page has seen stays, with its number, until the
+   * shell is loaded again (then the window is all there is).
+   */
+  #threadsOf(file: string): readonly FileThread[] {
+    const seen = this.#known.get(file) ?? new Map<string, FileThread>();
+    this.#known.set(file, seen);
+    for (const thread of threadsOf(this.#thread, file)) {
+      const number = seen.get(thread.id)?.number ?? seen.size + 1;
+      seen.set(thread.id, { ...thread, number });
+    }
+    return [...seen.values()];
+  }
+
+  /** The pins are laid again where the blocks now are: a picture loaded, or the window changed. */
+  repin(): void {
+    const ctx = this.#context();
+    if (ctx !== undefined) this.#drawPins(this.#pinThreads, ctx);
   }
 
   /** Whether the lines of a thread no longer hold what they held when it was asked about (kept in memory only). */
@@ -265,7 +293,8 @@ export class Talk {
       const node = ctx.body.querySelector<HTMLElement>(
         `[data-from="${from}"], [data-line="${from}"]`,
       );
-      if (node === null) continue;
+      // A block folded away has no place to hold a pin.
+      if (node === null || node.closest("[hidden]") !== null) continue;
       const pin = el("i", {
         class: "as-pin",
         "data-pin": held.map((thread) => thread.number).join("·"),
@@ -510,6 +539,9 @@ export class Talk {
     }
     // The lines hold what they held when it was asked: kept in the shell's memory, never sent.
     this.#passages.remember(id, chosen.lines, ctx.text);
+    // The passage went with the question: the chat's reference stays, the text does not go again.
+    if (this.#chosen !== undefined) this.#chosen = { lines: this.#chosen.lines, cut: false };
+    this.#drawChip();
     this.#closePop();
     this.tab("threads");
   }

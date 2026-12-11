@@ -769,7 +769,6 @@ export class MarkdownView {
       );
     }
     if (placed?.hit !== undefined && this.#whole) placed.hit.scrollIntoView({ block: "center" });
-    this.#syncTalk();
     // The document's links came after the pane's controls were held: they are held for the rest of it.
     if (this.#fresh.active) this.#freshHold();
     const heading =
@@ -780,6 +779,8 @@ export class MarkdownView {
       this.#toHeading(`#${at.fragment}`);
       this.#holdHeading = this.#headings?.find(`#${at.fragment}`);
     } else if (at.keep > 0) this.#holdAt = at.keep;
+    // The talk's pins are laid once the blocks are marked and the section is shown.
+    this.#syncTalk();
     // A picture in a block that is folded away is not asked for.
     const pictures =
       lines === undefined
@@ -790,7 +791,12 @@ export class MarkdownView {
       key,
       (target) => this.#deps.picture(key, via, target),
       () => mine === this.#reads,
-      (img) => img.addEventListener("load", () => this.#holdPlace(mine)),
+      (img) =>
+        img.addEventListener("load", () => {
+          this.#holdPlace(mine);
+          // The picture moved what lies below it: the pins are laid again.
+          this.#talk?.repin();
+        }),
       (ms) => new Promise((done) => (this.#deps.clock ?? systemHoldClock).after(ms, done)),
     );
   }

@@ -97,6 +97,10 @@ describe("the quote of a selection", () => {
       expect(aboutProblem({ quote: bad })).toBeDefined();
     }
     expect(aboutProblem({ quote: "one\n\ttwo" })).toBeUndefined();
+    // Blank, untrimmed or with other line ends: nothing the shell would have made.
+    for (const bad of ["   ", " ", " a", "a ", "a\n", "\ta", "a\r\nb"]) {
+      expect(aboutProblem({ quote: bad })).toBeDefined();
+    }
   });
 });
 
