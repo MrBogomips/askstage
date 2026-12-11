@@ -4,6 +4,8 @@ description: "Leggi una specifica a cui l'agente rimanda, apri un documento nell
 ---
 
 import { Picture } from "astro:assets";
+import linkKindsDark from "../../../assets/screenshots/link-kinds-dark.png";
+import linkKindsLight from "../../../assets/screenshots/link-kinds-light.png";
 import fileFormattedDark from "../../../assets/screenshots/file-formatted-dark.png";
 import fileFormattedLight from "../../../assets/screenshots/file-formatted-light.png";
 import fileChatDark from "../../../assets/screenshots/file-chat-dark.png";
@@ -62,6 +64,9 @@ Una citazione e una riga della finestra Links dicono che cos'è il link prima ch
 - **Ogni altro indirizzo web** mostra il globo.
 
 Passa il cursore su una citazione, o raggiungila con il tasto Tab, per vederne il dettaglio: che cos'è (per esempio "GitHub pull request #232"), il repository, il progetto o il sito, il percorso con la sezione o le righe a cui punta, la destinazione completa e dove si apre. La freccia ↗ indica un link che si apre fuori dalla bacheca.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={linkKindsDark} alt="Il testo di una domanda con le sue citazioni: TS the handler, il simbolo Markdown sulla specifica, GitHub PR the timeout PR, Jira KES-418, XLSX the capacity sheet; il tooltip della pull request mostra GitHub pull request #232, il repository e l'indirizzo" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={linkKindsLight} alt="Il testo di una domanda con le sue citazioni: TS the handler, il simbolo Markdown sulla specifica, GitHub PR the timeout PR, Jira KES-418, XLSX the capacity sheet; il tooltip della pull request mostra GitHub pull request #232, il repository e l'indirizzo" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ### <a id="services" />Servizi noti
 

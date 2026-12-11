@@ -4,6 +4,8 @@ description: "Read a specification the agent points to, open a document in its a
 ---
 
 import { Picture } from "astro:assets";
+import linkKindsDark from "../../assets/screenshots/link-kinds-dark.png";
+import linkKindsLight from "../../assets/screenshots/link-kinds-light.png";
 import fileFormattedDark from "../../assets/screenshots/file-formatted-dark.png";
 import fileFormattedLight from "../../assets/screenshots/file-formatted-light.png";
 import fileChatDark from "../../assets/screenshots/file-chat-dark.png";
@@ -62,6 +64,9 @@ A citation and a row of the Links dialog say what the link is before you open it
 - **Any other web address** shows the globe.
 
 Hover over a citation, or reach it with the Tab key, to see its details: what it is (such as "GitHub pull request #232"), the repository, project or site, the path with the section or lines it points to, the full target, and where it opens. The ↗ arrow marks a link that opens outside the board.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={linkKindsDark} alt="A question's text with its citations: TS the handler, the Markdown mark on the spec, GitHub PR the timeout PR, Jira KES-418, XLSX the capacity sheet; the tooltip of the pull request shows GitHub pull request #232, its repository and its address" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={linkKindsLight} alt="A question's text with its citations: TS the handler, the Markdown mark on the spec, GitHub PR the timeout PR, Jira KES-418, XLSX the capacity sheet; the tooltip of the pull request shows GitHub pull request #232, its repository and its address" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ### <a id="services" />Known services
 
