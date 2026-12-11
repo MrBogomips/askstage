@@ -1,6 +1,6 @@
 # AskStage: page contract
 
-Version 1.7 (version 1 **frozen** on 2026-12-06; 1.1 to 1.7 add without changing it; 1.6 is Issue #196's) · evidence: the claims, first asserted by the spike in Chromium 159, now held by the shell's and the session process's tests (section 10)
+Version 1.8 (version 1 **frozen** on 2026-12-06; 1.1 to 1.8 add to it, and 1.3 and 1.8 narrow it as section 1 allows for security; 1.6 is Issue #196's) · evidence: the claims, first asserted by the spike in Chromium 159, now held by the shell's and the session process's tests (section 10)
 
 This is the contract between a page an agent writes and the AskStage shell: how the agent declares questions and pages, what a page's document may do, the five messages between page and shell, and what the five tools carry for pages. It is the one public interface of AskStage: a page written against version 1 works in every shell that serves version 1.
 
@@ -29,6 +29,8 @@ Change note, 2026-12-11 (Issue #196; the PO's decisions on the mockup of 2026-12
 Change note, 2026-12-11 (Issue #197; the PO's approval of the file view's mockups): version 1.7, after 1.6 (Issue #196), adds to the chat: the event `chat` of `collect` takes an optional `about`, and the `update` action `reply` an optional `thread` (sections 6.2 and 6.3). `about` says which file a message of the user is about and what the user chose in it: the path of a declared link, the lines or the heading, the passage the user selected (at most 1,000 characters) and, for a question pinned to a passage, a thread's ID, which a reply may name so that it shows in that thread of the board. It is an addition: an agent that knows nothing of it ignores the field, and a message without it is a chat message as before. It amends [F6] (below, marked "Was:"): a message about a file is the one thing of a link that reaches the agent, and only by the user's own act, with the file's path (never a number) and only text the user selected. A page is told nothing. The board protocol's version is 1.8, the input format's 1.3 and the output format's 1.1. The claim [F14] is new.
 
 Change note, 2026-12-11 (Issues #204, #205 and #208): the shell no longer draws an answers drawer or its tab over the page frame; "Send" is one place, the review that the header's "Review and send (n)" opens, and Postpone and Decline… are icon buttons in the frame's head line. The advice of section 4 to leave the frame's bottom edge near its right corner clear no longer applies. No message, field, limit or claim of a page changed, and the version stays 1.7.
+
+Change note, 2026-12-11 (Issue #211; the PO's decision that silent send is always on, #206, and that one act gives one answer): version 1.8 makes a page's `answer` need the user's act. An interaction on a page is not an answer: a page hands over `answer` only from an explicit act of confirmation, a confirm control of its own, and the shell takes it only while the browser shows a transient user activation and the page's frame holds the focus, the mechanism `cite` already uses (section 5.7), and takes one answer for each act, of any question. Otherwise it refuses with the new reason `no-user-act` (section 5.2), told as every refusal is. This narrows what a version 1 page may do, which section 1 allows when it closes an area of `threat-model.md`: it closes the part of T-4 that rested on the user's looking at an answer before "Send" (silent send shows none) and says in T-4 and T-16 what it does not prove. A major is not taken: a page lives for one session, the skill that ships with the shell tells the agent how to write one, and what a page already written loses is its answers handed over without a click, which now come back in `state` as not held, so that the page draws what the shell holds. `value` stays any JSON within the limits of section 5.2. Section 4.6 says what a page does; no field, no message type and no limit changed. Was: a page handed over an answer "as soon as the user's input makes one", and the shell took any that was well formed.
 
 ## 1. What is frozen, and how it may change
 
@@ -317,7 +319,7 @@ What this means, and what it does not:
 ### 4.6 What a page author must do
 
 - Say `ready` once the page can take messages, and build what it shows from `state`, every time (section 5).
-- Hand over each answer with `answer` in the handler of the user's input, as soon as that input makes one. Not on a timer and not in bursts: the shell keeps the last answer of a question, may drop the ones in between, and holds "Send" for a moment after each change (section 5.2). What the shell has shown at the user's click is what is sent: the review that the header's "Review and send (n)" opens.
+- Hand over an `answer` only from an explicit act of confirmation: a confirm control of the page, drawn from `state`, whose click handler calls `answer` and whose label and `summary` say what is being confirmed (a button that is itself the choice, one for each option, is one). An interaction on a page (a slider's move, a key typed, a choice, a default) is not an answer: it changes what the page draws, and the user confirms it. Never on a timer, on load, on `state` or in bursts: the shell takes an `answer` only while the user has just acted in the page (section 5.2), takes one for each act, of any question, and refuses the rest with `no-user-act`; a page with several questions has a confirm control for each, and the user presses them one after another. `value` is free JSON within the limits of section 5.2: the agent puts in it what it needs. A page draws what the shell holds from `state`, never from what it posted, and the agent trusts only what reaches it through `collect`, never what a page shows or does (section 6.3). The review that the header's "Review and send (n)" opens sends what it has shown, and leaves out an answer that changed in the last second (section 5.2).
 - Accept a message only when `event.source === window.parent`.
 - Make no "Send", "Postpone", "Decline", "Close" or chat control: those are the shell's, and the user is told to trust only the shell's.
 - The frame keeps its height: no shell control lies over it, and the review is a dialog over the whole board. Of the shell, the shell draws over the page frame only the recess shadow and, while a pointer rests on or the keyboard focuses Postpone or Decline… in the head line above the frame, their tooltip, which take no input. There is no reserved corner (Issue #208).
@@ -359,8 +361,11 @@ The page is loaded and listening. The shell answers with `state`. A page that ne
 
 An `answer` makes a **draft**. It replaces the earlier draft of the same question. Nothing reaches the agent until the user sends it from the shell [D4].
 
+An `answer` stands for an act of the user (from 1.8). The shell takes it only while the user has just acted in the page, and tells the page nothing of why it did not (below). `value: null`, a withdrawal, is an answer in this: it needs an act too.
+
 What the shell does with a page's answers, which an author must allow for:
 
+- **It takes an answer on the user's act, one for each act** [D12]. The shell cannot see a click inside the page's frame, so it uses what the browser gives, as for a citation (section 5.7; AD-18): its own *transient user activation* (`navigator.userActivation.isActive`: a real click or key in the frame raises it in every ancestor window, a script's `postMessage` does not, and it lapses after about five seconds, measured in Chromium) and that the frame holds the focus (`document.activeElement` is the page's frame), so that a click elsewhere in the shell, which raises the activation too, does not count. A browser with no `navigator.userActivation` takes no answer. After it takes an answer it takes no other, of this question or another, until it has seen the activation lapse (it looks on each answer and on a short timer while the latch is set), so a page that posts several answers from one click gets the first, and one that takes the focus back inside the same activation gets nothing more. The price is that a second answer, given within about five seconds of the user's last act in the page, is refused: the page, told by `state` that the shell does not hold it, shows it so, and the user confirms again a moment later; the notice says what the page sent. The latch is the answers' own: it does not use up the citation's, and the user's act that gave a citation may give an answer too. The check comes after the others of the table, so an answer refused for another reason does not use the act. What it does not prove: that the act was on the confirm control, or in the page at all. Any click or key of the user while the page holds the focus lets the page hand over one answer, and in Firefox a page that the user never clicked can take the focus by itself, so there a click on the shell is enough (`threat-model.md`, T-4 and T-16). It does stop an answer made by a timer, by a default the user never touched, by a library, or by a script that acts without an act of the user.
 - **It keeps the last.** The shell passes on one answer of a page at a time (one every 150 ms in the shell, whatever the number of the page's questions); of the answers that arrive meanwhile each question keeps only its last [D9]. Posting an answer does not mean the shell took it: `state` says what it holds.
 - **It leaves out an answer changed a moment ago.** When a page hands over or changes an answer, the review, if opened within the next second, leaves that answer out and names it; the review that lists an answer does not change while it is open. Once the user has read an answer's value, every later change to that answer is marked until the user looks again [D8]. The value view spells out characters that do not show [D2]. A page that keeps changing an answer keeps that answer out of the review and nothing else [D9].
 - **It sends what was shown.** "Send" names the answers as the shell shows them: the review's Send, which is the only one, acts only once a second has passed from the review's opening and each of the answers has been in view in it; the header's "Review and send (n)" opens it and sends nothing itself. If the session process holds another one by then, nothing is sent [D8].
@@ -378,6 +383,7 @@ The shell refuses a message and tells the agent nothing. A `cite` that is droppe
 | `closed` | the ask is closed [D6] |
 | `outdated-page` | the frame shows a revision that an `update` has replaced, or a page that no longer has the question [D10] |
 | `outdated-question` | the agent changed the question after the shell last drew it [D10] |
+| `no-user-act` | the user has not just acted in the page: the browser shows no transient user activation, or the page's frame does not hold the focus, or the act has already given an answer (from 1.8) [D12] |
 
 ### 5.3 `state` (shell to page)
 
@@ -421,6 +427,8 @@ The ask was closed, by the user or by the agent (`reason` is the agent's, and is
 - **Closing.** Section 5.4.
 
 ### 5.6 A complete page
+
+Each button is the choice itself, so its click is the act of confirmation (section 4.6); a page whose input only prepares an answer (a slider, a field) adds a confirm control whose click calls `answer`.
 
 ```html
 <!doctype html>
@@ -525,7 +533,7 @@ The input, the waiting and the paging are those of the `collect` input schema (`
 - When the agent closed, the result has the state `closed` and `closed: { by: "agent" }` and no event.
 - **Nothing a page did without the user reaches the agent**: no draft, no count of drafts, no refused message [D4, D6].
 - **Nothing about a link reaches the agent but a message about a file**: not that the user opened one, read one, or could not [F6]. What reaches it is what the user says: a chat message with `about`, sent by the user's own act, naming a link of the ask, and the text the user selected [F14]. Was: nothing about a link reached the agent, in any form.
-- An agent treats a `value` with `source: "page"` as the output of a program, checks it against what its page can produce, and acts on `value`, not on `summary`.
+- An agent treats a `value` with `source: "page"` as the output of a program, checks it against what its page can produce, and acts on `value`, not on `summary`. Since 1.8 the value stands for an act of the user in the page, which the shell cannot tell from a click elsewhere in it (section 5.2); the agent trusts what reaches it through `collect`, never what a page shows or does.
 
 ### 6.4 `fetch`
 
@@ -568,6 +576,7 @@ The contract does not depend on a secure context: the ticketed frame, the bridge
 
 Choices this document makes that no decision fixed. Each can be widened later without breaking a page.
 
+- A page's answer (1.8): the shell takes one for each act of the user, of any question, rather than one for each question. Per question would let one click fill every question of a page, which is what the guard is for; the price is that the user's second confirm within about five seconds is refused and repeated (section 5.2). A withdrawal is an answer in this. The latch is separate from the citation's, so that a citation does not starve an answer.
 - `'unsafe-eval'` is allowed: with inline script allowed it adds nothing a page could not already do, and libraries need it.
 - Fonts may come from the three CDN hosts, because their style sheets point to fonts there; media may be `data:` or `blob:` like images. Workers are not allowed [B3].
 - `webrtc 'block'` stays in the policy although no browser enforces it yet.
