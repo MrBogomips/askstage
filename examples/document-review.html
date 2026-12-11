@@ -132,7 +132,7 @@
       state?.closed ? "This session is closed."
       : question?.status === "answered" ? "Sent. The answer is final."
       : question?.status === "declined" ? "Declined."
-      : typed.size > 0 ? (value ? "Comments changed: press your decision again to confirm them." : "Approve or ask for changes to answer with your comments.")
+      : typed.size > 0 ? (value ? "Comments changed: press your decision again to confirm them (just after a decision, wait a few seconds first)." : "Approve or ask for changes to answer with your comments.")
       : value ? "Confirmed. Ready to send: use “Review and send” in the header." : "Approve or ask for changes to answer.";
   }
 

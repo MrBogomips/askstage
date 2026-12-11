@@ -429,7 +429,7 @@ class Loaded {
       if (this.answers(before).length > 0) {
         answering.add(controlKey(element));
         // The user's input on a field changes what the page shows; an answer goes only from a click
-        // on a control (page contract, 4.6), since the shell takes one for each act of the user.
+        // on a control (page contract, 4.6), since the shell takes an answer only on the user's act.
         const problem =
           "hands over an answer on a field's input: an answer goes only from a confirm control's click";
         if (input && !problems.includes(problem)) problems.push(problem);

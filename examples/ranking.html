@@ -141,7 +141,7 @@
       state?.closed ? "This session is closed."
       : question?.status === "answered" ? "Sent. The answer is final."
       : question?.status === "declined" ? "Declined."
-      : moved ? "Not confirmed yet: press Confirm to answer."
+      : moved ? "Not confirmed yet: press Confirm (just after a Confirm, wait a few seconds first)."
       : held ? "Confirmed. Ready to send: use “Review and send” in the header." : "Not answered yet.";
   }
 
