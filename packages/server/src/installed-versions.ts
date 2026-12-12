@@ -17,7 +17,7 @@ import type { PluginUpdate } from "@askstage/contract";
 import { compareVersions } from "./core/index.ts";
 
 /** The most entries read from the plugin's parent folder; a longer folder is not an install layout. */
-export const ENTRIES_MAX = 64;
+export const ENTRIES_MAX = 256;
 
 // Three numbers, as a release names its folder; a pre-release or a build is not a version to offer.
 const PLAIN_VERSION = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;

@@ -57,11 +57,11 @@ the board on `127.0.0.1`.
   page, but what the user says in a chat message about a file (`about`, Issue #197): `shell-commands.ts` (`aboutOf`) turns the link's number into its path, holds the parts to a citation's grammar (`contract/src/page/about.ts`) and logs the event; `log.ts` indexes the thread IDs a reply may name (`updates.ts`). `snapshot` lists links by name and target.
 - **The update state** (Issue #229; board protocol 1.9). `packages/server/src/installed-versions.ts`
   tells whether a newer version of the plugin is already on the machine, for the status bar,
-  with no request: it is the one read the session process makes outside the project and its
-  folders, and it reads names, never content. The entry point gives the running bundle's own path
+  with no request: it is the session process's only look into the plugin's install area, a
+  listing of names, never of content. The entry point gives the running bundle's own path
   (`import.meta.url`; no environment variable or argument reaches it). Only when the bundle is at
   `<root>/dist/` and the root's folder is named for the running version does it list the root's
-  parent: one directory handle, at most `ENTRIES_MAX` (64) entries, real folders whose names are three
+  parent: one directory handle, at most `ENTRIES_MAX` (256) entries, real folders whose names are three
   plain numbers, the running version's own among them; anything else, or any error, is "not known"
   and the state is left out. `AskCore` and the board host never see a path: the board host asks a
   function once for each connect, and the opening state's `update` carries `current` or `newer` with a
