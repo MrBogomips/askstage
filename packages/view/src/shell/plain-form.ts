@@ -150,7 +150,9 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
     note.title = "hidden" in reading ? hiddenTitle(free.value) : "";
     hiddenShown = "hidden" in reading;
   };
-  if (kept !== undefined) showNote(readPlain(plain, chosen, free.value));
+  // Text the box holds when it is drawn (kept, or carried across a drawing) is read as typed text is:
+  // one that holds a character that does not show gets its line from the start.
+  if (free.value !== "") showNote(readPlain(plain, chosen, free.value));
   const changed = () => {
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(chosen.has(button.dataset.option ?? "")));

@@ -703,6 +703,10 @@ describe("D11: the plain form keeps what the user did", () => {
       async () => ((await board.part("plain-note").textContent()) ?? "").includes("U+200F"),
       "the line naming the mark",
     );
+    // The shell withheld the draft: the session refused nothing (a refusal would have answered by
+    // now), and the box holds what was typed.
+    await board.page.waitForTimeout(300);
+    expect(await board.shown("send-note")).toBe(false);
     expect(await board.part("plain-free").inputValue()).toBe(typed);
     expect(board.draftOf("regions")).toBeUndefined();
     await board.part("plain-free").fill("keepthis");

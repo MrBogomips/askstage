@@ -129,9 +129,10 @@ describe("the free text of a plain answer is the user's own", () => {
     expect(one?.draft?.value).toEqual({ options: ["a"], text: "fine" });
   });
 
-  test("line breaks, tabs and an emoji with its joiner are kept as typed", async () => {
+  test("line breaks, tabs, an emoji with its joiner and a subdivision flag are kept as typed", async () => {
     const { core } = await shapes();
-    const text = "first\n\tsecond\n\u{1F469}\u200D\u{1F4BB} done";
+    const flag = "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}";
+    const text = `first\n\tsecond\n\u{1F469}\u200D\u{1F4BB} done ${flag}`;
     expect(refusal(core, "one", { options: [], text })).toBe("ok");
     const [one] = openView(core.board(ASK_ID)).status.questions;
     expect(one?.draft?.value).toEqual({ options: [], text });

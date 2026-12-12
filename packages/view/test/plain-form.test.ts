@@ -224,6 +224,20 @@ describe("the plain question", () => {
     root.remove();
   });
 
+  test("text carried across a drawing with a character that does not show is noted when drawn", () => {
+    const root = plainForm({
+      question: { id: "q", wording: 1, title: "Retention", plain: { text: "?", free: true } },
+      held: { options: [], text: "fine" },
+      readOnly: false,
+      overLong: new OverLongMemory(),
+      typed: "fine\u{E0041}",
+      changed: () => undefined,
+    });
+    expect(part(root, "plain-note").hidden).toBe(false);
+    expect(part(root, "plain-note").textContent).toContain("U+E0041");
+    expect((part(root, "plain-free") as HTMLTextAreaElement).value).toBe("fine\u{E0041}");
+  });
+
   test("shows the answer held: the option chosen and the text typed", () => {
     const root = form(true, { held: { options: ["b"], text: "plus" } });
     expect(options(root).map((o) => o.getAttribute("aria-pressed"))).toEqual(["false", "true"]);

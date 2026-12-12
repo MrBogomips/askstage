@@ -233,6 +233,7 @@ describe("characters that do not show", () => {
     ["an emoji with a variation selector before the joiner", "\u2764\ufe0f\u200d\u{1F525}"],
     ["a skin tone joined to an emoji", "\u{1F469}\u{1F3FD}\u200d\u{1F4BB}"],
     ["a keycap", "Step 1\ufe0f\u20e3"],
+    ["a subdivision flag", "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}"],
     ["a heart with its variation selector", "Thanks \u2764\ufe0f"],
   ])("lets through %s", (_, text) => {
     expect(hidesCharacters(text)).toBe(false);

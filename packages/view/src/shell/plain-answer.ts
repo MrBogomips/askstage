@@ -25,10 +25,11 @@ const cut = (text: string, max: number): string => {
 const JOINERS = new Set(["\u200c", "\u200d", "\ufe0f"]);
 
 /**
- * The text on one line, without the characters the one-line rule refuses: a right-to-left mark
- * from the keyboard or a flag's tag characters would otherwise make the session refuse the summary,
- * and the user could not see what to change. The value keeps the text as typed, and the value view
- * spells them out.
+ * The text on one line, without the characters the one-line rule refuses. A text that holds a
+ * character that does not show never becomes a value (`readPlain` stops it and the form says so),
+ * so what is left to take out is what a text may hold and a summary may not: a subdivision flag's
+ * tag sequence, which the text rule keeps with its flag. The value keeps the text as typed, and the
+ * value view spells such characters out.
  */
 const shownOf = (text: string): string =>
   text
