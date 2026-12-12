@@ -241,8 +241,8 @@
 
 /* Postpone and Decline…: an icon each, as wide as a control is high, with the words in a tooltip
    (`data-tip`) and in the name for a screen reader. The tooltip shows on a pointer resting on the
-   button or on the keyboard's focus, takes no input, and is the one thing the shell draws over the
-   page besides the recess (threat model, T-4). */
+   button or on the keyboard's focus, takes no input, and is, with the zoom controls' own, the one
+   thing the shell draws over the page besides the recess (threat model, T-4). */
 .as-page-tools > .as-page-cmd {
   position: relative;
   justify-content: center;
