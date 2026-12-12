@@ -7,6 +7,8 @@ import { Picture } from "astro:assets";
 import QuestionStates from "../../../components/QuestionStates.astro";
 import headDark from "../../../assets/screenshots/head-line-dark.png";
 import headLight from "../../../assets/screenshots/head-line-light.png";
+import zoomDark from "../../../assets/screenshots/page-zoom-dark.png";
+import zoomLight from "../../../assets/screenshots/page-zoom-light.png";
 import reviewDark from "../../../assets/screenshots/review-dark.png";
 import reviewLight from "../../../assets/screenshots/review-light.png";
 import sendKeysDark from "../../../assets/screenshots/send-keys-dark.png";
@@ -36,6 +38,9 @@ Una pagina che non entra nel suo riquadro, o che è troppo piccola per leggerla,
 
 - **−**, la percentuale e **+** riducono, mostrano la scala e ingrandiscono, a gradini da 40% a 200%. Un clic sulla percentuale riporta a 100%.
 - **Width** ridimensiona la pagina finché la larghezza del contenuto entra nel riquadro. **Whole page** fa lo stesso per larghezza e altezza insieme. Scelgono una percentuale intera, non per forza uno dei gradini.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={zoomDark} alt="La testata della pagina nel tema scuro dopo Whole page: meno, 96%, più, le due icone di adattamento, poi l'orologio, il cerchio barrato e Links; la percentuale mostra il suo nome, Back to 100%" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={zoomLight} alt="La testata della pagina nel tema chiaro dopo Whole page: meno, 96%, più, le due icone di adattamento, poi l'orologio, il cerchio barrato e Links; la percentuale mostra il suo nome, Back to 100%" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 Lo zoom è tuo, non della pagina: cambia solo quanto è grande la pagina disegnata, mai il suo contenuto, e resta per ogni pagina finché la bacheca resta caricata (non dopo un ricaricamento, e non nelle impostazioni di View). Una nuova versione della stessa pagina mantiene la scala. La domanda semplice non ha lo zoom.
 

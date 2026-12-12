@@ -7,6 +7,8 @@ import { Picture } from "astro:assets";
 import QuestionStates from "../../components/QuestionStates.astro";
 import headDark from "../../assets/screenshots/head-line-dark.png";
 import headLight from "../../assets/screenshots/head-line-light.png";
+import zoomDark from "../../assets/screenshots/page-zoom-dark.png";
+import zoomLight from "../../assets/screenshots/page-zoom-light.png";
 import reviewDark from "../../assets/screenshots/review-dark.png";
 import reviewLight from "../../assets/screenshots/review-light.png";
 import sendKeysDark from "../../assets/screenshots/send-keys-dark.png";
@@ -36,6 +38,9 @@ A page that does not fit its frame, or that is too small to read, can be scaled 
 
 - **−**, the percentage and **+** zoom out, show the scale, and zoom in, in steps from 40% to 200%. A click on the percentage goes back to 100%.
 - **Width** scales the page until its content's width fits the frame. **Whole page** does the same for the width and the height together. They choose a whole percent that is not a step.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={zoomDark} alt="The page's head line in the dark theme after Whole page: minus, 96%, plus, the two fit icons, then the clock, the crossed circle and Links; the percentage shows its name, Back to 100%" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={zoomLight} alt="The page's head line in the light theme after Whole page: minus, 96%, plus, the two fit icons, then the clock, the crossed circle and Links; the percentage shows its name, Back to 100%" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 The zoom is yours, not the page's: it changes only how big the page is drawn, never its content, and it is kept for each page for as long as the board stays loaded (not after a reload, and not in the View settings). A new version of the same page keeps its scale. A plain question has no zoom.
 
