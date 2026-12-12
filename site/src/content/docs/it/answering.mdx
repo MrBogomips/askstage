@@ -9,6 +9,10 @@ import headDark from "../../../assets/screenshots/head-line-dark.png";
 import headLight from "../../../assets/screenshots/head-line-light.png";
 import reviewDark from "../../../assets/screenshots/review-dark.png";
 import reviewLight from "../../../assets/screenshots/review-light.png";
+import sendKeysDark from "../../../assets/screenshots/send-keys-dark.png";
+import sendKeysLight from "../../../assets/screenshots/send-keys-light.png";
+import shortcutsDark from "../../../assets/screenshots/shortcuts-dark.png";
+import shortcutsLight from "../../../assets/screenshots/shortcuts-light.png";
 
 Rispondere richiede due passaggi: prima dai la risposta sulla pagina, poi la invii. Finché non la invii, resta una bozza visibile solo a te e alla bacheca.
 
@@ -69,7 +73,31 @@ Con il focus in un punto qualsiasi della bacheca (non dentro una pagina):
 - **Cmd+Invio** (Ctrl+Invio su Windows e Linux) apre la revisione. Nella revisione gli stessi tasti premono Send, ma solo quando andrebbe un clic: non nel primo secondo e non finché una riga non è stata visualizzata.
 - **Cmd+Maiusc+Invio** (Ctrl+Maiusc+Invio) invia subito ogni risposta pronta, **senza la revisione**. Invii valori che non hai aperto: prima dell'invio l'elenco dice solo "Ready to send" o "Ready · changed", senza riepilogo né valore, quindi di una risposta scritta da una pagina non vedi nulla di ciò che contiene. Usalo quando ti fidi della pagina. Una pagina può spostare il focus della tastiera dal suo riquadro alla bacheca, perciò l'invio silenzioso funziona solo dopo un tuo gesto nella bacheca da quando una pagina ha avuto il focus per l'ultima volta: un clic in un punto qualsiasi della bacheca, o il focus che arriva su uno dei suoi controlli. Prima di allora gli stessi tasti aprono la revisione.
 
-L'invio silenzioso lascia fuori una risposta che una pagina ha modificato nell'ultimo secondo, e una nota sopra la pagina dice che cosa è stato inviato e che cosa è rimasto fuori, per esempio "Sent 2 answers without the review: Rollout, Budget." Non fa nulla mentre un menu o una finestra di dialogo è aperta, e un tasto tenuto premuto non invia nulla. Non invia nulla, e lo dice, mentre stai ancora scrivendo nella casella di una domanda semplice e mentre la chat prende il posto dell'elenco in una finestra stretta. Un tasto premuto con il focus dentro una pagina non arriva alla bacheca: fai prima clic nella bacheca, fuori dalla pagina. Il menu Help elenca entrambe le scorciatoie.
+L'invio silenzioso lascia fuori una risposta che una pagina ha modificato nell'ultimo secondo, e una nota sopra la pagina dice che cosa è stato inviato e che cosa è rimasto fuori, per esempio "Sent 2 answers without the review: Rollout, Budget." Non fa nulla mentre un menu o una finestra di dialogo è aperta, e un tasto tenuto premuto non invia nulla. Non invia nulla, e lo dice, mentre stai ancora scrivendo nella casella di una domanda semplice e mentre la chat prende il posto dell'elenco in una finestra stretta. Un tasto premuto con il focus dentro una pagina non arriva alla bacheca: fai prima clic nella bacheca, fuori dalla pagina. I tasti sono mostrati sui pulsanti: "Review and send (n)" porta il suo tasto (Cmd+Invio, oppure Ctrl+Invio), e una nota mostra entrambi i tasti quando ci passi sopra o ci arrivi con Tab; Send nella revisione porta lo stesso tasto e Cancel porta Esc.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sendKeysDark} alt="Review and send (1) nell'intestazione nel tema scuro, con il suo tasto; sotto, la nota che nomina i due tasti: Open the review, Cmd+Invio; Send without the review, Cmd+Maiusc+Invio" widths={[640, 1280]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sendKeysLight} alt="Review and send (1) nell'intestazione nel tema chiaro, con il suo tasto; sotto, la nota che nomina i due tasti: Open the review, Cmd+Invio; Send without the review, Cmd+Maiusc+Invio" widths={[640, 1280]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+#### Gli altri tasti
+
+Con il focus nella bacheca e nessun campo di testo (una casella in cui scrivi), i tasti singoli servono a muoversi. Cmd (Ctrl su Windows e Linux) con Alt e la freccia in giù o in su fa lo stesso ovunque nella bacheca, anche in un campo di testo.
+
+| Tasti | Che cosa fa |
+|---|---|
+| **J** / **K**, o Cmd+Alt+freccia giù / su | La domanda successiva o precedente nell'ordine dell'elenco, tornando all'inizio |
+| da **1** a **9** | Seleziona la domanda da 1 a 9 |
+| **N** | La prossima domanda a cui puoi ancora rispondere (aperta o rimandata) |
+| **P** | Rimanda le domande aperte di questa pagina, come il pulsante Postpone (dopo la sua pausa di un secondo) |
+| **L** | Apre la finestra Links, quando ci sono link |
+| **C** / **A** | Scrivi all'agente nella chat / chiedi modifiche alla domanda sullo schermo |
+| **[** / **]** | Mostra o nasconde l'elenco delle domande / la chat |
+| **?**, o Cmd+/ | Apre l'elenco **Keyboard shortcuts** |
+| **Esc** | Chiude un menu, una finestra di dialogo o il pannello |
+
+Nessun tasto rifiuta una domanda né chiude la sessione. Nessun tasto funziona mentre una finestra di dialogo o un menu è aperto, tranne Esc e i tasti della finestra stessa. Help → **Keyboard shortcuts** apre lo stesso elenco, che dice anche dove i tasti non si sentono: i tasti premuti dentro la pagina di un agente restano alla pagina, quindi fai clic nella bacheca o premi Tab per uscirne.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={shortcutsDark} alt="La finestra Keyboard shortcuts nel tema scuro, sopra la bacheca: i tasti in quattro gruppi, Move, Panels, Answer & send e Agent, poi Help, e una riga in fondo su dove i tasti si sentono" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={shortcutsLight} alt="La finestra Keyboard shortcuts nel tema chiaro, sopra la bacheca: i tasti in quattro gruppi, Move, Panels, Answer & send e Agent, poi Help, e una riga in fondo su dove i tasti si sentono" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="postpone" />Rimandare una domanda
 

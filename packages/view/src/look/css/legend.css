@@ -69,3 +69,65 @@
   color: var(--muted);
   font-size: var(--text-small);
 }
+
+/* The list of keys (Issue #228): a dialog in groups of rows, each a name and its keys; the foot says
+   when the single keys work, and links the documentation. */
+.as-keys {
+  width: min(640px, calc(100% - 32px));
+}
+
+.as-keys-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.as-keys-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-5);
+}
+
+@media (max-width: 599.98px) {
+  .as-keys-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.as-keys-heading {
+  margin: var(--space-3) 0 var(--space-1);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+
+.as-keys-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: var(--text-small);
+}
+
+.as-keys-row > span:last-child {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.as-keys-foot {
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-small);
+}

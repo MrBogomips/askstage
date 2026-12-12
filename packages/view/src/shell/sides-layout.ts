@@ -6,12 +6,13 @@
 
 import type { BoardExtras } from "./board-extras.ts";
 import type { ChatColumn } from "./chat.ts";
+import { SIDES_FROM_PX } from "./collapse-model.ts";
 import { el, part } from "./dom.ts";
 import type { Links } from "./links/index.ts";
 import { miniList } from "./list-mini.ts";
 import { listView } from "./list-view.ts";
 import type { Board } from "./model.ts";
-import { mediaQueries } from "./narrow-model.ts";
+import { LIST_STRIP_UNDER_PX, mediaQueries } from "./narrow-model.ts";
 import { SideControls } from "./sides.ts";
 import { showCurrent } from "./strip-scroll.ts";
 
@@ -60,6 +61,38 @@ export class SidesLayout {
       wide: () => !matchMedia(mediaQueries.chat).matches,
       changed: (open) => this.#referenceChanged(open),
     };
+  }
+
+  /**
+   * Brings the chat into view for the keys that write to the agent: the chat's button in a window
+   * under 700 px wide (the chat in place of the list and the page), the rail's expand control where
+   * the chat is a rail. False when there is no chat to show.
+   */
+  showChat(): boolean {
+    if (matchMedia(mediaQueries.chat).matches) {
+      const toggle = part("chat-toggle");
+      if (toggle.hidden) return false;
+      if (part("root").dataset.chat !== "open") toggle.click();
+      return true;
+    }
+    if (this.sides.chatCollapsed) this.sides.toggle("chat");
+    return true;
+  }
+
+  /**
+   * The keys that show or hide a side do what its collapse control does, where the control exists:
+   * the list's from 480 px wide, and only while the list is the rail (not the strip), the chat's
+   * from 700 px wide.
+   */
+  toggleSide(side: "list" | "chat"): void {
+    if (side === "chat") {
+      if (innerWidth >= SIDES_FROM_PX) this.sides.toggle("chat");
+      return;
+    }
+    const controls = this.sides.listControls;
+    const control = this.sides.listCollapsed ? controls.expand : controls.collapse;
+    if (innerWidth >= LIST_STRIP_UNDER_PX && part("list").contains(control))
+      this.sides.toggle("list");
   }
 
   /** The list in its form, a rail of numbers or the full list. */

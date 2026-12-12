@@ -15,6 +15,8 @@ import { closeQuestion } from "./closing-words.ts";
 import type { Reply, Request } from "./connection.ts";
 import { el, OFFLINE_NOTE, part, say } from "./dom.ts";
 import { drawHeader, endHeader } from "./header-state.ts";
+import { drawKeyHints } from "./key-hints.ts";
+import { chordAria, chordWords, isMac, REVIEW_KEY } from "./key-words.ts";
 import { formOf } from "./list-form.ts";
 import { lookOf } from "./look-of.ts";
 import { boardMenus } from "./menu.ts";
@@ -69,6 +71,7 @@ export class BoardExtras {
   readonly #narrowList = matchMedia(mediaQueries.listStrip);
   readonly #chatPanel: ChatPanel;
   readonly #splitters: Splitters;
+  readonly #mac = isMac();
   #preferences: Preferences = DEFAULT_PREFERENCES;
   #board: Board | undefined;
   #active: string | undefined;
@@ -127,10 +130,8 @@ export class BoardExtras {
       showCurrent(part("strip"));
     });
     part("send-all").addEventListener("click", () => void this.#review());
-    const mac = /Mac|iPhone|iPad/i.test(navigator.platform);
-    for (const key of document.querySelectorAll("[data-mod-key]")) {
-      key.textContent = mac ? "Cmd" : "Ctrl";
-    }
+    const mac = this.#mac;
+    drawKeyHints(mac);
     watchArming(this.#arming, document, window);
     const keys = new SendKeys({
       mac,
@@ -140,11 +141,7 @@ export class BoardExtras {
         if (!button.disabled && !button.hidden) button.click();
       },
       confirmReview,
-      armed: () => {
-        // The frame holding the focus is the page's: whatever armed before is over.
-        if (document.activeElement instanceof HTMLIFrameElement) this.#arming.disarm();
-        return this.#arming.armed;
-      },
+      armed: () => this.armed(),
       typing: () => document.querySelector(`[data-shell="plain"][${UNSENT_ATTRIBUTE}]`) !== null,
       why: (id) => this.#changes.why(id),
       rows: () =>
@@ -160,6 +157,16 @@ export class BoardExtras {
     });
     // The capture phase: the key is read from the state before a dialog's own keys close anything.
     document.addEventListener("keydown", (event) => keys.onKeydown(event), { capture: true });
+  }
+
+  /**
+   * The user has acted in the shell since an agent page last had the focus (`send-arming.ts`): what
+   * the silent Send and the key that postpones wait for.
+   */
+  armed(): boolean {
+    // The frame holding the focus is the page's: whatever armed before is over.
+    if (document.activeElement instanceof HTMLIFrameElement) this.#arming.disarm();
+    return this.#arming.armed;
   }
 
   /**
@@ -415,6 +422,7 @@ export class BoardExtras {
     const board = this.#board;
     if (board === undefined) return;
     if (this.menuClosed()) return say(part("send-note"), MENU_OPEN_NOTE);
+    const mac = this.#mac;
     const { included, held } = this.#split(allRowsOf(board));
     const choice = await askWithList({
       title: "Review and send",
@@ -429,12 +437,13 @@ export class BoardExtras {
       confirmByKey: true,
       note: { text: this.#note, changed: (text) => (this.#note = text) },
       actions: [
-        { value: CANCEL, label: "Cancel" },
+        { value: CANCEL, label: "Cancel", key: { chip: "esc", aria: "Escape" } },
         {
           value: "send",
           label: included.length === 1 ? "Send 1 answer" : `Send ${included.length} answers`,
           primary: true,
           needsAnswers: true,
+          key: { chip: chordWords(mac, REVIEW_KEY), aria: chordAria(mac, REVIEW_KEY) },
         },
       ],
     });

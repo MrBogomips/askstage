@@ -129,7 +129,9 @@ describe("the header's order and controls", () => {
 
   test("the review button is an outline with no answer ready, and the header's one filled control with one", async () => {
     const board = await open("head-send");
-    expect(await board.text("send-all")).toBe("Review and send");
+    expect(await board.part("send-all").locator(".as-btn-label").textContent()).toBe(
+      "Review and send",
+    );
     expect(await board.part("send-all").isDisabled()).toBe(true);
     expect(await board.part("send-all").locator("svg.as-icon").count()).toBe(1);
     expect(await style(board, "send-all", "background-color")).toBe("rgba(0, 0, 0, 0)");
@@ -140,7 +142,12 @@ describe("the header's order and controls", () => {
 
     await board.select("retention");
     await board.page.click('[data-option="d30"]');
-    await until(async () => (await board.text("send-all")) === "Review and send (1)", "the count");
+    await until(
+      async () =>
+        (await board.part("send-all").locator(".as-btn-label").textContent()) ===
+        "Review and send (1)",
+      "the count",
+    );
     expect(await board.part("send-all").isDisabled()).toBe(false);
     expect(await style(board, "send-all", "background-color")).toBe(
       await colourOf(board, "--ink-1"),
@@ -256,6 +263,8 @@ describe("the View menu on the keyboard (EXPERIENCE.md, section 5)", () => {
     expect(await helpItem()).toBe("docs");
     await board.page.keyboard.press("ArrowDown");
     expect(await helpItem()).toBe("legend");
+    await board.page.keyboard.press("ArrowDown");
+    expect(await helpItem()).toBe("keys");
     await board.page.keyboard.press("End");
     expect(await helpItem()).toBe("source");
     await board.page.keyboard.press("Home");

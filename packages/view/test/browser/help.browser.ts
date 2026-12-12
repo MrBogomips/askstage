@@ -52,13 +52,12 @@ const legendWords = (board: Board) =>
   board.part("legend").locator(".as-legend-word").allTextContents();
 
 describe("what the Help menu holds (Issue #76)", () => {
-  test("four groups, each item with an icon, the draft hidden without a draft", async () => {
+  test("three groups, each item with an icon, the draft hidden without a draft", async () => {
     const board = await open("help-groups");
     await board.part("help").click();
     const menu = board.part("help-menu");
     expect(await menu.locator(".as-menu-label").allTextContents()).toEqual([
       "Learn",
-      "Keyboard",
       "Feedback",
       "About",
     ]);
@@ -69,12 +68,12 @@ describe("what the Help menu holds (Issue #76)", () => {
           .filter((item) => (item as HTMLElement).offsetParent !== null)
           .map((item) => item.getAttribute("data-help")),
       );
-    expect(shown).toEqual(["docs", "legend", "bug", "feedback", "source"]);
+    expect(shown).toEqual(["docs", "legend", "keys", "bug", "feedback", "source"]);
     // An icon of the set, 16 px, before the words of every item.
     const icons = await menu
       .locator('[data-shell="help-item"]:visible > .as-icon:first-child')
       .evaluateAll((all) => all.map((icon) => icon.getBoundingClientRect().width));
-    expect(icons).toEqual([16, 16, 16, 16, 16]);
+    expect(icons).toEqual([16, 16, 16, 16, 16, 16]);
     await board.close();
   });
 

@@ -8,8 +8,8 @@ import { type IconName, iconMarkup } from "../icons.ts";
 const link = (help: string, href: string, icon: IconName, label: string): string =>
   `<a data-shell="help-item" data-help="${help}" class="as-menu-item" role="menuitem" href="${href}" target="_blank" rel="noopener noreferrer">${iconMarkup(icon)}<span>${label}</span>${iconMarkup("out", "s")}<span class="as-visually-hidden"> (opens a new tab)</span></a>`;
 
-const item = (help: string, icon: IconName, label: string, extra = ""): string =>
-  `<button data-shell="help-item" data-help="${help}" class="as-menu-item" role="menuitem" type="button"${extra}>${iconMarkup(icon)}<span>${label}</span></button>`;
+const item = (help: string, icon: IconName, label: string, extra = "", after = ""): string =>
+  `<button data-shell="help-item" data-help="${help}" class="as-menu-item" role="menuitem" type="button"${extra}>${iconMarkup(icon)}<span>${label}</span>${after}</button>`;
 
 /** The two items that act on what the line `help-how` says: it is their description. */
 const DESCRIBED = ' aria-describedby="as-help-how"';
@@ -26,7 +26,7 @@ export const VERSION_SLOT = "<span data-version></span>";
 /** Where the build writes the address of the running version's release notes (`fillVersion`). */
 export const RELEASE_NOTES_SLOT = "@release-notes@";
 
-/** The Help menu, in the header: four groups, each item an icon and words (EXPERIENCE.md, Help and the legend). */
+/** The Help menu, in the header: three groups, each item an icon and words (EXPERIENCE.md, Help and the legend). */
 export const HELP_MARKUP = `<span data-shell="help-host" class="as-menu-host">
     <button data-shell="help" class="as-btn as-quiet" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-help-menu">${iconMarkup("help")}<span class="as-btn-label">Help</span></button>
     <div data-shell="help-menu" id="as-help-menu" class="as-menu as-help-menu" role="menu" aria-label="Help" hidden>
@@ -34,9 +34,8 @@ export const HELP_MARKUP = `<span data-shell="help-host" class="as-menu-host">
       <div role="group" aria-labelledby="as-help-learn">
         ${link("docs", DOCS_URL, "book", 'How <span class="as-name">AskStage</span> works')}
         ${item("legend", "legend", "What the marks mean")}
+        ${item("keys", "keyboard", "Keyboard shortcuts", ' aria-keyshortcuts="?"', '<kbd class="as-key" aria-hidden="true">?</kbd>')}
       </div>
-      <p class="as-menu-label" id="as-help-keys">Keyboard</p>
-      <p data-shell="help-keys" class="as-menu-text"><b><span data-mod-key>Ctrl</span>+Enter</b> opens Review and send; in the review it sends. <b><span data-mod-key>Ctrl</span>+Shift+Enter</b> sends the ready answers without the review, after you have clicked or tabbed to a control of the board (a page can pull the focus out of its frame, so before that it opens the review). Neither works while the focus is inside an agent's page.</p>
       <p class="as-menu-label" id="as-help-feedback">Feedback</p>
       <p data-shell="help-how" id="as-help-how" class="as-menu-text">${HELP_HOW.open}</p>
       <div role="group" aria-labelledby="as-help-feedback">

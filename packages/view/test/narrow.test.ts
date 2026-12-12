@@ -55,7 +55,7 @@ describe("the style sheets and the script share the numbers", () => {
     );
   });
 
-  test("the header's sheet writes the same queries, and its own widths: 1440, 900 and 600 px", async () => {
+  test("the header's sheet writes the same queries, and its own widths: 1440, 1100, 900 and 600 px", async () => {
     const css = await sheet("header.css");
     for (const query of [mediaQueries.chat, mediaQueries.listStrip]) {
       expect(css).toContain(`@media ${query}`);
@@ -76,6 +76,7 @@ describe("the style sheets and the script share the numbers", () => {
         "max width 599.98",
         "max width 699.98",
         "max width 899.98",
+        "max width 1099.98",
         "max width 1439.98",
         "min height 520",
         "min width 900",

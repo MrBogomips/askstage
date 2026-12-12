@@ -30,6 +30,8 @@ export type HelpDeps = {
   readonly openDraft: () => void;
   /** Opens the legend of the marks. */
   readonly openLegend: () => void;
+  /** Opens the list of keys; Help takes the focus back from it. */
+  readonly openShortcuts: () => void;
   /** Called after the menu closed: it may have covered the page's head line. */
   readonly overlayClosed: () => void;
 };
@@ -67,6 +69,10 @@ export class HelpMenu {
     this.#item("legend").addEventListener("click", () => {
       this.#menu.close();
       this.#deps.openLegend();
+    });
+    this.#item("keys").addEventListener("click", () => {
+      this.#menu.close();
+      this.#deps.openShortcuts();
     });
     this.refresh();
     for (const help of ["docs", "source"]) {

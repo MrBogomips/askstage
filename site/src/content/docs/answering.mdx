@@ -9,6 +9,10 @@ import headDark from "../../assets/screenshots/head-line-dark.png";
 import headLight from "../../assets/screenshots/head-line-light.png";
 import reviewDark from "../../assets/screenshots/review-dark.png";
 import reviewLight from "../../assets/screenshots/review-light.png";
+import sendKeysDark from "../../assets/screenshots/send-keys-dark.png";
+import sendKeysLight from "../../assets/screenshots/send-keys-light.png";
+import shortcutsDark from "../../assets/screenshots/shortcuts-dark.png";
+import shortcutsLight from "../../assets/screenshots/shortcuts-light.png";
 
 An answer takes two steps: you give it on the page, then you send it. Until you send, it is a draft that only you and the board can see.
 
@@ -69,7 +73,31 @@ With the focus anywhere in the board (not inside a page):
 - **Cmd+Enter** (Ctrl+Enter on Windows and Linux) opens the review. In the review the same keys press Send, but only when a click would work: not in the first second, and not while a row has not been in view.
 - **Cmd+Shift+Enter** (Ctrl+Shift+Enter) sends every ready answer at once, **without the review**. You are sending values you did not open: before it, the list says only "Ready to send" or "Ready · changed", with no summary or value, so for an answer a page wrote you see nothing of what it holds. Use it when you trust the page. A page can pull the keyboard focus out of its frame into the board, so the silent send works only after your own act in the board since a page last had the focus: a click anywhere in the board, or the focus coming to one of its controls. Before that, the same keys open the review.
 
-The silent send leaves out an answer a page changed in the last second, and a note above the page says what was sent and what was left out, for example "Sent 2 answers without the review: Rollout, Budget." It does nothing while a menu or dialog is open, and a key held down sends nothing. It sends nothing, and says so, while you are still typing in a plain question's box and while the chat stands in place of the list in a narrow window. A key pressed while the focus is inside a page does not reach the board: click in the board outside the page first. The Help menu lists both shortcuts.
+The silent send leaves out an answer a page changed in the last second, and a note above the page says what was sent and what was left out, for example "Sent 2 answers without the review: Rollout, Budget." It does nothing while a menu or dialog is open, and a key held down sends nothing. It sends nothing, and says so, while you are still typing in a plain question's box and while the chat stands in place of the list in a narrow window. A key pressed while the focus is inside a page does not reach the board: click in the board outside the page first. The keys show on the buttons: "Review and send (n)" carries its key (Cmd+Enter, or Ctrl+Enter), and a note shows both keys when you point at it or tab to it; the review's Send carries the same key and Cancel carries Esc.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sendKeysDark} alt="Review and send (1) in the header in the dark theme, with its key chip; under it the note that names both keys: Open the review, Cmd+Enter; Send without the review, Cmd+Shift+Enter" widths={[640, 1280]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sendKeysLight} alt="Review and send (1) in the header in the light theme, with its key chip; under it the note that names both keys: Open the review, Cmd+Enter; Send without the review, Cmd+Shift+Enter" widths={[640, 1280]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+#### The other keys
+
+With the focus in the board and no text field (a box you type in) under it, single keys move around. Cmd (Ctrl on Windows and Linux) with Alt and the down or up arrow does the same anywhere in the board, in a text field too.
+
+| Keys | What it does |
+|---|---|
+| **J** / **K**, or Cmd+Alt+Down / Up | The next or previous question in the list's order, wrapping round |
+| **1** to **9** | Select question 1 to 9 |
+| **N** | The next question you can still answer (open or postponed) |
+| **P** | Postpone this page's open questions, as the Postpone button does (after its one-second hold) |
+| **L** | Open the Links dialog, when there are links |
+| **C** / **A** | Write to the agent in the chat / ask changes to the question on screen |
+| **[** / **]** | Show or hide the question list / the chat |
+| **?**, or Cmd+/ | Open the **Keyboard shortcuts** list |
+| **Esc** | Close a menu, a dialog or the pane |
+
+No key declines a question or closes the session. No key works while a dialog or menu is open, except Esc and the dialog's own keys. Help → **Keyboard shortcuts** opens the same list, which also says where the keys are not heard: keys pressed inside an agent's page stay with the page, so click the board or press Tab to leave it.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={shortcutsDark} alt="The Keyboard shortcuts dialog in the dark theme, over the board: the keys in four groups, Move, Panels, Answer & send and Agent, then Help, and a foot line on where the keys are heard" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={shortcutsLight} alt="The Keyboard shortcuts dialog in the light theme, over the board: the keys in four groups, Move, Panels, Answer & send and Agent, then Help, and a foot line on where the keys are heard" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="postpone" />Postponing a question
 

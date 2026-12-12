@@ -688,7 +688,7 @@ export class Board {
         window: [innerWidth, innerHeight],
         visibility: document.visibilityState,
         open: document.querySelector('[data-shell="list-dialog"][open]') !== null,
-        header: q("send-all")?.textContent,
+        header: q("send-all")?.querySelector(".as-btn-label")?.textContent,
         send: q("list-send")?.getAttribute("aria-disabled"),
         covered: {
           starting: document.body.hasAttribute("data-starting"),

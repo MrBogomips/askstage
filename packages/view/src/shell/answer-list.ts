@@ -23,6 +23,8 @@ export type ListAction = {
    * opening and off until every row has been in view.
    */
   readonly needsAnswers?: boolean;
+  /** The key that does the same, as a chip after the words and as `aria-keyshortcuts`. */
+  readonly key?: { readonly chip: string; readonly aria: string };
 };
 
 export type ListOptions = {
@@ -161,8 +163,12 @@ export const askWithList = (options: ListOptions): Promise<string> => {
         class: "as-btn",
         "data-shell": `list-${action.value}`,
         ...(action.primary ? { "data-variant": "primary" } : {}),
+        ...(action.key === undefined ? {} : { "aria-keyshortcuts": action.key.aria }),
       },
       action.label,
+      ...(action.key === undefined
+        ? []
+        : [el("kbd", { class: "as-key", "aria-hidden": "true" }, action.key.chip)]),
     );
     button.disabled = action.needsAnswers === true && rows.length === 0;
     if (action.needsAnswers === true) {
