@@ -358,6 +358,17 @@ describe("send", () => {
     expect(validateBoardMessage("toHost", many).ok).toBe(true);
   });
 
+  test("may carry a note of 1 to 2,000 characters (1.9), and nothing else new", () => {
+    expect(validateBoardMessage("toHost", { ...toHost.send, note: "Thanks." }).ok).toBe(true);
+    expect(validateBoardMessage("toHost", { ...toHost.send, note: "n".repeat(2_000) }).ok).toBe(
+      true,
+    );
+    expect(hostPaths({ ...toHost.send, note: "" })).toEqual(["/note"]);
+    expect(hostPaths({ ...toHost.send, note: "n".repeat(2_001) })).toEqual(["/note"]);
+    expect(hostPaths({ ...toHost.send, note: 3 })).toEqual(["/note"]);
+    expect(hostPaths({ ...toHost.send, note: null })).toEqual(["/note"]);
+  });
+
   test("holds 1 to 100 answers", () => {
     const answers = (count: number) =>
       Array.from({ length: count }, (_, index) => ({ questionId: `q${index}`, draft: 1 }));
@@ -1025,6 +1036,8 @@ describe("refused", () => {
     // Minor 1.5: showing a saved session picture (Issue #92).
     "unknown-picture",
     "picture-missing",
+    // Minor 1.9: the Send's note (Issue #231).
+    "note",
   ];
 
   test.each(reasons)("a refusal for the reason %s validates", (reason) => {
@@ -1241,8 +1254,8 @@ describe("links (minor 1.3)", () => {
     },
   });
 
-  test("the protocol is at 1.8: links came with 1.3, what a document names with 1.4, showing a saved picture with 1.5, the opening state's activation with 1.6, the link kind source with 1.7, a chat message about a file with 1.8", () => {
-    expect(BOARD_PROTOCOL_VERSION).toBe("1.8");
+  test("the protocol is at 1.9: the send's note came with 1.9; links came with 1.3, what a document names with 1.4, showing a saved picture with 1.5, the opening state's activation with 1.6, the link kind source with 1.7, a chat message about a file with 1.8", () => {
+    expect(BOARD_PROTOCOL_VERSION).toBe("1.9");
   });
 
   test("the opening state may carry `activation`, a boolean and nothing else (1.6)", () => {

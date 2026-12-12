@@ -299,7 +299,11 @@ const shellCommandOf = (request: ShellCommandRequest): ShellCommand => {
         ...(request.summary === undefined ? {} : { summary: request.summary }),
       };
     case "send":
-      return { kind: "send", answers: request.answers };
+      return {
+        kind: "send",
+        answers: request.answers,
+        ...(request.note === undefined ? {} : { note: request.note }),
+      };
     case "postpone":
       return { kind: "postpone", ...settledBy(request) };
     case "decline":

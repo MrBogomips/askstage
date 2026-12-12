@@ -72,9 +72,9 @@ describe("the schema sets' versions and owners", () => {
     // 1.5: showing a saved session picture: the `reveal` request, `unknown-picture`, `picture-missing` (Issue #92).
     for (const [set, version] of [
       [inputFormat, "1.3"],
-      [outputFormat, "1.1"],
+      [outputFormat, "1.2"],
       [toolEnvelopes, "1.2"],
-      [boardProtocol, "1.8"],
+      [boardProtocol, "1.9"],
       [configurationSet, "1.0"],
     ] as const) {
       expect({ name: set.name, version: set.version }).toEqual({ name: set.name, version });

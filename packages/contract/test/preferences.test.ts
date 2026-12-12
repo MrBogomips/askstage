@@ -28,7 +28,7 @@ const L = PREFERENCE_LIMITS;
 
 describe("the board protocol's minor 1.3", () => {
   test("is past 1.3: the `advance` key is an addition of it (Issue #91)", () => {
-    expect(BOARD_PROTOCOL_VERSION).toBe("1.8");
+    expect(BOARD_PROTOCOL_VERSION).toBe("1.9");
   });
 });
 

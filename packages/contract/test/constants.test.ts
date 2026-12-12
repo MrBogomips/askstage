@@ -48,6 +48,7 @@ import question from "../src/schemas/input/question.json";
 import update from "../src/schemas/input/update.json";
 import answerEvent from "../src/schemas/output/answer-event.json";
 import chatEvent from "../src/schemas/output/chat-event.json";
+import noteEvent from "../src/schemas/output/note-event.json";
 import cursor from "../src/schemas/output/cursor.json";
 import declinedEvent from "../src/schemas/output/declined-event.json";
 import epoch from "../src/schemas/output/epoch.json";
@@ -154,6 +155,8 @@ describe("shared constants", () => {
     expect(answerEvent.properties.summary.maxLength).toBe(PAGE_LIMITS.summaryChars);
     expect(declinedEvent.properties.reason.maxLength).toBe(PAGE_LIMITS.reasonChars);
     expect(chatEvent.properties.text.maxLength).toBe(PAGE_LIMITS.chatChars);
+    expect(noteEvent.properties.text.maxLength).toBe(PAGE_LIMITS.noteChars);
+    expect(PAGE_LIMITS.noteChars).toBe(2_000);
     const thread = boardState.properties.thread;
     expect(thread.maxItems).toBe(THREAD_WINDOW);
     expect(thread.items.properties.text.maxLength).toBe(PAGE_LIMITS.chatChars);

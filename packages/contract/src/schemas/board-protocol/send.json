@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:board-protocol:send",
   "title": "Send",
-  "description": "The user's Send: for each answer, the draft number the answers bar showed. All are sent, or none when the session holds another draft by now.",
+  "description": "The user's Send: for each answer, the draft number the review showed. All are sent, or none when the session holds another draft by now. An optional note goes with them (from 1.9): the user's own text, 1 to 2,000 characters with something that shows and nothing that does not (a line break and a tab excepted); a note the session refuses refuses the whole Send.",
   "type": "object",
   "properties": {
     "version": {
@@ -34,6 +34,11 @@
         "required": ["questionId", "draft"],
         "additionalProperties": false
       }
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
     }
   },
   "required": ["version", "type", "id", "answers"],

@@ -56,7 +56,8 @@
         "link-busy",
         "link-not-iwork",
         "unknown-picture",
-        "picture-missing"
+        "picture-missing",
+        "note"
       ]
     },
     "detail": {

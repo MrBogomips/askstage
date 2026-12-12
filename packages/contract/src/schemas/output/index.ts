@@ -13,13 +13,14 @@ import declinedEvent from "./declined-event.json" with { type: "json" };
 import discardedEvent from "./discarded-event.json" with { type: "json" };
 import epoch from "./epoch.json" with { type: "json" };
 import event from "./event.json" with { type: "json" };
+import noteEvent from "./note-event.json" with { type: "json" };
 import postponedEvent from "./postponed-event.json" with { type: "json" };
 import questionState from "./question-state.json" with { type: "json" };
 import time from "./time.json" with { type: "json" };
 import unavailableReason from "./unavailable-reason.json" with { type: "json" };
 
-// 1.1: the chat event's optional `about` (Issue #197).
-export const OUTPUT_FORMAT_VERSION = "1.1";
+// 1.1: the chat event's optional `about` (Issue #197). 1.2: the event `note` (Issue #231).
+export const OUTPUT_FORMAT_VERSION = "1.2";
 
 export const outputFormat: SchemaSet = {
   name: "output",
@@ -38,6 +39,7 @@ export const outputFormat: SchemaSet = {
     declinedEvent,
     postponedEvent,
     chatEvent,
+    noteEvent,
     closedEvent,
     discardedEvent,
     event,
@@ -89,6 +91,15 @@ export type ChatEvent = UserActEvent & {
   /** From 1.1: the file the message is about, as the user chose it (Issue #197). */
   readonly about?: About;
 };
+/**
+ * From 1.2: the note the user sent with a Send, after that Send's answers. `questionIds` are the
+ * questions the Send answered, in the order sent.
+ */
+export type NoteEvent = UserActEvent & {
+  readonly type: "note";
+  readonly text: string;
+  readonly questionIds: readonly string[];
+};
 /** The user closed the ask: the open and postponed questions return as not answered. */
 export type UserClosedEvent = UserActEvent & {
   readonly type: "closed";
@@ -109,6 +120,12 @@ export type DiscardedEvent = {
 };
 
 /** An event the user's act appends. */
-export type UserEvent = AnswerEvent | DeclinedEvent | PostponedEvent | ChatEvent | UserClosedEvent;
+export type UserEvent =
+  | AnswerEvent
+  | DeclinedEvent
+  | PostponedEvent
+  | ChatEvent
+  | NoteEvent
+  | UserClosedEvent;
 
 export type OutputEvent = UserEvent | FinishedEvent | DiscardedEvent;

@@ -29,6 +29,10 @@ export const BLANK_ONE = new RegExp(BLANK.source, "u");
 /** Something to see: a letter, a number, a punctuation mark or a symbol. */
 const SHOWS = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
+/** Something to see in a text: a letter, a number, a punctuation mark or a symbol. */
+export const showsSomething = (value: string): boolean =>
+  SHOWS.test(value.replace(NEEDED, "").replace(BLANK, ""));
+
 /** A text of 1 to `maxChars` UTF-16 code units. */
 export const isText = (value: unknown, maxChars: number): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= maxChars;
@@ -36,8 +40,24 @@ export const isText = (value: unknown, maxChars: number): value is string =>
 /** One line of 1 to `maxChars` characters: nothing hidden in it, and something to see. */
 export const isOneLine = (value: unknown, maxChars: number): value is string => {
   if (!isText(value, maxChars)) return false;
-  const rest = value.replace(NEEDED, "");
-  return !HIDDEN.test(rest) && SHOWS.test(rest.replace(BLANK, ""));
+  return !HIDDEN.test(value.replace(NEEDED, "")) && showsSomething(value);
+};
+
+/** The line break and the tab, which a note may hold and which do not show. */
+const NOTE_SPACE = /[\n\t]/g;
+
+/**
+ * The first problem of a note that goes with a Send, as a sentence, or none: 1 to `maxChars` UTF-16
+ * code units, no character that does not show or that changes how the rest reads (a line break and a
+ * tab are kept; so are the zero-width joiners and the emoji variation selector, which an emoji
+ * needs), and something that shows. The note is the user's own text.
+ */
+export const noteProblem = (value: unknown, maxChars: number): string | undefined => {
+  if (!isText(value, maxChars)) return `a note is 1 to ${maxChars} characters`;
+  const rest = value.replace(NOTE_SPACE, "").replace(NEEDED, "");
+  if (HIDDEN.test(rest))
+    return "a note holds a character that does not show or that reorders the text";
+  return showsSomething(value) ? undefined : "a note holds nothing that shows";
 };
 
 /**
