@@ -54,9 +54,18 @@ Il riepilogo di una riga è una riga scritta dalla pagina. L'agente però si bas
 
 ## <a id="send" />Inviare le risposte
 
-**Send n answers**, in fondo alla revisione, è l'unico modo in cui una risposta arriva all'agente. **Cancel** o Esc chiude la revisione senza inviare nulla.
+**Send n answers**, in fondo alla revisione, è il modo in cui una risposta arriva all'agente, salvo l'invio silenzioso qui sotto. **Cancel** o Esc chiude la revisione senza inviare nulla.
 
 Send resta fermo per un secondo dopo l'apertura della revisione e poi disattivato finché ogni riga non è stata visualizzata: così non invii mai qualcosa che non hai visto. Una nota nella revisione indica che cosa sta aspettando. Una risposta che una pagina ha modificato un attimo fa viene lasciata fuori e nominata sotto le righe: la invii dalla revisione successiva. Ciò che leggi è ciò che viene inviato: se una pagina modifica una risposta mentre la revisione è aperta, non viene inviato nulla e riapri la revisione.
+
+### <a id="keys" />Inviare da tastiera
+
+Con il focus in un punto qualsiasi della bacheca (non dentro una pagina):
+
+- **Cmd+Invio** (Ctrl+Invio su Windows e Linux) apre la revisione. Nella revisione gli stessi tasti premono Send, ma solo quando andrebbe un clic: non nel primo secondo e non finché una riga non è stata visualizzata.
+- **Cmd+Maiusc+Invio** (Ctrl+Maiusc+Invio) invia subito ogni risposta pronta, **senza la revisione**. Invii valori che non hai aperto: prima dell'invio l'elenco dice solo "Ready to send" o "Ready · changed", senza riepilogo né valore, quindi di una risposta scritta da una pagina non vedi nulla di ciò che contiene. Usalo quando ti fidi della pagina. Una pagina può spostare il focus della tastiera dal suo riquadro alla bacheca, perciò l'invio silenzioso funziona solo dopo un tuo gesto nella bacheca da quando una pagina ha avuto il focus per l'ultima volta: un clic in un punto qualsiasi della bacheca, o il focus che arriva su uno dei suoi controlli. Prima di allora gli stessi tasti aprono la revisione.
+
+L'invio silenzioso lascia fuori una risposta che una pagina ha modificato nell'ultimo secondo, e una nota sopra la pagina dice che cosa è stato inviato e che cosa è rimasto fuori, per esempio "Sent 2 answers without the review: Rollout, Budget." Non fa nulla mentre un menu o una finestra di dialogo è aperta, e un tasto tenuto premuto non invia nulla. Non invia nulla, e lo dice, mentre stai ancora scrivendo nella casella di una domanda semplice e mentre la chat prende il posto dell'elenco in una finestra stretta. Un tasto premuto con il focus dentro una pagina non arriva alla bacheca: fai prima clic nella bacheca, fuori dalla pagina. Il menu Help elenca entrambe le scorciatoie.
 
 ## <a id="postpone" />Rimandare una domanda
 
@@ -107,5 +116,6 @@ Una risposta non inviata non sopravvive a un cambio di formulazione. Se l'agente
 | Send resta disattivato nella revisione | Visualizza ogni riga o aspetta che la pagina si assesti. Se non si assesta, chiedi una modifica o rimanda la domanda. |
 | "Not sent: an answer changed while the review was open" | Una pagina ha modificato una risposta dopo che la revisione era stata disegnata. Non è stato inviato nulla. Riapri la revisione e leggila. |
 | "Review and send" non fa nulla | Un menu era aperto sopra la bacheca: ora è chiuso, premi di nuovo. |
+| La scorciatoia non fa nulla | Il focus è dentro una pagina o una finestra di dialogo è aperta. Fai clic nella bacheca, fuori dalla pagina, chiudi la finestra e premi di nuovo i tasti. Se l'invio silenzioso apre invece la revisione, non hai ancora fatto nulla nella bacheca da quando una pagina ha avuto il focus: fai clic nella bacheca e premi di nuovo i tasti. Dopo l'invio silenzioso, "Not sent: a page changed … a moment ago" significa che ogni risposta pronta è cambiata nell'ultimo secondo: premi di nuovo i tasti o apri la revisione. |
 | Una risposta è sparita prima dell'invio | L'agente ha riformulato la domanda. Rispondi di nuovo alla nuova formulazione. |
 | "Connection lost: trying again…" | Aspetta che la bacheca torni disponibile, poi controlla che cosa risulta inviato prima di riprovare. |

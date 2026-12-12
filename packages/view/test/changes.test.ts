@@ -61,3 +61,15 @@ describe("the hold starts when the board comes into view", () => {
     expect(changes.held("a", 100)).toBe(false);
   });
 });
+
+describe("why an answer is held", () => {
+  test("a page's change is a change; a board shown again says it was only shown", () => {
+    const changes = new BoardChanges();
+    changes.paint([page("a", 1)], 0);
+    expect(changes.why("a")).toBe("changed");
+    changes.shown(5_000);
+    expect(changes.why("a")).toBe("shown");
+    changes.paint([page("a", 2)], 9_000);
+    expect(changes.why("a")).toBe("changed");
+  });
+});

@@ -1,5 +1,5 @@
 // The Help menu's contents and the legend on the real board (Issues #76 and #75; EXPERIENCE.md,
-// "Feedback and bug reports" steps 1 and 2, and "Help and the legend"): three groups with an icon
+// "Feedback and bug reports" steps 1 and 2, and "Help and the legend"): four groups with an icon
 // for each item, what the Feedback items do said before the click, the product's name in its own
 // case, the confirmation in sentence case, and "What the marks mean" in a dialog that opens at its
 // top, on a closed board and on an ended one as on an open one. The keys of the menu are in
@@ -52,12 +52,13 @@ const legendWords = (board: Board) =>
   board.part("legend").locator(".as-legend-word").allTextContents();
 
 describe("what the Help menu holds (Issue #76)", () => {
-  test("three groups, each item with an icon, the draft hidden without a draft", async () => {
+  test("four groups, each item with an icon, the draft hidden without a draft", async () => {
     const board = await open("help-groups");
     await board.part("help").click();
     const menu = board.part("help-menu");
     expect(await menu.locator(".as-menu-label").allTextContents()).toEqual([
       "Learn",
+      "Keyboard",
       "Feedback",
       "About",
     ]);

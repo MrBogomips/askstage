@@ -106,6 +106,159 @@ describe("the review: the only place that sends", () => {
   });
 });
 
+describe("the keyboard's way to a Send (Issue #206)", () => {
+  const keyedDraft = async () => {
+    const { ask, board, frame } = await open();
+    await post(frame, answer({ keep: true }, "Keep it"));
+    await until(async () => board.draftOf("rollout") !== undefined, "the draft");
+    // The focus coming to a control of the shell is the user's own act that arms the silent keys
+    // (the page frame's keys are the page's).
+    await board.part("send-all").focus();
+    return { ask, board };
+  };
+
+  test("Cmd+Enter (Ctrl+Enter) opens the review and sends nothing; in it, the same keys send once the hold is over", async () => {
+    const { ask, board } = await keyedDraft();
+    await board.page.keyboard.press("ControlOrMeta+Enter");
+    await board.part("list-dialog").waitFor({ state: "visible" });
+    // Inside the hold the key does nothing, as a click does nothing.
+    await board.page.keyboard.press("ControlOrMeta+Enter");
+    expect(await board.page.locator('[data-shell="list-dialog"][open]').count()).toBe(1);
+    expect((await events(ask)).length).toBe(0);
+    await board.waitSendFree();
+    await board.page.keyboard.press("ControlOrMeta+Enter");
+    await until(async () => (await events(ask)).length > 0, "the agent to be told");
+    await board.close();
+  });
+
+  test("Cmd+Shift+Enter (Ctrl+Shift+Enter) sends the ready answer with no review, and the shell says what it sent", async () => {
+    const { ask, board } = await keyedDraft();
+    // An answer a page changed a second ago is not sent: wait it out first.
+    await board.page.waitForTimeout(1_300);
+    await board.page.keyboard.press("ControlOrMeta+Shift+Enter");
+    await until(async () => (await events(ask)).length > 0, "the agent to be told");
+    expect(await board.page.locator('[data-shell="list-dialog"]').count()).toBe(0);
+    expect(await board.text("send-note")).toContain("Sent 1 answer without the review");
+    await board.close();
+  });
+});
+
+describe("the silent Send and what a page or the typing can do to it (Issue #206; threat model, R-15)", () => {
+  const settled = async (ask: Awaited<ReturnType<typeof newAsk>>) => (await events(ask)).length;
+  const draftText = (board: Board, id: string) =>
+    (board.draftOf(id)?.value as { text?: string } | undefined)?.text;
+
+  test("a plain answer being typed is never sent as the older text, and the box keeps what was typed", async () => {
+    count += 1;
+    const ask = await newAsk(world, `review-typing-${count}`);
+    const board = await Board.open(world, ask);
+    await board.select("retention");
+    await board.part("plain-free").click();
+    await board.page.keyboard.type("Use SQLite");
+    await until(async () => draftText(board, "retention") === "Use SQLite", "the first draft");
+    // Rewritten, and the keys at once: before the pause hands the new text over.
+    await board.part("plain-free").fill("Use Postgres");
+    await board.page.keyboard.press("ControlOrMeta+Shift+Enter");
+    await board.page.waitForTimeout(300);
+    expect(await settled(ask)).toBe(0);
+    expect(await board.text("send-note")).toContain("still being typed");
+    expect(await board.part("plain-free").inputValue()).toBe("Use Postgres");
+    // The text reaches the session by itself, and is what it holds.
+    await until(async () => draftText(board, "retention") === "Use Postgres", "the new draft");
+    expect(await board.part("plain-free").inputValue()).toBe("Use Postgres");
+    await board.close();
+  });
+
+  test("a plain answer typed and sent within the pause is refused with a note, not silently", async () => {
+    count += 1;
+    const ask = await newAsk(world, `review-fresh-${count}`);
+    const board = await Board.open(world, ask);
+    await board.select("retention");
+    await board.part("plain-free").click();
+    await board.page.keyboard.type("Seven days");
+    await board.page.keyboard.press("ControlOrMeta+Shift+Enter");
+    await board.page.waitForTimeout(200);
+    expect(await settled(ask)).toBe(0);
+    expect(await board.text("send-note")).toContain("still being typed");
+    await board.close();
+  });
+
+  const postedAndWaited = async () => {
+    const { ask, board, frame } = await open();
+    await post(frame, answer({ keep: true }, "Keep it"));
+    await until(async () => board.draftOf("rollout") !== undefined, "the draft");
+    // Past the hold, so that only the arming can stop the keys.
+    await board.page.waitForTimeout(1_300);
+    await frame.evaluate(() => {
+      const input = document.createElement("input");
+      document.body.append(input);
+    });
+    await frame.click("input");
+    return { ask, board, frame };
+  };
+
+  const noSilentSend = async (ask: Awaited<ReturnType<typeof newAsk>>, board: Board) => {
+    await board.page.waitForTimeout(500);
+    expect(await settled(ask)).toBe(0);
+    // Not a Send: the review opened instead, where Send still has its hold and its rows to see.
+    await board.part("list-dialog").waitFor({ state: "visible" });
+    expect(await board.text("send-note")).not.toContain("Sent");
+  };
+
+  test("a page that pulls the focus into the shell on a timer cannot make the silent keys send", async () => {
+    const { ask, board, frame } = await postedAndWaited();
+    await frame.evaluate(() => setTimeout(() => parent.focus(), 150));
+    await board.page.waitForTimeout(400);
+    await board.page.keyboard.press("ControlOrMeta+Shift+Enter");
+    await noSilentSend(ask, board);
+    await board.close();
+  });
+
+  test("nor one that pulls it on the modifier's own keydown", async () => {
+    const { ask, board, frame } = await postedAndWaited();
+    await frame.evaluate(() =>
+      addEventListener("keydown", (event) => {
+        const { key } = event as KeyboardEvent;
+        if (key === "Control" || key === "Meta") parent.focus();
+      }),
+    );
+    await board.page.keyboard.press("ControlOrMeta+Shift+Enter");
+    await noSilentSend(ask, board);
+    await board.close();
+  });
+
+  test("a click in the shell afterwards arms the keys again", async () => {
+    const { ask, board, frame } = await postedAndWaited();
+    await frame.evaluate(() => setTimeout(() => parent.focus(), 150));
+    await board.page.waitForTimeout(400);
+    await board.part("composer-text").click();
+    await board.part("send-all").focus();
+    await board.page.keyboard.press("ControlOrMeta+Shift+Enter");
+    await until(async () => (await settled(ask)) > 0, "the agent to be told");
+    await board.close();
+  });
+
+  test("with the chat shown in place of the list, in a narrow window, nothing is sent and the board comes back", async () => {
+    const { ask, board, frame } = await open(600, 800);
+    await post(frame, answer({ keep: true }, "Keep it"));
+    await until(async () => board.draftOf("rollout") !== undefined, "the draft");
+    await board.page.waitForTimeout(1_300);
+    await board.part("chat-toggle").click();
+    expect(await board.page.locator('[data-chat="open"]').count()).toBe(1);
+    await board.part("composer-text").click();
+    await board.page.keyboard.press("ControlOrMeta+Shift+Enter");
+    await board.page.waitForTimeout(300);
+    expect(await settled(ask)).toBe(0);
+    expect(await board.text("send-note")).toContain("behind the chat");
+    // The note is said where it is read: the main area is back, and its holds start again.
+    await until(
+      async () => (await board.page.locator('[data-chat="open"]').count()) === 0,
+      "the board to come back",
+    );
+    await board.close();
+  });
+});
+
 describe("Postpone and Decline… in the page's head line", () => {
   test("two icon buttons before Links, each with a name and a tooltip; no row is added and the page keeps its height", async () => {
     const { board } = await open();

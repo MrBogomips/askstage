@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
-import { askWithList, CANCEL, closeListDialog } from "../src/shell/answer-list.ts";
+import {
+  askWithList,
+  CANCEL,
+  closeListDialog,
+  confirmReview,
+  reviewOpen,
+} from "../src/shell/answer-list.ts";
 import { AnswerMarks } from "../src/shell/answers.ts";
 import type { Board } from "../src/shell/model.ts";
 import { UNSHOWN_NOTE } from "../src/shell/notes.ts";
@@ -312,6 +318,69 @@ describe("a button that sends: held from the opening, off until every row has be
     expect(waiting()).toBe("false");
     button("send").click();
     expect(await pending).toBe("send");
+  });
+
+  test("Ctrl+Enter in the review is the Send's own click: nothing in the hold, the note while a row is unseen, then it sends", async () => {
+    const clock = fake();
+    clock.state.heights.set("q1", 80);
+    clock.state.heights.set("q2", 400);
+    doc.body.innerHTML = "";
+    const pending = askWithList({
+      title: "Review and send",
+      intro: "Intro.",
+      board,
+      rows: [
+        { questionId: "q1", number: 1, source: "page" },
+        { questionId: "q2", number: 2, source: "page" },
+      ],
+      held: [],
+      heldNote: "",
+      marks: new AnswerMarks(),
+      confirmByKey: true,
+      actions: [
+        { value: CANCEL, label: "Cancel" },
+        { value: "send", label: "Send 2 answers", primary: true, needsAnswers: true },
+      ],
+      closed: () => {},
+      proof: clock.deps,
+    });
+    expect(reviewOpen()).toBe(true);
+    confirmReview();
+    expect(dialog()).not.toBeNull();
+    expect(note().hidden).toBe(true);
+    clock.advance(1000);
+    confirmReview();
+    expect(dialog()).not.toBeNull();
+    expect(note().textContent).toBe(UNSHOWN_NOTE);
+    clock.scrollTo(300);
+    confirmReview();
+    expect(await pending).toBe("send");
+    expect(reviewOpen()).toBe(false);
+  });
+
+  test("a list that did not ask for the key has none: the question before closing is not confirmed by it", async () => {
+    const clock = fake();
+    doc.body.innerHTML = "";
+    const pending = askWithList({
+      title: "Close?",
+      intro: "Intro.",
+      board,
+      rows: [{ questionId: "q1", number: 1, source: "page" }],
+      held: [],
+      heldNote: "",
+      marks: new AnswerMarks(),
+      actions: [
+        { value: CANCEL, label: "Cancel" },
+        { value: "send", label: "Send and close", needsAnswers: true },
+      ],
+      closed: () => {},
+      proof: clock.deps,
+    });
+    expect(reviewOpen()).toBe(false);
+    confirmReview();
+    expect(dialog()).not.toBeNull();
+    button(CANCEL).click();
+    await pending;
   });
 
   test("a held key never acts: the repeat of Enter on Send is cancelled", async () => {

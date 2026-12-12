@@ -5,7 +5,7 @@
 // here; nothing here reaches into it beyond the hooks it hands over.
 
 import type { LookMessage } from "@askstage/contract";
-import { askWithList, CANCEL, closeListDialog } from "./answer-list.ts";
+import { askWithList, CANCEL, closeListDialog, confirmReview, reviewOpen } from "./answer-list.ts";
 import type { AnswerMarks, BarRow } from "./answers.ts";
 import { Appearance } from "./appearance.ts";
 import { BrandScreens } from "./brand.ts";
@@ -18,10 +18,13 @@ import { drawHeader, endHeader } from "./header-state.ts";
 import { formOf } from "./list-form.ts";
 import { lookOf } from "./look-of.ts";
 import { boardMenus } from "./menu.ts";
-import { allRowsOf, type Board } from "./model.ts";
+import { allRowsOf, type Board, questionOf } from "./model.ts";
 import { mediaQueries, narrowForm } from "./narrow-model.ts";
 import { MENU_OPEN_NOTE } from "./notes.ts";
+import { UNSENT_ATTRIBUTE } from "./plain-form.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
+import { Arming, watchArming } from "./send-arming.ts";
+import { coverOf, SendKeys } from "./send-keys.ts";
 import { Splitters } from "./splitters.ts";
 import { showCurrent } from "./strip-scroll.ts";
 import { stripView } from "./strip-view.ts";
@@ -60,6 +63,8 @@ export class BoardExtras {
   readonly #appearance = new Appearance(document.documentElement, () => this.#drawView());
   readonly #brand = new BrandScreens(() => this.#appearance.animate);
   readonly #changes = new BoardChanges();
+  /** Whether the user acted in the shell since an agent page last had the focus (T-4, R-15). */
+  readonly #arming = new Arming();
   /** The window is too narrow for the rail: the list is the strip, whatever is kept (Issue #47). */
   readonly #narrowList = matchMedia(mediaQueries.listStrip);
   readonly #chatPanel: ChatPanel;
@@ -117,6 +122,39 @@ export class BoardExtras {
       showCurrent(part("strip"));
     });
     part("send-all").addEventListener("click", () => void this.#review());
+    const mac = /Mac|iPhone|iPad/i.test(navigator.platform);
+    for (const key of document.querySelectorAll("[data-mod-key]")) {
+      key.textContent = mac ? "Cmd" : "Ctrl";
+    }
+    watchArming(this.#arming, document, window);
+    const keys = new SendKeys({
+      mac,
+      cover: () => coverOf(reviewOpen),
+      openReview: () => {
+        const button = part<HTMLButtonElement>("send-all");
+        if (!button.disabled && !button.hidden) button.click();
+      },
+      confirmReview,
+      armed: () => {
+        // The frame holding the focus is the page's: whatever armed before is over.
+        if (document.activeElement instanceof HTMLIFrameElement) this.#arming.disarm();
+        return this.#arming.armed;
+      },
+      typing: () => document.querySelector(`[data-shell="plain"][${UNSENT_ATTRIBUTE}]`) !== null,
+      why: (id) => this.#changes.why(id),
+      rows: () =>
+        this.#board === undefined || this.#board.state.closed !== undefined
+          ? undefined
+          : allRowsOf(this.#board),
+      split: (rows) => this.#split(rows),
+      titleOf: (id) =>
+        this.#board === undefined ? id : (questionOf(this.#board, id)?.title ?? id),
+      send: (rows) => this.#send(rows, true, true),
+      closeMenus: () => void this.menuClosed(),
+      say: (text) => say(part("send-note"), text),
+    });
+    // The capture phase: the key is read from the state before a dialog's own keys close anything.
+    document.addEventListener("keydown", (event) => keys.onKeydown(event), { capture: true });
   }
 
   /**
@@ -126,6 +164,14 @@ export class BoardExtras {
    */
   menuClosed(): boolean {
     return boardMenus.closeAll();
+  }
+
+  /**
+   * The shell moved the focus because a page's citation was shown: that is not the user's act in
+   * the shell, so the keys that send without the review wait for one (threat model, R-15).
+   */
+  pageMovedFocus(): void {
+    this.#arming.pageMovedFocus();
   }
 
   /** The token files' look, from the session process. */
@@ -355,8 +401,8 @@ export class BoardExtras {
   }
 
   /**
-   * "Review and send (n)": the review first, then only what it listed. It is the only place that
-   * sends: every ready answer of the board, each with its mark of origin and its value on request;
+   * "Review and send (n)": the review first, then only what it listed. It is the place that
+   * sends, but for the silent Send of the keys (`send-keys.ts`): every ready answer of the board, each with its mark of origin and its value on request;
    * an answer a page changed a moment ago is left out and named, and the Send in it waits for the
    * second after the opening and for every row to have been in view (Issue #24; threat model, T-4).
    */
@@ -376,6 +422,7 @@ export class BoardExtras {
         "Not in this Send, because a page changed them a moment ago: read them, then send them from the review again:",
       marks: this.#hooks.marks,
       closed: () => this.overlayClosed(),
+      confirmByKey: true,
       actions: [
         { value: CANCEL, label: "Cancel" },
         {
@@ -390,8 +437,11 @@ export class BoardExtras {
     if (choice === "send") await this.#send(included);
   }
 
-  /** Sends the rows; `moveOn` lets Next question after Send select the next question (FR-25). */
-  async #send(rows: readonly BarRow[], moveOn = true): Promise<boolean> {
+  /**
+   * Sends the rows; `moveOn` lets Next question after Send select the next question (FR-25).
+   * `silent` is a Send by the keys with no review: a refusal for a changed answer says so.
+   */
+  async #send(rows: readonly BarRow[], moveOn = true, silent = false): Promise<boolean> {
     if (rows.length === 0) return false;
     // Where a move after this Send starts from: the question shown when it was asked for.
     const from = this.#active;
@@ -416,7 +466,9 @@ export class BoardExtras {
     }
     const why =
       reply.type === "refused" && (reply.reason === "stale" || reply.reason === "no-draft")
-        ? "an answer changed while the review was open"
+        ? silent
+          ? "an answer changed as it was sent"
+          : "an answer changed while the review was open"
         : `the session refused it (${reasonOf(reply)})`;
     say(part("send-note"), `Not sent: ${why}. Nothing was sent; open the review again to read it.`);
     return false;
