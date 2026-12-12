@@ -139,7 +139,9 @@ describe("D7: a rewritten page", () => {
     // The review marks both answers as made by an earlier version of the page.
     await board.openReview();
     const origins = await board.page.evaluate(() =>
-      [...document.querySelectorAll('[data-shell="origin"]')].map((node) => node.textContent),
+      [...document.querySelectorAll('[data-shell="origin"]')].map(
+        (node) => (node as HTMLElement).title,
+      ),
     );
     await board.closeReview();
     expect(origins).toHaveLength(2);
