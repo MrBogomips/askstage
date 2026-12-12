@@ -85,6 +85,22 @@ describe("hiddenInText", () => {
     expect(hiddenInText("ok\u200c\u200d\ufe0fok")).toEqual(["\u200c", "\u200d", "\ufe0f"]);
     expect(hiddenInText("\u{1f469}\u200d\u{1f4bb} and a\u200db")).toEqual(["\u200d"]);
     expect(hiddenInText("line\n\tbreak \u2764\ufe0f \u{1f469}\u200d\u{1f4bb}")).toEqual([]);
+    // A real emoji passes, keycap included.
+    expect(hiddenInText("1\ufe0f\u20e3 \u{1f469}\u200d\u{1f4bb} \u2764\ufe0f")).toEqual([]);
+  });
+
+  test("a joiner or a selector beside a line break or a tab is not inside an emoji", () => {
+    const smile = "\u{1f600}";
+    for (const [text, named] of [
+      [`ok ${smile}\n\u200d${smile}`, "\u200d"],
+      [`${smile}\t\u200d${smile}\t${smile}\t\u200d${smile}`, "\u200d"],
+      [`ok ${smile}\n\ufe0f`, "\ufe0f"],
+      [`${smile}\u200d\n${smile}`, "\u200d"],
+      ["1\t\ufe0f\u20e3", "\ufe0f"],
+    ] as const) {
+      expect(hiddenInText(text)).toEqual([named]);
+      expect(userTextProblem(text, 2_000, "a message")).toMatch(/holds a character/);
+    }
   });
 });
 

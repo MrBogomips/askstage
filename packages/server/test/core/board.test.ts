@@ -178,6 +178,11 @@ describe("a chat message and a decline reason hold the note's rule", () => {
     ["a stray joiner", "ok\u200dnote"],
     ["a byte-order mark", "\ufeffnote"],
     ["only spaces", "  \n "],
+    ["a joiner after a line break", "ok \u{1f600}\n\u200d\u{1f600}"],
+    ["a joiner before a line break", "\u{1f600}\u200d\n\u{1f600}"],
+    ["a selector after a line break", "ok \u{1f600}\n\ufe0f"],
+    ["a selector after a tab, before a keycap's mark", "1\t\ufe0f\u20e3"],
+    ["joiners between tabs", "\u{1f600}\t\u200d\u{1f600}\t\u{1f600}\t\u200d\u{1f600}"],
   ])("a message with %s is refused as text, changing and logging nothing", async (_name, text) => {
     const { core, askId, heard } = await created();
     expect(core.shellCommand(askId, { kind: "chat", text })).toMatchObject({
@@ -212,7 +217,15 @@ describe("a chat message and a decline reason hold the note's rule", () => {
     const { core, askId, heard } = await created();
     draft(core, askId, "region");
     heard.length = 0;
-    for (const reason of ["no\u200bpe", "no\u{e0041}", "no\u202epe", "no\u200dpe"]) {
+    for (const reason of [
+      "no\u200bpe",
+      "no\u{e0041}",
+      "no\u202epe",
+      "no\u200dpe",
+      "ok \u{1f600}\n\u200d\u{1f600}",
+      "ok \u{1f600}\n\ufe0f",
+      "1\t\ufe0f\u20e3",
+    ]) {
       expect(
         core.shellCommand(askId, { kind: "decline", questionId: "region", reason }),
       ).toMatchObject({ ok: false, refusal: "reason" });

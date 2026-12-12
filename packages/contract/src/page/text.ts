@@ -63,10 +63,11 @@ const USER_SPACE = /[\n\t]/g;
  * The characters of a text of the user's own (a note, a chat message, a decline reason) that do not
  * show, each once, in the order they first appear: what `userTextProblem` refuses for, so that the
  * shell can name them. The joiner and the variation selector count only outside an emoji
- * (`EMOJI_JOINS`); a line break and a tab never do.
+ * (`EMOJI_JOINS`, applied to the text as written: a line break or a tab beside one does not make it
+ * belong to an emoji); a line break and a tab never count.
  */
 export const hiddenInText = (value: string): readonly string[] => [
-  ...new Set(value.replace(USER_SPACE, "").replace(EMOJI_JOINS, "").match(HIDDEN_ALL) ?? []),
+  ...new Set(value.replace(EMOJI_JOINS, "").replace(USER_SPACE, "").match(HIDDEN_ALL) ?? []),
 ];
 
 /**
