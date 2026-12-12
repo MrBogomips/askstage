@@ -1,9 +1,9 @@
 ---
 title: "Writing question pages for AskStage"
-description: "The AskStage page contract for authors: declaring an ask, the page file, what a page can do, the ready, answer, state, closed and cite messages, and limits."
+description: "The AskStage page contract for authors: declaring an ask, the page file, what a page can do, the ready, answer, state, closed, cite and size messages, and limits."
 ---
 
-This page is for anyone who writes question pages: a person writing HTML by hand, or the agent the AskStage plugin teaches. It explains the contract between a page and the board: how questions and pages are declared, what a page may do, and the five messages a page and the board exchange. A page written to this contract works on every board that serves the same major version.
+This page is for anyone who writes question pages: a person writing HTML by hand, or the agent the AskStage plugin teaches. It explains the contract between a page and the board: how questions and pages are declared, what a page may do, and the six messages a page and the board exchange. A page written to this contract works on every board that serves the same major version.
 
 The plugin ships a skill that teaches the agent all of this, with [its own notes on writing a page](https://github.com/MrBogomips/askstage/blob/main/skills/askstage/references/pages.md). The [example pages](#examples) are the quickest start.
 
@@ -97,6 +97,14 @@ A page can cite a link declared on its question. Declare the link on the questio
 - Nothing comes back: no `state` change and no error. If `link` matches no link declared on the page's questions, or matches links on two of them, the message does nothing. Declare each link once, under a name unique across the page's questions.
 - Label the button with what the user is about to read ("Retry loop, lines 12 to 25").
 
+#### <a id="sizing" />Reporting the content's size
+
+A page can post `size` so that the user's **Width** and **Whole page** buttons work: `{ askstage: 1, type: "size", width: 1400, height: 2000 }`, the size of its content in CSS pixels (`document.documentElement.scrollWidth` and `scrollHeight`), each from 1 to 100,000. Post it after `ready` and again when the content changes (a `ResizeObserver` on `document.documentElement`), at most every few hundred milliseconds. The message takes no other fields; a message that breaks a rule is dropped silently.
+
+- The board keeps the last size and uses it only when the user presses one of the two buttons, to choose the scale of the page's frame (40% to 200%). A size never changes the scale by itself.
+- A page that posts no size works as before, with those buttons dimmed.
+- Nothing comes back. The page is laid out at its frame's width divided by the scale, so it can measure its own scale from its viewport; lay it out in the width it is given.
+
 ## <a id="page-file" />The page file
 
 - One HTML document, UTF-8, at most 2 MiB, with its scripts and styles inline.
@@ -111,7 +119,7 @@ The board serves the page once, to a frame with an opaque origin, under a strict
 - Run inline scripts and styles, including `eval`.
 - Load scripts, styles and fonts from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` and `unpkg.com`.
 - Show images and media given as `data:` or `blob:` addresses.
-- Post `ready`, `answer` and `cite` to the board.
+- Post `ready`, `answer`, `cite` and `size` to the board.
 
 ## <a id="cannot" />What a page cannot do
 
@@ -145,6 +153,7 @@ The page and the board communicate only through `window.postMessage`. Every mess
 | `state` | board to page | Everything the page needs to draw itself. |
 | `closed` | board to page | The ask is over; turn read-only. |
 | `cite` | page to board | Asks the board to show one of the question's declared links in response to a user action. |
+| `size` | page to board | Reports the size of the page's content, for the user's Width and Whole page buttons. |
 
 Ignore any field or message type you do not recognise. Within a major version, the contract changes only by addition (such as a new optional field or message type), so a page that ignores unknown fields and types keeps working.
 
@@ -242,7 +251,19 @@ The ask has been closed by the user or by the agent (`reason` is supplied by the
     }
     if (event.data.type === "closed") readOnly = true;
   });
+  // The content's size for the user's "Width" and "Whole page": after `ready` and on every change.
+  let sizeTimer = 0;
+  const postSize = () => {
+    if (sizeTimer) return;
+    sizeTimer = setTimeout(() => {
+      sizeTimer = 0;
+      const root = document.documentElement;
+      say({ type: "size", width: root.scrollWidth, height: root.scrollHeight });
+    }, 250);
+  };
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(postSize).observe(document.documentElement);
   say({ type: "ready" });
+  postSize();
 </script>
 ```
 

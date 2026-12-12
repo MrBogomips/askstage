@@ -34,6 +34,13 @@ ${HEADER_MARKUP}
     <section data-shell="page" class="as-frame" aria-label="Question">
       <div data-shell="page-bar" class="as-page-bar">
         <p data-shell="page-head" class="as-frame-head"></p>
+        <div data-shell="zoom" class="as-zoom" role="group" aria-label="Zoom the page" hidden>
+          <button data-shell="zoom-out" class="as-btn as-quiet as-zoom-btn" type="button" data-tip="Zoom out" aria-label="Zoom out">${iconMarkup("zoom-out")}</button>
+          <button data-shell="zoom-percent" class="as-btn as-quiet as-zoom-percent" type="button" data-tip="Back to 100%" aria-label="Back to 100%">100%</button>
+          <button data-shell="zoom-in" class="as-btn as-quiet as-zoom-btn" type="button" data-tip="Zoom in" aria-label="Zoom in">${iconMarkup("zoom-in")}</button>
+          <button data-shell="zoom-width" class="as-btn as-quiet as-zoom-fit as-zoom-width" type="button" data-tip="Fit the width" aria-label="Fit the width">${iconMarkup("fit-width")}<span class="as-zoom-word">Width</span></button>
+          <button data-shell="zoom-whole" class="as-btn as-quiet as-zoom-fit as-zoom-whole" type="button" data-tip="Fit the whole page" aria-label="Fit the whole page">${iconMarkup("fit-page")}<span class="as-zoom-word">Whole page</span></button>
+        </div>
         <div data-shell="page-tools" class="as-page-tools">
         <button data-shell="postpone" class="as-btn as-quiet as-page-cmd" type="button" data-tip="Postpone this page's open questions" aria-label="Postpone this page's open questions">${iconMarkup("clock")}</button>
         <button data-shell="decline" class="as-btn as-quiet as-page-cmd" type="button" data-tip="Decline this page's open questions…" aria-label="Decline this page's open questions…">${iconMarkup("declined")}</button>

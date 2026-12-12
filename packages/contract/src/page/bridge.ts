@@ -5,6 +5,7 @@
 import { checkCiteMessage, type PageCite } from "./cite-message.ts";
 import { type JsonValueRefusal, readJsonValue } from "./json-value.ts";
 import { PAGE_CONTRACT_VERSION, PAGE_LIMITS } from "./limits.ts";
+import { checkSizeMessage, type PageSize } from "./size-message.ts";
 import { isOneLine } from "./text.ts";
 
 export type QuestionStatus = "open" | "answered" | "postponed" | "declined";
@@ -26,6 +27,14 @@ export type CiteMessage = {
   readonly link: string;
   readonly anchor?: string;
   readonly lines?: string;
+};
+
+/** A page reports the size of its content, in CSS pixels, for the user's "Width" and "Whole page" (added in 1.10). */
+export type SizeMessage = {
+  readonly askstage: 1;
+  readonly type: "size";
+  readonly width: number;
+  readonly height: number;
 };
 
 export type StateQuestion = {
@@ -61,6 +70,7 @@ export type BridgeRefusal =
   | "question"
   | "summary"
   | "cite"
+  | "size"
   | JsonValueRefusal
   | "not-covered"
   | "locked"
@@ -70,10 +80,11 @@ export type BridgeRefusal =
   | "no-user-act"
   | "repeated-answer";
 
-/** A page's message the shell takes: `ready`, a cite, or an answer with its value's JSON text. */
+/** A page's message the shell takes: `ready`, a cite, a size, or an answer with its value's JSON text. */
 export type PageMessage =
   | { readonly type: "ready" }
   | ({ readonly type: "cite" } & PageCite)
+  | ({ readonly type: "size" } & PageSize)
   | {
       readonly type: "answer";
       readonly question: string;
@@ -107,6 +118,12 @@ export const checkPageMessage = (
     return cite.ok
       ? { ok: true, message: { type: "cite", ...cite.cite } }
       : { ok: false, reason: "cite" };
+  }
+  if (data.type === "size") {
+    const size = checkSizeMessage(data);
+    return size.ok
+      ? { ok: true, message: { type: "size", ...size.size } }
+      : { ok: false, reason: "size" };
   }
   if (data.type !== "answer") return { ok: false, reason: "unknown-type" };
   const { question, value, summary } = data;

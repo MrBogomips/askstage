@@ -5,6 +5,7 @@
 
 import { FRAME_REFERRER_POLICY, FRAME_SANDBOX } from "@askstage/contract";
 import { el } from "./dom.ts";
+import { SizeRate } from "./zoom-model.ts";
 
 /** How long a page has to say `ready` after its frame loaded. */
 export const READY_TIMEOUT_MS = 10_000;
@@ -27,6 +28,8 @@ export class PageSlot {
   dead = false;
   /** The page was told the ask closed. */
   closedTold = false;
+  /** How many sizes the page reported in the last second: for the console's line, never for what is kept. */
+  readonly sizes = new SizeRate();
   #loads = 0;
   #timer: ReturnType<typeof setTimeout> | undefined;
 

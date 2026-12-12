@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sizing page</title>
+<style>
+  body { margin: 0; }
+  #wide { width: 1400px; height: 2000px; background: linear-gradient(90deg, #ccc, #888); }
+  button { display: block; width: 300px; height: 40px; margin: 6px; }
+</style>
+</head>
+<body>
+<button id="confirm" type="button">Confirm</button>
+<div id="wide">A fixed 1400 by 2000 page.</div>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  const root = document.documentElement;
+  // What the page's content measures at the layout it has now, posted after `ready` and on every
+  // change; throttled to one in 200 ms with the last one always posted (page contract, 5.6).
+  let timer;
+  const postSize = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => say({ type: "size", width: root.scrollWidth, height: root.scrollHeight }), 200);
+  };
+  new ResizeObserver(postSize).observe(root);
+  document.getElementById("confirm").addEventListener("click", () => say({ type: "answer", question: "sized", value: "yes", summary: "yes" }));
+  say({ type: "ready" });
+  postSize();
+</script>
+</body>
+</html>

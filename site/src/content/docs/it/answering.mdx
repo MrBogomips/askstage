@@ -30,6 +30,17 @@ Una pagina è un documento HTML scritto dall'agente per una o più domande: un g
 **Review and send**, **Postpone**, **Decline…**, **Close session** e la chat sono sempre fuori dal riquadro della pagina. Una pagina può mostrare un pulsante che somiglia a uno di questi: non fidarti e non digitare mai una password o una chiave in una pagina.
 :::
 
+### <a id="zoom" />Ingrandire o ridurre una pagina
+
+Una pagina che non entra nel suo riquadro, o che è troppo piccola per leggerla, si può ridimensionare senza chiedere all'agente di riscriverla. I comandi sono nella riga di testata della pagina, a sinistra di **Postpone**:
+
+- **−**, la percentuale e **+** riducono, mostrano la scala e ingrandiscono, a gradini da 40% a 200%. Un clic sulla percentuale riporta a 100%.
+- **Width** ridimensiona la pagina finché la larghezza del contenuto entra nel riquadro. **Whole page** fa lo stesso per larghezza e altezza insieme. Scelgono una percentuale intera, non per forza uno dei gradini.
+
+Lo zoom è tuo, non della pagina: cambia solo quanto è grande la pagina disegnata, mai il suo contenuto, e resta per ogni pagina finché la bacheca resta caricata (non dopo un ricaricamento, e non nelle impostazioni di View). Una nuova versione della stessa pagina mantiene la scala. La domanda semplice non ha lo zoom.
+
+**Width** e **Whole page** partono dalle dimensioni che la pagina comunica. Se la pagina non ne comunica, entrambi sono attenuati e dicono "This page does not report its size"; − e + funzionano comunque. Se la pagina già entra, l'adattamento porta a 100%, e da una scala piccola può servire un secondo clic. In una finestra stretta il gruppo cede lo spazio prima di Postpone, Decline… e Links: i due adattamenti diventano icone, poi restano solo −, la percentuale e +, poi solo la percentuale; in una riga di testata molto stretta il gruppo non viene disegnato e la scala resta com'è. Quei tre comandi non si spostano mai.
+
 ## <a id="plain" />La domanda semplice
 
 Una domanda che richiede solo un testo e qualche opzione non ha una pagina: la disegna AskStage, con la testata "Plain question · drawn by the shell". Scegli un'opzione (o più d'una, se la domanda lo consente), oppure scrivi la risposta nella casella sotto. Un'opzione con l'etichetta "Recommended" è solo un suggerimento: nessuna è già selezionata. I link nel testo si aprono con un clic: vedi [Le citazioni nel testo di una domanda](/askstage/it/links/#citations).

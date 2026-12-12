@@ -1,9 +1,9 @@
 ---
 title: "Scrivere pagine di domande per AskStage"
-description: "Il contratto delle pagine di AskStage: dichiarare una richiesta, il file della pagina, cosa può fare, i messaggi ready, answer, state, closed e cite e i limiti."
+description: "Il contratto delle pagine di AskStage: dichiarare una richiesta, il file della pagina, cosa può fare, i messaggi ready, answer, state, closed, cite e size e i limiti."
 ---
 
-Questa guida è per chi scrive pagine di domande: chi lavora in HTML a mano o l'agente a cui il plugin di AskStage insegna a farlo. Descrive il contratto tra una pagina e la bacheca: come dichiarare domande e pagine, che cosa può fare una pagina e i cinque messaggi scambiati tra pagina e bacheca. Una pagina conforme a questo contratto funziona su ogni bacheca con la stessa versione principale.
+Questa guida è per chi scrive pagine di domande: chi lavora in HTML a mano o l'agente a cui il plugin di AskStage insegna a farlo. Descrive il contratto tra una pagina e la bacheca: come dichiarare domande e pagine, che cosa può fare una pagina e i sei messaggi scambiati tra pagina e bacheca. Una pagina conforme a questo contratto funziona su ogni bacheca con la stessa versione principale.
 
 Il plugin include una skill che insegna tutto questo all'agente, insieme alle [note sulla scrittura di una pagina](https://github.com/MrBogomips/askstage/blob/main/skills/askstage/references/pages.md). Per iniziare rapidamente, parti dalle [pagine di esempio](#examples).
 
@@ -97,6 +97,14 @@ Una pagina può citare un link dichiarato dalla propria domanda. Dichiara il lin
 - Non torna nulla indietro: né un cambio di `state` né un errore. Un nome non dichiarato da alcuna domanda della pagina, oppure dichiarato da due domande della stessa pagina, non ha effetto: dichiara ogni link una sola volta, con un nome che nessun'altra domanda della pagina usa.
 - Indica sul pulsante ciò che l'utente sta per leggere ("Retry loop, righe da 12 a 25").
 
+#### <a id="sizing" />Comunicare le dimensioni del contenuto
+
+Una pagina può inviare `size` perché funzionino i pulsanti **Width** e **Whole page** dell'utente: `{ askstage: 1, type: "size", width: 1400, height: 2000 }`, le dimensioni del contenuto in pixel CSS (`document.documentElement.scrollWidth` e `scrollHeight`), ciascuna da 1 a 100.000. Invialo dopo `ready` e di nuovo quando il contenuto cambia (un `ResizeObserver` su `document.documentElement`), al massimo ogni poche centinaia di millisecondi. Il messaggio non ammette altri campi; un messaggio che viola una regola viene scartato senza avvisi.
+
+- La bacheca conserva l'ultima dimensione e la usa solo quando l'utente preme uno dei due pulsanti, per scegliere la scala del riquadro della pagina (da 40% a 200%). Una dimensione non cambia mai la scala da sola.
+- Una pagina che non invia `size` funziona come prima, con quei pulsanti attenuati.
+- Non torna nulla indietro. La pagina viene disposta alla larghezza del riquadro divisa per la scala, quindi può misurare la propria scala dal viewport: disponila nella larghezza che le viene data.
+
 ## <a id="page-file" />Il file della pagina
 
 - Un unico documento HTML, in UTF-8, di al massimo 2 MiB, con script e stili in linea.
@@ -111,7 +119,7 @@ La bacheca serve la pagina una sola volta, dentro un riquadro con origine opaca 
 - Eseguire script e stili in linea, compreso `eval`.
 - Caricare script, stili e font da `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` e `unpkg.com`.
 - Mostrare immagini e contenuti multimediali forniti come indirizzi `data:` o `blob:`.
-- Inviare `ready`, `answer` e `cite` alla bacheca.
+- Inviare `ready`, `answer`, `cite` e `size` alla bacheca.
 
 ## <a id="cannot" />Che cosa non può fare una pagina
 
@@ -145,6 +153,7 @@ Pagina e bacheca comunicano solo tramite `window.postMessage`. Ogni messaggio è
 | `state` | dalla bacheca alla pagina | Tutto ciò che serve alla pagina per disegnare l'interfaccia. |
 | `closed` | dalla bacheca alla pagina | La richiesta è chiusa; passa in sola lettura. |
 | `cite` | dalla pagina alla bacheca | Chiede alla bacheca di mostrare un link dichiarato della domanda, in risposta a un'azione dell'utente. |
+| `size` | dalla pagina alla bacheca | Comunica le dimensioni del contenuto, per i pulsanti Width e Whole page dell'utente. |
 
 Ignora i campi e i tipi di messaggio che non riconosci. All'interno della stessa versione principale il contratto cambia solo per aggiunta (nuovi campi facoltativi o nuovi tipi di messaggio), quindi una pagina che ignora ciò che non conosce continua a funzionare.
 
@@ -242,7 +251,19 @@ La richiesta è stata chiusa dall'utente o dall'agente (`reason` è il motivo in
     }
     if (event.data.type === "closed") readOnly = true;
   });
+  // The content's size for the user's "Width" and "Whole page": after `ready` and on every change.
+  let sizeTimer = 0;
+  const postSize = () => {
+    if (sizeTimer) return;
+    sizeTimer = setTimeout(() => {
+      sizeTimer = 0;
+      const root = document.documentElement;
+      say({ type: "size", width: root.scrollWidth, height: root.scrollHeight });
+    }, 250);
+  };
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(postSize).observe(document.documentElement);
   say({ type: "ready" });
+  postSize();
 </script>
 ```
 

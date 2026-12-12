@@ -42,7 +42,19 @@ const CONTRACT_PAGE = `<!doctype html>
     }
     if (event.data.type === "closed") readOnly = true;
   });
+  // The content's size for the user's "Width" and "Whole page" (section 5.8): after ready and on every change.
+  let sizeTimer = 0;
+  const postSize = () => {
+    if (sizeTimer) return;
+    sizeTimer = setTimeout(() => {
+      sizeTimer = 0;
+      const root = document.documentElement;
+      say({ type: "size", width: root.scrollWidth, height: root.scrollHeight });
+    }, 250);
+  };
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(postSize).observe(document.documentElement);
   say({ type: "ready" });
+  postSize();
 </script>`;
 
 const GUARANTEE = [{ id: "guarantee", title: "Delivery guarantee", topic: "Delivery" }];
@@ -56,6 +68,23 @@ const broken = (from: string, to: string): string => {
 describe("a page's side of the messages", () => {
   test("the contract's own page passes", async () => {
     expect(await pageProblems(CONTRACT_PAGE, GUARANTEE)).toEqual([]);
+  });
+
+  // Issue #155: a size is checked by the contract's own function, as the shell does.
+  test("a page that reports a size the contract refuses fails, and one that reports a valid size passes", async () => {
+    // The checker settles for a moment, so the page's throttle is shortened to be seen.
+    const quick = (page: string) => page.replace("}, 250);", "}, 0);");
+    const absurd = quick(broken("width: root.scrollWidth", "width: 1e9"));
+    expect(await pageProblems(absurd, GUARANTEE)).toContain(
+      "a size the contract's check refuses (section 5.8)",
+    );
+    const extra = quick(
+      broken("height: root.scrollHeight }", "height: root.scrollHeight, scale: 1 }"),
+    );
+    expect(await pageProblems(quick(CONTRACT_PAGE), GUARANTEE)).toEqual([]);
+    expect(await pageProblems(extra, GUARANTEE)).toContain(
+      "a size the contract's check refuses (section 5.8)",
+    );
   });
 
   // Issue #211: an input on a field changes what the page shows; an answer goes from a click.

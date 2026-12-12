@@ -185,6 +185,15 @@ export class BoardExtras {
     this.#arming.pageMovedFocus();
   }
 
+  /**
+   * The page moved inside its frame (the user changed its scale), and nothing else did: what a page
+   * handed over unseen is held again, so that an answer is not sent from what the page showed a
+   * moment ago. Postpone and Decline… stand where they stood and are not held (threat model, T-4).
+   */
+  pageMoved(): void {
+    this.#changes.shown(performance.now());
+  }
+
   /** The token files' look, from the session process. */
   look(message: LookMessage): void {
     this.#appearance.look(lookOf(message));

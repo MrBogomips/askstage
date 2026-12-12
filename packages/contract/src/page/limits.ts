@@ -53,6 +53,8 @@ export const PAGE_LIMITS = {
   linkUrlChars: 2_000,
   /** A link's file path. */
   linkFileChars: 512,
+  /** The largest width or height, in CSS pixels, of a page's `size` message (added in 1.10). */
+  sizeMax: 100_000,
 } as const;
 
 /**

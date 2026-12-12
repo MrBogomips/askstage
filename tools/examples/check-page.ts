@@ -13,7 +13,13 @@
 // session", "Chat with the agent"...; "Send a reminder" is an option); an `aria-labelledby`,
 // an `<img alt>` inside a button, an `<a>` or a clickable `<div>` without a role are not.
 
-import { checkCiteMessage, kindReadsHere, type LinkKind, linkKind } from "@askstage/contract";
+import {
+  checkCiteMessage,
+  checkSizeMessage,
+  kindReadsHere,
+  type LinkKind,
+  linkKind,
+} from "@askstage/contract";
 import { Window } from "happy-dom";
 import { boxesOf, paddingProblems } from "./check-bounds.ts";
 import { staticProblems } from "./check-static.ts";
@@ -667,9 +673,24 @@ function messageProblems(
   const problems: string[] = [];
   if (message.target !== "*") problems.push(`posted to "${String(message.target)}", not "*"`);
   if (!isRecord(data) || data.askstage !== 1) return [...problems, "a message without askstage: 1"];
-  if (data.type !== "ready" && data.type !== "answer" && data.type !== "cite")
+  if (
+    data.type !== "ready" &&
+    data.type !== "answer" &&
+    data.type !== "cite" &&
+    data.type !== "size"
+  )
     return [...problems, `a message of type "${String(data.type)}"`];
   if (data.type === "ready") return problems;
+  // The contract's own check (section 5.8): the shell drops a size that fails it, so here it is a defect.
+  if (data.type === "size") {
+    // The checker's DOM has no layout: `scrollWidth` and `scrollHeight` are 0 here and at least 1 in a
+    // browser, so a 0 is read as 1; anything else is held to the contract's rule.
+    const laidOut = (value: unknown) => (value === 0 ? 1 : value);
+    const asRead = { ...data, width: laidOut(data.width), height: laidOut(data.height) };
+    return checkSizeMessage(asRead).ok
+      ? problems
+      : [...problems, "a size the contract's check refuses (section 5.8)"];
+  }
   if (data.type === "cite") return [...problems, ...citeProblems(data, declared)];
   const question = data.question;
   if (typeof question !== "string" || !covered.has(question)) {
@@ -744,6 +765,11 @@ export async function pageProblems(
       first.window,
     );
     if (first.snapshot() !== empty) problems.add("obeys a message from another window");
+    // A size a page posts on load or after is held to the contract's check, as the shell holds it.
+    for (const message of first.posted) {
+      if (isRecord(message.data) && message.data.type === "size")
+        for (const problem of messageProblems(message, covered, declared)) problems.add(problem);
+    }
     const before = first.posted.length;
     const holding = (held: Map<string, Held>) =>
       stated(questions, (question) => ({ answer: held.get(question.id) }));

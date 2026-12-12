@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { until } from "./harness.ts";
 import { type AskDeclaration, PageHarness } from "./page-harness.ts";
 
 const EXAMPLES = join(import.meta.dir, "../../../../examples");
@@ -31,6 +32,11 @@ describe("the example pages in a real frame", () => {
       const run = await harness.load({ name, html, ask });
       await run.ready();
       expect((await run.report()).ready).toBe(true);
+      // Every example reports its content's size (contract 5.8): the shell's two fits are then on.
+      await until(
+        async () => (await run.board.part("zoom-whole").getAttribute("aria-disabled")) === "false",
+        `${name} to report its size`,
+      );
 
       const drafts = await run.answer();
       expect(
