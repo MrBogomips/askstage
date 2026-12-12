@@ -38,12 +38,12 @@ const EMOJI = String.raw`[\p{Extended_Pictographic}\p{Emoji_Modifier}]`;
 /**
  * What belongs to an emoji and carries no text: the variation selector after one (or before a
  * keycap's mark), the joiner between two emoji, and the tag sequence of a subdivision flag (England,
- * Scotland, Wales: the tag characters and the cancel tag that follow a black flag, U+1F3F4, and
- * nowhere else). Anywhere else they would carry hidden text, so a text that lets them pass inside an
+ * Scotland, Wales: exactly their three tag sequences after a black flag, U+1F3F4; a made-up one could
+ * spell words). Anywhere else they would carry hidden text, so a text that lets them pass inside an
  * emoji strips only these matches before it looks for what does not show. Matched everywhere.
  */
 export const EMOJI_JOINS = new RegExp(
-  String.raw`(?<=${EMOJI})\uFE0F|(?<=[#*0-9])\uFE0F(?=\u20E3)|(?<=${EMOJI}\uFE0F?)\u200D(?=${EMOJI})|(?<=\u{1F3F4})[\u{E0020}-\u{E007E}]+\u{E007F}`,
+  String.raw`(?<=${EMOJI})\uFE0F|(?<=[#*0-9])\uFE0F(?=\u20E3)|(?<=${EMOJI}\uFE0F?)\u200D(?=${EMOJI})|(?<=\u{1F3F4})\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0073}\u{E0063}\u{E0074}|\u{E0077}\u{E006C}\u{E0073})\u{E007F}`,
   "gu",
 );
 

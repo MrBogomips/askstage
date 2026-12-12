@@ -49,6 +49,10 @@ describe("noteProblem", () => {
     ["tag characters after a flag with no cancel tag", "\u{1F3F4}\u{E0067}\u{E0062}"],
     ["tag characters after another emoji, with a cancel tag", "\u{1F600}\u{E0067}\u{E007F}"],
     ["tag characters after a flag's own sequence", "\u{1F3F4}\u{E0067}\u{E007F}\u{E0041}"],
+    [
+      "a made-up subdivision flag that spells words",
+      "\u{1F3F4}\u{E0068}\u{E0069}\u{E0064}\u{E0065}\u{E007F}",
+    ],
   ])("refuses %s", (_name, text) => {
     expect(typeof problem(text)).toBe("string");
   });
