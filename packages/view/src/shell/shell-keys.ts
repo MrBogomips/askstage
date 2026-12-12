@@ -56,7 +56,10 @@ export const shellKeyOf = (event: KeyLike, mac: boolean): ShellKey | undefined =
   const mod = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
   const other = mac ? event.ctrlKey : event.metaKey;
   if (other) return undefined;
-  if (mod) {
+  // Off a Mac, AltGr is reported as Ctrl and Alt together: a sign typed with it is a single key.
+  const altGr = !mac && event.ctrlKey && event.altKey && !event.metaKey;
+  const altGrSign = altGr && ["[", "]", "?"].includes(event.key);
+  if (mod && !altGrSign) {
     if (event.altKey && !event.shiftKey) {
       if (event.key === "ArrowDown") return { action: "next", anywhere: true };
       if (event.key === "ArrowUp") return { action: "previous", anywhere: true };
@@ -165,13 +168,13 @@ export class ShellKeys {
         if (!repeat && deps.armed()) deps.postpone();
         break;
       case "links":
-        deps.links();
-        break;
       case "chat":
-        deps.chat();
-        break;
       case "ask":
-        deps.ask();
+        // They open or fill what a page's typing could then send: the user's own act first (R-15).
+        if (!deps.armed()) break;
+        if (action === "links") deps.links();
+        else if (action === "chat") deps.chat();
+        else deps.ask();
         break;
       case "list-side":
         deps.toggleSide("list");

@@ -46,7 +46,15 @@ const ENTRIES = [
 ];
 
 const setup = (options: { cover?: Cover; armed?: boolean } = {}) => {
-  const log = { selected: [] as string[], postponed: 0, shortcuts: 0, main: 0 };
+  const log = {
+    selected: [] as string[],
+    postponed: 0,
+    shortcuts: 0,
+    main: 0,
+    links: 0,
+    chat: 0,
+    ask: 0,
+  };
   let active = "a";
   const deps: ShellKeysDeps = {
     mac: false,
@@ -61,9 +69,9 @@ const setup = (options: { cover?: Cover; armed?: boolean } = {}) => {
     showMain: () => void log.main++,
     armed: () => options.armed ?? true,
     postpone: () => void log.postponed++,
-    links: () => undefined,
-    chat: () => undefined,
-    ask: () => undefined,
+    links: () => void log.links++,
+    chat: () => void log.chat++,
+    ask: () => void log.ask++,
     toggleSide: () => undefined,
     shortcuts: () => void log.shortcuts++,
   };
@@ -145,6 +153,22 @@ describe("Postpone and the list of keys", () => {
     const unarmed = setup({ armed: false });
     unarmed.keys.onKeydown(key("p"));
     expect(unarmed.log.postponed).toBe(0);
+  });
+
+  test("C, A and L wait for the user's own act in the shell as P does", () => {
+    const unarmed = setup({ armed: false });
+    for (const name of ["c", "a", "l"]) unarmed.keys.onKeydown(key(name));
+    expect(unarmed.log).toMatchObject({ links: 0, chat: 0, ask: 0 });
+    const armed = setup();
+    for (const name of ["c", "a", "l"]) armed.keys.onKeydown(key(name));
+    expect(armed.log).toMatchObject({ links: 1, chat: 1, ask: 1 });
+  });
+
+  test("off a Mac a sign typed with AltGr (Ctrl and Alt) is a single key", () => {
+    const altGr = { ctrlKey: true, altKey: true };
+    expect(shellKeyOf(key("[", altGr), false)?.action).toBe("list-side");
+    expect(shellKeyOf(key("?", { ...altGr, shiftKey: true }), false)?.action).toBe("shortcuts");
+    expect(shellKeyOf(key("j", altGr), false)).toBeUndefined();
   });
 
   test("? and Cmd+/ open the list of keys", () => {

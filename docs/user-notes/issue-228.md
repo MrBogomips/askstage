@@ -27,7 +27,7 @@ These notes say what a user can do with the keys of the board. The docsite is wr
 ## Limits
 
 - No key acts while a dialog, a menu, the review or a screen (activation, closing) covers the board, except Esc and the dialog's own keys. With the chat shown in place of the list (under 700 px wide) only the keys that move between questions, write to the agent and open the list of keys act; a key that selects a question brings the page back first.
-- Keys pressed inside an agent's page stay with the page (the page is isolated). Click the board or press Tab to leave it. A page can pull the focus into the board, so **P**, the one single key that sends a request to the agent, waits for your own act in the board since a page last had the focus, as the silent Send does; before it, P does nothing.
+- Keys pressed inside an agent's page stay with the page (the page is isolated). Click the board or press Tab to leave it. A page can pull the focus into the board, so **P**, **L**, **C** and **A**, the single keys that postpone, open or write to the agent, wait for your own act in the board since a page last had the focus, as the silent Send does; before it, P does nothing.
 - Modifier combinations that are not listed do nothing (Cmd+J, Alt+J). A held key repeats J, K and the digits but never P.
 - The signs `[`, `]`, `?` and `/` are read as the layout types them: on a layout where they need Shift or Alt they work with it.
 - The keys the first request named are not usable in a browser: Cmd+N opens a window, Cmd+H hides the browser on a Mac, Cmd+? opens the system's Help search, Cmd+P is print.
@@ -38,5 +38,5 @@ These notes say what a user can do with the keys of the board. The docsite is wr
 |---|---|---|
 | A letter key types in a box instead | The focus is in a text field | Press Esc or click outside it, then the key; the chords work in the box |
 | A key does nothing | A dialog or menu is open, the focus is in a page, or the control it presses is off or not drawn at that width | Close the dialog, click the board or press Tab out of the page |
-| `P` does nothing | No act of yours in the board since a page last had the focus, or the Postpone button is off or in its one-second hold | Click in the board, then press `P` again |
+| `P`, `L`, `C` or `A` does nothing | No act of yours in the board since a page last had the focus, or the Postpone button is off or in its one-second hold | Click in the board, then press the key again |
 | No chip on "Review and send" | The window is under 1100 px wide | Point at the button for the note, or open Help → Keyboard shortcuts |
