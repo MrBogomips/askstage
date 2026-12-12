@@ -3,6 +3,34 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.5.0
+
+### Added
+
+- **A note for the agent** with your answers: in the review, **＋ Add a note for the agent** opens a
+  field of up to 2,000 characters that goes with the Send; the agent reads it beside those answers
+  (page contract 1.9). A note that holds a character you cannot see is named in the field, and
+  Send waits until you remove it.
+- **A status bar** at the foot of the board: where the board is reached, and **AskStage <version>**
+  with whether a newer version is already installed ("restart the session"), found without any
+  network connection. A click on the version offers the release notes and a check for updates in
+  your browser.
+- **Keyboard shortcuts** for the board: move between questions (J/K, ⌥⌘↓/↑, 1–9, N), postpone (P),
+  open Links (L), reach the chat (C, A), show or hide the sides ([ and ]), and a **Keyboard
+  shortcuts** dialog (? or ⌘/). **Review and send** and the review's Send show their key.
+
+### Changed
+
+- **The review is compact**: one row per answer with its number, title and origin ("page" or
+  "typed"), the summary on one line, and the exact value, with the whole summary, on request.
+- **Next question after an answer**, on by default: after the question shown gets its answer from
+  one act, the board moves to the next open question. A Send no longer moves the selection; the
+  View setting turns it off.
+
+### Fixed
+
+- A long unbroken summary no longer spills out of its row in the review.
+
 ## 1.4.0
 
 ### Added
