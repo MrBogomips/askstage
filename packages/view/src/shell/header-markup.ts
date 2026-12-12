@@ -51,7 +51,7 @@ export const HEADER_MARKUP = `<header data-shell="header" class="as-header">
       <span data-shell="header-slot"></span>
     </div>
   </div>
-  <button data-shell="send-all" class="as-btn" data-variant="primary" type="button" disabled aria-describedby="as-send-tip"><span class="as-btn-row">${iconMarkup("send")}<span class="as-btn-label">Review and send</span><kbd data-shell="send-chip" class="as-key" aria-hidden="true"></kbd></span><span data-shell="send-tip" id="as-send-tip" class="as-tip" role="tooltip"></span></button>
+  <button data-shell="send-all" class="as-btn" data-variant="primary" type="button" disabled aria-labelledby="as-send-label" aria-describedby="as-send-tip"><span class="as-btn-row">${iconMarkup("send")}<span id="as-send-label" class="as-btn-label">Review and send</span><kbd data-shell="send-chip" class="as-key" aria-hidden="true"></kbd></span><span data-shell="send-tip" id="as-send-tip" class="as-tip" role="tooltip"></span></button>
   ${VIEW_MARKUP}
   <button data-shell="chat-toggle" class="as-btn as-chat-toggle" type="button" aria-pressed="false">Chat</button>
   ${HELP_MARKUP}

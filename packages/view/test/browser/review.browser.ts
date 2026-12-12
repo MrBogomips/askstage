@@ -56,11 +56,18 @@ describe("one Send, no drawer", () => {
 
   test("the header's button reads 'Review and send', off with nothing ready; with an answer it counts them and opens the review", async () => {
     const { board, frame } = await open();
-    expect(await board.text("send-all")).toBe("Review and send");
+    expect(await board.part("send-all").locator(".as-btn-label").textContent()).toBe(
+      "Review and send",
+    );
     expect(await board.part("send-all").isDisabled()).toBe(true);
     await post(frame, answer("keep"));
     await until(async () => board.draftOf("rollout") !== undefined, "the draft");
-    await until(async () => (await board.text("send-all")) === "Review and send (1)", "the count");
+    await until(
+      async () =>
+        (await board.part("send-all").locator(".as-btn-label").textContent()) ===
+        "Review and send (1)",
+      "the count",
+    );
     expect(await board.part("send-all").isDisabled()).toBe(false);
     await board.openReview();
     expect(await board.page.locator('[data-shell="list-dialog"][open]').count()).toBe(1);

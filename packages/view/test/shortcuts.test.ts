@@ -43,7 +43,9 @@ describe("the key hint on Review and send", () => {
     expect(part("send-chip").textContent).toBe("Ctrl+Enter");
     expect(button.getAttribute("aria-keyshortcuts")).toBe("Control+Enter");
     expect(part("send-tip").textContent).toContain("Ctrl+Shift+Enter");
-    // The chip is not part of the button's name.
+    // The button's name is its label alone: not the chip, not the tooltip.
+    expect(button.getAttribute("aria-labelledby")).toBe("as-send-label");
+    expect(part("send-all").querySelector(".as-btn-label")?.id).toBe("as-send-label");
     expect(part("send-chip").getAttribute("aria-hidden")).toBe("true");
   });
 });

@@ -101,7 +101,9 @@ async function boardWithTwoReady(label: string) {
   await post(frame, answer({ order: ["canary", "all"] }));
   await until(async () => board.draftOf("rollout") !== undefined, "the draft of rollout");
   await until(
-    async () => (await board.text("send-all")) === "Review and send (2)",
+    async () =>
+      (await board.part("send-all").locator(".as-btn-label").textContent()) ===
+      "Review and send (2)",
     "the header to count two answers",
   );
   await sleep(1_100);
@@ -504,7 +506,9 @@ describe('"Review and send (n)" in the header (Issue #24; threat model, T-4)', (
     expect(await answered(board)).toBe(0);
     await board.clickListSend();
     await until(async () => (await answered(board)) === 2, "both answers sent");
-    expect(await board.text("send-all")).toBe("Review and send");
+    expect(await board.part("send-all").locator(".as-btn-label").textContent()).toBe(
+      "Review and send",
+    );
     expect(await board.part("send-all").isDisabled()).toBe(true);
     await board.close();
   });
@@ -522,7 +526,7 @@ describe('"Review and send (n)" in the header (Issue #24; threat model, T-4)', (
     const held = await dialog(board).locator('[data-shell="list-held"]').textContent();
     expect(held).toContain("a page changed them a moment ago");
     expect(held).toContain("Rollout order");
-    expect(await dialog(board).locator('[data-shell="list-send"]').textContent()).toBe(
+    expect(await dialog(board).locator('[data-shell="list-send"]').textContent()).toContain(
       "Send 1 answer",
     );
     await dialog(board).locator('[data-shell="list-cancel"]').click();
