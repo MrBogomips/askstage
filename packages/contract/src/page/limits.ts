@@ -31,6 +31,8 @@ export const PAGE_LIMITS = {
   valueDepth: 32,
   /** A chat message of the user, a reply of the agent. */
   chatChars: 2_000,
+  /** The note that goes with a Send (board protocol 1.9). */
+  noteChars: 2_000,
   /** The activity line. */
   activityChars: 120,
   /** The agent's reason for closing, and the user's for declining. */

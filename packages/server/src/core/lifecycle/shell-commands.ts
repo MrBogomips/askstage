@@ -10,6 +10,7 @@ import {
   isText,
   type Json,
   kindReadsHere,
+  noteProblem,
   PAGE_LIMITS,
   plainValueOf,
   type RefusalReason,
@@ -52,6 +53,8 @@ export type ShellCommand =
   | {
       readonly kind: "send";
       readonly answers: readonly { readonly questionId: string; readonly draft: number }[];
+      /** The user's note for the agent, which goes with the answers (board protocol 1.9). */
+      readonly note?: string;
     }
   | ({ readonly kind: "postpone" } & Settled)
   | ({ readonly kind: "decline"; readonly reason?: string } & Settled)
@@ -170,8 +173,14 @@ const draft = (body: Body, command: Extract<ShellCommand, { kind: "draft" }>): S
 const send = (
   body: Body,
   answers: Extract<ShellCommand, { kind: "send" }>["answers"],
+  note: string | undefined,
   context: ShellContext,
 ): ShellResult => {
+  // The note is the user's own text: a note the session does not accept refuses the whole Send.
+  if (note !== undefined) {
+    const problem = noteProblem(note, PAGE_LIMITS.noteChars);
+    if (problem !== undefined) return refuse("note", problem);
+  }
   const named = new Set<string>();
   for (const { questionId, draft: number } of answers) {
     const held = body.drafts.get(questionId);
@@ -202,11 +211,14 @@ const send = (
     next.drafts.delete(questionId);
     groups.push([{ type: "answer", questionId, ...answer, who: context.who, when: context.when }]);
   }
-  return applied(
-    next,
-    groups,
-    answers.map(({ questionId }) => questionId),
-  );
+  const sent = answers.map(({ questionId }) => questionId);
+  // After the Send's answers, so that its `seq` follows theirs; no event when there is no note.
+  if (note !== undefined) {
+    groups.push([
+      { type: "note", text: note, questionIds: sent, who: context.who, when: context.when },
+    ]);
+  }
+  return applied(next, groups, sent);
 };
 
 /** The questions a postpone or a decline names, each with the wording it is held to, if any. */
@@ -348,7 +360,7 @@ export const applyShellCommand = (
     case "draft":
       return draft(body, command);
     case "send":
-      return send(body, command.answers, context);
+      return send(body, command.answers, command.note, context);
     case "postpone":
       return settle(body, "postponed", command, context);
     case "decline":

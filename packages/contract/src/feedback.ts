@@ -3,7 +3,7 @@
 // session process writes the body when the agent drafts it; the shell builds the address from what
 // the user edited, and checks it again. Plain ECMAScript: the shell imports it too.
 
-import { HIDDEN } from "./page/text.ts";
+import { EMOJI_JOINS, HIDDEN } from "./page/text.ts";
 
 /** The repository the Help menu, the source link and every drafted Issue point to. */
 export const SOURCE_URL = "https://github.com/MrBogomips/askstage";
@@ -169,14 +169,10 @@ const TOKEN_PARAMETER = /[?&]t=[\w-]{22,}/;
 const SESSION_FOLDER = /\/askstage-\d+(?:\/|\b)|\/askstage\/\d+\.(?:json|sock)\b/;
 
 // What a draft's text may hold besides what shows: line breaks and tabs anywhere, and inside an
-// emoji only, the joiner between two emoji and the variation selector after one (or before a keycap's
-// mark). Anywhere else the joiners would carry hidden text, one bit a character, to a public Issue.
+// emoji only, the joiner between two emoji and the variation selector after one (`EMOJI_JOINS`,
+// shared with a note). Anywhere else the joiners would carry hidden text, one bit a character, to a
+// public Issue.
 const LINE_BREAKS_AND_TABS = /\n|\t/g;
-const EMOJI = String.raw`[\p{Extended_Pictographic}\p{Emoji_Modifier}]`;
-const EMOJI_JOINS = new RegExp(
-  String.raw`(?<=${EMOJI})\uFE0F|(?<=[#*0-9])\uFE0F(?=\u20E3)|(?<=${EMOJI}\uFE0F?)\u200D(?=${EMOJI})`,
-  "gu",
-);
 
 /**
  * Whether a draft's text holds a character that does not show, other than a line break, a tab, or

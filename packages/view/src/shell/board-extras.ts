@@ -4,7 +4,7 @@
 // screens. `shell.ts` calls in
 // here; nothing here reaches into it beyond the hooks it hands over.
 
-import type { LookMessage } from "@askstage/contract";
+import { type LookMessage, showsSomething } from "@askstage/contract";
 import { askWithList, CANCEL, closeListDialog, confirmReview, reviewOpen } from "./answer-list.ts";
 import type { AnswerMarks, BarRow } from "./answers.ts";
 import { Appearance } from "./appearance.ts";
@@ -20,7 +20,7 @@ import { lookOf } from "./look-of.ts";
 import { boardMenus } from "./menu.ts";
 import { allRowsOf, type Board, questionOf } from "./model.ts";
 import { mediaQueries, narrowForm } from "./narrow-model.ts";
-import { MENU_OPEN_NOTE } from "./notes.ts";
+import { MENU_OPEN_NOTE, NOTE_REFUSED_NOTE } from "./notes.ts";
 import { UNSENT_ATTRIBUTE } from "./plain-form.ts";
 import { DEFAULT_PREFERENCES, type Preferences, preferenceStore } from "./preferences.ts";
 import { Arming, watchArming } from "./send-arming.ts";
@@ -79,6 +79,11 @@ export class BoardExtras {
   #redrawAfterPointer = false;
   #lookKnown = false;
   #started = false;
+  /**
+   * What the user typed in the review's note and has not sent: kept while the review is closed
+   * without a Send, a refused or an offline one included, and cleared when a Send with it is done.
+   */
+  #note = "";
   #startTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(hooks: ShellHooks) {
@@ -413,8 +418,7 @@ export class BoardExtras {
     const { included, held } = this.#split(allRowsOf(board));
     const choice = await askWithList({
       title: "Review and send",
-      intro:
-        "These are the answers the agent will receive, from every page. Open a value to read exactly what is sent.",
+      count: included.length === 1 ? "1 answer" : `${included.length} answers`,
       board,
       rows: included,
       held,
@@ -423,6 +427,7 @@ export class BoardExtras {
       marks: this.#hooks.marks,
       closed: () => this.overlayClosed(),
       confirmByKey: true,
+      note: { text: this.#note, changed: (text) => (this.#note = text) },
       actions: [
         { value: CANCEL, label: "Cancel" },
         {
@@ -434,22 +439,33 @@ export class BoardExtras {
       ],
     });
     this.#hooks.read();
-    if (choice === "send") await this.#send(included);
+    if (choice === "send") await this.#send(included, true, false, this.#note);
   }
 
   /**
    * Sends the rows; `moveOn` lets Next question after Send select the next question (FR-25).
    * `silent` is a Send by the keys with no review: a refusal for a changed answer says so.
+   * `note` is the review's note for the agent: it goes with the Send when something in it shows, as
+   * the user typed it; a Send of the question before closing and the silent Send carry none.
    */
-  async #send(rows: readonly BarRow[], moveOn = true, silent = false): Promise<boolean> {
+  async #send(
+    rows: readonly BarRow[],
+    moveOn = true,
+    silent = false,
+    note?: string,
+  ): Promise<boolean> {
     if (rows.length === 0) return false;
     // Where a move after this Send starts from: the question shown when it was asked for.
     const from = this.#active;
+    const withNote = note !== undefined && showsSomething(note);
     const reply = await this.#hooks.request({
       type: "send",
       answers: rows.map((row) => ({ questionId: row.questionId, draft: row.number })),
+      ...(withNote ? { note } : {}),
     });
     if (reply.type === "done") {
+      // A Send from the review used the note, or it showed nothing and is let go.
+      if (note !== undefined) this.#note = "";
       say(part("send-note"), undefined);
       if (moveOn) {
         this.#hooks.sent(
@@ -462,6 +478,10 @@ export class BoardExtras {
     if (reply.type === "offline") {
       // The request may have left before the connection dropped: the shell cannot know.
       say(part("send-note"), OFFLINE_NOTE);
+      return false;
+    }
+    if (reply.type === "refused" && reply.reason === "note") {
+      say(part("send-note"), NOTE_REFUSED_NOTE);
       return false;
     }
     const why =

@@ -21,6 +21,9 @@
       "$ref": "urn:askstage:output:chat-event"
     },
     {
+      "$ref": "urn:askstage:output:note-event"
+    },
+    {
       "$ref": "urn:askstage:output:closed-event"
     },
     {

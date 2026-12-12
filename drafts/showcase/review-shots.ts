@@ -1,7 +1,8 @@
 // Captures the docsite's pictures of Send (Issues #204, #205 and #208) from the showcase fixture in
 // kestrel/, as screenshots.ts does: Chromium at a fixed size and a device scale of 2, dark and light.
 // The head line of the page frame, with Postpone and Decline… and one of them named, and the review
-// dialog that lists the answers to send. Only the board is captured: its address never shows.
+// dialog that lists the answers to send, with its note for the agent written (Issue #231). Only
+// the board is captured: its address never shows.
 //
 //   bun drafts/showcase/review-shots.ts   # writes drafts/showcase/shots/{head-line,review}-<mode>.png
 import { cpSync, mkdirSync, readFileSync } from "node:fs";
@@ -91,6 +92,12 @@ try {
     await page.locator('[data-shell="send-all"]').click();
     await page.locator('[data-shell="list-dialog"]').waitFor();
     await pause(1500);
+    // The note for the agent (Issue #231), opened and written, and one value opened.
+    await page.locator('[data-shell="note-open"]').click();
+    await page
+      .locator('[data-shell="note-field"]')
+      .fill("Go ahead with the scope, but keep the risk check behind a flag until the audit is done.");
+    await page.locator('[data-shell="list-dialog"] .as-value summary').first().click();
     await page.mouse.move(VIEWPORT.width - 2, VIEWPORT.height - 2);
     await pause(400);
     await page.screenshot({ path: join(OUT, `review-${mode}.png`) });

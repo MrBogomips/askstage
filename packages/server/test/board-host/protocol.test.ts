@@ -263,6 +263,40 @@ describe("shell requests, applied by the real ask-core", () => {
     }
   });
 
+  test("a Send's note: a note the session refuses refuses the whole Send as `note`; a good one is logged after the answer", async () => {
+    const { fixture, board } = await live();
+    try {
+      await board.send(draft(1));
+      await answered(board);
+      const answers = [{ questionId, draft: 1 }];
+      // The schema holds the note to 1 to 2,000 characters before the session sees it.
+      await board.send(shell("send", 2, { answers, note: "" }));
+      expect(expectHostMessage(await board.next())).toMatchObject({ id: 2, reason: "schema" });
+      // The session judges what the schema cannot: what does not show.
+      await board.send(shell("send", 3, { answers, note: "a\u202eb" }));
+      expect((await answered(board)).reply).toMatchObject({ id: 3, reason: "note" });
+      await board.send(shell("send", 4, { answers, note: " \n " }));
+      expect((await answered(board)).reply).toMatchObject({ id: 4, reason: "note" });
+      expect(logOf(fixture)).toEqual([]);
+      await board.send(shell("send", 5, { answers, note: "Ship it,\nthen tell me." }));
+      expect((await answered(board)).reply).toEqual({
+        version,
+        type: "done",
+        id: 5,
+        sent: [questionId],
+      });
+      expect(logOf(fixture).map((event) => event.type)).toEqual(["answer", "note"]);
+      expect(logOf(fixture)[1]).toMatchObject({
+        type: "note",
+        text: "Ship it,\nthen tell me.",
+        questionIds: [questionId],
+        who: "Paola Greco",
+      });
+    } finally {
+      await fixture.host.close();
+    }
+  });
+
   test("a value over the limit is refused as too large, a plain value of another shape as value, a draft without a summary as summary", async () => {
     const { fixture, board } = await live();
     try {

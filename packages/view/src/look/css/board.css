@@ -557,44 +557,85 @@ textarea.as-field,
   list-style: none;
 }
 
-/* A row: the shell's marks first, on their own line; then the question and the page's summary;
-   then the value, across the row. */
+/* A row, compact (Issue #231): the question's number, its title and, at the right, its origin;
+   the summary on a line of its own, cut with an ellipsis; then the value on request. The marks come
+   first in the item, for a reader; the grid puts each where it shows. A cell never grows past its
+   column (`min-width: 0`), so that a long unbroken word is cut or wrapped and never pushes the row
+   sideways, out of the rows' box, where it could not be counted as shown (Issue #222; T-4). */
 .as-answer {
-  display: flex;
+  display: grid;
   flex: none;
-  flex-wrap: wrap;
+  grid-template-columns: 2.4em minmax(0, 1fr) auto;
+  gap: 0 var(--space-2);
   align-items: baseline;
-  gap: 2px var(--space-2);
+  min-width: 0;
 }
 
 .as-answer-marks {
-  display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  gap: var(--space-1);
+  display: contents;
 }
 
-.as-answer-no {
+.as-row-no {
+  grid-column: 1;
+  grid-row: 1;
   color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
-.as-answer-summary {
+.as-row-head {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.as-row-title {
   color: var(--text);
   font-weight: 600;
 }
 
+.as-row-changed {
+  margin-left: var(--space-2);
+  white-space: nowrap;
+}
+
+.as-answer-summary {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  min-width: 0;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--body);
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .as-answer-summary[data-empty] {
   color: var(--muted);
-  font-weight: 400;
 }
 
-.as-answer > strong {
-  color: var(--body);
-  font-weight: 400;
+/* The mark of origin: an icon and one word, at the row's right; its sentence is its name. */
+.as-origin {
+  display: inline-flex;
+  grid-column: 3;
+  grid-row: 1;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  white-space: nowrap;
 }
 
-/* The shell's marks: where an answer came from, and those that ask for a second look. */
+.as-origin[data-mark="earlier"] {
+  color: var(--warn);
+}
+
+/* The shell's marks that ask for a second look. */
 .as-mark {
   padding: 1px 6px;
   border: 1px solid var(--line);
@@ -608,15 +649,56 @@ textarea.as-field,
   color: var(--warn);
 }
 
-/* The exact value the agent will receive: mono, wrapped, never cut. */
+.as-row-hidden {
+  grid-column: 2 / -1;
+  grid-row: 3;
+  justify-self: start;
+  margin-top: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-transform: none;
+}
+
+/* The exact value the agent will receive, on request: mono, wrapped, never cut. */
 .as-value {
-  flex: 1 1 100%;
+  grid-column: 2 / -1;
+  grid-row: 4;
+  min-width: 0;
+  margin-top: 2px;
   color: var(--muted);
   font-size: var(--text-small);
 }
 
+/* The page's whole summary, which the row's line cuts: wrapped plain text above the value. */
+.as-value-summary {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.as-value-label {
+  margin-right: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
 .as-value > summary {
+  width: max-content;
+  max-width: 100%;
+  color: var(--ink-1);
   cursor: pointer;
+  list-style: none;
+}
+
+.as-value > summary::-webkit-details-marker {
+  display: none;
+}
+
+.as-value > summary::before {
+  content: "▸ ";
+}
+
+.as-value[open] > summary::before {
+  content: "▾ ";
 }
 
 .as-value > pre,
@@ -640,6 +722,15 @@ pre.as-value {
 @media (max-width: 479.98px), (max-height: 519.98px) {
   .as-shell {
     --target: 36px;
+  }
+
+  .as-list-dialog[open] textarea.as-note-field {
+    height: calc(2lh + 20px);
+  }
+
+  /* The rows' box gives way first: with the note open, the buttons stay in the window. */
+  .as-list-dialog[open] .as-answers {
+    min-height: 2lh;
   }
 }
 
@@ -857,24 +948,102 @@ pre.as-value {
   flex: 1 1 auto;
   min-height: 4lh;
   overflow: auto;
+  border-block: 1px solid var(--line);
+  gap: 0;
 }
 
 .as-list-dialog .as-answers > ul {
   flex: none;
 }
 
-/* A row of the review: the marks, the question and its summary, the value on request, in a box of
-   a 1 px `line` border and the panel radius. */
+/* The review's head: its title, and how many answers it lists, beside it and quieter. */
+.as-dialog-head {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.as-dialog-count {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+/* The rows are separated by lines, in the box that scrolls (above); a row is a few lines of its own. */
+.as-list-dialog .as-answer-list {
+  gap: 0;
+}
+
 .as-list-dialog .as-answer {
-  padding: 10px var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.as-list-dialog .as-answer:last-child {
+  border-bottom: 0;
 }
 
 .as-list-dialog .as-dialog-title,
+.as-list-dialog .as-dialog-head,
 .as-list-dialog .as-dialog-body > p,
-.as-list-dialog .as-dialog-actions {
+.as-list-dialog .as-dialog-actions,
+.as-list-dialog .as-note {
   flex: none;
+}
+
+/* The note for the agent (Issue #231): closed until asked for; its field has a height of its own, so
+   that opening it takes a few lines from the rows' box and never pushes the buttons out of the
+   dialog (T-4). */
+.as-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.as-note-open {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-1);
+  cursor: pointer;
+}
+
+.as-note-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.as-note-box[hidden] {
+  display: none;
+}
+
+.as-note-label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+/* One line, whatever the note holds: it never grows the dialog (T-4). */
+.as-note-problem {
+  overflow: hidden;
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-note-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.as-list-dialog textarea.as-note-field {
+  width: 100%;
+  min-height: 0;
+  height: calc(3lh + 20px);
+  resize: none;
 }
 
 /* Why a click on Send did nothing: its line is kept from the opening, so that its coming moves no

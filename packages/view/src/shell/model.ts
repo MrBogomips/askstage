@@ -99,6 +99,10 @@ export const topicsOf = (
   }));
 };
 
+/** A question's number in the ask's order, from 1: the one the list shows. */
+export const numberOf = (board: Board, questionId: string): number =>
+  board.document.questions.findIndex((question) => question.id === questionId) + 1;
+
 export const pageOf = (board: Board, questionId: string): BoardPage | undefined =>
   board.document.pages.find((page) => page.questions.includes(questionId));
 

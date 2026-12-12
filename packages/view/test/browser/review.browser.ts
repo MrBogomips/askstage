@@ -75,7 +75,9 @@ describe("the review: the only place that sends", () => {
     await until(async () => board.draftOf("rollout") !== undefined, "the draft");
     await board.openReview();
     const row = board.row("rollout");
-    expect(await row.locator('[data-shell="origin"]').textContent()).toBe("Produced by the page");
+    expect(await row.locator('[data-shell="origin"]').getAttribute("title")).toBe(
+      "Produced by the page",
+    );
     expect(await row.locator('[data-shell="row-summary"]').textContent()).toBe("Keep it");
     // The value is there on request, as text.
     await row.locator("summary").click();
@@ -255,6 +257,148 @@ describe("the silent Send and what a page or the typing can do to it (Issue #206
       async () => (await board.page.locator('[data-chat="open"]').count()) === 0,
       "the board to come back",
     );
+    await board.close();
+  });
+});
+
+describe("the compact review and its note for the agent (Issue #231)", () => {
+  test("the note goes with the Send: kept by Cancel, Enter is a new line, Ctrl+Enter in the field sends through the Send's own rules, and collect returns it after the answer", async () => {
+    const { ask, board, frame } = await open();
+    await post(frame, answer({ keep: true }, "Keep it"));
+    await until(async () => board.draftOf("rollout") !== undefined, "the draft");
+    await board.openReview();
+    expect(await board.part("list-count").textContent()).toBe("1 answer");
+    // Closed until asked for; the row is compact: number, title, origin by its icon and word.
+    expect(await board.part("note-box").isVisible()).toBe(false);
+    const row = board.row("rollout");
+    expect(await row.locator('[data-shell="row-no"]').textContent()).toBe("Q3");
+    expect(await row.locator('[data-shell="origin"]').textContent()).toBe("page");
+    expect(await row.locator('[data-shell="origin"]').getAttribute("title")).toBe(
+      "Produced by the page",
+    );
+    await board.part("note-open").click();
+    await board.part("note-field").pressSequentially("Ship it.");
+    await board.page.keyboard.press("Enter");
+    await board.page.keyboard.type("Then tell me.");
+    expect(await board.part("note-field").inputValue()).toBe("Ship it.\nThen tell me.");
+    // Enter was a new line: nothing was sent.
+    expect(await board.page.locator('[data-shell="list-dialog"][open]').count()).toBe(1);
+    await board.part("list-cancel").click();
+    await board.page.locator('[data-shell="list-dialog"]').waitFor({ state: "detached" });
+    expect((await events(ask)).length).toBe(0);
+    // The next review opens with the field open, holding what was typed.
+    await board.openReview();
+    expect(await board.part("note-field").inputValue()).toBe("Ship it.\nThen tell me.");
+    // Inside the second after the opening the key does nothing; after it, it sends.
+    await board.part("note-field").focus();
+    await board.page.keyboard.press("ControlOrMeta+Enter");
+    expect(await board.page.locator('[data-shell="list-dialog"][open]').count()).toBe(1);
+    await board.waitSendFree();
+    await board.part("note-field").focus();
+    await board.page.keyboard.press("ControlOrMeta+Enter");
+    await board.page.locator('[data-shell="list-dialog"]').waitFor({ state: "detached" });
+    await until(async () => (await events(ask)).length > 1, "the agent to be told");
+    const log = (await events(ask)) as { type: string; [key: string]: unknown }[];
+    expect(log.map((event) => event.type)).toEqual(["answer", "note"]);
+    expect(log[1]).toMatchObject({
+      text: "Ship it.\nThen tell me.",
+      questionIds: ["rollout"],
+    });
+    // A Send done clears it: the next review has no note.
+    await board.close();
+  });
+
+  test("a blank note is not sent, and a Send without one logs the answer alone", async () => {
+    const { ask, board, frame } = await open();
+    await post(frame, answer({ keep: true }, "Keep it"));
+    await until(async () => board.draftOf("rollout") !== undefined, "the draft");
+    await board.openReview();
+    await board.part("note-open").click();
+    await board.part("note-field").fill("  \n ");
+    await board.clickSend();
+    await until(async () => (await events(ask)).length > 0, "the agent to be told");
+    expect(((await events(ask)) as { type: string }[]).map((event) => event.type)).toEqual([
+      "answer",
+    ]);
+    // The blank text is let go with the Send: the next review has the note closed.
+    await board.select("retention");
+    await board.part("plain-free").click();
+    await board.page.keyboard.type("Seven days");
+    await until(async () => board.draftOf("retention") !== undefined, "the second draft");
+    await board.page.waitForTimeout(1_200);
+    await board.openReview();
+    expect(await board.part("note-box").isVisible()).toBe(false);
+    expect(await board.part("note-field").inputValue()).toBe("");
+    await board.part("list-cancel").click();
+    await board.close();
+  });
+
+  test("a long unbroken summary stays in its row, at 360 px wide and with the note open at 360x420: nothing is wider than the rows' box and Send stays in the window (Issue #222; T-4)", async () => {
+    const { board, frame } = await open(360, 420);
+    await post(frame, answer({ keep: true }, "x".repeat(200)));
+    await until(async () => board.draftOf("rollout") !== undefined, "the draft");
+    await board.openReview();
+    await board.part("note-open").click();
+    const measured = await board.page.evaluate(() => {
+      const box = document.querySelector(".as-answers") as HTMLElement;
+      const row = document.querySelector('[data-shell="row"]') as HTMLElement;
+      const summary = document.querySelector('[data-shell="row-summary"]') as HTMLElement;
+      const send = document.querySelector('[data-shell="list-send"]') as HTMLElement;
+      const cancel = document.querySelector('[data-shell="list-cancel"]') as HTMLElement;
+      return {
+        boxScrollWidth: box.scrollWidth,
+        boxClientWidth: box.clientWidth,
+        rowScrollWidth: row.scrollWidth,
+        rowClientWidth: row.clientWidth,
+        summaryCut: summary.scrollWidth > summary.clientWidth,
+        sendBottom: send.getBoundingClientRect().bottom,
+        cancelBottom: cancel.getBoundingClientRect().bottom,
+        sendRight: send.getBoundingClientRect().right,
+        windowHeight: innerHeight,
+        windowWidth: innerWidth,
+      };
+    });
+    console.log(`#222 measure: ${JSON.stringify(measured)}`);
+    expect(measured.boxScrollWidth).toBeLessThanOrEqual(measured.boxClientWidth);
+    expect(measured.rowScrollWidth).toBeLessThanOrEqual(measured.rowClientWidth);
+    expect(measured.summaryCut).toBe(true);
+    expect(measured.sendBottom).toBeLessThanOrEqual(measured.windowHeight);
+    expect(measured.cancelBottom).toBeLessThanOrEqual(measured.windowHeight);
+    expect(measured.sendRight).toBeLessThanOrEqual(measured.windowWidth);
+    // A hidden character in the note: its warning is one line and the buttons stay in the window and
+    // in the dialog, whatever the note holds (T-4, X-2).
+    for (const text of [
+      "a\u200bb",
+      "a\u200b\u200c\u200d\u202e\u2060\u2061\u2062\u2063\u2064\ufeff b",
+    ]) {
+      await board.part("note-field").fill(text);
+      const feet = await board.page.evaluate(() => {
+        const dialog = document.querySelector('[data-shell="list-dialog"]') as HTMLElement;
+        const line = document.querySelector('[data-shell="note-problem"]') as HTMLElement;
+        const bottom = (name: string) =>
+          (document.querySelector(`[data-shell="${name}"]`) as HTMLElement).getBoundingClientRect()
+            .bottom;
+        return {
+          warned: !line.hidden && line.scrollHeight <= line.clientHeight + 1,
+          lineHeight: line.getBoundingClientRect().height,
+          send: bottom("list-send"),
+          cancel: bottom("list-cancel"),
+          dialog: dialog.getBoundingClientRect().bottom,
+          window: innerHeight,
+        };
+      });
+      console.log(`X-2 measure: ${JSON.stringify(feet)}`);
+      expect(feet.warned).toBe(true);
+      expect(feet.lineHeight).toBeLessThan(30);
+      for (const bottom of [feet.send, feet.cancel]) {
+        expect(bottom).toBeLessThanOrEqual(feet.dialog);
+        expect(bottom).toBeLessThanOrEqual(feet.window);
+      }
+    }
+    await board.part("note-field").fill("");
+    // The row counts as shown: Send comes free.
+    await board.waitSendFree();
+    await board.part("list-cancel").click();
     await board.close();
   });
 });

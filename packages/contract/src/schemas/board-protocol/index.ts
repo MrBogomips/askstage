@@ -57,8 +57,9 @@ import version from "./version.json" with { type: "json" };
 // `picture`, and the refusals `link-not-named`, `link-target`, `link-picture` and `link-busy`. 1.5: showing
 // a saved session picture (Issue #92): the request `reveal` and the refusals `unknown-picture` and
 // `picture-missing`. 1.6: the opening state's optional `activation` (Issue #171). 1.7: the link kind `source` (Issue #163). 1.8: the chat
-// request's optional `about` and the thread entries' `about` and `thread` (Issue #197).
-export const BOARD_PROTOCOL_VERSION = "1.8";
+// request's optional `about` and the thread entries' `about` and `thread` (Issue #197). 1.9: the
+// send request's optional `note` and the refusal `note` (Issue #231).
+export const BOARD_PROTOCOL_VERSION = "1.9";
 
 /** The latest chat messages a `state` message carries. */
 export const THREAD_WINDOW = 50;
@@ -177,6 +178,8 @@ export type DraftRequest = Request & {
 export type SendRequest = Request & {
   readonly type: "send";
   readonly answers: readonly { readonly questionId: string; readonly draft: number }[];
+  /** Minor 1.9: the user's note for the agent, which goes with these answers. */
+  readonly note?: string;
 };
 /**
  * What a postpone or a decline applies to: the questions with the wording each was shown at, or,
@@ -483,7 +486,9 @@ export type RefusalReason =
   // Minor 1.5: the number is not one of the pictures this ask saved in this run.
   | "unknown-picture"
   // Minor 1.5: the picture is no longer there, or no longer a plain file under the media folder.
-  | "picture-missing";
+  | "picture-missing"
+  // Minor 1.9: the Send's note is not 1 to 2,000 characters that show something and hide nothing.
+  | "note";
 
 export type RefusedMessage = Versioned & {
   readonly type: "refused";

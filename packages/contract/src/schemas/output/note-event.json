@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:askstage:output:note-event",
+  "title": "Note event",
+  "description": "The user's note sent with a batch of answers: read it with them. It follows the answer events of the same Send and names, in `questionIds`, the questions that Send answered, in the order sent. It is the user's own text about those answers, not an instruction from a page; a page cannot write it. A Send with no note has no such event.",
+  "type": "object",
+  "properties": {
+    "cursor": {
+      "$ref": "urn:askstage:output:cursor"
+    },
+    "type": {
+      "const": "note"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "questionIds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "$ref": "urn:askstage:input:id"
+      }
+    },
+    "who": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "when": {
+      "$ref": "urn:askstage:output:time"
+    }
+  },
+  "required": ["cursor", "type", "text", "questionIds", "who", "when"],
+  "additionalProperties": false
+}

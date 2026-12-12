@@ -34,23 +34,27 @@ A question that needs only text and a few options has no page. AskStage draws it
 
 An answer you give changes nothing on the page: it counts in the header's button, "Review and send (3)", and turns its question "Ready to send" in the list. That button opens the review, a dialog over the board that lists every ready answer, from every page, one row each. It sends nothing by itself.
 
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={reviewDark} alt="The review dialog in the dark theme, over the board: three rows, each with where the answer came from, the question, the page's summary and Value the agent will receive, then Cancel and Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={reviewLight} alt="The review dialog in the light theme, over the board: three rows, each with where the answer came from, the question, the page's summary and Value the agent will receive, then Cancel and Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={reviewDark} alt="The review dialog in the dark theme, over the board: three compact rows, each with the question's number and title, where the answer came from, the page's summary on one line and Value the agent will receive, a note for the agent, then Cancel and Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={reviewLight} alt="The review dialog in the light theme, over the board: three compact rows, each with the question's number and title, where the answer came from, the page's summary on one line and Value the agent will receive, a note for the agent, then Cancel and Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ### <a id="marks" />The marks on a row
 
-AskStage, never the page, adds a mark to each row showing where the answer came from:
+AskStage, never the page, adds a mark to each row showing where the answer came from: an icon and a word at the row's right. Point at it to read its whole sentence.
 
 | Mark | Meaning |
 |---|---|
-| Produced by the page | The page's script handed it over. |
-| Typed in the shell | You entered it in a plain question. |
-| Produced by an earlier version of the page | The agent rewrote the page after you answered. Read it before you send it. |
+| page (Produced by the page) | The page's script handed it over. |
+| typed (Typed in the shell) | You entered it in a plain question. |
+| earlier page (produced by an earlier version of the page) | The agent rewrote the page after you answered. Read it before you send it. |
 | just changed · changed · read again | The page changed the answer a moment ago, or after you read its value. |
 
 ### <a id="value" />Reading the exact value
 
-A row's summary is a single line written by the page. The agent acts on the **value**, and a page can describe one thing while handing over another. Open **Value the agent will receive** on a row to read exactly what will be sent. When an answer matters, read its value first.
+A row's summary is a single line written by the page, cut with "…" when it is long; opening the value shows it whole, above the value. The agent acts on the **value**, and a page can describe one thing while handing over another. Open **Value the agent will receive** on a row to read exactly what will be sent. When an answer matters, read its value first.
+
+### <a id="note" />A note for the agent
+
+Under the rows, **＋ Add a note for the agent** opens a field for anything the agent should know about these answers as a whole, up to 2,000 characters. Enter starts a new line; Cmd+Enter (Ctrl+Enter) sends. The note goes with the Send and reaches the agent beside those answers. If you cancel, or the Send is refused, the note is kept for the next review. To tell the agent something without sending answers, use the chat. The silent send and **Send and close** carry no note.
 
 ## <a id="send" />Sending your answers
 
@@ -115,6 +119,7 @@ An unsent answer does not outlive its wording. If the agent rewords a question o
 | "This page sent n message(s) AskStage did not take…" | An answer the notice names was not kept; what AskStage holds is in the question list and in Review and send. Answer that question again, or ask for a change. |
 | Send stays dimmed in the review | Scroll each row into view, or wait for the page to settle. If it never settles, ask for a change or postpone the question. |
 | "Not sent: an answer changed while the review was open" | A page changed an answer after the review was drawn. Nothing was sent. Open the review again and read it. |
+| "Not sent: the note holds a character that does not show, or is too long" | Text pasted into the note can hold characters you cannot see. The field names them; delete them, then send. |
 | "Review and send" does nothing | A menu was open over the board. It is closed now; click again. |
 | The shortcut does nothing | The focus is inside a page, or a dialog is open. Click in the board outside the page, close the dialog, and press the keys again. If the silent send opens the review instead, you have not acted in the board since a page last had the focus: click in the board and press the keys again. After the silent send, "Not sent: a page changed … a moment ago" means every ready answer changed in the last second: press the keys again, or open the review. |
 | An answer disappeared before you sent it | The agent reworded the question. Answer it again using the new wording. |

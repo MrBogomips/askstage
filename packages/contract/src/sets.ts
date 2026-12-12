@@ -36,6 +36,7 @@ export const SCHEMA_IDS = {
   declinedEvent: "urn:askstage:output:declined-event",
   postponedEvent: "urn:askstage:output:postponed-event",
   chatEvent: "urn:askstage:output:chat-event",
+  noteEvent: "urn:askstage:output:note-event",
   closedEvent: "urn:askstage:output:closed-event",
   discardedEvent: "urn:askstage:output:discarded-event",
   unavailableReason: "urn:askstage:output:unavailable-reason",

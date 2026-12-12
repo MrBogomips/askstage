@@ -29,6 +29,23 @@ export const BLANK_ONE = new RegExp(BLANK.source, "u");
 /** Something to see: a letter, a number, a punctuation mark or a symbol. */
 const SHOWS = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
+/** Something to see in a text: a letter, a number, a punctuation mark or a symbol. */
+export const showsSomething = (value: string): boolean =>
+  SHOWS.test(value.replace(NEEDED, "").replace(BLANK, ""));
+
+const EMOJI = String.raw`[\p{Extended_Pictographic}\p{Emoji_Modifier}]`;
+
+/**
+ * The joiner and the variation selector that belong to an emoji: the selector after one (or before
+ * a keycap's mark) and the joiner between two emoji. Anywhere else they would carry hidden text,
+ * one bit a character, so a text that lets them pass inside an emoji strips only these matches
+ * before it looks for what does not show. Matched everywhere.
+ */
+export const EMOJI_JOINS = new RegExp(
+  String.raw`(?<=${EMOJI})\uFE0F|(?<=[#*0-9])\uFE0F(?=\u20E3)|(?<=${EMOJI}\uFE0F?)\u200D(?=${EMOJI})`,
+  "gu",
+);
+
 /** A text of 1 to `maxChars` UTF-16 code units. */
 export const isText = (value: unknown, maxChars: number): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= maxChars;
@@ -36,8 +53,33 @@ export const isText = (value: unknown, maxChars: number): value is string =>
 /** One line of 1 to `maxChars` characters: nothing hidden in it, and something to see. */
 export const isOneLine = (value: unknown, maxChars: number): value is string => {
   if (!isText(value, maxChars)) return false;
-  const rest = value.replace(NEEDED, "");
-  return !HIDDEN.test(rest) && SHOWS.test(rest.replace(BLANK, ""));
+  return !HIDDEN.test(value.replace(NEEDED, "")) && showsSomething(value);
+};
+
+/** The line break and the tab, which a note may hold and which do not show. */
+const NOTE_SPACE = /[\n\t]/g;
+
+/**
+ * The characters of a note that do not show, each once, in the order they first appear: what
+ * `noteProblem` refuses for, so that the shell can name them. The joiner and the variation selector
+ * count only outside an emoji (`EMOJI_JOINS`); a line break and a tab never do.
+ */
+export const hiddenInNote = (value: string): readonly string[] => [
+  ...new Set(value.replace(NOTE_SPACE, "").replace(EMOJI_JOINS, "").match(HIDDEN_ALL) ?? []),
+];
+
+/**
+ * The first problem of a note that goes with a Send, as a sentence, or none: 1 to `maxChars` UTF-16
+ * code units, no character that does not show or that changes how the rest reads (a line break and a
+ * tab are kept; so are the joiner and the variation selector inside an emoji, and only there), and
+ * something that shows. The note is the user's own text.
+ */
+export const noteProblem = (value: unknown, maxChars: number): string | undefined => {
+  if (!isText(value, maxChars)) return `a note is 1 to ${maxChars} characters`;
+  if (hiddenInNote(value).length > 0) {
+    return "a note holds a character that does not show or that reorders the text";
+  }
+  return showsSomething(value) ? undefined : "a note holds nothing that shows";
 };
 
 /**
