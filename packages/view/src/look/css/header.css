@@ -122,7 +122,6 @@
   box-sizing: border-box;
   flex: none;
   width: var(--key-w);
-  margin-left: var(--space-2);
   overflow: hidden;
   text-align: center;
 }
