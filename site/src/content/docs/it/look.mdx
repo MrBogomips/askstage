@@ -4,6 +4,11 @@ description: "Disponi la bacheca di AskStage con il menu View, leggi l'avanzamen
 ---
 
 import BoardAnatomy from "../../../components/BoardAnatomy.astro";
+import { Picture } from "astro:assets";
+import statusBarDark from "../../../assets/screenshots/status-bar-dark.png";
+import statusBarLight from "../../../assets/screenshots/status-bar-light.png";
+import versionDark from "../../../assets/screenshots/version-popover-dark.png";
+import versionLight from "../../../assets/screenshots/version-popover-light.png";
 
 La bacheca occupa una scheda del browser. La pagina dell'agente è al centro; tutto ciò che la circonda è gestito da AskStage, così solo tu puoi inviare, declinare o chiudere.
 
@@ -46,6 +51,12 @@ I comandi per rivedere e inviare, rimandare, declinare e chiudere restano visibi
 ### <a id="status-bar" />La barra di stato e la versione
 
 Una sottile riga in fondo alla bacheca dice come l'hai raggiunta ("127.0.0.1 · local" oppure, sulla tua rete, lo stesso avviso di connessione non cifrata dell'intestazione) e quale versione di AskStage è in esecuzione. Accanto alla versione indica se ne è già installata una più recente sul tuo computer: **✓ up to date**, oppure **● 1.5.0 installed · restart the session** quando il plugin è stato aggiornato dopo l'avvio di questa sessione. AskStage non interroga mai la rete per saperlo: legge soltanto i nomi delle cartelle di versione del plugin che Claude Code ha scaricato accanto a quella in esecuzione, quindi una versione che non hai scaricato non viene vista. Se la cartella non è leggibile, accanto alla versione non compare nulla. Fai clic sulla versione per un piccolo riquadro con il modo in cui è stato controllato e due link che si aprono in una nuova scheda solo quando li clicchi: **Release notes ↗** e **Check for updates ↗**. In una finestra alta meno di 520 px la barra non viene disegnata.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={statusBarDark} alt="L'estremità destra della barra di stato nel tema scuro: AskStage 1.4.0, poi nel colore di avviso 1.6.0 installed, restart the session" widths={[720, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={statusBarLight} alt="L'estremità destra della barra di stato nel tema chiaro: AskStage 1.4.0, poi nel colore di avviso 1.6.0 installed, restart the session" widths={[720, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={versionDark} alt="Il riquadro della versione nel tema scuro, sopra la barra di stato: AskStage 1.4.0, come è stato controllato e i link Release notes e Check for updates; la barra dice up to date" widths={[720, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={versionLight} alt="Il riquadro della versione nel tema chiaro, sopra la barra di stato: AskStage 1.4.0, come è stato controllato e i link Release notes e Check for updates; la barra dice up to date" widths={[720, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="progress" />L'avanzamento e i suoi simboli
 

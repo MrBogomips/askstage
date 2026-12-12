@@ -4,6 +4,11 @@ description: "Arrange the AskStage board with its View menu, read the progress m
 ---
 
 import BoardAnatomy from "../../components/BoardAnatomy.astro";
+import { Picture } from "astro:assets";
+import statusBarDark from "../../assets/screenshots/status-bar-dark.png";
+import statusBarLight from "../../assets/screenshots/status-bar-light.png";
+import versionDark from "../../assets/screenshots/version-popover-dark.png";
+import versionLight from "../../assets/screenshots/version-popover-light.png";
 
 The board fills one browser tab. The agent's page is in the middle; everything around it is AskStage's, so only you can send, decline or close.
 
@@ -46,6 +51,12 @@ The controls to review and send, postpone, decline and close stay in view down t
 ### <a id="status-bar" />The status bar and the version
 
 A thin line across the foot of the board says where you reached it ("127.0.0.1 · local", or, over your network, the same unencrypted warning as the header) and which version of AskStage runs. Next to the version it says whether a newer one is already installed on your machine: **✓ up to date**, or **● 1.5.0 installed · restart the session** when the plugin was updated after this session started. AskStage never asks the network for this: it only reads the names of the plugin's version folders that Claude Code downloaded beside the running one, so a release you have not downloaded is not seen. Nothing is shown next to the version when the folder cannot be read. Click the version for a small popover with how it was checked and two links that open in a new tab only when you click them: **Release notes ↗** and **Check for updates ↗**. In a window under 520 px high the bar is not drawn.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={statusBarDark} alt="The right end of the status bar in the dark theme: AskStage 1.4.0, then in the warning colour 1.6.0 installed, restart the session" widths={[720, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={statusBarLight} alt="The right end of the status bar in the light theme: AskStage 1.4.0, then in the warning colour 1.6.0 installed, restart the session" widths={[720, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={versionDark} alt="The version's popover in the dark theme, above the status bar: AskStage 1.4.0, how it was checked, and the links Release notes and Check for updates; the bar reads up to date" widths={[720, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={versionLight} alt="The version's popover in the light theme, above the status bar: AskStage 1.4.0, how it was checked, and the links Release notes and Check for updates; the bar reads up to date" widths={[720, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="progress" />Progress and its marks
 
