@@ -151,10 +151,9 @@ describe("a peer that sends without reading", () => {
   });
 });
 
-// The characters that take the most bytes: three-byte ones where a bound counts UTF-16 units or
-// must show, escaped control characters (six bytes) where it counts characters.
+// The characters that take the most bytes where a bound counts UTF-16 units or must show: the
+// three-byte ones. (A control character escapes to six bytes, but no text of the user's holds one.)
 const WIDE = "\u0800";
-const ESCAPED = "\u0001";
 
 type Fixture = ReturnType<typeof startHost>;
 
@@ -226,7 +225,8 @@ const largestAsk = async (fixture: Fixture) => {
   });
   expect(sent.ok).toBe(true);
   for (let at = 0; at < THREAD_WINDOW; at += 1) {
-    const chat = { kind: "chat", text: ESCAPED.repeat(PAGE_LIMITS.chatChars) } as const;
+    // A message holds nothing that does not show (Issue #233): the widest it can be is three-byte.
+    const chat = { kind: "chat", text: WIDE.repeat(PAGE_LIMITS.chatChars) } as const;
     expect(fixture.core.shellCommand(big, chat).ok).toBe(true);
   }
   const activity = { action: "activity", text: WIDE.repeat(PAGE_LIMITS.activityChars) };

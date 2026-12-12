@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { hiddenInNote, noteProblem, PAGE_LIMITS, SCHEMA_IDS } from "../src/index.ts";
+import {
+  hiddenInText,
+  noteProblem,
+  PAGE_LIMITS,
+  SCHEMA_IDS,
+  userTextProblem,
+} from "../src/index.ts";
 import { validateAgainst } from "../src/validate.ts";
 
 // The note that goes with a Send (Issue #231): the user's own text, so a line break, a tab and what
@@ -72,12 +78,33 @@ describe("the note event", () => {
   });
 });
 
-describe("hiddenInNote", () => {
+describe("hiddenInText", () => {
   test("names each character that does not show once, in order, and none that a note keeps", () => {
-    expect(hiddenInNote("a\u200bb\u202ec\u200b")).toEqual(["\u200b", "\u202e"]);
+    expect(hiddenInText("a\u200bb\u202ec\u200b")).toEqual(["\u200b", "\u202e"]);
     // A stray joiner or selector is named, so that the shell can show it.
-    expect(hiddenInNote("ok\u200c\u200d\ufe0fok")).toEqual(["\u200c", "\u200d", "\ufe0f"]);
-    expect(hiddenInNote("\u{1f469}\u200d\u{1f4bb} and a\u200db")).toEqual(["\u200d"]);
-    expect(hiddenInNote("line\n\tbreak \u2764\ufe0f \u{1f469}\u200d\u{1f4bb}")).toEqual([]);
+    expect(hiddenInText("ok\u200c\u200d\ufe0fok")).toEqual(["\u200c", "\u200d", "\ufe0f"]);
+    expect(hiddenInText("\u{1f469}\u200d\u{1f4bb} and a\u200db")).toEqual(["\u200d"]);
+    expect(hiddenInText("line\n\tbreak \u2764\ufe0f \u{1f469}\u200d\u{1f4bb}")).toEqual([]);
+  });
+});
+
+describe("userTextProblem", () => {
+  test("is one rule for a note, a message and a reason, naming the text in its sentence", () => {
+    const { chatChars, noteChars, reasonChars } = PAGE_LIMITS;
+    expect(userTextProblem("ok", chatChars, "a message")).toBeUndefined();
+    expect(userTextProblem("", chatChars, "a message")).toBe(
+      `a message is 1 to ${chatChars} characters`,
+    );
+    expect(userTextProblem("a\u200bb", chatChars, "a message")).toBe(
+      "a message holds a character that does not show or that reorders the text",
+    );
+    expect(userTextProblem("\u{e0041}ok", reasonChars, "a reason")).toMatch(/^a reason holds/);
+    expect(userTextProblem(" \n", reasonChars, "a reason")).toBe(
+      "a reason holds nothing that shows",
+    );
+    // The note is the same rule with its own noun.
+    for (const text of ["a\u200bb", "line\nbreak \u2764\ufe0f", "\u200c", " "]) {
+      expect(noteProblem(text, noteChars)).toBe(userTextProblem(text, noteChars, "a note"));
+    }
   });
 });
