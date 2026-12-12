@@ -365,6 +365,37 @@ describe("the compact review and its note for the agent (Issue #231)", () => {
     expect(measured.sendBottom).toBeLessThanOrEqual(measured.windowHeight);
     expect(measured.cancelBottom).toBeLessThanOrEqual(measured.windowHeight);
     expect(measured.sendRight).toBeLessThanOrEqual(measured.windowWidth);
+    // A hidden character in the note: its warning is one line and the buttons stay in the window and
+    // in the dialog, whatever the note holds (T-4, X-2).
+    for (const text of [
+      "a\u200bb",
+      "a\u200b\u200c\u200d\u202e\u2060\u2061\u2062\u2063\u2064\ufeff b",
+    ]) {
+      await board.part("note-field").fill(text);
+      const feet = await board.page.evaluate(() => {
+        const dialog = document.querySelector('[data-shell="list-dialog"]') as HTMLElement;
+        const line = document.querySelector('[data-shell="note-problem"]') as HTMLElement;
+        const bottom = (name: string) =>
+          (document.querySelector(`[data-shell="${name}"]`) as HTMLElement).getBoundingClientRect()
+            .bottom;
+        return {
+          warned: !line.hidden && line.scrollHeight <= line.clientHeight + 1,
+          lineHeight: line.getBoundingClientRect().height,
+          send: bottom("list-send"),
+          cancel: bottom("list-cancel"),
+          dialog: dialog.getBoundingClientRect().bottom,
+          window: innerHeight,
+        };
+      });
+      console.log(`X-2 measure: ${JSON.stringify(feet)}`);
+      expect(feet.warned).toBe(true);
+      expect(feet.lineHeight).toBeLessThan(30);
+      for (const bottom of [feet.send, feet.cancel]) {
+        expect(bottom).toBeLessThanOrEqual(feet.dialog);
+        expect(bottom).toBeLessThanOrEqual(feet.window);
+      }
+    }
+    await board.part("note-field").fill("");
     // The row counts as shown: Send comes free.
     await board.waitSendFree();
     await board.part("list-cancel").click();

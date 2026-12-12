@@ -669,6 +669,18 @@ textarea.as-field,
   font-size: var(--text-small);
 }
 
+/* The page's whole summary, which the row's line cuts: wrapped plain text above the value. */
+.as-value-summary {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.as-value-label {
+  margin-right: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
 .as-value > summary {
   width: max-content;
   max-width: 100%;
@@ -712,8 +724,13 @@ pre.as-value {
     --target: 36px;
   }
 
-  .as-list-dialog textarea.as-note-field {
+  .as-list-dialog[open] textarea.as-note-field {
     height: calc(2lh + 20px);
+  }
+
+  /* The rows' box gives way first: with the note open, the buttons stay in the window. */
+  .as-list-dialog[open] .as-answers {
+    min-height: 2lh;
   }
 }
 
@@ -1010,9 +1027,12 @@ pre.as-value {
   font-size: var(--text-small);
 }
 
+/* One line, whatever the note holds: it never grows the dialog (T-4). */
 .as-note-problem {
+  overflow: hidden;
   font-size: var(--text-small);
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .as-note-count {

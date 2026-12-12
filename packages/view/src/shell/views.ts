@@ -45,7 +45,19 @@ export const barView = (options: BarOptions): readonly HTMLElement[] =>
     opener.addEventListener("click", () =>
       options.toggled(row.questionId, row.number, !details.open),
     );
-    details.append(opener, el("pre", { "data-shell": "value-text" }, value.text));
+    // The row cuts the summary to a line; the whole of it is here, above the value, as text.
+    const whole =
+      draft.summary === ""
+        ? []
+        : [
+            el(
+              "p",
+              { "data-shell": "value-summary", class: "as-value-summary" },
+              el("span", { class: "as-value-label" }, "Summary"),
+              theirs(draft.summary),
+            ),
+          ];
+    details.append(opener, ...whole, el("pre", { "data-shell": "value-text" }, value.text));
     return el(
       "li",
       {
@@ -73,6 +85,8 @@ export const barView = (options: BarOptions): readonly HTMLElement[] =>
         {
           "data-shell": "row-summary",
           class: "as-answer-summary",
+          // The cut line holds its whole text for a pointer resting on it.
+          title: draft.summary === "" ? undefined : draft.summary,
           ...(draft.summary === "" ? { "data-empty": "" } : {}),
         },
         theirs(draft.summary),

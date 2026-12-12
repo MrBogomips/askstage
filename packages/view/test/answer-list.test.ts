@@ -572,6 +572,11 @@ describe("the note for the agent in the review (Issue #231)", () => {
     expect(problem().textContent).toBe(
       "Holds a character that does not show: ⟨U+200B⟩ ⟨U+202E⟩. Remove it to send.",
     );
+    // Many at once: the line stays one line, naming two and counting the rest.
+    typed("a\u200b\u200c\u200d\u202e\u2060 b");
+    expect(problem().textContent).toBe(
+      "Holds a character that does not show: ⟨U+200B⟩ ⟨U+200C⟩ and 3 more. Remove it to send.",
+    );
     typed("fine text \u2764\ufe0f");
     expect(problem().hidden).toBe(true);
     expect(waiting()).toBe("false");

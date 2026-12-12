@@ -109,6 +109,27 @@ describe("the shape of a row", () => {
     expect(li.querySelector("b, i")).toBeNull();
   });
 
+  test("the cut summary line holds its whole text, and the value view shows all of it above the value", () => {
+    const long = `${"a long summary ".repeat(30)}end`;
+    const li = row({ board: board({ summary: long }) });
+    const line = li.querySelector('[data-shell="row-summary"]') as HTMLElement;
+    expect(line.title).toBe(long);
+    const whole = li.querySelector('[data-shell="value"] [data-shell="value-summary"]');
+    expect(whole?.querySelector("bdi")?.textContent).toBe(long);
+    expect(whole?.querySelector(".as-value-label")?.textContent).toBe("Summary");
+    // Above the value's well, after the opener.
+    const parts = [...(li.querySelector('[data-shell="value"]')?.children ?? [])].map(
+      (child) => (child as HTMLElement).dataset.shell ?? child.tagName,
+    );
+    expect(parts).toEqual(["SUMMARY", "value-summary", "value-text"]);
+  });
+
+  test("an empty summary shows no line of it in the value view, and no title", () => {
+    const li = row({ board: board({ summary: "" }) });
+    expect(li.querySelector('[data-shell="value-summary"]')).toBeNull();
+    expect(li.querySelector('[data-shell="row-summary"]')?.hasAttribute("title")).toBe(false);
+  });
+
   test("an empty summary is marked, for the look to say so", () => {
     expect(
       row({ board: board({ summary: "" }) })

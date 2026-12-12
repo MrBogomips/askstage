@@ -10,6 +10,7 @@ const problem = (text: unknown) => noteProblem(text, PAGE_LIMITS.noteChars);
 describe("noteProblem", () => {
   test.each([
     "Thanks.",
+    "a space beside \ta tab",
     "line one\nline two\n\tindented",
     "Done ❤️",
     "\u{1f469}‍\u{1f4bb} wrote it",
@@ -32,6 +33,10 @@ describe("noteProblem", () => {
     ["a line separator", "a b"],
     ["a private-use character", "ab"],
     ["a lone surrogate", "a\ud800b"],
+    ["joiners and a selector outside an emoji", "ok\u200c\u200d\ufe0fok"],
+    ["a joiner between letters", "a\u200db"],
+    ["a selector after a letter", "a\ufe0f"],
+    ["a joiner after an emoji and no emoji after it", "\u{1f469}\u200d"],
   ])("refuses %s", (_name, text) => {
     expect(typeof problem(text)).toBe("string");
   });
@@ -70,6 +75,9 @@ describe("the note event", () => {
 describe("hiddenInNote", () => {
   test("names each character that does not show once, in order, and none that a note keeps", () => {
     expect(hiddenInNote("a\u200bb\u202ec\u200b")).toEqual(["\u200b", "\u202e"]);
+    // A stray joiner or selector is named, so that the shell can show it.
+    expect(hiddenInNote("ok\u200c\u200d\ufe0fok")).toEqual(["\u200c", "\u200d", "\ufe0f"]);
+    expect(hiddenInNote("\u{1f469}\u200d\u{1f4bb} and a\u200db")).toEqual(["\u200d"]);
     expect(hiddenInNote("line\n\tbreak \u2764\ufe0f \u{1f469}\u200d\u{1f4bb}")).toEqual([]);
   });
 });

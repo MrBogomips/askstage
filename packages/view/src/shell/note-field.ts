@@ -28,10 +28,15 @@ export const noteCount = (text: string): string => `${text.length} / ${PAGE_LIMI
 export const noteHiddenWords = (text: string): string | undefined => {
   if (noteProblem(text, PAGE_LIMITS.noteChars) === undefined) return undefined;
   const hidden = hiddenInNote(text);
-  return hidden.length === 0
-    ? undefined
-    : `Holds a character that does not show: ${spelledOut(hidden.join(" "))}. Remove it to send.`;
+  if (hidden.length === 0) return undefined;
+  // One line, whatever the note holds: the first two, then how many more.
+  const named = spelledOut(hidden.slice(0, NAMED).join(" "));
+  const more = hidden.length > NAMED ? ` and ${hidden.length - NAMED} more` : "";
+  return `Holds a character that does not show: ${named}${more}. Remove it to send.`;
 };
+
+/** How many characters that do not show the line names; the rest are counted. */
+const NAMED = 2;
 
 /** The note's parts: the element to draw, and the words that keep Send off, if there are any. */
 export type NoteView = {
@@ -82,6 +87,8 @@ export const noteView = (options: NoteOptions, changed: () => void): NoteView =>
     const words = noteHiddenWords(field.value);
     problem.hidden = words === undefined;
     problem.textContent = words ?? "";
+    // The whole list, for a pointer resting on the line.
+    problem.title = words === undefined ? "" : spelledOut(hiddenInNote(field.value).join(" "));
     field.setAttribute("aria-invalid", String(words !== undefined));
   };
   field.addEventListener("input", () => {
