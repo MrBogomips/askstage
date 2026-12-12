@@ -1254,8 +1254,24 @@ describe("links (minor 1.3)", () => {
     },
   });
 
-  test("the protocol is at 1.9: the send's note came with 1.9; links came with 1.3, what a document names with 1.4, showing a saved picture with 1.5, the opening state's activation with 1.6, the link kind source with 1.7, a chat message about a file with 1.8", () => {
-    expect(BOARD_PROTOCOL_VERSION).toBe("1.9");
+  test("the protocol is at 1.10: the opening state's update came with 1.10, the send's note with 1.9; links came with 1.3, what a document names with 1.4, showing a saved picture with 1.5, the opening state's activation with 1.6, the link kind source with 1.7, a chat message about a file with 1.8", () => {
+    expect(BOARD_PROTOCOL_VERSION).toBe("1.10");
+  });
+
+  test("the opening state may carry `update`: current, or newer with a plain version, and nothing else (1.10)", () => {
+    const ok = (update: unknown) =>
+      validateBoardMessage("toPage", { ...state, update } as never).ok;
+    expect(ok({ status: "current" })).toBe(true);
+    expect(ok({ status: "newer", version: "1.5.0" })).toBe(true);
+    // An older session process sends none; a state without the field stays valid.
+    expect(validateBoardMessage("toPage", state as never).ok).toBe(true);
+    expect(ok({ status: "newer" })).toBe(false);
+    expect(ok({ status: "current", version: "1.5.0" })).toBe(false);
+    expect(ok({ status: "newer", version: "1.5" })).toBe(false);
+    expect(ok({ status: "newer", version: "1.5.0-rc.1" })).toBe(false);
+    expect(ok({ status: "newer", version: "<b>1.5.0</b>" })).toBe(false);
+    expect(ok({ status: "unknown" })).toBe(false);
+    expect(ok("newer")).toBe(false);
   });
 
   test("the opening state may carry `activation`, a boolean and nothing else (1.6)", () => {

@@ -8,6 +8,12 @@ import { EMOJI_JOINS, HIDDEN } from "./page/text.ts";
 /** The repository the Help menu, the source link and every drafted Issue point to. */
 export const SOURCE_URL = "https://github.com/MrBogomips/askstage";
 
+/** The repository's releases page: the status bar's "Check for updates", opened only by the user's click (AD-18). */
+export const RELEASES_URL = `${SOURCE_URL}/releases`;
+
+/** The release notes of one version (`version` is a plain `x.y.z`, checked by the caller). */
+export const releaseNotesUrl = (version: string): string => `${RELEASES_URL}/tag/v${version}`;
+
 /** GitHub's new-Issue page of the repository: the only address the feedback dialog opens. */
 export const ISSUE_NEW_URL = `${SOURCE_URL}/issues/new`;
 
