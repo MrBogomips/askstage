@@ -635,7 +635,7 @@ export class Boards {
   }
 
   // The opening state: the state, from minor 1.6 whether the activation screen shows, and from minor
-  // 1.9 what the plugin versions on this machine say of the running one (absent when not known). A
+  // 1.10 what the plugin versions on this machine say of the running one (absent when not known). A
   // closed ask's board opens locked and shows no activation screen, and does not use up the day's
   // showing; it still shows its version. Neither rule ever throws; one that does is reported, and
   // the screen shows as without the rule, or the update is left out.

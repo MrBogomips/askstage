@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { freeRange, openSocket, PLAIN, startHost, version } from "./helpers.ts";
 
-// The opening state's `update` (minor 1.9): asked once for each connect, on a closed ask's board
+// The opening state's `update` (minor 1.10): asked once for each connect, on a closed ask's board
 // too, absent when the check says nothing or throws, and never on a later state.
 
 const { askId, token } = PLAIN;

@@ -97,7 +97,7 @@ export type BoardHostOptions = {
   readonly activation?: () => boolean;
   /**
    * What the plugin versions already on this machine say of the running one, asked once for each
-   * connect of a board (minor 1.9): the answer is the opening state's `update`. Without it, or when
+   * connect of a board (minor 1.10): the answer is the opening state's `update`. Without it, or when
    * it says nothing, the state carries none and the shell shows no update state.
    */
   readonly update?: () => PluginUpdate | undefined;

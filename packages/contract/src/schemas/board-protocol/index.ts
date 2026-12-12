@@ -374,13 +374,13 @@ export type StateMessage = Versioned & {
   /** Minor 1.6, optional: on a board's opening state, whether the activation screen shows. */
   readonly activation?: boolean;
   /**
-   * Minor 1.9, optional: on a board's opening state, whether a newer version of the plugin is already
+   * Minor 1.10, optional: on a board's opening state, whether a newer version of the plugin is already
    * on this machine. Absent when it could not be told.
    */
   readonly update?: PluginUpdate;
 };
 
-/** What the plugin versions already on this machine say of the one that runs (minor 1.9). */
+/** What the plugin versions already on this machine say of the one that runs (minor 1.10). */
 export type PluginUpdate =
   | { readonly status: "current" }
   | { readonly status: "newer"; readonly version: string };
