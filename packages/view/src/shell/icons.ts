@@ -52,6 +52,12 @@ const PATHS = {
   "origin-page": '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 5.5h12"/>',
   "origin-typed":
     '<rect x="1.5" y="4" width="13" height="8" rx="1.5"/><path d="M4 7h1M7 7h1M10 7h1M5 9.5h6"/>',
+  "zoom-out": '<path d="M3.5 8h9"/>',
+  "zoom-in": '<path d="M3.5 8h9M8 3.5v9"/>',
+  "fit-width":
+    '<path d="M2.25 3v10M13.75 3v10"/><path d="M4.75 8h6.5"/><path d="m6.75 6-2 2 2 2M9.25 6l2 2-2 2"/>',
+  "fit-page":
+    '<path d="M2.25 5.5v-3h3M10.5 2.5h3v3M13.75 10.5v3h-3M5.5 13.5h-3v-3"/><rect x="5.25" y="5.25" width="5.5" height="5.5" rx=".75"/>',
   "page-fold": '<path d="M4 2.25h5l3 3v8.5H4z"/><path d="M9 2.25v3h3"/>',
 } as const;
 

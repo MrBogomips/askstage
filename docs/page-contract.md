@@ -1,8 +1,8 @@
 # AskStage: page contract
 
-Version 1.10 (version 1 **frozen** on 2026-12-06; 1.1 to 1.10 add to it, and 1.3, 1.5, 1.8 and 1.10 narrow it as section 1 allows for security; 1.6 is Issue #196's) · evidence: the claims, first asserted by the spike in Chromium 159, now held by the shell's and the session process's tests (section 10)
+Version 1.11 (version 1 **frozen** on 2026-12-06; 1.1 to 1.11 add to it, and 1.3, 1.5, 1.8 and 1.10 narrow it as section 1 allows for security; 1.6 is Issue #196's) · evidence: the claims, first asserted by the spike in Chromium 159, now held by the shell's and the session process's tests (section 10)
 
-This is the contract between a page an agent writes and the AskStage shell: how the agent declares questions and pages, what a page's document may do, the five messages between page and shell, and what the five tools carry for pages. It is the one public interface of AskStage: a page written against version 1 works in every shell that serves version 1.
+This is the contract between a page an agent writes and the AskStage shell: how the agent declares questions and pages, what a page's document may do, the six messages between page and shell, and what the five tools carry for pages. It is the one public interface of AskStage: a page written against version 1 works in every shell that serves version 1.
 
 Claim IDs in brackets, such as [A3], point to the evidence: the tests named after them, which `shell-seams.md` (section 6) lists. The spike that first asserted them, with `spike/CLAIMS.md` and `spike/RESULTS.md`, is in the repository's history at commit `347a58b`. The threats and what is left open are in `threat-model.md`.
 
@@ -35,6 +35,7 @@ Change note, 2026-12-11 (Issue #211; the PO's decision that silent send is alway
 Change note, 2026-12-12 (Issue #231; the PO's decision on the mockup of 2026-12-12, "a field of the Send"): version 1.9 adds the user's **note** to a Send. The review takes an optional note for the agent, and the shell's `send` carries it (board protocol 1.9); `collect` returns it as the event `note`, after the answers of that Send, naming the questions it answered (section 6.3; output format 1.2). It is an addition: a Send without a note gives the same events as before, and an agent that knows nothing of the event ignores it. The note is the user's text, typed in the shell's own dialog, which a page cannot read or write; the session process refuses the whole Send when the note is over 2,000 characters, holds a character that does not show or that reorders the text (a line break and a tab are kept, and so are the joiners and the variation selector an emoji needs) or holds nothing that shows. A page is told nothing of it. The silent Send and "Send and close" carry no note. The claim [E9] is new. No message of a page changed.
 
 Change note, 2026-12-12 (Issue #233; found by the security review of #231): version 1.10 holds the user's chat message (the event `chat`'s `text`) and a decline's reason (`declined`'s `reason`) to the rule of the note (1.9): line breaks and tabs, the joiners and the variation selector only inside an emoji, no other character that does not show or that reorders the text, and something that shows. The session process refuses a message or a reason that breaks it, and the shell names the character before the user sends. This narrows what the user's text admits, which section 1 allows for security: a page could ask the user to paste a text whose hidden characters reach the agent as the user's words. No message of a page, field or limit changed, and the board protocol's version stays 1.10. The claim [E9] covers it.
+Change note, 2026-12-12 (Issue #155; the PO's request for a zoom control): version 1.11 adds the message `size`, from the page to the shell: `{ askstage: 1, type: "size", width, height }`, the size of the page's content in CSS pixels (section 5.8). The shell's new zoom control in the page frame's head scales the page's frame as a whole, from 40% to 200%, and uses the size for one thing: the scale that "Width" and "Whole page" choose when the user presses them. It is an addition: a page that never posts it works as before, with those two buttons off. A `size` with a field it does not name is refused, the second message after `cite` to which section 1's exception for security applies, and any `size` the shell does not take is dropped with no word to the page. It closes no area of `threat-model.md` but is held to T-4: what a page can do with the size is to choose the scale of its own frame, within 40% to 200%, on the user's press. No other message changed.
 
 ## 1. What is frozen, and how it may change
 
@@ -42,7 +43,7 @@ Frozen:
 
 - the ask's declaration of questions, pages and links (sections 3 and 3.1);
 - the environment of a page's document: its file, its frame, its policy (section 4);
-- the messages `ready`, `answer`, `state` and `closed` (section 5), and from 1.5 `cite` (section 5.7);
+- the messages `ready`, `answer`, `state` and `closed` (section 5), from 1.5 `cite` (section 5.7) and from 1.11 `size` (section 5.8);
 - what the tools carry for pages, closing, activity and chat (section 6).
 
 Not frozen: the routes between the shell and the session process, the shell's layout, and the tools' fields that this document does not name.
@@ -53,13 +54,14 @@ Informative, not frozen: some passages of the frozen sections say how this relea
 - how the file reader refuses a link (section 4.1). Frozen is that a link is refused;
 - the names of the reasons in the table of section 5.2, which no page and no agent receives. Frozen are the conditions;
 - the hold on "Send" and the interval of section 5.2, and the pause between two citations of a page (section 5.7);
+- what the shell does with a `size` (section 5.8): the zoom control's steps, its range of 40% to 200%, the rule of its fits and the pace the console is told of. Frozen are the message, its fields and limits, and that a size is never told back to the page nor changes the scale by itself;
 - where the shell lists links, how the built-in view draws a Markdown file and the size it reads up to (section 3.1). Frozen are the fields, the kinds, what each kind admits, and that a link opens only by the user's act on the shell's own control.
 
 Rules of change:
 
 - Version 1 changes only by addition: a new optional field, a new message type, a wider policy. Nothing is removed, renamed or narrowed, with one exception: security.
 - **Security comes first.** AskStage, in the shell or in the session process, may narrow the policy, the list of hosts, a limit or what a one-line text admits (section 3), may refuse, delay or coalesce a page's messages, and may refuse an input of a tool (section 6), when that closes an area of `threat-model.md`. Such a change says which area it closes and updates both documents in the same pull request. A page therefore treats what section 4.3 allows as something it may lose: without its libraries, fonts and features it must still say `ready`, show its questions and hand over answers. It learns what the shell holds from `state`, never from what it posted.
-- A page ignores a field or a message type it does not know. The shell ignores a field it does not know and refuses a message type it does not know, with one exception that security asks for: a `cite` with a field it does not name is refused (section 5.7; `threat-model.md`, T-16).
+- A page ignores a field or a message type it does not know. The shell ignores a field it does not know and refuses a message type it does not know, with one exception that security asks for: a `cite` or a `size` with a field it does not name is refused (sections 5.7 and 5.8; `threat-model.md`, T-16 and T-4).
 - The `askstage` of the envelope is the contract's major version. An addition makes a minor version, as in the `major.minor` scheme the session process uses for its schema sets (`packages/contract/src/versions.ts`: a receiver compares the major only); the bridge follows that scheme without being one of those sets.
 - Page and shell do not negotiate, which is why `state` advertises nothing. A page lives for one session and is written by an agent whose instructions ship with the shell that serves it, so a page that uses an addition is written for a shell that has it.
 - A change that breaks a page takes a new major (`askstage: 2`). A shell serves its own major only and refuses a message of another one.
@@ -275,7 +277,7 @@ Every row below was measured in Chromium 159 and in no other browser. The sandbo
 | run inline script and style, and `eval` | A3 |
 | load scripts, styles and fonts from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` and `unpkg.com` | B6, B8 |
 | show images and media given as `data:` or `blob:` | policy |
-| post `ready`, `answer` and `cite` (section 5) to the shell | D1 to D4, F13 |
+| post `ready`, `answer`, `cite` and `size` (section 5) to the shell | D1 to D4, F13, D13 |
 | make a `srcdoc` frame inside itself, which runs under the same policy and sandbox | B3 |
 
 | A page cannot | What stops it | Evidence |
@@ -337,7 +339,7 @@ Page and shell talk only with `window.postMessage`. Each message is a plain obje
 | Field | Rule |
 |---|---|
 | `askstage` | The contract's version: `1`. |
-| `type` | From a page: `ready`, `answer` or, from 1.5, `cite`. From the shell: `state` or `closed`. |
+| `type` | From a page: `ready`, `answer` or, from 1.5, `cite` and, from 1.11, `size`. From the shell: `state` or `closed`. |
 
 The page posts to `window.parent` with the target origin `"*"`; the page's `frame-ancestors 'self'` guarantees that the parent is the shell. The shell posts to the frame's window with `"*"`, because an opaque origin cannot be named; it posts only to the frame it loaded with a ticket, and only that page's data.
 
@@ -433,7 +435,7 @@ The ask was closed, by the user or by the agent (`reason` is the agent's, and is
 
 ### 5.6 A complete page
 
-Each button is the choice itself, so its click is the act of confirmation (section 4.6); a page whose input only prepares an answer (a slider, a field) adds a confirm control whose click calls `answer`.
+Each button is the choice itself, so its click is the act of confirmation (section 4.6); a page whose input only prepares an answer (a slider, a field) adds a confirm control whose click calls `answer`. The last lines report the content's size (section 5.8), throttled.
 
 ```html
 <!doctype html>
@@ -461,7 +463,19 @@ Each button is the choice itself, so its click is the act of confirmation (secti
     }
     if (event.data.type === "closed") readOnly = true;
   });
+  // The content's size for the user's "Width" and "Whole page" (section 5.8): after `ready` and on every change.
+  let sizeTimer = 0;
+  const postSize = () => {
+    if (sizeTimer) return;
+    sizeTimer = setTimeout(() => {
+      sizeTimer = 0;
+      const root = document.documentElement;
+      say({ type: "size", width: root.scrollWidth, height: root.scrollHeight });
+    }, 250);
+  };
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(postSize).observe(document.documentElement);
   say({ type: "ready" });
+  postSize();
 </script>
 ```
 
@@ -490,6 +504,27 @@ The shell **drops** the message, with no word to the page, when: it has a field 
 **What a page is told.** Nothing: no reply, no `state`, no notice to the user for a message that was dropped (the shell counts it in the browser's console, one line a burst, with a reason of its own that is no part of section 5.2's table). It is told nothing of the link's number, path or address. What it can still see is what any page sees: its frame's size, which changes when the pane opens, and its own focus, which the reference takes (`threat-model.md`, T-16).
 
 **What a page author does.** A citation is a button whose click handler calls `cite`, never an `<a href>` (the page's policy blocks navigation) and never a call on load, on `state` or on a timer, which the shell drops. The page is written by the agent that declares the links, so it knows the names.
+
+### 5.8 `size` (page to shell)
+
+Added in 1.11. Claim [D13].
+
+```js
+{ askstage: 1, type: "size", width: 1400, height: 2000 }
+```
+
+| Field | Rule |
+|---|---|
+| `width` | Required. The width of the page's content in CSS pixels at its current layout, for example `document.documentElement.scrollWidth`: a number from 1 to 100,000, kept as a whole number (rounded). |
+| `height` | Required. The same for the height (`scrollHeight`). |
+
+The shell **drops** the message, with no word to the page, when it has a field other than these (the exception of section 1) or a field breaks its rule (not a number, `NaN`, an infinity, under 1 or over 100,000). It keeps the **last** valid size of each frame it loaded and counts, in the browser's console, what comes faster than ten a second (one line a burst, with a reason of its own that is no part of section 5.2's table); the pace never decides which size is kept, and the work for each message is the same however many came. A new frame, such as a new revision of the page, starts with none.
+
+**What the shell does with it.** The zoom control in the head of the page frame scales the frame as a whole, from 40% to 200% (steps of 40, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175 and 200; "Width" and "Whole page" choose a whole percent that is not a step). The frame keeps its box: the page is laid out at the box divided by the scale and drawn at the box's size, so the shell never reads or edits the page (AD-8). The size is read only when the user presses "Width" or "Whole page", and never changes the scale by itself: a later size is kept and does not fit again. Because `scrollWidth` and `scrollHeight` are never less than the page's viewport, which is the box divided by the scale at which the size was measured, an axis that is no more than that viewport (and a pixel) is "no overflow" and constrains nothing: "Width" fits the content's width when it overflows, "Whole page" the smaller scale of the two axes that overflow, and when none overflows the fit is 100%. So from a zoomed-out scale a second press may be needed, and a page that fits already goes to 100%. A page that has reported no size has both buttons off, with the reason "This page does not report its size". The scale is the user's and kept for each page file while the board is loaded; a plain question has none.
+
+**What a page is told.** Nothing: no reply, no `state`. What it can see is what any page sees: its own viewport, which is the box divided by the scale, so it learns the scale the user chose from its own layout, as it could already measure its frame's size (section 4.4).
+
+**What a page author does.** Post `size` once after `ready` and again when the content changes (a `ResizeObserver` on `document.documentElement`), at most every few hundred milliseconds, and post no other numbers. A page that does not post it works as before. Lay the page out in the width it is given: a page that needs a fixed width is what the "Width" button is for.
 
 ## 6. The tools
 

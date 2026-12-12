@@ -97,6 +97,136 @@
   display: none;
 }
 
+/* The zoom group (EXPERIENCE.md, section 1, "Page frame"; threat model, T-4): between the head and the
+   commands, never inside either. The commands are anchored at the bar's right (`margin-left: auto`),
+   so what changes at the group's left edge, its own levels and the head's giving way, never moves
+   Postpone, Decline… or Links. Every box of it has a width of its own, whatever the face: the
+   percentage is a mono label in tabular figures, sized for "200%", and a word that does not fit is
+   cut, never the box. By the bar's width it gives way before the commands do, after the head's own
+   parts (`head-fit.ts`): "Width" and "Whole page" become icons, then the group keeps its minus, its
+   percentage and its plus, and last the percentage alone (a click goes back to 100%), which a bar too narrow to leave the head its "Sandboxed" does not draw. */
+.as-zoom {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.as-zoom[hidden] {
+  display: none;
+}
+
+.as-zoom > .as-btn {
+  position: relative;
+  flex: none;
+  justify-content: center;
+  padding: 0;
+  margin: 2px 0;
+}
+
+.as-zoom > .as-zoom-btn {
+  width: var(--target);
+}
+
+.as-zoom > .as-zoom-percent {
+  width: 56px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.as-zoom > .as-zoom-percent:hover {
+  color: var(--text);
+}
+
+.as-zoom > .as-zoom-fit {
+  gap: 0;
+  padding-inline: 8px;
+}
+
+.as-zoom > .as-zoom-width {
+  width: 72px;
+}
+
+.as-zoom > .as-zoom-whole {
+  width: 112px;
+}
+
+.as-zoom-word {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* A fit that has no size to work from: dimmed as a control that is off, and still named and in the
+   Tab order, so its reason is read (`aria-disabled`, not `disabled`). */
+.as-zoom > .as-btn[aria-disabled="true"] {
+  cursor: default;
+}
+
+.as-zoom > .as-zoom-fit > .as-icon {
+  display: none;
+}
+
+.as-zoom > .as-btn[data-tip]:is(:hover, :focus-visible)::after {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  z-index: 4;
+  padding: 4px 8px;
+  border-radius: var(--radius-control);
+  background: var(--text);
+  color: var(--ground);
+  content: attr(data-tip);
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.3;
+  pointer-events: none;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+/* The levels, by the bar's own width: the head keeps "Sandboxed" whole and a part of its file at every
+   one, whatever the commands to its right (Postpone, Decline… and Links, with its word). */
+@container bar (max-width: 1099.98px) {
+  .as-zoom > .as-zoom-fit {
+    width: var(--target);
+    padding-inline: 0;
+  }
+
+  .as-zoom > .as-zoom-fit > .as-icon {
+    display: block;
+  }
+
+  .as-zoom > .as-zoom-fit > .as-zoom-word {
+    display: none;
+  }
+}
+
+@container bar (max-width: 799.98px) {
+  .as-zoom > .as-zoom-fit {
+    display: none;
+  }
+}
+
+@container bar (max-width: 599.98px) {
+  .as-zoom > .as-zoom-btn {
+    display: none;
+  }
+}
+
+/* Too narrow to leave the head its "Sandboxed" beside the commands (a main area squeezed by the
+   side columns; the 360 px window's is 344 px): the group is not drawn, and the scale stays as it was.
+   `list.browser.ts` holds this at 700 px, where the main area is about 250 px. */
+@container bar (max-width: 339.98px) {
+  .as-zoom {
+    display: none;
+  }
+}
+
 .as-page-tools {
   display: flex;
   flex: none;
@@ -111,8 +241,8 @@
 
 /* Postpone and Decline…: an icon each, as wide as a control is high, with the words in a tooltip
    (`data-tip`) and in the name for a screen reader. The tooltip shows on a pointer resting on the
-   button or on the keyboard's focus, takes no input, and is the one thing the shell draws over the
-   page besides the recess (threat model, T-4). */
+   button or on the keyboard's focus, takes no input, and is, with the zoom controls' own, the one
+   thing the shell draws over the page besides the recess (threat model, T-4). */
 .as-page-tools > .as-page-cmd {
   position: relative;
   justify-content: center;
@@ -150,7 +280,8 @@
     padding-bottom: 0;
   }
 
-  .as-page-tools > .as-btn {
+  .as-page-tools > .as-btn,
+  .as-zoom > .as-btn {
     margin-block: 0;
   }
 

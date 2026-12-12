@@ -139,6 +139,22 @@ body {
   border: 0;
   background: var(--surface);
 }
+/* A zoomed page (`page-zoom.ts`): the frame keeps its box and lays the page out at the box divided by
+   the scale, drawn at the box's size from its top left corner; the body clips what the scale leaves out.
+   The shell sets `--zoom` as a number from 0.4 to 2 and never reads the page. */
+[data-shell="page-body"][data-zoomed] {
+  position: relative;
+  overflow: hidden;
+}
+[data-shell="page-body"][data-zoomed] > [data-shell="frame"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--zoom));
+  height: calc(100% / var(--zoom));
+  transform: scale(var(--zoom));
+  transform-origin: 0 0;
+}
 [data-shell="plain"] {
   padding: var(--space-3);
   display: flex;

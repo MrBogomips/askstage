@@ -14,4 +14,5 @@ export * from "./link-written.ts";
 export * from "./links.ts";
 export * from "./plain.ts";
 export * from "./policy.ts";
+export * from "./size-message.ts";
 export * from "./text.ts";

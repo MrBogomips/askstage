@@ -47,6 +47,7 @@ import { AnswerActs } from "./page-act.ts";
 import { frameActed, LATCH_POLL_MS, linksOfPage, PageCites, userActive } from "./page-cite.ts";
 import { PageCommands } from "./page-commands.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
+import { PageZoom } from "./page-zoom.ts";
 import {
   type PlainDrawn,
   plainForm,
@@ -142,6 +143,7 @@ export class Shell {
   readonly #extras: BoardExtras;
   /** Postpone and Decline… in the page's head line (`page-commands.ts`). */
   readonly #commands: PageCommands;
+  readonly #zoom: PageZoom;
   readonly #feedback: Feedback;
   readonly #overLong = new OverLongMemory();
   readonly #chat: ChatColumn;
@@ -228,6 +230,14 @@ export class Shell {
       request: (request) => this.#connection.request(request),
       overlayClosed: () => this.#extras.overlayClosed(),
       redrawPlain: () => this.#redrawPlain(),
+    });
+    // A change of the page's scale moves the page, and nothing at the bar's right (threat model, T-4):
+    // what a page handed over is held again, and so are its citations, but not Postpone and Decline….
+    this.#zoom = new PageZoom({
+      moved: () => {
+        this.#extras.pageMoved();
+        this.#links.citations.holdIn(part("page-body"));
+      },
     });
     // Over the network, in plain HTTP: the header says so (threat model, T-8).
     showNetwork(part("root"), part("network"), location.hostname);
@@ -567,6 +577,7 @@ export class Shell {
       this.#slot = slot;
       if (board.state.closed !== undefined) slot.frame.inert = true;
       part("page-body").replaceChildren(slot.frame);
+      this.#zoom.loaded(page.file);
       drawPageHead(part("page-head"), {
         kind: "page",
         file: page.file,
@@ -605,6 +616,7 @@ export class Shell {
   #dropSlot(): void {
     this.#slot?.stop();
     this.#slot = undefined;
+    this.#zoom.hide();
     this.#trickle.clear();
     this.#forgetRefusals();
   }
@@ -744,7 +756,7 @@ export class Shell {
     if (!checked.ok) {
       // A refused cite is the console's alone: a notice, or a `state` the page gets again, would
       // tell it what came of the message (threat model, T-16).
-      if (checked.reason === "cite") this.#dropCite(checked.reason);
+      if (checked.reason === "cite" || checked.reason === "size") this.#dropCite(checked.reason);
       else this.#refuse(checked.reason);
       return;
     }
@@ -754,6 +766,12 @@ export class Shell {
       if (board === undefined || !slot.ready || this.#ended) return;
       const why = this.#pageCites.hear(linksOfPage(board, slot), message);
       if (why !== undefined) this.#dropCite(why);
+      return;
+    }
+    if (message.type === "size") {
+      // Kept whatever the pace, the last one wins; the console hears of a flood and the page of nothing.
+      this.#zoom.report({ width: message.width, height: message.height });
+      if (!slot.sizes.within(performance.now())) this.#dropCite("size-rate");
       return;
     }
     if (message.type === "ready") {
@@ -803,7 +821,7 @@ export class Shell {
     this.#trickle.push(question.id, sent);
   }
 
-  /** A cite the shell did not act on: counted in the console only, the page told nothing. */
+  /** A cite or a size the shell did not take: counted in the console only, the page told nothing. */
   #dropCite(why: string): void {
     this.#refusals.addElsewhere(why);
     this.#afterRefusal(false);

@@ -255,6 +255,17 @@
 
   render();
   say({ type: "ready" });
+  // The content's size, for the board's "Width" and "Whole page" (page contract 5.8).
+  let sizeTimer = 0;
+  const postSize = () => {
+    if (sizeTimer) return;
+    sizeTimer = setTimeout(() => {
+      sizeTimer = 0;
+      const root = document.documentElement;
+      say({ type: "size", width: root.scrollWidth, height: root.scrollHeight });
+    }, 250);
+  };
+  new ResizeObserver(postSize).observe(document.documentElement);
 </script>
 </body>
 </html>

@@ -93,8 +93,10 @@ describe("Links", () => {
     const box = window.document.createElement("div");
     box.innerHTML = SHELL_BODY;
     const bar = box.querySelector('[data-shell="page-bar"]') as unknown as HTMLElement;
+    // The zoom group (Issue #155) stands between them: the tools are anchored at the bar's right.
     expect([...bar.children].map((child) => child.getAttribute("data-shell"))).toEqual([
       "page-head",
+      "zoom",
       "page-tools",
     ]);
     const tools = bar.querySelector('[data-shell="page-tools"]') as unknown as HTMLElement;

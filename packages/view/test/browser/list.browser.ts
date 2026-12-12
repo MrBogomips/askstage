@@ -380,6 +380,11 @@ describe("the page's head, one row", () => {
     );
     await board.pageFrame("p1");
     await board.page.setViewportSize({ width: 1700, height: 800 });
+    // The zoom group (Issue #155) takes room from the head at 1280 px, so the head was fitted narrow:
+    // it is fitted again, on the next frame, once the window is wide.
+    await board.page.waitForFunction(
+      () => document.querySelector('[data-shell="page-head"]')?.getAttribute("data-fit") === "0",
+    );
     const wide = await board.part("page-head").ariaSnapshot();
     expect(wide).toContain("Page by the agent");
     expect(wide).toContain("Question 1");
@@ -387,7 +392,8 @@ describe("the page's head, one row", () => {
     expect(wide).not.toContain("Q 1");
     // Where the head gives way to the short forms (`data-fit` 2), they are heard instead.
     let narrow = "";
-    for (let width = 1200; width >= 320 && narrow === ""; width -= 10) {
+    // From 1900 px: the zoom group (Issue #155) leaves the head less room than it had at 1200.
+    for (let width = 1900; width >= 320 && narrow === ""; width -= 10) {
       await board.page.setViewportSize({ width, height: 600 });
       await board.page.waitForTimeout(40);
       const fit = await board.part("page-head").getAttribute("data-fit");
@@ -447,7 +453,8 @@ describe('the page\'s head once the session is closed (DESIGN.md, section 1, "Re
         { id: "p1", title: "One", topic: "A" },
         { id: "p2", title: "Two", topic: "A" },
       ],
-      1280,
+      // Wide enough for the whole head beside the zoom group (Issue #155), revision included.
+      1700,
       800,
       [{ file, questions: ["p1", "p2"] }],
     );
