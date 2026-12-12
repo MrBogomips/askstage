@@ -1060,6 +1060,16 @@ pre.as-value {
 
 /* The Decline dialog */
 
+/* The reason's warning (Issue #233) shares the buttons' row, on one line: it takes the room the
+   buttons leave and never moves them (T-4). */
+.as-dialog-actions > .as-decline-problem {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  align-self: center;
+  text-align: left;
+}
+
 .as-decline-list {
   max-height: 30vh;
   margin: 0;

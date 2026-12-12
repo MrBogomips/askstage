@@ -171,7 +171,7 @@ export class DeclineDialog {
     });
     const problem = el("p", {
       "data-shell": "decline-problem",
-      class: "as-warn as-small",
+      class: "as-warn as-note-problem as-decline-problem",
       role: "status",
       hidden: "",
     });
@@ -199,9 +199,9 @@ export class DeclineDialog {
           { class: "as-free" },
           el("label", { class: "as-free-label", for: REASON_ID }, "Why you decline (optional)"),
           reason,
-          problem,
         ),
-        el("div", { class: "as-dialog-actions" }, cancel, confirm),
+        // The warning stands at the start of the buttons' row, on one line: it never moves them.
+        el("div", { class: "as-dialog-actions" }, problem, cancel, confirm),
       ),
     );
     const guard = guardHidden(reason, problem, undefined, () => this.#arm());

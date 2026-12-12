@@ -897,6 +897,14 @@ describe("EXPERIENCE: Answering", () => {
     await second.pageFrame("guarantee");
     // Decline… asks first, in a dialog that takes the reason and holds "Decline n" for a second.
     await second.command("decline");
+    // A reason that holds a character that does not show is named on the buttons' row, which does
+    // not move, and keeps "Decline n" off (Issue #233).
+    const before = await second.part("decline-confirm").boundingBox();
+    await second.part("decline-reason").fill("Not\u200b needed");
+    expect(await second.part("decline-problem").isVisible()).toBe(true);
+    expect(await second.part("decline-confirm").boundingBox()).toEqual(before);
+    await new Promise((done) => setTimeout(done, 1_100));
+    expect(await second.part("decline-confirm").getAttribute("aria-disabled")).toBe("true");
     await second.part("decline-reason").fill("Not needed");
     await until(
       async () => (await second.part("decline-confirm").getAttribute("aria-disabled")) === "false",
