@@ -14,10 +14,10 @@ Il plugin include una skill che insegna tutto questo all'agente, insieme alle [n
 3. Quando l'utente seleziona una domanda associata a una pagina, la bacheca carica quella pagina in un riquadro isolato (sandbox).
 4. La pagina invia `ready`. La bacheca risponde con `state`, che contiene le domande della pagina, le risposte salvate, il tema e se la richiesta è chiusa.
 5. L'utente interagisce con la pagina, che consegna ogni risposta alla bacheca con `answer`.
-6. La bacheca mostra la risposta come riquadro nel cassetto delle risposte. All'agente non arriva nulla finché l'utente non preme **Send**.
+6. La bacheca conta la risposta nel pulsante "Review and send". All'agente non arriva nulla finché l'utente non apre la revisione e preme **Send**.
 7. L'agente recupera con `collect` le risposte inviate e agisce sui relativi valori.
 
-La bacheca fornisce tutto ciò che circonda la pagina: l'elenco delle domande, il cassetto delle risposte con **Send**, **Postpone** e **Decline**, la chat e la chiusura. Una pagina fornisce soltanto l'interfaccia per le proprie domande.
+La bacheca fornisce tutto ciò che circonda la pagina: l'elenco delle domande, la revisione con **Send**, i pulsanti **Postpone** e **Decline** nella testata della pagina, la chat e la chiusura. Una pagina fornisce soltanto l'interfaccia per le proprie domande.
 
 ## <a id="ask" />Dichiarare domande e pagine
 
@@ -168,12 +168,12 @@ Invialo una volta sola, appena la pagina è pronta a ricevere messaggi. La bache
 |---|---|
 | `question` | L'ID di una domanda assegnata a questa pagina. |
 | `value` | Qualsiasi valore JSON: al massimo 12.000 caratteri come testo JSON (`JSON.stringify(value).length`) e 32 livelli di profondità, composto solo da `null`, booleani, numeri finiti, stringhe, array e oggetti semplici. `null` ritira la bozza. |
-| `summary` | Obbligatorio se `value` non è `null`. Una riga da 1 a 200 caratteri, mostrata nel cassetto delle risposte e nell'elenco. |
+| `summary` | Obbligatorio se `value` non è `null`. Una riga da 1 a 200 caratteri, mostrata nella revisione e nell'elenco. |
 
 Ogni `answer` crea una bozza che sostituisce quella precedente per la stessa domanda. Tieni conto di come la gestisce la bacheca:
 
 - **Tiene l'ultima.** La bacheca accetta una risposta da una pagina ogni 150 ms; se nel frattempo ne arrivano altre, per ogni domanda conserva solo l'ultima. Leggi `state` per sapere che cosa ha salvato la bacheca.
-- **Sospende Send dopo una modifica.** Per circa un secondo dopo che la pagina consegna o modifica una risposta, **Send** resta disattivato e il riquadro viene contrassegnato. Una pagina che continua a modificare una risposta mantiene disattivato **Send** per le proprie risposte.
+- **Trattiene una risposta dopo una modifica.** Per circa un secondo dopo che la pagina consegna o modifica una risposta, la revisione la lascia fuori e la nomina. Una pagina che continua a modificare una risposta la tiene fuori dalla revisione.
 - **Rifiuta in silenzio.** Vengono rifiutate le risposte per domande non assegnate alla pagina, i valori oltre i limiti, i riepiloghi che violano la regola e le risposte per domande già inviate o declinate. L'utente riceve un avviso; alla pagina non viene comunicato il motivo e riceve di nuovo `state`.
 
 Consegna una risposta **nel gestore dell'input dell'utente**, appena quell'input ne produce una: mai con un timer, al caricamento o in risposta a `state`. Costruisci il riepilogo con parole e conteggi della pagina stessa ("Approved, 2 comments"), mai con testo scritto dall'utente: un a capo o un carattere invisibile farebbe rifiutare la risposta dalla bacheca.

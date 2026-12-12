@@ -1,6 +1,6 @@
 // Every page under `examples/` runs in a real frame of the real shell, with the ask beside it
 // (`<name>.ask.json`), through the page harness: it reaches `ready`, an answer it hands over reaches
-// the answers drawer and, once the user sends it, the agent; and it gets `closed` after the agent closes.
+// the review and, once the user sends it, the agent; and it gets `closed` after the agent closes.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";

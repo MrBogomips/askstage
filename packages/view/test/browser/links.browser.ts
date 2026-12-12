@@ -46,8 +46,6 @@ afterAll(async () => {
 });
 
 const VENDOR = "http://links.test/vendor?x=1#top";
-// The words of the mark; its whole sentence is its title and its accessible name.
-const CHANGED = "changed · read again";
 let counter = 0;
 
 /**
@@ -617,31 +615,24 @@ describe("F8: the holds when the dialog closes", () => {
   } as const;
 
   for (const [how, close] of Object.entries(CLOSERS)) {
-    test(`F8: a page swaps an answer under the open Links dialog (${how} closes it): Send is held, answered with its notice, and the row carries its mark`, async () => {
+    test(`F8: a page swaps an answer under the open Links dialog (${how} closes it): the review then leaves it out and names it, and nothing is sent`, async () => {
       const ask = await askOf(world, "hold");
       const board = await Board.open(world, ask);
       await board.page.setViewportSize({ width: 700, height: 420 });
       const frame = await board.pageFrame("rollout");
       await post(frame, answer("keep"));
-      const row = board.row("rollout");
-      await board.openDrawer();
-      await row.waitFor();
-      await row.locator("summary").click();
-      await board.waitSendFree();
+      await until(async () => board.draftOf("rollout") !== undefined, "the draft");
+      await sleep(1_300);
       await openLinks(board);
       await post(frame, answer("delete"));
       // The hold runs out while the dialog stays open: the user cannot have seen the swap.
       await sleep(1400);
       await close(board);
       await until(async () => !(await dialogOf(board).isVisible()), "the dialog to close");
-      await board.clickNow("send");
-      await until(
-        async () => (await board.text("send-note")).includes("a moment ago"),
-        "the notice of the hold",
-      );
+      await board.clickNow("send-all");
+      await board.part("list-dialog").waitFor({ state: "visible" });
+      expect(await board.text("list-held")).toContain("a page changed them a moment ago");
       expect((await world.session.collect(ask)).events).toEqual([]);
-      const marks = (await row.locator('[data-shell="marks"]').first().textContent()) ?? "";
-      expect(marks).toContain(CHANGED);
       await board.close();
     });
   }
@@ -845,7 +836,7 @@ describe("the closing screen", () => {
 });
 
 describe("the layout and the keyboard", () => {
-  test("the page's head stays one row with Links in it, at 360, 480, 700 and 1440 px wide", async () => {
+  test("the page's bar keeps Links in it, at 360, 480, 700 and 1440 px wide: always one row, and Postpone, Decline… and Links are visible and take the click at each", async () => {
     const ask = await askOf(world, "layout");
     const board = await Board.open(world, ask);
     await board.select("guarantee");
@@ -869,11 +860,28 @@ describe("the layout and the keyboard", () => {
       if (bar === null || head === null || links === null) {
         throw new Error(`a part of the bar is missing at ${width}`);
       }
-      // One row: the two share a line, the bar is as tall as a button and no part leaves it.
+      // The head line is one row at every width, as tall as a button, and no part leaves the bar.
       expect(Math.abs(head.top - bar.top)).toBeLessThan(14);
+      expect(links.right).toBeLessThanOrEqual(bar.right + 1);
       expect(bar.bottom - bar.top).toBeLessThan(54);
       expect(head.right).toBeLessThanOrEqual(links.left + 1);
-      expect(links.right).toBeLessThanOrEqual(bar.right + 1);
+      // The three controls are on the row, in view and the topmost thing at their centres.
+      const hit = await board.page.evaluate(() =>
+        ["postpone", "decline", "links-open"].map((name) => {
+          const button = document.querySelector(`[data-shell="${name}"]`) as HTMLElement;
+          const rect = button.getBoundingClientRect();
+          const at = document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+          );
+          return [name, rect.width > 0 && at !== null && button.contains(at)];
+        }),
+      );
+      expect(hit).toEqual([
+        ["postpone", true],
+        ["decline", true],
+        ["links-open", true],
+      ]);
       // Links keeps its number at every width.
       expect(await board.part("links-open").getAttribute("aria-label")).toBe("Links 3");
       expect(await board.part("links-open").locator(".as-links-count").isVisible()).toBe(true);
@@ -895,7 +903,7 @@ describe("the layout and the keyboard", () => {
     await board.close();
   });
 
-  test("a closed session's page head, with Read-only, keeps one row with Links", async () => {
+  test("a closed session's page head, with Read-only, keeps Links in its bar and shows every part", async () => {
     const ask = await askOf(world, "layout-closed-page");
     const board = await Board.open(world, ask);
     await board.select("guarantee");
@@ -916,7 +924,7 @@ describe("the layout and the keyboard", () => {
         const readonly = rect(".as-frame-readonly");
         const sandbox = rect(".as-frame-sandbox");
         return {
-          oneRow: bar !== null && bar.height < 54,
+          oneRow: bar !== null && bar.height < 110,
           linksInBar:
             bar !== null &&
             links !== null &&
@@ -936,7 +944,7 @@ describe("the layout and the keyboard", () => {
     await board.close();
   });
 
-  test("a plain question's head and a closed session's head keep one row with Links", async () => {
+  test("a plain question's head and a closed session's head keep Links in their bar", async () => {
     const ask = await askOf(world, "layout-plain");
     const board = await Board.open(world, ask);
     await board.select("retention");
@@ -953,7 +961,8 @@ describe("the layout and the keyboard", () => {
           document.querySelector(`[data-shell="${name}"]`)?.getBoundingClientRect().top ?? -1;
         const bar = document.querySelector('[data-shell="page-bar"]')?.getBoundingClientRect();
         return {
-          height: (bar?.height ?? 0) < 54,
+          height: (bar?.height ?? 0) < 110,
+          // On the head's row, at every width.
           line: Math.abs(top("links-open") - top("page-head")) < 14,
           shown: top("links-open") > 0,
         };

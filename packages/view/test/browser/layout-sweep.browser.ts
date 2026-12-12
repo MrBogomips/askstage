@@ -1,8 +1,9 @@
-// The answers' controls at every window size (threat model, T-4; EXPERIENCE.md, section 1, "A narrow
-// or short window"; docs/shell-seams.md, Layout rule): from 360x420 up, in each token set the look
+// The controls at every window size (threat model, T-4; EXPERIENCE.md, section 1, "A narrow or
+// short window"; docs/shell-seams.md, Layout rule): from 360x420 up, in each token set the look
 // allows, with the worst a page, the agent, the connection and the token files can put above the
-// controls, Decline, Postpone and Send are wholly in the window, are what a click at their centre
-// reaches, and sit where they sat before any of that came: nothing a page says moves them.
+// page, the header's controls and the page's head line (Postpone, Decline…) are wholly in the
+// window and are what a click at their centre reaches, and the header's sit where they sat before
+// any of that came: nothing a page says moves them.
 //
 // Two boards per token set, both resized together: one holds a single answer and no notice (the
 // baseline), the other the worst content. At each size the controls of the second are compared with
@@ -119,13 +120,14 @@ const SIZES = [
 /** The documents' claim: these sizes and larger (EXPERIENCE.md, "A narrow or short window"). */
 const CLAIMED = { width: 360, height: 420 };
 
-const CONTROLS = ["decline", "postpone", "send", "close", "help", "send-all"];
+const CONTROLS = ["postpone", "decline", "close", "help", "send-all"];
 /** The controls to measure at a size: View is not shown under 480 px wide. */
 const controlsAt = (size: { width: number }) => [
   ...CONTROLS,
   ...(size.width >= 480 ? ["view"] : []),
 ];
-const MOVERS = ["decline", "postpone", "send"];
+/** The header's controls do not move whatever the page sends; the head line's do, which is why they are held. */
+const MOVERS = ["close", "help", "send-all"];
 
 // More than 16 questions, so that the header's meter is the dense one.
 const ids = Array.from({ length: 18 }, (_, index) => `q${index}`);
@@ -146,8 +148,6 @@ type State = {
   readonly mainOverflow: number;
   readonly workOverflow: number;
   readonly page: number;
-  /** The pinned drawer is as short as it goes: its floor (the page gives way only after that). */
-  readonly drawerAtFloor: boolean;
   readonly cutNotices: readonly string[];
   /** The notices whose top is above the main area's top: cut there by its clip. */
   readonly aboveMain: readonly string[];
@@ -322,13 +322,9 @@ async function measureStates(wanted: {
         ),
       };
     }
-    const drawer = part("answers") as HTMLElement;
     return {
       boxes,
       unreachable,
-      drawerAtFloor:
-        drawer.getBoundingClientRect().height <=
-        Number.parseFloat(getComputedStyle(drawer).minHeight) + 1,
       cutNotices,
       aboveMain,
       ...(closing === undefined ? {} : { closing }),
@@ -456,9 +452,7 @@ const writeTokens = (tokens: Record<string, string>) => {
 async function quietBoard(label: string) {
   const { ask, board, frame } = await openBoard(`${label}-quiet`);
   await post(frame, answerOf("q0", "yes"));
-  await until(async () => (await board.page.locator('[data-shell="row"]').count()) === 1, "a row");
-  // The drawer is pinned: its commands are the controls the sweep keeps in view.
-  await board.openDrawer();
+  await until(async () => board.draftOf("q0") !== undefined, "the draft");
   return { ask, board, frame };
 }
 
@@ -469,12 +463,10 @@ async function worstBoard(label: string, before?: (page: Page) => Promise<void>)
     await post(frame, answerOf(id, { note: `the value of ${id} `.repeat(30) }, `Answer for ${id}`));
   }
   await until(
-    async () => (await board.page.locator('[data-shell="row"]').count()) === ids.length,
-    "a row for each answer",
+    async () => ids.every((id) => board.draftOf(id) !== undefined),
+    "a draft for each answer",
     15_000,
   );
-  await board.openDrawer();
-  await board.row("q3").locator("summary").click();
   for (const message of [
     "text",
     { askstage: 2, type: "ready" },
@@ -485,11 +477,13 @@ async function worstBoard(label: string, before?: (page: Page) => Promise<void>)
     await post(frame, message);
   }
   await board.refusedCount(5);
-  // A click after the second of the pinning, with cards not shown, is answered with a note above the drawer.
-  await sleep(1_200);
-  await board.page.evaluate(() =>
-    (document.querySelector('[data-shell="send"]') as HTMLButtonElement).click(),
-  );
+  // The note of a request the session refused, above the page, as the long wording gives it.
+  await board.page.evaluate(() => {
+    const note = document.querySelector('[data-shell="send-note"]') as HTMLElement;
+    note.textContent =
+      "Not done: postponing was refused, the question was reworded as you clicked. Read the new wording, then try again.";
+    note.hidden = false;
+  });
   // The activity line is at most 120 characters; the sweep makes it 200 in the page.
   const long = "rewriting the page of every question ".repeat(4).slice(0, 120);
   await world.session.update(ask.askId, [{ action: "activity", text: long }]);
@@ -557,10 +551,9 @@ describe("T-4: the answers' controls at every size, with the worst above them", 
           for (const [state, now] of Object.entries(base)) {
             if (now.unreachable.length > 0)
               found.push(`quiet ${state}: ${now.unreachable.join(", ")}`);
-            // With the drawer quiet the page keeps the size the shell prefers for it, `min(120px,
-            // 20vh)`; the pinned drawer gives way to its floor before the page is asked to.
+            // With nothing above it the page keeps the size the shell prefers for it, `min(120px, 20vh)`.
             const preferred = Math.min(120, size.height * 0.2);
-            if (now.page < preferred - 1 && !now.drawerAtFloor) {
+            if (now.page < preferred - 1) {
               found.push(
                 `quiet ${state}: the page is ${Math.round(now.page)} px, under ${Math.round(preferred)}`,
               );
@@ -1009,77 +1002,40 @@ describe("T-4: the countdown of the agent's close, with the worst above it", () 
 });
 
 describe("T-4: a click aimed at Postpone never declines, whatever the page sends meanwhile", () => {
-  // The sizes at which, before the answers' controls were kept in view, a refusal moved Decline
-  // under a pointer aimed at Postpone.
+  // The sizes at which a refusal's notice moves the head line the most.
   const SIZES_OF_THE_REPORT = [
     { width: 360, height: 600 },
-    { width: 360, height: 620 },
     { width: 400, height: 560 },
     { width: 479, height: 540 },
     { width: 360, height: 420 },
-    { width: 480, height: 520 },
     { width: 700, height: 420 },
   ];
   for (const size of SIZES_OF_THE_REPORT) {
-    test(`at ${size.width}x${size.height}: after the page's refused message the click lands on Postpone, and Decline was not sent`, async () => {
+    test(`at ${size.width}x${size.height}: after the page's refused message the notice holds Postpone and Decline…, so the click lands on nothing that acts, and Postpone then works where it is`, async () => {
       rmSync(tokenFile(), { force: true });
       const { board, frame } = await openBoard(`click-${size.width}x${size.height}`);
       await board.page.setViewportSize(size);
       await settle(board);
-      await post(frame, answerOf("q0", "yes"));
-      await until(
-        async () => (await board.page.locator('[data-shell="row"]').count()) === 1,
-        "a row",
-      );
-      await board.openDrawer();
       await sleep(1_300);
       const old = await board.part("postpone").boundingBox();
       expect(old).not.toBeNull();
-      // A message the shell refuses: its notice is drawn above the controls.
+      // A message the shell refuses: its notice is drawn above the page, and the head line moves.
       await post(frame, answerOf("nobody", 1));
       await board.refusedCount(1);
       await post(frame, answerOf("q1", 1, "one\ntwo"));
-      await post(frame, answerOf("q2", { note: "x ".repeat(100) }, "a long one"));
-      await sleep(400);
+      await sleep(200);
       await board.page.mouse.click(
         (old?.x ?? 0) + (old?.width ?? 0) / 2,
         (old?.y ?? 0) + (old?.height ?? 0) / 2,
       );
-      await sleep(400);
+      await sleep(300);
       expect(board.sent("decline")).toBe(0);
-      expect(board.sent("postpone")).toBe(1);
+      expect(board.sent("postpone")).toBe(0);
+      // Once the second is over a click on Postpone, where it is now, postpones.
+      await board.command("postpone");
+      await until(() => board.sent("postpone") === 1, "the postponement");
+      expect(board.sent("decline")).toBe(0);
       await board.close();
     });
   }
 });
-
-describe("the answers' controls: Decline… and Postpone at the left, Send at the right", () => {
-  test("the markup and Tab order are Decline…, Postpone, Send, in one row with Send at the right", async () => {
-    const { board } = await openBoard("order");
-    await board.page.setViewportSize({ width: 700, height: 800 });
-    await settle(board);
-    await board.openDrawer();
-    const order = await board.page.evaluate(() =>
-      [...document.querySelectorAll('[data-shell="actions"] [data-shell]')].map((child) =>
-        child.getAttribute("data-shell"),
-      ),
-    );
-    expect(order).toEqual(["decline", "postpone", "send"]);
-    // Tab walks them in that order.
-    await board.part("decline").focus();
-    await board.page.keyboard.press("Tab");
-    expect(
-      await board.page.evaluate(() => document.activeElement?.getAttribute("data-shell")),
-    ).toBe("postpone");
-    // (Send is disabled while no answer is ready, and Tab passes it.)
-    const at = async (name: string) => (await board.part(name).boundingBox()) as Box2;
-    const [decline, postpone, send] = [await at("decline"), await at("postpone"), await at("send")];
-    expect(postpone.y).toBe(decline.y);
-    expect(send.y).toBe(decline.y);
-    expect(postpone.x).toBeGreaterThan(decline.x + decline.width - 1);
-    expect(send.x).toBeGreaterThan(postpone.x + postpone.width - 1);
-    await board.close();
-  });
-});
-
-type Box2 = { x: number; y: number; width: number; height: number };

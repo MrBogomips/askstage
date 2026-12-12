@@ -128,7 +128,6 @@ describe("the chat", () => {
     const frame = await board.pageFrame("rollout");
     const flooding = probe(frame, "floodFor", 1500);
     await sleep(500);
-    expect(await board.sendHeld()).toBe(true);
     await board.part("composer-text").click();
     await board.part("composer-text").pressSequentially("still here", { delay: 20 });
     await board.part("composer-send").click();

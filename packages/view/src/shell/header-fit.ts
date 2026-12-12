@@ -21,8 +21,8 @@ export const BOARD_FACE = SCALARS["font-sans"];
  * shell's sources, so that a change of a word is a change here.
  */
 export const HEADER_PHRASES = [
-  "Send 888 answers",
-  "Send answers",
+  "Review and send (888)",
+  "Review and send",
   "Chat",
   "Help",
   "Close",
@@ -130,7 +130,7 @@ export const keepHeaderFit = (header: HTMLElement, seams: Seams = {}): (() => vo
     // The Send button's sizer (`header.css`), unset while "8" is the widest digit.
     const digit = widestDigit(measure, face);
     if (digit === "8") header.style.removeProperty("--send-sizer");
-    else header.style.setProperty("--send-sizer", `"Send ${digit.repeat(3)} answers"`);
+    else header.style.setProperty("--send-sizer", `"Review and send (${digit.repeat(3)})"`);
     const ch = measure.ch(face);
     // A scale of 1 is no adjustment at all, so a narrower face is never enlarged by it; a face with
     // no digit width to scale by is left as it is.

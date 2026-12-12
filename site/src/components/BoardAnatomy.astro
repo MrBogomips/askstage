@@ -10,36 +10,38 @@ interface Props {
 const TEXT = {
   en: {
     title: "The five parts of the AskStage board",
-    desc: "A sketch of the board. 1: the questions, in a list on the left. 2: in the middle, the agent's page, a view to work on such as a chart with a slider. 3: in the page's head, Links, which lists the sources the question rests on: a spec, source lines, a web page. 4: on the right, the chat with the agent. 5: under the page, the answers drawer, from which your answers go to the agent as JSON.",
+    desc: "A sketch of the board. 1: the questions, in a list on the left. 2: in the middle, the agent's page, a view to work on such as a chart with a slider. 3: in the page's head, Links, which lists the sources the question rests on: a spec, source lines, a web page. 4: on the right, the chat with the agent. 5: the header's Review and send button, which opens a dialog over the board that lists your answers; its Send is the one that gives them to the agent, as JSON.",
     page: "Which retry policy?",
     slider: "max retries · 4",
     links: ["specs/payments.md#retries", "src/pay/retry.ts:42-58", "RFC 9110 · Retry-After ↗"],
-    send: "Send 3",
+    send: "Review and send (3)",
+    sendBtn: "Send 3",
     linksLabel: "Links 3",
-    drawer: "Answers ▴  2 ready",
+    drawer: "Review and send",
     parts: [
       ["Questions", "in a list"],
       ["The agent's page", "a view to work on"],
       ["Links", "the sources, one click"],
       ["Chat", "with the agent"],
-      ["Answers", "drawer, sent as JSON"],
+      ["Review and send", "the one Send, as JSON"],
     ],
   },
   it: {
     title: "Le cinque parti della bacheca di AskStage",
-    desc: "Uno schizzo della bacheca. 1: le domande, in un elenco a sinistra. 2: al centro, la pagina dell'agente, una vista su cui lavorare come un grafico con un cursore. 3: nella testata della pagina, Links, che elenca le fonti su cui poggia la domanda: una specifica, righe di codice, una pagina web. 4: a destra, la chat con l'agente. 5: sotto la pagina, il cassetto delle risposte, da cui le risposte vanno all'agente in JSON.",
+    desc: "Uno schizzo della bacheca. 1: le domande, in un elenco a sinistra. 2: al centro, la pagina dell'agente, una vista su cui lavorare come un grafico con un cursore. 3: nella testata della pagina, Links, che elenca le fonti su cui poggia la domanda: una specifica, righe di codice, una pagina web. 4: a destra, la chat con l'agente. 5: il pulsante Review and send nell'intestazione, che apre sopra la bacheca una finestra con l'elenco delle tue risposte; il suo Send è quello che le consegna all'agente, in JSON.",
     page: "Quale politica di retry?",
     slider: "retry massimi · 4",
     links: ["specs/payments.md#retries", "src/pay/retry.ts:42-58", "RFC 9110 · Retry-After ↗"],
-    send: "Send 3",
+    send: "Review and send (3)",
+    sendBtn: "Send 3",
     linksLabel: "Links 3",
-    drawer: "Answers ▴  2 ready",
+    drawer: "Review and send",
     parts: [
       ["Domande", "in un elenco"],
       ["La pagina dell'agente", "una vista su cui lavorare"],
       ["Link", "le fonti, a un clic"],
       ["Chat", "con l'agente"],
-      ["Risposte", "il cassetto, in JSON"],
+      ["Rivedi e invia", "l'unico invio, in JSON"],
     ],
   },
 } as const;
@@ -66,8 +68,8 @@ const calls = [
   <rect class="as-frame" x={F.x} y={F.y} width={F.w} height={F.h} />
   <path class="as-edge" d={`M${F.x} ${F.y + 32} H${F.x + F.w} M${listR} ${F.y + 32} V${F.y + F.h} M${chatL} ${F.y + 32} V${F.y + F.h}`} />
   <text class="as-k" x={F.x + 12} y={F.y + 21} font-size="14">AskStage</text>
-  <rect class="as-card" x={F.x + F.w - 84} y={F.y + 7} width="74" height="19" rx="2" />
-  <text class="as-b" x={F.x + F.w - 47} y={F.y + 21} font-size="12" text-anchor="middle">{t.send}</text>
+  <rect class="as-card" x={F.x + F.w - 130} y={F.y + 7} width="120" height="19" rx="2" />
+  <text class="as-b" x={F.x + F.w - 70} y={F.y + 21} font-size="10.5" text-anchor="middle">{t.send}</text>
 
   <rect class="as-bar" x={F.x + 12} y="110" width="68" height="10" />
   <g class="as-ink1"><rect class="as-inkfill" x={F.x + 12} y="130" width="56" height="10" /></g>
@@ -96,10 +98,12 @@ const calls = [
   <text class="as-muted as-detail" x={listR + 22} y="342" font-size="11">{t.slider}</text>
 
   <g class="as-ink2">
-    <rect class="as-node" x={listR + 8} y="356" width={chatL - listR - 16} height="36" />
-    <path class="as-inkline" d={`M${listR + 8} 356 H${chatL - 8}`} />
+    <rect class="as-node" x={listR + 20} y="350" width={chatL - listR - 40} height="42" />
+    <path class="as-inkline" d={`M${listR + 20} 350 H${chatL - 20}`} />
   </g>
-  <text class="as-b" x={listR + 18} y="379" font-size="12">{t.drawer}</text>
+  <text class="as-b" x={listR + 32} y="376" font-size="12">{t.drawer}</text>
+  <rect class="as-card" x={chatL - 82} y="360" width="54" height="22" rx="2" />
+  <text class="as-b" x={chatL - 55} y="375" font-size="11" text-anchor="middle">{t.sendBtn}</text>
 
   <rect class="as-node" x={chatL + 8} y="108" width="84" height="34" />
   <rect class="as-bar" x={chatL + 16} y="118" width="62" height="5" />

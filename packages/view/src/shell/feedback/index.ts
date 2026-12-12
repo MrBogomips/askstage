@@ -18,7 +18,7 @@ export type FeedbackDeps = {
   readonly closed: () => boolean;
   /** Whether the session is closed, which is what the legend's Open question turns on. */
   readonly sessionClosed: () => boolean;
-  /** Called when the Help menu, the legend or the dialog closes: each may have covered the answers drawer. */
+  /** Called when the Help menu, the legend or the dialog closes: each may have covered the page's head line. */
   readonly overlayClosed: () => void;
   /** Asks the session process to show the saved session picture numbered `picture` in the file manager. */
   readonly reveal: (picture: number) => Promise<Reply>;

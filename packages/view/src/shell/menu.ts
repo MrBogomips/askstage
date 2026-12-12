@@ -17,7 +17,7 @@ export class MenuGroup {
     this.#menus.add(menu);
   }
 
-  /** Shuts every open menu; true when one was open, and so may have covered the answers drawer. */
+  /** Shuts every open menu; true when one was open, and so may have covered the board. */
   closeAll(): boolean {
     let was = false;
     for (const menu of this.#menus) {

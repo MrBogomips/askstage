@@ -1,14 +1,18 @@
 /*
- * The page's head, one row (DESIGN.md, section 6, "Page frame"; EXPERIENCE.md, section 1, "Page
- * frame"): the page's bar holds the head and "Links". Who made the page, "Sandboxed" and the question it answers never go. Where the row is short the rest
- * gives way by the row's own width (a container query), in this order: the revision, then the file
- * (cut at its start first, so its name stays), then the long words ("Agent page", "Q 4"). Each word with a
- * short form is two elements and the look shows one: the other is `display: none`, so it is not heard.
- * The label is a mono label in upper case; the file and the product's name keep their own case.
+ * The page's head, always one row (DESIGN.md, section 6, "Page frame"; EXPERIENCE.md, section 1,
+ * "Page frame"): the page's bar holds the head and, at its right, the group of Postpone, Decline… and
+ * "Links", which never leaves the row and is never cut. Where the head is short the rest gives way, by
+ * what the file needs (`head-fit.ts` sets `data-fit`), in this order: the revision, then the long words ("Page by
+ * the agent", "Question 4") for their short forms, then the words "Agent page" and "Q 4" altogether,
+ * and last the file, cut at its start with an ellipsis so that its name stays. "Sandboxed" stays. Each
+ * word with a short form is two elements and the look shows one: the other is `display: none`, so it
+ * is not heard. The label is a mono label in upper case; the file and the product's name keep their
+ * own case.
  */
 
 .as-page-bar {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   padding-bottom: 1px;
   container: bar / inline-size;
@@ -30,8 +34,10 @@
   container-type: inline-size;
 }
 
+/* The head takes what the group leaves, however little: it never makes the bar wrap. */
 .as-page-bar > .as-frame-head {
   flex: 1 1 0;
+  min-width: 0;
   margin: 0;
 }
 
@@ -73,90 +79,63 @@
   display: none;
 }
 
-@container (max-width: 519.98px) {
-  .as-fh-revision {
-    display: none;
-  }
+/* The shell sets the level (`head-fit.ts`) from what the file needs: the revision goes first, then the
+   long words for short ones, then those words, and only then is the file cut. */
+.as-frame-head:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) > .as-fh-revision {
+  display: none;
 }
 
-@container (max-width: 439.98px) {
-  .as-fh-file {
-    display: none;
-  }
+.as-frame-head:is([data-fit="2"], [data-fit="3"]) :is(.as-fh-long, .as-fh-qlong) {
+  display: none;
 }
 
-@container (max-width: 339.98px) {
-  .as-fh-long {
-    display: none;
-  }
-
-  .as-fh-short {
-    display: inline;
-  }
+.as-frame-head:is([data-fit="2"], [data-fit="3"]) :is(.as-fh-short, .as-fh-qshort) {
+  display: inline;
 }
 
-@container (max-width: 289.98px) {
-  .as-fh-questions {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .as-fh-qlong {
-    display: none;
-  }
-
-  .as-fh-qshort {
-    display: inline;
-  }
+.as-frame-head[data-fit="3"] > :is(.as-fh-label:has(> .as-fh-short), .as-fh-questions) {
+  display: none;
 }
 
-/* Once the session is closed the head holds "Read-only" too, 76 px of the row (the word and its gap):
-   the same ladder, each rung that much higher, so the label, "Sandboxed", "Read-only" and the question
-   stay whole as long as the row allows. */
-@container (max-width: 595.98px) {
-  .as-frame-head:has(> .as-frame-readonly) > .as-fh-revision {
-    display: none;
-  }
+.as-page-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
 }
 
-@container (max-width: 515.98px) {
-  .as-frame-head:has(> .as-frame-readonly) > .as-fh-file {
-    display: none;
-  }
-}
-
-@container (max-width: 415.98px) {
-  .as-frame-head:has(> .as-frame-readonly) .as-fh-long {
-    display: none;
-  }
-
-  .as-frame-head:has(> .as-frame-readonly) .as-fh-short {
-    display: inline;
-  }
-}
-
-@container (max-width: 365.98px) {
-  .as-frame-head:has(> .as-frame-readonly) > .as-fh-questions {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .as-frame-head:has(> .as-frame-readonly) .as-fh-qlong {
-    display: none;
-  }
-
-  .as-frame-head:has(> .as-frame-readonly) .as-fh-qshort {
-    display: inline;
-  }
-}
-
-.as-page-bar > .as-btn {
+.as-page-tools > .as-btn {
   flex: none;
   margin: 2px 4px;
+}
+
+/* Postpone and Decline…: an icon each, as wide as a control is high, with the words in a tooltip
+   (`data-tip`) and in the name for a screen reader. The tooltip shows on a pointer resting on the
+   button or on the keyboard's focus, takes no input, and is the one thing the shell draws over the
+   page besides the recess (threat model, T-4). */
+.as-page-tools > .as-page-cmd {
+  position: relative;
+  justify-content: center;
+  width: var(--target);
+  padding: 0;
+  margin-inline: 0;
+}
+
+.as-page-cmd[data-tip]:is(:hover, :focus-visible)::after {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 0;
+  z-index: 4;
+  padding: 4px 8px;
+  border-radius: var(--radius-control);
+  background: var(--text);
+  color: var(--ground);
+  content: attr(data-tip);
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 1.3;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 /* A narrow window, under 700 px wide, or a short one: the spacing is fixed, whatever the tokens say,
@@ -167,7 +146,16 @@
     padding: 4px 8px;
   }
 
-  .as-page-bar > .as-btn {
+  .as-page-bar {
+    padding-bottom: 0;
+  }
+
+  .as-page-tools > .as-btn {
     margin-block: 0;
+  }
+
+  /* The frame's floor is its head line, which has no margin here. */
+  .as-frame {
+    min-height: var(--target);
   }
 }

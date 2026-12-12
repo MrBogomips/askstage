@@ -141,7 +141,7 @@
         state?.closed ? "This session is closed."
         : status === "answered" ? "Sent. The answer is final."
         : status === "declined" ? "Declined."
-        : held === null ? "Not answered yet." : "Ready to send from the answers drawer.";
+        : held === null ? "Not answered yet." : "Ready to send: use “Review and send” in the header.";
     }
     showOutcome();
   }

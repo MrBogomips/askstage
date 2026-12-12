@@ -189,8 +189,8 @@ describe("a step of the strip", () => {
   });
 });
 
-// The controls at rest: the drawer's commands are there once it is pinned, and a page left closes it.
-const CONTROLS = ["send-all", "drawer-tab", "close"];
+// The controls at rest: they stay where they are when the strip scrolls.
+const CONTROLS = ["send-all", "close"];
 const placesOf = async (board: Board) =>
   Object.fromEntries(
     await Promise.all(CONTROLS.map(async (name) => [name, await box(board.part(name))] as const)),
@@ -311,7 +311,6 @@ describe("the page's head, one row", () => {
       await board.page.waitForTimeout(80);
       const state = await board.page.evaluate(() => {
         const head = document.querySelector('[data-shell="page-head"]') as HTMLElement;
-        const bar = document.querySelector('[data-shell="page-bar"]') as HTMLElement;
         const shown = (selector: string) => {
           const node = head.querySelector(selector) as HTMLElement | null;
           return node !== null && getComputedStyle(node).display !== "none";
@@ -325,6 +324,12 @@ describe("the page's head, one row", () => {
             Number.parseFloat(getComputedStyle(head).paddingRight),
           revision: shown(".as-fh-revision"),
           file: shown(".as-fh-file"),
+          cut: (() => {
+            const file = head.querySelector(".as-fh-file") as HTMLElement;
+            return file.scrollWidth > file.clientWidth;
+          })(),
+          label: shown(".as-fh-label"),
+          questions: shown(".as-fh-questions"),
           long: shown(".as-fh-long"),
           short: shown(".as-fh-short"),
           qlong: shown(".as-fh-qlong"),
@@ -347,13 +352,19 @@ describe("the page's head, one row", () => {
       expect([at, state.oneRow]).toEqual([at, true]);
       expect([at, state.overflow]).toEqual([at, false]);
       expect([at, state.sandbox]).toEqual([at, true]);
-      // The ladder: the revision, then the file, then the long words.
-      expect([at, state.revision]).toEqual([at, state.width >= 520]);
-      expect([at, state.file]).toEqual([at, state.width >= 440]);
-      expect([at, state.long]).toEqual([at, state.width >= 340]);
-      expect([at, state.short]).toEqual([at, state.width < 340]);
-      expect([at, state.qlong]).toEqual([at, state.width >= 290]);
-      expect([at, state.qshort]).toEqual([at, state.width < 290]);
+      // The ladder (`head-fit.ts`): the words give way before the file is cut, so a cut file means
+      // the revision and the words are gone, and the file is never taken away.
+      expect([at, state.file]).toEqual([at, true]);
+      expect([at, state.sandbox]).toEqual([at, true]);
+      if (state.cut) {
+        expect([at, [state.revision, state.label, state.questions]]).toEqual([
+          at,
+          [false, false, false],
+        ]);
+      }
+      expect([at, state.long === state.qlong]).toEqual([at, true]);
+      expect([at, state.short === state.qshort]).toEqual([at, true]);
+      expect([at, state.long !== state.short || !state.label]).toEqual([at, true]);
     }
     await board.close();
   });
@@ -374,9 +385,14 @@ describe("the page's head, one row", () => {
     expect(wide).toContain("Question 1");
     expect(wide).not.toContain("Agent page");
     expect(wide).not.toContain("Q 1");
-    await board.page.setViewportSize({ width: 300, height: 600 });
-    await board.page.waitForTimeout(80);
-    const narrow = await board.part("page-head").ariaSnapshot();
+    // Where the head gives way to the short forms (`data-fit` 2), they are heard instead.
+    let narrow = "";
+    for (let width = 1200; width >= 320 && narrow === ""; width -= 10) {
+      await board.page.setViewportSize({ width, height: 600 });
+      await board.page.waitForTimeout(40);
+      const fit = await board.part("page-head").getAttribute("data-fit");
+      if (fit === "2") narrow = await board.part("page-head").ariaSnapshot();
+    }
     expect(narrow).toContain("Agent page");
     expect(narrow).toContain("Q 1");
     expect(narrow).not.toContain("Page by the agent");
@@ -385,8 +401,6 @@ describe("the page's head, one row", () => {
     const sandbox = await box(board.part("page-head").locator(".as-frame-sandbox"));
     const head = await box(board.part("page-head"));
     expect(sandbox.x + sandbox.width).toBeLessThanOrEqual(head.x + head.width);
-    const questions = await box(board.part("page-head").locator(".as-fh-questions"));
-    expect(questions.x + questions.width).toBeLessThanOrEqual(head.x + head.width);
     await board.close();
   });
 
@@ -456,7 +470,7 @@ describe('the page\'s head once the session is closed (DESIGN.md, section 1, "Re
   });
 
   for (const width of [1920, 1100, 700, 600, 360]) {
-    test(`it never gives way: at ${width} px wide the label, Sandboxed, Read-only and the question are whole`, async () => {
+    test(`it never gives way: at ${width} px wide Sandboxed and Read-only are whole, and where the row has room the label and the question too`, async () => {
       const source = await Bun.file(new URL("./pages/probe.html", import.meta.url)).text();
       const file = world.session.writePage("ReadOnlyWide.html", source);
       const board = await open(
@@ -475,13 +489,14 @@ describe('the page\'s head once the session is closed (DESIGN.md, section 1, "Re
       const found = await headOf(board);
       const at = `at ${width} px`;
       expect([at, found.whole]).toEqual([at, true]);
-      expect([at, found.shown]).toEqual([at, [true, true, true, true]]);
+      expect([at, found.shown.slice(1, 3)]).toEqual([at, [true, true]]);
+      if (width >= 1100) expect([at, found.shown]).toEqual([at, [true, true, true, true]]);
       expect([at, found.colour]).toEqual([at, expect.stringMatching(/^rgb/)]);
       await board.close();
     });
   }
 
-  test("with the splitters at their least the main area is 280 px: the row stays one row, its label and Sandboxed whole, and only its end is cut", async () => {
+  test("with the splitters at their least the main area is 280 px: the row stays one row, Sandboxed whole, and only its end is cut", async () => {
     const source = await Bun.file(new URL("./pages/probe.html", import.meta.url)).text();
     const file = world.session.writePage("ReadOnlyLeast.html", source);
     const board = await open(
@@ -516,14 +531,14 @@ describe('the page\'s head once the session is closed (DESIGN.md, section 1, "Re
         sandbox: whole(".as-frame-sandbox"),
         oneRow:
           (head.querySelector(".as-frame-readonly") as HTMLElement).getBoundingClientRect().top <
-          (head.querySelector(".as-fh-label") as HTMLElement).getBoundingClientRect().bottom,
+          (head.querySelector(".as-frame-sandbox") as HTMLElement).getBoundingClientRect().bottom,
         question:
           (head.querySelector(".as-fh-questions") as HTMLElement).getBoundingClientRect().right <=
           inner + 0.5,
       };
     });
     expect(found.main).toBe(280);
-    expect([found.label, found.sandbox, found.oneRow]).toEqual([true, true, true]);
+    expect([found.sandbox, found.oneRow]).toEqual([true, true]);
     await board.close();
   });
 

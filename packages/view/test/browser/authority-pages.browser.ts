@@ -130,10 +130,12 @@ describe("D7: a rewritten page", () => {
       attempts: (document.getElementById("attempts") as HTMLInputElement).value,
     }));
     expect(restored).toEqual({ revision: "Revision B", attempts: "7" });
-    // The answers bar marks both answers as made by an earlier version of the page.
+    // The review marks both answers as made by an earlier version of the page.
+    await board.openReview();
     const origins = await board.page.evaluate(() =>
       [...document.querySelectorAll('[data-shell="origin"]')].map((node) => node.textContent),
     );
+    await board.closeReview();
     expect(origins).toHaveLength(2);
     for (const text of origins) expect(text).toContain("earlier version of the page");
 

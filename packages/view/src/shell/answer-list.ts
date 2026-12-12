@@ -1,19 +1,25 @@
-// The list a Send shows before it sends answers that are not all on screen (threat model, T-4,
-// Rules; EXPERIENCE.md, Answering, step 4): each answer with the shell's marks and its value on
-// request, and the ones left out because a page changed them a moment ago. It is drawn once and does
-// not change while it is open: what the user reads is what the click sends, by draft number, and the
-// session refuses an answer it no longer holds.
+// The review, the one place that sends (threat model, T-4, Rules; EXPERIENCE.md, Answering, step 4),
+// and the question before closing: each answer with the shell's marks and its value on request, and
+// the ones left out because a page changed them a moment ago. It is drawn once and does not change
+// while it is open: what the user reads is what the click sends, by draft number, and the session
+// refuses an answer it no longer holds. A button that sends does nothing for a second from the
+// opening and stays off until every row has been in view (`review-proof.ts`).
 
 import type { AnswerMarks, BarRow } from "./answers.ts";
-import { el, theirs } from "./dom.ts";
+import { el, say, theirs } from "./dom.ts";
 import { type Board, questionOf } from "./model.ts";
+import { UNSHOWN_NOTE } from "./notes.ts";
+import { type ProofDeps, SendProof } from "./review-proof.ts";
 import { barView } from "./views.ts";
 
 export type ListAction = {
   readonly value: string;
   readonly label: string;
   readonly primary?: boolean;
-  /** Greyed out when there is nothing to send. */
+  /**
+   * A button that sends: greyed out when there is nothing to send, and held for a second from the
+   * opening and off until every row has been in view.
+   */
   readonly needsAnswers?: boolean;
 };
 
@@ -30,8 +36,10 @@ export type ListOptions = {
   readonly marks: AnswerMarks;
   /** The first is where focus starts, and what Escape means is `cancel`. */
   readonly actions: readonly ListAction[];
-  /** Called when the list closed, however it did: it was a modal over the answers drawer. */
+  /** Called when the list closed, however it did: it was a modal over the board. */
   readonly closed: () => void;
+  /** The clock and the measures of what is in view: the browser's own unless a test gives them. */
+  readonly proof?: ProofDeps;
 };
 
 /** What the list open now offers the shell to close it by: the shell's own closes go through it. */
@@ -63,7 +71,6 @@ export const askWithList = (options: ListOptions): Promise<string> => {
           changedSinceRead: rows.some(
             (row) => row.questionId === questionId && marks.readAnother(questionId, row.number),
           ),
-          fresh: false,
         }),
       },
       now: 0,
@@ -80,7 +87,19 @@ export const askWithList = (options: ListOptions): Promise<string> => {
     ".",
   );
   leftOut.hidden = held.length === 0;
-  const dialog = el("dialog", { "data-shell": "list-dialog", class: "as-dialog" });
+  const dialog = el("dialog", {
+    "data-shell": "list-dialog",
+    class: "as-dialog as-list-dialog",
+    "aria-labelledby": "as-list-title",
+  });
+  // Why a click on a Send did nothing. Its line is kept from the opening, so that it never moves
+  // a button under the pointer.
+  const note = el("p", {
+    "data-shell": "list-note",
+    class: "as-warn as-list-note",
+    role: "status",
+  });
+  note.hidden = true;
   // The board hears of the close in the same task as the click or the key, not at the dialog's
   // `close` event, which the browser queues: Send must be held from the moment the list goes. Once
   // for each opening, whichever of the three comes first.
@@ -89,6 +108,17 @@ export const askWithList = (options: ListOptions): Promise<string> => {
     if (told) return;
     told = true;
     options.closed();
+  };
+  const rowsBox = el("section", { class: "as-answers", "aria-label": "Answers" }, list);
+  const sends: HTMLButtonElement[] = [];
+  let proof: SendProof | undefined;
+  // A button that sends stays clickable while it waits, so that the click can be answered; it keeps
+  // its ink, dimmed.
+  const draw = (): void => {
+    const waiting = proof !== undefined && (proof.held() || proof.unshown() > 0);
+    for (const button of sends) button.setAttribute("aria-disabled", String(waiting));
+    const standing = proof !== undefined && proof.unshown() > 0;
+    if (!standing && note.textContent === UNSHOWN_NOTE) say(note, undefined);
   };
   const actions = options.actions.map((action) => {
     const button = el(
@@ -102,7 +132,23 @@ export const askWithList = (options: ListOptions): Promise<string> => {
       action.label,
     );
     button.disabled = action.needsAnswers === true && rows.length === 0;
+    if (action.needsAnswers === true) {
+      sends.push(button);
+      // A held key never acts: the repeat of Enter would click again, after the hold.
+      button.addEventListener("keydown", (event) => {
+        if (event.repeat) event.preventDefault();
+      });
+    }
     button.addEventListener("click", () => {
+      if (action.needsAnswers === true && proof !== undefined) {
+        // The second after the opening: the click does nothing at all, as it looks.
+        if (proof.held()) return;
+        proof.recheck();
+        if (proof.unshown() > 0) {
+          say(note, UNSHOWN_NOTE);
+          return;
+        }
+      }
       dialog.close(action.value);
       tell();
     });
@@ -112,16 +158,18 @@ export const askWithList = (options: ListOptions): Promise<string> => {
     el(
       "div",
       { class: "as-dialog-body" },
-      el("h2", { class: "as-dialog-title" }, options.title),
+      el("h2", { id: "as-list-title", class: "as-dialog-title" }, options.title),
       el("p", {}, options.intro),
-      el("section", { class: "as-answers", "aria-label": "Answers" }, list),
+      rowsBox,
       leftOut,
+      note,
       el("div", { class: "as-dialog-actions" }, ...actions),
     ),
   );
   return new Promise((resolve) => {
     dialog.addEventListener("cancel", tell);
     dialog.addEventListener("close", () => {
+      proof?.dispose();
       dialog.remove();
       if (current?.dialog === dialog) current = undefined;
       tell();
@@ -131,5 +179,10 @@ export const askWithList = (options: ListOptions): Promise<string> => {
     document.body.append(dialog);
     dialog.showModal();
     actions[0]?.focus();
+    if (sends.length > 0) {
+      proof = new SendProof(options.proof ?? {}, dialog, rowsBox, draw);
+      proof.start();
+      draw();
+    }
   });
 };

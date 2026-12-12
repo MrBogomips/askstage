@@ -1,8 +1,8 @@
 // What the shell draws over the board at the user's request (the View and Help menus, the legend,
-// the feedback dialog) can cover the answers bar and "Send" in a short window. An answer a page
-// swaps while one is open has its hold run out unseen; when the overlay closes the hold of every
-// unsent answer of a page starts again (docs/threat-model.md, T-4, Rules; docs/shell-seams.md,
-// section 2). Run at 700x420, where the menus cover the most.
+// the feedback dialog) can cover the board in a short window. An answer a page swaps while one is
+// open has its hold run out unseen; when the overlay closes the hold of every unsent answer of a
+// page starts again, so a review opened then leaves it out and names it (docs/threat-model.md, T-4,
+// Rules; docs/shell-seams.md, section 2). Run at 700x420, where the menus cover the most.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Board, newAsk, post, sleep, startWorld, stopWorld, until, type World } from "./harness.ts";
@@ -46,8 +46,6 @@ afterAll(async () => {
 });
 
 const VIEWPORT = { width: 700, height: 420 };
-// The words of the mark; its whole sentence is its title and its accessible name.
-const CHANGED = "changed · read again";
 
 const answer = (value: unknown) => ({
   askstage: 1,
@@ -146,7 +144,7 @@ const OVERLAYS = {
     isOpen: (board: Board) => board.shown("feedback"),
     closers: FEEDBACK_CLOSERS,
   },
-  "list of Send n answers": {
+  review: {
     open: async (board: Board) => {
       await board.part("send-all").click();
       await board.part("list-dialog").waitFor({ state: "visible" });
@@ -164,42 +162,31 @@ const OVERLAYS = {
   },
 } as const;
 
-/** A board at 700x420 with a page answer the user has read, and the hold over. */
-async function readyBoard(label: string, read: boolean, alsoPlain = false) {
+/** A board at 700x420 with a page answer and, on another page, an answer typed in the shell, and the hold over. */
+async function readyBoard(label: string, alsoPlain = false) {
   const ask = await newAsk(world, label);
   const board = await Board.open(world, ask);
   await board.page.setViewportSize(VIEWPORT);
   if (alsoPlain) {
-    // An answer ready on another page too, so that the header's Send lists them.
+    // An answer ready on another page too, which the review can send while it leaves the page's out.
     await board.select("retention");
     await board.page.click('[data-option="d30"]');
     await until(async () => board.draftOf("retention") !== undefined, "the draft of retention");
   }
   const frame = await board.pageFrame("rollout");
   await post(frame, answer("keep"));
-  const row = board.row("rollout");
-  await board.openDrawer();
-  await row.waitFor();
-  if (read) await row.locator("summary").click();
-  await board.waitSendFree();
-  return { ask, board, frame, row };
+  await until(async () => board.draftOf("rollout") !== undefined, "the draft of rollout");
+  // The hold of the first answer is over, so that a review lists it.
+  await sleep(1_300);
+  return { ask, board, frame };
 }
 
 const slug = (name: string): string => name.replace(/\W+/g, "-");
 
-/** The marks of the bar's row (a list that just closed may still hold its own row for a moment). */
-const marksOf = async (board: Board) =>
-  (await board.row("rollout").locator('[data-shell="marks"]').first().textContent()) ?? "";
-
 for (const [name, overlay] of Object.entries(OVERLAYS)) {
   for (const [how, close] of Object.entries(overlay.closers)) {
-    test(`T-4: a page swaps an answer under the open ${name} (${how} closes it): Send is held, answered with its notice, and the row carries its mark`, async () => {
-      // The header's Send lists the answers only when one is ready on another page too.
-      const { ask, board, frame } = await readyBoard(
-        `overlay-${slug(name)}`,
-        true,
-        name === "list of Send n answers",
-      );
+    test(`T-4: a page swaps an answer under the open ${name} (${how} closes it): the review then leaves it out and names it, and nothing is sent`, async () => {
+      const { ask, board, frame } = await readyBoard(`overlay-${slug(name)}`, true);
       await overlay.open(board);
       expect(await overlay.isOpen(board)).toBe(true);
       await post(frame, answer("delete"));
@@ -207,76 +194,23 @@ for (const [name, overlay] of Object.entries(OVERLAYS)) {
       await sleep(1400);
       await (close as (board: Board) => Promise<unknown>)(board);
       expect(await overlay.isOpen(board)).toBe(false);
-      await board.clickNow("send");
+      // A review that was the overlay is gone from the document a moment after it closes.
       await until(
-        async () => (await board.text("send-note")).includes("a moment ago"),
-        "the notice of the hold",
+        async () => (await board.page.locator('[data-shell="list-dialog"]').count()) === 0,
+        "the closed dialog to leave the document",
       );
+      await board.clickNow("send-all");
+      await board.part("list-dialog").waitFor({ state: "visible" });
+      // The note exists in the markup either way; it shows only when an answer is left out.
+      expect(await board.shown("list-held")).toBe(true);
+      const held = await board.text("list-held");
+      expect(held).toContain("a page changed them a moment ago");
+      expect(held).toContain("Rollout order");
       expect((await world.session.collect(ask)).events).toEqual([]);
-      expect(await marksOf(board)).toContain(CHANGED);
       await board.close();
     });
   }
-
-  test(`T-4: "Send n answers" in the header leaves out an answer changed under the ${name} and names it`, async () => {
-    const { ask, board, frame } = await readyBoard(`overlay-all-${slug(name)}`, false, true);
-    await overlay.open(board);
-    await post(frame, answer("delete"));
-    await sleep(1400);
-    await board.page.keyboard.press("Escape");
-    expect(await overlay.isOpen(board)).toBe(false);
-    await board.clickNow("send-all");
-    await board.part("list-dialog").waitFor({ state: "visible" });
-    // The note exists in the markup either way; it shows only when an answer is left out.
-    expect(await board.shown("list-held")).toBe(true);
-    const held = await board.text("list-held");
-    expect(held).toContain("a page changed them a moment ago");
-    expect(held).toContain("Rollout order");
-    // The answer typed in the shell is listed, so the list can send it; the page's stays out.
-    expect(await board.part("list-dialog").locator('[data-shell="list-send"]').isDisabled()).toBe(
-      false,
-    );
-    expect((await world.session.collect(ask)).events).toEqual([]);
-    await board.close();
-  });
 }
-
-test("T-4: an answer that changed under the View menu carries its fresh mark when the menu closes, as long as it would have", async () => {
-  const { board, frame, row } = await readyBoard("overlay-fresh", false);
-  await board.part("view").click();
-  await post(frame, answer("delete"));
-  // The fresh mark outlasts the hold (5 s): it runs out under the menu too.
-  await sleep(5500);
-  expect(await row.locator('[data-mark="fresh"]').count()).toBe(0);
-  await board.page.keyboard.press("Escape");
-  await until(
-    async () => (await row.locator('[data-mark="fresh"]').count()) === 1,
-    "the fresh mark after the menu closed",
-  );
-  expect(await board.sendHeld()).toBe(true);
-  await board.close();
-});
-
-describe("a press that closes a menu is still a click", () => {
-  test("a press on a row's value while the View menu is open closes the menu and opens the value in one click", async () => {
-    const { board, row } = await readyBoard("overlay-click", false);
-    await board.page.setViewportSize({ width: 1280, height: 800 });
-    await board.part("view").click();
-    await row.locator("summary").click();
-    expect(await board.shown("view-menu")).toBe(false);
-    await until(
-      () =>
-        row.locator('[data-shell="value"]').evaluate((node) => (node as HTMLDetailsElement).open),
-      "the value to open",
-    );
-    // The bar was drawn again once the press was over, and the hold shows.
-    await until(
-      async () => (await row.locator('[data-mark="fresh"]').count()) === 1,
-      "the bar drawn again, with the fresh mark",
-    );
-    await board.close();
-  });
-});
 
 describe("a menu that closes with nothing to hold", () => {
   test("closing the View menu changes nothing when no answer waits", async () => {
@@ -286,7 +220,7 @@ describe("a menu that closes with nothing to hold", () => {
     await board.part("view").click();
     await board.page.keyboard.press("Escape");
     expect(await board.shown("view-menu")).toBe(false);
-    expect(await board.part("send").isDisabled()).toBe(true);
+    expect(await board.part("send-all").isDisabled()).toBe(true);
     await board.close();
   });
 });
@@ -303,7 +237,6 @@ async function pressInFrame(board: Board, menu: string): Promise<void> {
     x <= over.x + over.width &&
     y >= over.y &&
     y <= over.y + over.height;
-  // The drawer's tab hangs at the frame's bottom right: the points keep to the left and the middle.
   const middle = frame.y + frame.height / 2;
   const points = [
     [frame.x + 12, frame.y + frame.height - 12],
@@ -317,21 +250,9 @@ async function pressInFrame(board: Board, menu: string): Promise<void> {
   await board.page.mouse.click(point[0], point[1]);
 }
 
-const focusedPart = (board: Board) =>
-  board.page.evaluate(() => document.activeElement?.getAttribute("data-shell") ?? "");
-
-/** Tab until the focus is on a part of the shell, at most `steps` presses. */
-async function tabTo(board: Board, name: string, steps = 30): Promise<void> {
-  for (let step = 0; step < steps; step++) {
-    await board.page.keyboard.press("Tab");
-    if ((await focusedPart(board)) === name) return;
-  }
-  throw new Error(`Tab did not reach ${name}`);
-}
-
-describe("a menu left open over the answers bar (threat model, T-4, Rules)", () => {
+describe("a menu left open over the board (threat model, T-4, Rules)", () => {
   test("a press inside the page's frame closes the View menu", async () => {
-    const { board } = await readyBoard("menu-frame-press", false);
+    const { board } = await readyBoard("menu-frame-press");
     await board.part("view").click();
     expect(await board.shown("view-menu")).toBe(true);
     await pressInFrame(board, "view-menu");
@@ -341,81 +262,24 @@ describe("a menu left open over the answers bar (threat model, T-4, Rules)", () 
   });
 
   test("a press inside the page's frame closes the Help menu", async () => {
-    const { board } = await readyBoard("menu-frame-press-help", false);
+    const { board } = await readyBoard("menu-frame-press-help");
     await board.part("help").click();
     await pressInFrame(board, "help-menu");
     await until(async () => !(await board.shown("help-menu")), "the Help menu to close");
     await board.close();
   });
 
-  test("the page swaps the answer under the open View menu, a second passes, the user presses in the frame and Tabs to Send: Enter is held, and nothing is sent", async () => {
-    const { ask, board, frame } = await readyBoard("menu-frame-tab", true);
-    // Tab reaches Send once the drawer is open; pinned, it stays open under the press in the frame.
-    await board.openDrawer();
-    await sleep(1_100);
-    await board.part("drawer-tab").click();
-    await until(
-      async () => (await board.part("answers").getAttribute("data-pinned")) !== null,
-      "the drawer to be pinned",
-    );
-    await board.part("view").click();
-    await post(frame, answer("delete"));
-    await sleep(1400);
-    expect(await board.shown("view-menu")).toBe(true);
-    await pressInFrame(board, "view-menu");
-    await tabTo(board, "send");
-    await board.page.keyboard.press("Enter");
-    await until(
-      async () => (await board.text("send-note")).includes("a moment ago"),
-      "the notice of the hold",
-    );
-    expect((await world.session.collect(ask)).events).toEqual([]);
-    expect(await board.shown("view-menu")).toBe(false);
-    await board.close();
-  });
-
-  test("Send focused by a script and Enter with the View menu open: the menu closes, the answer is held and nothing is sent", async () => {
-    const { ask, board, frame } = await readyBoard("menu-focus-send", true);
-    await board.part("view").click();
-    await post(frame, answer("delete"));
-    await sleep(1400);
-    await board.part("send").evaluate((send) => (send as HTMLElement).focus());
-    await board.page.keyboard.press("Enter");
-    await until(
-      async () => (await board.text("send-note")).includes("a moment ago"),
-      "the notice of the hold",
-    );
-    expect((await world.session.collect(ask)).events).toEqual([]);
-    expect(await board.shown("view-menu")).toBe(false);
-    await board.close();
-  });
-
   for (const menu of ["view", "help"] as const) {
-    test(`a click on Send that finds the ${menu} menu still open closes it and sends nothing`, async () => {
-      const { ask, board, frame } = await readyBoard(`menu-click-send-${menu}`, true);
-      await board.part(menu).click();
-      await post(frame, answer("delete"));
-      await sleep(1400);
-      // A click that moves no focus and presses nothing outside: only the handler can tell.
-      await board.part("send").evaluate((send) => (send as HTMLElement).click());
-      await until(
-        async () => (await board.text("send-note")).includes("a moment ago"),
-        "the notice of the hold",
-      );
-      expect(await board.shown(`${menu}-menu`)).toBe(false);
-      expect((await world.session.collect(ask)).events).toEqual([]);
-      await board.close();
-    });
-
-    test(`"Send n answers" in the header that finds the ${menu} menu still open closes it and lists nothing yet`, async () => {
+    test(`"Review and send" in the header that finds the ${menu} menu still open closes it and opens no review`, async () => {
       const { ask, board, frame } = await readyBoard(`menu-click-all-${menu}`, true);
       await board.part(menu).click();
       await post(frame, answer("delete"));
       await sleep(1400);
+      // A click that moves no focus and presses nothing outside: only the handler can tell.
       await board.part("send-all").evaluate((send) => (send as HTMLElement).click());
       await until(
-        async () => (await board.text("send-note")).includes("a moment ago"),
-        "the notice of the hold",
+        async () => (await board.text("send-note")).includes("a menu was open"),
+        "the notice of the open menu",
       );
       expect(await board.shown(`${menu}-menu`)).toBe(false);
       expect(await board.shown("list-dialog")).toBe(false);
@@ -425,54 +289,28 @@ describe("a menu left open over the answers bar (threat model, T-4, Rules)", () 
   }
 });
 
-test("a Send that finds a menu open over answers no page handed over is answered with the menu's own notice", async () => {
-  const ask = await newAsk(world, "menu-plain-send");
-  const board = await Board.open(world, ask);
-  await board.page.setViewportSize(VIEWPORT);
-  await board.select("retention");
-  await board.page.click('[data-option="d30"]');
-  await board.waitSendFree();
-  await board.part("view").click();
-  await board.part("send").evaluate((send) => (send as HTMLElement).click());
-  await until(
-    async () => (await board.text("send-note")).includes("a menu was open"),
-    "the notice of the open menu",
-  );
-  expect(await board.shown("view-menu")).toBe(false);
-  expect((await world.session.collect(ask)).events).toEqual([]);
-  await board.close();
-});
-
-describe("a Send or a Close that the session refuses leaves the board open and the answers held", () => {
+describe("a Send that the session refuses leaves the board open and the answers held", () => {
   const OPENERS = {
-    "Send n answers": { open: "send-all", send: "list-send" },
-    "the question before closing": { open: "close", send: "list-send" },
+    "the review": "send-all",
+    "the question before closing": "close",
   } as const;
 
   for (const [name, opener] of Object.entries(OPENERS)) {
-    test(`${name}: an answer swapped under its list makes the session refuse its Send; the bar's Send is then held`, async () => {
-      const { ask, board, frame } = await readyBoard(
-        `list-refused-${slug(name)}`,
-        true,
-        opener.open === "send-all",
-      );
-      await board.part(opener.open).click();
+    test(`${name}: an answer swapped under its dialog makes the session refuse its Send, and nothing is sent`, async () => {
+      const { ask, board, frame } = await readyBoard(`list-refused-${slug(name)}`, true);
+      await board.part(opener).click();
       await board.part("list-dialog").waitFor({ state: "visible" });
+      // The second of the opening runs out, and every row is in view.
+      await sleep(1_300);
       await post(frame, answer("delete"));
-      // The hold runs out under the list: the user cannot have seen the swap.
-      await sleep(1400);
-      await board.part(opener.send).click();
+      await sleep(300);
+      await board.clickListSend();
       await until(
-        async () => (await board.text("send-note")).includes("while the list was open"),
-        "the session's refusal of the list's Send",
+        async () => (await board.text("send-note")).includes("while the review was open"),
+        "the session's refusal of the Send",
       );
-      // The refusal left the board open, and the close of the list started the holds again.
+      // The refusal left the board open.
       expect(await board.shown("list-dialog")).toBe(false);
-      await board.clickNow("send");
-      await until(
-        async () => (await board.text("send-note")).includes("a moment ago"),
-        "the notice of the hold",
-      );
       expect((await world.session.collect(ask)).events).toEqual([]);
       await board.close();
     });

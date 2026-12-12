@@ -154,7 +154,7 @@
       state?.closed ? "This session is closed."
       : question?.status === "answered" ? "Sent. The answer is final."
       : question?.status === "declined" ? "Declined."
-      : value ? "Ready to send from the answers drawer." : "Approve or ask for changes to answer.";
+      : value ? "Ready to send: use “Review and send” in the header." : "Approve or ask for changes to answer.";
   }
 
   render();

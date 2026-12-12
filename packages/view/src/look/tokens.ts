@@ -3,7 +3,7 @@
 // all made from it. Names are the ones `docs/DESIGN.md` lists and `docs/page-contract.md` hands to
 // a page.
 
-import { DRAWER_MS, HOVER_MS } from "./schedule.ts";
+import { HOVER_MS } from "./schedule.ts";
 
 export const MODES = ["dark", "light"] as const;
 export type Mode = (typeof MODES)[number];
@@ -130,7 +130,6 @@ export const FIXED: Readonly<Record<string, string>> = {
   target: "44px",
   ease: "cubic-bezier(0.2, 0.8, 0.2, 1)",
   "time-hover": `${HOVER_MS}ms`,
-  "time-drawer": `${DRAWER_MS}ms`,
   "shadow-raised": "0 12px 32px rgba(0, 0, 0, 0.28)",
   // What comes from the agent is recessed (DESIGN.md, section 1, Shadows): the page frame's body on
   // its four edges, and the wells that hold an answer's summary and value. The shade is in `SHADE`.

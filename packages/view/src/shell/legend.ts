@@ -31,7 +31,7 @@ const rowsOf = (closed: boolean): readonly Row[] => [
     meaning: "Answered here, not sent yet.",
   },
   {
-    // The list's and the drawer's tab only: the meter has no segment for it.
+    // The list only: the meter has no segment for it.
     segment: null,
     icon: "ready",
     word: "Ready · changed",
@@ -107,7 +107,7 @@ export const legendRows = (closed: boolean): HTMLTableRowElement[] =>
 export type LegendDeps = {
   /** Whether the session is closed: its Open question is then Not answered. */
   readonly closed: () => boolean;
-  /** Called after the dialog closed, whatever closed it: it may have covered the answers drawer. */
+  /** Called after the dialog closed, whatever closed it: it may have covered the page's head line. */
   readonly overlayClosed: () => void;
 };
 

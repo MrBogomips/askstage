@@ -8,7 +8,7 @@ What a user sees when a page sends something AskStage does not take. The docsite
 - **The notice goes when the page is loaded again**, after the agent rewrites the page to a new revision, and after "Load the page again".
 - **The notice blames the page only for what the page sent.** "This page sent n message(s) AskStage did not take: …" names only the reasons the page contract lists. Two cases are not the page's:
   - The connection dropped while an answer was on its way: only the line "Connection lost: trying again…" says so; the notice does not.
-  - AskStage could not keep an answer for another cause (a reply it does not know, or a reason the session gives that the page contract does not list): the notice says "AskStage could not keep an answer of this page. The answers below are what AskStage holds." When the page also sent refused messages, that sentence follows the page's own, and the closing line is said once.
+  - AskStage could not keep an answer for another cause (a reply it does not know, or a reason the session gives that the page contract does not list): the notice says "AskStage could not keep an answer of this page. What AskStage holds is in the question list and in Review and send." When the page also sent refused messages, that sentence follows the page's own, and the closing line is said once.
 - **A closed board shows no notice.** After the agent or you close the session, a message the page still posts is not shown to you, so "Keep it on screen" and "Close now" stay where a click finds them, also in a short window. It is still counted and written to the console.
 
 ## For a page's author

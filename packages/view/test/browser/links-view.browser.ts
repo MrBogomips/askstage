@@ -514,37 +514,28 @@ describe("F8: the holds when the view closes", () => {
   });
 
   for (const how of ["Escape", "its Close"] as const) {
-    test(`F8: an answer a page swaps under the open view (${how} closes it) is held again at once, and the notice follows when the dialog closes`, async () => {
+    test(`F8: an answer a page swaps under the open view (${how} closes it) is held again, and the review that follows leaves it out and names it`, async () => {
       const ask = await askOf(world, "f8");
       const board = await openBoard(world, ask);
       await board.page.setViewportSize({ width: 690, height: 420 });
       const frame = await board.pageFrame("rollout");
       await post(frame, answer("keep"));
-      const row = board.row("rollout");
-      await board.openDrawer();
-      await row.waitFor();
-      await row.locator("summary").click();
-      await board.waitSendFree();
+      await until(async () => board.draftOf("rollout") !== undefined, "the draft");
+      await sleep(1_300);
       await openView(board, "Design notes");
       await post(frame, answer("delete"));
       // The hold runs out while the view is open: the user cannot have seen the swap.
       await sleep(1400);
-      // The second has run out, but the swapped card was not in view: Send stays held for that.
-      expect(await board.sendHeld()).toBe(true);
-      expect(await board.text("send-note")).not.toContain("a moment ago");
       if (how === "Escape") await board.page.keyboard.press("Escape");
       else await board.part("links-doc-close").click();
       await until(async () => !(await viewOf(board).isVisible()), "the view to close");
       // The Links dialog is back under it; the hold started again when the view closed.
       expect(await dialogOf(board).isVisible()).toBe(true);
-      expect(await board.sendHeld()).toBe(true);
       await board.part("links-close").click();
       await until(async () => !(await dialogOf(board).isVisible()), "the dialog to close");
-      await board.clickNow("send");
-      await until(
-        async () => (await board.text("send-note")).includes("a moment ago"),
-        "the notice of the hold",
-      );
+      await board.clickNow("send-all");
+      await board.part("list-dialog").waitFor({ state: "visible" });
+      expect(await board.text("list-held")).toContain("a page changed them a moment ago");
       expect((await world.session.collect(ask)).events).toEqual([]);
       await board.close();
     });

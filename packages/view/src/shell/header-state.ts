@@ -1,5 +1,5 @@
 // What the header shows of the board's state (EXPERIENCE.md, section 1, "Header"; Closing by the
-// agent; docs/shell-seams.md, section 2): "Send n answers" and its count, and which controls and
+// agent; docs/shell-seams.md, section 2): "Review and send (n)" and its count, and which controls and
 // facts stay once the session is closed or the board has ended. A closed session has nothing to
 // send and nothing to close; an ended board has no agent and no connection that can act, so it keeps
 // the wordmark, the title and Help and shows no progress, no status, no Chat button and no View (its
@@ -8,11 +8,11 @@
 
 import { part } from "./dom.ts";
 
-/** The words of "Send n answers": "Send answers" with none ready. */
+/** The words of the header's button: "Review and send (n)", and no number with none ready. */
 export const sendWords = (ready: number): string =>
-  ready === 0 ? "Send answers" : `Send ${ready} answer${ready === 1 ? "" : "s"}`;
+  ready === 0 ? "Review and send" : `Review and send (${ready})`;
 
-/** Draws "Send n answers" and shows or hides the controls a closed session has no use for. */
+/** Draws "Review and send (n)" and shows or hides the controls a closed session has no use for. */
 export const drawHeader = (ready: number, closed: boolean): void => {
   const sendAll = part<HTMLButtonElement>("send-all");
   const label = sendAll.querySelector<HTMLElement>(".as-btn-label");

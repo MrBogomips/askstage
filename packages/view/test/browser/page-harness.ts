@@ -99,7 +99,7 @@ export class PageRun {
 
   /**
    * Presses the page's buttons one after another, as a user would, until one of them hands an
-   * answer over and it reaches the answers drawer. Returns the drafts, or none when no control did.
+   * answer over and it counts in the review. Returns the drafts, or none when no control did.
    */
   async answer(): Promise<Record<string, Message>> {
     const frame = this.#needFrame();

@@ -533,64 +533,68 @@ export class Board {
     return violationsOf(this.page);
   }
 
-  /** True while Send would send nothing: nothing to send, closed, or the hold after a page's change. */
+  /**
+   * True while a Send would send nothing: nothing to send, closed, or, with the review open, the
+   * second after its opening or a row not yet in view (the header's button is off only for the first two).
+   */
   sendHeld(): Promise<boolean> {
     return this.page.evaluate(() => {
-      const button = document.querySelector('[data-shell="send"]') as HTMLButtonElement;
+      const review = document.querySelector('[data-shell="list-send"]') as HTMLButtonElement | null;
+      const button =
+        review ?? (document.querySelector('[data-shell="send-all"]') as HTMLButtonElement);
       return button.disabled || button.getAttribute("aria-disabled") === "true";
     });
   }
 
   /** The user's click on a part, now: also while a button is held, which Playwright's own click waits out. */
   async clickNow(name: string): Promise<void> {
-    // The commands of the answers are in the drawer, which a user opens first.
-    if (DRAWER_COMMANDS.includes(name)) await this.openDrawer();
     const box = await this.part(name).boundingBox();
     if (box === null) throw new Error(`no ${name} to click`);
     await this.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   }
 
-  /** The user's click on the drawer's tab: open, with its commands there (held for a second). */
-  async openDrawer(): Promise<void> {
-    if ((await this.part("answers").getAttribute("data-cmds")) === null) {
-      await this.part("drawer-tab").click();
-      // A click that did not open it (the preview opened under the press) is a failure of the test,
-      // said as one with what the drawer was like, not a wait that never ends.
-      await until(
-        async () => (await this.part("answers").getAttribute("data-cmds")) !== null,
-        "the drawer to be opened by the click on its tab",
-        5_000,
-        () => this.drawerState(),
-      );
-    }
-    await this.part("drawer-panel").waitFor({ state: "visible" });
-  }
-
-  /** True while the drawer is open and Postpone and Decline… are free: the second after the opening is over. */
-  async commandsFree(): Promise<boolean> {
-    return this.page.evaluate(() => {
-      const postpone = document.querySelector('[data-shell="postpone"]') as HTMLButtonElement;
-      const drawer = document.querySelector('[data-shell="answers"]') as HTMLElement;
-      return drawer.hasAttribute("data-cmds") && postpone.getAttribute("aria-disabled") !== "true";
-    });
-  }
-
-  /** True while the drawer is open and its commands are free: the second after the opening is over. */
-  async drawerFree(): Promise<boolean> {
-    return this.page.evaluate(() => {
-      const send = document.querySelector('[data-shell="send"]') as HTMLButtonElement;
-      const drawer = document.querySelector('[data-shell="answers"]') as HTMLElement;
-      return drawer.hasAttribute("data-cmds") && send.getAttribute("aria-disabled") !== "true";
-    });
-  }
-
   /**
-   * The user reads the cards: scrolls the cards' box through, a screen at a time, so that every card
-   * has been in view while the drawer is pinned (a card taller than the box needs the scroll).
+   * The user's click on the header's "Review and send": the review opens over the board. An answer
+   * a page changed a moment ago is left out of it and named; unless the test is about that
+   * (`leftOut`), the review is opened again, a moment later, until nothing is.
    */
-  async showAllCards(): Promise<void> {
-    await this.openDrawer();
-    await this.part("rows").evaluate(async (rows) => {
+  async openReview(options: { leftOut?: boolean } = {}): Promise<void> {
+    const dialog = '[data-shell="list-dialog"][open]';
+    const leftOut = () =>
+      this.page.evaluate(() => {
+        const held = document.querySelector('[data-shell="list-held"]') as HTMLElement | null;
+        return held !== null && !held.hidden;
+      });
+    for (let tries = 0; tries < 8; tries += 1) {
+      if ((await this.page.locator(dialog).count()) === 0) {
+        await this.part("send-all").click();
+        await until(
+          async () => (await this.page.locator(dialog).count()) > 0,
+          "the review to be opened by the click on the header's button",
+          5_000,
+          () => this.reviewState(),
+        );
+      }
+      await this.part("list-dialog").waitFor({ state: "visible" });
+      if (options.leftOut === true || !(await leftOut())) return;
+      await this.part("list-cancel").click();
+      await this.page.locator(dialog).waitFor({ state: "detached" });
+      // Closing it starts the holds again (an overlay closed): wait them out.
+      await sleep(1_100);
+    }
+    throw new Error(`the review kept leaving answers out: ${await this.reviewState()}`);
+  }
+
+  /** The user's click on Cancel in the review: it closes and sends nothing. */
+  async closeReview(): Promise<void> {
+    await this.part("list-cancel").click();
+    await this.page.locator('[data-shell="list-dialog"]').waitFor({ state: "detached" });
+  }
+
+  /** The user reads the review: scrolls its rows' box through, so that every row has been in view. */
+  async scrollReview(): Promise<void> {
+    await this.openReview();
+    await this.page.locator('[data-shell="list-dialog"] .as-answers').evaluate(async (rows) => {
       const wait = () => new Promise<void>((done) => setTimeout(done, 70));
       rows.scrollTop = 0;
       await wait();
@@ -605,12 +609,11 @@ export class Board {
     });
   }
 
-  /** Pins the drawer and waits until Send would send: the second over, every card shown, no hold. */
   /**
-   * What the drawer is like now, in a line: pinned or not, the holds, which cards are in view and
-   * what covers the board. The waits say it when they time out.
+   * What the review is like now, in a line: the holds, which rows are there and what covers the
+   * board. The waits say it when they time out.
    */
-  async drawerState(): Promise<string> {
+  async reviewState(): Promise<string> {
     return this.page.evaluate(() => {
       const q = (name: string) =>
         document.querySelector(`[data-shell="${name}"]`) as HTMLElement | null;
@@ -619,89 +622,101 @@ export class Board {
         const b = node.getBoundingClientRect();
         return [b.left, b.top, b.right, b.bottom].map((n) => Math.round(n * 10) / 10);
       };
-      const answers = q("answers");
-      const rows = q("rows");
+      const box = document.querySelector(
+        '[data-shell="list-dialog"] .as-answers',
+      ) as HTMLElement | null;
       return JSON.stringify({
         window: [innerWidth, innerHeight],
         visibility: document.visibilityState,
-        pinned: answers?.hasAttribute("data-pinned"),
-        open: answers?.hasAttribute("data-open"),
-        send: q("send")?.getAttribute("aria-disabled"),
-        postpone: q("postpone")?.getAttribute("aria-disabled"),
+        open: document.querySelector('[data-shell="list-dialog"][open]') !== null,
+        header: q("send-all")?.textContent,
+        send: q("list-send")?.getAttribute("aria-disabled"),
         covered: {
-          inert: q("root")?.hasAttribute("inert"),
-          chat: q("root")?.dataset.chat,
           starting: document.body.hasAttribute("data-starting"),
           menus: document.querySelectorAll('[role="menu"]:not([hidden])').length,
           dialogs: document.querySelectorAll("dialog[open]").length,
         },
         note: q("send-note")?.hidden ? "" : q("send-note")?.textContent,
-        rects: { main: r(q("main")), panel: r(q("drawer-panel")), rows: r(rows) },
-        scroll:
-          rows === null
-            ? null
-            : [
-                rows.scrollTop,
-                rows.clientHeight,
-                rows.scrollHeight,
-                rows.clientWidth,
-                rows.scrollWidth,
-              ],
-        cards: [...(rows?.children ?? [])].map((card) => [
-          (card as HTMLElement).dataset.question,
-          (card as HTMLElement).dataset.draft,
-          r(card),
+        reviewNote: q("list-note")?.hidden ? "" : q("list-note")?.textContent,
+        rects: { dialog: r(q("list-dialog")), box: r(box) },
+        scroll: box === null ? null : [box.scrollTop, box.clientHeight, box.scrollHeight],
+        rows: [...(box?.querySelectorAll("li") ?? [])].map((row) => [
+          (row as HTMLElement).dataset.question,
+          (row as HTMLElement).dataset.draft,
+          r(row),
         ]),
       });
     });
   }
 
+  /** Opens the review, reads it, and waits until its Send would send: the second over, every row shown. */
   async waitSendFree(): Promise<void> {
-    await this.showAllCards();
-    // A card that a layout in progress hid from the first sweep is shown by the next.
+    await this.scrollReview();
+    // A row that a layout in progress hid from the first sweep is shown by the next.
     let sweeps = 0;
     await until(
       async () => {
         if (!(await this.sendHeld())) return true;
-        if (++sweeps % 10 === 0) await this.showAllCards();
+        if (++sweeps % 10 === 0) await this.scrollReview();
         return false;
       },
       "Send to be free",
       10_000,
-      () => this.drawerState(),
+      () => this.reviewState(),
     );
   }
 
-  /** The user's click on "Send", once the button would send: the drawer open, its second over. */
+  /** The user's click on "Send" in the review, once it would send; the review closes. */
   async clickSend(): Promise<void> {
     await this.waitSendFree();
-    await this.part("send").click();
+    await this.part("list-send").click();
+    await this.page.locator('[data-shell="list-dialog"]').waitFor({ state: "detached" });
   }
 
-  /** The user's click on Postpone or Decline…, once the commands are free: the drawer open, its second over. */
-  async command(name: "postpone" | "decline" | "send"): Promise<void> {
-    await this.openDrawer();
+  /**
+   * The user's click on the Send of a list that is already open (the question before closing, a
+   * review the test opened): once its second is over and every row has been in view.
+   */
+  async clickListSend(): Promise<void> {
+    await this.part("list-dialog").waitFor({ state: "visible" });
+    let sweeps = 0;
     await until(
-      async () => (await this.part(name).getAttribute("aria-disabled")) !== "true",
+      async () => {
+        if (!(await this.sendHeld())) return true;
+        if (++sweeps % 10 === 0) await this.scrollReview();
+        return false;
+      },
+      "the list's Send to be free",
+      10_000,
+      () => this.reviewState(),
+    );
+    await this.part("list-send").click();
+  }
+
+  /** The user's click on Postpone or Decline… in the page's head line, once it is free of its hold. */
+  async command(name: "postpone" | "decline"): Promise<void> {
+    await until(
+      async () =>
+        (await this.part(name).getAttribute("aria-disabled")) !== "true" &&
+        (await this.part(name).isEnabled()),
       `${name} to be free`,
       10_000,
-      () => this.drawerState(),
+      () => this.reviewState(),
     );
     await this.part(name).click();
   }
 
-  /** The drawer's card of a question. */
+  /** The review's row for a question. */
   row(questionId: string): Locator {
-    return this.page.locator(`[data-shell="row"][data-question="${questionId}"]`);
+    return this.page.locator(
+      `[data-shell="list-dialog"] [data-shell="row"][data-question="${questionId}"]`,
+    );
   }
 
   async close(): Promise<void> {
     await this.page.close();
   }
 }
-
-/** The parts of the drawer that act on the answers. */
-const DRAWER_COMMANDS = ["send", "postpone", "decline"];
 
 /** The project's real path, for a test that names a file by it. */
 export const projectOf = (world: World): string => realpathSync(world.session.project);

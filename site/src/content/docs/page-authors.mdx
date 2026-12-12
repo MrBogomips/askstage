@@ -14,10 +14,10 @@ The plugin ships a skill that teaches the agent all of this, with [its own notes
 3. When the user selects one of a page's questions, the board loads that page in a sandboxed frame.
 4. The page says `ready`. The board replies with `state`: the page's questions, any held answers, the theme and whether the ask is closed.
 5. The user works on the page. The page hands each answer to the board with `answer`.
-6. The board shows the answer as a card in its answers drawer. Nothing reaches the agent until the user presses **Send**.
+6. The board counts the answer in its "Review and send" button. Nothing reaches the agent until the user opens the review and presses **Send**.
 7. The agent receives the sent answers with `collect` and acts on their values.
 
-The board supplies everything around the page: the list of questions, the answers drawer with **Send**, **Postpone** and **Decline**, the chat and closing the ask. A page supplies only the interface for its questions.
+The board supplies everything around the page: the list of questions, the review with **Send**, the **Postpone** and **Decline** buttons on the page's head line, the chat and closing the ask. A page supplies only the interface for its questions.
 
 ## <a id="ask" />Declaring questions and pages
 
@@ -168,12 +168,12 @@ Post `ready` once the page is listening for messages. The board replies with `st
 |---|---|
 | `question` | The ID of a question this page was declared to answer. |
 | `value` | Any JSON value: at most 12,000 characters as JSON text (`JSON.stringify(value).length`) and 32 levels deep, built only of `null`, booleans, finite numbers, strings, arrays and plain objects. `null` withdraws the draft. |
-| `summary` | Required unless `value` is `null`. One line of 1 to 200 characters, shown in the answers drawer and the list. |
+| `summary` | Required unless `value` is `null`. One line of 1 to 200 characters, shown in the review and the list. |
 
 An `answer` creates a draft, replacing any earlier draft for the same question. Account for how the board handles it:
 
 - **It keeps the last.** The board accepts one answer from a page every 150 ms; if multiple answers arrive in the meantime, each question keeps only the last. Read `state` to see what the board holds.
-- **It holds Send after a change.** For about a second after a page hands over or changes an answer, **Send** is disabled and the card is marked. A page that keeps changing an answer keeps **Send** disabled for its own answers.
+- **It holds an answer after a change.** For about a second after a page hands over or changes an answer, the review leaves it out and names it. A page that keeps changing an answer keeps it out of the review.
 - **It refuses silently.** An answer is refused if it targets a question that does not belong to the page, exceeds the value limits, breaks the summary rule or targets a question already sent or declined. The user is notified; the page is not told why and receives `state` again.
 
 Post an answer **in the user's input handler**, as soon as that input produces one: never on a timer, on load or in reply to `state`. Build the summary from the page's own wording and counts ("Approved, 2 comments"), never from text the user typed: a line break or invisible character makes the board refuse the answer.

@@ -1,5 +1,5 @@
 // The look on the real board (Issue #31): the style sheets and fonts under the board page's policy,
-// themes and modes, the token files, the list's two forms, the splitters, "Send n answers" (Issue
+// themes and modes, the token files, the list's two forms, the splitters, "Review and send (n)" (Issue
 // #24), the question before closing (Issue #3), and the brand screens with and without motion
 // (Issue #4). The T-4 layout rule with the look loaded is in authority-bar.browser.ts.
 
@@ -94,14 +94,14 @@ async function boardWithTwoReady(label: string) {
   const board = await Board.open(world, ask);
   await board.select("retention");
   await board.page.click('[data-option="d30"]');
-  await board.row("retention").waitFor({ state: "attached" });
+  await until(async () => board.draftOf("retention") !== undefined, "the draft of retention");
   // The page's question is shown last, so its frame stays for the test to post from.
   await board.select("rollout");
   const frame = await board.readyFrame("rollout");
   await post(frame, answer({ order: ["canary", "all"] }));
-  await board.row("rollout").waitFor({ state: "attached" });
+  await until(async () => board.draftOf("rollout") !== undefined, "the draft of rollout");
   await until(
-    async () => (await board.text("send-all")) === "Send 2 answers",
+    async () => (await board.text("send-all")) === "Review and send (2)",
     "the header to count two answers",
   );
   await sleep(1_100);
@@ -484,7 +484,7 @@ describe("resizing (FR-8)", () => {
   });
 });
 
-describe('"Send n answers" in the header (Issue #24; threat model, T-4)', () => {
+describe('"Review and send (n)" in the header (Issue #24; threat model, T-4)', () => {
   test("it lists every ready answer with its mark of origin and its value, and sends what it listed", async () => {
     const { board } = await boardWithTwoReady("look-send");
     await board.part("send-all").click();
@@ -502,9 +502,9 @@ describe('"Send n answers" in the header (Issue #24; threat model, T-4)', () => 
     ).toContain('"canary"');
     expect(await dialog(board).locator('[data-shell="list-held"]').isVisible()).toBe(false);
     expect(await answered(board)).toBe(0);
-    await dialog(board).locator('[data-shell="list-send"]').click();
+    await board.clickListSend();
     await until(async () => (await answered(board)) === 2, "both answers sent");
-    expect(await board.text("send-all")).toBe("Send answers");
+    expect(await board.text("send-all")).toBe("Review and send");
     expect(await board.part("send-all").isDisabled()).toBe(true);
     await board.close();
   });
@@ -531,13 +531,10 @@ describe('"Send n answers" in the header (Issue #24; threat model, T-4)', () => 
     await board.close();
   });
 
-  test("a tab that comes back into view holds a page's answers again, in the bar and in the header's Send (T-4)", async () => {
+  test("a tab that comes back into view holds a page's answers again: the review leaves them out and names them (T-4)", async () => {
     const { board } = await boardWithTwoReady("look-tab-back");
-    const held = () => board.part("send").getAttribute("aria-disabled");
-    expect(await held()).not.toBe("true");
     // The tab was hidden and is in view again: what a page handed over was not seen meanwhile.
     await board.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    expect(await held()).toBe("true");
     await board.part("send-all").click();
     await dialog(board).waitFor();
     // The answer typed in the shell is listed; the page's is left out and named.
@@ -545,7 +542,8 @@ describe('"Send n answers" in the header (Issue #24; threat model, T-4)', () => 
     expect(await board.shown("list-held")).toBe(true);
     await dialog(board).locator('[data-shell="list-cancel"]').click();
     await sleep(1_100);
-    expect(await held()).not.toBe("true");
+    await board.openReview();
+    expect(await listed(board)).toEqual(["rollout", "retention"]);
     await board.close();
   });
 
@@ -562,12 +560,12 @@ describe('"Send n answers" in the header (Issue #24; threat model, T-4)', () => 
     expect(await dialog(board).locator('[data-question="rollout"]').textContent()).toContain(
       "Canary first",
     );
-    await dialog(board).locator('[data-shell="list-send"]').click();
+    await board.clickListSend();
     await until(
-      async () => (await board.text("send-note")).includes("while the list was open"),
+      async () => (await board.text("send-note")).includes("while the review was open"),
       "the notice",
     );
-    expect(await board.text("send-note")).toContain("changed while the list was open");
+    expect(await board.text("send-note")).toContain("changed while the review was open");
     expect(await answered(board)).toBe(0);
     await board.close();
   });
@@ -601,7 +599,7 @@ describe("closing with answers ready and not sent asks first (Issue #3)", () => 
   test("Send and close sends the listed answers, then closes", async () => {
     const { board } = await boardWithTwoReady("look-send-close");
     await board.part("close").click();
-    await dialog(board).locator('[data-shell="list-send"]').click();
+    await board.clickListSend();
     await until(async () => (await board.lastState()).closed !== undefined, "the session closed");
     expect(await answered(board)).toBe(2);
     expect((await board.lastState()).closed).toMatchObject({ by: "user", discardedDrafts: 0 });
@@ -625,9 +623,9 @@ describe("closing with answers ready and not sent asks first (Issue #3)", () => 
       async () => (await board.draftOf("rollout"))?.summary === "Swapped under the question",
       "the swapped answer",
     );
-    await dialog(board).locator('[data-shell="list-send"]').click();
+    await board.clickListSend();
     await until(
-      async () => (await board.text("send-note")).includes("while the list was open"),
+      async () => (await board.text("send-note")).includes("while the review was open"),
       "the notice",
     );
     await sleep(300);
@@ -936,7 +934,7 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
   });
 
   test("a second click while the screen lifts reaches no control of the board (threat model, T-4)", async () => {
-    for (const target of ["close", "drawer-tab"]) {
+    for (const target of ["close", "postpone"]) {
       const { board, context } = await openWithMotion(`look-activation-${target}`);
       const box = await board.part(target).boundingBox();
       if (box === null) throw new Error(`no ${target}`);
@@ -960,6 +958,7 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
       expect((await board.lastState()).closed).toBeUndefined();
       expect(board.sent("close")).toBe(0);
       expect(board.sent("decline")).toBe(0);
+      expect(board.sent("postpone")).toBe(0);
       await context.close();
     }
   });
@@ -978,25 +977,23 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
     const board = await Board.open({ ...world, context }, ask);
     const frame = await board.readyFrame("rollout");
     await post(frame, answer({ order: ["canary", "all"] }));
-    await board.row("rollout").waitFor({ state: "attached" });
+    await until(async () => board.draftOf("rollout") !== undefined, "the draft of rollout");
     const painted = Date.now();
     await until(async () => (await screens(board.page, "activation")) === 0, "the screen gone");
     // Past the hold counted from the painting under the screen, and inside the one counted from
-    // the showing: Send is still held, and the header's Send, the answer being of the page shown,
-    // pins the drawer, where Send is held too, and lists and sends nothing.
+    // the showing: the header's button opens a review that leaves the answer out and names it, and
+    // has nothing to send.
     await sleep(Math.max(0, painted + 1_100 - Date.now()));
     const seen = await board.page.evaluate(() => {
       const part = (name: string) => document.querySelector(`[data-shell="${name}"]`);
-      const held = part("send")?.getAttribute("aria-disabled");
       (part("send-all") as HTMLButtonElement).click();
+      const held = part("list-held") as HTMLElement | null;
       return {
-        held,
-        pinned: part("answers")?.hasAttribute("data-pinned") === true,
-        sendHeld: part("send")?.getAttribute("aria-disabled"),
+        leftOut: held !== null && !held.hidden,
         listed: document.querySelectorAll('[data-shell="list-dialog"] [data-shell="row"]').length,
       };
     });
-    expect(seen).toEqual({ held: "true", pinned: true, sendHeld: "true", listed: 0 });
+    expect(seen).toEqual({ leftOut: true, listed: 0 });
     expect(board.sent("send")).toBe(0);
     await context.close();
   });
@@ -1023,7 +1020,7 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
       expect(await rootAttribute(board.page, "data-animation")).not.toBe("off");
       const frame = await board.readyFrame("rollout");
       await post(frame, answer({ order: ["canary", "all"] }));
-      await board.row("rollout").waitFor({ state: "attached" });
+      await until(async () => board.draftOf("rollout") !== undefined, "the draft of rollout");
       const painted = Date.now();
       expect(await screens(board.page, "activation")).toBe(1);
       const phase = () =>
@@ -1055,7 +1052,9 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
       ).toBe(false);
       // The answer the page handed over under the screen is held from the lift, not from its painting.
       await sleep(Math.max(0, painted + 1_100 - Date.now()));
-      expect(await board.part("send").getAttribute("aria-disabled")).toBe("true");
+      await board.part("send-all").click();
+      await board.part("list-dialog").waitFor({ state: "visible" });
+      expect(await board.shown("list-held")).toBe(true);
       expect(board.sent("send")).toBe(0);
       expect(board.sent("close")).toBe(0);
       await context.close();

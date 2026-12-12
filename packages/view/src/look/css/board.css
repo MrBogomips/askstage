@@ -196,16 +196,14 @@ textarea.as-field,
   min-width: 280px;
   min-height: 0;
   padding: min(var(--space-4), 3vh) var(--space-4);
-  /* Room under the page for the tab's click area, whatever the spacing tokens say (drawer.css). */
-  padding-bottom: max(min(var(--space-4), 3vh), calc(var(--target) - var(--tab-height)));
   /* The main area never scrolls: its controls stay at its foot (threat model, T-4;
      shell-seams.md, Layout rule). What grows above them scrolls in its own box. */
   overflow: hidden;
   background: var(--surface);
 }
 
-/* A notice gives way before the drawer does: what Send sends keeps its room (T-4). The note of a
-   refused click, in the drawer, gives way the same way (drawer.css). */
+/* A notice gives way before the page does: the head line's controls keep their room (T-4). The note
+   of a refused click or request is a notice of the same kind. */
 .as-main > .as-warn {
   flex: 0 1000000 auto;
   min-height: var(--note-floor);
@@ -228,26 +226,20 @@ textarea.as-field,
 
 /* The frame is the shell's, in its colour; the body of it, where the agent's page or the plain
    question sits, is `ground` and recessed (DESIGN.md, section 1, Shadows). The frame gives way last,
-   down to the height of the drawer's tab, and to nothing while the drawer is pinned (shell-seams.md,
-   Layout rule). */
+   down to the height of its head line, which holds Postpone, Decline… and Links (shell-seams.md,
+   Layout rule). Nothing of the shell is drawn over the page but the recess and the tooltips of
+   those controls, which take no input. */
 .as-frame {
   display: flex;
   flex: 1 1 min(120px, 20vh);
   flex-direction: column;
-  min-height: var(--tab-height);
+  min-height: calc(var(--target) + 5px);
   background: transparent;
 }
 
-/* A closed board has no tab and no drawer: nothing is kept for them, and the closing notice's box
+/* A closed board has no head line controls: nothing is kept for them, and the closing notice's box
    gives way to the page's last pixel (Issue #81). */
 :root[data-closed] .as-frame {
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* Pinned, the drawer keeps its commands, its head and one card line before the page keeps anything:
-   the frame may shrink to nothing, and clips what is left of it (threat model, T-4). */
-.as-main:has(> .as-drawer[data-cmds]) > .as-frame {
   min-height: 0;
   overflow: hidden;
 }
@@ -547,7 +539,7 @@ textarea.as-field,
   max-width: 70ch;
 }
 
-/* Answers: the cards of the drawer (drawer.css) and the rows of the dialog's list */
+/* Answers: the rows of the review's list */
 
 /* The list a dialog shows: a column of rows, not a box of its own. */
 .as-answers {
@@ -611,12 +603,7 @@ textarea.as-field,
   font-weight: 400;
 }
 
-.as-mark:is(
-  [data-mark="earlier"],
-  [data-mark="changed"],
-  [data-mark="fresh"],
-  [data-mark="hidden-text"]
-) {
+.as-mark:is([data-mark="earlier"], [data-mark="changed"], [data-mark="hidden-text"]) {
   border-color: var(--warn);
   color: var(--warn);
 }
@@ -841,6 +828,84 @@ pre.as-value {
 
 .as-dialog .as-value > pre {
   background: var(--ground);
+  box-shadow: var(--shadow-well);
+}
+
+/* What the agent's page produced sits in a recessed well: the page frame's own language, small. */
+.as-well {
+  padding: var(--space-2) 10px;
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  box-shadow: var(--shadow-well);
+}
+
+/* The review: the title, the intro, the note and the buttons keep their size and their place; the
+   rows scroll in their own box, so that "Send" never moves with them (threat model, T-4). */
+.as-list-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100% - 32px));
+  overflow: hidden;
+}
+
+.as-list-dialog .as-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.as-list-dialog .as-answers {
+  flex: 1 1 auto;
+  min-height: 4lh;
+  overflow: auto;
+}
+
+.as-list-dialog .as-answers > ul {
+  flex: none;
+}
+
+/* A row of the review: the marks, the question and its summary, the value on request, in a box of
+   a 1 px `line` border and the panel radius. */
+.as-list-dialog .as-answer {
+  padding: 10px var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
+.as-list-dialog .as-dialog-title,
+.as-list-dialog .as-dialog-body > p,
+.as-list-dialog .as-dialog-actions {
+  flex: none;
+}
+
+/* Why a click on Send did nothing: its line is kept from the opening, so that its coming moves no
+   button under the pointer. */
+.as-list-note {
+  margin: 0;
+  min-height: var(--note-floor);
+}
+
+.as-list-note[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+/* The Decline dialog */
+
+.as-decline-list {
+  max-height: 30vh;
+  margin: 0;
+  padding-left: var(--space-4);
+  overflow: auto;
+}
+
+.as-dialog .as-free {
+  max-width: none;
+}
+
+/* A control that waits keeps its ink, dimmed: a Send until every row is shown and for the second
+   after the opening, Decline n for the second after its dialog's. */
+.as-dialog .as-btn[aria-disabled="true"] {
+  opacity: 0.5;
 }
 
 .as-draft {
@@ -906,10 +971,5 @@ pre.as-value {
 }
 
 :root[data-closed] .as-composer {
-  display: none;
-}
-
-/* Closed: the tab and the drawer are gone with the commands (EXPERIENCE.md, Layout). */
-:root[data-closed] .as-drawer {
   display: none;
 }

@@ -1,7 +1,7 @@
 /*
  * The header (DESIGN.md, section 1 and section 6; EXPERIENCE.md, section 1, "Header"). In this order
  * at every width: what informs (the wordmark, the session's title, the facts: the progress, and
- * under 700 px the agent's status), the primary "Send n answers", View, Chat (under 700 px wide),
+ * under 700 px the agent's status), the primary "Review and send (n)", View, Chat (under 700 px wide),
  * Help, a rule, "Close session"; then the connection's words and the network notice, each on a row
  * of its own while it shows.
  *
@@ -77,13 +77,13 @@
   overflow: hidden;
 }
 
-/* "Send n answers": its width does not follow its count, so nothing beside it moves. It is as wide
+/* "Review and send (n)": its width does not follow its count, so nothing beside it moves. It is as wide
    as its widest words and its icon, laid under them with no height, in whatever face shows: a width
    in `ch` alone is too narrow in a face whose digits are narrower than its letters. */
 .as-header > .as-btn[data-variant="primary"] {
   flex-direction: column;
   gap: 0;
-  min-width: 17ch;
+  min-width: 21ch;
   font-variant-numeric: tabular-nums;
 }
 
@@ -99,7 +99,7 @@
   overflow: hidden;
   visibility: hidden;
   /* The shell sets --send-sizer when another digit is the face's widest (Issue #132). */
-  content: var(--send-sizer, "Send 888 answers");
+  content: var(--send-sizer, "Review and send (888)");
 }
 
 /* With no answer ready the header's one filled control is an outline with quiet words, never the

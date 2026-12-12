@@ -89,14 +89,35 @@ describe("the head of a plain question", () => {
 });
 
 describe("Links", () => {
-  test("stands with the head in the page's bar, after it", () => {
+  test("stands with the head in the page's bar, after it and after Postpone and Decline…, in one group", () => {
     const box = window.document.createElement("div");
     box.innerHTML = SHELL_BODY;
     const bar = box.querySelector('[data-shell="page-bar"]') as unknown as HTMLElement;
     expect([...bar.children].map((child) => child.getAttribute("data-shell"))).toEqual([
       "page-head",
+      "page-tools",
+    ]);
+    const tools = bar.querySelector('[data-shell="page-tools"]') as unknown as HTMLElement;
+    expect([...tools.children].map((child) => child.getAttribute("data-shell"))).toEqual([
+      "postpone",
+      "decline",
       "links-open",
     ]);
+  });
+
+  test("Postpone and Decline… are icon buttons with a name and a tooltip, and no word of their own", () => {
+    const box = window.document.createElement("div");
+    box.innerHTML = SHELL_BODY;
+    for (const [part, name] of [
+      ["postpone", "Postpone this page's open questions"],
+      ["decline", "Decline this page's open questions…"],
+    ] as const) {
+      const button = box.querySelector(`[data-shell="${part}"]`) as unknown as HTMLElement;
+      expect(button.getAttribute("aria-label")).toBe(name);
+      expect(button.getAttribute("data-tip")).toBe(name);
+      expect(button.textContent).toBe("");
+      expect(button.firstElementChild?.getAttribute("class")).toBe("as-icon");
+    }
   });
 
   test("Links is a quiet button with a link's icon, the word and the number, hidden until there are links", () => {

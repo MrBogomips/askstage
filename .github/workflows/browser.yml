@@ -1,7 +1,7 @@
 name: Browser tests
 
 # The full browser suite, off the pull request's path: run by hand before a release tag, and on a
-# pull request that changes the answers drawer, Send or the page frame's defences (threat model,
+# pull request that changes the review, Send or the page frame's defences (threat model,
 # T-4) or the pinned Playwright (a browser update: T-3), at the coordinator's judgment. Pick the branch in "Run workflow", or
 # `gh workflow run browser.yml --ref <branch>`.
 on:

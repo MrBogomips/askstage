@@ -33,7 +33,7 @@ A question page is code your agent wrote, and it may load a library from the int
 
 - it holds no token and cannot call the board;
 - it sees only its own questions and their answers, not other pages, the chat or the board's link;
-- it cannot send, postpone, decline, close or chat: it can only pass an answer to the answers drawer, where it waits until you send it;
+- it cannot send, postpone, decline, close or chat: it can only pass an answer to the board, where it waits until you send it from the review;
 - it cannot read or write your files, store data between loads, open windows, start downloads, redirect you to another site, or use your camera, microphone or location.
 
 ### <a id="page-limits" />What a page can still do
@@ -42,7 +42,7 @@ The sandbox restricts what a page can do, not what its code can send. Its script
 
 This code is your own agent's, plus any library it chose to load. Treat a page like any other HTML file your agent writes and you open, and do not type anything into a page that you would not give to the agent.
 
-A page can also draw a notice or a button that imitates the board's. The real controls are outside the page's frame, and the exact value of each answer is one click away in the answers drawer: see [Reading the exact value](/askstage/answering/#value).
+A page can also draw a notice or a button that imitates the board's. The real controls are outside the page's frame, and the exact value of each answer is one click away in the review: see [Reading the exact value](/askstage/answering/#value).
 
 ## <a id="links" />Links open only when you ask
 

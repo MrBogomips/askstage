@@ -1,8 +1,8 @@
-// The rows of the list of "Send n answers", drawn from the board (the answers drawer's cards are
-// `card-view.ts`, the question list `list-view.ts`). The shell's own words and marks come first; the
-// agent's and the page's text follow, each in an element of its own.
+// The rows of the review, drawn from the board (the question list is `list-view.ts`). The shell's
+// own words and marks come first; the agent's and the page's text follow, each in an element of its
+// own.
 
-import type { AnswerMarks, BarRow } from "./answers.ts";
+import type { BarRow, RowMarks } from "./answers.ts";
 import { el, theirs } from "./dom.ts";
 import { marksView, originOf } from "./marks-view.ts";
 import { type Board, questionOf, statusOf } from "./model.ts";
@@ -11,7 +11,7 @@ import { valueView } from "./value-view.ts";
 export type BarOptions = {
   readonly board: Board;
   readonly rows: readonly BarRow[];
-  readonly marks: Pick<AnswerMarks, "marksOf">;
+  readonly marks: { readonly marksOf: (questionId: string, now: number) => RowMarks };
   readonly now: number;
   /** The questions whose value view the user left open. */
   readonly open: ReadonlySet<string>;
@@ -27,10 +27,10 @@ export const barView = (options: BarOptions): readonly HTMLElement[] =>
     const question = questionOf(board, row.questionId);
     if (draft === undefined || question === undefined) return el("li");
     const origin = originOf(draft);
-    const { changedSinceRead, fresh } = marks.marksOf(row.questionId, now);
+    const { changedSinceRead } = marks.marksOf(row.questionId, now);
     const value = valueView(draft.value);
     // The mark of origin and the value view are not optional (threat model, T-4).
-    const shellMarks = marksView({ origin, changedSinceRead, fresh, hiddenText: value.found });
+    const shellMarks = marksView({ origin, changedSinceRead, hiddenText: value.found });
     const details = el("details", { "data-shell": "value", class: "as-value" });
     details.open = options.open.has(row.questionId);
     const opener = el("summary", {}, "Value the agent will receive");
@@ -45,6 +45,8 @@ export const barView = (options: BarOptions): readonly HTMLElement[] =>
         "data-shell": "row",
         class: "as-answer",
         "data-question": row.questionId,
+        // The draft the row shows: what the user is shown is told by it (`shown-record.ts`).
+        "data-draft": String(row.number),
         "data-origin": origin,
       },
       shellMarks,
@@ -53,7 +55,7 @@ export const barView = (options: BarOptions): readonly HTMLElement[] =>
         "span",
         {
           "data-shell": "row-summary",
-          class: "as-answer-summary",
+          class: "as-answer-summary as-well",
           ...(draft.summary === "" ? { "data-empty": "" } : {}),
         },
         theirs(draft.summary),

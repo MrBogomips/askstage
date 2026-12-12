@@ -4,7 +4,7 @@ import { DeclineDialog, type DeclineInfo } from "../src/shell/decline-dialog.ts"
 import type { HoldClock } from "../src/shell/links/hold.ts";
 import { queueDialogClose } from "./queued-close.ts";
 
-// "Decline…" opens a dialog of the shell (EXPERIENCE.md, Layout, Answers drawer; threat model, T-4,
+// "Decline…" opens a dialog of the shell (EXPERIENCE.md, Layout, Answering; threat model, T-4,
 // Rules): how many questions it covers, an optional reason, Cancel and "Decline n", which is held for
 // a second from the dialog's opening, in the button and in its handler, Enter in the field included.
 

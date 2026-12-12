@@ -74,12 +74,6 @@
   }
 }
 
-@keyframes as-tab-pulse {
-  50% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink-1) 35%, transparent);
-  }
-}
-
 .as-brand[data-screen="activation"][data-phase="run"] .as-mark-square {
   animation: as-from-left 450ms var(--ease) 0ms both;
 }
@@ -175,10 +169,6 @@
 
 .as-status[data-agent="working"] .as-status-dot {
   animation: as-pulse 1600ms ease-in-out infinite;
-}
-
-.as-drawer-tab[data-pulse] {
-  animation: as-tab-pulse 450ms ease-in-out 2;
 }
 
 /* Animation off (the `animation` token), or the system asks for reduced motion (#4). */

@@ -194,7 +194,7 @@ describe("the built bundle, through the start script", () => {
   test("serves the shell the macro inlined, as plain strings admitted by the policy's hashes", async () => {
     const url = boardUrl();
     const answer = await get(url);
-    expect(answer.body).toContain('data-shell="answers"');
+    expect(answer.body).toContain('data-shell="page-tools"');
     expect(answer.body).toContain('data-shell="chat"');
     const policy = String(answer.headers["content-security-policy"]);
     const hashOf = (text: string) =>

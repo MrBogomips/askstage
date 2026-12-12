@@ -1,6 +1,6 @@
 // The demo of the look: the shell on a made-up session, so the look can be seen without a session
 // process. It is the shell's own body and the shell's own modules (the header, the progress, the
-// lists, the page's head, the plain form, the answers drawer, the chat, the notice, the menus, the
+// lists, the page's head, the plain form, the page's commands, the chat, the notice, the menus, the
 // legend and the brand screens) drawing a made-up board, so it shows what the shell shows and
 // cannot drift from it by hand. Only the session, the made-up page and the demo's own bar are
 // the demo's.
@@ -12,7 +12,6 @@
 import { BOARD_PROTOCOL_VERSION, DEFAULT_PREFERENCES, type LookMessage } from "@askstage/contract";
 import { lookFrom } from "../src/look/index.ts";
 import { AnswerMarks } from "../src/shell/answers.ts";
-import { AnswersDrawer } from "../src/shell/answers-drawer.ts";
 import { BoardExtras } from "../src/shell/board-extras.ts";
 import { ChatColumn } from "../src/shell/chat.ts";
 import { drawClosedNotice } from "../src/shell/closed-notice.ts";
@@ -25,6 +24,7 @@ import { listView } from "../src/shell/list-view.ts";
 import { boardMenus, Menu } from "../src/shell/menu.ts";
 import { pageOf, shownWith } from "../src/shell/model.ts";
 import { showNetwork } from "../src/shell/network.ts";
+import { PageCommands } from "../src/shell/page-commands.ts";
 import { drawPageHead, markReadOnly } from "../src/shell/page-head.ts";
 import { plainForm } from "../src/shell/plain-form.ts";
 import { OverLongMemory } from "../src/shell/plain-overlong.ts";
@@ -59,26 +59,18 @@ const extras = new BoardExtras({
   request: session.request,
   select,
   marks,
-  // The demo's page hands nothing over, so no hold runs and no bar waits to be drawn again.
-  redrawBar: () => undefined,
+  holdCommands: () => commands.holdAgain(),
+  read: () => undefined,
   // The demo does not move the selection after a Send.
   sent: () => undefined,
-  // The demo's drawer is pinned by the header's Send as the board's is.
-  pinDrawer: () => answers.pin(),
-  shownWith: () => shownWith(session.board, active),
   // The demo has no collapsed chat.
   unread: () => undefined,
 });
-const answers = new AnswersDrawer({
+const commands = new PageCommands({
   board: () => session.board,
-  active: () => active,
   request: session.request,
-  marks,
-  menuClosed: () => extras.menuClosed(),
   overlayClosed: () => extras.overlayClosed(),
-  sent: () => undefined,
   redrawPlain: () => undefined,
-  read: () => undefined,
 });
 const chat = new ChatColumn(session, () => render());
 
@@ -152,7 +144,13 @@ const drawPage = (): void => {
 
 const drawBar = (): void => {
   const board = session.board;
-  answers.render(board, shownWith(board, active), pageOf(board, active)?.file ?? `plain:${active}`);
+  const page = pageOf(board, active);
+  commands.render(
+    board,
+    shownWith(board, active),
+    page?.file ?? `plain:${active}`,
+    page === undefined,
+  );
 };
 
 const drawNotice = (): void => {
