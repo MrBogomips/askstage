@@ -20,6 +20,22 @@ describe("readPlain: what the form may hand over", () => {
     expect(readPlain(plain, new Set(), "  ")).toEqual({ answer: null });
   });
 
+  test("a text the session would refuse for what does not show is named, with options chosen or not", () => {
+    for (const chosen of [[], ["eu"]]) {
+      expect(readPlain(plain, new Set(chosen), "ok\u{E0041}")).toMatchObject({
+        hidden: expect.stringContaining("U+E0041"),
+      });
+      expect(readPlain(plain, new Set(chosen), "\u2800")).toMatchObject({
+        hidden: expect.stringContaining("nothing that shows"),
+      });
+    }
+    // Line breaks, tabs and an emoji with its joiner are the user's to type; no free answer, no text.
+    expect(readPlain(plain, new Set(), "a\n\tb \u{1F469}\u200D\u{1F4BB}")).toHaveProperty("answer");
+    expect(readPlain({ ...plain, free: false }, new Set(["eu"]), "\u200B")).toHaveProperty(
+      "answer",
+    );
+  });
+
   test("a text whose value is exactly the limit is taken, one character more is too long", () => {
     expect(fits("x".repeat(ROOM))).toBe(true);
     expect(readPlain(plain, new Set(), "x".repeat(ROOM + 1))).toEqual({ tooLong: true });

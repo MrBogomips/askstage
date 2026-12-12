@@ -694,14 +694,26 @@ describe("D11: the plain form keeps what the user did", () => {
     await board.close();
   });
 
-  test("D11: a free answer with a right-to-left mark is saved, with no notice", async () => {
+  test("D11: a free answer with a right-to-left mark is named and not saved; without it, it is saved", async () => {
     const { board } = await openPlain("d11-mark");
     const typed = `keep${String.fromCodePoint(0x200f)}this`;
     await board.part("plain-free").fill(typed);
     await board.part("plain-free").press("Tab");
-    await until(() => board.draftOf("regions"), "the draft");
-    expect(board.draftOf("regions")?.value.text).toBe(typed);
+    await until(
+      async () => ((await board.part("plain-note").textContent()) ?? "").includes("U+200F"),
+      "the line naming the mark",
+    );
+    // The shell withheld the draft: the session refused nothing (a refusal would have answered by
+    // now), and the box holds what was typed.
+    await board.page.waitForTimeout(300);
     expect(await board.shown("send-note")).toBe(false);
+    expect(await board.part("plain-free").inputValue()).toBe(typed);
+    expect(board.draftOf("regions")).toBeUndefined();
+    await board.part("plain-free").fill("keepthis");
+    await board.part("plain-free").press("Tab");
+    await until(() => board.draftOf("regions"), "the draft");
+    expect(board.draftOf("regions")?.value.text).toBe("keepthis");
+    expect(await board.shown("plain-note")).toBe(false);
     await board.close();
   });
 

@@ -1,6 +1,7 @@
 // The one warning of every text the user writes for the agent (the note of the review, the chat
-// message, the decline reason): the session refuses a text holding a character that does not show,
-// so the shell says which, live, and keeps Send off. It never edits the text (threat model, T-4).
+// message, the decline reason, the free answer of a plain question): the session refuses a text
+// holding a character that does not show, so the shell says which, live, and keeps Send off. It
+// never edits the text (threat model, T-4).
 
 import { hiddenInText, showsSomething, spelledOut } from "@askstage/contract";
 import { say } from "./dom.ts";

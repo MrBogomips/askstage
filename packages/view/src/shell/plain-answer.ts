@@ -10,6 +10,7 @@ import {
   type PlainValue,
   readJsonValue,
 } from "@askstage/contract";
+import { hiddenWords, nothingShows } from "./hidden-words.ts";
 
 export type PlainAnswer = { readonly value: PlainValue; readonly summary: string };
 
@@ -24,10 +25,11 @@ const cut = (text: string, max: number): string => {
 const JOINERS = new Set(["\u200c", "\u200d", "\ufe0f"]);
 
 /**
- * The text on one line, without the characters the one-line rule refuses: a right-to-left mark
- * from the keyboard or a flag's tag characters would otherwise make the session refuse the summary,
- * and the user could not see what to change. The value keeps the text as typed, and the value view
- * spells them out.
+ * The text on one line, without the characters the one-line rule refuses. A text that holds a
+ * character that does not show never becomes a value (`readPlain` stops it and the form says so),
+ * so what is left to take out is what a text may hold and a summary may not: a subdivision flag's
+ * tag sequence, which the text rule keeps with its flag. The value keeps the text as typed, and the
+ * value view spells such characters out.
  */
 const shownOf = (text: string): string =>
   text
@@ -60,17 +62,25 @@ export const plainAnswer = (
 };
 
 /**
- * What the form may hand over: its answer, or `tooLong` when the value would pass the limit the
- * session holds every value to (page contract, section 5.2), which also keeps the board message under
- * the socket's. The text is never cut: the form keeps it and says so. A text longer than the limit
- * is too long without being read, whatever its size.
+ * What the form may hand over: its answer, `tooLong` when the value would pass the limit the
+ * session holds every value to (page contract, section 5.2), which also keeps the board message
+ * under the socket's, or `hidden` with the line that names why the text cannot go: it holds a
+ * character that does not show, or nothing that shows (section 3; the session refuses such a text
+ * whole). The text is never cut or edited: the form keeps it and says so. A text longer than the
+ * limit is too long without being read, whatever its size. A question with no free answer has no
+ * text to read.
  */
 export const readPlain = (
   plain: PlainQuestion,
   chosen: ReadonlySet<string>,
   free: string,
-): { readonly answer: PlainAnswer | null } | { readonly tooLong: true } => {
+):
+  | { readonly answer: PlainAnswer | null }
+  | { readonly tooLong: true }
+  | { readonly hidden: string } => {
   if (free.length > PAGE_LIMITS.valueChars) return { tooLong: true };
+  const hidden = plain.free === false ? undefined : (hiddenWords(free) ?? nothingShows(free, true));
+  if (hidden !== undefined) return { hidden };
   const answer = plainAnswer(plain, chosen, free);
   return answer !== null && !readJsonValue(answer.value).ok ? { tooLong: true } : { answer };
 };

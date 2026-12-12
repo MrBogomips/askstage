@@ -20,6 +20,8 @@ describe("noteProblem", () => {
     "line one\nline two\n\tindented",
     "Done ❤️",
     "\u{1f469}‍\u{1f4bb} wrote it",
+    // A subdivision flag: England, Scotland and Wales are a black flag and its tag sequence.
+    "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F} \u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}",
     "n".repeat(2_000),
     "日本語のメモ",
   ])("accepts %j", (text) => {
@@ -43,6 +45,14 @@ describe("noteProblem", () => {
     ["a joiner between letters", "a\u200db"],
     ["a selector after a letter", "a\ufe0f"],
     ["a joiner after an emoji and no emoji after it", "\u{1f469}\u200d"],
+    ["a tag character after a word", "ok\u{E0041}"],
+    ["tag characters after a flag with no cancel tag", "\u{1F3F4}\u{E0067}\u{E0062}"],
+    ["tag characters after another emoji, with a cancel tag", "\u{1F600}\u{E0067}\u{E007F}"],
+    ["tag characters after a flag's own sequence", "\u{1F3F4}\u{E0067}\u{E007F}\u{E0041}"],
+    [
+      "a made-up subdivision flag that spells words",
+      "\u{1F3F4}\u{E0068}\u{E0069}\u{E0064}\u{E0065}\u{E007F}",
+    ],
   ])("refuses %s", (_name, text) => {
     expect(typeof problem(text)).toBe("string");
   });

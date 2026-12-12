@@ -197,6 +197,47 @@ describe("the plain question", () => {
     );
   });
 
+  test("a text with a character that does not show is noted, kept and never handed over; removing it hands it over", () => {
+    const changes: Change[] = [];
+    const overLong = new OverLongMemory();
+    const root = form(true, { changes, overLong });
+    window.document.body.append(root as never);
+    const free = part(root, "plain-free") as HTMLTextAreaElement;
+    free.value = "ok\u200B";
+    free.dispatchEvent(event("input"));
+    // The line comes with the key, before the pause; nothing is handed over while it stands.
+    const note = part(root, "plain-note");
+    expect(note.hidden).toBe(false);
+    expect(note.textContent).toBe(
+      "Holds a character that does not show: \u27E8U+200B\u27E9. Remove it to send.",
+    );
+    free.dispatchEvent(event("change"));
+    expect(changes.map((change) => change.answer)).toEqual([null]);
+    expect(free.value).toBe("ok\u200B");
+    expect(overLong.of("q", 1)?.free).toBe("ok\u200B");
+    free.value = "ok";
+    free.dispatchEvent(event("input"));
+    expect(note.hidden).toBe(true);
+    free.dispatchEvent(event("change"));
+    expect(changes.at(-1)?.answer).toMatchObject({ value: { options: [], text: "ok" } });
+    expect(overLong.of("q", 1)).toBeUndefined();
+    root.remove();
+  });
+
+  test("text carried across a drawing with a character that does not show is noted when drawn", () => {
+    const root = plainForm({
+      question: { id: "q", wording: 1, title: "Retention", plain: { text: "?", free: true } },
+      held: { options: [], text: "fine" },
+      readOnly: false,
+      overLong: new OverLongMemory(),
+      typed: "fine\u{E0041}",
+      changed: () => undefined,
+    });
+    expect(part(root, "plain-note").hidden).toBe(false);
+    expect(part(root, "plain-note").textContent).toContain("U+E0041");
+    expect((part(root, "plain-free") as HTMLTextAreaElement).value).toBe("fine\u{E0041}");
+  });
+
   test("shows the answer held: the option chosen and the text typed", () => {
     const root = form(true, { held: { options: ["b"], text: "plus" } });
     expect(options(root).map((o) => o.getAttribute("aria-pressed"))).toEqual(["false", "true"]);

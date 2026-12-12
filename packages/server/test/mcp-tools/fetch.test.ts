@@ -235,10 +235,12 @@ describe("the largest question and the largest answer", () => {
     const base = JSON.stringify({ id: "plan", title: "Plan", plain: { text: "" } }).length;
     return { text: "\u0001".repeat(Math.floor((PAGE_LIMITS.questionChars - base) / 6)) };
   };
-  // A plain answer of the size bound: free text only, escaped at the most.
+  // A plain answer of the size bound: free text only, escaped at the most. The session refuses a
+  // control character in the user's text, so the most a quote, a backslash or a line break escapes
+  // to is two characters.
   const largestValue = () => {
     const base = JSON.stringify({ options: [], text: "" }).length;
-    return { options: [], text: "\u0001".repeat(Math.floor((PAGE_LIMITS.valueChars - base) / 6)) };
+    return { options: [], text: '"'.repeat(Math.floor((PAGE_LIMITS.valueChars - base) / 2)) };
   };
 
   const fetched = async (plain: Plain, value: { options: string[]; text: string }) => {

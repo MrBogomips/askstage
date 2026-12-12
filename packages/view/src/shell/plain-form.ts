@@ -6,6 +6,7 @@
 import type { BoardQuestion, PlainQuestion } from "@askstage/contract";
 import { PAGE_LIMITS } from "@askstage/contract";
 import { el, say, theirs } from "./dom.ts";
+import { hiddenTitle } from "./hidden-words.ts";
 import type { Citations } from "./links/cite.ts";
 import { textOf } from "./links/cite.ts";
 import { type Child, renderMarkdown } from "./links/markdown.ts";
@@ -133,24 +134,40 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
   };
   markUnsent();
   const buttons: HTMLButtonElement[] = [];
-  const tooLong = el("p", { "data-shell": "plain-note", class: "as-warn", role: "status" });
-  tooLong.hidden = true;
+  const note = el("p", { "data-shell": "plain-note", class: "as-warn", role: "status" });
+  note.hidden = true;
   const tooLongText = `Too long: not saved. An answer is at most ${PAGE_LIMITS.valueChars.toLocaleString("en")} characters as the agent receives it. Shorten it to save it.`;
-  if (kept !== undefined) say(tooLong, tooLongText);
+  // What the note says of a reading that cannot go to the session: too long, or a text with a
+  // character that does not show (or nothing that shows). Its title lists every such character.
+  const noteOf = (reading: ReturnType<typeof readPlain>): string | undefined => {
+    if ("tooLong" in reading) return tooLongText;
+    if ("hidden" in reading) return reading.hidden;
+    return undefined;
+  };
+  let hiddenShown = false;
+  const showNote = (reading: ReturnType<typeof readPlain>): void => {
+    say(note, noteOf(reading));
+    note.title = "hidden" in reading ? hiddenTitle(free.value) : "";
+    hiddenShown = "hidden" in reading;
+  };
+  // Text the box holds when it is drawn (kept, or carried across a drawing) is read as typed text is:
+  // one that holds a character that does not show gets its line from the start.
+  if (free.value !== "") showNote(readPlain(plain, chosen, free.value));
   const changed = () => {
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(chosen.has(button.dataset.option ?? "")));
     }
     const reading = readPlain(plain, chosen, free.value);
-    // An answer over the limit is never handed over, and its text is never cut or erased: the form
-    // keeps it, says so, and the session holds no answer for it until the text is short enough.
-    const answer = "tooLong" in reading ? null : reading.answer;
-    say(tooLong, "tooLong" in reading ? tooLongText : undefined);
+    // An answer over the limit, or with a character that does not show, is never handed over, and
+    // its text is never cut, edited or erased: the form keeps it, says so, and the session holds no
+    // answer for it until the text is short enough and clean.
+    const answer = "answer" in reading ? reading.answer : null;
+    showNote(reading);
     options.overLong.set(
       question.id,
-      "tooLong" in reading
-        ? { wording: question.wording, chosen: [...chosen], free: free.value }
-        : undefined,
+      "answer" in reading
+        ? undefined
+        : { wording: question.wording, chosen: [...chosen], free: free.value },
     );
     typedNotHandedOver = false;
     const handed = options.changed(answer, plainKeyOf(question, answer?.value ?? null));
@@ -234,6 +251,10 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
       clearTimeout(typing);
       typedNotHandedOver = true;
       markUnsent();
+      // The line for a character that does not show is live, as the other composers' is: it comes
+      // with the key, while the answer itself still waits for the pause.
+      const reading = readPlain(plain, chosen, free.value);
+      if ("hidden" in reading || hiddenShown) showNote(reading);
       // A form no longer on screen hands nothing over: leaving the box already did, on `change`.
       typing = setTimeout(() => {
         if (box.isConnected) changed();
@@ -250,7 +271,7 @@ export const plainForm = (options: PlainFormOptions): HTMLElement => {
         "Or write your own answer",
       ),
       free,
-      tooLong,
+      note,
     );
   }
   return box;
