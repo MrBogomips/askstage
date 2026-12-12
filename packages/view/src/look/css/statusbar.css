@@ -23,6 +23,7 @@
 }
 
 .as-statusbar-where {
+  flex: 0 100 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -35,7 +36,8 @@
 }
 
 .as-version-host {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .as-statusbar .as-version-button {
@@ -50,8 +52,14 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  max-width: 100%;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* The version stays whole; the update state's words are cut at the end of a narrow bar. */
+.as-version-button > * {
+  flex: none;
 }
 
 .as-version-button:hover {
@@ -63,24 +71,37 @@
   font-size: 13px;
 }
 
-.as-update {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.as-statusbar .as-update {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding-left: 6px;
   border-left: 1px solid var(--line);
+}
+
+.as-update > .as-icon {
+  vertical-align: -2px;
 }
 
 .as-update[data-state="newer"] {
   color: var(--warn);
 }
 
-/* The popover stands above the bar, not below it, and keeps the Help menu's width. */
+/* The popover stands above the bar, not below it, and keeps the Help menu's width and the menus' own
+   type, not the bar's. */
 .as-menu.as-version-menu {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  letter-spacing: normal;
   top: auto;
   bottom: calc(100% + 6px);
   width: 296px;
   max-height: calc(100dvh - 48px);
+}
+
+.as-version-newer {
+  color: var(--warn);
 }
 
 @media (max-height: 519.98px) {

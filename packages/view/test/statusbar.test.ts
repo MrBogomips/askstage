@@ -50,6 +50,11 @@ describe("the status bar", () => {
     expect(words(part("update"))).toBe(`● ${UPDATE_WORDS.restart("1.5.0")}`);
     expect(words(part("update"))).toBe("● 1.5.0 installed · restart the session");
     expect(part("version-how").textContent).toBe(CHECKED_WORDS.compared);
+    // The popover says it whole, for a bar that cuts it.
+    expect(part("version-newer").hidden).toBe(false);
+    expect(part("version-newer").textContent).toBe(
+      "Version 1.5.0 is installed on this machine. Restart the session to run it.",
+    );
   });
 
   test("nothing newer says up to date, with the tooltip", () => {
@@ -67,6 +72,7 @@ describe("the status bar", () => {
     bar.update(undefined);
     expect(part("update").hidden).toBe(true);
     expect(part("update").textContent).toBe("");
+    expect(part("version-newer").hidden).toBe(true);
     expect(part("version-how").textContent).toBe(
       "Not checked: the plugin's folder could not be read.",
     );

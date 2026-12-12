@@ -17,6 +17,8 @@ export const UPDATE_WORDS = {
   current: "up to date",
   tip: "Nothing newer on this machine",
   restart: (version: string) => `${version} installed · restart the session`,
+  popover: (version: string) =>
+    `Version ${version} is installed on this machine. Restart the session to run it.`,
 } as const;
 
 /** How the state was found, in the popover. */
@@ -72,6 +74,10 @@ export class StatusBar {
         ` ${UPDATE_WORDS.restart(update.version)}`,
       );
     }
+    // The bar may cut the restart message in a narrow window: the popover says it whole.
+    const newer = part("version-newer");
+    newer.hidden = update?.status !== "newer";
+    newer.textContent = update?.status === "newer" ? UPDATE_WORDS.popover(update.version) : "";
     part("version-how").textContent =
       update === undefined ? CHECKED_WORDS.unknown : CHECKED_WORDS.compared;
   }

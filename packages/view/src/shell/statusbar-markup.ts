@@ -17,6 +17,7 @@ export const STATUSBAR_MARKUP = `<footer data-shell="statusbar" class="as-status
     <button data-shell="version" class="as-version-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-version-menu"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> ${VERSION_SLOT}<span data-shell="update" class="as-update" hidden></span></button>
     <div data-shell="version-menu" id="as-version-menu" class="as-menu as-version-menu" role="menu" aria-label="AskStage version" hidden>
       <p class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> ${VERSION_SLOT}</p>
+      <p data-shell="version-newer" class="as-menu-text as-version-newer" hidden></p>
       <p data-shell="version-how" class="as-menu-text"></p>
       <div role="group" aria-label="Links">
         ${link("notes", RELEASE_NOTES_SLOT, "Release notes")}
