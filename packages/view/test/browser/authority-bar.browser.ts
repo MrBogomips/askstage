@@ -35,6 +35,10 @@ async function openProbe(label: string) {
 }
 
 /** The rollout row's marks and value as the review shows them; the review is closed again after. */
+// The row's marks as text: the origin's word and the "changed" tag, which sits after the title.
+const marksOf = async (row: ReturnType<Board["row"]>) =>
+  (await row.locator('[data-shell="origin"], [data-shell="mark"]').allTextContents()).join(" ");
+
 async function rowOf(board: Board) {
   await board.openReview();
   const row = board.row("rollout");
@@ -42,7 +46,7 @@ async function rowOf(board: Board) {
     open: await row
       .locator('[data-shell="value"]')
       .evaluate((node) => (node as HTMLDetailsElement).open),
-    marks: (await row.locator('[data-shell="marks"]').textContent()) ?? "",
+    marks: await marksOf(row),
     value: (await row.locator('[data-shell="value-text"]').textContent()) ?? "",
   };
   await board.part("list-cancel").click();
@@ -127,9 +131,7 @@ describe("D8: Send sends what the review shows", () => {
     await board.part("list-cancel").click();
     await board.page.locator('[data-shell="list-dialog"]').waitFor({ state: "detached" });
     await board.openReview();
-    expect(await board.row("rollout").locator('[data-shell="marks"]').textContent()).not.toContain(
-      CHANGED,
-    );
+    expect(await marksOf(board.row("rollout"))).not.toContain(CHANGED);
     await board.waitSendFree();
     await board.part("list-send").click();
     await until(

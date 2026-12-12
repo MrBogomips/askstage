@@ -320,6 +320,16 @@ describe("the compact review and its note for the agent (Issue #231)", () => {
     expect(((await events(ask)) as { type: string }[]).map((event) => event.type)).toEqual([
       "answer",
     ]);
+    // The blank text is let go with the Send: the next review has the note closed.
+    await board.select("retention");
+    await board.part("plain-free").click();
+    await board.page.keyboard.type("Seven days");
+    await until(async () => board.draftOf("retention") !== undefined, "the second draft");
+    await board.page.waitForTimeout(1_200);
+    await board.openReview();
+    expect(await board.part("note-box").isVisible()).toBe(false);
+    expect(await board.part("note-field").inputValue()).toBe("");
+    await board.part("list-cancel").click();
     await board.close();
   });
 

@@ -464,7 +464,8 @@ export class BoardExtras {
       ...(withNote ? { note } : {}),
     });
     if (reply.type === "done") {
-      if (withNote) this.#note = "";
+      // A Send from the review used the note, or it showed nothing and is let go.
+      if (note !== undefined) this.#note = "";
       say(part("send-note"), undefined);
       if (moveOn) {
         this.#hooks.sent(
