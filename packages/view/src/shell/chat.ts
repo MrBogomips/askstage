@@ -20,6 +20,7 @@ import {
 import { composerFoot, messageNode, targetRow, threadEmptyNode } from "./chat-parts.ts";
 import type { Reply, Request } from "./connection.ts";
 import { el, part, say, theirs } from "./dom.ts";
+import { guardHidden } from "./hidden-words.ts";
 import type { Board } from "./model.ts";
 import { mediaQueries, statusStandsIn } from "./narrow-model.ts";
 
@@ -41,6 +42,8 @@ export class ChatColumn {
   readonly #send: HTMLButtonElement;
   readonly #note: HTMLElement;
   readonly #askChange: HTMLButtonElement;
+  /** Keeps Send off while the text holds a character that does not show, and says which. */
+  readonly #guard: ReturnType<typeof guardHidden>;
   readonly #show: (questionId: string) => void;
   readonly #status: HTMLElement;
   readonly #statusText: HTMLElement;
@@ -95,6 +98,7 @@ export class ChatColumn {
       role: "status",
     });
     this.#note.hidden = true;
+    this.#guard = guardHidden(this.#text, this.#note, this.#send);
     this.#composer = el(
       "form",
       { "data-shell": "composer", class: "as-composer" },
@@ -285,7 +289,8 @@ export class ChatColumn {
 
   #submit(): void {
     const text = textToSend(this.#text.value);
-    if (text === undefined || this.#sending) return;
+    // The session would refuse it (reason `text`): the line under the box says what to remove.
+    if (text === undefined || this.#sending || this.#guard.blocked()) return;
     const board = this.#board;
     const target = this.#bound;
     const baseline =

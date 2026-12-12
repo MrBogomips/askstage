@@ -279,3 +279,57 @@ describe("what the talk keeps and what it does not resend", () => {
     expect(passages.moved("t-1", lines, "other")).toBe(true);
   });
 });
+
+describe("a message that holds a character that does not show (Issue #233)", () => {
+  const WORDS = "Holds a character that does not show: ⟨U+200B⟩. Remove it to send.";
+  const typeLive = (selector: string, value: string) => {
+    const field = one<HTMLTextAreaElement>(selector);
+    field.value = value;
+    field.dispatchEvent(new window.Event("input", { bubbles: true }) as unknown as Event);
+  };
+  const enter = (selector: string) =>
+    one(selector).dispatchEvent(
+      new window.KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      }) as unknown as Event,
+    );
+
+  test("the chat names it, sends nothing by button or Enter, keeps the text, and sends once it is removed", async () => {
+    await enlarged();
+    typeLive('[data-talk="text"]', "ok​code");
+    expect(one('[data-talk="note"]').hidden).toBe(false);
+    expect(one('[data-talk="note"]').textContent).toBe(WORDS);
+    expect(one('[data-talk="send"]').getAttribute("aria-disabled")).toBe("true");
+    one('[data-talk="send"]').click();
+    enter('[data-talk="text"]');
+    await later();
+    expect(sent).toEqual([]);
+    expect(one<HTMLTextAreaElement>('[data-talk="text"]').value).toBe("ok​code");
+    typeLive('[data-talk="text"]', "okcode");
+    expect(one('[data-talk="note"]').hidden).toBe(true);
+    one('[data-talk="send"]').click();
+    await later();
+    expect(sent).toMatchObject([{ type: "chat", text: "okcode" }]);
+  });
+
+  test("the passage's composer does the same", async () => {
+    await enlarged({});
+    choose(block(7));
+    one('[data-talk="ask-here"]').click();
+    typeLive('[data-talk="pop-text"]', "why​?");
+    const line = one('[data-talk="pop"] .as-warn');
+    expect(line.textContent).toBe(WORDS);
+    one('[data-talk="pop-send"]').click();
+    enter('[data-talk="pop-text"]');
+    await later();
+    expect(sent).toEqual([]);
+    expect(one('[data-talk="pop"]').hidden).toBe(false);
+    typeLive('[data-talk="pop-text"]', "why?");
+    expect(line.hidden).toBe(true);
+    one('[data-talk="pop-send"]').click();
+    await later();
+    expect(sent).toMatchObject([{ type: "chat", text: "why?" }]);
+  });
+});

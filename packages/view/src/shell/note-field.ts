@@ -4,8 +4,9 @@
 // edits it. Enter in the field is a new line: Cmd+Enter or Ctrl+Enter is the review's own key and
 // confirms through the Send button's click, with its hold and its rows in view (`answer-list.ts`).
 
-import { hiddenInNote, noteProblem, PAGE_LIMITS, spelledOut } from "@askstage/contract";
+import { PAGE_LIMITS } from "@askstage/contract";
 import { el } from "./dom.ts";
+import { hiddenTitle, hiddenWords } from "./hidden-words.ts";
 
 export const NOTE_OPEN_WORDS = "＋ Add a note for the agent";
 export const NOTE_LABEL = "Note for the agent (optional)";
@@ -20,23 +21,6 @@ export type NoteOptions = {
 
 /** The counter's words: the length in the unit the session counts, UTF-16 code units. */
 export const noteCount = (text: string): string => `${text.length} / ${PAGE_LIMITS.noteChars}`;
-
-/**
- * What the field says while the note holds a character that does not show, naming each as the value
- * view spells it, or none: the session refuses such a Send whole, so the review does not send it.
- */
-export const noteHiddenWords = (text: string): string | undefined => {
-  if (noteProblem(text, PAGE_LIMITS.noteChars) === undefined) return undefined;
-  const hidden = hiddenInNote(text);
-  if (hidden.length === 0) return undefined;
-  // One line, whatever the note holds: the first two, then how many more.
-  const named = spelledOut(hidden.slice(0, NAMED).join(" "));
-  const more = hidden.length > NAMED ? ` and ${hidden.length - NAMED} more` : "";
-  return `Holds a character that does not show: ${named}${more}. Remove it to send.`;
-};
-
-/** How many characters that do not show the line names; the rest are counted. */
-const NAMED = 2;
 
 /** The note's parts: the element to draw, and the words that keep Send off, if there are any. */
 export type NoteView = {
@@ -84,11 +68,11 @@ export const noteView = (options: NoteOptions, changed: () => void): NoteView =>
     field.focus();
   });
   const warn = (): void => {
-    const words = noteHiddenWords(field.value);
+    const words = hiddenWords(field.value);
     problem.hidden = words === undefined;
     problem.textContent = words ?? "";
     // The whole list, for a pointer resting on the line.
-    problem.title = words === undefined ? "" : spelledOut(hiddenInNote(field.value).join(" "));
+    problem.title = words === undefined ? "" : hiddenTitle(field.value);
     field.setAttribute("aria-invalid", String(words !== undefined));
   };
   field.addEventListener("input", () => {
@@ -100,6 +84,6 @@ export const noteView = (options: NoteOptions, changed: () => void): NoteView =>
   warn();
   return {
     element: el("div", { class: "as-note", "data-shell": "note" }, open, box),
-    problem: () => noteHiddenWords(field.value),
+    problem: () => hiddenWords(field.value),
   };
 };

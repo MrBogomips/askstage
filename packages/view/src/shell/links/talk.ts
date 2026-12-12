@@ -19,6 +19,7 @@ import { chatRefusalText, textToSend, threadDiff, threadKeys } from "../chat-mod
 import { messageNode } from "../chat-parts.ts";
 import type { Reply, Request } from "../connection.ts";
 import { el, say } from "../dom.ts";
+import { guardHidden } from "../hidden-words.ts";
 import {
   type FileThread,
   linesAt,
@@ -95,6 +96,9 @@ export class Talk {
   readonly #parts = talkParts();
   readonly #ask = askButton();
   readonly #pop = askPop();
+  /** The chat's composer and the passage's: each keeps Send off while its text holds a character that does not show. */
+  readonly #chatGuard = guardHidden(this.#parts.text, this.#parts.note, this.#parts.send);
+  readonly #popGuard = guardHidden(this.#pop.text, this.#pop.note, this.#pop.send);
   readonly #passages = new Passages();
   readonly #items = new Map<string, HTMLElement>();
   #keys: readonly string[] = [];
@@ -454,6 +458,7 @@ export class Talk {
     pop.quote.hidden = chosen.quote === undefined;
     pop.quote.textContent = chosen.quote ?? "";
     say(pop.note, undefined);
+    this.#popGuard.refresh();
     // Within the main part: the composer is 340 px wide at most and never over the side column.
     const room = ctx.main.getBoundingClientRect().width;
     const left = Math.max(8, Math.min(Number.parseInt(this.#ask.style.left, 10) || 8, room - 348));
@@ -468,6 +473,7 @@ export class Talk {
     this.#popping = undefined;
     this.#pop.element.hidden = true;
     this.#pop.text.value = "";
+    this.#popGuard.refresh();
     this.#unmark();
     this.#ask.hidden = true;
   }
@@ -479,6 +485,7 @@ export class Talk {
     const ctx = this.#context();
     const text = textToSend(this.#parts.text.value);
     if (ctx === undefined || text === undefined || this.#sending || this.#deps.closed()) return;
+    if (this.#chatGuard.blocked()) return;
     const place = this.#placeOf(ctx);
     const quote = this.#chosen?.quote;
     const about: AboutRequest | undefined =
@@ -519,7 +526,7 @@ export class Talk {
     const chosen = this.#popping;
     const text = textToSend(this.#pop.text.value);
     if (ctx === undefined || chosen === undefined || text === undefined) return;
-    if (this.#sending || this.#deps.closed()) return;
+    if (this.#sending || this.#deps.closed() || this.#popGuard.blocked()) return;
     const taken = new Set(threadsOf(this.#thread, ctx.link.file ?? "").map((thread) => thread.id));
     const id = newThreadId(taken, this.#deps.random ?? Math.random);
     const about: AboutRequest = {
