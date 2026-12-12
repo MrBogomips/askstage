@@ -3,6 +3,29 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.6.0
+
+### Added
+
+- **Zoom a page** from its head line: **−** and **+** step from 40% to 200%, the percentage goes
+  back to 100%, and **Width** and **Whole page** fit the page to its frame. The page is scaled as a
+  whole and its file never changes; the scale stays with the page for as long as the board is
+  loaded. Width and Whole page need the page to report its size, which the plugin's pages do (page
+  contract 1.11).
+
+### Changed
+
+- **Characters you cannot see are named before they reach the agent** in a chat message, from every
+  composer, in a decline's reason and in a plain question's free answer, as the review's note
+  already did: a line names each one, spelled out, and nothing is sent until you remove it. Line
+  breaks, tabs and emoji, the joined ones and the England, Scotland and Wales flags included, are
+  kept (page contract 1.10).
+
+### Fixed
+
+- A joiner or an emoji's variation selector beside a line break or a tab no longer passes as part
+  of an emoji in the review's note.
+
 ## 1.5.0
 
 ### Added

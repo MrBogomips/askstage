@@ -39,11 +39,22 @@ addEventListener("message", (event) => {
   }
 });
 // … build the page, define render() …
+let sizeTimer = 0; // the content's size, for the user's "Width" and "Whole page": at most one in 250 ms
+const postSize = () => {
+  if (sizeTimer) return;
+  sizeTimer = setTimeout(() => {
+    sizeTimer = 0;
+    const root = document.documentElement;
+    say({ type: "size", width: root.scrollWidth, height: root.scrollHeight });
+  }, 250);
+};
+if (typeof ResizeObserver !== "undefined") new ResizeObserver(postSize).observe(document.documentElement);
 render();
 say({ type: "ready" });
+postSize();
 ```
 
-`say` is the whole helper: the shell serves no library, so a page carries its own copy. Call `answer` only from the click handler of a confirm control (below).
+`say` is the whole helper: the shell serves no library, so a page carries its own copy. Call `answer` only from the click handler of a confirm control (below). `size` is the page's content size in CSS pixels, posted after `ready` and on every change; the shell uses it only when the user presses "Width" or "Whole page" in the zoom control of the page's head, to scale the frame. A page that does not post it leaves those two buttons off. Post no other numbers than the two, each from 1 to 100,000; a message with another field is dropped.
 
 ## What the shell sends
 

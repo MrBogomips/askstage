@@ -154,7 +154,19 @@
   }
 
   render();
+  // The content's size, for the user's "Width" and "Whole page" (contract 5.8): after `ready` and on every change, at most every 250 ms.
+  let sizeTimer = 0;
+  const postSize = () => {
+    if (sizeTimer) return;
+    sizeTimer = setTimeout(() => {
+      sizeTimer = 0;
+      const root = document.documentElement;
+      say({ type: "size", width: root.scrollWidth, height: root.scrollHeight });
+    }, 250);
+  };
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(postSize).observe(document.documentElement);
   say({ type: "ready" });
+  postSize();
 </script>
 </body>
 </html>
