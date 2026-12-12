@@ -7,7 +7,6 @@ import {
   type AboutRequest,
   aboutProblem,
   isOneLine,
-  isText,
   type Json,
   kindReadsHere,
   noteProblem,
@@ -16,6 +15,7 @@ import {
   type RefusalReason,
   readJsonValue,
   type UserEvent,
+  userTextProblem,
 } from "@askstage/contract";
 import {
   type Body,
@@ -251,8 +251,10 @@ const settle = (
       );
     }
   }
-  if (reason !== undefined && !isText(reason, PAGE_LIMITS.reasonChars)) {
-    return refuse("reason", `a reason is 1 to ${PAGE_LIMITS.reasonChars} characters`);
+  // The reason is the user's own text to the agent: the rule of a note and of a chat message.
+  if (reason !== undefined) {
+    const problem = userTextProblem(reason, PAGE_LIMITS.reasonChars, "a reason");
+    if (problem !== undefined) return refuse("reason", problem);
   }
   const next = copyBody(body);
   const groups: Unlogged[][] = [];
@@ -308,9 +310,9 @@ const chat = (
   command: Extract<ShellCommand, { kind: "chat" }>,
   context: ShellContext,
 ): ShellResult => {
-  if (!isText(command.text, PAGE_LIMITS.chatChars)) {
-    return refuse("text", `a message is 1 to ${PAGE_LIMITS.chatChars} characters`);
-  }
+  // The message is the user's own text and reaches the agent as such: nothing that does not show.
+  const wrong = userTextProblem(command.text, PAGE_LIMITS.chatChars, "a message");
+  if (wrong !== undefined) return refuse("text", wrong);
   const { questionId, change } = command;
   if (questionId !== undefined && questionOf(body, questionId) === undefined) {
     return refuse("unknown-question", UNKNOWN);

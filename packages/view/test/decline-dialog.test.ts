@@ -238,3 +238,70 @@ describe("closing it", () => {
     expect(told).toBe(1);
   });
 });
+
+describe("a reason that holds a character that does not show", () => {
+  const typed = (value: string) => {
+    const field = part("decline-reason") as HTMLInputElement;
+    field.value = value;
+    field.dispatchEvent(new window.Event("input", { bubbles: true }) as unknown as Event);
+  };
+
+  test("is named on a line, keeps Decline n off, button and Enter, and declines once it is removed", async () => {
+    const settled = dialog.ask(INFO);
+    advance(1_000);
+    const confirm = part("decline-confirm");
+    const line = part("decline-problem");
+    expect(line.hidden).toBe(true);
+    expect(confirm.getAttribute("aria-disabled")).toBe("false");
+    typed("not​ mine");
+    expect(line.hidden).toBe(false);
+    expect(line.textContent).toBe(
+      "Holds a character that does not show: ⟨U+200B⟩. Remove it to send.",
+    );
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
+    confirm.click();
+    key("Enter");
+    expect((part("decline-dialog") as HTMLDialogElement).open).toBe(true);
+    expect(told).toBe(0);
+    // The text is the user's: it is never edited.
+    expect((part("decline-reason") as HTMLInputElement).value).toBe("not​ mine");
+    typed("not mine");
+    expect(line.hidden).toBe(true);
+    expect(confirm.getAttribute("aria-disabled")).toBe("false");
+    confirm.click();
+    expect(await settled).toEqual({ reason: "not mine" });
+  });
+
+  test("a reason of blank letters only is named, declines nothing, and spaces alone are no reason", async () => {
+    const settled = dialog.ask(INFO);
+    advance(1_000);
+    const confirm = part("decline-confirm");
+    typed("\u2800\ufffc");
+    expect(part("decline-problem").textContent).toBe(
+      "Holds nothing that shows. Type some words, or leave it empty.",
+    );
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
+    confirm.click();
+    key("Enter");
+    expect((part("decline-dialog") as HTMLDialogElement).open).toBe(true);
+    expect(told).toBe(0);
+    // Spaces alone are no reason: it declines with none, as before.
+    typed("   ");
+    expect(part("decline-problem").hidden).toBe(true);
+    confirm.click();
+    expect(await settled).toEqual({});
+  });
+
+  test("the hold's end does not arm Decline n while the line stands, and a new opening starts clean", async () => {
+    void dialog.ask(INFO);
+    typed("a‮b");
+    advance(1_000);
+    expect(part("decline-confirm").getAttribute("aria-disabled")).toBe("true");
+    key("Escape", "keydown");
+    (part("decline-dialog") as HTMLDialogElement).close();
+    await later();
+    void dialog.ask(INFO);
+    expect(part("decline-problem").hidden).toBe(true);
+    expect((part("decline-reason") as HTMLInputElement).value).toBe("");
+  });
+});

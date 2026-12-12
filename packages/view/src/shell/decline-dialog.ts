@@ -7,6 +7,7 @@
 // click or the key, once for each opening (`legend.ts` does the same).
 
 import { el, theirs } from "./dom.ts";
+import { guardHidden } from "./hidden-words.ts";
 import { leavePage } from "./leave-page.ts";
 import { type HoldClock, LINK_HOLD_MS, systemHoldClock } from "./links/hold.ts";
 
@@ -31,6 +32,9 @@ type DeclineParts = {
   readonly text: HTMLElement;
   readonly list: HTMLElement;
   readonly reason: HTMLInputElement;
+  /** The line that names a character that does not show in the reason: the session would refuse it. */
+  readonly problem: HTMLElement;
+  readonly guard: ReturnType<typeof guardHidden>;
   readonly confirm: HTMLButtonElement;
   readonly cancel: HTMLButtonElement;
 };
@@ -77,6 +81,7 @@ export class DeclineDialog {
     );
     parts.confirm.textContent = `Decline ${n}`;
     parts.reason.value = "";
+    parts.guard.refresh();
     this.#hold();
     this.#told = false;
     // A dialog still open from before is not opened twice: it settles as cancelled first.
@@ -109,9 +114,14 @@ export class DeclineDialog {
     this.#cancelTimer();
     this.#until = this.#clock.now() + LINK_HOLD_MS;
     confirm?.setAttribute("aria-disabled", "true");
-    this.#cancelTimer = this.#clock.after(LINK_HOLD_MS, () => {
-      confirm?.setAttribute("aria-disabled", "false");
-    });
+    this.#cancelTimer = this.#clock.after(LINK_HOLD_MS, () => this.#arm());
+  }
+
+  /** "Decline n" is off inside the hold and while the reason holds a character that does not show. */
+  #arm(): void {
+    const parts = this.#parts;
+    if (parts === undefined) return;
+    parts.confirm.setAttribute("aria-disabled", String(this.#held() || parts.guard.blocked()));
   }
 
   #finish(declined: Declined): void {
@@ -129,6 +139,8 @@ export class DeclineDialog {
   /** "Decline n" or Enter: nothing happens inside the hold, in the handler too. */
   #confirm(): void {
     if (this.#held() || this.#parts === undefined || this.#dialog === undefined) return;
+    // The session would refuse the reason: the line under the field names what to remove.
+    if (this.#parts.guard.blocked()) return;
     const reason = this.#parts.reason.value.trim();
     this.#dialog.close();
     this.#finish(reason === "" ? {} : { reason });
@@ -157,6 +169,12 @@ export class DeclineDialog {
       maxlength: "500",
       placeholder: "Reason (optional)",
     });
+    const problem = el("p", {
+      "data-shell": "decline-problem",
+      class: "as-warn as-note-problem as-decline-problem",
+      role: "status",
+      hidden: "",
+    });
     const cancel = el(
       "button",
       { "data-shell": "decline-cancel", class: "as-btn", type: "button" },
@@ -182,9 +200,14 @@ export class DeclineDialog {
           el("label", { class: "as-free-label", for: REASON_ID }, "Why you decline (optional)"),
           reason,
         ),
-        el("div", { class: "as-dialog-actions" }, cancel, confirm),
+        // The warning stands at the start of the buttons' row, on one line: it never moves them.
+        el("div", { class: "as-dialog-actions" }, problem, cancel, confirm),
       ),
     );
+    const guard = guardHidden(reason, problem, undefined, {
+      changed: () => this.#arm(),
+      emptyAllowed: true,
+    });
     confirm.addEventListener("click", () => this.#confirm());
     cancel.addEventListener("click", () => this.#cancelled());
     // A held key never acts (threat model, T-4): a repeat of Enter must not decline once the hold
@@ -211,7 +234,7 @@ export class DeclineDialog {
     });
     document.body.append(dialog);
     this.#dialog = dialog;
-    this.#parts = { title, text, list, reason, confirm, cancel };
+    this.#parts = { title, text, list, reason, problem, guard, confirm, cancel };
     return this.#parts;
   }
 }

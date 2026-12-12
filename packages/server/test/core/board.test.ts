@@ -170,6 +170,76 @@ describe("postpone, decline, chat", () => {
   });
 });
 
+describe("a chat message and a decline reason hold the note's rule", () => {
+  test.each([
+    ["a zero-width space", "ok\u200bnote"],
+    ["a tag character", "ok\u{e0041}\u{e0042}"],
+    ["a right-to-left override", "ok \u202eevil"],
+    ["a stray joiner", "ok\u200dnote"],
+    ["a byte-order mark", "\ufeffnote"],
+    ["only spaces", "  \n "],
+    ["a joiner after a line break", "ok \u{1f600}\n\u200d\u{1f600}"],
+    ["a joiner before a line break", "\u{1f600}\u200d\n\u{1f600}"],
+    ["a selector after a line break", "ok \u{1f600}\n\ufe0f"],
+    ["a selector after a tab, before a keycap's mark", "1\t\ufe0f\u20e3"],
+    ["joiners between tabs", "\u{1f600}\t\u200d\u{1f600}\t\u{1f600}\t\u200d\u{1f600}"],
+  ])("a message with %s is refused as text, changing and logging nothing", async (_name, text) => {
+    const { core, askId, heard } = await created();
+    expect(core.shellCommand(askId, { kind: "chat", text })).toMatchObject({
+      ok: false,
+      refusal: "text",
+    });
+    expect(
+      core.shellCommand(askId, { kind: "chat", questionId: "region", change: true, text }),
+    ).toMatchObject({ ok: false, refusal: "text" });
+    expect(heard).toEqual([]);
+    expect(core.read(askId, `${core.epoch}.0`)).toMatchObject({ events: [] });
+    // The same message without it goes through.
+    expect(eventsOf(core.shellCommand(askId, { kind: "chat", text: "ok note" }))).toHaveLength(1);
+  });
+
+  test("a refusal names the problem, and line breaks, tabs and an emoji pass as written", async () => {
+    const { core, askId } = await created();
+    const refused = core.shellCommand(askId, { kind: "chat", text: "a\u200bb" });
+    expect(refused).toMatchObject({
+      ok: false,
+      refusal: "text",
+      detail: "a message holds a character that does not show or that reorders the text",
+    });
+    const text = "line one\n\tindented\nDone \u2764\ufe0f \u{1f469}\u200d\u{1f4bb}";
+    expect(eventsOf(core.shellCommand(askId, { kind: "chat", text }))[0]).toMatchObject({
+      type: "chat",
+      text,
+    });
+  });
+
+  test("a reason with a character that does not show is refused as reason, changing nothing", async () => {
+    const { core, askId, heard } = await created();
+    draft(core, askId, "region");
+    heard.length = 0;
+    for (const reason of [
+      "no\u200bpe",
+      "no\u{e0041}",
+      "no\u202epe",
+      "no\u200dpe",
+      "ok \u{1f600}\n\u200d\u{1f600}",
+      "ok \u{1f600}\n\ufe0f",
+      "1\t\ufe0f\u20e3",
+    ]) {
+      expect(
+        core.shellCommand(askId, { kind: "decline", questionId: "region", reason }),
+      ).toMatchObject({ ok: false, refusal: "reason" });
+    }
+    expect(heard).toEqual([]);
+    expect(core.read(askId, `${core.epoch}.0`)).toMatchObject({ events: [] });
+    expect(draftNumber(core, askId, "region")).toBeDefined();
+    const reason = "Not mine \u2764\ufe0f\nto decide";
+    expect(
+      eventsOf(core.shellCommand(askId, { kind: "decline", questionId: "region", reason })),
+    ).toMatchObject([{ type: "declined", reason }]);
+  });
+});
+
 describe("a draft's value and summary", () => {
   test("a summary that is not one line, and a value that breaks the limits, are refused", async () => {
     const { core, askId, heard } = await created();

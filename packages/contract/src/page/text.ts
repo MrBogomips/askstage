@@ -56,31 +56,42 @@ export const isOneLine = (value: unknown, maxChars: number): value is string => 
   return !HIDDEN.test(value.replace(NEEDED, "")) && showsSomething(value);
 };
 
-/** The line break and the tab, which a note may hold and which do not show. */
-const NOTE_SPACE = /[\n\t]/g;
+/** The line break and the tab, which a text of the user's may hold and which do not show. */
+const USER_SPACE = /[\n\t]/g;
 
 /**
- * The characters of a note that do not show, each once, in the order they first appear: what
- * `noteProblem` refuses for, so that the shell can name them. The joiner and the variation selector
- * count only outside an emoji (`EMOJI_JOINS`); a line break and a tab never do.
+ * The characters of a text of the user's own (a note, a chat message, a decline reason) that do not
+ * show, each once, in the order they first appear: what `userTextProblem` refuses for, so that the
+ * shell can name them. The joiner and the variation selector count only outside an emoji
+ * (`EMOJI_JOINS`, applied to the text as written: a line break or a tab beside one does not make it
+ * belong to an emoji); a line break and a tab never count.
  */
-export const hiddenInNote = (value: string): readonly string[] => [
-  ...new Set(value.replace(NOTE_SPACE, "").replace(EMOJI_JOINS, "").match(HIDDEN_ALL) ?? []),
+export const hiddenInText = (value: string): readonly string[] => [
+  ...new Set(value.replace(EMOJI_JOINS, "").replace(USER_SPACE, "").match(HIDDEN_ALL) ?? []),
 ];
 
 /**
- * The first problem of a note that goes with a Send, as a sentence, or none: 1 to `maxChars` UTF-16
- * code units, no character that does not show or that changes how the rest reads (a line break and a
- * tab are kept; so are the joiner and the variation selector inside an emoji, and only there), and
- * something that shows. The note is the user's own text.
+ * The first problem of a text the user wrote for the agent, as a sentence, or none: 1 to `maxChars`
+ * UTF-16 code units, no character that does not show or that changes how the rest reads (a line
+ * break and a tab are kept; so are the joiner and the variation selector inside an emoji, and only
+ * there), and something that shows. `what` names the text in the sentence ("a note", "a message",
+ * "a reason"). One rule for every text the user hands the agent; the session process is the judge.
  */
-export const noteProblem = (value: unknown, maxChars: number): string | undefined => {
-  if (!isText(value, maxChars)) return `a note is 1 to ${maxChars} characters`;
-  if (hiddenInNote(value).length > 0) {
-    return "a note holds a character that does not show or that reorders the text";
+export const userTextProblem = (
+  value: unknown,
+  maxChars: number,
+  what: string,
+): string | undefined => {
+  if (!isText(value, maxChars)) return `${what} is 1 to ${maxChars} characters`;
+  if (hiddenInText(value).length > 0) {
+    return `${what} holds a character that does not show or that reorders the text`;
   }
-  return showsSomething(value) ? undefined : "a note holds nothing that shows";
+  return showsSomething(value) ? undefined : `${what} holds nothing that shows`;
 };
+
+/** The note that goes with a Send, held to the rule of `userTextProblem`. */
+export const noteProblem = (value: unknown, maxChars: number): string | undefined =>
+  userTextProblem(value, maxChars, "a note");
 
 /**
  * The text with each code point that does not show written out as `⟨U+XXXX⟩`, and each line break
