@@ -82,7 +82,7 @@ export type {
   StopOutcome,
   WhoAsked,
 } from "./push/ports.ts";
-export { UNKNOWN_VERSION_DIAGNOSTIC } from "./push/version.ts";
+export { compareVersions, UNKNOWN_VERSION_DIAGNOSTIC } from "./push/version.ts";
 // Snapshots: the port `snapshot` implements, its error, its data and the command's outcomes.
 export type { SnapshotOutcome } from "./snapshot/command.ts";
 export { type OpenAskView, SNAPSHOT_DATA_VERSION, type SnapshotData } from "./snapshot/gather.ts";

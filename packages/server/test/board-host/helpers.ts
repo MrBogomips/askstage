@@ -9,6 +9,7 @@ import {
   BOARD_PROTOCOL_VERSION,
   boardSocketProtocols,
   type LookMessage,
+  type PluginUpdate,
 } from "@askstage/contract";
 import WebSocket from "ws";
 import type { SocketLimits } from "../../src/board-host/boards.ts";
@@ -240,6 +241,8 @@ export const startHost = (
     look?: () => Promise<LookMessage | undefined>;
     /** Whether the activation screen shows, asked once for each connect; none by default. */
     activation?: () => boolean;
+    /** What the plugin versions on the machine say of the running one, asked once for each connect; none by default. */
+    update?: () => PluginUpdate | undefined;
     /** Where the picture route saves; without it the route names nothing. */
     pictures?: HostPictures;
     /** The preferences file's port; without it the preferences live in memory. */
@@ -295,6 +298,7 @@ export const startHost = (
     ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
     ...(options.look ? { look: options.look } : {}),
     ...(options.activation ? { activation: options.activation } : {}),
+    ...(options.update ? { update: options.update } : {}),
     ...(options.tickets ? { ticket: () => tickets.shift() ?? `r${crypto.randomUUID()}` } : {}),
     ...(options.now ? { now: options.now } : {}),
     ...(options.pictures ? { pictures: options.pictures } : {}),

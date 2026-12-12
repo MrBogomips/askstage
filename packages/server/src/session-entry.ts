@@ -5,6 +5,7 @@
 // it joins the Node bundle as ordinary code and reaches the session process as an option.
 
 import { release } from "node:os";
+import { fileURLToPath } from "node:url";
 import { lookFrom } from "@askstage/view/look";
 import { shellAssets } from "@askstage/view/shell-bundle" with { type: "macro" };
 import serverPackage from "../package.json" with { type: "json" };
@@ -28,6 +29,8 @@ export const startEntryPoint = (
     release: release(),
     cwd: callerFolder(process.env, process.cwd()),
     version: serverPackage.version,
+    // The bundle's own place, for the check of the plugin's other versions: not from the environment.
+    bundlePath: fileURLToPath(import.meta.url),
     process: processOf(process),
     pid: process.pid,
     parentPid: process.ppid,
