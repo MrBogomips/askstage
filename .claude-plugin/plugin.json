@@ -1,6 +1,6 @@
 {
   "name": "askstage",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "AskStage: a local stage on which an agent shows the user pages of questions and gets the answers back.",
   "license": "MIT",
   "mcpServers": {
