@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Board, startWorld, stopWorld, until, type World } from "./harness.ts";
+import { Board, shellSaid, sleep, startWorld, stopWorld, until, type World } from "./harness.ts";
 import { PAGES_FOLDER } from "./session.ts";
 
 const FIXTURES = join(import.meta.dir, "pages");
@@ -17,6 +17,7 @@ beforeAll(async () => {
   writeFileSync(join(world.session.project, "docs", "notes.md"), "# Notes\n");
   world.session.copyPage("sizing.html", join(FIXTURES, "sizing.html"));
   world.session.copyPage("confirming.html", join(FIXTURES, "confirming.html"));
+  world.session.copyPage("size-flood.html", join(FIXTURES, "size-flood.html"));
 });
 afterAll(async () => {
   await stopWorld(world);
@@ -31,10 +32,12 @@ const open = async (): Promise<Board> => {
     questions: [
       { id: "sized", title: "Sized", links: [{ name: "Notes", file: "docs/notes.md" }] },
       { id: "first", title: "No size" },
+      { id: "flood", title: "Floods", links: [{ name: "Notes", file: "docs/notes.md" }] },
     ],
     pages: [
       { file: `${PAGES_FOLDER}/sizing.html`, questions: ["sized"] },
       { file: `${PAGES_FOLDER}/confirming.html`, questions: ["first"] },
+      { file: `${PAGES_FOLDER}/size-flood.html`, questions: ["flood"] },
     ],
   });
   const board = await Board.open(world, ask);
@@ -113,5 +116,34 @@ describe("D13: the page's zoom", () => {
     expect(await board.text("zoom-percent")).toBe("100%");
     await board.part("zoom-in").click();
     await until(async () => (await board.text("zoom-percent")) === "110%", "one step in");
+  });
+
+  test("D13: sizes the contract refuses, and a burst of valid ones, tell nobody anything and move nothing", async () => {
+    const board = await open();
+    const frame = await board.pageFrame("flood");
+    await sleep(500);
+    const states = async () =>
+      (await shellSaid(frame)).filter((message) => message.type === "state").length;
+    const before = await states();
+    const commandsBefore = await commands(board);
+    // A size of 0, one with a field the message does not name, one with NaN: dropped, with no notice.
+    await frame.click("#bad");
+    await sleep(600);
+    expect((await board.refused()).count).toBe(0);
+    expect(await board.part("refused").isVisible()).toBe(false);
+    expect(await board.part("zoom-whole").getAttribute("aria-disabled")).toBe("true");
+    // Thirty valid ones in one burst: the last is kept, the fits turn on, and nothing else happens.
+    await frame.click("#burst");
+    await until(
+      async () => (await board.part("zoom-whole").getAttribute("aria-disabled")) === "false",
+      "the fits to turn on",
+    );
+    await sleep(600);
+    expect((await board.refused()).count).toBe(0);
+    expect(await board.part("refused").isVisible()).toBe(false);
+    expect(await states()).toBe(before);
+    expect(await board.text("zoom-percent")).toBe("100%");
+    expect(await commands(board)).toEqual(commandsBefore);
+    await board.close();
   });
 });
