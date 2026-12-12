@@ -1,0 +1,90 @@
+/*
+ * The status bar (EXPERIENCE.md, section 1, "Status bar"; Issue #229): one line of 24 px across the
+ * foot of the board. At the left where the board is reached, at the right the version and the update
+ * state; a click on the version opens a popover above it. It is the first part to give way: a window
+ * under 520 px high does not draw it. It shows at every width otherwise, and the version stays whole
+ * while the left words are cut.
+ */
+
+.as-statusbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size-adjust: none;
+  font-size: var(--text-label);
+}
+
+.as-statusbar-where {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Reached over the network, unencrypted (threat model, T-8): the same words as the header's, in `warn`. */
+.as-shell [data-network="lan"] .as-statusbar-where {
+  color: var(--warn);
+}
+
+.as-version-host {
+  flex: none;
+}
+
+.as-statusbar .as-version-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.as-version-button:hover {
+  color: var(--text);
+}
+
+.as-version-button .as-wordmark {
+  color: inherit;
+  font-size: 13px;
+}
+
+.as-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+}
+
+.as-update[data-state="newer"] {
+  color: var(--warn);
+}
+
+/* The popover stands above the bar, not below it, and keeps the Help menu's width. */
+.as-menu.as-version-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+  width: 296px;
+  max-height: calc(100dvh - 48px);
+}
+
+@media (max-height: 519.98px) {
+  .as-statusbar {
+    display: none;
+  }
+}

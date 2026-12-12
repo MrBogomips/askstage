@@ -48,6 +48,7 @@ import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
 import { isPageReason, RefusalTally, refusalNotice } from "./refusals.ts";
 import { SidesLayout } from "./sides-layout.ts";
+import { StatusBar } from "./statusbar.ts";
 import { themeOf } from "./tokens.ts";
 import { DRAFT_GAP_MS, Trickle } from "./trickle.ts";
 
@@ -120,6 +121,10 @@ export class Shell {
   readonly #pageCites: PageCites;
   /** The user's act behind a page's answer: one answer for each question (`page-act.ts`; Issue #211). */
   readonly #answerActs: AnswerActs;
+  /** The foot of the board: where it is reached and the version (`statusbar.ts`; Issue #229). */
+  readonly #statusBar: StatusBar;
+  /** The opening state's word on the update is drawn once, from the first state of the page. */
+  #updateNoted = false;
   /** Measures the closing notice's floor again (`notice-floor.ts`). */
   readonly #noticeFloor: () => void;
   /** Measures the header's type in the look's face again (`header-fit.ts`). */
@@ -151,6 +156,11 @@ export class Shell {
         state: (state) => {
           this.#state = state;
           this.#extras.noteActivation(state.activation);
+          // The update state belongs to the opening state: later states carry none, and a reload asks again.
+          if (!this.#updateNoted) {
+            this.#updateNoted = true;
+            this.#statusBar.update(state.update);
+          }
           feedPreferences(state.preferences);
           this.#advance();
           this.#render();
@@ -190,6 +200,10 @@ export class Shell {
     });
     // Over the network, in plain HTTP: the header says so (threat model, T-8).
     showNetwork(part("root"), part("network"), location.hostname);
+    this.#statusBar = new StatusBar({
+      hostname: location.hostname,
+      overlayClosed: () => this.#extras.overlayClosed(),
+    });
     bindPreferences(this.#connection);
     this.#chat = new ChatColumn(
       this.#connection,
