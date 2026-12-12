@@ -82,7 +82,7 @@ A shape never stands alone: the list also shows each state in words.
 - **Mode**: **Light**, **Dark** or **System**;
 - **Question list**: **Side**, **Top** or **Auto**;
 - **Animation**: on or off;
-- **Next question after Send**: off by default; when turned on, **Send** moves you to the next open or postponed question.
+- **Next question after an answer**: on by default; when you answer a question with one click (a single-choice option, or a page's confirm act that leaves none of its questions open), you move to the next open or postponed question after a moment. A **Send** moves nothing.
 
 ## <a id="themes" />Themes and modes
 
@@ -130,14 +130,14 @@ AskStage ignores any value it cannot use and applies the rest, showing "Token fi
 
 ## <a id="preferences" />Saved preferences
 
-AskStage remembers your theme, mode, question list layout, column widths, animation and **Next question after Send** setting across all projects. They are stored in `preferences.json`, inside `$XDG_CONFIG_HOME/askstage/` when `XDG_CONFIG_HOME` is an absolute path, or `~/.config/askstage/` otherwise.
+AskStage remembers your theme, mode, question list layout, column widths, animation and **Next question after an answer** setting across all projects. They are stored in `preferences.json`, inside `$XDG_CONFIG_HOME/askstage/` when `XDG_CONFIG_HOME` is an absolute path, or `~/.config/askstage/` otherwise.
 
 ### <a id="reset" />Editing or resetting your preferences
 
 Make sure no board is open before you edit or delete `preferences.json`. Deleting the file resets every preference.
 
 ```json
-{ "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on", "advance": "off" }
+{ "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on", "advance": "on" }
 ```
 
 If a value is out of range, AskStage falls back to its default and reports it in [diagnostics](/askstage/install/#diagnostics).

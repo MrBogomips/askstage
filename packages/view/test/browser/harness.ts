@@ -339,6 +339,9 @@ export async function controlPage(world: World): Promise<Page> {
   return page;
 }
 
+/** What the last board of a world left "Next question after an answer" at. */
+const advanceOf = new WeakMap<World, boolean>();
+
 const REQUEST_BASE = 100_000;
 let requestCount = REQUEST_BASE;
 
@@ -370,6 +373,13 @@ export class Board {
     options: {
       readonly held?: readonly string[];
       readonly before?: (page: Page) => Promise<void>;
+      /**
+       * "Next question after an answer" (Issue #230): off for every board of the tests, because the
+       * move it makes 400 ms after an answer takes the page's frame and the focus away; a test about
+       * the move opts in. The setting is kept per user, so the harness sets it when it differs from
+       * what the last board of the world left.
+       */
+      readonly advance?: boolean;
     } = {},
   ): Promise<Board> {
     const page = await world.context.newPage();
@@ -401,6 +411,11 @@ export class Board {
     });
     await page.goto(ask.board);
     await page.waitForSelector('[data-shell="question"]');
+    const want = options.advance === true;
+    if (want !== (advanceOf.get(world) ?? false)) {
+      advanceOf.set(world, want);
+      await board.request({ type: "preferences", set: { advance: want ? "on" : "off" } });
+    }
     return board;
   }
 

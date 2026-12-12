@@ -76,16 +76,16 @@ describe("the values", () => {
   test("a state that differs only in advance calls the listeners (Issue #91)", () => {
     const { feed, heard } = started();
     feed(dark);
-    feed({ ...dark, advance: "on" });
-    expect(heard.map((now) => now.advance)).toEqual(["off", "on"]);
+    feed({ ...dark, advance: "off" });
+    expect(heard.map((now) => now.advance)).toEqual(["on", "off"]);
   });
 
   test("a change of advance is applied at once and sent as the one key", async () => {
     const { store, feed, sent, done } = started();
     feed(dark);
-    const saved = store.set({ advance: "on" });
-    expect(store.current?.advance).toBe("on");
-    expect(sent).toEqual([{ type: "preferences", set: { advance: "on" } }]);
+    const saved = store.set({ advance: "off" });
+    expect(store.current?.advance).toBe("off");
+    expect(sent).toEqual([{ type: "preferences", set: { advance: "off" } }]);
     done();
     expect(await saved).toBe("saved");
   });

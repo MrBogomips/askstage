@@ -38,7 +38,7 @@ export const VIEW_MARKUP = `<span data-shell="view-host" class="as-menu-host as-
       <p data-shell="list-note" id="as-view-list-note" class="as-menu-text"></p>
       <div class="as-menu-rule" role="separator"></div>
       <button data-shell="animation" class="as-menu-item as-check-item" role="menuitemcheckbox" aria-checked="true" type="button"><span class="as-box" aria-hidden="true">${iconMarkup("check", "s")}</span><span>Animation</span></button>
-      <button data-shell="advance" class="as-menu-item as-check-item" role="menuitemcheckbox" aria-checked="false" type="button"><span class="as-box" aria-hidden="true">${iconMarkup("check", "s")}</span><span>Next question after Send</span></button>
+      <button data-shell="advance" class="as-menu-item as-check-item" role="menuitemcheckbox" aria-checked="false" type="button"><span class="as-box" aria-hidden="true">${iconMarkup("check", "s")}</span><span>Next question after an answer</span></button>
     </div>
   </span>`;
 

@@ -61,8 +61,6 @@ const extras = new BoardExtras({
   marks,
   holdCommands: () => commands.holdAgain(),
   read: () => undefined,
-  // The demo does not move the selection after a Send.
-  sent: () => undefined,
   // The demo has no collapsed chat.
   unread: () => undefined,
 });
