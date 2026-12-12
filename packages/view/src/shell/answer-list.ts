@@ -9,7 +9,7 @@ import type { AnswerMarks, BarRow } from "./answers.ts";
 import { el, say, theirs } from "./dom.ts";
 import { leavePage } from "./leave-page.ts";
 import { type Board, questionOf } from "./model.ts";
-import { type NoteOptions, noteView } from "./note-field.ts";
+import { type NoteOptions, type NoteView, noteView } from "./note-field.ts";
 import { UNSHOWN_NOTE } from "./notes.ts";
 import { type ProofDeps, SendProof } from "./review-proof.ts";
 import { barView } from "./views.ts";
@@ -140,10 +140,15 @@ export const askWithList = (options: ListOptions): Promise<string> => {
   const rowsBox = el("section", { class: "as-answers", "aria-label": "Answers" }, list);
   const sends: HTMLButtonElement[] = [];
   let proof: SendProof | undefined;
+  // The note holds a character that does not show: the session would refuse the whole Send, so a
+  // button that sends is off until the user removes it (Issue #231).
+  const noted: NoteView | undefined =
+    options.note === undefined ? undefined : noteView(options.note, () => draw());
+  const noteHeld = (): boolean => noted?.problem() !== undefined;
   // A button that sends stays clickable while it waits, so that the click can be answered; it keeps
   // its ink, dimmed.
   const draw = (): void => {
-    const waiting = proof !== undefined && (proof.held() || proof.unshown() > 0);
+    const waiting = noteHeld() || (proof !== undefined && (proof.held() || proof.unshown() > 0));
     for (const button of sends) button.setAttribute("aria-disabled", String(waiting));
     const standing = proof !== undefined && proof.unshown() > 0;
     if (!standing && note.textContent === UNSHOWN_NOTE) say(note, undefined);
@@ -168,6 +173,8 @@ export const askWithList = (options: ListOptions): Promise<string> => {
       });
     }
     button.addEventListener("click", () => {
+      // The note's own line says why: nothing happens, and nothing is sent.
+      if (action.needsAnswers === true && noteHeld()) return;
       if (action.needsAnswers === true && proof !== undefined) {
         // The second after the opening: the click does nothing at all, as it looks.
         if (proof.held()) return;
@@ -197,7 +204,7 @@ export const askWithList = (options: ListOptions): Promise<string> => {
       ...(options.intro === undefined ? [] : [el("p", {}, options.intro)]),
       rowsBox,
       leftOut,
-      ...(options.note === undefined ? [] : [noteView(options.note)]),
+      ...(noted === undefined ? [] : [noted.element]),
       note,
       el("div", { class: "as-dialog-actions" }, ...actions),
     ),

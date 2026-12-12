@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { noteProblem, PAGE_LIMITS, SCHEMA_IDS } from "../src/index.ts";
+import { hiddenInNote, noteProblem, PAGE_LIMITS, SCHEMA_IDS } from "../src/index.ts";
 import { validateAgainst } from "../src/validate.ts";
 
 // The note that goes with a Send (Issue #231): the user's own text, so a line break, a tab and what
@@ -64,5 +64,12 @@ describe("the note event", () => {
     ["a field it does not define", { ...event, questionId: "database" }],
   ])("refuses %s", (_name, bad) => {
     expect(validateAgainst(SCHEMA_IDS.noteEvent, bad).ok).toBe(false);
+  });
+});
+
+describe("hiddenInNote", () => {
+  test("names each character that does not show once, in order, and none that a note keeps", () => {
+    expect(hiddenInNote("a\u200bb\u202ec\u200b")).toEqual(["\u200b", "\u202e"]);
+    expect(hiddenInNote("line\n\tbreak \u2764\ufe0f \u{1f469}\u200d\u{1f4bb}")).toEqual([]);
   });
 });

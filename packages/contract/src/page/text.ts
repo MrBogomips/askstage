@@ -47,6 +47,14 @@ export const isOneLine = (value: unknown, maxChars: number): value is string => 
 const NOTE_SPACE = /[\n\t]/g;
 
 /**
+ * The characters of a note that do not show, each once, in the order they first appear: what
+ * `noteProblem` refuses for, so that the shell can name them.
+ */
+export const hiddenInNote = (value: string): readonly string[] => [
+  ...new Set(value.replace(NOTE_SPACE, "").replace(NEEDED, "").match(HIDDEN_ALL) ?? []),
+];
+
+/**
  * The first problem of a note that goes with a Send, as a sentence, or none: 1 to `maxChars` UTF-16
  * code units, no character that does not show or that changes how the rest reads (a line break and a
  * tab are kept; so are the zero-width joiners and the emoji variation selector, which an emoji
@@ -54,9 +62,9 @@ const NOTE_SPACE = /[\n\t]/g;
  */
 export const noteProblem = (value: unknown, maxChars: number): string | undefined => {
   if (!isText(value, maxChars)) return `a note is 1 to ${maxChars} characters`;
-  const rest = value.replace(NOTE_SPACE, "").replace(NEEDED, "");
-  if (HIDDEN.test(rest))
+  if (hiddenInNote(value).length > 0) {
     return "a note holds a character that does not show or that reorders the text";
+  }
   return showsSomething(value) ? undefined : "a note holds nothing that shows";
 };
 

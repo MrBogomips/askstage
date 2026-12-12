@@ -1010,6 +1010,11 @@ pre.as-value {
   font-size: var(--text-small);
 }
 
+.as-note-problem {
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
 .as-note-count {
   font-variant-numeric: tabular-nums;
 }

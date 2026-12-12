@@ -546,6 +546,39 @@ describe("the note for the agent in the review (Issue #231)", () => {
     await again;
   });
 
+  test("a note with a character that does not show says so, naming it, and the Send stays off until it is removed; the text is never altered", async () => {
+    const clock = fake();
+    clock.state.heights.set("q1", 80);
+    const pending = openReview(clock);
+    clock.advance(1_000);
+    opener().click();
+    const problem = () => doc.querySelector('[data-shell="note-problem"]') as HTMLElement;
+    const waiting = () => button("send").getAttribute("aria-disabled");
+    expect(problem().hidden).toBe(true);
+    expect(waiting()).toBe("false");
+    typed("fine\u200b text");
+    expect(problem().hidden).toBe(false);
+    expect(problem().textContent).toBe(
+      "Holds a character that does not show: ⟨U+200B⟩. Remove it to send.",
+    );
+    expect(field().value).toBe("fine\u200b text");
+    expect(waiting()).toBe("true");
+    // Neither the button nor the key sends it.
+    button("send").click();
+    confirmReview();
+    expect(dialog()).not.toBeNull();
+    // Two kinds are both named; an emoji with its selector is no problem.
+    typed("a\u200b b\u202e c\u200b \u2764\ufe0f");
+    expect(problem().textContent).toBe(
+      "Holds a character that does not show: ⟨U+200B⟩ ⟨U+202E⟩. Remove it to send.",
+    );
+    typed("fine text \u2764\ufe0f");
+    expect(problem().hidden).toBe(true);
+    expect(waiting()).toBe("false");
+    button("send").click();
+    expect(await pending).toBe("send");
+  });
+
   test("a list with no note option has none: the question before closing", async () => {
     const clock = fake();
     doc.body.innerHTML = "";
