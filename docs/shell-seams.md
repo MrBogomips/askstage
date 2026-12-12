@@ -440,7 +440,7 @@ The foot of the board: `statusbar` (`statusbar.ts`, markup in `statusbar-markup.
 
 ## 13. The page's zoom (Issue #155)
 
-The zoom control in the page frame's head (`zoom`, `page-zoom.ts`, the model in `zoom-model.ts`, sheet rules in `look/css/page-head.css` and `shell.css`) and the page contract's message `size` (contract 1.10, section 5.8).
+The zoom control in the page frame's head (`zoom`, `page-zoom.ts`, the model in `zoom-model.ts`, sheet rules in `look/css/page-head.css` and `shell.css`) and the page contract's message `size` (contract 1.11, section 5.8).
 
 - **The message.** `contract/src/page/size-message.ts` (`checkSizeMessage`, `PAGE_LIMITS.sizeMax`) is the shape check; `checkPageMessage` returns `size` as a message or refuses it with the reason `size`, which the shell counts in the console only (`#dropCite`) and tells no one. The shell keeps the last valid size of the slot (`PageZoom.report`) and counts what comes faster than ten a second (`SizeRate` in `frame.ts`'s slot), for the console only.
 - **The model** (`zoom-model.ts`): pure. The state is the scale in percent and the size with the scale at which it arrived; `stepped`, `homed`, `fitted`, `reported` and `loaded` return new states, `fitPercent` is the fit with the overflow rule of the contract (an axis that does not overflow the viewport it was measured in constrains nothing; none overflowing is 100%).

@@ -1,5 +1,5 @@
 // The message by which a page reports the size of its content (page contract, section 5.8, added in
-// 1.10; threat model, T-4): `{ askstage: 1, type: "size", width, height }`, in CSS pixels at the
+// 1.11; threat model, T-4): `{ askstage: 1, type: "size", width, height }`, in CSS pixels at the
 // page's current layout. The shell uses it for one thing, to choose the scale of the page's own frame
 // when the user presses "Width" or "Whole page". This is the shape check only; a size is a program's
 // output, so it is bounded here and bounded again by the scale's own limits.

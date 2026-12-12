@@ -43,7 +43,7 @@ Frozen:
 
 - the ask's declaration of questions, pages and links (sections 3 and 3.1);
 - the environment of a page's document: its file, its frame, its policy (section 4);
-- the messages `ready`, `answer`, `state` and `closed` (section 5), from 1.5 `cite` (section 5.7) and from 1.10 `size` (section 5.8);
+- the messages `ready`, `answer`, `state` and `closed` (section 5), from 1.5 `cite` (section 5.7) and from 1.11 `size` (section 5.8);
 - what the tools carry for pages, closing, activity and chat (section 6).
 
 Not frozen: the routes between the shell and the session process, the shell's layout, and the tools' fields that this document does not name.
@@ -339,7 +339,7 @@ Page and shell talk only with `window.postMessage`. Each message is a plain obje
 | Field | Rule |
 |---|---|
 | `askstage` | The contract's version: `1`. |
-| `type` | From a page: `ready`, `answer` or, from 1.5, `cite` and, from 1.10, `size`. From the shell: `state` or `closed`. |
+| `type` | From a page: `ready`, `answer` or, from 1.5, `cite` and, from 1.11, `size`. From the shell: `state` or `closed`. |
 
 The page posts to `window.parent` with the target origin `"*"`; the page's `frame-ancestors 'self'` guarantees that the parent is the shell. The shell posts to the frame's window with `"*"`, because an opaque origin cannot be named; it posts only to the frame it loaded with a ticket, and only that page's data.
 
@@ -507,7 +507,7 @@ The shell **drops** the message, with no word to the page, when: it has a field 
 
 ### 5.8 `size` (page to shell)
 
-Added in 1.10. Claim [D13].
+Added in 1.11. Claim [D13].
 
 ```js
 { askstage: 1, type: "size", width: 1400, height: 2000 }

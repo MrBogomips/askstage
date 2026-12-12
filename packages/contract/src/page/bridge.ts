@@ -29,7 +29,7 @@ export type CiteMessage = {
   readonly lines?: string;
 };
 
-/** A page reports the size of its content, in CSS pixels, for the user's "Width" and "Whole page" (added in 1.10). */
+/** A page reports the size of its content, in CSS pixels, for the user's "Width" and "Whole page" (added in 1.11). */
 export type SizeMessage = {
   readonly askstage: 1;
   readonly type: "size";
