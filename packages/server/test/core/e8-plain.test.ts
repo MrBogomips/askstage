@@ -100,6 +100,44 @@ describe("the value of a plain answer", () => {
   });
 });
 
+describe("the free text of a plain answer is the user's own", () => {
+  test("a text with a character that does not show, or nothing that shows, is refused whole and nothing changes", async () => {
+    const { core } = await shapes();
+    const hidden: [string, string][] = [
+      ["tag characters", "ok\u{E0041}\u{E0042}"],
+      ["a zero-width space", "ok\u200Bgo"],
+      ["a stray joiner beside a line break", "ok\n\u200Dgo"],
+      ["a right-to-left override", "ok\u202Ego"],
+      ["blank letters only", "\u3164\u2800"],
+    ];
+    for (const [, text] of hidden) {
+      expect(refusal(core, "one", { options: ["a"], text })).toBe("value");
+      expect(refusal(core, "one", { options: [], text })).toBe("value");
+    }
+    expect(openView(core.board(ASK_ID)).status.questions.map(({ draft }) => draft)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  test("a refused text leaves the draft held as it was", async () => {
+    const { core } = await shapes();
+    expect(refusal(core, "one", { options: ["a"], text: "fine" })).toBe("ok");
+    expect(refusal(core, "one", { options: ["b"], text: "no\u200Bpe" })).toBe("value");
+    const [one] = openView(core.board(ASK_ID)).status.questions;
+    expect(one?.draft?.value).toEqual({ options: ["a"], text: "fine" });
+  });
+
+  test("line breaks, tabs and an emoji with its joiner are kept as typed", async () => {
+    const { core } = await shapes();
+    const text = "first\n\tsecond\n\u{1F469}\u200D\u{1F4BB} done";
+    expect(refusal(core, "one", { options: [], text })).toBe("ok");
+    const [one] = openView(core.board(ASK_ID)).status.questions;
+    expect(one?.draft?.value).toEqual({ options: [], text });
+  });
+});
+
 describe("where an answer came from", () => {
   test("E8: the plain form's answer says plain, a page's says page, and its value is kept as the page gave it", async () => {
     const { core, askId } = await createdPaged();

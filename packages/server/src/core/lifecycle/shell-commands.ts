@@ -11,6 +11,7 @@ import {
   kindReadsHere,
   noteProblem,
   PAGE_LIMITS,
+  type PlainValue,
   plainValueOf,
   type RefusalReason,
   readJsonValue,
@@ -157,6 +158,17 @@ const draft = (body: Body, command: Extract<ShellCommand, { kind: "draft" }>): S
       "value",
       "a plain answer is {options, text}: options declared, one at most unless multiple, not both empty",
     );
+  }
+  // The free text is the user's own, held to the rule of every text the user hands the agent: no
+  // character that does not show (a line break, a tab and what an emoji needs stay), and something
+  // that shows. The option IDs are the agent's and are checked against the declaration above.
+  if (question.plain !== undefined && (value as PlainValue).text !== "") {
+    const problem = userTextProblem(
+      (value as PlainValue).text,
+      PAGE_LIMITS.valueChars,
+      "the free text",
+    );
+    if (problem !== undefined) return refuse("value", problem);
   }
   next.draftCount += 1;
   const kept: Draft = {
