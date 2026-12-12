@@ -6,6 +6,7 @@ These notes say what the plain form does with a free answer that holds character
 
 - **The field names a character you cannot see.** Text pasted into a plain question's free answer can hold zero-width spaces, direction controls or tag characters. When it does, a line under the field names them, spelled out ("Holds a character that does not show: ⟨U+200B⟩. Remove it to send."; with more than two, the first two and "and n more").
 - **No answer is ready meanwhile.** The text stays as you typed it, but the question is not "Ready to send" until the character is gone: nothing reaches the agent from the field while the line shows, by the review or by the silent send.
+- **Blank letters only.** A free answer made only of characters that show nothing (blank letters, pasted) is held back the same way, with "Holds nothing that shows. Type some words, or leave it empty."
 - **What is allowed.** Line breaks, tabs and emoji, the joined ones included, as in the chat and the review's note.
 
 ## Settings
