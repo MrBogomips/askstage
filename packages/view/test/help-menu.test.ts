@@ -33,6 +33,7 @@ let sent: string[];
 let reply: string | undefined;
 let opened: string[];
 let legends: number;
+let shortcuts: number;
 let drafts: number;
 let overlays: number;
 let menu: HelpMenu;
@@ -44,6 +45,7 @@ beforeEach(() => {
   reply = undefined;
   opened = [];
   legends = 0;
+  shortcuts = 0;
   drafts = 0;
   overlays = 0;
   (window as unknown as { open: unknown }).open = (address: string) => void opened.push(address);
@@ -55,6 +57,7 @@ beforeEach(() => {
     closed: () => closed,
     openDraft: () => void drafts++,
     openLegend: () => void legends++,
+    openShortcuts: () => void shortcuts++,
     overlayClosed: () => void overlays++,
   });
 });
@@ -62,24 +65,26 @@ beforeEach(() => {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("what the menu holds", () => {
-  test("four groups, Learn, Keyboard, Feedback and About, in that order, each with its items", () => {
+  test("three groups, Learn, Feedback and About, in that order, each with its items", () => {
     const labels = [...part("help-menu").querySelectorAll(".as-menu-label")].map(
       (label) => label.textContent,
     );
-    expect(labels).toEqual(["Learn", "Keyboard", "Feedback", "About"]);
+    expect(labels).toEqual(["Learn", "Feedback", "About"]);
     const items = [...part("help-menu").querySelectorAll('[data-shell="help-item"]')];
     expect(items.map((each) => each.getAttribute("data-help"))).toEqual([
       "docs",
       "legend",
+      "keys",
       "draft",
       "bug",
       "feedback",
       "source",
     ]);
-    expect(items.map((each) => each.getAttribute("role"))).toEqual(Array(6).fill("menuitem"));
+    expect(items.map((each) => each.getAttribute("role"))).toEqual(Array(7).fill("menuitem"));
     expect(items.map((each) => each.textContent?.replace(/\s+/g, " ").trim())).toEqual([
       "How AskStage works (opens a new tab)",
       "What the marks mean",
+      "Keyboard shortcuts?",
       "Open your drafted Issue",
       "Report a bug",
       "Give feedback",
@@ -102,7 +107,7 @@ describe("what the menu holds", () => {
           each.getAttribute("data-help"),
         ),
       ),
-    ).toEqual([["docs", "legend"], ["draft", "bug", "feedback"], ["source"]]);
+    ).toEqual([["docs", "legend", "keys"], ["draft", "bug", "feedback"], ["source"]]);
   });
 
   test("Report a bug and Give feedback are described by the line that says what they do; the others by none", () => {
@@ -111,7 +116,7 @@ describe("what the menu holds", () => {
     for (const help of ["bug", "feedback"]) {
       expect(item(help).getAttribute("aria-describedby")).toBe(how.id);
     }
-    for (const help of ["docs", "legend", "draft", "source"]) {
+    for (const help of ["docs", "legend", "keys", "draft", "source"]) {
       expect(item(help).hasAttribute("aria-describedby")).toBe(false);
     }
     // The line stays what it says as the session closes: the items point at the element, not the words.
@@ -225,7 +230,11 @@ describe("what the items do", () => {
     expect(part("help-note").hidden).toBe(true);
   });
 
-  test("the legend and the drafted Issue close the menu and open what they name", () => {
+  test("the legend, the keys and the drafted Issue close the menu and open what they name", () => {
+    part("help-menu").hidden = false;
+    item("keys").click();
+    expect(shortcuts).toBe(1);
+    expect(part("help-menu").hidden).toBe(true);
     part("help-menu").hidden = false;
     item("legend").click();
     expect(legends).toBe(1);

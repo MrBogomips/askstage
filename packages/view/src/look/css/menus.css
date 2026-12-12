@@ -102,6 +102,11 @@
   color: var(--muted);
 }
 
+/* A key chip at the end of an item (Help's "Keyboard shortcuts"). */
+.as-menu-item > .as-key {
+  margin-left: auto;
+}
+
 /* What the items under it do, in the menu's own words: sentence case, at the labels' edge. */
 .as-menu-text {
   margin: 0;

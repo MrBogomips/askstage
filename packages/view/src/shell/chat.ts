@@ -166,6 +166,16 @@ export class ChatColumn {
     this.#text.focus();
   }
 
+  /** Whether there is a composer to write in: a closed session has none. */
+  get writable(): boolean {
+    return this.#composer.isConnected;
+  }
+
+  /** The cursor goes to the composer's box (the key that writes to the agent). */
+  focusComposer(): void {
+    if (this.writable) this.#text.focus();
+  }
+
   /** The chat is a rail (or a column again): where the agent's status stands follows. */
   collapsed(collapsed: boolean): void {
     this.#collapsed = collapsed;

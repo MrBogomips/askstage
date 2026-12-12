@@ -122,3 +122,32 @@
 .as-display b {
   font-weight: 900;
 }
+
+/* A key chip (EXPERIENCE.md, section 5, "Keyboard"): the key a control or a row answers to, in the
+   mono face, beside words that already name it, so it is drawn `aria-hidden` and says nothing twice. */
+.as-key {
+  display: inline-block;
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  font-size-adjust: none;
+}
+
+.as-btn > .as-key {
+  margin-left: var(--space-2);
+}
+
+.as-btn[data-variant="primary"] .as-key {
+  border-color: transparent;
+  background: color-mix(in srgb, currentcolor 20%, transparent);
+  color: inherit;
+}

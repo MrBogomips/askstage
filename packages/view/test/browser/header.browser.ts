@@ -256,6 +256,8 @@ describe("the View menu on the keyboard (EXPERIENCE.md, section 5)", () => {
     expect(await helpItem()).toBe("docs");
     await board.page.keyboard.press("ArrowDown");
     expect(await helpItem()).toBe("legend");
+    await board.page.keyboard.press("ArrowDown");
+    expect(await helpItem()).toBe("keys");
     await board.page.keyboard.press("End");
     expect(await helpItem()).toBe("source");
     await board.page.keyboard.press("Home");

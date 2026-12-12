@@ -1,7 +1,7 @@
 // The header in the shell document (EXPERIENCE.md, section 1, "Header"; the parts in
 // docs/shell-seams.md, section 2). Fixed words and fixed icons only: the session's title, the
 // progress, the status and the themes are drawn by the shell's script, as text, never into this
-// markup. The order is the same at every width: what informs, "Review and send (n)", View, Chat (under
+// markup; so are the key chip and the tooltip of "Review and send (n)", which say the user's own keys. The order is the same at every width: what informs, "Review and send (n)", View, Chat (under
 // 700 px wide), Help, a rule, Close, then the connection's words and the network notice.
 
 import { HELP_MARKUP } from "./feedback/markup.ts";
@@ -51,7 +51,7 @@ export const HEADER_MARKUP = `<header data-shell="header" class="as-header">
       <span data-shell="header-slot"></span>
     </div>
   </div>
-  <button data-shell="send-all" class="as-btn" data-variant="primary" type="button" disabled><span class="as-btn-row">${iconMarkup("send")}<span class="as-btn-label">Review and send</span></span></button>
+  <button data-shell="send-all" class="as-btn" data-variant="primary" type="button" disabled aria-describedby="as-send-tip"><span class="as-btn-row">${iconMarkup("send")}<span class="as-btn-label">Review and send</span><kbd data-shell="send-chip" class="as-key" aria-hidden="true"></kbd></span><span data-shell="send-tip" id="as-send-tip" class="as-tip" role="tooltip"></span></button>
   ${VIEW_MARKUP}
   <button data-shell="chat-toggle" class="as-btn as-chat-toggle" type="button" aria-pressed="false">Chat</button>
   ${HELP_MARKUP}

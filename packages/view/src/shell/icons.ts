@@ -39,6 +39,8 @@ const PATHS = {
   "fold-left": '<path d="M9.75 4.5 6.25 8l3.5 3.5"/>',
   "fold-right": '<path d="M6.25 4.5 9.75 8l-3.5 3.5"/>',
   out: '<path d="M6.25 4.25h5.5v5.5"/><path d="M11.75 4.25 4.5 11.5"/>',
+  keyboard:
+    '<rect x="1.75" y="4" width="12.5" height="8" rx="1.5"/><path d="M4.5 7h.01M7 7h.01M9.5 7h.01M12 7h.01M5 9.75h6"/>',
   clock: '<circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.2 1.5"/>',
   legend:
     '<rect x="2.25" y="2.75" width="3.5" height="3.5" rx=".75"/><rect x="2.25" y="9.75" width="3.5" height="3.5" rx=".75"/><path d="M8.5 4.5h5.25M8.5 11.5h5.25"/>',

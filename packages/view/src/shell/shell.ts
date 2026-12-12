@@ -10,6 +10,7 @@ import {
   checkPageMessage,
   type RefusedMessage,
 } from "@askstage/contract";
+import { reviewOpen } from "./answer-list.ts";
 import { AnswerMarks } from "./answers.ts";
 import { BoardExtras } from "./board-extras.ts";
 import { ChatColumn } from "./chat.ts";
@@ -20,6 +21,7 @@ import { Feedback } from "./feedback/index.ts";
 import { PageSlot, type SlotTrouble } from "./frame.ts";
 import { keepHeadFit } from "./head-fit.ts";
 import { keepHeaderFit } from "./header-fit.ts";
+import { isMac } from "./key-words.ts";
 import { Links } from "./links/index.ts";
 import { clear as clearSaid, say as saySaid } from "./links/outcome.ts";
 import {
@@ -46,7 +48,10 @@ import { pinWhenLong } from "./plain-pin.ts";
 import { bindPreferences, feedPreferences, preferenceStore } from "./preferences.ts";
 import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
+import { entriesOf, nextOpen, numbered, stepFrom } from "./question-keys.ts";
 import { isPageReason, RefusalTally, refusalNotice } from "./refusals.ts";
+import { coverOf } from "./send-keys.ts";
+import { ShellKeys } from "./shell-keys.ts";
 import { SidesLayout } from "./sides-layout.ts";
 import { StatusBar } from "./statusbar.ts";
 import { themeOf } from "./tokens.ts";
@@ -223,6 +228,7 @@ export class Shell {
     });
     addEventListener("message", (event) => this.#heard(event));
     this.#feedback = new Feedback({
+      mac: isMac(),
       askId,
       token,
       chat: (text) =>
@@ -294,6 +300,7 @@ export class Shell {
     keepHeadFit(part("page-head"));
     this.#headerFit = keepHeaderFit(part("header"));
     this.#wireControls();
+    this.#wireKeys();
     this.#watchTheme();
   }
 
@@ -858,6 +865,42 @@ export class Shell {
     // Close asks first when answers are ready and not sent (Issue #3). Sending is the review's alone
     // (`board-extras.ts`); Postpone and Decline… are the page head's (`page-commands.ts`).
     part("close").addEventListener("click", () => void this.#extras.close());
+  }
+
+  /** The shortcuts of the board beyond the two ways to send (`shell-keys.ts`; Issue #228). */
+  #wireKeys(): void {
+    const entries = () => (this.#board === undefined ? [] : entriesOf(this.#board));
+    const press = (name: string): void => {
+      const button = part<HTMLButtonElement>(name);
+      if (!button.hidden && !button.disabled) button.click();
+    };
+    const keys = new ShellKeys({
+      mac: isMac(),
+      cover: () => coverOf(reviewOpen),
+      step: (by) => stepFrom(entries(), this.#active, by),
+      numbered: (number) => numbered(entries(), number),
+      nextOpen: () => nextOpen(entries(), this.#active),
+      select: (id) => this.#select(id),
+      showMain: () => this.#extras.showMain(),
+      armed: () => this.#extras.armed(),
+      postpone: () => press("postpone"),
+      links: () => press("links-open"),
+      chat: () => {
+        if (this.#chat.writable && this.#sides?.showChat() === true) this.#chat.focusComposer();
+      },
+      ask: () => {
+        if (this.#chat.writable && this.#sides?.showChat() === true) this.#chat.askChanges();
+      },
+      toggleSide: (side) => this.#sides?.toggleSide(side),
+      shortcuts: () => {
+        const focused = document.activeElement;
+        this.#feedback.openShortcuts(
+          focused instanceof HTMLElement && focused !== document.body ? focused : undefined,
+        );
+      },
+    });
+    // The capture phase, as the Send keys: the state is read before a dialog's own keys act.
+    document.addEventListener("keydown", (event) => keys.onKeydown(event), { capture: true });
   }
 
   /** The plain form is drawn again from what the session holds, whatever it produced itself. */

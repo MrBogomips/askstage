@@ -102,6 +102,78 @@
   content: var(--send-sizer, "Review and send (888)");
 }
 
+/* The key chip of "Review and send (n)" and its tooltip (Issue #228). The chip has a width of its own
+   and the sizer above reserves it, so the button is as wide with it as the words alone would make it
+   and no count moves a control. It is drawn only where the header has room, by the window's width
+   alone (never by what a title says, which moves no control), and is the first part to give way:
+   under 1100 px wide, long before the title is a few letters, and never under 700. The tooltip stays at
+   every width: it is the one thing the shell draws below the header besides the page head's, takes no
+   input, and shows while a pointer rests on the button or the keyboard's focus is on it. */
+.as-header > .as-btn[data-variant="primary"] {
+  --key-w: 76px;
+  position: relative;
+}
+
+.as-header > .as-btn[data-variant="primary"][data-mac] {
+  --key-w: 34px;
+}
+
+.as-btn-row > .as-key {
+  box-sizing: border-box;
+  flex: none;
+  width: var(--key-w);
+  margin-left: var(--space-2);
+  overflow: hidden;
+  text-align: center;
+}
+
+.as-header > .as-btn[data-variant="primary"]::after {
+  padding-right: calc(var(--space-2) + var(--key-w));
+}
+
+.as-header .as-tip {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 4;
+  display: none;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  background: var(--text);
+  color: var(--ground);
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 1.7;
+  pointer-events: none;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.as-header .as-btn:is(:hover, :focus-visible) > .as-tip {
+  display: block;
+}
+
+.as-tip-line {
+  display: block;
+}
+
+.as-tip .as-key {
+  margin-left: var(--space-1);
+  border-color: color-mix(in srgb, var(--ground) 40%, transparent);
+  background: transparent;
+  color: inherit;
+}
+
+@media (max-width: 1099.98px) {
+  .as-btn-row > .as-key {
+    display: none;
+  }
+
+  .as-header > .as-btn[data-variant="primary"]::after {
+    padding-right: 0;
+  }
+}
+
 /* With no answer ready the header's one filled control is an outline with quiet words, never the
    ink dimmed. The weight stays 600, so that the button is as wide off as on and nothing beside it
    moves when the first answer is ready (threat model, T-4). */
