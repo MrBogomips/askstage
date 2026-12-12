@@ -1,0 +1,13 @@
+# Issue #229: the board shows which version runs, and whether a newer one is installed
+
+- **A status bar at the foot of the board.** One thin line across the bottom. At the left it says where you reached the board: "127.0.0.1 · local", or, if you opened the board over your network, the same warning the header shows ("On the network · unencrypted", in the warning colour). At the right it says "AskStage" and the version that runs, then the update state. It shows at every width. In a window under 520 px high it is not drawn, to give the board the room.
+- **The update state.** AskStage never asks the network whether a new version exists. It looks, when the board opens, at the folders Claude Code already downloaded for the plugin, next to the one that runs (`~/.claude/plugins/cache/<marketplace>/askstage/<version>/`), and compares their names.
+  - "✓ up to date": no newer version is on this machine (the tooltip says so: "Nothing newer on this machine"). That does not mean no release exists: a version you have not downloaded is not seen. Use "Check for updates" below.
+  - "● 1.5.0 installed · restart the session", in the warning colour: Claude Code downloaded a newer version after this session started, and this session still runs the old one. Start a new session to use it. Reloading the board in the browser asks again, so the message is there after an update and gone once the session is the new version.
+  - Nothing next to the version: the check could not be made. This session does not run from an installed plugin (a checkout, for example), or its folder could not be read.
+- **Click the version for details.** A small popover opens above it: the version, how the state was found ("Compared with the versions downloaded on this machine. Nothing is asked of the network.", or "Not checked: the plugin's folder could not be read."), and two links: "Release notes ↗" (this version's page on GitHub) and "Check for updates ↗" (the releases page). They open in a new tab only when you click them. Escape, a click elsewhere or another menu closes the popover and the focus goes back to the version.
+- **What can go wrong.**
+  - The state is checked once, when the board connects. A newer version downloaded while the board stays open shows after a reload.
+  - A plugin folder named other than by its version, or an install in a place that is not the plugin's cache, shows no state.
+  - The check only reads the names of the folders beside the running one: it opens no file and sends nothing. A folder in the plugin's cache that a person or a tool put there under a newer version number would show the restart message; the message sends and opens nothing.
+- **Settings:** none.

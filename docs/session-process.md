@@ -55,6 +55,17 @@ the board on `127.0.0.1`.
   read by `packages/server/src/board-host/picture-header.ts`, which also refuses an animated picture and
   gives the size the `picture` answer carries. Nothing about a link is told to the agent or a
   page, but what the user says in a chat message about a file (`about`, Issue #197): `shell-commands.ts` (`aboutOf`) turns the link's number into its path, holds the parts to a citation's grammar (`contract/src/page/about.ts`) and logs the event; `log.ts` indexes the thread IDs a reply may name (`updates.ts`). `snapshot` lists links by name and target.
+- **The update state** (Issue #229; board protocol 1.10). `packages/server/src/installed-versions.ts`
+  tells whether a newer version of the plugin is already on the machine, for the status bar,
+  with no request: it is the session process's only look into the plugin's install area, a
+  listing of names, never of content. The entry point gives the running bundle's own path
+  (`import.meta.url`; no environment variable or argument reaches it). Only when the bundle is at
+  `<root>/dist/` and the root's folder is named for the running version does it list the root's
+  parent: one directory handle, at most `ENTRIES_MAX` (256) entries, real folders whose names are three
+  plain numbers, the running version's own among them; anything else, or any error, is "not known"
+  and the state is left out. `AskCore` and the board host never see a path: the board host asks a
+  function once for each connect, and the opening state's `update` carries `current` or `newer` with a
+  version (`board-host/boards.ts`, `#openingState`).
 - **`snapshot`** writes a JSON record of the session under `.askstage/snapshots/`, or the folder the
   `snapshotFolder` key names: the questions with their status and the answers sent, the pages by
   file and revision, the chat thread. It holds no script, page content or draft (page contract,

@@ -222,6 +222,36 @@
     "activation": {
       "description": "Minor 1.6, optional, on a board's opening state only: whether the activation screen shows. Absent, the shell shows it.",
       "type": "boolean"
+    },
+    "update": {
+      "description": "Minor 1.10, optional, on a board's opening state only: what the versions of the plugin already on this machine say of the version that runs. `current`: none is newer; `newer`: the highest one that is. Absent: not known (the check could not be made). No request leaves the machine for it.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "current"
+            }
+          },
+          "required": ["status"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "newer"
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 20,
+              "pattern": "^[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}$"
+            }
+          },
+          "required": ["status", "version"],
+          "additionalProperties": false
+        }
+      ]
     }
   },
   "required": [

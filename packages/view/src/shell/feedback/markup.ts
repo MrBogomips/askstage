@@ -2,7 +2,7 @@
 // docs/shell-seams.md). Fixed words only: the agent's draft goes into the fields as values, by the
 // script, never into this markup. The version is the build's.
 
-import { DOCS_URL, SOURCE_URL } from "@askstage/contract";
+import { DOCS_URL, releaseNotesUrl, SOURCE_URL } from "@askstage/contract";
 import { type IconName, iconMarkup } from "../icons.ts";
 
 const link = (help: string, href: string, icon: IconName, label: string): string =>
@@ -20,8 +20,11 @@ export const HELP_HOW = {
   closed: "Each opens GitHub’s form in a new tab.",
 } as const;
 
-/** Where the build writes the version number (`fillVersion`). */
-const VERSION_SLOT = "<span data-version></span>";
+/** Where the build writes the version number (`fillVersion`): the Help menu's About line and the status bar. */
+export const VERSION_SLOT = "<span data-version></span>";
+
+/** Where the build writes the address of the running version's release notes (`fillVersion`). */
+export const RELEASE_NOTES_SLOT = "@release-notes@";
 
 /** The Help menu, in the header: four groups, each item an icon and words (EXPERIENCE.md, Help and the legend). */
 export const HELP_MARKUP = `<span data-shell="help-host" class="as-menu-host">
@@ -86,9 +89,15 @@ export const FEEDBACK_MARKUP = `<dialog data-shell="feedback" class="as-dialog" 
 
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
-/** The markup with the version a build read from the package manifest written into the Help menu's About line. */
+/**
+ * The markup with the version a build read from the package manifest written into every place that
+ * names it: the Help menu's About line and the status bar's version, and the address of that
+ * version's release notes, which the status bar's popover links to.
+ */
 export const fillVersion = (markup: string, version: string): string => {
   if (!VERSION.test(version)) throw new RangeError(`not a version: ${version}`);
   if (!markup.includes(VERSION_SLOT)) throw new Error("the Help menu has no place for the version");
-  return markup.replace(VERSION_SLOT, `<span>${version}</span>`);
+  return markup
+    .replaceAll(VERSION_SLOT, `<span>${version}</span>`)
+    .replaceAll(RELEASE_NOTES_SLOT, releaseNotesUrl(version));
 };

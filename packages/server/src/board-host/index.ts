@@ -15,6 +15,7 @@ import {
   type LanHost,
   type LookMessage,
   launchLink,
+  type PluginUpdate,
   parseBoardRoute,
 } from "@askstage/contract";
 import { type ServerOptions, WebSocketServer } from "ws";
@@ -94,6 +95,12 @@ export type BoardHostOptions = {
    * shows the screen as an older session process has it do.
    */
   readonly activation?: () => boolean;
+  /**
+   * What the plugin versions already on this machine say of the running one, asked once for each
+   * connect of a board (minor 1.10): the answer is the opening state's `update`. Without it, or when
+   * it says nothing, the state carries none and the shell shows no update state.
+   */
+  readonly update?: () => PluginUpdate | undefined;
   /**
    * Where the feedback dialog's session pictures are saved: the `snapshot` unit's picture store.
    * Without it, `POST /m/<askId>` names no route.
@@ -212,6 +219,7 @@ export const createBoardHost = (options: BoardHostOptions): BoardHost => {
       ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
       ...(options.look ? { look: options.look } : {}),
       ...(options.activation ? { activation: options.activation } : {}),
+      ...(options.update ? { update: options.update } : {}),
       ...(options.links === undefined ? {} : { links: options.links }),
       ...(options.opener === undefined ? {} : { opener: options.opener }),
       ...(options.pictures === undefined ? {} : { pictures: options.pictures }),

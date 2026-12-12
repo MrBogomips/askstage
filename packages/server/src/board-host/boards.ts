@@ -32,6 +32,7 @@ import {
   PAGE_LIMITS,
   type PageMessage,
   type PictureRequest,
+  type PluginUpdate,
   type PreferencesRequest,
   pagePath,
   type ReadRequest,
@@ -347,6 +348,8 @@ export type BoardsDeps = {
   readonly look?: () => Promise<LookMessage | undefined>;
   /** Whether the activation screen shows; asked once for each connect. */
   readonly activation?: () => boolean;
+  /** What the plugin versions on this machine say of the running one; asked once for each connect. */
+  readonly update?: () => PluginUpdate | undefined;
   /** The link files and the opener the shell's `read` and `open` requests use. */
   readonly links?: LinkServing["links"];
   readonly opener?: LinkServing["opener"];
@@ -375,6 +378,7 @@ export class Boards {
   readonly #projectDir: string | undefined;
   readonly #look: (() => Promise<LookMessage | undefined>) | undefined;
   readonly #activation: (() => boolean) | undefined;
+  readonly #update: (() => PluginUpdate | undefined) | undefined;
   readonly #serving: LinkServing;
   readonly #revealing: RevealServing;
   readonly #now: () => number;
@@ -400,6 +404,7 @@ export class Boards {
     this.#projectDir = deps.projectDir;
     this.#look = deps.look;
     this.#activation = deps.activation;
+    this.#update = deps.update;
     this.#serving = { core: deps.core, links: deps.links, opener: deps.opener };
     this.#revealing = { pictures: deps.pictures, opener: deps.opener };
     this.#now = deps.now ?? Date.now;
@@ -629,13 +634,15 @@ export class Boards {
     this.#open(connection, this.#view(connection.askId) ?? view);
   }
 
-  // The opening state: the state, and from minor 1.6 whether the activation screen shows. A closed
-  // ask's board opens locked and shows none, and does not use up the day's showing. The rule never
-  // throws; one that does is reported and the screen shows, as without the rule.
+  // The opening state: the state, from minor 1.6 whether the activation screen shows, and from minor
+  // 1.10 what the plugin versions on this machine say of the running one (absent when not known). A
+  // closed ask's board opens locked and shows no activation screen, and does not use up the day's
+  // showing; it still shows its version. Neither rule ever throws; one that does is reported, and
+  // the screen shows as without the rule, or the update is left out.
   #openingState(view: OpenAskView): HostMessage {
-    const state = stateMessage(view);
+    const state = { ...stateMessage(view), ...this.#updateField() };
     const rule = this.#activation;
-    if (rule === undefined) return state;
+    if (rule === undefined) return state as HostMessage;
     if (view.closed !== undefined) return { ...state, activation: false } as HostMessage;
     let show = true;
     try {
@@ -644,6 +651,17 @@ export class Boards {
       this.#report(error);
     }
     return { ...state, activation: show } as HostMessage;
+  }
+
+  // The `update` field of the opening state, or nothing.
+  #updateField(): { readonly update?: PluginUpdate } {
+    try {
+      const update = this.#update?.();
+      return update === undefined ? {} : { update };
+    } catch (error) {
+      this.#report(error);
+      return {};
+    }
   }
 
   // The board's opening, in order: its document, its state, the close when the ask is closed, then

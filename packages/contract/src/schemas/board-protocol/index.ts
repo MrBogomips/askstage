@@ -58,8 +58,9 @@ import version from "./version.json" with { type: "json" };
 // a saved session picture (Issue #92): the request `reveal` and the refusals `unknown-picture` and
 // `picture-missing`. 1.6: the opening state's optional `activation` (Issue #171). 1.7: the link kind `source` (Issue #163). 1.8: the chat
 // request's optional `about` and the thread entries' `about` and `thread` (Issue #197). 1.9: the
-// send request's optional `note` and the refusal `note` (Issue #231).
-export const BOARD_PROTOCOL_VERSION = "1.9";
+// send request's optional `note` and the refusal `note` (Issue #231). 1.10: the opening state's optional
+// `update`, what the plugin versions already on the machine say of the one that runs (Issue #229).
+export const BOARD_PROTOCOL_VERSION = "1.10";
 
 /** The latest chat messages a `state` message carries. */
 export const THREAD_WINDOW = 50;
@@ -372,7 +373,17 @@ export type StateMessage = Versioned & {
   readonly startedAt: string;
   /** Minor 1.6, optional: on a board's opening state, whether the activation screen shows. */
   readonly activation?: boolean;
+  /**
+   * Minor 1.10, optional: on a board's opening state, whether a newer version of the plugin is already
+   * on this machine. Absent when it could not be told.
+   */
+  readonly update?: PluginUpdate;
 };
+
+/** What the plugin versions already on this machine say of the one that runs (minor 1.10). */
+export type PluginUpdate =
+  | { readonly status: "current" }
+  | { readonly status: "newer"; readonly version: string };
 
 /** The agent's drafted Issue as the feedback dialog opens it. */
 export type BoardFeedback = {

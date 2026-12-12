@@ -6,6 +6,7 @@
 import { FEEDBACK_MARKUP, fillVersion } from "./feedback/markup.ts";
 import { HEADER_MARKUP } from "./header-markup.ts";
 import { iconMarkup } from "./icons.ts";
+import { STATUSBAR_MARKUP } from "./statusbar-markup.ts";
 
 export const SHELL_TITLE = "AskStage";
 
@@ -49,6 +50,7 @@ ${HEADER_MARKUP}
   <aside data-shell="chat" class="as-chat" aria-label="Chat with the agent"></aside>
 </div>
 <div data-shell="ended" class="as-notice as-ended-note" role="alert" hidden></div>
+${STATUSBAR_MARKUP}
 ${FEEDBACK_MARKUP}
 <p data-shell="moved" class="as-visually-hidden" role="status" aria-live="polite"></p>
 </div>`;

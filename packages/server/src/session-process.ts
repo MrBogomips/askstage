@@ -20,6 +20,7 @@ import { systemClock } from "./clock.ts";
 import { configFiles } from "./config-files.ts";
 import { AskCore, type Clock } from "./core/index.ts";
 import { systemIdentity } from "./identity.ts";
+import { installedUpdate } from "./installed-versions.ts";
 import { linkFilesOf } from "./link-files.ts";
 import {
   failure,
@@ -51,6 +52,12 @@ export type SessionProcessOptions = {
   /** The working folder, the project when `CLAUDE_PROJECT_DIR` is not set. */
   readonly cwd: string;
   readonly version: string;
+  /**
+   * The running bundle's own path, which the entry point reads from the bundle's `import.meta.url`:
+   * where the plugin's other versions are looked for (`installed-versions.ts`). Never an environment
+   * variable or an argument (threat model, T-16). Without it, no update state is told.
+   */
+  readonly bundlePath?: string;
   readonly process: SessionProcess;
   /** Writes one diagnostics line to stderr. */
   readonly stderr: (line: string) => void;
@@ -137,6 +144,10 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
       clock,
       report: reportAs("keeping the activation state failed"),
     }),
+    // Whether a newer version of the plugin is already on this machine: names only, no request (Issue #229).
+    ...(options.bundlePath === undefined
+      ? {}
+      : { update: () => installedUpdate(options.bundlePath as string, options.version) }),
     ...(options.checkTokens ? { look: tokenLook(options.env, options.checkTokens) } : {}),
     pictures: composePictures(options),
     links,

@@ -1,0 +1,121 @@
+/*
+ * The status bar (EXPERIENCE.md, section 1, "Status bar"; Issue #229): one line of 24 px across the
+ * foot of the board. At the left where the board is reached, at the right the version and the update
+ * state; a click on the version opens a popover above it. It is the first part to give way: a window
+ * under 520 px high does not draw it. It shows at every width otherwise, and the version stays whole
+ * while the left words are cut.
+ */
+
+.as-statusbar {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size-adjust: none;
+  font-size: var(--text-label);
+}
+
+.as-statusbar-where {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Reached over the network, unencrypted (threat model, T-8): the same words as the header's, in `warn`. */
+.as-shell [data-network="lan"] .as-statusbar-where {
+  color: var(--warn);
+}
+
+.as-version-host {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.as-statusbar .as-version-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  max-width: 100%;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The version stays whole; the update state's words are cut at the end of a narrow bar. */
+.as-version-button > * {
+  flex: none;
+}
+
+.as-version-button:hover {
+  color: var(--text);
+}
+
+.as-version-button .as-wordmark {
+  color: inherit;
+  font-size: 13px;
+}
+
+.as-statusbar .as-update {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+}
+
+.as-update > .as-icon {
+  vertical-align: -2px;
+}
+
+.as-update[data-state="newer"] {
+  color: var(--warn);
+}
+
+/* The popover stands above the bar, not below it, and keeps the Help menu's width and the menus' own
+   type, not the bar's. */
+.as-menu.as-version-menu {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  letter-spacing: normal;
+  top: auto;
+  bottom: calc(100% + 6px);
+  width: 296px;
+  max-height: calc(100dvh - 48px);
+}
+
+.as-version-newer {
+  color: var(--warn);
+}
+
+/* Under 480 px menus hang from a positioned ancestor, not from their button (menus.css): the bar is
+   one, so the popover stays above it and inside the window. */
+@media (max-width: 479.98px) {
+  .as-menu.as-version-menu {
+    right: 8px;
+    max-width: calc(100% - 16px);
+  }
+}
+
+@media (max-height: 519.98px) {
+  .as-statusbar {
+    display: none;
+  }
+}
