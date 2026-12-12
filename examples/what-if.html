@@ -25,22 +25,23 @@
 </head>
 <body>
 <h1>Rollout of the new checkout</h1>
-<p class="muted">Three settings that work together. Move them and watch the outcome below; each one is its own answer.</p>
+<p class="muted">Three settings that work together. Move them and watch the outcome below, then press Confirm: the three settings are three answers, handed over by that one click.</p>
 
 <section id="q-wave"><h2>Share of users per wave</h2>
   <label>Per wave <input id="wave" type="range" min="5" max="50" step="5" value="10" aria-describedby="outcome"> <output id="wave-out"></output></label>
-  <p><button type="button" data-use="wave">Use this value</button> <span id="wave-status" class="muted"></span></p>
+  <p><span id="wave-status" class="muted"></span></p>
 </section>
 <section id="q-pause"><h2>Pause between waves</h2>
   <label>Hours <input id="pause" type="range" min="1" max="48" value="12" aria-describedby="outcome"> <output id="pause-out"></output></label>
-  <p><button type="button" data-use="pause">Use this value</button> <span id="pause-status" class="muted"></span></p>
+  <p><span id="pause-status" class="muted"></span></p>
 </section>
 <section id="q-threshold"><h2>Error rate that rolls back</h2>
   <label>Errors <input id="threshold" type="range" min="0.5" max="5" step="0.5" value="2" aria-describedby="outcome"> <output id="threshold-out"></output></label>
-  <p><button type="button" data-use="threshold">Use this value</button> <span id="threshold-status" class="muted"></span></p>
+  <p><span id="threshold-status" class="muted"></span></p>
 </section>
 
 <div class="outcome" id="outcome" aria-live="polite"></div>
+<p><button type="button" id="confirm">Confirm these settings</button></p>
 
 <script>
   // ---- What this page asks: the agent writes these, the rest stays. ----
@@ -93,19 +94,23 @@
     return value && typeof value === "object" ? Number(Object.values(value)[0]) : null;
   };
 
+  // Moving a slider only changes what the page shows: the answers go only from the Confirm control,
+  // all of them from its one click (the shell takes one answer to each question for each act of the
+  // user). A position that is not confirmed yet stays the page's own until `state` holds it.
+  const pending = {};
   const hand = (id) => {
     const n = Number(slider(id).value);
     answer(id, QUESTIONS[id].value(n), QUESTIONS[id].summary(n));
   };
   for (const id of Object.keys(QUESTIONS)) {
-    // While the user drags, the slider is theirs; `state` takes over again when they let go.
     slider(id).addEventListener("input", () => {
-      showOutcome();
-      hand(id);
+      pending[id] = Number(slider(id).value);
+      render();
     });
-    slider(id).addEventListener("change", render);
-    document.querySelector(`[data-use="${id}"]`).addEventListener("click", () => hand(id));
   }
+  document.getElementById("confirm").addEventListener("click", () => {
+    for (const id of Object.keys(QUESTIONS)) if (!isLocked(id)) hand(id);
+  });
 
   function showOutcome() {
     const wave = Number(slider("wave").value);
@@ -131,9 +136,9 @@
     for (const [id, question] of Object.entries(QUESTIONS)) {
       const input = slider(id);
       const held = heldNumber(id);
-      if (document.activeElement !== input) input.value = String(held ?? defaults[id]);
+      if (pending[id] === held) delete pending[id];
+      if (document.activeElement !== input) input.value = String(pending[id] ?? held ?? defaults[id]);
       input.disabled = isLocked(id);
-      document.querySelector(`[data-use="${id}"]`).disabled = isLocked(id);
       document.getElementById(`${id}-out`).textContent = `${input.value}${question.unit}`;
       document.getElementById(`q-${id}`).toggleAttribute("data-active", state?.active === id);
       const status = questionOf(id)?.status;
@@ -141,8 +146,10 @@
         state?.closed ? "This session is closed."
         : status === "answered" ? "Sent. The answer is final."
         : status === "declined" ? "Declined."
-        : held === null ? "Not answered yet." : "Ready to send from the answers drawer.";
+        : id in pending ? "Not confirmed yet: press Confirm (just after a Confirm, wait a few seconds first)."
+        : held === null ? "Not answered yet." : "Confirmed. Ready to send: use “Review and send” in the header.";
     }
+    document.getElementById("confirm").disabled = Object.keys(QUESTIONS).every((id) => isLocked(id));
     showOutcome();
   }
 

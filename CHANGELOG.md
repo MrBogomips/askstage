@@ -3,6 +3,32 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.4.0
+
+### Added
+
+- Keyboard shortcuts to send: **Cmd+Enter** (Ctrl+Enter elsewhere) opens the review, and in the
+  review confirms Send; **Cmd+Shift+Enter** sends the ready answers at once, without the review. The
+  silent Send works only after your own click or key in the board, refuses while a plain answer is
+  still being typed, and leaves out an answer a page changed in the last second.
+
+### Changed
+
+- One place to send: the answers drawer is gone. **Review and send (n)** in the header opens a
+  review of every answer the agent will receive, from every page; its Send waits a second and needs
+  every row to have been in view.
+- **Postpone** and **Decline…** are icon buttons on the page's head line, beside Links, and the head
+  line stays one row at any width. They hold for a moment whenever they move, so nothing can slide
+  one under the pointer.
+- A page's answer counts only when you make it: the board takes an answer from a page only right
+  after your click or key in that page, at most one answer to each question per act. Pages answer
+  from a Confirm control; the skill and the examples follow (page contract 1.8).
+
+### Fixed
+
+- The drawer's flicker on hover, its empty opening, and its staying open across questions, with the
+  drawer itself.
+
 ## 1.3.0
 
 ### Added
