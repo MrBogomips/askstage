@@ -200,7 +200,7 @@ describe("D2: an answer that is not well formed", () => {
         marksFirst: Boolean(
           marks.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING,
         ),
-        mark: marks.textContent,
+        mark: (marks.querySelector('[data-shell="origin"]') as HTMLElement).title,
       };
     });
     expect(order.marksFirst).toBe(true);

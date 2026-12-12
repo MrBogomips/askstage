@@ -9,6 +9,7 @@ import type { AnswerMarks, BarRow } from "./answers.ts";
 import { el, say, theirs } from "./dom.ts";
 import { leavePage } from "./leave-page.ts";
 import { type Board, questionOf } from "./model.ts";
+import { type NoteOptions, noteView } from "./note-field.ts";
 import { UNSHOWN_NOTE } from "./notes.ts";
 import { type ProofDeps, SendProof } from "./review-proof.ts";
 import { barView } from "./views.ts";
@@ -26,7 +27,10 @@ export type ListAction = {
 
 export type ListOptions = {
   readonly title: string;
-  readonly intro: string;
+  /** How many answers it lists, beside the title; none leaves the title alone. */
+  readonly count?: string;
+  /** A paragraph under the title; none draws none. */
+  readonly intro?: string;
   readonly board: Board;
   /** The answers the Send covers, in the ask's order. */
   readonly rows: readonly BarRow[];
@@ -44,6 +48,12 @@ export type ListOptions = {
    * view decide as they do for a pointer. Only the review asks for it.
    */
   readonly confirmByKey?: boolean;
+  /**
+   * A note for the agent under the rows, which the Send carries (Issue #231); only the review has
+   * one. Its text is the caller's, told at each change, so that closing the list without sending
+   * loses nothing.
+   */
+  readonly note?: NoteOptions;
   /** The clock and the measures of what is in view: the browser's own unless a test gives them. */
   readonly proof?: ProofDeps;
 };
@@ -176,10 +186,18 @@ export const askWithList = (options: ListOptions): Promise<string> => {
     el(
       "div",
       { class: "as-dialog-body" },
-      el("h2", { id: "as-list-title", class: "as-dialog-title" }, options.title),
-      el("p", {}, options.intro),
+      el(
+        "div",
+        { class: "as-dialog-head" },
+        el("h2", { id: "as-list-title", class: "as-dialog-title" }, options.title),
+        ...(options.count === undefined
+          ? []
+          : [el("span", { "data-shell": "list-count", class: "as-dialog-count" }, options.count)]),
+      ),
+      ...(options.intro === undefined ? [] : [el("p", {}, options.intro)]),
       rowsBox,
       leftOut,
+      ...(options.note === undefined ? [] : [noteView(options.note)]),
       note,
       el("div", { class: "as-dialog-actions" }, ...actions),
     ),

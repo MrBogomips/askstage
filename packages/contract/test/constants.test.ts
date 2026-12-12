@@ -48,10 +48,10 @@ import question from "../src/schemas/input/question.json";
 import update from "../src/schemas/input/update.json";
 import answerEvent from "../src/schemas/output/answer-event.json";
 import chatEvent from "../src/schemas/output/chat-event.json";
-import noteEvent from "../src/schemas/output/note-event.json";
 import cursor from "../src/schemas/output/cursor.json";
 import declinedEvent from "../src/schemas/output/declined-event.json";
 import epoch from "../src/schemas/output/epoch.json";
+import noteEvent from "../src/schemas/output/note-event.json";
 import time from "../src/schemas/output/time.json";
 import collectRequest from "../src/schemas/tool-envelopes/collect-request.json";
 

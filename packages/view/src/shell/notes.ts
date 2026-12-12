@@ -5,6 +5,10 @@
 export const MENU_OPEN_NOTE =
   "Not opened: a menu was open over the board. It is closed now; review and send again.";
 
+/** What the notice says when the session refused the review's note: the whole Send, nothing sent. */
+export const NOTE_REFUSED_NOTE =
+  "Not sent: the note holds a character that does not show, or is too long. Nothing was sent; open the review again to change it.";
+
 /** What the review says while a row has not been in view, and what a click on Send says. */
 export const UNSHOWN_NOTE =
   "Not sent yet: some answers have not been shown. Scroll them into view, then send.";

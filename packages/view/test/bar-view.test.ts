@@ -4,8 +4,9 @@ import type { Board } from "../src/shell/model.ts";
 import { barView } from "../src/shell/views.ts";
 
 // One row of the review for each ready answer (EXPERIENCE.md, Answering; DESIGN.md, Marks; threat
-// model, T-4): the shell's marks first, then the question's title, the page's summary in a recessed
-// well, and the value on request, which is always there: the review is where Send is.
+// model, T-4; Issue #231): compact, the shell's marks first in the item, then the question's number
+// and title, the page's summary as one plain line, and the value on request, which is always there:
+// the review is where Send is.
 
 const window = new Window();
 const globals = globalThis as unknown as { document?: unknown };
@@ -61,7 +62,7 @@ const row = (over: Record<string, unknown> = {}): HTMLElement => {
 };
 
 describe("the shape of a row", () => {
-  test("an item of the list, with the shell's marks first, then the title, the summary in a well, the value", () => {
+  test("an item of the list, with the shell's marks first, then the number, the title, the summary, the value", () => {
     const li = row();
     expect(li.tagName).toBe("LI");
     expect(li.dataset.shell).toBe("row");
@@ -70,22 +71,31 @@ describe("the shape of a row", () => {
     expect(li.dataset.draft).toBe("4");
     expect(
       [...li.children].map((child) => (child as HTMLElement).dataset.shell ?? child.className),
-    ).toEqual(["marks", "row-title", "row-summary", "value"]);
-    expect(li.querySelector('[data-shell="row-summary"]')?.className).toContain("as-well");
+    ).toEqual(["marks", "row-no", "row-head", "row-summary", "value"]);
+    // The summary is a plain line: the recessed well is gone.
+    expect(li.querySelector('[data-shell="row-summary"]')?.className).not.toContain("as-well");
+    // The number is the question's place in the ask.
+    expect(li.querySelector('[data-shell="row-no"]')?.textContent).toBe("Q2");
   });
 
   test("the mark of origin is always there, first among the marks", () => {
     const marks = row().querySelector('[data-shell="marks"]') as HTMLElement;
     const first = marks.firstElementChild as HTMLElement;
     expect(first.dataset.shell).toBe("origin");
-    expect(first.textContent).toBe("Produced by the page");
-    expect(
-      row({ board: board({ source: "plain" }) }).querySelector('[data-shell="origin"]')
-        ?.textContent,
-    ).toBe("Typed in the shell");
-    expect(
-      row({ board: board({ outdated: true }) }).querySelector('[data-shell="origin"]')?.textContent,
-    ).toBe("Produced by an earlier version of the page");
+    // An icon and a word show; the whole sentence is the name and the tooltip.
+    expect(first.textContent).toBe("page");
+    expect(first.querySelector("svg")).not.toBeNull();
+    expect(first.title).toBe("Produced by the page");
+    expect(first.getAttribute("aria-label")).toBe("Produced by the page");
+    const origin = (over: Record<string, unknown>) =>
+      row({ board: board(over) }).querySelector('[data-shell="origin"]') as HTMLElement;
+    expect(origin({ source: "plain" }).textContent).toBe("typed");
+    expect(origin({ source: "plain" }).title).toBe("Typed in the shell");
+    expect(origin({ outdated: true }).title).toBe("Produced by an earlier version of the page");
+    expect(origin({ outdated: true }).getAttribute("aria-label")).toBe(
+      "Produced by an earlier version of the page",
+    );
+    expect(origin({ outdated: true }).dataset.mark).toBe("earlier");
   });
 
   test("what the agent and the page wrote is text, in elements of its own", () => {
@@ -112,6 +122,8 @@ describe("the marks that ask for a second look", () => {
   test("changed since read: the words are short and the whole sentence is the title and the name", () => {
     const li = row({ marks: { marksOf: () => ({ changedSinceRead: true }) } });
     const mark = li.querySelector('[data-mark="changed"]') as HTMLElement;
+    // A tag after the title, in the same cell.
+    expect(mark.previousElementSibling?.getAttribute("data-shell")).toBe("row-title");
     expect(mark.textContent).toBe("changed · read again");
     expect(mark.title).toBe("changed since you read the value: read it again");
     expect(mark.getAttribute("aria-label")).toBe("changed since you read the value: read it again");

@@ -492,7 +492,7 @@ describe('"Review and send (n)" in the header (Issue #24; threat model, T-4)', (
     expect(await listed(board)).toEqual(["rollout", "retention"]);
     const origins = await dialog(board)
       .locator('[data-shell="origin"]')
-      .evaluateAll((marks) => marks.map((mark) => mark.textContent));
+      .evaluateAll((marks) => marks.map((mark) => mark.getAttribute("title")));
     expect(origins).toEqual(["Produced by the page", "Typed in the shell"]);
     await dialog(board).locator('[data-question="rollout"] summary').click();
     expect(

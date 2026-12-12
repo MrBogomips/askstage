@@ -11,6 +11,7 @@ import { AnswerMarks } from "../src/shell/answers.ts";
 import type { Board } from "../src/shell/model.ts";
 import { UNSHOWN_NOTE } from "../src/shell/notes.ts";
 import type { ProofDeps } from "../src/shell/review-proof.ts";
+import { coverOf, SendKeys } from "../src/shell/send-keys.ts";
 import { queueDialogClose } from "./queued-close.ts";
 
 // The review and the question before closing are modals over the board: whichever way they close,
@@ -460,5 +461,159 @@ describe("a button that sends: held from the opening, off until every row has be
     expect(button(CANCEL).getAttribute("aria-disabled")).toBeNull();
     button(CANCEL).click();
     expect(await pending).toBe(CANCEL);
+  });
+});
+
+describe("the note for the agent in the review (Issue #231)", () => {
+  const board = {
+    document: { questions: [{ id: "q1", title: "First", wording: 1 }], pages: [] },
+    state: {
+      questions: [
+        {
+          id: "q1",
+          status: "open",
+          draft: { number: 1, source: "page", value: "keep", summary: "Keep it", outdated: false },
+        },
+      ],
+    },
+  } as unknown as Board;
+  const field = () => doc.querySelector('[data-shell="note-field"]') as HTMLTextAreaElement;
+  const opener = () => doc.querySelector('[data-shell="note-open"]') as HTMLButtonElement;
+  const typed = (text: string) => {
+    field().value = text;
+    field().dispatchEvent(new window.Event("input") as unknown as Event);
+  };
+
+  const openReview = (clock: ReturnType<typeof fake>, text = "", changes: string[] = []) => {
+    doc.body.innerHTML = "";
+    return askWithList({
+      title: "Review and send",
+      count: "1 answer",
+      board,
+      rows: [{ questionId: "q1", number: 1, source: "page" }],
+      held: [],
+      heldNote: "",
+      marks: new AnswerMarks(),
+      confirmByKey: true,
+      note: { text, changed: (now) => changes.push(now) },
+      actions: [
+        { value: CANCEL, label: "Cancel" },
+        { value: "send", label: "Send 1 answer", primary: true, needsAnswers: true },
+      ],
+      closed: () => {},
+      proof: clock.deps,
+    });
+  };
+
+  test("closed at first behind a quiet button; opening it shows the field, labelled, with its counter and limit", async () => {
+    const clock = fake();
+    clock.state.heights.set("q1", 80);
+    const pending = openReview(clock);
+    expect(doc.querySelector('[data-shell="list-count"]')?.textContent).toBe("1 answer");
+    expect(opener().textContent).toBe("＋ Add a note for the agent");
+    expect((doc.querySelector('[data-shell="note-box"]') as HTMLElement).hidden).toBe(true);
+    opener().click();
+    expect(opener().hidden).toBe(true);
+    expect(field().maxLength).toBe(2_000);
+    expect(field().placeholder).toBe("Anything else the agent should know with these answers…");
+    expect(doc.querySelector("label.as-note-label")?.textContent).toContain(
+      "Note for the agent (optional)",
+    );
+    expect(doc.querySelector(".as-note-count")?.textContent).toBe("0 / 2000");
+    typed("héllo\n😀");
+    expect(doc.querySelector(".as-note-count")?.textContent).toBe("8 / 2000");
+    button(CANCEL).click();
+    await pending;
+  });
+
+  test("what is typed is told at each change, Cancel loses nothing, and the next review opens with the field open and holding it", async () => {
+    const clock = fake();
+    clock.state.heights.set("q1", 80);
+    const changes: string[] = [];
+    const pending = openReview(clock, "", changes);
+    opener().click();
+    typed("Ship it");
+    typed("Ship it, then tell me");
+    expect(changes).toEqual(["Ship it", "Ship it, then tell me"]);
+    button(CANCEL).click();
+    expect(await pending).toBe(CANCEL);
+    const again = openReview(clock, changes.at(-1));
+    expect((doc.querySelector('[data-shell="note-box"]') as HTMLElement).hidden).toBe(false);
+    expect(opener().hidden).toBe(true);
+    expect(field().value).toBe("Ship it, then tell me");
+    expect(doc.querySelector(".as-note-count")?.textContent).toBe("21 / 2000");
+    button(CANCEL).click();
+    await again;
+  });
+
+  test("a list with no note option has none: the question before closing", async () => {
+    const clock = fake();
+    doc.body.innerHTML = "";
+    const pending = askWithList({
+      title: "Close?",
+      intro: "Intro.",
+      board,
+      rows: [{ questionId: "q1", number: 1, source: "page" }],
+      held: [],
+      heldNote: "",
+      marks: new AnswerMarks(),
+      actions: [{ value: CANCEL, label: "Cancel" }],
+      closed: () => {},
+      proof: clock.deps,
+    });
+    expect(doc.querySelector('[data-shell="note"]')).toBeNull();
+    button(CANCEL).click();
+    await pending;
+  });
+
+  test("Enter in the field is a new line; Ctrl+Enter in it sends only through the Send's own click: not in the hold, not before every row was in view", async () => {
+    const clock = fake();
+    clock.state.heights.set("q1", 400);
+    const pending = openReview(clock);
+    const keys = new SendKeys({
+      mac: false,
+      cover: () => coverOf(reviewOpen),
+      openReview: () => {},
+      confirmReview,
+      armed: () => true,
+      typing: () => false,
+      why: () => "changed",
+      rows: () => undefined,
+      split: (rows) => ({ included: rows, held: [] }),
+      titleOf: (id) => id,
+      send: async () => false,
+      closeMenus: () => {},
+      say: () => {},
+    });
+    doc.addEventListener("keydown", (event) => keys.onKeydown(event as unknown as KeyboardEvent), {
+      capture: true,
+    });
+    opener().click();
+    const press = (init: Record<string, unknown>) => {
+      const event = new window.KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      field().dispatchEvent(event as unknown as Event);
+      return event;
+    };
+    // A plain Enter is the field's own: no key of the review.
+    expect(press({}).defaultPrevented).toBe(false);
+    expect(dialog()).not.toBeNull();
+    // Ctrl+Enter in the second after the opening does nothing at all.
+    press({ ctrlKey: true });
+    expect(dialog()).not.toBeNull();
+    clock.advance(1_000);
+    // With a row not yet in view it says why and sends nothing.
+    press({ ctrlKey: true });
+    expect(dialog()).not.toBeNull();
+    expect((doc.querySelector('[data-shell="list-note"]') as HTMLElement).textContent).toBe(
+      UNSHOWN_NOTE,
+    );
+    clock.scrollTo(300);
+    press({ ctrlKey: true });
+    expect(await pending).toBe("send");
   });
 });
