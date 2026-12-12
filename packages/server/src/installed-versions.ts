@@ -1,14 +1,15 @@
 // Whether a newer AskStage is already on this machine (Issue #229; FR-20, NFR-5). Claude Code keeps
 // each downloaded version of a plugin in a folder of its own beside the others
 // (`.../plugins/cache/<marketplace>/askstage/<version>/`), and the running bundle is
-// `<that folder>/dist/askstage.mjs`. This reads the NAMES of the sibling folders, once, and compares
+// `<that folder>/dist/askstage.mjs`. This reads the NAMES of the sibling folders, at each board's connection, and compares
 // them with the version that runs. It asks nothing of the network and opens no file.
 //
 // What it reads is bounded and fails closed: the bundle's own path (never an environment variable
 // or an argument, threat model T-16) must be a plugin root named for the running version, laid out
 // as the release is (`<root>/dist/<bundle>`); the parent is then listed through one directory handle,
 // at most `ENTRIES_MAX` entries, names only; only a real folder named as a plain version counts (a
-// file, a link, `latest` or a pre-release is ignored, and no name is ever looked at with `stat`);
+// file, a link, `latest` or a pre-release is ignored; Node itself `lstat`s an entry only on a file
+// system that reports no entry types); a link at the parent's own path is followed;
 // more entries than the cap, or any error, is "unknown". Unknown shows no state.
 
 import { type Dir, opendirSync } from "node:fs";
