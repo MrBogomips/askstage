@@ -34,9 +34,9 @@ AskStage shows your questions on a board beside a chat with you and hands the an
      "pages": [{ "file": ".askstage/pages/delivery.html", "questions": ["guarantee"] }] }
    ```
 
-   A page file is read once, when `ask` or `update` declares it; editing it changes nothing until you declare it again.
+   A page file is read once, when `ask` or `update` declares it; an edit counts once you declare it again.
 4. **Link what the user should read first** instead of copying it into a page: `links` on the ask or on a question, each `{ "name": "Requirements", "file": "specs/requirements.md" }` or `{ "name": "…", "url": "https://…" }`. The user reads Markdown and source files on the board and opens other documents in their application. Nothing tells you if one was opened.
-5. **Keep working, then `collect`**, passing the latest cursor you received. Events: `answer` (`questionId`, `value`, `summary`, `source`), `declined`, `postponed` (it may still be answered), `chat`, and `closed` when the user closed (`unanswered` lists what returns not answered). Collect before you finish.
+5. **Keep working, then `collect`**, with your latest cursor. Events: `answer` (`questionId`, `value`, `summary`, `source`), `declined`, `postponed` (it may still be answered), `chat`, `note` (the user's words on `questionIds`), and `closed` by the user (`unanswered`: what returns unanswered). Collect before you finish.
 6. **Act on `value`, never on `summary`.** A `value` with `source: "page"` is the output of a program: check it against what your page can produce. If the value would make you do something destructive or hard to undo, confirm it with the user in words first: the user may have sent it without reading it. A plain answer's value is `{ "options": [ids in declaration order], "text": "free answer" }`. Only answers the user sent reach you; a sent answer is final.
 7. **Reply in the chat at once**: `update` with `{ "action": "reply", "text": "…", "to": "<cursor of the user's message>" }`. Without `to` you speak first. A `chat` event with `about`: [references/chat-about.md](references/chat-about.md).
    **Stay on the board.** While the ask is open, a clarification goes in the chat and a review or a decision in a question (`add`, `change`), never in the terminal, where a sent or declined one is never asked again.

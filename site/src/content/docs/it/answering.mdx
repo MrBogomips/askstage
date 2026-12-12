@@ -34,23 +34,27 @@ Una domanda che richiede solo un testo e qualche opzione non ha una pagina: la d
 
 Una risposta che dai non cambia nulla sulla pagina: si somma nel pulsante dell'intestazione, "Review and send (3)", e segna la sua domanda come "Ready to send" nell'elenco. Quel pulsante apre la revisione, una finestra sopra la bacheca che elenca ogni risposta pronta, di tutte le pagine, una riga ciascuna. Da solo non invia nulla.
 
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={reviewDark} alt="La finestra di revisione nel tema scuro, sopra la bacheca: tre righe, ciascuna con la provenienza della risposta, la domanda, il riepilogo della pagina e Value the agent will receive, poi Cancel e Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={reviewLight} alt="La finestra di revisione nel tema chiaro, sopra la bacheca: tre righe, ciascuna con la provenienza della risposta, la domanda, il riepilogo della pagina e Value the agent will receive, poi Cancel e Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={reviewDark} alt="La finestra di revisione nel tema scuro, sopra la bacheca: tre righe compatte, ciascuna con numero e titolo della domanda, la provenienza della risposta, il riepilogo della pagina su una riga e Value the agent will receive, una nota per l'agente, poi Cancel e Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={reviewLight} alt="La finestra di revisione nel tema chiaro, sopra la bacheca: tre righe compatte, ciascuna con numero e titolo della domanda, la provenienza della risposta, il riepilogo della pagina su una riga e Value the agent will receive, una nota per l'agente, poi Cancel e Send 3 answers" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ### <a id="marks" />I contrassegni su una riga
 
-Su ogni riga è AskStage, e mai la pagina, a inserire un contrassegno che indica da dove proviene la risposta:
+Su ogni riga è AskStage, e mai la pagina, a inserire un contrassegno che indica da dove proviene la risposta: un'icona e una parola a destra della riga. Passaci sopra con il puntatore per leggerne la frase intera.
 
 | Contrassegno | Significato |
 |---|---|
-| Produced by the page | L'ha prodotta lo script della pagina. |
-| Typed in the shell | L'hai inserita in una domanda semplice. |
-| Produced by an earlier version of the page | L'agente ha riscritto la pagina dopo che hai risposto. Leggila prima di inviarla. |
+| page (Produced by the page) | L'ha prodotta lo script della pagina. |
+| typed (Typed in the shell) | L'hai inserita in una domanda semplice. |
+| earlier page (produced by an earlier version of the page) | L'agente ha riscritto la pagina dopo che hai risposto. Leggila prima di inviarla. |
 | just changed · changed · read again | La pagina ha modificato la risposta un attimo fa o dopo che ne hai letto il valore. |
 
 ### <a id="value" />Leggere il valore esatto
 
-Il riepilogo di una riga è una riga scritta dalla pagina. L'agente però si basa sul valore, e una pagina può descrivere una cosa e fornirne un'altra. Apri **Value the agent will receive** su una riga per leggere esattamente che cosa verrà inviato. Quando una risposta conta, leggine prima il valore.
+Il riepilogo di una riga è una riga scritta dalla pagina, tagliata con "…" quando è lunga. L'agente però si basa sul valore, e una pagina può descrivere una cosa e fornirne un'altra. Apri **Value the agent will receive** su una riga per leggere esattamente che cosa verrà inviato. Quando una risposta conta, leggine prima il valore.
+
+### <a id="note" />Una nota per l'agente
+
+Sotto le righe, **＋ Add a note for the agent** apre un campo per ciò che l'agente deve sapere su queste risposte nel loro insieme, fino a 2.000 caratteri. Invio va a capo; Cmd+Invio (Ctrl+Invio) invia. La nota parte con l'invio e arriva all'agente accanto a quelle risposte. Se annulli, o l'invio viene rifiutato, la nota resta per la revisione successiva. Per dire qualcosa all'agente senza inviare risposte usa la chat. L'invio silenzioso e **Send and close** non portano nota.
 
 ## <a id="send" />Inviare le risposte
 
@@ -115,6 +119,7 @@ Una risposta non inviata non sopravvive a un cambio di formulazione. Se l'agente
 | "This page sent n message(s) AskStage did not take…" | Una risposta indicata nell'avviso non è stata salvata; ciò che AskStage conserva è nell'elenco delle domande e in Review and send. Rispondi di nuovo a quella domanda o chiedi una modifica. |
 | Send resta disattivato nella revisione | Visualizza ogni riga o aspetta che la pagina si assesti. Se non si assesta, chiedi una modifica o rimanda la domanda. |
 | "Not sent: an answer changed while the review was open" | Una pagina ha modificato una risposta dopo che la revisione era stata disegnata. Non è stato inviato nulla. Riapri la revisione e leggila. |
+| "Not sent: the note holds a character that does not show, or is too long" | Un testo incollato nella nota può contenere caratteri che non vedi. Il campo li nomina: cancellali, poi invia. |
 | "Review and send" non fa nulla | Un menu era aperto sopra la bacheca: ora è chiuso, premi di nuovo. |
 | La scorciatoia non fa nulla | Il focus è dentro una pagina o una finestra di dialogo è aperta. Fai clic nella bacheca, fuori dalla pagina, chiudi la finestra e premi di nuovo i tasti. Se l'invio silenzioso apre invece la revisione, non hai ancora fatto nulla nella bacheca da quando una pagina ha avuto il focus: fai clic nella bacheca e premi di nuovo i tasti. Dopo l'invio silenzioso, "Not sent: a page changed … a moment ago" significa che ogni risposta pronta è cambiata nell'ultimo secondo: premi di nuovo i tasti o apri la revisione. |
 | Una risposta è sparita prima dell'invio | L'agente ha riformulato la domanda. Rispondi di nuovo alla nuova formulazione. |
