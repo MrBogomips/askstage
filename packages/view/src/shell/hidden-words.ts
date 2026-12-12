@@ -2,7 +2,7 @@
 // message, the decline reason): the session refuses a text holding a character that does not show,
 // so the shell says which, live, and keeps Send off. It never edits the text (threat model, T-4).
 
-import { hiddenInText, spelledOut } from "@askstage/contract";
+import { hiddenInText, showsSomething, spelledOut } from "@askstage/contract";
 import { say } from "./dom.ts";
 
 /** How many characters that do not show the line names; the rest are counted. */
@@ -24,27 +24,45 @@ export const hiddenWords = (text: string): string | undefined => {
 /** The whole list, for a pointer resting on the line. */
 export const hiddenTitle = (text: string): string => spelledOut(hiddenInText(text).join(" "));
 
+/**
+ * What a text says while it has nothing that shows (blank letters only, say): the session refuses it
+ * whole. Spaces and line breaks alone are no text: the composers send nothing for them, and the
+ * Decline dialog declines with no reason.
+ */
+export const nothingShows = (text: string, emptyAllowed: boolean): string | undefined =>
+  text.trim() === "" || showsSomething(text)
+    ? undefined
+    : `Holds nothing that shows. ${emptyAllowed ? "Type some words, or leave it empty." : "Type some words to send."}`;
+
 /** A field that holds its text, and the line that warns about it. */
 type Guarded = HTMLTextAreaElement | HTMLInputElement;
 
+export type GuardOptions = {
+  /** Called after each edit, for a caller that has more to keep in step (the Decline dialog's hold). */
+  readonly changed?: () => void;
+  /** An empty field is fine (a decline's reason): the line then says to leave it empty. */
+  readonly emptyAllowed?: boolean;
+};
+
 /**
- * Watches a composer's field: while its text holds a character that does not show, the line says
- * which, `Send` is `aria-disabled` and the field is invalid. `blocked` is what the handlers of Send
- * and of Enter ask before they send. The line is the composer's own note (also the place of a
- * refusal): the guard clears it only when it put the words there itself, so a refusal stays until the
- * next edit that warns or the next send. `changed` runs after each edit, for a caller that has more
- * to keep in step (the Decline dialog's hold).
+ * Watches a composer's field: while its text holds a character that does not show, or nothing that
+ * shows, the line says so, `Send` is `aria-disabled` and the field is invalid: the session would
+ * refuse the text whole. `blocked` is what the handlers of Send and of Enter ask before they send.
+ * The line is the composer's own note (also the place of a refusal): the guard clears it only when
+ * it put the words there itself, so a refusal stays until the next edit that warns or the next send.
  */
 export const guardHidden = (
   field: Guarded,
   line: HTMLElement,
   send: HTMLElement | undefined,
-  changed: () => void = () => undefined,
+  options: GuardOptions = {},
 ): { readonly blocked: () => boolean; readonly refresh: () => void } => {
   let warning = false;
-  const blocked = (): boolean => hiddenWords(field.value) !== undefined;
+  const wordsOf = (): string | undefined =>
+    hiddenWords(field.value) ?? nothingShows(field.value, options.emptyAllowed === true);
+  const blocked = (): boolean => wordsOf() !== undefined;
   const refresh = (): void => {
-    const words = hiddenWords(field.value);
+    const words = wordsOf();
     if (words !== undefined) {
       say(line, words);
       line.title = hiddenTitle(field.value);
@@ -56,7 +74,7 @@ export const guardHidden = (
     }
     field.setAttribute("aria-invalid", String(words !== undefined));
     send?.setAttribute("aria-disabled", String(words !== undefined));
-    changed();
+    options.changed?.();
   };
   field.addEventListener("input", refresh);
   return { blocked, refresh };

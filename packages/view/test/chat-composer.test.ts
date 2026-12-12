@@ -83,6 +83,21 @@ describe("a chat message that holds a character that does not show", () => {
     expect(box().value).toBe("");
   });
 
+  test("a message of blank letters only is named and not sent; spaces alone are quietly not sent", async () => {
+    typed("\u2800");
+    expect(part("composer-note").textContent).toBe(
+      "Holds nothing that shows. Type some words to send.",
+    );
+    expect(part("composer-send").getAttribute("aria-disabled")).toBe("true");
+    enter();
+    await later();
+    typed("   ");
+    expect(part("composer-note").hidden).toBe(true);
+    enter();
+    await later();
+    expect(sent).toEqual([]);
+  });
+
   test("an emoji with its joiner is no problem, and a refusal by the session keeps the text", async () => {
     typed("done ❤️ \u{1f469}‍\u{1f4bb}");
     expect(part("composer-note").hidden).toBe(true);

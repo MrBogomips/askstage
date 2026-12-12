@@ -272,6 +272,26 @@ describe("a reason that holds a character that does not show", () => {
     expect(await settled).toEqual({ reason: "not mine" });
   });
 
+  test("a reason of blank letters only is named, declines nothing, and spaces alone are no reason", async () => {
+    const settled = dialog.ask(INFO);
+    advance(1_000);
+    const confirm = part("decline-confirm");
+    typed("\u2800\ufffc");
+    expect(part("decline-problem").textContent).toBe(
+      "Holds nothing that shows. Type some words, or leave it empty.",
+    );
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
+    confirm.click();
+    key("Enter");
+    expect((part("decline-dialog") as HTMLDialogElement).open).toBe(true);
+    expect(told).toBe(0);
+    // Spaces alone are no reason: it declines with none, as before.
+    typed("   ");
+    expect(part("decline-problem").hidden).toBe(true);
+    confirm.click();
+    expect(await settled).toEqual({});
+  });
+
   test("the hold's end does not arm Decline n while the line stands, and a new opening starts clean", async () => {
     void dialog.ask(INFO);
     typed("a‮b");

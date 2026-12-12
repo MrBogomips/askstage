@@ -204,7 +204,10 @@ export class DeclineDialog {
         el("div", { class: "as-dialog-actions" }, problem, cancel, confirm),
       ),
     );
-    const guard = guardHidden(reason, problem, undefined, () => this.#arm());
+    const guard = guardHidden(reason, problem, undefined, {
+      changed: () => this.#arm(),
+      emptyAllowed: true,
+    });
     confirm.addEventListener("click", () => this.#confirm());
     cancel.addEventListener("click", () => this.#cancelled());
     // A held key never acts (threat model, T-4): a repeat of Enter must not decline once the hold
