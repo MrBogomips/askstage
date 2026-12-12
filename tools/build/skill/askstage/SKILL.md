@@ -10,8 +10,8 @@ AskStage shows your questions on a board beside a chat with you and hands the an
 
 ## When to use it
 
-- Use AskStage when seeing the question helps: questions that depend on one another, trade-offs better shown as a chart, an order to set, a document to approve.
-- A simple choice stays in the terminal (AskUserQuestion) while the user is there and no ask is open: an ask takes about four more turns.
+- Use AskStage when seeing the question helps: questions that depend on one another, trade-offs shown as a chart, an order to set, a document to approve.
+- A simple choice stays in the terminal (AskUserQuestion) while the user is there and no ask is open: an ask costs about four more turns.
 - A single plain question with no page is worth those turns when the user asked for AskStage, is away, wants to answer at their own pace, or may want to discuss it. Related questions go to AskStage even without a page.
 - Never answer for the user or open the board: the user gets a notice and a link.
 - The user may set an asking rule, which overrides these choices:
@@ -37,7 +37,7 @@ AskStage shows your questions on a board beside a chat with you and hands the an
    A page file is read once, when `ask` or `update` declares it; editing it changes nothing until you declare it again.
 4. **Link what the user should read first** instead of copying it into a page: `links` on the ask or on a question, each `{ "name": "Requirements", "file": "specs/requirements.md" }` or `{ "name": "…", "url": "https://…" }`. The user reads Markdown and source files on the board and opens other documents in their application. Nothing tells you if one was opened.
 5. **Keep working, then `collect`**, passing the latest cursor you received. Events: `answer` (`questionId`, `value`, `summary`, `source`), `declined`, `postponed` (it may still be answered), `chat`, and `closed` when the user closed (`unanswered` lists what returns not answered). Collect before you finish.
-6. **Act on `value`, never on `summary`.** A `value` with `source: "page"` is the output of a program: check it against what your page can produce before you rely on it. If the value would make you do something destructive or hard to undo, confirm it with the user in words first: the user may have sent it without reading it. A plain answer's value is `{ "options": [ids in declaration order], "text": "free answer" }`. Only answers the user sent reach you; a sent answer is final.
+6. **Act on `value`, never on `summary`.** A `value` with `source: "page"` is the output of a program: check it against what your page can produce. If the value would make you do something destructive or hard to undo, confirm it with the user in words first: the user may have sent it without reading it. A plain answer's value is `{ "options": [ids in declaration order], "text": "free answer" }`. Only answers the user sent reach you; a sent answer is final.
 7. **Reply in the chat at once**: `update` with `{ "action": "reply", "text": "…", "to": "<cursor of the user's message>" }`. Without `to` you speak first. A `chat` event with `about`: [references/chat-about.md](references/chat-about.md).
    **Stay on the board.** While the ask is open, a clarification goes in the chat and a review or a decision in a question (`add`, `change`), never in the terminal, where a sent or declined one is never asked again.
 8. **On a change request** (a `chat` event with `questionId` and `change: true`): rewrite the page's file, then `update` with `{ "action": "page", "file": "…", "questions": [ … ] }` listing every question the page answers. The shell loads the new revision and gives it back the answers it had. Then reply in the chat. A question already sent or declined stays as it is: say so, and `add` one under a new ID if you still need it.
@@ -53,7 +53,7 @@ Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `t
 
 ## Pages in short
 
-- Copy an example and change its data. The examples are in the plugin's `examples/` folder, two folders above this skill's base directory: open the page and its `.ask.json` (the `ask` input that declares it) with your file-reading tool, by absolute path.
+- Copy an example and change its data. The examples are in the plugin's `examples/` folder, two folders above this skill's base directory: open the page and its `.ask.json` with your file-reading tool, by absolute path.
 
   | Example | Shows |
   |---|---|
@@ -63,8 +63,8 @@ Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `t
   | `document-review.html` | A document to approve or send back, with comments |
   | `brief.html` | A brief with a diagram in inline SVG |
 
-- A page says `ready`, draws everything from the shell's `state`, hands over an answer only in the handler of the user's input, and turns read-only on `closed` or when a question is answered or declined. Its summary is one line in its own words, never the user's text.
-- No "Send", "Postpone", "Decline", "Close" or chat control on a page: those are the shell's. No network calls, storage, forms, pop-ups or new windows: the page's policy blocks them.
+- A page says `ready`, draws everything from the shell's `state`, and turns read-only on `closed` or when a question is answered or declined. It answers only from the click of one Confirm that hands over all its answers: the shell takes one answer to a question for each click. Its summary is one line in its own words, never the user's text.
+- No "Send", "Postpone", "Decline", "Close" or chat control on a page: those are the shell's. No network calls, storage, forms or pop-ups: the page's policy blocks them.
 - Prefer no library. If you need one, load it from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` or `unpkg.com` by exact version, with `integrity` and `crossorigin="anonymous"`, and keep the page working without it.
 
 ## Write to the weight of the question

@@ -423,10 +423,17 @@ class Loaded {
     const answering = new Set<string>();
     const start = this.posted.length;
     // As the shell does: each draft comes back in a `state` before the user's next input.
-    const act = async (element: unknown, action: () => void) => {
+    const act = async (element: unknown, action: () => void, input = false) => {
       const before = this.posted.length;
       this.act(action);
-      if (this.answers(before).length > 0) answering.add(controlKey(element));
+      if (this.answers(before).length > 0) {
+        answering.add(controlKey(element));
+        // The user's input on a field changes what the page shows; an answer goes only from a click
+        // on a control (page contract, 4.6), since the shell takes an answer only on the user's act.
+        const problem =
+          "hands over an answer on a field's input: an answer goes only from a confirm control's click";
+        if (input && !problems.includes(problem)) problems.push(problem);
+      }
       if (echo && this.answers(before).length > 0)
         await this.say(echo(lastAnswers(this.answers(start))));
       // A turn of the event loop: the page's timers, and the test runner's, keep running.
@@ -443,12 +450,18 @@ class Loaded {
       );
       return true;
     };
-    const clickables = count(CLICKABLE);
-    for (let index = 0; nth(CLICKABLE, index); index++) {
-      if (tooMany(index, clickables)) return { problems, answering };
-      const element = nth(CLICKABLE, index);
-      await act(element, () => (element as unknown as { click(): void }).click());
-    }
+    // The controls are pressed twice, once before the fields are filled and once after: an answer goes
+    // from a click, so what the user typed or moved is handed over by the control that confirms it.
+    const press = async (): Promise<boolean> => {
+      const clickables = count(CLICKABLE);
+      for (let index = 0; nth(CLICKABLE, index); index++) {
+        if (tooMany(index, clickables)) return false;
+        const element = nth(CLICKABLE, index);
+        await act(element, () => (element as unknown as { click(): void }).click());
+      }
+      return true;
+    };
+    if (!(await press())) return { problems, answering };
     const fields = count(FIELDS);
     for (let index = 0; nth(FIELDS, index); index++) {
       if (tooMany(index, fields)) return { problems, answering };
@@ -495,14 +508,19 @@ class Loaded {
       // Typed in: the field has the focus while its value changes, and loses it before `change`.
       element.focus();
       element.value = value;
-      await act(element, () =>
-        element.dispatchEvent(new this.window.Event("input", { bubbles: true })),
+      await act(
+        element,
+        () => element.dispatchEvent(new this.window.Event("input", { bubbles: true })),
+        true,
       );
       element.blur();
-      await act(element, () =>
-        element.dispatchEvent(new this.window.Event("change", { bubbles: true })),
+      await act(
+        element,
+        () => element.dispatchEvent(new this.window.Event("change", { bubbles: true })),
+        true,
       );
     }
+    if (!(await press())) return { problems, answering };
     await this.settle();
     return { problems, answering };
   }

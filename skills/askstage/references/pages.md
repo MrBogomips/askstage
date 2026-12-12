@@ -43,6 +43,8 @@ render();
 say({ type: "ready" });
 ```
 
+`say` is the whole helper: the shell serves no library, so a page carries its own copy. Call `answer` only from the click handler of a confirm control (below).
+
 ## What the shell sends
 
 `state`, after `ready` and again whenever something changes (a draft, a sending, the selection, the theme, the closing). Each one is complete: rebuild from the last and keep no history.
@@ -65,12 +67,14 @@ say({ type: "ready" });
 
 - **Draw from `state` only.** `render()` sets every control from the held answer, or to its default when none is held: a page reloaded, or rewritten, gets its answers back this way, and an answer the shell dropped disappears.
 - **The control the user is in stays theirs.** While a slider is dragged or a text field typed in (`document.activeElement`), leave its value alone and draw it again on `change`. Text typed before its question has an answer (a comment before the decision) stays in its field: clear it only when `state` drops an answer it held.
-- **Answer in the handler of the user's input**, as soon as the input makes an answer: never on a timer, on load or in reply to `state`. The shell keeps a question's last answer; `value: null` withdraws the draft.
+- **Answer only from a confirm control.** An input on the page (a slider, a key typed, a move, a default) changes what the page draws and answers nothing: the user's click on a "Confirm" button calls `answer`. A button that is itself the choice (one per option) counts. The shell takes an `answer` only while the user has just clicked or typed in the page, and at most one to each question for each such act: an answer on a timer, on load or in reply to `state` is refused (`no-user-act`), and so is a second to the same question from one act, as on every key typed (`repeated-answer`: the user is told to wait a few seconds and confirm again, and the console names it). `value: null` withdraws the draft and needs a click too. Label the control with what it confirms ("Confirm 5 attempts") and make the summary say the same.
+- **Keep what is not confirmed yet in the page.** A position moved or text typed stays the page's own, drawn over what `state` holds until `state` holds it, and the page says "Not confirmed yet: press Confirm (just after a Confirm, wait a few seconds first)"; so an answer the shell refused, or a second Confirm pressed within about five seconds of the user's last click or key on the board, which is refused, loses nothing and the user presses it again. Say "Confirmed" only when `state` holds the answer, never because the page posted one.
+- **Trust only `collect`.** What reaches you is what the user confirmed and sent: never act on what a page shows or did. A page can show one thing and hand over another, and the shell cannot tell a click on the Confirm from another click in the page.
 - **One value per question, small and typed**: option IDs, numbers, an order of IDs, short texts; an object when a question has parts (`{ "hours": 3, "note": "…" }`). At most 12,000 characters of JSON and 32 levels. To refer to something the agent already has, pass its ID, not its content.
 - **Make the summary from the page's own words** and counts ("Approved, 2 comments"), one line of at most 200 characters. Never put typed text in it: a line break or an invisible character makes the shell refuse the answer.
 - **Cap every text field** with `maxlength`, so the value stays within its limit at the longest input.
-- **A slider or an order that starts on a default** needs a way to answer with the default: a "Use this value" button.
-- **Several questions on one page**: give each its own answer, with its own ID; the shell refuses an answer for a question the ask did not list for this page.
+- **A slider or an order that starts on a default** is confirmed by its Confirm button as it stands; nothing answers for the user.
+- **Several questions on one page**: one Confirm for the whole page, whose click hands over every one of its answers, each with its own ID (one act gives one answer to each question, so one click may answer all of them and never one of them twice); the shell refuses an answer for a question the ask did not list for this page.
 - **Read-only**: when `isLocked` is true, disable the question's controls and show it as final.
 - **`active`**: highlight or scroll to the selected question, if the page has several.
 
@@ -114,7 +118,7 @@ A library sees everything the page sees and what the user types into it, and can
 
 ## Before you declare the page
 
-- It says `ready` once, and nothing else until the user acts.
+- It says `ready` once, and nothing else until the user acts: an answer goes only from a click on a confirm control, never from a move, a key, a default, a timer or `state`.
 - Every question the ask lists for it can be answered; it answers no other.
 - A reload with a held answer shows that answer; a `state` without it shows the default.
 - After `closed`, or for a question answered or declined, nothing can be changed.

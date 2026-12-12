@@ -35,6 +35,7 @@
   <label>Attempts <input id="attempts" type="range" min="1" max="8" value="5"> <output id="attempts-out">5</output></label>
   <label>First delay, seconds <input id="delay" type="range" min="1" max="10" value="1"> <output id="delay-out">1</output></label>
   <p id="worst"></p>
+  <p><button type="button" id="confirm-retries">Confirm the retry policy</button></p>
 </section>
 <script>
   // The whole contract, from the page's side: say `ready`, read `state` and `closed`, send `answer`.
@@ -63,13 +64,13 @@
       say({ type: "answer", question: "guarantee", value: button.dataset.guarantee, summary: button.dataset.guarantee });
     });
   }
-  for (const id of ["attempts", "delay"]) {
-    $(id).addEventListener("input", () => {
-      if (readOnly) return;
-      const { attempts, delay, worst } = showRetries();
-      say({ type: "answer", question: "retries", value: { attempts, firstDelaySeconds: delay, worstCaseSeconds: worst }, summary: `Exponential from ${delay} s, ${attempts} attempts` });
-    });
-  }
+  // A slider only changes what the page shows; the answer goes from the Confirm button's click.
+  for (const id of ["attempts", "delay"]) $(id).addEventListener("input", () => { if (!readOnly) showRetries(); });
+  $("confirm-retries").addEventListener("click", () => {
+    if (readOnly) return;
+    const { attempts, delay, worst } = showRetries();
+    say({ type: "answer", question: "retries", value: { attempts, firstDelaySeconds: delay, worstCaseSeconds: worst }, summary: `Exponential from ${delay} s, ${attempts} attempts` });
+  });
 
   let applied = [];
   addEventListener("message", (event) => {

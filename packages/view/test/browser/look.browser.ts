@@ -548,10 +548,12 @@ describe('"Review and send (n)" in the header (Issue #24; threat model, T-4)', (
   });
 
   test("an answer that changes while the list is open is not sent: the session refuses the stale one and nothing goes", async () => {
-    const { board, frame } = await boardWithTwoReady("look-stale");
+    const { board } = await boardWithTwoReady("look-stale");
     await board.part("send-all").click();
     await dialog(board).waitFor();
-    await post(frame, answer({ order: ["nobody"] }, "Swapped under the list"));
+    // A page cannot hand this over under an open dialog (the focus is in it, and an answer needs the user's
+    // act in the page, page contract 5.2): the draft the session holds changes, as it does for the shell.
+    await board.draft("rollout", { order: ["nobody"] }, "Swapped under the list");
     await until(
       async () => (await board.draftOf("rollout"))?.summary === "Swapped under the list",
       "the swapped answer",
@@ -615,10 +617,12 @@ describe("closing with answers ready and not sent asks first (Issue #3)", () => 
   });
 
   test("a Send the session refuses closes nothing", async () => {
-    const { board, frame } = await boardWithTwoReady("look-refused-close");
+    const { board } = await boardWithTwoReady("look-refused-close");
     await board.part("close").click();
     await dialog(board).waitFor();
-    await post(frame, answer({ order: ["nobody"] }, "Swapped under the question"));
+    // A page cannot hand this over under an open dialog (the focus is in it, and an answer needs the user's
+    // act in the page, page contract 5.2): the draft the session holds changes, as it does for the shell.
+    await board.draft("rollout", { order: ["nobody"] }, "Swapped under the question");
     await until(
       async () => (await board.draftOf("rollout"))?.summary === "Swapped under the question",
       "the swapped answer",
@@ -975,8 +979,10 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
       pages: [{ file, questions: ["rollout"] }],
     });
     const board = await Board.open({ ...world, context }, ask);
-    const frame = await board.readyFrame("rollout");
-    await post(frame, answer({ order: ["canary", "all"] }));
+    await board.readyFrame("rollout");
+    // The screen covers the page: no click reaches it, so no answer is taken from it (page contract, 5.2).
+    // The draft the session holds changes, as it does for the shell.
+    await board.draft("rollout", { order: ["canary", "all"] }, "Canary first");
     await until(async () => board.draftOf("rollout") !== undefined, "the draft of rollout");
     const painted = Date.now();
     await until(async () => (await screens(board.page, "activation")) === 0, "the screen gone");
@@ -1018,8 +1024,8 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
       const board = await Board.open({ ...world, context }, ask, { held: ["look"] });
       expect(await screens(board.page, "activation")).toBe(1);
       expect(await rootAttribute(board.page, "data-animation")).not.toBe("off");
-      const frame = await board.readyFrame("rollout");
-      await post(frame, answer({ order: ["canary", "all"] }));
+      await board.readyFrame("rollout");
+      await board.draft("rollout", { order: ["canary", "all"] }, "Canary first");
       await until(async () => board.draftOf("rollout") !== undefined, "the draft of rollout");
       const painted = Date.now();
       expect(await screens(board.page, "activation")).toBe(1);

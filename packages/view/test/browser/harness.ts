@@ -275,9 +275,47 @@ export const probe = (target: Frame | Page, name: string, ...args: unknown[]): P
     [name, args],
   );
 
-/** Posts a message to the shell from a page's frame, as a page does. */
-export const post = (frame: Frame, message: unknown): Promise<Loose> =>
+/** How long the shell's latch takes to see the browser's activation lapse (`LATCH_POLL_MS`), with a margin. */
+const LATCH_SEEN_MS = 350;
+
+/**
+ * The user's act in a page: a real click in its frame, which raises the browser's activation and gives
+ * the frame the focus. The shell takes one answer to each question for each act (page contract, 5.2), so it first waits
+ * for the activation an earlier act or script of the test raised to lapse (about five seconds) and for
+ * the shell's latch to see that. Any `evaluate` of the test raises the activation again: a test that
+ * wants a second answer pays the five seconds.
+ */
+export async function userAct(frame: Frame): Promise<void> {
+  await activationLapsed(frame.page());
+  await frame.locator("body").click({ position: { x: 4, y: 4 } });
+}
+
+/**
+ * Waits until the browser's activation of the board has lapsed and the shell's latch has seen it: a
+ * click after this is a new act. Anything the test evaluates in the board or a frame raises the
+ * activation again, so call it just before the click.
+ */
+export async function activationLapsed(page: Page): Promise<void> {
+  await page.waitForFunction(() => navigator.userActivation.isActive === false, null, {
+    timeout: 15_000,
+  });
+  await sleep(LATCH_SEEN_MS);
+}
+
+/** Posts a message to the shell from a page's frame, as a page does, with no act of the user before it. */
+export const postBare = (frame: Frame, message: unknown): Promise<Loose> =>
   probe(frame, "post", message);
+
+/**
+ * Posts a message to the shell from a page's frame, as a page does. An answer is posted after the
+ * user's act, as a page posts it from a control's handler (`userAct`, which waits for an earlier act
+ * to lapse: the shell takes one answer to each question for each act, page contract, 5.2); the tests of the gate itself
+ * and those of messages the shell refuses before it asks for the act use `postBare`.
+ */
+export async function post(frame: Frame, message: unknown): Promise<Loose> {
+  if ((message as { type?: unknown } | null)?.type === "answer") await userAct(frame);
+  return probe(frame, "post", message);
+}
 
 /** Everything a frame received, in order: the messages, whoever sent them. */
 export const receivedBy = (frame: Frame): Promise<{ fromParent: boolean; data: Message }[]> =>
@@ -500,6 +538,27 @@ export class Board {
   draftOf(questionId: string): Message | undefined {
     return this.lastState().questions.find((question: Message) => question.id === questionId)
       ?.draft;
+  }
+
+  /**
+   * Puts a draft in the session as the shell does when a page's answer is taken (the request `draft`
+   * on the shell's own socket), for a test that needs many drafts and not the bridge: the bridge takes
+   * one answer to each question for each act of the user (page contract, 5.2), and the tests of that gate post by a real
+   * click. Resolves with the session's reply.
+   */
+  async draft(questionId: string, value: unknown, summary = "an answer"): Promise<Message> {
+    const document = this.lastDocument();
+    const question = document.questions.find((item: Message) => item.id === questionId);
+    const page = document.pages.find((item: Message) => item.questions.includes(questionId));
+    if (question === undefined || page === undefined) throw new Error(`no page for ${questionId}`);
+    return this.request({
+      type: "draft",
+      questionId,
+      wording: question.wording,
+      page: { file: page.file, rev: page.rev },
+      value,
+      ...(value === null ? {} : { summary }),
+    });
   }
 
   /** How many requests of one type the shell has sent. */

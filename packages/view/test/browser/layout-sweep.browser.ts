@@ -17,6 +17,7 @@ import type { Page } from "playwright";
 import {
   Board,
   post,
+  postBare,
   reachedOverNetwork,
   SWEEP_FACES,
   sleep,
@@ -460,7 +461,7 @@ async function quietBoard(label: string) {
 async function worstBoard(label: string, before?: (page: Page) => Promise<void>) {
   const { ask, board, frame } = await openBoard(`${label}-worst`, before);
   for (const id of ids) {
-    await post(frame, answerOf(id, { note: `the value of ${id} `.repeat(30) }, `Answer for ${id}`));
+    await board.draft(id, { note: `the value of ${id} `.repeat(30) }, `Answer for ${id}`);
   }
   await until(
     async () => ids.every((id) => board.draftOf(id) !== undefined),
@@ -474,7 +475,7 @@ async function worstBoard(label: string, before?: (page: Page) => Promise<void>)
     answerOf("q1", 1, "one\ntwo"),
     answerOf("nobody", 1),
   ]) {
-    await post(frame, message);
+    await postBare(frame, message);
   }
   await board.refusedCount(5);
   // The note of a request the session refused, above the page, as the long wording gives it.
@@ -1020,9 +1021,9 @@ describe("T-4: a click aimed at Postpone never declines, whatever the page sends
       const old = await board.part("postpone").boundingBox();
       expect(old).not.toBeNull();
       // A message the shell refuses: its notice is drawn above the page, and the head line moves.
-      await post(frame, answerOf("nobody", 1));
+      await postBare(frame, answerOf("nobody", 1));
       await board.refusedCount(1);
-      await post(frame, answerOf("q1", 1, "one\ntwo"));
+      await postBare(frame, answerOf("q1", 1, "one\ntwo"));
       await sleep(200);
       await board.page.mouse.click(
         (old?.x ?? 0) + (old?.width ?? 0) / 2,

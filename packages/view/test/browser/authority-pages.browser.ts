@@ -5,9 +5,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import {
+  activationLapsed,
   Board,
   newAsk,
   post,
+  postBare,
   probe,
   shellSaid,
   sleep,
@@ -51,7 +53,7 @@ describe("D6: closing", () => {
       "closed to reach the page",
     );
     const before = (await board.refused()).count;
-    await post(frame, answer(2, "after closing"));
+    await postBare(frame, answer(2, "after closing"));
     await board.refusedCount(before + 1);
     expect((await board.refused()).reasons).toContain("closed");
     expect(board.sent("draft")).toBe(1);
@@ -75,7 +77,7 @@ describe("D6: closing", () => {
     expect(told).toMatchObject({ askstage: 1, type: "closed", by: "user" });
     // A later answer of the page is ignored.
     const before = (await board.refused()).count;
-    await post(frame, answer(1, "after closing"));
+    await postBare(frame, answer(1, "after closing"));
     await board.refusedCount(before + 1);
     expect((await board.refused()).reasons).toContain("closed");
     expect(board.sent("draft")).toBe(0);
@@ -102,7 +104,11 @@ describe("D7: a rewritten page", () => {
     const board = await Board.open(world, ask);
     const first = await board.pageFrame("guarantee");
     await first.click('[data-guarantee="At least once"]');
+    await until(() => board.draftOf("guarantee"), "the draft of guarantee");
+    // A slider's move is not an answer: the page's Confirm is, on a new act of the user.
     await first.fill("#attempts", "7");
+    await activationLapsed(board.page);
+    await first.click("#confirm-retries");
     await until(() => board.draftOf("retries"), "the draft of retries");
 
     world.session.writePage("rewrite.html", source.replace("Revision A", "Revision B"));

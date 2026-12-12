@@ -58,6 +58,26 @@ describe("a page's side of the messages", () => {
     expect(await pageProblems(CONTRACT_PAGE, GUARANTEE)).toEqual([]);
   });
 
+  // Issue #211: an input on a field changes what the page shows; an answer goes from a click.
+  test("a page that hands over an answer on a field's input fails", async () => {
+    const withField = (handler: string): string =>
+      broken(
+        `say({ type: "ready" });`,
+        `const field = document.createElement("input");
+  field.maxLength = 20;
+  document.body.append(field);
+  field.addEventListener("${handler}", () => {
+    if (!readOnly) say({ type: "answer", question: "guarantee", value: field.value, summary: "Typed" });
+  });
+  say({ type: "ready" });`,
+      );
+    for (const event of ["input", "change"]) {
+      expect(await pageProblems(withField(event), GUARANTEE)).toContain(
+        "hands over an answer on a field's input: an answer goes only from a confirm control's click",
+      );
+    }
+  });
+
   const cases: readonly (readonly [string, string, string, string])[] = [
     ["never says ready", `say({ type: "ready" });`, "", "never says ready"],
     [

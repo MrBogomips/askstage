@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timing page</title>
+</head>
+<body>
+<p>A page whose own script hands over answers on a timer, with no act of the user.</p>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  say({ type: "ready" });
+  let n = 0;
+  setInterval(() => say({ type: "answer", question: "timed", value: n++, summary: `tick ${n}` }), 300);
+</script>
+</body>
+</html>

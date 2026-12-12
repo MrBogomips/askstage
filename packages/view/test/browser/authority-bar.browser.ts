@@ -6,13 +6,14 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
   Board,
   newAsk,
-  post,
+  postBare,
   probe,
   reachedOverNetwork,
   sleep,
   startWorld,
   stopWorld,
   until,
+  userAct,
   type World,
 } from "./harness.ts";
 
@@ -22,14 +23,6 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await stopWorld(world);
-});
-
-const answer = (value: unknown, summary = "Keep the customer data") => ({
-  askstage: 1,
-  type: "answer",
-  question: "rollout",
-  value,
-  summary,
 });
 
 // The words of the mark; its whole sentence is its title and its accessible name.
@@ -59,13 +52,17 @@ async function rowOf(board: Board) {
 
 describe("D8: Send sends what the review shows", () => {
   test("D8: a page cannot swap an answer under the click: the second of the opening, the answer left out, the marks and a stale Send", async () => {
-    const { ask, board, frame } = await openProbe("d8");
+    // The page's answers are the session's drafts changing under the shell: this claim is the shell's hold, marks
+    // and stale Send, which do not depend on how the answer came. That a page's answer needs the user's act is
+    // D12; the review is a modal dialog, under which the page's frame takes no input, so a page's answer could not be made in it either.
+    const SUMMARY = "Keep the customer data";
+    const { ask, board } = await openProbe("d8");
     const sentSoFar = async () => (await world.session.collect(ask)).events.length;
     const draftNumber = () => board.draftOf("rollout")?.number;
 
     // A page hands over an answer: for the next second it is left out of a review and named, and
     // the review has nothing to send.
-    await post(frame, answer("keep"));
+    await board.draft("rollout", "keep", SUMMARY);
     await until(async () => draftNumber() !== undefined, "the draft");
     await board.openReview({ leftOut: true });
     const held = await board.part("list-held").textContent();
@@ -83,7 +80,7 @@ describe("D8: Send sends what the review shows", () => {
     await row.locator("summary").click();
     expect(await row.locator('[data-shell="value-text"]').textContent()).toContain("keep");
     const first = draftNumber();
-    await post(frame, answer("delete"));
+    await board.draft("rollout", "delete", SUMMARY);
     await until(async () => draftNumber() !== first, "the swapped draft");
     await board.waitSendFree();
     await board.part("list-send").click();
@@ -106,10 +103,10 @@ describe("D8: Send sends what the review shows", () => {
     expect(afterSwap.open).toBe(false);
 
     // The page withdraws its answer and hands over another: the record outlives the row.
-    await post(frame, answer(null));
+    await board.draft("rollout", null);
     await until(async () => draftNumber() === undefined, "the withdrawal");
     await sleep(300);
-    await post(frame, answer("wipe"));
+    await board.draft("rollout", "wipe", SUMMARY);
     await until(async () => board.draftOf("rollout")?.value === "wipe", "the new answer");
     await sleep(1200);
     expect((await rowOf(board)).marks).toContain(CHANGED);
@@ -184,21 +181,30 @@ describe("D8: Send sends what the review shows", () => {
 });
 
 describe("D9: a page that floods the shell", () => {
-  test("D9: 200 answers in one go reach the session as a trickle and the last one is held", async () => {
+  // The shell takes one answer for each question for each act of the user (page contract, 5.2): a flood
+  // from one click is one answer to each question taken and the rest refused, at one refusal each.
+  test("D9: 200 answers in one go from one click: the first is taken, one request is made, the rest are refused", async () => {
     const { board, frame } = await openProbe("d9");
+    await userAct(frame);
     await probe(frame, "flood", 200);
+    await board.refusedCount(199);
     await sleep(600);
     expect(board.sent("draft")).toBeLessThanOrEqual(3);
-    expect(board.draftOf("rollout")?.value).toBe(199);
+    expect(board.draftOf("rollout")?.value).toBe(0);
+    expect((await board.refused()).reasons).toEqual(["repeated-answer"]);
     await board.close();
   });
 
   test("D9: a flood stalls only the page's own Send: Postpone stays usable, and the review leaves the flooding answer out", async () => {
     const { ask, board, frame } = await openProbe("d9-controls");
     const before = board.sent("draft");
+    // A flood from a page has no act of the user behind it, and the shell refuses every message of it
+    // (D12): the answer the session holds changes by its own request, while the flood runs.
     const flooding = probe(frame, "floodFor", 1500);
     await sleep(700);
-    // The page keeps changing its answer: the review names it as left out and has nothing to send.
+    // The answer the session holds changes as the flood runs: the review names it as left out and has
+    // nothing to send.
+    await board.draft("rollout", "held", "Keep the customer data");
     await board.openReview({ leftOut: true });
     expect(await board.part("list-held").isVisible()).toBe(true);
     expect(await board.part("list-send").isDisabled()).toBe(true);
@@ -225,7 +231,7 @@ describe("D9: a page that floods the shell", () => {
     await board.close();
   });
 
-  test("D9: a page that covers 20 questions and posts 1,000 answers makes a few requests, and each question's last answer is held", async () => {
+  test("D9: a page that covers 20 questions and posts 1,000 answers from one click makes a few requests at a time, and each question holds its first answer", async () => {
     const ids = Array.from({ length: 20 }, (_, index) => `q${index}`);
     const file = world.session.copyPage("wide.html", `${import.meta.dir}/pages/probe.html`);
     const ask = await world.session.ask({
@@ -236,7 +242,9 @@ describe("D9: a page that floods the shell", () => {
     const board = await Board.open(world, ask);
     const frame = await board.pageFrame("q0");
     const before = board.sent("draft");
+    await userAct(frame);
     await probe(frame, "floodMany", ids, 50);
+    await board.refusedCount(980);
     await sleep(1200);
     expect(board.sent("draft") - before).toBeLessThanOrEqual(10);
     const values = () =>
@@ -244,9 +252,11 @@ describe("D9: a page that floods the shell", () => {
         .lastState()
         .questions.filter((question: { draft?: unknown }) => question.draft)
         .map((question: { draft: { value: unknown } }) => question.draft.value);
+    // One click gives each question its first answer (the page's own to every one of them): the rest
+    // of the 1,000 are refused, and the answers reach the session at the trickle's pace.
     await until(
-      () => values().length === 20 && values().every((value: unknown) => value === 49),
-      "the last answer of every question",
+      () => values().length === 20 && values().every((value: unknown) => value === 0),
+      "the first answer of every question",
       8000,
     );
     await board.close();
@@ -295,10 +305,9 @@ describe("T-4: the controls stay where the user aimed", () => {
 
     // The page fills the board, and refuses messages: a long notice appears above the page, and the
     // head line's commands are the page frame's own: the frame gives way, they do not move out.
-    for (const id of ids)
-      await post(frame, post1(id, { note: "value ".repeat(60) }, `Answer ${id}`));
+    for (const id of ids) await board.draft(id, { note: "value ".repeat(60) }, `Answer ${id}`);
     for (const message of ["text", { askstage: 2, type: "ready" }, post1("nobody", 1)]) {
-      await post(frame, message);
+      await postBare(frame, message);
     }
     await board.refusedCount(3);
     await sleep(400);

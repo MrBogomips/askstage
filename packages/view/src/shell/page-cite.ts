@@ -15,9 +15,9 @@
 //   after the lapse is a new act). A page that takes the focus back within the same activation gets
 //   nothing more. The price: a second citation clicked within five seconds of the first waits.
 // - The focus goes to the reference as it opens, and a dialog never gives it back to the frame
-//   (`leavePage` in `links/dialog.ts`). Chromium was measured to give a page no way to take the focus by itself;
-//   Firefox, where a page that was never clicked can, was not measured for the rest, and there the
-//   latch above is what holds.
+//   (`leavePage` in `leave-page.ts`, called before every modal dialog). Chromium was measured to give a
+//   page no way to take the focus by itself; in Firefox and WebKit a page clicked once can (Firefox, one
+//   never clicked), and there the latch above is what holds (threat model, T-16).
 // - At most one citation a second, none while a dialog is open or the layout has just moved (the
 //   holds of T-4 and T-16), and none for what the reference already shows.
 //

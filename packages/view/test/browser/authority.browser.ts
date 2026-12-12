@@ -17,6 +17,7 @@ import {
   startWorld,
   stopWorld,
   until,
+  userAct,
   type World,
 } from "./harness.ts";
 import { PAGES_FOLDER } from "./session.ts";
@@ -154,6 +155,7 @@ describe("D2: an answer that is not well formed", () => {
 
   test("D2: a value of exactly the limit is accepted, a valid answer with an unknown field too, and null withdraws it", async () => {
     const { board, frame } = await openProbe("d2-edge");
+    await userAct(frame);
     await probe(frame, "postOdd", "edge");
     await until(() => board.draftOf("rollout"), "the edge draft");
     expect(JSON.stringify(board.draftOf("rollout")?.value)).toHaveLength(PAGE_LIMITS.valueChars);

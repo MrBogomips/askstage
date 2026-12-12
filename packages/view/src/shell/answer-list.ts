@@ -7,6 +7,7 @@
 
 import type { AnswerMarks, BarRow } from "./answers.ts";
 import { el, say, theirs } from "./dom.ts";
+import { leavePage } from "./leave-page.ts";
 import { type Board, questionOf } from "./model.ts";
 import { UNSHOWN_NOTE } from "./notes.ts";
 import { type ProofDeps, SendProof } from "./review-proof.ts";
@@ -198,6 +199,7 @@ export const askWithList = (options: ListOptions): Promise<string> => {
       confirm: options.confirmByKey === true ? () => sends[0]?.click() : undefined,
     };
     document.body.append(dialog);
+    leavePage();
     dialog.showModal();
     actions[0]?.focus();
     if (sends.length > 0) {

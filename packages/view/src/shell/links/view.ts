@@ -25,10 +25,10 @@ import type { ThreadItem } from "../chat-model.ts";
 import type { Reply } from "../connection.ts";
 import { el } from "../dom.ts";
 import { icon } from "../icon.ts";
+import { leavePage } from "../leave-page.ts";
 import { type BarSaying, hideBar, sayingFor, showBar } from "./bar.ts";
 import { linesOf } from "./code-lex.ts";
 import { drawCode } from "./code-view.ts";
-import { leavePage } from "./dialog.ts";
 import { Enlarged } from "./enlarged.ts";
 import { Hold, type HoldClock, systemHoldClock } from "./hold.ts";
 import { type BlockSpan, renderMarkdown } from "./markdown.ts";
@@ -266,7 +266,7 @@ export class MarkdownView {
       dialog.replaceChildren(...this.#content);
       if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
       // The dialog gives the focus back to what held it when it opened: never the page's frame.
-      if (byPage) leavePage();
+      leavePage();
       dialog.showModal();
       // The modal's own focus would land on a control and scroll a small window to it.
       dialog.scrollTop = 0;
@@ -487,6 +487,7 @@ export class MarkdownView {
       this.#pane.hide();
       dialog.replaceChildren(...this.#content);
       if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
+      leavePage();
       dialog.showModal();
       this.#deps.overlayClosed();
     }

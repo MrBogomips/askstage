@@ -17,6 +17,7 @@ import { type BoardLink, kindIsSource, kindReadsHere } from "@askstage/contract"
 import type { Reply } from "../connection.ts";
 import { el, part } from "../dom.ts";
 import { markIcon } from "../icon.ts";
+import { leavePage } from "../leave-page.ts";
 import { Hold, type HoldClock } from "./hold.ts";
 import { identifyLink } from "./link-kind.ts";
 import { type LinkGroup, linkCount, linkSignature, linkTargetOf } from "./model.ts";
@@ -34,17 +35,6 @@ import {
   OTHER_HOST,
   READ_HERE,
 } from "./words.ts";
-
-/**
- * Moves the focus off the page's frame, to the head's Links control, before a dialog opens for a
- * page's citation (Issue #165; threat model, T-16). A modal dialog records the element that holds the
- * focus when it opens and gives the focus back to it when it closes (Firefox does; Chromium was
- * measured not to): were that the page's frame, the user's click on Close would hand the page the
- * focus together with a live user activation, which is all the page needs for its next citation.
- */
-export const leavePage = (): void => {
-  document.querySelector<HTMLElement>('[data-shell="links-open"]')?.focus({ preventScroll: true });
-};
 
 export type LinksDialogDeps = {
   /** Asks the session process to open the file the link `key` names; the one request the dialog makes. */
@@ -124,7 +114,7 @@ export class LinksDialog {
     this.#draw(false);
     this.#told = false;
     // The dialog gives the focus back to what held it when it opened: never the page's frame.
-    if (byPage) leavePage();
+    leavePage();
     dialog.showModal();
     // The modal's own focus would land on a control, and scroll a small window to it.
     dialog.scrollTop = 0;

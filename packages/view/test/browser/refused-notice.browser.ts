@@ -277,7 +277,10 @@ describe("Issue #106: the notice goes on a reload, and a refusal that is not the
     await until(() => board.draftOf("rollout"), "the draft");
     // The news of the Send's outcome is held back: the shell does not know the question is answered.
     board.hold("board");
+    // The answer the page posts next waits for the user's act and the activation to lapse first: the news
+    // that the question is answered stays held meanwhile, so the shell is not yet told of it.
     board.hold("state");
+    board.hold("done");
     await board.clickSend();
     await until(
       async () => (await world.session.collect(ask)).events.length > 0,
@@ -293,6 +296,7 @@ describe("Issue #106: the notice goes on a reload, and a refusal that is not the
     );
     board.release("board");
     board.release("state");
+    board.release("done");
     const other = await board.pageFrame("guarantee");
     const states = async () =>
       (await shellSaid(other)).filter((message) => message.type === "state").length;

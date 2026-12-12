@@ -66,7 +66,9 @@ export type BridgeRefusal =
   | "locked"
   | "closed"
   | "outdated-page"
-  | "outdated-question";
+  | "outdated-question"
+  | "no-user-act"
+  | "repeated-answer";
 
 /** A page's message the shell takes: `ready`, a cite, or an answer with its value's JSON text. */
 export type PageMessage =

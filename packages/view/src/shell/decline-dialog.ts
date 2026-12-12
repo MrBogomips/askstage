@@ -7,6 +7,7 @@
 // click or the key, once for each opening (`legend.ts` does the same).
 
 import { el, theirs } from "./dom.ts";
+import { leavePage } from "./leave-page.ts";
 import { type HoldClock, LINK_HOLD_MS, systemHoldClock } from "./links/hold.ts";
 
 export type DeclineInfo = {
@@ -83,7 +84,10 @@ export class DeclineDialog {
     const settled = new Promise<Declined>((resolve) => {
       this.#settle = resolve;
     });
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      leavePage();
+      dialog.showModal();
+    }
     parts.reason.focus();
     return settled;
   }

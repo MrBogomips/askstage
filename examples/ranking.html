@@ -23,9 +23,9 @@
 </head>
 <body>
 <h1>Order of the next quarter's work</h1>
-<p class="muted">Put the most important first. Each move is your answer; use "Use this order" to answer with the order as it is.</p>
+<p class="muted">Put the most important first, then press Confirm: moving an item only changes what you see here.</p>
 <ol id="list"></ol>
-<p><button type="button" class="keep" id="keep" aria-pressed="false">Use this order</button> <span id="status" class="muted" aria-live="polite"></span></p>
+<p><button type="button" class="keep" id="keep" aria-pressed="false">Confirm this order</button> <span id="status" class="muted" aria-live="polite"></span></p>
 
 <script>
   // ---- What this page asks: the agent writes these, the rest stays. ----
@@ -79,6 +79,9 @@
     return valid ? value : null;
   };
   let order = defaultOrder;
+  // A move only changes what the page shows: the answer goes from the Confirm control alone. The order
+  // moved and not confirmed yet stays the page's own until `state` holds it.
+  let moved = null;
 
   // The summary is made of the page's own words, cut to one line of at most 200 characters.
   const summaryOf = (ids) => {
@@ -89,9 +92,8 @@
   const move = (index, step) => {
     const next = [...order];
     [next[index], next[index + step]] = [next[index + step], next[index]];
-    order = next;
-    draw();
-    handOver(order);
+    moved = next;
+    render();
   };
   document.getElementById("keep").addEventListener("click", () => handOver(order));
 
@@ -128,16 +130,19 @@
   }
 
   function render() {
-    order = heldOrder() ?? defaultOrder;
+    const held = heldOrder();
+    if (moved && held && moved.join() === held.join()) moved = null;
+    order = moved ?? held ?? defaultOrder;
     draw();
     // Pressed while the order on screen is the answer the shell holds.
-    document.getElementById("keep").setAttribute("aria-pressed", String(heldOrder() !== null));
+    document.getElementById("keep").setAttribute("aria-pressed", String(held !== null && moved === null));
     const question = questionOf(QUESTION);
     document.getElementById("status").textContent =
       state?.closed ? "This session is closed."
       : question?.status === "answered" ? "Sent. The answer is final."
       : question?.status === "declined" ? "Declined."
-      : heldOrder() ? "Ready to send: use “Review and send” in the header." : "Not answered yet.";
+      : moved ? "Not confirmed yet: press Confirm (just after a Confirm, wait a few seconds first)."
+      : held ? "Confirmed. Ready to send: use “Review and send” in the header." : "Not answered yet.";
   }
 
   render();

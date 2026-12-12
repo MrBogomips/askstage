@@ -7,6 +7,7 @@
 // input away from it, so the view tells the shell when it opens and when it closes (threat model, T-4).
 
 import { el } from "../dom.ts";
+import { leavePage } from "../leave-page.ts";
 
 const TITLE_ID = "as-doc-title";
 
@@ -62,7 +63,10 @@ export class Enlarged {
     if (this.dialog.parentElement === null) document.body.append(this.dialog);
     this.dialog.prepend(head);
     this.main.replaceChildren(body, bar);
-    if (!this.dialog.open) this.dialog.showModal();
+    if (!this.dialog.open) {
+      leavePage();
+      this.dialog.showModal();
+    }
   }
 
   /** Closes the dialog without telling the view: the view moves the content out itself. */
