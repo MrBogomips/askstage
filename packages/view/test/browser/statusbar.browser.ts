@@ -74,6 +74,18 @@ describe("the status bar (Issue #229)", () => {
     await until(() => board.shown("statusbar"), "the bar drawn at 520 px high");
     await board.page.setViewportSize({ width: 360, height: 640 });
     expect(await board.shown("version")).toBe(true);
+    // Under 480 px wide the popover is still above the bar and whole inside the window.
+    await board.part("version").click();
+    const menu = board.part("version-menu");
+    await menu.waitFor({ state: "visible" });
+    const [box, bar] = await Promise.all([
+      menu.boundingBox(),
+      board.part("statusbar").boundingBox(),
+    ]);
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
     await board.close();
   });
 });

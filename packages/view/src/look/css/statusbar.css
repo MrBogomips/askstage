@@ -7,6 +7,7 @@
  */
 
 .as-statusbar {
+  position: relative;
   flex: none;
   display: flex;
   align-items: center;
@@ -102,6 +103,15 @@
 
 .as-version-newer {
   color: var(--warn);
+}
+
+/* Under 480 px menus hang from a positioned ancestor, not from their button (menus.css): the bar is
+   one, so the popover stays above it and inside the window. */
+@media (max-width: 479.98px) {
+  .as-menu.as-version-menu {
+    right: 8px;
+    max-width: calc(100% - 16px);
+  }
 }
 
 @media (max-height: 519.98px) {
