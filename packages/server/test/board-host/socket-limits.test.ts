@@ -151,9 +151,11 @@ describe("a peer that sends without reading", () => {
   });
 });
 
-// The characters that take the most bytes where a bound counts UTF-16 units or must show: the
-// three-byte ones. (A control character escapes to six bytes, but no text of the user's holds one.)
+// The characters that take the most bytes: three-byte ones where a bound counts UTF-16 units or
+// must show, escaped control characters (six bytes) where it counts characters: an agent's reply may
+// hold them, a user's message may not (Issue #233).
 const WIDE = "\u0800";
+const ESCAPED = "\u0001";
 
 type Fixture = ReturnType<typeof startHost>;
 
@@ -225,9 +227,10 @@ const largestAsk = async (fixture: Fixture) => {
   });
   expect(sent.ok).toBe(true);
   for (let at = 0; at < THREAD_WINDOW; at += 1) {
-    // A message holds nothing that does not show (Issue #233): the widest it can be is three-byte.
-    const chat = { kind: "chat", text: WIDE.repeat(PAGE_LIMITS.chatChars) } as const;
-    expect(fixture.core.shellCommand(big, chat).ok).toBe(true);
+    // The agent's replies fill the thread at the worst case; a user's message cannot (it holds no
+    // control character), so the window is filled with replies.
+    const reply = { action: "reply", text: ESCAPED.repeat(PAGE_LIMITS.chatChars) };
+    expect(fixture.core.update({ askId: big, actions: [reply] }).kind).toBe("updated");
   }
   const activity = { action: "activity", text: WIDE.repeat(PAGE_LIMITS.activityChars) };
   // The drafted Issue in letters: under the bound on the address that opens it, one byte of JSON
