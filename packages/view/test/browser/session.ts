@@ -188,6 +188,16 @@ export async function startSession(options: SessionOptions = {}): Promise<Sessio
   for (const name of ["osascript", "notify-send", "open", "xdg-open", "browser"]) {
     stub(join(stubs, name));
   }
+  // The move after an answer (FR-25, Issue #230) is on by default, and takes the page or the focus
+  // away 400 ms after an answer: a board of these tests starts with it off, and a test about the move
+  // turns it on (`Board.open`'s `advance`). A test that keeps its own configuration folder is left alone.
+  if (options.configHome === undefined) {
+    const folder = join(home, ".config", "askstage");
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
+    writeFileSync(join(folder, "preferences.json"), '{"version":"1.0","advance":"off"}\n', {
+      mode: 0o600,
+    });
+  }
   const client = new Client({ name: "askstage-browser-test", version: "0.0.0" });
   const transport = new StdioClientTransport({
     command: process.execPath,

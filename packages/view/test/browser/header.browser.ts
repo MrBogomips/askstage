@@ -196,11 +196,11 @@ describe("the View menu on the keyboard (EXPERIENCE.md, section 5)", () => {
     await board.page.keyboard.press("ArrowDown");
     expect(await at()).toBe("Blue");
     await board.page.keyboard.press("End");
-    expect(await at()).toBe("Next question after Send");
+    expect(await at()).toBe("Next question after an answer");
     await board.page.keyboard.press("ArrowDown");
     expect(await at()).toBe("Neutral");
     await board.page.keyboard.press("ArrowUp");
-    expect(await at()).toBe("Next question after Send");
+    expect(await at()).toBe("Next question after an answer");
     await board.page.keyboard.press("Home");
     expect(await at()).toBe("Neutral");
     await board.close();

@@ -9,7 +9,7 @@ export type Preferences = {
   readonly list: "rail" | "strip" | "auto";
   readonly widths: { readonly rail: number; readonly chat: number };
   readonly animation: "on" | "off";
-  /** Next question after Send (FR-25). */
+  /** Next question after an answer (FR-25; Issue #230): on unless the user chose off. */
   readonly advance: "on" | "off";
 };
 
@@ -25,7 +25,7 @@ export const DEFAULT_PREFERENCES: Preferences = Object.freeze({
   list: "auto",
   widths: Object.freeze({ rail: 280, chat: 330 }),
   animation: "on",
-  advance: "off",
+  advance: "on",
 });
 
 /** Section 7.1's ranges, in pixels for the widths. */

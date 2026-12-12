@@ -4,7 +4,17 @@
 // shell is drawn over the page; Postpone and Decline… are two icon buttons in the page's head line.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { Board, newAsk, post, startWorld, stopWorld, until, type World } from "./harness.ts";
+import {
+  Board,
+  newAsk,
+  post,
+  postBare,
+  startWorld,
+  stopWorld,
+  until,
+  userAct,
+  type World,
+} from "./harness.ts";
 
 let world: World;
 beforeAll(async () => {
@@ -233,6 +243,57 @@ describe("the silent Send and what a page or the typing can do to it (Issue #206
     );
     await board.page.keyboard.press("ControlOrMeta+Shift+Enter");
     await noSilentSend(ask, board);
+    await board.close();
+  });
+
+  test("the focus the shell moves after a page's answer (Issue #230) does not arm the silent keys", async () => {
+    count += 1;
+    const ask = await newAsk(world, `review-focus-${count}`);
+    const board = await Board.open(world, ask, { advance: true });
+    const frame = await board.pageFrame("rollout");
+    await post(frame, answer({ keep: true }, "Keep it"));
+    await until(
+      async () =>
+        (await board.page.evaluate(() => document.activeElement?.getAttribute("data-question"))) ===
+        "retention",
+      "the focus to move to the list item",
+    );
+    await board.page.waitForTimeout(1_300);
+    await board.page.keyboard.press("ControlOrMeta+Shift+Enter");
+    await noSilentSend(ask, board);
+    await board.close();
+  });
+
+  test("the move after a page's answer does not chain through the pages that follow (X-1, Issue #230)", async () => {
+    count += 1;
+    const ask = await newAsk(world, `review-chain-${count}`);
+    const board = await Board.open(world, ask, { advance: true });
+    const current = () =>
+      board.page.evaluate(() =>
+        document
+          .querySelector('[data-shell="question"][aria-current="true"]')
+          ?.getAttribute("data-question"),
+      );
+    const first = await board.pageFrame("guarantee");
+    // One real click in page A, and A answers both its questions on it.
+    await userAct(first);
+    for (const [question, value] of [
+      ["guarantee", "exactly-once"],
+      ["retries", "backoff"],
+    ] as const) {
+      await first.evaluate(
+        (message) => parent.postMessage(message, "*"),
+        answer(value, value, question),
+      );
+    }
+    await until(async () => (await current()) === "rollout", "the move to page B");
+    // The user's next click, meant for A, lands in B's frame within the activation: B answers.
+    const second = await board.readyFrame("rollout");
+    await second.locator("body").click({ position: { x: 4, y: 4 } });
+    await postBare(second, answer({ keep: true }, "Keep it"));
+    await until(async () => board.draftOf("rollout") !== undefined, "B's answer taken");
+    await board.page.waitForTimeout(900);
+    expect(await current()).toBe("rollout");
     await board.close();
   });
 

@@ -82,7 +82,7 @@ La forma non è mai l'unico indizio: l'elenco indica ogni stato anche a parole.
 - **Mode** (modalità): **Light**, **Dark** o **System**;
 - **Question list**: **Side**, **Top** o **Auto**;
 - **Animation**: attiva o disattivata;
-- **Next question after Send**: disattivata per impostazione predefinita; quando è attiva, ogni invio ti porta alla domanda successiva ancora aperta o rimandata.
+- **Next question after an answer**: attiva per impostazione predefinita; quando rispondi a una domanda con un solo gesto (un'opzione di una scelta singola, o la conferma di una pagina che non lascia domande aperte), dopo un istante passi alla domanda successiva ancora aperta o rimandata. Un **Send** non sposta nulla.
 
 ## <a id="themes" />Temi e modalità
 
@@ -137,7 +137,7 @@ AskStage salva per tutti i progetti tema, modalità, forma dell'elenco, larghezz
 Modifica o elimina `preferences.json` quando nessuna bacheca è aperta; eliminarlo azzera tutte le preferenze.
 
 ```json
-{ "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on", "advance": "off" }
+{ "version": "1.0", "theme": "Neutral", "mode": "system", "list": "auto", "widths": { "rail": 280, "chat": 330 }, "animation": "on", "advance": "on" }
 ```
 
 Un valore fuori intervallo torna al valore predefinito; AskStage lo segnala nella [diagnostica](/askstage/it/install/#diagnostics).

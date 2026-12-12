@@ -40,7 +40,7 @@ describe("the defaults and the limits", () => {
       list: "auto",
       widths: { rail: 280, chat: 330 },
       animation: "on",
-      advance: "off",
+      advance: "on",
     });
   });
 

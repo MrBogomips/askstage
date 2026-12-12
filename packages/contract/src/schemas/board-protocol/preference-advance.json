@@ -2,6 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:askstage:board-protocol:preference-advance",
   "title": "Preference: advance",
-  "description": "Whether, after a Send that leaves the question shown no longer open to answer, the shell selects the next question still to answer (minor 1.3).",
+  "description": "Whether, after the question shown gets its answer from one act, the shell selects the next question still to answer (minor 1.3; on by default from Issue #230).",
   "enum": ["on", "off"]
 }

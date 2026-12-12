@@ -129,6 +129,18 @@ describe("reading the file", () => {
     expect(diagnosed).toEqual([]);
   });
 
+  test("advance is on when the file does not name it, and a stored off stays off (Issue #230)", async () => {
+    const files = fakeStorage();
+    files.file({ mode: "dark" });
+    const kept = await open(files.storage);
+    kept.core.loadPreferences();
+    expect(preferencesOf(kept.core).preferences.advance).toBe("on");
+    files.file({ advance: "off" });
+    const off = await open(files.storage);
+    off.core.loadPreferences();
+    expect(preferencesOf(off.core).preferences.advance).toBe("off");
+  });
+
   test("a file's keys apply, a bad one is ignored and named once however often it is read", async () => {
     const files = fakeStorage();
     files.file({ mode: "dark", theme: "Violet!", widths: { rail: 100, chat: 400 } });

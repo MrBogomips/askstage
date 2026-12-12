@@ -4,7 +4,8 @@
 // the user then aims at the page reach the shell as trusted keys. So the silent Send is armed only
 // by an act the page cannot make: a pointer press in the shell, or the focus coming to a real
 // control of the shell. The page frame taking the focus disarms it, and so does a focus the shell
-// moves itself because a page asked it to (a citation). Unarmed, the silent keys only open the
+// moves itself because a page asked it to (a citation) or because a page answered (the move to the
+// next question, FR-25, Issue #230). Unarmed, the silent keys only open the
 // review, which still needs its hold and its rows in view.
 
 /** The state, pure: the listeners that feed it are `watchArming`. */
@@ -50,7 +51,7 @@ export class Arming {
 
   /**
    * The shell moves the focus, now or when the file it reads is there, because a page's citation
-   * was shown: no focus that follows is the user's act. A pointer press is.
+   * was shown or a page's answer moved the selection (FR-25, Issue #230): no focus that follows is the user's act. A pointer press is.
    */
   pageMovedFocus(): void {
     this.#armed = false;

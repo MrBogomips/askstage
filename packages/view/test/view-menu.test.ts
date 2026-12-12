@@ -176,14 +176,14 @@ describe("what the menu shows", () => {
     expect(part("animation").getAttribute("aria-checked")).toBe("false");
   });
 
-  test("Next question after Send is a checkbox, unchecked by default, checked while the preference is on (Issue #91)", () => {
+  test("Next question after an answer is a checkbox, checked by default, unchecked while the preference is off (Issues #91, #230)", () => {
     expect(part("advance").getAttribute("role")).toBe("menuitemcheckbox");
-    expect(part("advance").textContent).toContain("Next question after Send");
-    expect(part("advance").getAttribute("aria-checked")).toBe("false");
-    menu.draw(state({ advance: "on" }));
+    expect(part("advance").textContent).toContain("Next question after an answer");
     expect(part("advance").getAttribute("aria-checked")).toBe("true");
     menu.draw(state({ advance: "off" }));
     expect(part("advance").getAttribute("aria-checked")).toBe("false");
+    menu.draw(state({ advance: "on" }));
+    expect(part("advance").getAttribute("aria-checked")).toBe("true");
   });
 
   test("the button's name says the theme and the mode", () => {
@@ -218,11 +218,11 @@ describe("a choice", () => {
     expect(sets).toEqual([{ animation: "on" }]);
   });
 
-  test("Next question after Send turns on with a click, and off with the next", () => {
+  test("Next question after an answer, on by default, turns off with a click, and on with the next", () => {
     part("advance").click();
-    menu.draw(state({ advance: "on" }));
+    menu.draw(state({ advance: "off" }));
     part("advance").click();
-    expect(sets).toEqual([{ advance: "on" }, { advance: "off" }]);
+    expect(sets).toEqual([{ advance: "off" }, { advance: "on" }]);
   });
 
   test("a redraw after the choice keeps the items, so the focus stays and the arrow keys go on from it", () => {

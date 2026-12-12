@@ -36,16 +36,32 @@ import {
   statusOf,
 } from "./model.ts";
 import { overNetwork, showNetwork } from "./network.ts";
-import { movedWords, nextQuestionAfterSend } from "./next-question.ts";
+import {
+  answeredByOneAct,
+  movedWords,
+  nextOpenAfter,
+  nextQuestionAfterAnswer,
+} from "./next-question.ts";
 import { keepNoticeFloor } from "./notice-floor.ts";
 import { AnswerActs } from "./page-act.ts";
 import { frameActed, LATCH_POLL_MS, linksOfPage, PageCites, userActive } from "./page-cite.ts";
 import { PageCommands } from "./page-commands.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
-import { type PlainDrawn, plainForm, plainKeyOf, typedToKeep } from "./plain-form.ts";
+import {
+  type PlainDrawn,
+  plainForm,
+  plainKeyOf,
+  typedToKeep,
+  UNSENT_ATTRIBUTE,
+} from "./plain-form.ts";
 import { OverLongMemory } from "./plain-overlong.ts";
 import { pinWhenLong } from "./plain-pin.ts";
-import { bindPreferences, feedPreferences, preferenceStore } from "./preferences.ts";
+import {
+  bindPreferences,
+  DEFAULT_PREFERENCES,
+  feedPreferences,
+  preferenceStore,
+} from "./preferences.ts";
 import { drawProgress } from "./progress.ts";
 import { progressOf } from "./progress-model.ts";
 import { entriesOf, nextOpen, numbered, stepFrom } from "./question-keys.ts";
@@ -64,6 +80,9 @@ const TROUBLE_TEXT: Readonly<Record<SlotTrouble, string>> = {
   navigated:
     "The page reloaded or tried to go elsewhere. Its address works once, so it shows nothing now.",
 };
+
+/** How long the move after an answer waits, so that the list shows the question as ready first. */
+const MOVE_DELAY_MS = 400;
 
 const ENDED_TEXT = {
   moved: "This board is open in another tab. Use that tab, or close this one.",
@@ -104,12 +123,19 @@ export class Shell {
   #stateTimer: ReturnType<typeof setTimeout> | undefined;
   #ended = false;
   /**
-   * A Send applied with "Next question after Send" on: the question selected when the Send was
-   * asked for, and the questions whose answers it carried. The next `state`, which holds the Send's
-   * outcome, may move the selection from that question, unless the user chose another meanwhile
-   * (Issue #91).
+   * The move that waits after an answer, with the question it starts from (Issue #230): the list
+   * shows the answer as ready first, and the move is dropped if anything else happens meanwhile.
    */
-  #advanceFrom: { readonly from: string; readonly sent: readonly string[] } | undefined;
+  #moveTimer: ReturnType<typeof setTimeout> | undefined;
+  #moveFrom: string | undefined;
+  /** The questions whose answer already moved the board: only the first time moves it (FR-25). */
+  readonly #movedBy = new Set<string>();
+  /**
+   * Polls while a page that an automatic move selected is shown and the browser's activation has
+   * not been seen to lapse since the move: no automatic move starts from that page meanwhile, so a
+   * click meant for the page left cannot chain through the pages that follow (threat model, T-4).
+   */
+  #autoPageWatch: ReturnType<typeof setInterval> | undefined;
   /** The answers the plain form on screen produced itself: none of them draws it again. */
   readonly #produced = new Set<string>();
   /** What the look adds: themes, the list's forms, the header's review, the brand screens. */
@@ -159,6 +185,7 @@ export class Shell {
           this.#render();
         },
         state: (state) => {
+          const before = this.#board;
           this.#state = state;
           this.#extras.noteActivation(state.activation);
           // The update state belongs to the opening state: later states carry none, and a reload asks again.
@@ -167,7 +194,7 @@ export class Shell {
             this.#statusBar.update(state.update);
           }
           feedPreferences(state.preferences);
-          this.#advance();
+          this.#answered(before);
           this.#render();
         },
         closed: () => this.#render(),
@@ -194,7 +221,6 @@ export class Shell {
       marks: this.#marks,
       holdCommands: () => this.#commands.holdAgain(),
       read: () => this.#drawLists(),
-      sent: (from, sent) => this.#sentAnswers(from, sent),
       unread: (unread) => this.#sides?.sides.unread(unread),
     });
     this.#commands = new PageCommands({
@@ -404,6 +430,8 @@ export class Shell {
     // last move is no longer true; a select of the question already shown (the board back in view)
     // keeps the line.
     if (questionId !== this.#active) {
+      this.#cancelMove();
+      this.#stopAutoPageWatch();
       this.#clearMoved();
       this.#links.view.shutPane();
     }
@@ -412,29 +440,69 @@ export class Shell {
   }
 
   /**
-   * A Send of the answers of `sent` was applied, asked for while `from` was selected: with "Next
-   * question after Send" on, the next state may move the selection from it.
+   * A `state` came: when it holds the first answer of the question shown and that answer is all the
+   * user does for it (`nextQuestionAfterAnswer`), the selection moves a moment later (Issue #230).
    */
-  #sentAnswers(from: string | undefined, sent: readonly string[]): void {
-    this.#advanceFrom =
-      preferenceStore.current?.advance === "on" && from !== undefined ? { from, sent } : undefined;
+  #answered(before: Board | undefined): void {
+    const board = this.#board;
+    const from = this.#active;
+    if (board === undefined || from === undefined || this.#ended) return;
+    if ((preferenceStore.current ?? DEFAULT_PREFERENCES).advance !== "on") return;
+    if (this.#autoPageWatch !== undefined) return;
+    if (nextQuestionAfterAnswer(before, board, from, this.#movedBy) === undefined) return;
+    this.#cancelMove();
+    this.#moveFrom = from;
+    this.#moveTimer = setTimeout(() => this.#move(), MOVE_DELAY_MS);
   }
 
-  /** The state that holds a Send's outcome came: the selection moves on when it is no longer open. */
-  #advance(): void {
-    const pending = this.#advanceFrom;
-    this.#advanceFrom = undefined;
+  #stopAutoPageWatch(): void {
+    clearInterval(this.#autoPageWatch);
+    this.#autoPageWatch = undefined;
+  }
+
+  #cancelMove(): void {
+    clearTimeout(this.#moveTimer);
+    this.#moveTimer = undefined;
+    this.#moveFrom = undefined;
+  }
+
+  /**
+   * The delay is over: the move goes through the select of a click in the list, so the holds start
+   * again (T-4). It is dropped when the user chose another question, a dialog or a menu is open, or
+   * the session closed. Announced once, politely, and the new question's list item takes the focus.
+   */
+  #move(): void {
+    const from = this.#moveFrom;
+    this.#cancelMove();
     const board = this.#board;
-    if (pending === undefined || board === undefined || this.#active !== pending.from) return;
-    const next = nextQuestionAfterSend(board, pending.from, pending.sent);
+    if (board === undefined || from === undefined || this.#ended || this.#active !== from) return;
+    if (board.state.closed !== undefined) return;
+    // Under any cover (a dialog, a menu, the chat in place of the list, a hidden tab, a brand
+    // screen) nothing moves by itself.
+    if (coverOf(() => false) !== undefined) return;
+    // Read again: an answer taken back, or text typed or being typed in the free answer, is not one
+    // act any more, and the form must not be drawn over what the user is writing.
+    if (!answeredByOneAct(board, from)) return;
+    if (document.querySelector(`[data-shell="plain"][${UNSENT_ATTRIBUTE}]`) !== null) return;
+    if (document.activeElement?.matches('[data-shell="plain-free"]')) return;
+    const next = nextOpenAfter(board, from);
     if (next === undefined) return;
-    this.#active = next;
-    // Announced once, politely; focus is left where it was (Issue #111).
+    this.#movedBy.add(from);
+    this.#select(next);
+    if (pageOf(board, next) !== undefined) {
+      this.#autoPageWatch = setInterval(() => {
+        if (!userActive()) this.#stopAutoPageWatch();
+      }, LATCH_POLL_MS);
+    }
     const words = movedWords(board, next);
     this.#movedFor = words === undefined ? undefined : { id: next, ...words };
     part("moved").replaceChildren(
       ...(words === undefined ? [] : [words.lead, theirs(words.title)]),
     );
+    // A page's confirm act is not the user's act in the shell: the focus the shell moves for it
+    // must not arm the silent Send (threat model, T-4 and R-15). A plain click is, and stays armed.
+    if (pageOf(board, from) !== undefined) this.#extras.pageMovedFocus();
+    document.querySelector<HTMLElement>('[data-shell="question"][aria-current="true"]')?.focus();
   }
 
   // ---- The page frame and the plain form ----
@@ -935,6 +1003,8 @@ export class Shell {
 
   #end(why: keyof typeof ENDED_TEXT): void {
     this.#ended = true;
+    this.#cancelMove();
+    this.#stopAutoPageWatch();
     this.#dropSlot();
     this.#commands.end();
     part("work").hidden = true;

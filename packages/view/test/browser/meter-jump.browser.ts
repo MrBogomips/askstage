@@ -1,7 +1,7 @@
 // Issue #91 on the real board (EXPERIENCE.md, section 1, "Progress" and "View"; DESIGN.md, "Menus
 // and chosen values" and "Targets"; FR-9, FR-25): a click on a segment of the header's meter selects
-// its question, and "Next question after Send", off by default and kept, moves the selection to the
-// next question still to answer once a Send has left the question shown no longer open.
+// its question, and "Next question after an answer" (Issue #230), on by default and kept, moves the
+// selection to the next question still to answer once a single-choice answer is given.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Board, startWorld, stopWorld, until, type World } from "./harness.ts";
@@ -18,7 +18,7 @@ afterAll(async () => {
 const defaults = (board: Board) =>
   board.request({
     type: "preferences",
-    set: { theme: "Neutral", mode: "system", list: "auto", animation: "on", advance: "off" },
+    set: { theme: "Neutral", mode: "system", list: "auto", animation: "on", advance: "on" },
   });
 
 const plain = (id: string, topic?: string) => ({
@@ -37,7 +37,7 @@ const open = async (ids: readonly string[], topics: readonly (string | undefined
     questions: ids.map((id, index) => plain(id, topics[index])),
     pages: [],
   });
-  const board = await Board.open(world, ask);
+  const board = await Board.open(world, ask, { advance: true });
   await defaults(board);
   await board.page.setViewportSize({ width: 1280, height: 800 });
   return board;
@@ -54,28 +54,15 @@ const current = (board: Board): Promise<string | null> =>
 const segment = (board: Board, id: string) =>
   board.page.locator(`[data-shell="progress-meter"] i[data-question="${id}"]`);
 
-/** The user answers a plain question with its one option and sends it from the review. */
-const answerAndSend = async (board: Board, id: string) => {
-  await board.select(id);
-  await board.page.click('[data-shell="plain-options"] .as-option');
-  await until(async () => board.draftOf(id) !== undefined, `the draft of ${id}`);
-  await board.clickSend();
-  await until(
-    async () =>
-      board.lastState().questions.find((q: { id: string }) => q.id === id)?.status === "answered",
-    `${id} to be sent`,
-  );
-};
-
-const turnOn = async (board: Board) => {
+const turnOff = async (board: Board) => {
   await board.part("view").click();
-  expect(await board.part("advance").getAttribute("aria-checked")).toBe("false");
+  expect(await board.part("advance").getAttribute("aria-checked")).toBe("true");
   await board.part("advance").click();
   await until(
-    async () => (await board.part("advance").getAttribute("aria-checked")) === "true",
-    "the switch to show on",
+    async () => (await board.part("advance").getAttribute("aria-checked")) === "false",
+    "the switch to show off",
   );
-  expect(board.up.filter((m) => m.type === "preferences").at(-1)?.set).toEqual({ advance: "on" });
+  expect(board.up.filter((m) => m.type === "preferences").at(-1)?.set).toEqual({ advance: "off" });
   await board.page.keyboard.press("Escape");
 };
 
@@ -204,39 +191,23 @@ describe("a segment of the meter", () => {
   });
 });
 
-describe("Next question after Send", () => {
-  test("is in the View menu, a checkbox, off until the user turns it on", async () => {
+describe("Next question after an answer", () => {
+  test("is in the View menu, a checkbox, on until the user turns it off", async () => {
     const board = await open(["a", "b"]);
     await board.part("view").click();
     const item = board.part("advance");
     expect(await item.getAttribute("role")).toBe("menuitemcheckbox");
-    expect((await item.textContent())?.trim()).toBe("Next question after Send");
-    expect(await item.getAttribute("aria-checked")).toBe("false");
+    expect((await item.textContent())?.trim()).toBe("Next question after an answer");
+    expect(await item.getAttribute("aria-checked")).toBe("true");
     await board.close();
   });
 
-  test("off: a Send leaves the selection where it was", async () => {
-    const board = await open(["a", "b", "c"]);
-    await answerAndSend(board, "a");
-    await board.page.waitForTimeout(300);
-    expect(await current(board)).toBe("a");
-    await board.close();
-  });
-
-  test("on: a Send moves the selection to the next question still to answer", async () => {
-    const board = await open(["a", "b", "c"]);
-    await turnOn(board);
-    await answerAndSend(board, "a");
-    await until(async () => (await current(board)) === "b", "the selection to move to b");
-    await board.close();
-  });
-
-  test("on: the move is announced once, politely, in the live region; a user's own selection is not announced", async () => {
+  test("on: an option clicked moves the selection to the next question, announced once, and the new question's list item has the focus", async () => {
     const board = await open(["a", "b", "c"]);
     const moved = board.part("moved");
     expect(await moved.getAttribute("aria-live")).toBe("polite");
-    await turnOn(board);
-    await answerAndSend(board, "a");
+    await board.select("a");
+    await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => (await current(board)) === "b", "the selection to move to b");
     await until(
       async () => /^Question 2 · \S/.test((await moved.textContent()) ?? ""),
@@ -244,252 +215,76 @@ describe("Next question after Send", () => {
     );
     // The agent's title is isolated for direction (threat model, T-10).
     expect(await moved.locator("bdi").textContent()).toBe("Question b");
+    expect(
+      await board.page.evaluate(() => document.activeElement?.getAttribute("data-question")),
+    ).toBe("b");
     // A click in the list is the user's own move: nothing is announced for it.
     await board.select("c");
     expect((await moved.textContent()) ?? "").toBe("");
     await board.close();
   });
 
-  test("on: the line goes when the agent deletes the question it names, and stays when the tab comes back into view", async () => {
+  test("on: a Send moves nothing", async () => {
     const board = await open(["a", "b", "c"]);
-    const moved = board.part("moved");
-    await turnOn(board);
-    await answerAndSend(board, "a");
-    await until(
-      async () => /^Question 2 · /.test((await moved.textContent()) ?? ""),
-      "the move to be announced",
-    );
-    await board.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    await board.page.waitForTimeout(200);
-    expect(await moved.textContent()).toBe("Question 2 · Question b");
-    await world.session.update(`meter-${count}`, [{ action: "delete", questionId: "b" }]);
-    await until(
-      async () => (await board.page.locator('[data-question="b"]').count()) === 0,
-      "b to go",
-    );
-    expect((await moved.textContent()) ?? "").toBe("");
-    await board.close();
-  });
-
-  test("on: the line goes when the agent retitles the question it names", async () => {
-    const board = await open(["a", "b", "c"]);
-    const moved = board.part("moved");
-    await turnOn(board);
-    await answerAndSend(board, "a");
-    await until(
-      async () => /^Question 2 · /.test((await moved.textContent()) ?? ""),
-      "the move to be announced",
-    );
-    await world.session.update(`meter-${count}`, [
-      { action: "change", questionId: "b", title: "Question b, reworded" },
-    ]);
+    await board.select("a");
+    await board.page.click('[data-shell="plain-options"] .as-option');
+    await until(async () => (await current(board)) === "b", "the selection to move to b");
+    await board.select("a");
+    await board.clickSend();
     await until(
       async () =>
-        (
-          (await board.page.locator('[data-shell="question"][data-question="b"]').textContent()) ??
-          ""
-        ).includes("reworded"),
-      "the new title in the list",
+        board.lastState().questions.find((q: { id: string }) => q.id === "a")?.status ===
+        "answered",
+      "a to be sent",
     );
-    expect((await moved.textContent()) ?? "").toBe("");
-    await board.close();
-  });
-
-  test("on: in a window under 700 px with the chat open, a Send from the header's list is announced where a reader can find it", async () => {
-    const board = await open(["a", "b", "c"]);
-    await turnOn(board);
-    await board.select("a");
-    await board.page.click('[data-shell="plain-options"] .as-option');
-    await until(async () => board.draftOf("a") !== undefined, "the draft of a");
-    // An answer ready on another page too.
-    await board.select("b");
-    await board.page.click('[data-shell="plain-options"] .as-option');
-    await until(async () => board.draftOf("b") !== undefined, "the draft of b");
-    await board.select("a");
-    await board.page.setViewportSize({ width: 600, height: 800 });
-    await board.part("chat-toggle").click();
-    expect(await board.part("root").getAttribute("data-chat")).toBe("open");
-    await board.clickSend();
-    await until(
-      async () => /^Question 3 · /.test((await board.part("moved").textContent()) ?? ""),
-      "the move to be announced",
-    );
-    expect(
-      await board.part("moved").evaluate((node) => node.getClientRects().length),
-    ).toBeGreaterThan(0);
-    await board.close();
-  });
-
-  test("on: a question ready to send is skipped, and the list wraps to the first", async () => {
-    const board = await open(["a", "b", "c", "d"]);
-    await turnOn(board);
-    // b has a draft that is not sent: sending c goes past it, to d.
-    await board.select("b");
-    await board.page.click('[data-shell="plain-options"] .as-option');
-    await until(async () => board.draftOf("b") !== undefined, "the draft of b");
-    await answerAndSend(board, "c");
-    await until(async () => (await current(board)) === "d", "the selection to move to d");
-    // Sending d wraps past the end to a, which is open.
-    await answerAndSend(board, "d");
-    await until(async () => (await current(board)) === "a", "the selection to wrap to a");
-    // Sending a leaves b, which is ready to send: nothing is left to answer, and a stays.
-    await answerAndSend(board, "a");
-    await board.page.waitForTimeout(300);
+    await board.page.waitForTimeout(700);
     expect(await current(board)).toBe("a");
     await board.close();
   });
 
-  test("on: the selection stays when no question is left to answer", async () => {
+  test("off: an option clicked leaves the selection where it was, and the setting is kept off", async () => {
     const board = await open(["a", "b"]);
-    await turnOn(board);
-    await answerAndSend(board, "a");
-    await until(async () => (await current(board)) === "b", "the selection to move to b");
-    await answerAndSend(board, "b");
-    await board.page.waitForTimeout(300);
-    expect(await current(board)).toBe("b");
-    await board.close();
-  });
-
-  test("on: a Send from the header's list moves the selection too", async () => {
-    const board = await open(["a", "b", "c"]);
-    await turnOn(board);
+    await turnOff(board);
     await board.select("a");
     await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => board.draftOf("a") !== undefined, "the draft of a");
-    // An answer ready on another page too, so that the header's Send lists them.
-    await board.select("b");
-    await board.page.click('[data-shell="plain-options"] .as-option');
-    await until(async () => board.draftOf("b") !== undefined, "the draft of b");
-    await board.select("a");
-    await board.clickSend();
-    await until(async () => (await current(board)) === "c", "the selection to move to c");
-    await board.close();
-  });
-
-  test("on: Send and close keeps the question just sent selected", async () => {
-    const board = await open(["a", "b", "c"]);
-    await turnOn(board);
-    await board.select("a");
-    await board.page.click('[data-shell="plain-options"] .as-option');
-    await until(async () => board.draftOf("a") !== undefined, "the draft of a");
-    await board.part("close").click();
-    await board.clickListSend();
-    await until(async () => (await board.lastState()).closed !== undefined, "the session closed");
-    await board.page.waitForTimeout(300);
+    await board.page.waitForTimeout(600);
     expect(await current(board)).toBe("a");
     await board.close();
   });
 
-  test("is kept: a reload finds the switch on, and a Send still moves", async () => {
-    const board = await open(["a", "b", "c"]);
-    await turnOn(board);
-    await board.page.reload();
-    await board.page.waitForSelector('[data-shell="question"]');
-    await board.part("view").click();
-    await until(
-      async () => (await board.part("advance").getAttribute("aria-checked")) === "true",
-      "the switch to be on after the reload",
-    );
-    await board.page.keyboard.press("Escape");
-    await answerAndSend(board, "a");
-    await until(async () => (await current(board)) === "b", "the selection to move to b");
-    await board.close();
-  });
-
-  test("turned off again, it is kept off", async () => {
+  test("on: typing in the free answer within the delay keeps the selection and the whole text (R-1)", async () => {
     const board = await open(["a", "b"]);
-    await turnOn(board);
-    await board.part("view").click();
-    await board.part("advance").click();
-    await until(
-      async () => (await board.part("advance").getAttribute("aria-checked")) === "false",
-      "the switch to show off",
-    );
-    expect(board.up.filter((m) => m.type === "preferences").at(-1)?.set).toEqual({
-      advance: "off",
-    });
-    await board.close();
-  });
-
-  test("on: a click on another question between a Send and its state is the user's: the board does not move it", async () => {
-    const board = await open(["a", "b", "c", "d"]);
-    await turnOn(board);
     await board.select("a");
     await board.page.click('[data-shell="plain-options"] .as-option');
-    await until(async () => board.draftOf("a") !== undefined, "the draft of a");
-    // The Send goes and is done; the state that holds its outcome is held back meanwhile.
-    board.hold("state");
-    await board.clickSend();
-    await until(async () => board.sent("send") === 1, "the Send to leave");
-    await until(
-      async () => board.down.some((m) => m.type === "done" && m.id === board.up.at(-1)?.id),
-      "the Send to be done",
+    await board.part("plain-free").click();
+    await board.page.keyboard.type("only one line that is long enough to be cut", { delay: 30 });
+    await board.page.waitForTimeout(700);
+    expect(await current(board)).toBe("a");
+    expect(await board.part("plain-free").inputValue()).toBe(
+      "only one line that is long enough to be cut",
     );
+    await until(
+      async () =>
+        (board.draftOf("a")?.value as { text?: string } | undefined)?.text ===
+        "only one line that is long enough to be cut",
+      "the whole text in the draft",
+    );
+    await board.close();
+  });
+
+  test("on: a click on another question within the delay is the user's: the move is dropped", async () => {
+    const board = await open(["a", "b", "c", "d"]);
+    await board.select("a");
+    await board.page.click('[data-shell="plain-options"] .as-option');
     await segment(board, "c").click();
+    await board.page.waitForTimeout(700);
     expect(await current(board)).toBe("c");
-    board.release();
-    await until(
-      async () =>
-        board.lastState().questions.find((q: { id: string }) => q.id === "a")?.status ===
-        "answered",
-      "a to be sent",
-    );
-    await board.page.waitForTimeout(400);
-    expect(await current(board)).toBe("c");
-    await board.close();
-  });
-
-  test("on: a click on an already sent question right after a Send, before it is done, is the user's", async () => {
-    const board = await open(["a", "b", "c", "d"]);
-    // b is sent while the switch is off, then the switch goes on.
-    await answerAndSend(board, "b");
-    await turnOn(board);
-    await board.select("a");
-    await board.page.click('[data-shell="plain-options"] .as-option');
-    await until(async () => board.draftOf("a") !== undefined, "the draft of a");
-    // The Send's reply and the state are held: the user clicks b before either arrives.
-    board.hold("done");
-    board.hold("state");
-    await board.clickSend();
-    await until(async () => board.sent("send") === 2, "the Send to leave");
-    await segment(board, "b").click();
-    expect(await current(board)).toBe("b");
-    board.release();
-    await until(
-      async () =>
-        board.lastState().questions.find((q: { id: string }) => q.id === "a")?.status ===
-        "answered",
-      "a to be sent",
-    );
-    await board.page.waitForTimeout(400);
-    expect(await current(board)).toBe("b");
-    await board.close();
-  });
-
-  test("on: a header Send of other questions, while a sent question is on screen, moves nothing", async () => {
-    const board = await open(["a", "b", "c", "d"]);
-    await answerAndSend(board, "a");
-    await turnOn(board);
-    // c has an answer ready; the user goes back to review a, which is sent.
-    await board.select("c");
-    await board.page.click('[data-shell="plain-options"] .as-option');
-    await until(async () => board.draftOf("c") !== undefined, "the draft of c");
-    await board.select("a");
-    await board.clickSend();
-    await until(
-      async () =>
-        board.lastState().questions.find((q: { id: string }) => q.id === "c")?.status ===
-        "answered",
-      "c to be sent",
-    );
-    await board.page.waitForTimeout(400);
-    expect(await current(board)).toBe("a");
     await board.close();
   });
 
   test("a click on a segment of a closed session sends nothing", async () => {
     const board = await open(["a", "b", "c"]);
-    await turnOn(board);
     await board.request({ type: "close" });
     await until(async () => board.lastState().closed !== undefined, "the session closed");
     const before = board.up.length;
@@ -576,7 +371,6 @@ describe("the rail follows the selection", () => {
   test("an automatic move wraps to the first question and shows it", async () => {
     const board = await open(many);
     await board.page.setViewportSize({ width: 1280, height: 600 });
-    await turnOn(board);
     await segment(board, "q16").click();
     await board.page.click('[data-shell="plain-options"] .as-option');
     await until(async () => board.draftOf("q16") !== undefined, "the draft of q16");
@@ -585,7 +379,6 @@ describe("the rail follows the selection", () => {
       const rail = document.querySelector('[data-shell="list"]') as HTMLElement;
       rail.scrollTo({ top: rail.scrollHeight, behavior: "instant" });
     });
-    await board.clickSend();
     await until(async () => (await current(board)) === "q1", "the selection to wrap to q1");
     expect(await where(board)).toMatchObject({ inside: true, moved: [], pageY: 0 });
     await board.close();

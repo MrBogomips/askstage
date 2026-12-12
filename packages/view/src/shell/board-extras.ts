@@ -41,8 +41,6 @@ export type ShellHooks = {
   readonly holdCommands: () => void;
   /** The user may have read values in the review: the lists say "Ready · changed" of what changes after. */
   readonly read: () => void;
-  /** A Send of this list was applied by the session (Issue #91). */
-  readonly sent: (from: string | undefined, questionIds: readonly string[]) => void;
   /** The thread holds a message the user has not seen: the collapsed chat's rail says so. */
   readonly unread: (unread: boolean) => void;
 };
@@ -151,7 +149,7 @@ export class BoardExtras {
       split: (rows) => this.#split(rows),
       titleOf: (id) =>
         this.#board === undefined ? id : (questionOf(this.#board, id)?.title ?? id),
-      send: (rows) => this.#send(rows, true, true),
+      send: (rows) => this.#send(rows, true),
       closeMenus: () => void this.menuClosed(),
       say: (text) => say(part("send-note"), text),
     });
@@ -179,7 +177,8 @@ export class BoardExtras {
   }
 
   /**
-   * The shell moved the focus because a page's citation was shown: that is not the user's act in
+   * The shell moved the focus because a page's citation was shown, or to the next question after a
+   * page's answer (FR-25, Issue #230): that is not the user's act in
    * the shell, so the keys that send without the review wait for one (threat model, R-15).
    */
   pageMovedFocus(): void {
@@ -264,8 +263,7 @@ export class BoardExtras {
     if (choice === "close") return this.#closeNow();
     if (choice !== "send") return;
     // A Send the session refuses closes nothing: the user reads the answers again first.
-    // The session closes next: nothing is left to move to (FR-25).
-    if (await this.#send(included, false)) await this.#closeNow();
+    if (await this.#send(included)) await this.#closeNow();
   }
 
   // ---- The first showing ----
@@ -448,24 +446,16 @@ export class BoardExtras {
       ],
     });
     this.#hooks.read();
-    if (choice === "send") await this.#send(included, true, false, this.#note);
+    if (choice === "send") await this.#send(included, false, this.#note);
   }
 
   /**
-   * Sends the rows; `moveOn` lets Next question after Send select the next question (FR-25).
-   * `silent` is a Send by the keys with no review: a refusal for a changed answer says so.
+   * Sends the rows. `silent` is a Send by the keys with no review: a refusal for a changed answer says so.
    * `note` is the review's note for the agent: it goes with the Send when something in it shows, as
    * the user typed it; a Send of the question before closing and the silent Send carry none.
    */
-  async #send(
-    rows: readonly BarRow[],
-    moveOn = true,
-    silent = false,
-    note?: string,
-  ): Promise<boolean> {
+  async #send(rows: readonly BarRow[], silent = false, note?: string): Promise<boolean> {
     if (rows.length === 0) return false;
-    // Where a move after this Send starts from: the question shown when it was asked for.
-    const from = this.#active;
     const withNote = note !== undefined && showsSomething(note);
     const reply = await this.#hooks.request({
       type: "send",
@@ -476,12 +466,6 @@ export class BoardExtras {
       // A Send from the review used the note, or it showed nothing and is let go.
       if (note !== undefined) this.#note = "";
       say(part("send-note"), undefined);
-      if (moveOn) {
-        this.#hooks.sent(
-          from,
-          rows.map((row) => row.questionId),
-        );
-      }
       return true;
     }
     if (reply.type === "offline") {
