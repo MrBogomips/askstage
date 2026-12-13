@@ -51,16 +51,16 @@
 </div>
 
 <h2>Where a send can fail</h2>
-<p class="muted">Select a box to read its source beside the question. The worker shows the retry loop, then the provider client, in turn.</p>
-<svg role="img" aria-labelledby="flow-title flow-desc" viewBox="0 0 560 150">
+<p class="muted">Select a box to read its source beside the question; the provider's web page is listed in Links instead. The worker shows the retry loop, then the provider client, in turn.</p>
+<!-- biome-ignore-start lint/a11y/useSemanticElements: SVG has no <button> or <fieldset>; a group whose shapes take role, tabindex and Enter or Space -->
+<svg role="group" aria-labelledby="flow-title flow-desc" viewBox="0 0 560 150">
   <title id="flow-title">The path of one notification</title>
   <desc id="flow-desc">A caller's request is stored in a queue, a worker takes it and calls the provider. A timeout after the provider accepted it, but before the worker heard, is the point where a retry can send twice.</desc>
   <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
-  <!-- biome-ignore-start lint/a11y/useSemanticElements: an SVG shape cannot be a <button>; role, tabindex and Enter or Space make it one -->
   <g data-cite="caller" role="button" tabindex="0" aria-label="Caller: Requirements, REQ-12"><rect class="box" x="4" y="40" width="110" height="44" rx="6"/><text x="59" y="66" text-anchor="middle">Caller</text></g>
   <g data-cite="queue" role="button" tabindex="0" aria-label="Queue: queue.ts, lines 20 to 34"><rect class="box" x="164" y="40" width="110" height="44" rx="6"/><text x="219" y="66" text-anchor="middle">Queue</text></g>
   <g data-cite="worker" role="button" tabindex="0" aria-label="Worker: retry.ts, lines 12 to 25, then provider.ts, lines 30 to 48"><rect class="box" x="324" y="40" width="110" height="44" rx="6"/><text x="379" y="66" text-anchor="middle">Worker</text></g>
-  <g data-cite="provider" role="button" tabindex="0" aria-label="Provider: Provider API, idempotency"><rect class="box" x="484" y="40" width="72" height="44" rx="6"/><text x="520" y="66" text-anchor="middle">Provider</text></g>
+  <g data-cite="provider" role="button" tabindex="0" aria-label="Provider: Provider API, listed in Links"><rect class="box" x="484" y="40" width="72" height="44" rx="6"/><text x="520" y="66" text-anchor="middle">Provider</text></g>
   <!-- biome-ignore-end lint/a11y/useSemanticElements: an SVG shape cannot be a <button> -->
   <path class="line" d="M114 62H160" marker-end="url(#arrow)"/>
   <path class="line" d="M274 62H320" marker-end="url(#arrow)"/>
