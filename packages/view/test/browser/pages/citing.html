@@ -11,7 +11,6 @@
 <button id="notes" type="button">Notes, Details</button>
 <button id="web" type="button">Provider API</button>
 <button id="sheet" type="button">Figures</button>
-<button id="later" type="button">Retry loop, then Notes by itself</button>
 <button id="bad" type="button">Four malformed cites</button>
 <button id="other" type="button">Links of other questions</button>
 <button id="nest" type="button">A frame of the page's own</button>
@@ -23,8 +22,6 @@
   on("notes", () => cite("Notes", { anchor: "details" }));
   on("web", () => cite("Provider API"));
   on("sheet", () => cite("Figures"));
-  // The second cite is the page's own, with no click of the user.
-  on("later", () => { cite("Retry loop"); setTimeout(() => cite("Notes"), 1500); });
   on("bad", () => {
     say({ type: "cite", link: "Retry loop", question: "cite" });
     say({ type: "cite" });

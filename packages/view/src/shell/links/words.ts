@@ -2,7 +2,7 @@
 // in a message is the link's own text and is shown apart, isolated for direction: a message is a
 // list of strings and `{ file }` parts, and the dialog draws a part as text in a `bdi`.
 
-import type { LinkKind } from "@askstage/contract";
+import type { LinkKind, LinkLines } from "@askstage/contract";
 
 /** A message: its words, and the link's file where one is named. */
 export type Words = readonly (string | { readonly file: string })[];
@@ -25,6 +25,29 @@ export const CITED_SECTION = "Cited section";
 /** The mark on a reference a page asked for (Issue #165), as "Produced by the page" marks an answer. */
 export const ASKED_BY_PAGE = "Asked by the page";
 export const CITED_LINES = "Cited lines";
+
+/**
+ * What the pane says aloud when a page's citation opens or replaces its reference (Issue #253): the
+ * page keeps the focus, so the new reference is announced in a live region. The link's name is the
+ * agent's text and goes in as text.
+ */
+export const askedByPageWords = (
+  name: string,
+  place:
+    | { readonly anchor?: string | undefined; readonly lines?: LinkLines | undefined }
+    | undefined,
+): string => {
+  const lines = place?.lines;
+  const where =
+    place?.anchor !== undefined && place.anchor !== ""
+      ? `section ${place.anchor}`
+      : lines === undefined
+        ? "whole file"
+        : lines.to === lines.from
+          ? `line ${lines.from}`
+          : `lines ${lines.from} to ${lines.to}`;
+  return `${ASKED_BY_PAGE}: ${name}, ${where}`;
+};
 /** The head's control that opens the enlarged view, and the one that brings the view back to its place. */
 export const ENLARGE = "Enlarge the view";
 export const SHRINK = "Back to the side view";

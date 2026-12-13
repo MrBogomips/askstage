@@ -50,8 +50,10 @@ export class Arming {
   }
 
   /**
-   * The shell moves the focus, now or when the file it reads is there, because a page's citation
-   * was shown or a page's answer moved the selection (FR-25, Issue #230): no focus that follows is the user's act. A pointer press is.
+   * A page's citation was shown or a page's answer moved the selection (FR-25, Issue #230): no focus
+   * that follows is the user's act, and what armed before is over. A page's answer moves the focus to
+   * the next question; a citation in the pane does not move it (the page keeps it), and one in a
+   * dialog does, now. Either way the silent Send waits for a pointer press, which is the user's act.
    */
   pageMovedFocus(): void {
     this.#armed = false;

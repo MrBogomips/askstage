@@ -32,6 +32,9 @@ export const NO_USER_ACT = "no-user-act";
 /** The reason when the act stands but has already given an answer to the same question. */
 export const REPEATED_ANSWER = "repeated-answer";
 
+/** How often a latch looks for the browser's activation to lapse. */
+export const LATCH_POLL_MS = 200;
+
 export type AnswerActsDeps = {
   /** The user has just acted in the page: the browser's activation is live and the frame holds the focus. */
   readonly acted: () => boolean;

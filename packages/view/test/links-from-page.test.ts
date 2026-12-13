@@ -47,6 +47,7 @@ let links: Links;
 let wide: boolean;
 let opened: number[];
 let reads: number[];
+let announced: string[];
 
 beforeEach(() => {
   doc.body.innerHTML =
@@ -54,6 +55,7 @@ beforeEach(() => {
   wide = true;
   opened = [];
   reads = [];
+  announced = [];
   links = new Links({
     open: async (key) => {
       opened.push(key);
@@ -63,6 +65,7 @@ beforeEach(() => {
     said: () => undefined,
     replaced: () => undefined,
     network: () => false,
+    announce: (words) => void announced.push(words),
     pane: {
       element: () => one('[data-shell="ref"]'),
       wide: () => wide,
@@ -147,6 +150,66 @@ describe("a page's citation", () => {
     await later();
     one('[data-shell="links-doc-close"]').click();
     expect(doc.activeElement).not.toBe(one("#frame"));
+  });
+
+  // Issue #253: a page that draws a diagram cites one link a click, so the pane never takes the focus
+  // from the page: its next click is a new act. The file arrives after the click, and its heading is
+  // scrolled to without being focused.
+  test("in the pane a page's citation leaves the focus in the frame, as the file arrives and as another replaces it", async () => {
+    one("#frame").focus();
+    links.fromPage(notes, { anchor: "notes" });
+    expect(doc.activeElement).toBe(one("#frame"));
+    await later();
+    expect(pane().querySelector(".as-doc-title")?.textContent).toBe("Notes");
+    expect(doc.activeElement).toBe(one("#frame"));
+    links.fromPage(code, { lines: { from: 1, to: 2 } });
+    await later();
+    expect(pane().querySelector(".as-doc-title")?.textContent).toBe("Retry");
+    expect(doc.activeElement).toBe(one("#frame"));
+  });
+
+  test("a heading the file does not have raises the bar and leaves the focus in the frame", async () => {
+    one("#frame").focus();
+    links.fromPage(notes, { anchor: "nothing-here" });
+    await later();
+    expect(one('[data-action="dismiss"]')).not.toBeNull();
+    expect(doc.activeElement).toBe(one("#frame"));
+  });
+
+  test("the pane says what a page's citation shows, and nothing for the user's own opening", async () => {
+    links.fromPage(code, { lines: { from: 12, to: 25 } });
+    links.fromPage(notes, { anchor: "details" });
+    links.fromPage(code, { lines: { from: 7, to: 7 } });
+    links.fromPage(code, {});
+    expect(announced).toEqual([
+      "Asked by the page: Retry, lines 12 to 25",
+      "Asked by the page: Notes, section details",
+      "Asked by the page: Retry, line 7",
+      "Asked by the page: Retry, whole file",
+    ]);
+    announced.length = 0;
+    links.view.open(notes, {});
+    expect(announced).toEqual([]);
+    // Closed, the region is cleared.
+    one('[data-shell="links-doc-close"]').click();
+    expect(announced).toEqual([""]);
+  });
+
+  test("under 700 px the dialog is modal and takes the focus, as it does; the pane says nothing", async () => {
+    wide = false;
+    one("#frame").focus();
+    links.fromPage(notes, { anchor: "notes" });
+    await later();
+    expect(doc.activeElement).not.toBe(one("#frame"));
+    expect(announced).toEqual([]);
+  });
+
+  test("the user's own opening in the pane takes the focus to the title, and to the heading it names", async () => {
+    one("#frame").focus();
+    links.view.open(notes, { anchor: "notes" });
+    expect(doc.activeElement).toBe(one(".as-doc-title"));
+    await later();
+    expect(doc.activeElement?.tagName).toBe("H1");
   });
 
   // A modal gives the focus back, at its close, to the element that held it when it opened (Firefox;

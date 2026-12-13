@@ -60,6 +60,7 @@ ${HEADER_MARKUP}
 ${STATUSBAR_MARKUP}
 ${FEEDBACK_MARKUP}
 <p data-shell="moved" class="as-visually-hidden" role="status" aria-live="polite"></p>
+<p data-shell="ref-live" class="as-visually-hidden" role="status" aria-live="polite"></p>
 </div>`;
 
 /**

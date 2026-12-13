@@ -45,6 +45,8 @@ export type LinksDeps = {
   readonly replaced: () => void;
   /** The pane beside the question (Issue #163); without it the Markdown view is the dialog. */
   readonly pane?: PaneDeps;
+  /** Says words in the live region beside the pane, where a page's citation leaves the focus in the page. */
+  readonly announce?: (words: string) => void;
   /** The time the holds on the controls read; the system's by default. */
   readonly clock?: HoldClock;
   /**
@@ -94,6 +96,7 @@ export class Links {
       network: deps.network,
       ...(deps.clock === undefined ? {} : { clock: deps.clock }),
       ...(deps.pane === undefined ? {} : { pane: deps.pane }),
+      ...(deps.announce === undefined ? {} : { announce: deps.announce }),
       ...(deps.talk === undefined ? {} : { talk: deps.talk }),
       linksCount: () => this.#count,
       showLinks: (key) => {
