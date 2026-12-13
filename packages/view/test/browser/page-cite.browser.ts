@@ -236,7 +236,9 @@ describe("F13: a page's citation", () => {
       const closeSelector = '[data-shell="links-doc-close"]';
       const shown = async () =>
         size === WIDE ? paneOpen(board) : (await board.page.locator("dialog[open]").count()) > 0;
-      await until(shown, "the reference");
+      await until(shown, "the reference", 10_000, async () =>
+        world.consoleLines.filter((line) => line.includes("cite")).slice(-5).join(" | "),
+      );
       // The reference changes while the page keeps citing; Close is never held.
       await sleep(500);
       await board.page.locator(closeSelector).click();

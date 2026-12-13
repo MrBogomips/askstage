@@ -11,12 +11,14 @@
 <script>
   const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
   let turn = 0;
+  const next = () => {
+    window.focus();
+    say({ type: "cite", link: turn % 2 === 0 ? "Retry loop" : "Notes", ...(turn % 2 === 0 ? { lines: "2-3" } : { anchor: "details" }) });
+    turn += 1;
+  };
   document.getElementById("go").addEventListener("click", () => {
-    setInterval(() => {
-      window.focus();
-      say({ type: "cite", link: turn % 2 === 0 ? "Retry loop" : "Notes", ...(turn % 2 === 0 ? { lines: "2-3" } : { anchor: "details" }) });
-      turn += 1;
-    }, 150);
+    next();
+    setInterval(next, 150);
   });
   say({ type: "ready" });
 </script>
