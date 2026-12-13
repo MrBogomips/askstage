@@ -113,6 +113,10 @@ export type MarkdownViewDeps = {
    * there, since in the pane it leaves the focus in the page (Issue #253).
    */
   readonly announce?: (words: string) => void;
+  /** The user closed a reference a page's citation opened, by Close or Escape (Issue #253). */
+  readonly pageClosed?: () => void;
+  /** The view's dialog closed, under 700 px: the layout moved under the pointer. */
+  readonly viewClosed?: () => void;
   /** How many links the Links list holds: the pane's way back to it names the number. */
   readonly linksCount?: () => number;
   /** The pane's way back: the Links list, drawn at the link `key`. */
@@ -294,7 +298,8 @@ export class MarkdownView {
       ...(anchor === undefined || anchor === "" ? {} : { fragment: anchor }),
       ...(quiet ? { quiet } : {}),
     });
-    if (quiet) this.#deps.announce?.(askedByPageWords(link.name, this.#cited));
+    // Any other opening says nothing: the words of an earlier page's citation are not left standing.
+    this.#deps.announce?.(quiet ? askedByPageWords(link.name, this.#cited) : "");
   }
 
   /**
@@ -427,7 +432,6 @@ export class MarkdownView {
       this.#sourceButton,
       this.#enlarge,
       this.#openApp,
-      this.#close,
       ...(this.#body?.querySelectorAll<HTMLElement>(".as-doc-link") ?? []),
     ].filter((control): control is HTMLElement => control?.isConnected === true);
     this.#fresh.start(controls);
@@ -490,6 +494,7 @@ export class MarkdownView {
   /** Close, or Escape in the pane: the view goes, the board is told, the focus returns. */
   #closeByUser(): void {
     const wasPane = this.#pane.isOpen;
+    if (this.#byPage) this.#deps.pageClosed?.();
     this.#closeContainer();
     this.#tell();
     this.#back();
@@ -509,6 +514,7 @@ export class MarkdownView {
       this.#openPane();
     } else {
       this.#pane.hide();
+      this.#deps.announce?.("");
       dialog.replaceChildren(...this.#content);
       if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
       leavePage();
@@ -871,6 +877,7 @@ export class MarkdownView {
     if (this.#outcome !== undefined) clear(this.#outcome);
     this.#drawHead();
     this.#title?.focus({ preventScroll: true });
+    this.#deps.announce?.("");
     this.#read(at);
   }
 
@@ -1053,8 +1060,9 @@ export class MarkdownView {
     });
     // The board hears of the close in the same task as the click or the key, not at the dialog's
     // `close` event, which the browser queues: Send must be held from the moment the view goes.
-    close.addEventListener("click", (event) => {
-      if (this.#fresh.blocks(event)) return;
+    // Close is never held for a reference a page's citation replaced: closing sends and opens nothing,
+    // and a page that keeps replacing it must not keep the user from dismissing it (Issue #253).
+    close.addEventListener("click", () => {
       // In the enlarged view Close brings the view back to its place; the pane's Close ends it.
       if (this.#enlarged) this.#shrink(true);
       else this.#closeByUser();
@@ -1073,7 +1081,10 @@ export class MarkdownView {
       if (this.#enlarged) this.#shrink(true);
       else this.#enlargeNow();
     });
-    dialog.addEventListener("cancel", () => this.#tell());
+    dialog.addEventListener("cancel", () => {
+      if (this.#byPage) this.#deps.pageClosed?.();
+      this.#tell();
+    });
     // Escape, Close or a close from the shell: the Links dialog comes back once the view is closed.
     dialog.addEventListener("close", () => {
       // The view moved to the pane: the dialog's close is not a close of the view.
@@ -1083,6 +1094,7 @@ export class MarkdownView {
       }
       this.#tell();
       this.#back();
+      this.#deps.viewClosed?.();
     });
     // The pane takes no key of its own but Escape, and only while the focus is in it: the question
     // beside it is typed in. A menu or a dialog that is open takes its own Escape first.

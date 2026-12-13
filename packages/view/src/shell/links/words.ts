@@ -29,7 +29,8 @@ export const CITED_LINES = "Cited lines";
 /**
  * What the pane says aloud when a page's citation opens or replaces its reference (Issue #253): the
  * page keeps the focus, so the new reference is announced in a live region. The link's name is the
- * agent's text and goes in as text.
+ * agent's text and goes in as text; the page's own heading string is never said (it is the page's
+ * words in the shell's voice): a heading is "a section", lines are numbers.
  */
 export const askedByPageWords = (
   name: string,
@@ -40,7 +41,7 @@ export const askedByPageWords = (
   const lines = place?.lines;
   const where =
     place?.anchor !== undefined && place.anchor !== ""
-      ? `section ${place.anchor}`
+      ? "a section"
       : lines === undefined
         ? "whole file"
         : lines.to === lines.from
@@ -48,6 +49,7 @@ export const askedByPageWords = (
           : `lines ${lines.from} to ${lines.to}`;
   return `${ASKED_BY_PAGE}: ${name}, ${where}`;
 };
+
 /** The head's control that opens the enlarged view, and the one that brings the view back to its place. */
 export const ENLARGE = "Enlarge the view";
 export const SHRINK = "Back to the side view";

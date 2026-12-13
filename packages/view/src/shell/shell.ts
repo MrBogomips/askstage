@@ -294,6 +294,10 @@ export class Shell {
       pane: this.#sides.pane,
       // A page's citation leaves the focus in the page: the pane says what it shows (Issue #253).
       announce: liveSayer(() => part("ref-live")),
+      // The user closed what a page's citation opened: its cites wait for the activation to lapse.
+      pageClosed: () => this.#pageCites.dismissed(),
+      // The view's dialog closed (under 700 px): the layout moved under the pointer, as when the pane closes.
+      viewClosed: () => this.#links.citations.holdIn(part("page-body")),
       // The enlarged view talks to the agent about its file, in the ask's own chat (Issue #197).
       talk: {
         request: (request) => this.#connection.request(request),
@@ -309,6 +313,11 @@ export class Shell {
     });
     this.#pageCites = new PageCites({
       acted: () => this.#slot !== undefined && frameActed(this.#slot.frame),
+      active: userActive,
+      poll: (run) => {
+        const timer = setInterval(run, LATCH_POLL_MS);
+        return () => clearInterval(timer);
+      },
       dialogOpen: () => document.querySelector("dialog[open]") !== null,
       held: () => this.#links.citations.held,
       shows: (link, place) => this.#links.view.shows(link, place),

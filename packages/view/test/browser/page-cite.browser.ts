@@ -41,6 +41,7 @@ beforeAll(async () => {
   );
   world.session.copyPage("citing.html", join(FIXTURES, "citing.html"));
   world.session.copyPage("scripted.html", join(FIXTURES, "scripted.html"));
+  world.session.copyPage("refocusing.html", join(FIXTURES, "refocusing.html"));
 });
 afterAll(async () => {
   await stopWorld(world);
@@ -73,6 +74,14 @@ const askOf = () => {
         ],
       },
       {
+        id: "refocus",
+        title: "Takes the focus back",
+        links: [
+          { name: "Retry loop", file: "src/retry.ts" },
+          { name: "Notes", file: "docs/notes.md" },
+        ],
+      },
+      {
         id: "other",
         title: "Another page",
         links: [{ name: "Secret notes", file: "docs/other.md" }],
@@ -81,6 +90,7 @@ const askOf = () => {
     pages: [
       { file: `${PAGES_FOLDER}/citing.html`, questions: ["cite"] },
       { file: `${PAGES_FOLDER}/scripted.html`, questions: ["scripted"] },
+      { file: `${PAGES_FOLDER}/refocusing.html`, questions: ["refocus"] },
       { file: `${PAGES_FOLDER}/probe.html`, questions: ["other"] },
     ],
   });
@@ -193,7 +203,7 @@ describe("F13: a page's citation", () => {
     await until(
       async () =>
         (await board.page.locator('[data-shell="ref-live"]').textContent()) ===
-        "Asked by the page: Notes, section details",
+        "Asked by the page: Notes, a section",
       "the pane's words",
     );
     // A pane that is only replaced moves nothing: the next click is heard at once.
@@ -212,6 +222,33 @@ describe("F13: a page's citation", () => {
     expect((await board.refused()).count).toBe(0);
     await board.close();
   });
+
+  // X-1 of the review of Issue #253: a page that takes the focus back and keeps citing must not keep the
+  // user from dismissing its reference. The user's close drops the page's cites until the activation lapses.
+  for (const [name, size] of [
+    ["the pane", WIDE],
+    ["the dialog under 700 px", NARROW],
+  ] as const) {
+    test(`F13: a page that refocuses and cites every 150 ms cannot keep the user from closing ${name}`, async () => {
+      const board = await open(size);
+      const frame = await board.pageFrame("refocus");
+      await frame.click("#go");
+      const closeSelector = '[data-shell="links-doc-close"]';
+      const shown = async () =>
+        size === WIDE ? paneOpen(board) : (await board.page.locator("dialog[open]").count()) > 0;
+      await until(shown, "the reference");
+      // The reference changes while the page keeps citing; Close is never held.
+      await sleep(500);
+      await board.page.locator(closeSelector).click();
+      await sleep(1500);
+      expect(await shown()).toBe(false);
+      // The activation lapses with no act of the user, and the page's cites find no act behind them.
+      await sleep(5600);
+      expect(await shown()).toBe(false);
+      expect(world.consoleLines.some((line) => line.includes("cite-closed"))).toBe(true);
+      await board.close();
+    });
+  }
 
   test("F13: a web address and a document are shown in the Links dialog, marked, and nothing opens", async () => {
     const board = await open();
@@ -232,6 +269,8 @@ describe("F13: a page's citation", () => {
     expect(board.sent("read")).toBe(0);
     expect(await paneOpen(board)).toBe(false);
     await board.page.locator('[data-shell="links-close"]').click();
+    // The user closed what the page opened: its cites wait for the activation to lapse (the dismiss latch).
+    await sleep(5600);
     await frame.click("#sheet");
     await board.page.locator('[data-shell="links"][open]').waitFor();
     expect(board.sent("open")).toBe(0);

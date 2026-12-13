@@ -74,8 +74,15 @@ describe("PageCites", () => {
   type Seen = { beside: [BoardLink, CitePlace][]; list: BoardLink[] };
   const make = (over: Partial<ConstructorParameters<typeof PageCites>[0]> = {}) => {
     const seen: Seen = { beside: [], list: [] };
+    let active = true;
+    const polls = new Set<() => void>();
     const gate = new PageCites({
       acted: () => true,
+      active: () => active,
+      poll: (run) => {
+        polls.add(run);
+        return () => void polls.delete(run);
+      },
       dialogOpen: () => false,
       held: () => false,
       shows: () => false,
@@ -83,7 +90,19 @@ describe("PageCites", () => {
       list: (link) => void seen.list.push(link),
       ...over,
     });
-    return { gate, seen };
+    return {
+      gate,
+      seen,
+      polls,
+      // The activation lapses (the browser's five seconds) and the timer looks; a user's act raises it again.
+      lapse: () => {
+        active = false;
+        for (const run of [...polls]) run();
+      },
+      act: () => {
+        active = true;
+      },
+    };
   };
 
   test("honours a declared Markdown or source link beside, and a web or document link in the list", () => {
@@ -134,6 +153,30 @@ describe("PageCites", () => {
     expect(gate.hear(links, { link: "Provider API" })).toBeUndefined();
     expect(seen.beside.map(([link]) => link.key)).toEqual([5, 4, 5]);
     expect(seen.list).toEqual([web]);
+  });
+
+  test("after the user closes a page's reference, its cites are dropped until the activation lapses, then honoured", () => {
+    const { gate, seen, polls, lapse, act } = make();
+    expect(gate.hear(links, { link: "Notes" })).toBeUndefined();
+    // The user's Close click renewed the activation: a page that took the focus back keeps citing.
+    gate.dismissed();
+    expect(gate.hear(links, { link: "Retry loop" })).toBe("cite-closed");
+    expect(gate.hear(links, { link: "Provider API" })).toBe("cite-closed");
+    expect(polls.size).toBe(1);
+    lapse();
+    // The latch cleared on the timer's look: it stopped.
+    expect(polls.size).toBe(0);
+    act();
+    expect(gate.hear(links, { link: "Retry loop" })).toBeUndefined();
+    expect(seen.beside.map(([link]) => link.key)).toEqual([5, 4]);
+  });
+
+  test("the latch is also cleared by a cite that finds the activation lapsed, with no timer's look", () => {
+    const { gate, polls } = make({ active: () => false });
+    gate.dismissed();
+    expect(polls.size).toBe(1);
+    expect(gate.hear(links, { link: "Notes" })).toBeUndefined();
+    expect(polls.size).toBe(0);
   });
 
   test("a citation the pane already shows is dropped, and the next one different from it is honoured", () => {
