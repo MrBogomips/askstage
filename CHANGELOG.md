@@ -3,6 +3,20 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.7.0
+
+### Changed
+
+- **The reference beside the question follows a page's citations.** Each click in a page that cites
+  another file or another place replaces the reference at once, so a diagram whose boxes cite their
+  sources shows each one as it is clicked; there is no longer a wait of a few seconds between two
+  citations. In the pane the focus stays in the page, and a screen reader hears what the pane now
+  shows. A reference the page asked for that you close stays closed: the page's citations are heard
+  again after about five seconds with no click or key (page contract 1.12).
+- **The agent's skill shows a diagram whose elements cite their sources**: one declared link for each
+  file, the narrowest place, the caller and the handler in turn on repeated clicks, with the limits
+  of a citation stated first. The `brief.html` example does it.
+
 ## 1.6.0
 
 ### Added
