@@ -47,6 +47,8 @@ export type LinksDialogDeps = {
   readonly readHere: (link: BoardLink) => void;
   /** The time the hold on the controls reads; the system's by default. */
   readonly clock?: HoldClock;
+  /** The user closed the dialog while it was up for a page's citation. */
+  readonly pageClosed?: () => void;
 };
 
 const TITLE_ID = "as-links-title";
@@ -161,6 +163,11 @@ export class LinksDialog {
     if (!this.isOpen) return;
     const read = this.#body?.querySelector<HTMLElement>(`[data-key="${key}"] [data-action="read"]`);
     (read ?? this.#title)?.focus({ preventScroll: true });
+  }
+
+  /** Close or Escape: a dialog a page's citation brought up tells the shell, which holds the page's cites (Issue #253). */
+  #userClosed(): void {
+    if (this.#origin?.hidden === false) this.#deps.pageClosed?.();
   }
 
   #closeEmpty(): void {
@@ -355,10 +362,14 @@ export class LinksDialog {
     // The board hears of the close in the same task as the click or the key, not at the dialog's
     // `close` event, which the browser queues: Send must be held from the moment the dialog goes.
     close.addEventListener("click", () => {
+      this.#userClosed();
       dialog.close();
       this.#tell();
     });
-    dialog.addEventListener("cancel", () => this.#tell());
+    dialog.addEventListener("cancel", () => {
+      this.#userClosed();
+      this.#tell();
+    });
     // Escape, Close or a close from the shell: the focus goes back to the control that opened it.
     dialog.addEventListener("close", () => {
       this.#tip.hide();

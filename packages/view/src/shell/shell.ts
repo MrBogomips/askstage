@@ -24,6 +24,7 @@ import { keepHeaderFit } from "./header-fit.ts";
 import { isMac } from "./key-words.ts";
 import { Links } from "./links/index.ts";
 import { clear as clearSaid, say as saySaid } from "./links/outcome.ts";
+import { liveSayer } from "./live-say.ts";
 import {
   allRowsOf,
   type Board,
@@ -43,8 +44,8 @@ import {
   nextQuestionAfterAnswer,
 } from "./next-question.ts";
 import { keepNoticeFloor } from "./notice-floor.ts";
-import { AnswerActs } from "./page-act.ts";
-import { frameActed, LATCH_POLL_MS, linksOfPage, PageCites, userActive } from "./page-cite.ts";
+import { AnswerActs, LATCH_POLL_MS } from "./page-act.ts";
+import { frameActed, linksOfPage, PageCites, userActive } from "./page-cite.ts";
 import { PageCommands } from "./page-commands.ts";
 import { drawPageHead, markReadOnly } from "./page-head.ts";
 import { PageZoom } from "./page-zoom.ts";
@@ -291,6 +292,12 @@ export class Shell {
           target,
         }),
       pane: this.#sides.pane,
+      // A page's citation leaves the focus in the page: the pane says what it shows (Issue #253).
+      announce: liveSayer(() => part("ref-live")),
+      // The user closed what a page's citation opened: its cites wait for the activation to lapse.
+      pageClosed: () => this.#pageCites.dismissed(),
+      // The view's dialog closed (under 700 px): the layout moved under the pointer, as when the pane closes.
+      viewClosed: () => this.#links.citations.holdIn(part("page-body")),
       // The enlarged view talks to the agent about its file, in the ask's own chat (Issue #197).
       talk: {
         request: (request) => this.#connection.request(request),
@@ -305,7 +312,6 @@ export class Shell {
       replaced: () => this.#redrawPlain(),
     });
     this.#pageCites = new PageCites({
-      now: () => performance.now(),
       acted: () => this.#slot !== undefined && frameActed(this.#slot.frame),
       active: userActive,
       poll: (run) => {

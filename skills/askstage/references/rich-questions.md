@@ -11,7 +11,7 @@ In this order: what is being decided, in one or two sentences; what constrains i
 - **Never a code span for a file.** `` `epics.md`:548 `` is text the user has to look for; `[epics, line 548](specs/epics.md:548)` opens it. An identifier in a code span is fine only when it is code, not a reference.
 - **Link, do not copy.** Quote at most the few lines the decision turns on; the rest stays in the document, one click away. Cite the narrowest part that holds: a section, not the file.
 - **A comparison is a table**, not a paragraph.
-- **A flow, a sequence, a state machine, a structure or a trend is a diagram.** Write a page with an inline SVG (`brief.html`), labelled in words, with the text beside it. A plain question's Markdown draws no picture. In a page, a source is cited with a button that calls `cite` (`references/pages.md`, "Citing a link"): one click, as in a plain question's text.
+- **A flow, a sequence, a state machine, a structure or a trend is a diagram.** Write a page with an inline SVG (`brief.html`), labelled in words, with the text beside it. A plain question's Markdown draws no picture. In a page, a source is cited with a button that calls `cite` (`references/pages.md`, "Citing a link"): one click, as in a plain question's text. When the diagram's elements stand for code or documents, make each element cite its own source, so the reference follows the user's clicks across the diagram (`brief.html`).
 
 ## Pointing at the place
 

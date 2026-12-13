@@ -463,7 +463,16 @@ class Loaded {
       for (let index = 0; nth(CLICKABLE, index); index++) {
         if (tooMany(index, clickables)) return false;
         const element = nth(CLICKABLE, index);
-        await act(element, () => (element as unknown as { click(): void }).click());
+        // An SVG element with `role="button"` (a diagram whose elements cite) has no `click()`.
+        const target = element as unknown as {
+          click?: () => void;
+          dispatchEvent(event: unknown): boolean;
+        };
+        await act(element, () =>
+          typeof target.click === "function"
+            ? target.click()
+            : target.dispatchEvent(new this.window.MouseEvent("click", { bubbles: true })),
+        );
       }
       return true;
     };

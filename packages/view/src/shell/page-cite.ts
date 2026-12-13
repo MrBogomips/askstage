@@ -8,18 +8,29 @@
 // seconds) and the frame holding the focus (so a click elsewhere in the shell, which also raises the
 // activation, does not count). What it does not prove: that the click was on the citation, or in the
 // page at all. Any act of the user while the page holds the focus lets the page open one declared
-// reference. Three things bound it:
+// reference. A page that draws an interactive diagram cites a link for each element the user
+// clicks, so a citation is honoured whenever that act holds (the PO's decision on Issue #253): there
+// is no latch to the activation and no least time between two. What bounds it:
 //
-// - One act, one citation: after a citation is honoured no other is until the shell has seen the
-//   activation lapse (checked on each cite, and on a short timer while the latch is set, so a click
-//   after the lapse is a new act). A page that takes the focus back within the same activation gets
-//   nothing more. The price: a second citation clicked within five seconds of the first waits.
-// - The focus goes to the reference as it opens, and a dialog never gives it back to the frame
-//   (`leavePage` in `leave-page.ts`, called before every modal dialog). Chromium was measured to give a
-//   page no way to take the focus by itself; in Firefox and WebKit a page clicked once can (Firefox, one
-//   never clicked), and there the latch above is what holds (threat model, T-16).
-// - At most one citation a second, none while a dialog is open or the layout has just moved (the
-//   holds of T-4 and T-16), and none for what the reference already shows.
+// - The act signal above: a cite no click or key of the user stands behind is dropped, and so is one
+//   made after the frame lost the focus.
+// - In the pane the focus stays in the page: the shell does not move it as a reference opens or
+//   changes (the pane announces the new reference in a live region, `links/view.ts`), so the page's
+//   next click is a new act the shell hears. A page can take the focus back by itself, so the act
+//   signal alone does not hold: measured, Chromium lets a page take it back while the page's own
+//   activation lives (even from under an open modal), and Firefox and WebKit after any click on the
+//   board. What it lets through is a link of the page's own questions, by name, and nothing a page
+//   sends reaches the opener, a tab or an `open` request.
+// - The dismiss latch bounds a page that does take the focus back and keeps citing: when the user
+//   closes a reference or a Links dialog a page's citation opened (Close or Escape), the shell drops
+//   every cite (`cite-closed`) until it has seen the activation lapse (checked on each cite and on a
+//   short timer). A citation that was honoured never sets it: clicking through a diagram with no
+//   Close follows every click.
+// - Under 700 px the view is a modal dialog: it moves the focus off the frame (`leavePage` in
+//   `leave-page.ts`, called before every modal dialog) and never gives it back to the frame, and while
+//   it is open no citation is heard (`cite-dialog`); the Links dialog does the same.
+// - None while a dialog is open or the layout has just moved (the holds of T-4 and T-16), and none
+//   for what the reference already shows (`cite-same`).
 //
 // What a page can ask: a link of the questions it answers, by the exact name, with a heading (a
 // Markdown file) or lines (a Markdown or source file). A web address or a document for its
@@ -31,9 +42,6 @@
 import { type BoardLink, kindReadsHere, type LinkLines, type PageCite } from "@askstage/contract";
 import type { PageSlot } from "./frame.ts";
 import { type Board, pageOf, questionOf } from "./model.ts";
-
-/** The least time between two honoured citations. */
-export const CITE_GAP_MS = 1000;
 
 /** The heading or the lines a reference is opened at. */
 export type CitePlace = { readonly anchor?: string; readonly lines?: LinkLines };
@@ -78,14 +86,12 @@ export const askedOf = (
 };
 
 export type PageCitesDeps = {
-  /** The time, in ms. */
-  readonly now: () => number;
-  /** The user has just acted in the page: the browser's activation is live and the frame holds the focus. */
-  readonly acted: () => boolean;
-  /** The browser's transient user activation alone, for the latch. */
+  /** The browser's transient user activation alone, for the dismiss latch. */
   readonly active: () => boolean;
   /** Runs `run` every so often until the returned function is called. */
   readonly poll: (run: () => void) => () => void;
+  /** The user has just acted in the page: the browser's activation is live and the frame holds the focus. */
+  readonly acted: () => boolean;
   /** A dialog of the shell is open (a modal took the page's input; the view is the dialog under 700 px). */
   readonly dialogOpen: () => boolean;
   /** The layout moved by itself a moment ago, so that a click aimed at what stood there lands elsewhere. */
@@ -106,14 +112,10 @@ export const userActive = (): boolean =>
 export const frameActed = (frame: Element): boolean =>
   userActive() && document.activeElement === frame;
 
-/** How often the latch looks for the activation to lapse. */
-export const LATCH_POLL_MS = 200;
-
 export class PageCites {
   readonly #deps: PageCitesDeps;
-  #last = Number.NEGATIVE_INFINITY;
-  /** A citation was honoured and the activation it came with has not been seen to lapse. */
-  #latched = false;
+  /** The user closed what a page's citation opened, and the activation of that act has not been seen to lapse. */
+  #closed = false;
   #stopPolling: () => void = () => undefined;
 
   constructor(deps: PageCitesDeps) {
@@ -131,32 +133,33 @@ export class PageCites {
     const asked = askedOf(link, cite);
     if (asked === undefined) return "cite-kind";
     if (!this.#deps.acted()) return "cite-act";
-    if (this.#latched) {
-      if (this.#deps.active()) return "cite-latch";
-      this.#unlatch();
+    if (this.#closed) {
+      if (this.#deps.active()) return "cite-closed";
+      this.#release();
     }
     if (this.#deps.dialogOpen()) return "cite-dialog";
     if (this.#deps.held()) return "cite-held";
-    const now = this.#deps.now();
-    if (now - this.#last < CITE_GAP_MS) return "cite-rate";
     if (asked.how === "beside" && this.#deps.shows(link, asked.place)) return "cite-same";
-    this.#last = now;
-    this.#latch();
     if (asked.how === "beside") this.#deps.beside(link, asked.place);
     else this.#deps.list(link);
     return undefined;
   }
 
-  #latch(): void {
-    this.#latched = true;
+  /**
+   * The user closed a reference or a Links dialog a page's citation had opened: the page's cites are
+   * dropped until the activation lapses, so a page that takes the focus back and keeps citing cannot
+   * keep the user from dismissing it.
+   */
+  dismissed(): void {
+    this.#closed = true;
     this.#stopPolling();
     this.#stopPolling = this.#deps.poll(() => {
-      if (!this.#deps.active()) this.#unlatch();
+      if (!this.#deps.active()) this.#release();
     });
   }
 
-  #unlatch(): void {
-    this.#latched = false;
+  #release(): void {
+    this.#closed = false;
     this.#stopPolling();
     this.#stopPolling = () => undefined;
   }

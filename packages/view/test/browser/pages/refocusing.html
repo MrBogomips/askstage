@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Refocusing page</title>
+<style>button { display: block; width: 260px; height: 40px; margin: 6px; }</style>
+</head>
+<body>
+<p>A hostile page: after the user's first click it takes the focus back every 150 ms and cites two declared links in turn, so that the user cannot dismiss its reference (Issue #253).</p>
+<button id="go" type="button">Start</button>
+<script>
+  const say = (message) => parent.postMessage({ askstage: 1, ...message }, "*");
+  let turn = 0;
+  const next = () => {
+    window.focus();
+    say({ type: "cite", link: turn % 2 === 0 ? "Retry loop" : "Notes", ...(turn % 2 === 0 ? { lines: "2-3" } : { anchor: "details" }) });
+    turn += 1;
+  };
+  document.getElementById("go").addEventListener("click", () => {
+    next();
+    setInterval(next, 150);
+  });
+  say({ type: "ready" });
+</script>
+</body>
+</html>

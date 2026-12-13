@@ -41,6 +41,7 @@ beforeAll(async () => {
   );
   world.session.copyPage("citing.html", join(FIXTURES, "citing.html"));
   world.session.copyPage("scripted.html", join(FIXTURES, "scripted.html"));
+  world.session.copyPage("refocusing.html", join(FIXTURES, "refocusing.html"));
 });
 afterAll(async () => {
   await stopWorld(world);
@@ -73,6 +74,14 @@ const askOf = () => {
         ],
       },
       {
+        id: "refocus",
+        title: "Takes the focus back",
+        links: [
+          { name: "Retry loop", file: "src/retry.ts" },
+          { name: "Notes", file: "docs/notes.md" },
+        ],
+      },
+      {
         id: "other",
         title: "Another page",
         links: [{ name: "Secret notes", file: "docs/other.md" }],
@@ -81,6 +90,7 @@ const askOf = () => {
     pages: [
       { file: `${PAGES_FOLDER}/citing.html`, questions: ["cite"] },
       { file: `${PAGES_FOLDER}/scripted.html`, questions: ["scripted"] },
+      { file: `${PAGES_FOLDER}/refocusing.html`, questions: ["refocus"] },
       { file: `${PAGES_FOLDER}/probe.html`, questions: ["other"] },
     ],
   });
@@ -101,6 +111,9 @@ const open = async (size = WIDE): Promise<Board> => {
 const pane = (board: Board) => board.page.locator('[data-shell="ref"]');
 const paneOpen = async (board: Board) =>
   (await pane(board).count()) > 0 && (await pane(board).isVisible());
+const focusIsInFrame = (board: Board) =>
+  board.page.evaluate(() => document.activeElement?.tagName === "IFRAME");
+
 const states = async (frame: Awaited<ReturnType<Board["pageFrame"]>>) =>
   (await shellSaid(frame)).filter((message: Message) => message.type === "state").length;
 
@@ -163,36 +176,84 @@ describe("F13: a page's citation", () => {
     await board.close();
   });
 
-  test("F13: after a citation opens, the page's own second cite, with no new click, opens nothing", async () => {
-    const board = await open();
-    const frame = await board.pageFrame("cite");
-    await frame.click("#later");
-    await until(() => paneOpen(board), "the pane");
-    expect(await pane(board).locator(".as-doc-title").textContent()).toBe("Retry loop");
-    await sleep(2400);
-    expect(await pane(board).locator(".as-doc-title").textContent()).toBe("Retry loop");
-    await board.close();
-  });
-
-  test("F13: one act gives one citation: a second click while the activation lives waits, a click after it lapsed is a new one", async () => {
+  test("F13: a page that cites a link for each click gets each one, and keeps the focus while the file arrives", async () => {
+    // An interactive diagram cites one declared link for each element the user clicks (Issue #253).
     const board = await open();
     const frame = await board.pageFrame("cite");
     await frame.click("#code");
     await until(() => paneOpen(board), "the pane");
+    await until(
+      async () => (await pane(board).locator(".as-code").textContent())?.includes("delays"),
+      "the file's text",
+    );
+    expect(await focusIsInFrame(board)).toBe(true);
+    // The pane moved the layout, and a citation waits a second after that (T-4, T-16).
     await sleep(1300);
-    // A second real click in the activation the first renewed: not honoured.
-    await frame.click("#notes");
-    await sleep(500);
-    expect(await pane(board).locator(".as-doc-title").textContent()).toBe("Retry loop");
-    // The activation lapses (about five seconds with no act) and the shell sees it; a new click is a new act.
-    await sleep(5600);
     await frame.click("#notes");
     await until(
       async () => (await pane(board).locator(".as-doc-title").textContent()) === "Notes",
       "the second citation",
     );
+    await until(
+      async () => (await pane(board).textContent())?.includes("The details"),
+      "the Markdown file's section",
+    );
+    // The heading was scrolled to, not focused: the page still holds the focus.
+    expect(await focusIsInFrame(board)).toBe(true);
+    await until(
+      async () =>
+        (await board.page.locator('[data-shell="ref-live"]').textContent()) ===
+        "Asked by the page: Notes, a section",
+      "the pane's words",
+    );
+    // A pane that is only replaced moves nothing: the next click is heard at once.
+    await frame.click("#code");
+    await until(
+      async () => (await pane(board).locator(".as-doc-title").textContent()) === "Retry loop",
+      "the third citation",
+    );
+    await until(
+      async () =>
+        (await board.page.locator('[data-shell="ref-live"]').textContent()) ===
+        "Asked by the page: Retry loop, lines 2 to 3",
+      "the pane's new words",
+    );
+    expect(await focusIsInFrame(board)).toBe(true);
+    expect((await board.refused()).count).toBe(0);
     await board.close();
   });
+
+  // X-1 of the review of Issue #253: a page that takes the focus back and keeps citing must not keep the
+  // user from dismissing its reference. The user's close drops the page's cites until the activation lapses.
+  for (const [name, size] of [
+    ["the pane", WIDE],
+    ["the dialog under 700 px", NARROW],
+  ] as const) {
+    test(`F13: a page that refocuses and cites every 150 ms cannot keep the user from closing ${name}`, async () => {
+      const board = await open(size);
+      const frame = await board.pageFrame("refocus");
+      await frame.click("#go");
+      const closeSelector = '[data-shell="links-doc-close"]';
+      const shown = async () =>
+        size === WIDE ? paneOpen(board) : (await board.page.locator("dialog[open]").count()) > 0;
+      await until(shown, "the reference", 10_000, async () =>
+        world.consoleLines
+          .filter((line) => line.includes("cite"))
+          .slice(-5)
+          .join(" | "),
+      );
+      // The reference changes while the page keeps citing; Close is never held.
+      await sleep(500);
+      await board.page.locator(closeSelector).click();
+      await sleep(1500);
+      expect(await shown()).toBe(false);
+      // The activation lapses with no act of the user, and the page's cites find no act behind them.
+      await sleep(5600);
+      expect(await shown()).toBe(false);
+      expect(world.consoleLines.some((line) => line.includes("cite-closed"))).toBe(true);
+      await board.close();
+    });
+  }
 
   test("F13: a web address and a document are shown in the Links dialog, marked, and nothing opens", async () => {
     const board = await open();
@@ -213,7 +274,7 @@ describe("F13: a page's citation", () => {
     expect(board.sent("read")).toBe(0);
     expect(await paneOpen(board)).toBe(false);
     await board.page.locator('[data-shell="links-close"]').click();
-    // One act, one citation: the next click is a new act once the activation has lapsed.
+    // The user closed what the page opened: its cites wait for the activation to lapse (the dismiss latch).
     await sleep(5600);
     await frame.click("#sheet");
     await board.page.locator('[data-shell="links"][open]').waitFor();
@@ -277,9 +338,6 @@ describe("F13: a page's citation", () => {
     expect(await board.foreign()).toBeGreaterThan(0);
     await board.close();
   });
-
-  const focusIsInFrame = (board: Board) =>
-    board.page.evaluate(() => document.activeElement?.tagName === "IFRAME");
 
   for (const how of ["Close", "Escape"] as const) {
     test(`F13: under 700 px, ${how} on the dialog the page's citation opened does not give the page the focus`, async () => {

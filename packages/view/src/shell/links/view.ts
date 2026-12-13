@@ -63,6 +63,7 @@ import {
 } from "./way.ts";
 import {
   ASKED_BY_PAGE,
+  askedByPageWords,
   CITED_LINES,
   CITED_SECTION,
   ENLARGE,
@@ -107,10 +108,26 @@ export type MarkdownViewDeps = {
   readonly clock?: HoldClock;
   /** Where the pane beside the question is, from 700 px wide; without it the view is the dialog. */
   readonly pane?: PaneDeps;
+  /**
+   * Says `words` in the live region beside the pane (empty clears it): what a page's citation put
+   * there, since in the pane it leaves the focus in the page (Issue #253).
+   */
+  readonly announce?: (words: string) => void;
+  /** The user closed a reference a page's citation opened, by Close or Escape (Issue #253). */
+  readonly pageClosed?: () => void;
+  /** The view's dialog closed, under 700 px: the layout moved under the pointer. */
+  readonly viewClosed?: () => void;
   /** How many links the Links list holds: the pane's way back to it names the number. */
   readonly linksCount?: () => number;
   /** The pane's way back: the Links list, drawn at the link `key`. */
   readonly showLinks?: (key: number) => void;
+};
+
+/** Where a read puts the text: `keep` is the scroll offset, `fragment` the heading to scroll to, `quiet` that nothing takes the focus. */
+type ReadAt = {
+  readonly keep: number;
+  readonly fragment?: string;
+  readonly quiet?: boolean;
 };
 
 export class MarkdownView {
@@ -238,7 +255,8 @@ export class MarkdownView {
     if (this.isOpen && !replacing) return;
     // A page's citation is marked as the page's until another reference replaces it or it closes, and
     // the focus never goes back to the frame: closing the view would hand the page the focus, with the
-    // user's click on Close for its activation (page-cite.ts).
+    // user's click on Close for its activation (page-cite.ts). In the pane the focus does not leave the
+    // page either, so that its next click is a new act (Issue #253).
     this.#byPage = byPage;
     this.#opener = byPage ? null : document.activeElement;
     const anchor = link.kind === "markdown" ? cited.anchor : undefined;
@@ -271,8 +289,17 @@ export class MarkdownView {
       // The modal's own focus would land on a control and scroll a small window to it.
       dialog.scrollTop = 0;
     }
-    this.#title?.focus({ preventScroll: true });
-    this.#read({ keep: 0, ...(anchor === undefined || anchor === "" ? {} : { fragment: anchor }) });
+    // The dialog is modal: it takes the focus, as a page's citation or not. The pane does not, when
+    // a page asked: the page keeps it, and the pane says what it shows (below and in `#show`).
+    const quiet = byPage && this.#pane.isOpen;
+    if (!quiet) this.#title?.focus({ preventScroll: true });
+    this.#read({
+      keep: 0,
+      ...(anchor === undefined || anchor === "" ? {} : { fragment: anchor }),
+      ...(quiet ? { quiet } : {}),
+    });
+    // Any other opening says nothing: the words of an earlier page's citation are not left standing.
+    this.#deps.announce?.(quiet ? askedByPageWords(link.name, this.#cited) : "");
   }
 
   /**
@@ -405,7 +432,6 @@ export class MarkdownView {
       this.#sourceButton,
       this.#enlarge,
       this.#openApp,
-      this.#close,
       ...(this.#body?.querySelectorAll<HTMLElement>(".as-doc-link") ?? []),
     ].filter((control): control is HTMLElement => control?.isConnected === true);
     this.#fresh.start(controls);
@@ -420,8 +446,10 @@ export class MarkdownView {
   #closeContainer(): void {
     // The content comes back to the pane first: the enlarged dialog holds nothing of the view once it is gone.
     if (this.#enlarged) this.#shrink(false);
-    if (this.#pane.isOpen) this.#pane.hide();
-    else if (this.#dialog?.open === true) this.#dialog.close();
+    if (this.#pane.isOpen) {
+      this.#pane.hide();
+      this.#deps.announce?.("");
+    } else if (this.#dialog?.open === true) this.#dialog.close();
   }
 
   // ---- The pane ----
@@ -466,6 +494,7 @@ export class MarkdownView {
   /** Close, or Escape in the pane: the view goes, the board is told, the focus returns. */
   #closeByUser(): void {
     const wasPane = this.#pane.isOpen;
+    if (this.#byPage) this.#deps.pageClosed?.();
     this.#closeContainer();
     this.#tell();
     this.#back();
@@ -485,6 +514,7 @@ export class MarkdownView {
       this.#openPane();
     } else {
       this.#pane.hide();
+      this.#deps.announce?.("");
       dialog.replaceChildren(...this.#content);
       if (this.#linksBack !== undefined) this.#linksBack.hidden = true;
       leavePage();
@@ -644,7 +674,7 @@ export class MarkdownView {
    * Reads the file at the end of the way; `keep` is the offset the text is shown at, where it
    * reaches, and `fragment` the heading of the file to scroll to once it is drawn.
    */
-  #read(at: { readonly keep: number; readonly fragment?: string }): void {
+  #read(at: ReadAt): void {
     const link = this.#link;
     const body = this.#body;
     if (link === undefined || body === undefined) return;
@@ -686,7 +716,7 @@ export class MarkdownView {
     key: number,
     via: readonly string[] | undefined,
     mine: number,
-    at: { readonly keep: number; readonly fragment?: string },
+    at: ReadAt,
   ): void {
     const body = this.#body;
     if (body === undefined) return;
@@ -719,7 +749,7 @@ export class MarkdownView {
    */
   #drawDocument(
     text: string,
-    at: { readonly keep: number; readonly fragment?: string },
+    at: ReadAt,
     key = this.#link?.key ?? 0,
     via: readonly string[] | undefined = viaOf(this.#way),
     mine = this.#reads,
@@ -777,7 +807,7 @@ export class MarkdownView {
     const section = heading === undefined ? [] : sectionOf(body, heading);
     if (section.length > 0) showSection(body, section, !this.#whole);
     if (at.fragment !== undefined) {
-      this.#toHeading(`#${at.fragment}`);
+      this.#toHeading(`#${at.fragment}`, at.quiet !== true);
       this.#holdHeading = this.#headings?.find(`#${at.fragment}`);
     } else if (at.keep > 0) this.#holdAt = at.keep;
     // The talk's pins are laid once the blocks are marked and the section is shown.
@@ -842,11 +872,12 @@ export class MarkdownView {
   }
 
   /** The way changed: what is shown is another file, and an answer for the one before is dropped. */
-  #went(at: { readonly keep: number; readonly fragment?: string }): void {
+  #went(at: ReadAt): void {
     this.#shown += 1;
     if (this.#outcome !== undefined) clear(this.#outcome);
     this.#drawHead();
     this.#title?.focus({ preventScroll: true });
+    this.#deps.announce?.("");
     this.#read(at);
   }
 
@@ -911,27 +942,32 @@ export class MarkdownView {
     this.#raiseBar(this.#sayingOf(target), target);
   }
 
-  /** Scrolls to the heading `target` (`#`, then its name) names, or says the document has none. */
-  #toHeading(target: string): void {
+  /**
+   * Scrolls to the heading `target` (`#`, then its name) names, or says the document has none; the
+   * focus goes to the heading (or to the bar) only when `focus` is true, which a page's citation in
+   * the pane makes false: the file arrives after the page's click, and the page keeps the focus.
+   */
+  #toHeading(target: string, focus = true): void {
     const bar = this.#bar;
     if (bar === undefined) return;
     const heading = this.#headings?.find(target);
     if (heading === undefined) {
-      this.#raiseBar({ kind: "no-heading", target });
+      this.#raiseBar({ kind: "no-heading", target }, "", focus);
       return;
     }
     hideBar(bar);
     heading.scrollIntoView();
-    heading.focus({ preventScroll: true });
+    if (focus) heading.focus({ preventScroll: true });
   }
 
-  #raiseBar(saying: BarSaying, target = ""): void {
+  #raiseBar(saying: BarSaying, target = "", focus = true): void {
     if (this.#bar === undefined) return;
     const actions = {
       dismissed: () => this.#dismissed(),
       read: () => this.#followPressed(target),
     };
-    showBar(this.#bar, saying, actions, this.#deps.clock).focus({ preventScroll: true });
+    const dismiss = showBar(this.#bar, saying, actions, this.#deps.clock);
+    if (focus) dismiss.focus({ preventScroll: true });
   }
 
   #dismissed(): void {
@@ -1024,8 +1060,9 @@ export class MarkdownView {
     });
     // The board hears of the close in the same task as the click or the key, not at the dialog's
     // `close` event, which the browser queues: Send must be held from the moment the view goes.
-    close.addEventListener("click", (event) => {
-      if (this.#fresh.blocks(event)) return;
+    // Close is never held for a reference a page's citation replaced: closing sends and opens nothing,
+    // and a page that keeps replacing it must not keep the user from dismissing it (Issue #253).
+    close.addEventListener("click", () => {
       // In the enlarged view Close brings the view back to its place; the pane's Close ends it.
       if (this.#enlarged) this.#shrink(true);
       else this.#closeByUser();
@@ -1044,7 +1081,10 @@ export class MarkdownView {
       if (this.#enlarged) this.#shrink(true);
       else this.#enlargeNow();
     });
-    dialog.addEventListener("cancel", () => this.#tell());
+    dialog.addEventListener("cancel", () => {
+      if (this.#byPage) this.#deps.pageClosed?.();
+      this.#tell();
+    });
     // Escape, Close or a close from the shell: the Links dialog comes back once the view is closed.
     dialog.addEventListener("close", () => {
       // The view moved to the pane: the dialog's close is not a close of the view.
@@ -1054,6 +1094,7 @@ export class MarkdownView {
       }
       this.#tell();
       this.#back();
+      this.#deps.viewClosed?.();
     });
     // The pane takes no key of its own but Escape, and only while the focus is in it: the question
     // beside it is typed in. A menu or a dialog that is open takes its own Escape first.

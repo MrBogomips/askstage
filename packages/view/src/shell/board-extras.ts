@@ -177,9 +177,10 @@ export class BoardExtras {
   }
 
   /**
-   * The shell moved the focus because a page's citation was shown, or to the next question after a
-   * page's answer (FR-25, Issue #230): that is not the user's act in
-   * the shell, so the keys that send without the review wait for one (threat model, R-15).
+   * A page's citation was shown, or the selection moved to the next question after a page's answer
+   * (FR-25, Issue #230): the focus that follows is not the user's act in the shell (in the pane a
+   * citation leaves the focus in the page, in a dialog it moves it, and an answer's move does too),
+   * so the keys that send without the review wait for a pointer press (threat model, R-15).
    */
   pageMovedFocus(): void {
     this.#arming.pageMovedFocus();
