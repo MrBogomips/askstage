@@ -63,7 +63,7 @@ Other `update` actions: `add` (`question`, `after?`), `change` (`questionId`, `t
   | `what-if.html` | Three related questions, sliders, a live outcome |
   | `ranking.html` | An order to set, with move buttons |
   | `document-review.html` | A document to approve or send back, with comments |
-  | `brief.html` | A brief with a diagram in inline SVG |
+  | `brief.html` | A brief; its SVG diagram cites sources |
 
 - A page says `ready`, draws everything from the shell's `state`, and turns read-only on `closed` or when a question is answered or declined. It answers only from the click of one Confirm that hands over all its answers: the shell takes one answer to a question for each click. Its summary is one line in its own words, never the user's text.
 - No "Send", "Postpone", "Decline", "Close" or chat control on a page: those are the shell's. No network calls, storage, forms or pop-ups: the page's policy blocks them.

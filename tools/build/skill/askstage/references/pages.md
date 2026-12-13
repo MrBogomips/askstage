@@ -108,13 +108,30 @@ The page's policy and sandbox block these: plan without them.
 
 ## Citing a link
 
+The limits first, so you do not work around them: a page cites only a link declared on a question it answers, by its exact `name`; the shell shows it only right after the user's click or key in the page; nothing comes back to the page; a web address or a document is only listed in the Links dialog. Never copy a source's text into the page to show it: cite it, and the user reads it beside the question.
+
 Declare the link on the question the page answers (`links: [{ "name": "Retry loop", "file": "src/retry.ts" }]`), then cite it from a button with `cite("Retry loop", { lines: "12-25" })`, `{ anchor: "req-12" }` for a heading of a Markdown file, or nothing for the whole file. `cite` is one line: `const cite = (link, place = {}) => say({ type: "cite", link, ...place });`. The name is the link's declared `name`, exactly, and the page never writes a path or an address.
 
 - A citation is a **button**, never an `<a href>`: the page's policy blocks navigation. Make it a click handler's call and nothing else: the shell shows the link only when the user has just clicked in the page, and drops a cite posted on load, on `state` or on a timer.
 - A Markdown or source file opens beside the question, marked "Asked by the page". A web address or a document is only listed in the Links dialog, for the user to open there. A heading on a source file or lines on a web address are dropped.
-- One click gives one citation: after the shell shows one it shows no other until the user's activation has lapsed (about five seconds), so a page that cites twice for one click, or on two quick clicks, gets the first only.
+- Each click may cite another link or another place: the reference beside the question follows at once, and the focus stays in the page. Citing what it already shows does nothing. Post one `cite` for each click, never several.
 - Nothing comes back: no `state` change, no error. A name that no link of the page's questions has, or that two have, does nothing. Declare each link once, on the question that cites it, under a name no other question of the page uses.
 - Name what the user is about to read on the button ("Retry loop, lines 12 to 25").
+
+**A diagram whose elements cite** (`brief.html`, "Where a send can fail"). When the boxes or messages of a diagram stand for code or documents, make each one a source link: declare one link for each file on the question, give each element `role="button"`, `tabindex="0"` and an `aria-label` that says what it shows, and cite the narrowest place (lines, or a heading of a Markdown file) on its click and on Enter or Space. An element with two places, the caller and the handler, shows them in turn:
+
+```js
+const CITES = { worker: [{ link: "Retry loop", lines: "12-25" }, { link: "Provider client", lines: "30-48" }] };
+const turn = {};
+const show = (name) => {
+  const index = turn[name] ?? 0;
+  const { link, ...place } = CITES[name][index];
+  cite(link, place);
+  turn[name] = (index + 1) % CITES[name].length;
+};
+```
+
+Use it for a sequence, a flow, an architecture or a state machine whose parts have sources the user may want to check; say under the diagram that its elements open their source.
 
 ## Libraries
 

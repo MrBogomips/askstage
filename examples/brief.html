@@ -26,6 +26,9 @@
   svg .line { fill: none; stroke: var(--muted); stroke-width: 1.5; }
   svg .gap { stroke: var(--text); stroke-dasharray: 4 3; }
   svg marker path { fill: var(--muted); }
+  svg [data-cite] { cursor: pointer; }
+  svg [data-cite]:hover .box, svg [data-cite]:focus-visible .box { stroke: var(--text); }
+  svg [data-cite]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -48,14 +51,17 @@
 </div>
 
 <h2>Where a send can fail</h2>
+<p class="muted">Select a box to read its source beside the question. The worker shows the retry loop, then the provider client, in turn.</p>
 <svg role="img" aria-labelledby="flow-title flow-desc" viewBox="0 0 560 150">
   <title id="flow-title">The path of one notification</title>
   <desc id="flow-desc">A caller's request is stored in a queue, a worker takes it and calls the provider. A timeout after the provider accepted it, but before the worker heard, is the point where a retry can send twice.</desc>
   <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
-  <rect class="box" x="4" y="40" width="110" height="44" rx="6"/><text x="59" y="66" text-anchor="middle">Caller</text>
-  <rect class="box" x="164" y="40" width="110" height="44" rx="6"/><text x="219" y="66" text-anchor="middle">Queue</text>
-  <rect class="box" x="324" y="40" width="110" height="44" rx="6"/><text x="379" y="66" text-anchor="middle">Worker</text>
-  <rect class="box" x="484" y="40" width="72" height="44" rx="6"/><text x="520" y="66" text-anchor="middle">Provider</text>
+  <!-- biome-ignore-start lint/a11y/useSemanticElements: an SVG shape cannot be a <button>; role, tabindex and Enter or Space make it one -->
+  <g data-cite="caller" role="button" tabindex="0" aria-label="Caller: Requirements, REQ-12"><rect class="box" x="4" y="40" width="110" height="44" rx="6"/><text x="59" y="66" text-anchor="middle">Caller</text></g>
+  <g data-cite="queue" role="button" tabindex="0" aria-label="Queue: queue.ts, lines 20 to 34"><rect class="box" x="164" y="40" width="110" height="44" rx="6"/><text x="219" y="66" text-anchor="middle">Queue</text></g>
+  <g data-cite="worker" role="button" tabindex="0" aria-label="Worker: retry.ts, lines 12 to 25, then provider.ts, lines 30 to 48"><rect class="box" x="324" y="40" width="110" height="44" rx="6"/><text x="379" y="66" text-anchor="middle">Worker</text></g>
+  <g data-cite="provider" role="button" tabindex="0" aria-label="Provider: Provider API, idempotency"><rect class="box" x="484" y="40" width="72" height="44" rx="6"/><text x="520" y="66" text-anchor="middle">Provider</text></g>
+  <!-- biome-ignore-end lint/a11y/useSemanticElements: an SVG shape cannot be a <button> -->
   <path class="line" d="M114 62H160" marker-end="url(#arrow)"/>
   <path class="line" d="M274 62H320" marker-end="url(#arrow)"/>
   <path class="line" d="M434 62H480" marker-end="url(#arrow)"/>
@@ -127,6 +133,33 @@
   for (const button of document.querySelectorAll(".sources button")) {
     const { link, anchor, lines } = button.dataset;
     button.addEventListener("click", () => cite(link, { ...(anchor && { anchor }), ...(lines && { lines }) }));
+  }
+
+  // A diagram whose elements cite their sources: one declared link for each file, the narrowest
+  // place (lines, or a heading of a Markdown file), and an element with two places (the caller and
+  // the handler) shows them in turn on repeated selections. Each selection replaces the reference.
+  const CITES = {
+    caller: [{ link: "Requirements", anchor: "req-12" }],
+    queue: [{ link: "Queue", lines: "20-34" }],
+    worker: [{ link: "Retry loop", lines: "12-25" }, { link: "Provider client", lines: "30-48" }],
+    provider: [{ link: "Provider API" }],
+  };
+  const turn = {};
+  for (const element of document.querySelectorAll("svg [data-cite]")) {
+    const name = element.dataset.cite;
+    const places = CITES[name];
+    const show = () => {
+      const index = turn[name] ?? 0;
+      const { link, ...place } = places[index];
+      cite(link, place);
+      turn[name] = (index + 1) % places.length;
+    };
+    element.addEventListener("click", show);
+    element.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      show();
+    });
   }
 
   function render() {

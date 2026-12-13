@@ -9,6 +9,8 @@
       "links": [
         { "name": "Requirements", "file": "docs/requirements.md" },
         { "name": "Retry loop", "file": "src/delivery/retry.ts" },
+        { "name": "Queue", "file": "src/delivery/queue.ts" },
+        { "name": "Provider client", "file": "src/delivery/provider.ts" },
         { "name": "Provider API", "url": "https://docs.mailprovider.example/api/v3/sending" }
       ]
     }
