@@ -32,7 +32,7 @@ export default defineSiteConfig("askstage", {
         items: [
           { label: "Answering", translations: { it: "Rispondere" }, slug: "answering" },
           { label: "Links to documents and pages", translations: { it: "Link a documenti e pagine" }, slug: "links" },
-          { label: "Chat and the agent's status", translations: { it: "Chat e stato dell'agente" }, slug: "chat" },
+          { label: "Chat and the agent's status", translations: { it: "Chat e stato dell’agente" }, slug: "chat" },
           { label: "Layout, themes and preferences", translations: { it: "Layout, temi e preferenze" }, slug: "look" },
           { label: "Closing and feedback", translations: { it: "Chiusura e feedback" }, slug: "closing-and-feedback" },
           { label: "Access from your network", translations: { it: "Accesso dalla rete" }, slug: "lan" },
@@ -42,7 +42,7 @@ export default defineSiteConfig("askstage", {
         label: "Reference",
         translations: { it: "Riferimento" },
         items: [
-          { label: "Privacy and security", translations: { it: "Privacy e sicurezza" }, slug: "privacy" },
+          { label: "Privacy and security", translations: { it: "Privacy e sicurezza" }, slug: "security" },
           { label: "Writing pages", translations: { it: "Scrivere le pagine" }, slug: "page-authors" },
           { label: "Contributing", translations: { it: "Contribuire" }, slug: "contributing" },
         ],
