@@ -1,6 +1,6 @@
 ---
 title: "Privacy and security in AskStage"
-description: "What AskStage keeps local, why the board's link must stay private, how pages are isolated, what is stored where, and what can leave your machine."
+description: "What AskStage keeps local, why the board's link must stay private, how pages are sandboxed, what is stored where, and what can leave your machine."
 ---
 
 Your answers are decisions about your project, and your agent can run commands on your machine. A board that leaked those answers, or let someone else answer for you, would do real harm. This page explains what AskStage protects, how it does so, and what it leaves to you.
@@ -27,7 +27,7 @@ The `t=` part is the board's **token**. Whoever holds the link is you for that b
 
 If a tab ever says "This link was already used", something else on your computer may have opened the board's launch link first. Tell the agent: it has been notified too, and it will close that board and ask again.
 
-## <a id="pages" />Pages are isolated from the board and your machine
+## <a id="pages" />Pages run in a sandbox, apart from the board
 
 A question page is code your agent wrote, and it may load a library from the internet. AskStage runs each page in a sandboxed frame with no access to the board:
 

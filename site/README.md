@@ -2,7 +2,7 @@
 
 The source of <https://mrbogomips.github.io/askstage/>, the AskStage user documentation, in English (at the root) and Italian (under `it/`).
 
-It is an Astro site on Starlight, themed and checked by the MrBogomips site harness: `@mrbogomips/theme` gives the look, the header and footer, the language switch and the theme toggles; `@mrbogomips/seo` gives the metadata, the sitemap, `llms.txt`, the Markdown copies and the gates. The site's URL, base path, languages, mark and inks come from its entry, `askstage`, in the harness's registry. It is not part of the Bun workspace: it has its own `package.json` and lockfile, and uses Node and pnpm.
+It is an Astro site on Starlight, themed and checked by the MrBogomips site harness: `@mrbogomips/theme` gives the look, the header and footer, the language switch and the theme switch; `@mrbogomips/seo` gives the metadata, the sitemap, `llms.txt`, the Markdown copies and the gates. The site's URL, base path, languages, colour and texts come from its entry, `askstage`, in the harness's registry. It is not part of the Bun workspace: it has its own `package.json` and lockfile, and uses Node and pnpm.
 
 ## Build and preview
 
@@ -28,6 +28,17 @@ pnpm exec mrbogomips-seo check:previews dist --site askstage
 ## Publishing
 
 `.github/workflows/pages.yml` builds the site, runs the gates and deploys `site/dist/` to GitHub Pages. It runs on every push to `main` that changes `site/**` or the workflow, and can be started by hand from the Actions tab. A pull request does not run it: what is published is what is merged.
+
+## The home
+
+`index.mdx` and its Italian twin only render `src/components/home/Home.astro`. The page is a session with the reader: three questions, each on an agent's page to try, one review, and the events the agent would get. One line runs through it, drawn with the shared drawing helpers of `@mrbogomips/components/line`.
+
+- **Words**, in both languages, in `text.ts`, the version the home names included.
+- **Drawings** in `scenes.ts`, a drawing for each width where one does not fit all; the rollout's sum and staircase in `rollout.ts`, with the users and the sums of `examples/what-if.html`; the cited code in `source.ts`, from the made-up project in `drafts/showcase/kestrel`.
+- **What the reader does** in `play.ts` (the session) and one `play-*.ts` for each question. The events have the shape `collect` returns, without who, when, the cursor and the page's revision.
+- **Without scripts** the page shows the session already sent. The browser gate compares the text with and without scripts: mark what shows one at a time, or only with scripts, `data-parity-panel`, and a short label a script rewrites `data-parity-ignore`.
+
+The drawings of the documentation pages are Astro components in `src/components/`, on the shared diagram components (`DiagramBox`, `DiagramArrow`). Each is drawn twice inside `TwoDrawings.astro`: across for a wide screen, and down, 340 wide, for a phone, where the labels keep their size.
 
 ## Writing a page
 

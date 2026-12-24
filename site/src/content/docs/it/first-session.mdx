@@ -1,6 +1,6 @@
 ---
 title: "Una prima sessione sulla bacheca di AskStage"
-description: "Avvia AskStage con un prompt, lavora sulla pagina che l'agente costruisce, invia le risposte e spingi l'agente dalla chat se la pagina non va ancora."
+description: "Avvia AskStage con un prompt, lavora sulla pagina che l’agente costruisce, invia le risposte e spingi l’agente dalla chat se la pagina non va ancora."
 ---
 
 import { Picture } from "astro:assets";
@@ -18,8 +18,8 @@ Ti servono il plugin [installato](/askstage/it/install/) e un progetto aperto in
 
 La risposta dell'agente cambia ogni volta. Quello che conta è il link: serve a riaprire la bacheca e ne contiene il token, quindi tienilo per te.
 
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="light:sl-hidden" src={roadmapDark} alt="La bacheca generata da quel prompt, in tema scuro: tre domande a sinistra, al centro una pagina con la roadmap delle epiche su una timeline e un indicatore di capacità a 37 settimane su 42, a destra la chat con l'agente" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="dark:sl-hidden" src={roadmapLight} alt="La bacheca generata da quel prompt, in tema chiaro: tre domande a sinistra, al centro una pagina con la roadmap delle epiche su una timeline e un indicatore di capacità a 37 settimane su 42, a destra la chat con l'agente" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="lazy" class="light:sl-hidden" src={roadmapDark} alt="La bacheca generata da quel prompt, in tema scuro: tre domande a sinistra, al centro una pagina con la roadmap delle epiche su una timeline e un indicatore di capacità a 37 settimane su 42, a destra la chat con l’agente" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="lazy" class="dark:sl-hidden" src={roadmapLight} alt="La bacheca generata da quel prompt, in tema chiaro: tre domande a sinistra, al centro una pagina con la roadmap delle epiche su una timeline e un indicatore di capacità a 37 settimane su 42, a destra la chat con l’agente" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="steps" />Passaggi
 

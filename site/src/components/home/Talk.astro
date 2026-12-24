@@ -1,0 +1,56 @@
+---
+// The third question, and the chat beside it: a message goes to the agent, the page comes back rewritten, and the choice
+// already made is still there. Without scripts the exchange is told whole and the page shows its last version.
+import PageHead from "./PageHead.astro";
+import { loopScene, retryScene } from "./scenes";
+import { HOME, type Lang, type Policy } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const { talk: t, page } = HOME[lang];
+/** The seconds before each new attempt. */
+const WAITS: Readonly<Record<Policy, readonly number[]>> = { fixed: [30, 30, 30], backoff: [10, 20, 40], none: [] };
+const POLICIES = Object.keys(WAITS) as Policy[];
+---
+
+<section class="talk" id="retry" aria-labelledby="h-talk">
+  <div class="wrap">
+    <header class="head"><h2 class="h" id="h-talk">{t.title}</h2><p class="lead">{t.text}</p></header>
+    <div class="talk__in" data-talk>
+      <div class="talk__chat">
+        <Fragment set:html={loopScene(t)} />
+        <h3 class="talk__name" id="chat">{t.chat}</h3>
+        <ol class="talk__log" data-log aria-live="polite">
+          <li class="msg"><b>{t.agent}</b> {t.first}</li>
+          {t.asks.map(({ id, ask, reply }) => (
+            <Fragment>
+              <li class="msg msg--you" data-msg={id} data-parity-panel><b>{t.you}</b> {ask}</li>
+              <li class="msg" data-reply-to={id} data-parity-panel><b>{t.agent}</b> {reply}</li>
+            </Fragment>
+          ))}
+        </ol>
+        <div class="talk__asks js-only" role="group" aria-label={t.press} data-parity-panel>
+          {t.asks.map(({ id, ask }) => <button type="button" class="chip" data-ask={id}>{ask}</button>)}
+        </div>
+      </div>
+      <div class="talk__page" data-retry data-none data-wait>
+        <PageHead lang={lang} question="retry" />
+        <h3 class="ptitle" id="q-retry">{t.question}</h3>
+        <div class="retry" role="radiogroup" aria-labelledby="q-retry">
+          {POLICIES.map((policy) => (
+            <label class="retry__row" data-focus-ring data-parity-panel data-policy={policy} data-summary={t.policies[policy].summary}>
+              <input class="vh" type="radio" autocomplete="off" name="policy" value={policy} checked={policy === "backoff"} />
+              <span class="retry__name"><strong>{t.policies[policy].name}</strong> <span>{t.policies[policy].detail}</span></span>
+              <Fragment set:html={retryScene(WAITS[policy])} />
+              <b class="retry__wait" data-parity-panel>{t.policies[policy].wait}</b>
+            </label>
+          ))}
+        </div>
+        <p class="talk__go js-only" data-parity-panel><button type="button" class="btn" data-confirm="retry">{page.confirm}</button><span class="talk__kept" data-kept={t.kept} hidden></span></p>
+      </div>
+    </div>
+  </div>
+</section>

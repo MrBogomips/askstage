@@ -1,0 +1,48 @@
+---
+// The room: what the reader gains, and a question of the agent that becomes a page to try.
+import { ARROW } from "@mrbogomips/components/line";
+import PageHead from "./PageHead.astro";
+import { HOURS, outcomeOf, PERCENT, START } from "./rollout";
+import { openingAcross, openingDown, openingLeadFrame } from "./scenes";
+import { HOME, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = HOME[lang].opening;
+const { confirm } = HOME[lang].page;
+const start = outcomeOf(START);
+const number = new Intl.NumberFormat(lang);
+---
+
+<section class="open" aria-labelledby="_top">
+  <div class="wrap open__in">
+    <div class="open__say on-wall">
+      <h1 class="open__title" id="_top" data-page-title>{t.headline.map((line, i) => <>{i > 0 && " "}<span>{line}</span></>)}</h1>
+      <p class="open__lead">{t.lead}</p>
+      <p class="open__act"><a class="btn btn--chalk" href="#start">{t.install}<Fragment set:html={ARROW} /></a><a class="btn btn--chalkline open__try" href="#rollout">{t.try}</a></p>
+      <p class="open__meta">{t.meta}</p>
+    </div>
+    <Fragment set:html={openingLeadFrame()} />
+    <div class="open__page" aria-hidden="true"></div>
+    <div class="open__top" id="rollout">
+      <PageHead lang={lang} question="rollout" />
+      <h2 class="ptitle" id="q-rollout">{t.question}</h2>
+      <dl class="figures" data-outcome data-one-day={t.dayOne} data-days={t.days}>
+        <div><dt><span data-out-label>{t.days}</span><span class="vh">: </span></dt><dd data-out-days>{number.format(start.days)}</dd></div>
+        <div><dt>{t.exposed}<span class="vh">: </span></dt><dd data-out-exposed>{number.format(start.exposed)}</dd></div>
+      </dl>
+    </div>
+    <div class="open__chart">
+      <Fragment set:html={openingAcross(t)} />
+      <Fragment set:html={openingDown(t)} />
+    </div>
+    <form class="open__ctl js-only" data-rollout data-summary={t.summary} data-parity-panel>
+      <label class="slide"><span>{t.percent}<output data-out-percent>{START.percent}%</output></span><input type="range" autocomplete="off" name="percent" min={PERCENT.min} max={PERCENT.max} step={PERCENT.step} value={START.percent} /></label>
+      <label class="slide"><span>{t.hours}<output data-out-hours>{START.hours} h</output></span><input type="range" autocomplete="off" name="hours" min={HOURS.min} max={HOURS.max} step={HOURS.step} value={START.hours} /></label>
+      <button type="button" class="btn" data-confirm="rollout">{confirm}</button>
+    </form>
+  </div>
+</section>

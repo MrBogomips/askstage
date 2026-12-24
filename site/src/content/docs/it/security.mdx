@@ -1,6 +1,6 @@
 ---
 title: "Privacy e sicurezza in AskStage"
-description: "Che cosa AskStage tiene in locale, perché il link della bacheca deve restare privato, come sono isolate le pagine, che cosa salva e dove, e che cosa esce."
+description: "Che cosa AskStage tiene in locale, perché il link della bacheca deve restare privato, la sandbox delle pagine, che cosa salva e dove, e che cosa esce."
 ---
 
 Le tue risposte sono decisioni sul progetto, e l'agente può eseguire comandi sul tuo computer. Una bacheca che facesse trapelare quelle risposte, o lasciasse rispondere qualcun altro al posto tuo, causerebbe danni reali. Questa pagina spiega in termini semplici che cosa protegge AskStage, come lo fa e che cosa resta a tuo carico.
@@ -27,9 +27,9 @@ La parte `t=` è il **token** della bacheca. Per quella bacheca, chi ha il link 
 
 Se una scheda mostra "This link was already used", qualcos'altro sul tuo computer potrebbe aver aperto per primo il link di avvio della bacheca. Avvisa l'agente: è stato informato anche lui e chiuderà quella bacheca per poi rifare le domande.
 
-## <a id="pages" />Le pagine restano isolate dalla bacheca e dal computer
+## <a id="pages" />Le pagine girano in una sandbox, separate dalla bacheca
 
-Una pagina di domande è codice scritto dall'agente e può caricare una libreria da internet. AskStage esegue ogni pagina in un riquadro isolato (sandbox) senza accesso alla bacheca:
+Una pagina di domande è codice scritto dall'agente e può caricare una libreria da internet. AskStage esegue ogni pagina in un riquadro in sandbox, senza accesso alla bacheca:
 
 - non contiene alcun token e non può chiamare la bacheca;
 - vede solo le proprie domande e le relative risposte, ma non le altre pagine, la chat né il link della bacheca;
