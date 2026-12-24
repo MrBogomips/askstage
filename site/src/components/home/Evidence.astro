@@ -39,7 +39,7 @@ const [head, ...rows] = t.specRows;
         <div class="evi__vars" role="radiogroup" aria-label={t.choose}>
           {VARIANTS.map((variant) => (
             <label class="var" data-focus-ring data-variant={variant} data-summary={t.variants[variant].summary}>
-              <input class="vh" type="radio" name="variant" value={variant} checked={variant === "inline"} />
+              <input class="vh" type="radio" autocomplete="off" name="variant" value={variant} checked={variant === "inline"} />
               <strong>{t.variants[variant].name}</strong>
               <span><b>{t.variants[variant].time}</b> {t.timeLabel}</span>
               <span><b>{t.variants[variant].fraud}</b> {t.variants[variant].fraudNote}</span>

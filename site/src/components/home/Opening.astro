@@ -40,8 +40,8 @@ const number = new Intl.NumberFormat(lang);
       <Fragment set:html={openingDown(t)} />
     </div>
     <form class="open__ctl js-only" data-rollout data-summary={t.summary} data-parity-panel>
-      <label class="slide"><span>{t.percent}<output data-out-percent>{START.percent}%</output></span><input type="range" name="percent" min={PERCENT.min} max={PERCENT.max} step={PERCENT.step} value={START.percent} /></label>
-      <label class="slide"><span>{t.hours}<output data-out-hours>{START.hours} h</output></span><input type="range" name="hours" min={HOURS.min} max={HOURS.max} step={HOURS.step} value={START.hours} /></label>
+      <label class="slide"><span>{t.percent}<output data-out-percent>{START.percent}%</output></span><input type="range" autocomplete="off" name="percent" min={PERCENT.min} max={PERCENT.max} step={PERCENT.step} value={START.percent} /></label>
+      <label class="slide"><span>{t.hours}<output data-out-hours>{START.hours} h</output></span><input type="range" autocomplete="off" name="hours" min={HOURS.min} max={HOURS.max} step={HOURS.step} value={START.hours} /></label>
       <button type="button" class="btn" data-confirm="rollout">{confirm}</button>
     </form>
   </div>

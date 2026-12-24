@@ -42,7 +42,7 @@ const POLICIES = Object.keys(WAITS) as Policy[];
         <div class="retry" role="radiogroup" aria-labelledby="q-retry">
           {POLICIES.map((policy) => (
             <label class="retry__row" data-focus-ring data-parity-panel data-policy={policy} data-summary={t.policies[policy].summary}>
-              <input class="vh" type="radio" name="policy" value={policy} checked={policy === "backoff"} />
+              <input class="vh" type="radio" autocomplete="off" name="policy" value={policy} checked={policy === "backoff"} />
               <span class="retry__name"><strong>{t.policies[policy].name}</strong> <span>{t.policies[policy].detail}</span></span>
               <Fragment set:html={retryScene(WAITS[policy])} />
               <b class="retry__wait" data-parity-panel>{t.policies[policy].wait}</b>

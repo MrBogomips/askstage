@@ -34,8 +34,8 @@ pnpm exec mrbogomips-seo check:previews dist --site askstage
 `index.mdx` and its Italian twin only render `src/components/home/Home.astro`. The page is a session with the reader: three questions, each on an agent's page to try, one review, and the events the agent would get. One line runs through it, drawn with the shared drawing helpers of `@mrbogomips/components/line`.
 
 - **Words**, in both languages, in `text.ts`, the version the home names included.
-- **Drawings** in `scenes.ts`, a drawing for each width where one does not fit all; the rollout's sum and staircase in `rollout.ts`, with the settings and figures of `examples/what-if.html`; the cited code in `source.ts`, from the made-up project in `drafts/showcase/kestrel`.
-- **What the reader does** in `play.ts` (the session) and one `play-*.ts` for each question. The events have the shape `collect` returns.
+- **Drawings** in `scenes.ts`, a drawing for each width where one does not fit all; the rollout's sum and staircase in `rollout.ts`, with the users and the sums of `examples/what-if.html`; the cited code in `source.ts`, from the made-up project in `drafts/showcase/kestrel`.
+- **What the reader does** in `play.ts` (the session) and one `play-*.ts` for each question. The events have the shape `collect` returns, without who, when, the cursor and the page's revision.
 - **Without scripts** the page shows the session already sent. The browser gate compares the text with and without scripts: mark what shows one at a time, or only with scripts, `data-parity-panel`, and a short label a script rewrites `data-parity-ignore`.
 
 The drawings of the documentation pages are Astro components in `src/components/`, on the shared diagram components (`DiagramBox`, `DiagramArrow`). Each is drawn twice inside `TwoDrawings.astro`: across for a wide screen, and down, 340 wide, for a phone, where the labels keep their size.

@@ -39,8 +39,9 @@ class Session {
 
   /** The page changed after its answer: what was confirmed no longer holds. */
   touched = (id: QuestionId): void => {
-    if (this.state(id) === "ready") this.#set(id, "open");
-    else this.#render();
+    if (this.state(id) !== "ready") return this.#render();
+    this.#answers.delete(id);
+    this.#set(id, "open");
   };
 
   #onClick(event: Event): void {

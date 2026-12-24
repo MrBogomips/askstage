@@ -1,5 +1,5 @@
 // The first question of the home: a rollout in waves. The sum and the shape of its line, for the build and for the reader's
-// hand. The settings and the figures are those of examples/what-if.html, a page that ships with the plugin.
+// hand. The users and the sums are those of examples/what-if.html, a page that ships with the plugin.
 import { route, type Point } from "./svg";
 
 export interface Settings {

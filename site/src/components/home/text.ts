@@ -194,7 +194,7 @@ Reply like this: 1: 10, 2: 12
     answer: "Answer",
     scene: "The session as one line: a question mark, a stop for each answer sent, and the end.",
     receives: "What the agent receives",
-    receivesNote: "Plain JSON, one event for each answer sent and each question postponed or declined. The time and the sequence marks are left out here.",
+    receivesNote: "Plain JSON, one event for each answer sent and each question postponed or declined. Left out here: who answered, when, the sequence mark and the page’s revision.",
     sent: ["1 answer sent.", "{n} answers sent."],
   },
   boards: {
@@ -328,7 +328,7 @@ Rispondi così: 1: 10, 2: 12
     answer: "Rispondi",
     scene: "La sessione come un’unica linea: un punto interrogativo, una fermata per ogni risposta inviata, la fine.",
     receives: "Che cosa riceve l’agente",
-    receivesNote: "JSON semplice, un evento per ogni risposta inviata e per ogni domanda rimandata o declinata. Qui mancano l’ora e i segni di sequenza.",
+    receivesNote: "JSON semplice, un evento per ogni risposta inviata e per ogni domanda rimandata o declinata. Qui mancano chi ha risposto, quando, il segno di sequenza e la revisione della pagina.",
     sent: ["1 risposta inviata.", "{n} risposte inviate."],
   },
   boards: {
