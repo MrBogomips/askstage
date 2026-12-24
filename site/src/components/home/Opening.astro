@@ -31,8 +31,8 @@ const number = new Intl.NumberFormat(lang);
       <PageHead lang={lang} question="rollout" />
       <h2 class="ptitle" id="q-rollout">{t.question}</h2>
       <dl class="figures" data-outcome data-one-day={t.dayOne} data-days={t.days}>
-        <div><dt data-out-label>{t.days}</dt><dd data-out-days>{number.format(start.days)}</dd></div>
-        <div><dt>{t.exposed}</dt><dd data-out-exposed>{number.format(start.exposed)}</dd></div>
+        <div><dt><span data-out-label>{t.days}</span><span class="vh">: </span></dt><dd data-out-days>{number.format(start.days)}</dd></div>
+        <div><dt>{t.exposed}<span class="vh">: </span></dt><dd data-out-exposed>{number.format(start.exposed)}</dd></div>
       </dl>
     </div>
     <div class="open__chart">

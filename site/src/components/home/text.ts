@@ -185,7 +185,7 @@ Reply like this: 1: 10, 2: 12
     kept: "produced by an earlier version of the page",
   },
   send: {
-    title: "Nothing reaches the agent until you send it",
+    title: "No answer reaches the agent until you send it",
     text: "A confirmed answer is a draft. The review shows every one, with the exact value the agent will get. A question can also wait, or be declined. Meanwhile the agent keeps working, and it never answers for you.",
     review: "Review and send",
     value: "Value the agent will receive",
@@ -218,8 +218,8 @@ Reply like this: 1: 10, 2: 12
     network: "network",
     facts: [
       { title: "127.0.0.1", html: 'The board listens there and nowhere else, unless you <a href="/askstage/lan/">open it to your network</a>.' },
-      { title: "No outbound connection", html: "AskStage calls no model, sends no telemetry and needs no key." },
-      { title: "Pages in a sandbox", html: `A page runs in a frame that does not hold the board's token. It is still code your agent wrote: the <a href="${THREAT_MODEL}">threat model</a> says what it can reach.` },
+      { title: "No outbound connection", html: "AskStage itself calls no model, sends no telemetry and needs no key." },
+      { title: "Pages in a sandbox", html: `A page runs in a frame that does not hold the board's token. It is still code your agent wrote, and it can load libraries from three public hosts: the <a href="${THREAT_MODEL}">threat model</a> says what it can reach.` },
       { title: "A few cents an ask", html: 'A page costs the agent some more turns than a line in the terminal: <a href="https://github.com/MrBogomips/askstage/blob/main/docs/benchmark.md">the measurements</a> say how many, and when it is not worth it.' },
     ],
   },
@@ -319,7 +319,7 @@ Rispondere così: 1: 10, 2: 12
     kept: "prodotta da una versione precedente della pagina",
   },
   send: {
-    title: "Nulla arriva all'agente prima dell'invio",
+    title: "Nessuna risposta arriva all'agente prima dell'invio",
     text: "Una risposta confermata è una bozza. La revisione le mostra tutte, con il valore esatto che l'agente riceverà. Una domanda può anche aspettare o essere declinata. Nel frattempo l'agente continua a lavorare e non risponde mai al posto dell'utente.",
     review: "Revisione e invio",
     value: "Valore che l'agente riceverà",
@@ -353,8 +353,8 @@ Rispondere così: 1: 10, 2: 12
     network: "rete",
     facts: [
       { title: "127.0.0.1", html: 'La bacheca ascolta lì e da nessun\'altra parte, a meno di <a href="/askstage/it/lan/">aprirla alla propria rete</a>.' },
-      { title: "Nessuna connessione in uscita", html: "AskStage non chiama modelli, non invia telemetria e non richiede chiavi." },
-      { title: "Pagine isolate", html: `Una pagina gira in un riquadro che non possiede il token della bacheca. Resta codice scritto dall'agente: il <a href="${THREAT_MODEL}">modello delle minacce</a> (in inglese) dice che cosa può raggiungere.` },
+      { title: "Nessuna connessione in uscita", html: "AskStage, da parte sua, non chiama modelli, non invia telemetria e non richiede chiavi." },
+      { title: "Pagine isolate", html: `Una pagina gira in un riquadro che non possiede il token della bacheca. Resta codice scritto dall'agente e può caricare librerie da tre host pubblici: il <a href="${THREAT_MODEL}">modello delle minacce</a> (in inglese) dice che cosa può raggiungere.` },
       { title: "Pochi centesimi a domanda", html: 'Una pagina costa all\'agente qualche turno in più di una riga nel terminale: <a href="https://github.com/MrBogomips/askstage/blob/main/docs/benchmark.md">le misure</a> (in inglese) dicono quanti, e quando non ne vale la pena.' },
     ],
   },

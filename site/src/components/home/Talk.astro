@@ -39,16 +39,17 @@ const POLICIES = Object.keys(WAITS) as Policy[];
       <div class="talk__page" data-retry data-none data-wait>
         <PageHead lang={lang} question="retry" />
         <h3 class="ptitle" id="q-retry">{t.question}</h3>
-        <div class="retry">
+        <div class="retry" role="radiogroup" aria-labelledby="q-retry">
           {POLICIES.map((policy) => (
-            <button type="button" class="retry__row" data-parity-panel data-policy={policy} data-summary={t.policies[policy].summary} aria-pressed={String(policy === "backoff")}>
+            <label class="retry__row" data-focus-ring data-parity-panel data-policy={policy} data-summary={t.policies[policy].summary}>
+              <input class="vh" type="radio" name="policy" value={policy} checked={policy === "backoff"} />
               <span class="retry__name"><strong>{t.policies[policy].name}</strong> <span>{t.policies[policy].detail}</span></span>
               <Fragment set:html={retryScene(WAITS[policy])} />
               <b class="retry__wait" data-parity-panel>{t.policies[policy].wait}</b>
-            </button>
+            </label>
           ))}
         </div>
-        <p class="talk__go js-only" data-parity-panel><button type="button" class="btn" data-confirm="retry">{page.confirm}</button><span class="talk__kept" data-kept hidden>{t.kept}</span></p>
+        <p class="talk__go js-only" data-parity-panel><button type="button" class="btn" data-confirm="retry">{page.confirm}</button><span class="talk__kept" data-kept={t.kept} hidden></span></p>
       </div>
     </div>
   </div>

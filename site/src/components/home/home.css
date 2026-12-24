@@ -33,6 +33,9 @@ html:not(.js) .home .js-only { display: none; }
 .home .mini[disabled] { opacity: .42; pointer-events: none; }
 .ptitle { font: 400 var(--fs-display-3)/1.08 var(--font-display); letter-spacing: -0.03em; text-wrap: balance; }
 
+/* a choice among drawings: the ring of its radio is on the whole of it */
+[data-focus-ring]:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--signal); }
+
 /* a thing to press beside a drawing */
 .chip { min-height: 2.375rem; padding: .3rem 1rem; border: 1px solid var(--rule-2); border-radius: var(--r-press); font-size: var(--fs-small); font-weight: 500; text-align: left; transition: background var(--t-press), color var(--t-press), border-color var(--t-press); }
 .chip:hover { background: var(--tint); }

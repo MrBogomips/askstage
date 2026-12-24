@@ -11,6 +11,7 @@ export function initTalk(touched: () => void): Scene {
   const page = one("[data-retry]", host)!;
   const kept = one("[data-kept]", host)!;
   const log = one("[data-log]", host)!;
+  kept.textContent = kept.dataset.kept!;
   const rewriting = (JSON.parse(one("[data-ask-home]")!.dataset.states!) as Record<string, string>).rewriting!;
   let policy: Policy = "backoff";
   let busy = false;
@@ -60,16 +61,13 @@ export function initTalk(touched: () => void): Scene {
   };
 
   host.addEventListener("click", (event) => {
-    const target = event.target as Element;
-    const chip = target.closest<HTMLButtonElement>("[data-ask]");
-    const row = target.closest<HTMLButtonElement>("[data-policy]");
+    const chip = (event.target as Element).closest<HTMLButtonElement>("[data-ask]");
     if (chip) ask(chip);
-    else if (row && !row.disabled && row.dataset.policy !== policy) {
-      policy = row.dataset.policy as Policy;
-      for (const button of all("[data-policy]", host)) button.setAttribute("aria-pressed", String(button === row));
-      kept.hidden = true;
-      touched();
-    }
+  });
+  page.addEventListener("change", (event) => {
+    policy = (event.target as HTMLInputElement).value as Policy;
+    kept.hidden = true;
+    touched();
   });
 
   return {
@@ -77,7 +75,7 @@ export function initTalk(touched: () => void): Scene {
     show: (state) => {
       kept.hidden = true;
       locked = state === "sent" || state === "declined";
-      for (const button of all<HTMLButtonElement>("[data-policy]", host)) button.disabled = locked;
+      for (const input of all<HTMLInputElement>("[name=policy]", page)) input.disabled = locked;
       free();
     },
   };

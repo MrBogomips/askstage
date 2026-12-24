@@ -30,19 +30,20 @@ const [head, ...rows] = t.specRows;
         </div>
       <div class="evi__ref">
         <p class="ref__name"><code data-ref-name translate="no">{SOURCE_FILE}:{CITED.risk}</code><span>{t.cited}</span></p>
-        <pre class="ref__code" data-language="ts" tabindex="0" role="region" aria-label={SOURCE_FILE} translate="no" data-ref="code" data-parity-panel><code>{SOURCE.map((line, i) => <span class="ref__l" data-l={SOURCE_FROM + i}>{line || " "}</span>)}</code></pre>
+        <pre class="ref__code" data-language="ts" tabindex="0" role="region" aria-label={SOURCE_FILE} translate="no" data-ref="code" data-parity-panel><code>{SOURCE.map((line, i) => <Fragment>{i > 0 && "\n"}<span class="ref__l" data-l={SOURCE_FROM + i}>{line || " "}</span></Fragment>)}</code></pre>
         <div class="ref__spec" data-ref="spec" data-parity-panel data-file={SPEC_FILE}>
           <p>{t.specText}</p>
           <div class="ref__table" tabindex="0" role="region" aria-label={t.spec}><table><thead><tr>{head!.map((cell) => <th scope="col">{cell}</th>)}</tr></thead><tbody>{rows.map((row) => <tr>{row.map((cell) => <td>{cell}</td>)}</tr>)}</tbody></table></div>
         </div>
       </div>
-        <div class="evi__vars" role="group" aria-label={t.choose}>
+        <div class="evi__vars" role="radiogroup" aria-label={t.choose}>
           {VARIANTS.map((variant) => (
-            <button type="button" class="var" data-variant={variant} data-summary={t.variants[variant].summary} aria-pressed={String(variant === "inline")}>
+            <label class="var" data-focus-ring data-variant={variant} data-summary={t.variants[variant].summary}>
+              <input class="vh" type="radio" name="variant" value={variant} checked={variant === "inline"} />
               <strong>{t.variants[variant].name}</strong>
               <span><b>{t.variants[variant].time}</b> {t.timeLabel}</span>
               <span><b>{t.variants[variant].fraud}</b> {t.variants[variant].fraudNote}</span>
-            </button>
+            </label>
           ))}
         </div>
         <p class="evi__go js-only" data-parity-panel><button type="button" class="btn" data-confirm="risk">{page.confirm}</button></p>

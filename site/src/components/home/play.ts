@@ -17,7 +17,6 @@ export interface Scene {
 }
 
 const SEND_MS = 2600;
-const STATE_ORDER = Object.freeze(["open", "ready"] as const);
 
 const isShown = (element: Element): boolean => element.getBoundingClientRect().width > 0;
 
@@ -75,6 +74,7 @@ class Session {
     if (ready.length === 0) return;
     this.#events = [...this.#events, ...ready.map((id) => answerEvent(id, this.#answers.get(id)!))];
     for (const id of ready) this.#set(id, "sent");
+    one("[data-again]", this.#send)!.focus();
     this.#draw();
   }
 
@@ -83,7 +83,7 @@ class Session {
     this.#answers.clear();
     for (const id of QUESTIONS) this.#set(id, "open");
     this.#rest();
-    one<HTMLButtonElement>("[data-confirm]", this.#send)?.focus();
+    one("[data-row] a", this.#send)!.focus();
   }
 
   #set(id: QuestionId, state: State): void {
@@ -115,7 +115,7 @@ class Session {
     }
     const final = this.#isFinal(id);
     for (const button of all<HTMLButtonElement>(`[data-postpone="${id}"], [data-decline="${id}"]`)) button.disabled = final || state === (button.dataset.postpone ? "postponed" : "declined");
-    for (const button of all<HTMLButtonElement>(`[data-confirm="${id}"]`)) button.disabled = !STATE_ORDER.includes(state as "open") && state !== "postponed" ? true : state === "ready";
+    for (const button of all<HTMLButtonElement>(`[data-confirm="${id}"]`)) button.disabled = final || state === "ready";
     const row = one(`[data-row="${id}"]`, this.#send)!;
     const answer = this.#answers.get(id);
     row.dataset.state = state;
@@ -167,9 +167,14 @@ function initBoards(host: HTMLElement): void {
   });
 }
 
-/** The way to the review is not needed where the review is. */
-function initPill(pill: HTMLElement, review: HTMLElement): void {
-  new IntersectionObserver(([entry]) => pill.classList.toggle("is-away", entry!.isIntersecting)).observe(review);
+/** The way to the review is not needed where the review is, and does not cover the controls of a question. */
+function initPill(pill: HTMLElement, places: readonly Element[]): void {
+  const inView = new Set<Element>();
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) inView[isIntersecting ? "add" : "delete"](target);
+    pill.classList.toggle("is-away", inView.size > 0);
+  });
+  for (const place of places) observer.observe(place);
 }
 
 export function initHome(): void {
@@ -179,5 +184,5 @@ export function initHome(): void {
   const scenes: Readonly<Record<QuestionId, Scene>> = { rollout: initRollout(touched("rollout")), risk: initEvidence(touched("risk")), retry: initTalk(touched("retry")) };
   const session = new Session(host, scenes);
   initBoards(one("[data-boards]", host)!);
-  initPill(one("[data-pill]", host)!, one("[data-send]", host)!);
+  initPill(one("[data-pill]", host)!, [one("[data-send]", host)!, ...all("[data-confirm]", host)]);
 }

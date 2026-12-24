@@ -51,24 +51,22 @@ export function initEvidence(touched: () => void): Scene {
   const choose = (next: Variant): void => {
     variant = next;
     host.dataset.variant = next;
-    for (const button of all(".var", host)) button.setAttribute("aria-pressed", String(button.dataset.variant === next));
     move();
   };
 
   host.addEventListener("click", (event) => {
     const target = event.target as Element;
     const place = target.closest<HTMLElement>("[data-cite], [data-step]");
-    const option = target.closest<HTMLButtonElement>(".var");
     if (place) open((place.dataset.cite ?? place.dataset.step) as Step | "spec");
-    else if (option && !option.disabled && option.dataset.variant !== variant) {
-      choose(option.dataset.variant as Variant);
-      touched();
-    }
+  });
+  host.addEventListener("change", (event) => {
+    choose((event.target as HTMLInputElement).value as Variant);
+    touched();
   });
   open("risk");
 
   return {
     answer: () => ({ value: variant, summary: one(`.var[data-variant="${variant}"]`, host)!.dataset.summary! }),
-    show: (state) => { for (const button of all<HTMLButtonElement>(".var", host)) button.disabled = state === "sent" || state === "declined"; },
+    show: (state) => { for (const input of all<HTMLInputElement>("[name=variant]", host)) input.disabled = state === "sent" || state === "declined"; },
   };
 }

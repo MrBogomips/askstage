@@ -16,7 +16,7 @@ const t = HOME[Astro.props.lang].local;
     <Fragment set:html={localScene(t, "wide")} />
     <Fragment set:html={localScene(t, "narrow")} />
     <dl class="facts">
-      {t.facts.map(({ title, html }) => <div><dt>{title}</dt><dd set:html={html} /></div>)}
+      {t.facts.map(({ title, html }) => <div><dt>{title}<span class="vh">: </span></dt><dd set:html={html} /></div>)}
     </dl>
   </div>
 </section>
