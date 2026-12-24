@@ -240,8 +240,8 @@ const it: HomeText = {
     by: "pagina dell’agente",
     confirm: "Conferma",
     postpone: "Rimanda",
-    decline: "Rifiuta",
-    states: { open: "Aperta", ready: "Pronta da inviare", postponed: "Rimandata", declined: "Rifiutata", sent: "Inviata", rewriting: "Modifica chiesta · in riscrittura" },
+    decline: "Declina",
+    states: { open: "Aperta", ready: "Pronta da inviare", postponed: "Rimandata", declined: "Declinata", sent: "Inviata", rewriting: "Modifica chiesta · in riscrittura" },
     pill: "Rivedi e invia",
   },
   opening: {
@@ -319,7 +319,7 @@ Rispondi così: 1: 10, 2: 12
   },
   send: {
     title: "Nessuna risposta arriva all’agente prima dell’invio",
-    text: "Una risposta confermata è una bozza. La revisione le mostra tutte, con il valore esatto che l’agente riceverà. Una domanda può anche aspettare o essere rifiutata. Nel frattempo l’agente continua a lavorare e non risponde mai al posto dell’utente.",
+    text: "Una risposta confermata è una bozza. La revisione le mostra tutte, con il valore esatto che l’agente riceverà. Una domanda può anche aspettare o essere declinata. Nel frattempo l’agente continua a lavorare e non risponde mai al posto dell’utente.",
     review: "Rivedi e invia",
     value: "Valore che l’agente riceverà",
     send: ["Nulla da inviare", "Invia 1 risposta", "Invia {n} risposte"],
@@ -328,7 +328,7 @@ Rispondi così: 1: 10, 2: 12
     answer: "Rispondi",
     scene: "La sessione come un’unica linea: un punto interrogativo, una fermata per ogni risposta inviata, la fine.",
     receives: "Che cosa riceve l’agente",
-    receivesNote: "JSON semplice, un evento per ogni risposta inviata e per ogni domanda rimandata o rifiutata. Qui mancano l’ora e i segni di sequenza.",
+    receivesNote: "JSON semplice, un evento per ogni risposta inviata e per ogni domanda rimandata o declinata. Qui mancano l’ora e i segni di sequenza.",
     sent: ["1 risposta inviata.", "{n} risposte inviate."],
   },
   boards: {
