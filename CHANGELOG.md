@@ -3,6 +3,21 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.8.0
+
+### Changed
+
+- **The closing screen has a new design and a new animation.** The session is drawn as one line: a
+  question mark, a stop for each answer you sent (eight at most) and the end, where a yellow dot
+  rests while the figures reach their values. What it says and its four actions are the same. With
+  the animation off, or reduced motion, it shows whole at once.
+- **The activation screen and the AskStage name follow the same design**: the line stops at the
+  question mark and the dot falls under it. The earlier three-shape mark is gone, and the name is
+  one word in one weight.
+- **The `font-brand` token names Funnel Display** in place of Hanken Grotesk, which no longer ships
+  with the plugin. A page or a token file that names `font-brand` needs no change; as before, the
+  board's fonts are not available inside a page's frame.
+
 ## 1.7.0
 
 ### Changed
