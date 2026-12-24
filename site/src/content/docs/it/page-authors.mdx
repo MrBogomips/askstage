@@ -11,7 +11,7 @@ Il plugin include una skill che insegna tutto questo all'agente, insieme alle [n
 
 1. L'agente scrive ogni pagina come un unico file HTML in `.askstage/pages/` nel progetto.
 2. Chiama `ask` passando le domande e le pagine che vi rispondono. AskStage legge subito ogni file e ne conserva i byte.
-3. Quando l'utente seleziona una domanda associata a una pagina, la bacheca carica quella pagina in un riquadro isolato (sandbox).
+3. Quando l'utente seleziona una domanda associata a una pagina, la bacheca carica quella pagina in un riquadro in sandbox.
 4. La pagina invia `ready`. La bacheca risponde con `state`, che contiene le domande della pagina, le risposte salvate, il tema e se la richiesta è chiusa.
 5. L'utente interagisce con la pagina e conferma una risposta con un controllo della pagina, come un pulsante **Confirm**. La pagina consegna la risposta alla bacheca con `answer`.
 6. La bacheca conta la risposta nel pulsante "Review and send". All'agente non arriva nulla finché l'utente non apre la revisione e preme **Send**.
