@@ -36,13 +36,13 @@ describe("the activation screen", () => {
     expect(screen.attributes.get("data-phase")).toBe("run");
     expect(screen.one("as-headline").text()).toBe("AskStage");
     expect(screen.one("as-way").attributes.get("aria-hidden")).toBe("true");
-    expect(screen.one("as-prompt").text()).toBe("~/askstage $ 5 questions from your agent");
+    expect(screen.one("as-prompt").text()).toBe("5 questions from your agent");
   });
 
   test.each([
-    [1, "~/askstage $ 1 question from your agent"],
-    [2, "~/askstage $ 2 questions from your agent"],
-    [0, "~/askstage $ 0 questions from your agent"],
+    [1, "1 question from your agent"],
+    [2, "2 questions from your agent"],
+    [0, "0 questions from your agent"],
   ])("%i: the prompt says %p", (questions, line) => {
     const { env, host } = setup();
     showActivation(env, host, { questions, animate: true });
@@ -253,7 +253,7 @@ describe("the closing screen", () => {
     expect(links[1]?.attributes.get("rel")).toBe("noopener noreferrer");
     expect(links[2]?.attributes.get("type")).toBe("button");
     expect(screen.one("as-signed").text()).toBe(
-      "~/mrbogomips $ Made with LOVE for the next generation of builders!",
+      "Made with LOVE for the next generation of builders! MrBogomips",
     );
   });
 

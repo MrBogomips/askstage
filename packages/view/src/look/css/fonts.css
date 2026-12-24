@@ -1,20 +1,11 @@
 /*
  * The families AskStage ships (AD-15): nothing is loaded from a font service.
- * Variable WOFF2 files from the MrBogomips web platform, subset from the variable TTFs of
- * google/fonts (ofl/hankengrotesk, ofl/splinesansmono): Basic Latin, Latin-1 and the punctuation of
- * English and Italian. One file per family covers every weight.
- * Funnel Display and Funnel Sans are the brand's (the two screens and the name), copied from the web platform's line design
- * (packages/theme/fonts/line), with the same subset.
+ * Variable WOFF2 files from the MrBogomips web platform, subset to Basic Latin, Latin-1 and the
+ * punctuation of English and Italian; one file per family covers every weight. Spline Sans Mono comes
+ * from google/fonts (ofl/splinesansmono); Funnel Display and Funnel Sans, the brand's, from the
+ * platform's line design (packages/theme/fonts/line).
  * Licence: SIL Open Font License 1.1 (fonts/OFL-<Family>.txt, one for each).
  */
-@font-face {
-  font-family: "Hanken Grotesk";
-  src: url("../fonts/HankenGrotesk-Variable.woff2") format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
 @font-face {
   font-family: "Spline Sans Mono";
   src: url("../fonts/SplineSansMono-Variable.woff2") format("woff2");

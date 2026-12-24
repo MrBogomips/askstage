@@ -124,10 +124,10 @@ The activation and closing screens, and the wordmark, follow the MrBogomips web 
 
 The screens carry these values themselves and read none of the board's tokens: a theme, a mode or a token file never reaches them, but for `animation`.
 
-- **Wordmark.** "AskStage", one word in one weight, Funnel Display 500. In the header it is 20 px, in the board's `text` colour; its family is the brand's own, so no token file changes it. There is no mark: the name signs, and AskStage's drawing is the line below.
-- **Activation screen.** "AskStage" at display size; the question as a line; the prompt `~/askstage $ <n> questions from your agent` ("1 question" for one), standing from the first moment.
+- **Wordmark.** "AskStage", one word in one weight, Funnel Display 500. In the header it is 20 px, in the board's `text` colour; its family is the `font-brand` token. There is no mark: the name signs, and AskStage's drawing is the line below.
+- **Activation screen.** "AskStage" at display size; the question as a line; the prompt "<n> questions from your agent" ("1 question" for one), standing from the first moment.
 - **The question's line.** The line comes in from the wall's left edge and bends into AskStage's question mark; its yellow dot falls under it. The way ahead is dotted: it is not there until the user answers. The closing screen draws the same line gone on to its end.
-- **Closing screen.** The name "AskStage", in one weight; "That's a wrap."; one line on why the session ended (agent closed, user closed); the session's line; three figures counting up (answers sent, pages built, minutes from start to finish, each label in the singular for one; D7); the tagline ("AskStage is the stage where your coding agent asks, and you decide. Local, open source, yours."); four actions: Star it on GitHub (primary), Read the docs, Give feedback, Report a bug; the signed line `~/mrbogomips $ Made with LOVE for the next generation of builders!`.
+- **Closing screen.** The name "AskStage", in one weight; "That's a wrap."; one line on why the session ended (agent closed, user closed); the session's line; three figures counting up (answers sent, pages built, minutes from start to finish, each label in the singular for one; D7); the tagline ("AskStage is the stage where your coding agent asks, and you decide. Local, open source, yours."); four actions: Star it on GitHub (primary), Read the docs, Give feedback, Report a bug; the signed line "Made with LOVE for the next generation of builders! MrBogomips".
 - **The session's line.** One line comes in from the wall's left edge, bends into AskStage's question mark (what the agent asked), has a stop for each answer sent, and ends at a larger stop inside the wall, where the yellow dot rests: the dot that stands under an open question has left it. The line holds eight stops at most; past eight answers the figure alone says how many. With no answer sent it has none. It is a drawing beside the figures, hidden from a screen reader.
 
 ## 5. Motion
@@ -191,7 +191,7 @@ The brand screens are built by the module itself (`showActivation`, `showClosing
 
 ## 7. Open points
 
-- **`font-brand`.** The token still names Hanken Grotesk, the family of the earlier wordmark, which nothing on the board uses any longer: whether it takes Funnel Display, and the earlier font leaves the plugin, is the PO's to decide, since pages read the token.
+None.
 
 ## 8. Principles
 

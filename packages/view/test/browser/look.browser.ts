@@ -206,7 +206,7 @@ describe("themes and modes (FR-16)", () => {
     expect(tokens["font-mono"]).toBe(
       '"Spline Sans Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace',
     );
-    expect(tokens["font-brand"]).toBe('"Hanken Grotesk", system-ui, sans-serif');
+    expect(tokens["font-brand"]).toBe('"Funnel Display", system-ui, sans-serif');
     expect(tokens["radius-control"]).toBe("6px");
     expect(tokens["radius-panel"]).toBe("8px");
     expect([1, 2, 3, 4, 5, 6].map((n) => tokens[`space-${n}`])).toEqual([
@@ -909,7 +909,7 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
     const { board, context } = await openWithMotion("look-activation");
     expect(await screens(board.page, "activation")).toBe(1);
     expect(await board.page.locator(".as-brand .as-prompt").textContent()).toBe(
-      "~/askstage $ 4 questions from your agent",
+      "4 questions from your agent",
     );
     await board.page.keyboard.press("Space");
     await until(async () => (await screens(board.page, "activation")) === 0, "the screen to lift");

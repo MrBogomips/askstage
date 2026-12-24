@@ -94,7 +94,7 @@ export type ActivationOptions = {
 };
 
 const promptLine = (questions: number): string =>
-  `~/askstage $ ${questions} ${questions === 1 ? "question" : "questions"} from your agent`;
+  `${questions} ${questions === 1 ? "question" : "questions"} from your agent`;
 
 const enterBoard = (clock: Clock, board: Elem | undefined): void => {
   if (!board) return;
@@ -192,7 +192,7 @@ const FIGURE_LABELS = [
   ["page built for you", "pages built for you"],
   ["minute, start to finish", "minutes, start to finish"],
 ] as const;
-const SIGNED = "~/mrbogomips $ Made with LOVE for the next generation of builders!";
+const SIGNED = "Made with LOVE for the next generation of builders! MrBogomips";
 
 const https = (href: string): string => {
   if (!/^https:\/\/[^\s/]/.test(href))

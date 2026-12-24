@@ -102,11 +102,10 @@
   white-space: nowrap;
 }
 
-/* The name, one word in one weight, as the brand screens write it. It takes the board's text colour, and
-   its family is the brand's own: no token file reaches it. */
+/* The name, one word in one weight, as the brand screens write it, in the board's text colour. */
 .as-wordmark {
   color: var(--text);
-  font-family: "Funnel Display", system-ui, sans-serif;
+  font-family: var(--font-brand);
   font-size-adjust: none;
   font-size: 20px;
   font-weight: 500;

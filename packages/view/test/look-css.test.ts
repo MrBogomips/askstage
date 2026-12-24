@@ -20,9 +20,9 @@ describe("the look's style sheets, made one for the shell's document", () => {
     expect([...found].sort((a, b) => a - b)).toEqual(found);
   });
 
-  test("the four fonts are inline: the sheet names no address at all", () => {
+  test("the three fonts are inline: the sheet names no address at all", () => {
     const urls = [...css.matchAll(/url\(([^)]*)\)/g)].map((match) => match[1] as string);
-    expect(urls).toHaveLength(4);
+    expect(urls).toHaveLength(3);
     for (const url of urls) expect(url).toMatch(/^"data:font\/woff2;base64,[A-Za-z0-9+/=]+"$/);
     expect(css).not.toMatch(/https?:/);
   });

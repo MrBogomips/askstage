@@ -22,7 +22,7 @@
   --shadow-well: inset 0 2px 5px var(--shade), inset 0 0 0 1px var(--recess-line);
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-brand: "Hanken Grotesk", system-ui, sans-serif;
+  --font-brand: "Funnel Display", system-ui, sans-serif;
   --radius-control: 6px;
   --radius-panel: 8px;
   --space-1: 4px;
