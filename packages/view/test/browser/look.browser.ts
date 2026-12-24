@@ -114,10 +114,10 @@ describe("the look under the board page's policy", () => {
   test("the style sheets and both fonts load, and the policy is not broken", async () => {
     const board = await Board.open(world, await newAsk(world, "look-fonts"));
     const fonts = await board.page.evaluate(async () => {
-      await document.fonts.load('16px "Hanken Grotesk"');
+      await document.fonts.load('500 16px "Funnel Display"');
       await document.fonts.load('12px "Spline Sans Mono"');
       return {
-        sans: document.fonts.check('16px "Hanken Grotesk"'),
+        sans: document.fonts.check('500 16px "Funnel Display"'),
         mono: document.fonts.check('12px "Spline Sans Mono"'),
         brand: getComputedStyle(document.querySelector('[data-shell="wordmark"]') as Element)
           .fontFamily,
@@ -129,7 +129,7 @@ describe("the look under the board page's policy", () => {
     });
     expect(fonts.sans).toBe(true);
     expect(fonts.mono).toBe(true);
-    expect(fonts.brand).toContain("Hanken Grotesk");
+    expect(fonts.brand).toContain("Funnel Display");
     expect(fonts.label).toContain("Spline Sans Mono");
     expect(fonts.radius).toBe("6px");
     expect(await board.violations()).toEqual([]);
@@ -206,7 +206,7 @@ describe("themes and modes (FR-16)", () => {
     expect(tokens["font-mono"]).toBe(
       '"Spline Sans Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace',
     );
-    expect(tokens["font-brand"]).toBe('"Hanken Grotesk", system-ui, sans-serif');
+    expect(tokens["font-brand"]).toBe('"Funnel Display", system-ui, sans-serif');
     expect(tokens["radius-control"]).toBe("6px");
     expect(tokens["radius-panel"]).toBe("8px");
     expect([1, 2, 3, 4, 5, 6].map((n) => tokens[`space-${n}`])).toEqual([
@@ -908,8 +908,8 @@ describe("the activation screen and motion (FR-15; Issue #4)", () => {
   test("with motion it shows the prompt, and a key lifts it at once, leaving focus on the list", async () => {
     const { board, context } = await openWithMotion("look-activation");
     expect(await screens(board.page, "activation")).toBe(1);
-    expect(await board.page.locator(".as-brand .as-visually-hidden").first().textContent()).toBe(
-      "~/askstage $ 4 questions from your agent",
+    expect(await board.page.locator(".as-brand .as-prompt").textContent()).toBe(
+      "4 questions from your agent",
     );
     await board.page.keyboard.press("Space");
     await until(async () => (await screens(board.page, "activation")) === 0, "the screen to lift");

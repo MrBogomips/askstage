@@ -22,7 +22,7 @@
   --shadow-well: inset 0 2px 5px var(--shade), inset 0 0 0 1px var(--recess-line);
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-brand: "Hanken Grotesk", system-ui, sans-serif;
+  --font-brand: "Funnel Display", system-ui, sans-serif;
   --radius-control: 6px;
   --radius-panel: 8px;
   --space-1: 4px;
@@ -148,13 +148,10 @@
 /* The brand screens carry their own values and read none of the board's. */
 
 .as-brand {
-  --b-ground: #0b0d14;
-  --b-text: #f3f4f8;
-  --b-body: #c3c7d6;
-  --b-muted: #8e94ab;
-  --b-line: #272c3f;
-  --b-violet: #9b7bff;
-  --b-blue: #5b9bff;
-  --b-amber: #f5b942;
-  --b-highlight: #705ab9;
+  --w-wall: #7e3052;
+  --w-recess: #6a2443;
+  --w-chalk: #fef4f7;
+  --w-soft: #dfc5cf;
+  --w-pale: #e79cb8;
+  --w-signal: #f8e035;
 }

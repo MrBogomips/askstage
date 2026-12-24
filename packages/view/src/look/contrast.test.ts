@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { contrast, findings, isHexColour, PAIRS } from "./contrast.ts";
-import { BRAND, BRAND_PAIRS, coloursOf, DEFAULT_LOOK, MODES, PRESETS } from "./tokens.ts";
+import { coloursOf, DEFAULT_LOOK, MODES, PRESETS, WALL, WALL_PAIRS } from "./tokens.ts";
 
 describe("contrast", () => {
   test("black on white is 21:1, in either order", () => {
@@ -143,15 +143,11 @@ describe("what is pointed at (NFR-10, DESIGN.md section 1)", () => {
 });
 
 describe("the brand screens", () => {
-  test.each(BRAND_PAIRS)("$fore on $back meets $limit:1", ({ fore, back, limit }) => {
-    expect(contrast(BRAND[fore], BRAND[back])).toBeGreaterThanOrEqual(limit);
+  test.each(WALL_PAIRS)("on the wall, $fore on $back meets $limit:1", ({ fore, back, limit }) => {
+    expect(contrast(WALL[fore], WALL[back])).toBeGreaterThanOrEqual(limit);
   });
 
-  test("every text colour and every ink is checked on the brand ground", () => {
-    const onGround = BRAND_PAIRS.filter((pair) => pair.back === "ground").map((pair) => pair.fore);
-    expect(onGround).toEqual(["text", "body", "muted", "violet", "blue", "amber", "highlight"]);
-    expect(BRAND_PAIRS).toContainEqual({ fore: "ground", back: "violet", limit: 4.5 });
-    // The headline crosses the highlighter stroke under "wrap".
-    expect(BRAND_PAIRS).toContainEqual({ fore: "text", back: "highlight", limit: 4.5 });
+  test("the least readable text of the screens is the one DESIGN.md names", () => {
+    expect(contrast(WALL.chalk, WALL.wall).toFixed(2)).toBe("8.02");
   });
 });

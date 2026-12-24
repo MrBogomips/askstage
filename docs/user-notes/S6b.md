@@ -4,7 +4,7 @@ Stream S6b (Issue #31) puts the look of S6 on the real board. These notes say wh
 
 ## What works
 
-- **The board has its look.** The shell shows in the AskStage look, with its two fonts, which come with the board: nothing is fetched from a font service.
+- **The board has its look.** The shell shows in the AskStage look, with its own fonts, which come with the board: nothing is fetched from a font service.
 - **Themes.** The View menu lists Neutral, Violet, Blue, Green and Rose, then any theme a token file adds. Its Mode switches between Light, Dark and System; until you choose, the board follows the system.
 - **Rail or strip.** The questions show as a rail grouped by topic, or as a strip of steps under the header. AskStage picks the strip for one topic and up to six questions, the rail otherwise; "Question list" in the View menu switches it: Side (the rail), Top (the strip) or Auto.
 - **Resizing.** Drag the line between the list and the main area, or between the main area and the chat. With the keyboard: Tab to the line, then Left and Right, 16 px a press. The list goes from 190 to 480 px, the chat from 230 to 560 px, and the main area keeps at least 280 px.

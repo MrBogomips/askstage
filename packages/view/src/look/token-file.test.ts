@@ -276,7 +276,7 @@ describe("fonts", () => {
       tokens: {
         "font-sans": 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
         "font-mono": '"Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
-        "font-brand": '"Hanken Grotesk", system-ui, sans-serif',
+        "font-brand": '"Funnel Display", system-ui, sans-serif',
       },
     });
     expect(diagnostics).toEqual([]);

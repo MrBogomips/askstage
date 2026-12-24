@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ACTIVATION, BOARD_ENTRANCE, CLOSING, endOf } from "./schedule.ts";
 import { type ClosingOptions, motionOn, showActivation, showClosing } from "./screens.ts";
 import { type FakeElem, fakeClock, fakeDoc } from "./testing/fake.ts";
+import { MAX_STOPS } from "./way.ts";
 
 const setup = () => {
   const doc = fakeDoc();
@@ -27,29 +28,15 @@ describe("motion is on only when the setting and the system both allow it (#4)",
 describe("the activation screen", () => {
   const TOTAL = ACTIVATION.liftAt + ACTIVATION.lift;
 
-  test("it shows the mark, the wordmark, the band and the prompt", () => {
+  test("it shows the name, the question drawn as a line and the prompt", () => {
     const { env, host } = setup();
     showActivation(env, host, { questions: 5, animate: true });
     const screen = screenIn(host) as FakeElem;
     expect(screen.attributes.get("data-screen")).toBe("activation");
     expect(screen.attributes.get("data-phase")).toBe("run");
-    const mark = screen.one("as-mark-logo");
-    expect(mark.attributes.get("viewBox")).toBe("0 0 96 96");
-    expect(mark.attributes.get("aria-hidden")).toBe("true");
-    expect(mark.children.map((shape) => (shape as FakeElem).attributes.get("class"))).toEqual([
-      "as-mark-square",
-      "as-mark-circle",
-      "as-mark-quarter",
-    ]);
-    expect(screen.one("as-display").text()).toBe("AskStage");
-    expect(screen.one("as-display").children.map((part) => (part as FakeElem).text())).toEqual([
-      "Ask",
-      "Stage",
-    ]);
-    expect(screen.one("as-band").children).toHaveLength(3);
-    expect(screen.one("as-visually-hidden").text()).toBe(
-      "~/askstage $ 5 questions from your agent",
-    );
+    expect(screen.one("as-headline").text()).toBe("AskStage");
+    expect(screen.one("as-way").attributes.get("aria-hidden")).toBe("true");
+    expect(screen.one("as-prompt").text()).toBe("5 questions from your agent");
   });
 
   test.each([
@@ -57,21 +44,21 @@ describe("the activation screen", () => {
     [2, "2 questions from your agent"],
     [0, "0 questions from your agent"],
   ])("%i: the prompt says %p", (questions, line) => {
-    const { env, host, clock } = setup();
+    const { env, host } = setup();
     showActivation(env, host, { questions, animate: true });
-    clock.advance(ACTIVATION.prompt.delay + ACTIVATION.prompt.duration + 20);
-    expect((screenIn(host) as FakeElem).one("as-typed").text()).toBe(line);
+    expect((screenIn(host) as FakeElem).one("as-prompt").text()).toBe(line);
   });
 
-  test("the prompt is typed between its two times", () => {
+  test("the dot writes the question mark, then falls under it", () => {
     const { env, host, clock } = setup();
     showActivation(env, host, { questions: 5, animate: true });
-    const typed = (screenIn(host) as FakeElem).one("as-typed");
-    clock.advance(ACTIVATION.prompt.delay);
-    expect(typed.text()).toBe("");
-    clock.advance(ACTIVATION.prompt.duration / 2);
-    expect(typed.text().length).toBeGreaterThan(0);
-    expect(typed.text().length).toBeLessThan("5 questions from your agent".length);
+    const dot = (screenIn(host) as FakeElem).one("as-way-dot");
+    const at = () => [dot.attributes.get("cx"), dot.attributes.get("cy")];
+    expect(at()).toEqual(["0.00", "95.00"]);
+    clock.advance(ACTIVATION.fall.delay);
+    expect(at()).toEqual(["145.00", "130.00"]);
+    clock.advance(ACTIVATION.fall.duration + 16);
+    expect(at()).toEqual(["145.00", "178.00"]);
   });
 
   test("it lifts at its time, the board enters, and it is gone within 2.35 s", async () => {
@@ -241,8 +228,7 @@ describe("the closing screen", () => {
     showClosing(env, host, options());
     const screen = screenIn(host) as FakeElem;
     expect(screen.attributes.get("data-screen")).toBe("closing");
-    expect(screen.one("as-display").text()).toBe("That’s a wrap.");
-    expect(screen.one("as-hl").text()).toBe("wrap");
+    expect(screen.one("as-headline").text()).toBe("That’s a wrap.");
     expect(screen.one("as-reason").text()).toBe(
       "Your agent has what it needs and is back at work.",
     );
@@ -267,27 +253,58 @@ describe("the closing screen", () => {
     expect(links[1]?.attributes.get("rel")).toBe("noopener noreferrer");
     expect(links[2]?.attributes.get("type")).toBe("button");
     expect(screen.one("as-signed").text()).toBe(
-      "~/mrbogomips $ Made with LOVE for the next generation of builders!",
+      "Made with LOVE for the next generation of builders! MrBogomips",
     );
   });
 
-  test("the mark and the wordmark stand side by side in one lockup, above the headline", () => {
+  test("it signs with the name above the headline, and the line follows the reason", () => {
     const { env, host } = setup();
     showClosing(env, host, options());
-    const screen = screenIn(host) as FakeElem;
-    const lockup = screen.one("as-lockup");
-    expect(lockup.children.map((child) => (child as FakeElem).attributes.get("class"))).toEqual([
-      "as-mark-logo",
-      "as-wordmark as-lockup-name",
-    ]);
-    const name = lockup.one("as-lockup-name");
-    expect(name.children.map((child) => (child as FakeElem).tag)).toEqual(["i", "b"]);
-    expect(name.text()).toBe("AskStage");
-    const box = screen.children[0] as FakeElem;
+    const box = (screenIn(host) as FakeElem).children[0] as FakeElem;
     const order = box.children.map((child) => (child as FakeElem).attributes.get("class"));
-    expect(order.slice(0, 2)).toEqual(["as-lockup", "as-display"]);
-    // One mark on the screen: the lockup holds it.
-    expect(screen.all("as-mark-logo")).toHaveLength(1);
+    expect(order.slice(0, 5)).toEqual([
+      "as-brand-name",
+      "as-headline",
+      "as-reason",
+      "as-way",
+      "as-figures",
+    ]);
+    expect((box.children[0] as FakeElem).text()).toBe("AskStage");
+  });
+
+  test.each([
+    [0, 0],
+    [1, 1],
+    [5, 5],
+    [MAX_STOPS, MAX_STOPS],
+    [100000, MAX_STOPS],
+  ])("for %i answers the line has %i stops, then its end with the one dot", (answers, stops) => {
+    const { env, host } = setup();
+    showClosing(env, host, options({ animate: false, figures: { answers, pages: 2, minutes: 1 } }));
+    const drawing = (screenIn(host) as FakeElem).one("as-way");
+    expect(drawing.attributes.get("aria-hidden")).toBe("true");
+    const rings = drawing.all("as-way-stop");
+    expect(rings).toHaveLength(stops);
+    expect(rings.some((ring) => ring.attributes.has("data-ahead"))).toBe(false);
+    const [dot, end] = [drawing.one("as-way-dot"), drawing.one("as-way-end")];
+    expect(dot.attributes.get("cx")).toBe(end.attributes.get("cx") as string);
+    expect(dot.attributes.get("cy")).toBe(end.attributes.get("cy") as string);
+  });
+
+  test("the answers count one at each stop the dot leaves behind", () => {
+    const { env, host, clock } = setup();
+    showClosing(env, host, options({ figures: { answers: 5, pages: 2, minutes: 12 } }));
+    const screen = screenIn(host) as FakeElem;
+    const seen = new Set<number>();
+    for (let at = 0; at <= 1700; at += 16) {
+      const passed = screen
+        .all("as-way-stop")
+        .filter((ring) => !ring.attributes.has("data-ahead")).length;
+      expect(figuresOf(screen)[0]).toBe(String(passed));
+      seen.add(passed);
+      clock.advance(16);
+    }
+    expect([...seen]).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
   test.each([
@@ -346,15 +363,15 @@ describe("the closing screen", () => {
     const screen = screenIn(host) as FakeElem;
     expect(screen.attributes.get("data-phase")).toBe("run");
     expect(figuresOf(screen)).toEqual(["0", "0", "0"]);
-    clock.advance(CLOSING.count.delay + CLOSING.count.duration / 2);
+    clock.advance(CLOSING.travel.delay + CLOSING.travel.duration / 2);
     expect(Number(figuresOf(screen)[2])).toBeGreaterThan(0);
     expect(Number(figuresOf(screen)[2])).toBeLessThan(100000);
-    clock.advance(CLOSING.count.duration / 2 + 16);
+    clock.advance(CLOSING.travel.duration / 2 + 16);
     expect(figuresOf(screen)).toEqual(["3", "2", "100000"]);
-    clock.advance(endOf(CLOSING.steps));
+    clock.advance(16);
     await closing.done;
     expect(clock.pending()).toBe(0);
-    expect(endOf(CLOSING.steps)).toBeLessThan(2000);
+    expect(clock.now()).toBeLessThan(2000);
     // What a screen reader gets never counts: the final value, once.
     expect(screen.all("as-figure").map((f) => f.one("as-visually-hidden").text())).toEqual([
       "3",
@@ -385,7 +402,7 @@ describe("the closing screen", () => {
   test("remove() takes it away, stops the count and settles done", async () => {
     const { env, host, clock } = setup();
     const closing = showClosing(env, host, options());
-    clock.advance(CLOSING.count.delay + 50);
+    clock.advance(CLOSING.travel.delay + 50);
     closing.remove();
     await closing.done;
     expect(screenIn(host)).toBeUndefined();

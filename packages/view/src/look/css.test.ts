@@ -3,7 +3,7 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { motionCss, tokensCss } from "./css.ts";
 import { ACTIVATION, BOARD_ENTRANCE, CLOSING, HOVER_MS } from "./schedule.ts";
-import { BRAND, coloursOf, DEFAULT_LOOK, FIXED, MODES, PRESETS, SCALARS } from "./tokens.ts";
+import { coloursOf, DEFAULT_LOOK, FIXED, MODES, PRESETS, SCALARS, WALL } from "./tokens.ts";
 
 const folder = join(import.meta.dir, "css");
 /** The hand-written sheets of the board: each is under 400 lines but board.css, which holds the rest. */
@@ -72,34 +72,29 @@ describe("the generated style sheets", () => {
   });
 });
 
-describe("the brand screens' sheet", () => {
-  test("it reads none of the board's tokens: only its own values and the easing curve", async () => {
+describe("the brand screens' sheets", () => {
+  test("they read none of the board's tokens: only their own values and the easing curve", async () => {
     const used = new Set(
-      [...(await read("brand.css")).matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]),
+      [...`${await read("brand.css")}`.matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]),
     );
-    const own = Object.keys(BRAND).map((name) => `b-${name}`);
+    const own = [...Object.keys(WALL).map((name) => `w-${name}`)];
     expect([...used].filter((name) => !own.includes(name as string)).sort()).toEqual([
       "ease",
       "time-hover",
     ]);
   });
 
-  test("the closing screen's lockup is the mark at 64 px beside a wordmark in the brand's colour", async () => {
-    const brand = await read("brand.css");
-    expect(blockOf(brand, ".as-lockup")).toEqual([
-      "display: flex",
-      "align-items: baseline",
-      "gap: 18px",
-    ]);
-    expect(blockOf(brand, ".as-lockup > .as-mark-logo")).toEqual(["width: 64px", "height: 64px"]);
-    expect(blockOf(brand, ".as-lockup > .as-lockup-name")).toContain("color: var(--b-text)");
-    expect(blockOf(brand, ".as-lockup > .as-lockup-name")).toContain(
-      "font-size: clamp(36px, 6vw, 48px)",
-    );
+  test("the screens have no shadow and no gradient, and yellow only on their dot", async () => {
+    const wall = await read("brand.css");
+    expect(wall).not.toMatch(/shadow:|gradient\(/);
+    expect(wall.match(/var\(--w-signal\)/g)).toHaveLength(1);
+    expect(blockOf(wall, ".as-way > .as-way-dot")).toContain("fill: var(--w-signal)");
+    // The board's own colour for a heading would darken it on the wall.
+    expect(blockOf(wall, ".as-headline")).toContain("color: var(--w-chalk)");
   });
 
   test("the shell's element rules weigh nothing, so no class of the screens loses to them", async () => {
-    // A rule such as `.as-shell h1` would outweigh `.as-display` and darken the headline in light mode.
+    // A rule such as `.as-shell h1` would outweigh `.as-headline` and darken the headline in light mode.
     const element =
       /\.as-shell\s+(?::is\(\s*)?(?:h[1-6]|p|a|b|i|button|input|textarea|select|strong|span|div|dl|dt|dd|svg)\b/;
     for (const name of SHELL_SHEETS) expect(await read(name)).not.toMatch(element);
@@ -199,9 +194,8 @@ describe("the tokens' sheet", () => {
   });
 
   test("the brand screens get the brand's values under names of their own", () => {
-    const block = blockOf(css, ".as-brand");
-    expect(block).toEqual(
-      Object.entries(BRAND).map(([name, value]) => `--b-${name}: ${lower(value)}`),
+    expect(blockOf(css, ".as-brand")).toEqual(
+      Object.entries(WALL).map(([name, value]) => `--w-${name}: ${lower(value)}`),
     );
   });
 });
@@ -210,7 +204,7 @@ describe("the motion's sheet", () => {
   const css = motionCss();
 
   test("every step of the tables is an animation with its delay and duration", () => {
-    const all = [...ACTIVATION.steps, ...CLOSING.steps, ...BOARD_ENTRANCE];
+    const all = [...CLOSING.steps, ...BOARD_ENTRANCE];
     for (const step of all) {
       expect(css).toContain(
         `animation: ${step.keyframes} ${step.duration}ms var(--ease) ${step.delay}ms both;`,
@@ -220,7 +214,6 @@ describe("the motion's sheet", () => {
   });
 
   test("the screens animate only while they run, and the lift takes its time from the table", () => {
-    expect(css).toContain('.as-brand[data-screen="activation"][data-phase="run"] .as-display {');
     expect(css).toContain('.as-brand[data-screen="closing"][data-phase="run"] {');
     expect(blockOf(css, '.as-brand[data-phase="lift"]')).toContain(
       `transition: transform ${ACTIVATION.lift}ms var(--ease)`,

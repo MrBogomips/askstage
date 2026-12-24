@@ -8,12 +8,10 @@ export {
   type ActivationOptions,
   type ClosingOptions,
   type Env,
-  mark,
   motionOn,
   type Screen,
   showActivation,
   showClosing,
-  wordmark,
 } from "./screens.ts";
 export { type Diagnostic, lookFrom, type TokenFiles } from "./token-file.ts";
 export {
