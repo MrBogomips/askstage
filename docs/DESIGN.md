@@ -5,7 +5,7 @@ How AskStage looks: the neutral board, the themes, the tokens and their override
 Two registers, kept apart (Q22):
 
 - **The board** (header, question list, page frame, review, chat, dialogs) is neutral and minimal, in the style of shadcn/ui, and follows the chosen theme.
-- **The brand** (activation screen, closing screen, the header's wordmark) follows the MrBogomips web platform: dark blue-black ground, three inks, square shapes, the mark.
+- **The brand** (activation screen, closing screen, the header's wordmark) follows the MrBogomips web platform. The closing screen has the platform's current design, the drawn line; the activation screen and the wordmark have the earlier one: dark blue-black ground, three inks, square shapes, the mark.
 
 ## 1. The board
 
@@ -105,12 +105,14 @@ The shell has more custom properties than these (the type sizes, the line height
   A file is a JSON object of at most 64 KiB.
 - **Colours are also checked together** (threat model, T-4 and T-8). The shell's own marks and notices are drawn in these colours, and a project file comes with a repository, not from the user. So the colours a file sets for a mode stand only if every theme then keeps every pair of section 2 at its limit; otherwise the colours of that mode are ignored whole, and the diagnostics name the first pair that would fail, with its ratio. The same holds for the colours of a theme a file adds: a mode that fails shows in the shared greys and ink. Whatever the files hold, every theme of the result meets NFR-10.
 - **How they are applied.** The presets are a fixed style sheet. Values from a file are set one by one as custom properties on the root element, after validation; no style sheet is ever written from a file's text.
-- **Pages.** A page may read the shell's tokens to match it (FR-18): the colours, the fonts, the radii and the spaces of the table above, not the fixed properties and not `animation`. The values reach the page as described in `page-contract.md`, each checked by shape again before it is sent. A font reaches a page as family names only: the shell's own two font files are inline in the shell's document and are not available in the page's frame, so a page that names `font-brand` or `font-mono` gets the fallback families of the list. A page that ignores the tokens is valid.
+- **Pages.** A page may read the shell's tokens to match it (FR-18): the colours, the fonts, the radii and the spaces of the table above, not the fixed properties and not `animation`. The values reach the page as described in `page-contract.md`, each checked by shape again before it is sent. A font reaches a page as family names only: the shell's own font files are inline in the shell's document and are not available in the page's frame, so a page that names `font-brand` or `font-mono` gets the fallback families of the list. A page that ignores the tokens is valid.
 - The agent passes no tokens (Q14).
 
 ## 4. The brand screens
 
-The activation and closing screens, and the wordmark, follow the MrBogomips web platform (Q16, Q22). They do not follow the board's theme: they are always on the brand's dark ground.
+The activation and closing screens, and the wordmark, follow the MrBogomips web platform (Q16, Q22). They do not follow the board's theme: each always has its own ground.
+
+The activation screen:
 
 | Brand value | |
 |---|---|
@@ -119,32 +121,43 @@ The activation and closing screens, and the wordmark, follow the MrBogomips web 
 | Line | #272C3F |
 | Inks | violet #9B7BFF, blue #5B9BFF, amber #F5B942 (provisional: see Open points) |
 | Type | Hanken Grotesk for the wordmark and headings, Spline Sans Mono for the prompt and labels, both shipped with the plugin (SIL Open Font License) |
-| Shape | radius 0 to 2 px; the primary link has a solid offset shadow in the second ink |
+
+The closing screen, the wall of AskStage's room (hue 356) in the platform's line design; the values are copied from the platform's tokens, which never become a dependency (NFR-7):
+
+| Wall value | |
+|---|---|
+| Wall, and a recess in it | #7E3052, #6A2443 |
+| Text and line (chalk) | #FEF4F7, 8.02:1 on the wall |
+| Edge of a button, never text | #DFC5CF |
+| Signal, the one yellow: the dot | #F8E035 |
+| Type | Funnel Display in weight 400 for the headline and the figures and 500 for the name, Funnel Sans for the rest, both shipped with the plugin (SIL Open Font License) |
+| Shape | what is pressed is round; no shadow, no gradient |
 
 The screens carry these values themselves and read none of the board's tokens: a theme, a mode or a token file never reaches them, but for `animation`.
 
 - **Wordmark.** "Ask" in weight 200 and "Stage" in weight 900, no space, in Hanken Grotesk. In the header it is 20 px, in the board's `text` colour.
-- **Mark.** Three shapes in a square field of 96 units: a violet square bottom-left, a blue circle top-right, an amber quarter circle bottom-right, each 56 units; the circle and the quarter circle blend over the square with `mix-blend-mode: screen`. It is one drawing that scales: 96 px on the activation screen, 64 px beside the wordmark on the closing screen.
+- **Mark.** Three shapes in a square field of 96 units: a violet square bottom-left, a blue circle top-right, an amber quarter circle bottom-right, each 56 units; the circle and the quarter circle blend over the square with `mix-blend-mode: screen`. It is 96 px on the activation screen.
 - **Ink band.** Three equal 3 px segments in the three inks.
 - **Activation screen.** The mark, the wordmark at display size (44 to 88 px, fluid), the ink band, and a typed prompt: `~/askstage $ <n> questions from your agent` ("1 question" for one).
-- **Closing screen.** The mark and the wordmark side by side, on one baseline (the mark 64 px, the wordmark 36 to 48 px, fluid, in the brand's text colour); "That's a **wrap**." with the highlighter stroke under "wrap" (the violet at 70% on the ground, #705AB9, so that the headline keeps 4.5:1 where it crosses the stroke); the ink band; one line on why the session ended (agent closed, user closed); three figures counting up (answers sent, pages built, minutes from start to finish, each label in the singular for one; D7); the tagline ("AskStage is the stage where your coding agent asks, and you decide. Local, open source, yours."); four actions: Star it on GitHub (primary), Read the docs, Give feedback, Report a bug; the signed line `~/mrbogomips $ Made with LOVE for the next generation of builders!`.
+- **Closing screen.** The name "AskStage", in one weight; "That's a wrap."; one line on why the session ended (agent closed, user closed); the session's line; three figures counting up (answers sent, pages built, minutes from start to finish, each label in the singular for one; D7); the tagline ("AskStage is the stage where your coding agent asks, and you decide. Local, open source, yours."); four actions: Star it on GitHub (primary), Read the docs, Give feedback, Report a bug; the signed line `~/mrbogomips $ Made with LOVE for the next generation of builders!`.
+- **The session's line.** One line comes in from the wall's left edge, bends into AskStage's question mark (what the agent asked), has a stop for each answer sent, and ends at a larger stop inside the wall, where the yellow dot rests: the dot that stands under an open question has left it. The line holds eight stops at most; past eight answers the figure alone says how many. With no answer sent it has none. It is a drawing beside the figures, hidden from a screen reader.
 
 ## 5. Motion
 
-One easing curve, `cubic-bezier(.2,.8,.2,1)`, for every timed movement.
+One easing curve, `cubic-bezier(.2,.8,.2,1)`, for every movement of the style sheet. The dot of the brand screens moves by a timer, which sets off and arrives gently.
 
 | Moment | What moves | Timing |
 |---|---|---|
 | Activation | The mark's three shapes fly in from left, top and right; the wordmark rises; the band draws; the prompt types | 0 to 1.2 s |
 | Lift | The activation screen slides up and away | starts at 1.9 s, 0.45 s long: 2.35 s in all (Q17; the PO's decision of 2026-12-10, Issue #171). Was: starts at 1.4 s, 1.85 s in all |
 | Board entrance | The list slides from the left, the chat from the right, the main area rises | 0.4 s each, staggered 0, 0.1 and 0.2 s |
-| Closing | The board fades (0.3 s), then the mark assembles, the headline rises, the highlighter strokes, the closing screen's parts rise in turn and the figures count up | 1.8 s in all, the fade included; the screen then stays |
+| Closing | The wall opens over the board from the left (0.3 s) with every word in place; the dot writes the session's line to its end, leaving a stop for each answer, and the figures count with it. No text moves | 1.7 s in all: the dot sets off at 0.25 s and takes 1.45 s; the screen then stays |
 | Status dot | Pulses while the agent works | 1.6 s loop, the only looping animation on the board |
 | Hover | Borders, backgrounds and the primary button's ring | 0.15 s |
 
-- **Limits.** The activation, lift included, stays within 2.35 s (the PO's decision of 2026-12-10, Issue #171; was: under 2 s, as approved in prototype 3, Q17), and the closing screen's entrance under 2 s; every other animation stays under 1 s (D6). The timings are one table in the module, which its style sheet and its tests are both made from. The figures count up in a fixed 0.8 s whatever their value. No animation delays keyboard use: any key or click on the activation screen lifts it at once; while it lifts (0.45 s) the screen still takes the clicks on it and the board under it takes none, and the board takes focus when the screen is gone.
+- **Limits.** The activation, lift included, stays within 2.35 s (the PO's decision of 2026-12-10, Issue #171; was: under 2 s, as approved in prototype 3, Q17), and the closing screen's entrance under 2 s; every other animation stays under 1 s (D6). The timings are one table in the module, which its style sheet and its tests are both made from. The figures count up in the time of the dot's way, 1.45 s whatever their value: the answers at the stops, the pages and the minutes along the line. No animation delays keyboard use: any key or click on the activation screen lifts it at once; while it lifts (0.45 s) the screen still takes the clicks on it and the board under it takes none, and the board takes focus when the screen is gone.
 - **Once a day.** The activation screen shows only at the first board of the machine's local calendar day; the session process decides and tells the shell (`shell-seams.md`, section 10). A board it did not show shows directly, as with animation off, and the closing screen is not affected (the PO's decision of 2026-12-10, Issue #171). Was: at every board.
-- **The setting.** Animation on is the default; the user's animation preference (`shell-seams.md`, section 7) or the `animation` token in a token file turns it off, either one. Off means no transition and no keyframe anywhere: the activation screen is not shown and the board shows directly; the closing screen appears at once, whole, with the figures at their final values.
+- **The setting.** Animation on is the default; the user's animation preference (`shell-seams.md`, section 7) or the `animation` token in a token file turns it off, either one. Off means no transition and no keyframe anywhere: the activation screen is not shown and the board shows directly; the closing screen appears at once, whole, the dot at the end of the line and the figures at their final values.
 - **Reduced motion** (#4). When the system asks for reduced motion, the shell behaves as with animation off, whatever the setting says. This differs from the MrBogomips web platform, which keeps its motion: the shell is a working tool opened many times a day.
 
 ## 6. What the shell puts on its elements
@@ -177,7 +190,7 @@ The look styles class names and reads state from attributes; it never asks for a
 | Chat | `as-chat-head`, `as-chat-status`, `as-thread`, `as-thread-empty`, `as-msg`, `as-msg-author`, `as-msg-unread`, `as-composer` with `as-composer-box` (the frame of the text: `as-target-row`, the reference, with `as-target-mark` and `as-target-cancel`, then the text) and `as-composer-foot` (`as-ask-changes`, outlined like Send and pressed while a note is bound; Send; `as-composer-hint` on a line of its own) | `as-msg[data-from]`: `user`, `agent` |
 | Links | `as-links-open` on the head's button, with `as-links-word` and `as-links-count`; in the Links dialog `as-links` (on its `dialog`; the closing screen's own `as-links` row is scoped to `as-brand`, so the two never meet), `as-links-changed` (the line shown when the agent replaced the links under the open dialog), `as-links-groups` and `as-links-group`, `as-links-note` (the line shown over the network), `as-link` with `as-link-name`, `as-link-word` (what the link is, Issue #196) and its tooltip `as-link-tip` on hovering the name, `as-link-kind`, `as-link-target`, `as-link-actions` and `as-link-outcome`; the Markdown view: `as-doc` on its `dialog`, `as-doc-head` (`as-doc-title`, `as-doc-file`, `as-doc-actions`), `as-doc-body` (the document, or `as-doc-trouble` when it cannot be shown), `as-doc-link` (a link of the document), `as-doc-picture` (what stands for a picture that is not shown), `as-doc-img` (a picture of the project, an `img` the shell makes from the session process's answer), `as-doc-task` (a task's box), `as-doc-bar` (the bar at the foot, with `as-doc-bar-actions` for its controls) with `as-doc-address`; the view's title also carries `as-dialog-title`, and the outcome of its "Open in its application" is `as-link-outcome` in its head | `as-link[data-kind]`: `web`, `markdown`, `document`; `as-link[data-key]` (the link's number); `data-action` on a row's control: `web` (the `a`), `read`, `open`; `as-link-outcome[data-outcome]`: `asked`, `refused`; `as-doc-task[data-checked]` (`true`, `false`, with `role="img"` and its name "Done" or "Not done"); `data-align` on a table cell: `left`, `center`, `right`; the elements of a document carry no class: the view's rules reach them through `as-doc-body`; `data-action` in the view: `back`, `reload`, `open`, `dismiss`, `follow` (the bar's "Read here"); `hidden` on the bar |
 | Dialogs | `as-dialog` on a `dialog` element, `as-dialog-body`, `as-dialog-title`, `as-dialog-actions`, `as-draft`, `as-shot`, `as-shot-preview`, `as-saved` (the row that holds the saved picture's line, an `as-notice`, and its "Show in Finder" or "Open its folder" `as-btn`); the legend: `as-legend`, `as-legend-table`, `as-legend-mark` (an `as-meter` of one segment; `as-legend-none` where a state has none), `as-legend-icon`, `as-legend-word`, `as-legend-meaning`, `as-legend-foot` | |
-| Closing screen | `as-lockup` (the mark and the wordmark) with `as-lockup-name` | |
+| Closing screen | `as-brand-name`, `as-headline`, `as-reason`; `as-way` (the drawing: `as-way-line`, `as-way-stop`, `as-way-end`, `as-way-dot`); `as-figures`, `as-tagline`, `as-links`, `as-signed` | `data-ahead` on a stop the dot has not reached |
 | Labels | `as-topic`, `as-frame-head`, `as-tag`, `as-mark`, `as-chat-head`, `as-msg-author`, `as-menu-label` and `as-countdown` are mono labels by themselves; `as-label` makes one of any other element. `as-fh-file` and `as-name` keep their own case inside one | |
 | Helpers | `as-label`, `as-muted`, `as-small`, `as-warn`, `as-grow`, `as-visually-hidden` | |
 

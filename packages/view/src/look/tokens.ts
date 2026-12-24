@@ -191,7 +191,7 @@ export const tokensOf = (look: Look, themeId: string, mode: Mode): Tokens => ({
   ...look.scalars,
 });
 
-/** The brand's values. The brand screens carry them and read none of the board's tokens. */
+/** The activation screen's values. The brand screens carry their own and read none of the board's tokens. */
 export const BRAND = {
   ground: "#0B0D14",
   text: "#F3F4F8",
@@ -201,8 +201,6 @@ export const BRAND = {
   violet: "#9B7BFF",
   blue: "#5B9BFF",
   amber: "#F5B942",
-  /** The highlighter stroke under "wrap": the violet at 70% on the ground, so the headline reads across it. */
-  highlight: "#705AB9",
 } as const;
 export type BrandColour = keyof typeof BRAND;
 
@@ -216,7 +214,29 @@ export const BRAND_PAIRS: readonly { fore: BrandColour; back: BrandColour; limit
   { fore: "amber", back: "ground", limit: 3 },
   // The primary link: the brand ground as text on the first ink.
   { fore: "ground", back: "violet", limit: 4.5 },
-  // The headline crosses its highlighter stroke; the stroke itself is a shape on the ground.
-  { fore: "text", back: "highlight", limit: 4.5 },
-  { fore: "highlight", back: "ground", limit: 3 },
+];
+
+/**
+ * The closing screen's values: the wall of AskStage's room in the MrBogomips design. Copied from the web
+ * platform's tokens, `roomColour("light", <name>, 356)` and `themeColour("light", "signal")`
+ * (packages/tokens/src/room.ts), which never become a dependency (NFR-7).
+ */
+export const WALL = {
+  wall: "#7E3052",
+  /** A recess in the wall (`wall-2`): the text on a chalk button, the edge of the dot. */
+  recess: "#6A2443",
+  chalk: "#FEF4F7",
+  /** `chalk-2`, chalk at 76%, laid on the wall: the edge of a button, never text. */
+  soft: "#DFC5CF",
+  /** The one yellow: the dot that travels. */
+  signal: "#F8E035",
+} as const;
+export type WallColour = keyof typeof WALL;
+
+/** What the wall carries as text or as a shape with a meaning, and on what. */
+export const WALL_PAIRS: readonly { fore: WallColour; back: WallColour; limit: number }[] = [
+  { fore: "chalk", back: "wall", limit: 4.5 },
+  { fore: "recess", back: "chalk", limit: 4.5 },
+  { fore: "soft", back: "wall", limit: 3 },
+  { fore: "signal", back: "wall", limit: 3 },
 ];

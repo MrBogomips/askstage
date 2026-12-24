@@ -2,7 +2,16 @@
 // They are built as elements with text, never from markup, and timed by schedule.ts.
 
 import { type Clock, type Doc, type Elem, el, svg } from "./dom.ts";
-import { ACTIVATION, BOARD_ENTRANCE, CLOSING, countAt, endOf, typedAt } from "./schedule.ts";
+import {
+  ACTIVATION,
+  BOARD_ENTRANCE,
+  CLOSING,
+  countAt,
+  endOf,
+  travelledAt,
+  typedAt,
+} from "./schedule.ts";
+import { answersAt, way } from "./way.ts";
 
 export type Env = { readonly doc: Doc; readonly clock: Clock };
 
@@ -69,15 +78,8 @@ export const mark = (doc: Doc): Elem =>
 export const wordmark = (doc: Doc, tag = "span", className = "as-wordmark"): Elem =>
   el(doc, tag, { class: className }, el(doc, "i", {}, "Ask"), el(doc, "b", {}, "Stage"));
 
-/** The mark and the wordmark side by side, as the closing screen signs (DESIGN.md, section 4). */
-const lockup = (doc: Doc): Elem =>
-  el(
-    doc,
-    "div",
-    { class: "as-lockup" },
-    mark(doc),
-    wordmark(doc, "span", "as-wordmark as-lockup-name"),
-  );
+/** The product's name as the closing screen writes it: one word, one weight. */
+const name = (doc: Doc, tag: string): Elem => el(doc, tag, { class: "as-brand-name" }, "AskStage");
 
 const band = (doc: Doc): Elem =>
   el(
@@ -284,23 +286,18 @@ export const showClosing = (env: Env, host: Elem, options: ClosingOptions): Scre
   const figures = values.map((value, index) =>
     figure(doc, value, labels[index] as string, options.animate ? 0 : value),
   );
+  const session = way(doc, values[0] as number);
+  if (options.animate) session.draw(0);
   const screen = brandScreen(
     doc,
     "closing",
     options.animate ? "run" : "still",
-    lockup(doc),
-    el(
-      doc,
-      "h1",
-      { class: "as-display" },
-      "That’s a ",
-      el(doc, "span", { class: "as-hl" }, "wrap"),
-      ".",
-    ),
-    band(doc),
+    name(doc, "p"),
+    el(doc, "h1", { class: "as-headline" }, "That’s a wrap."),
     el(doc, "p", { class: "as-reason" }, options.reason),
+    session.element,
     el(doc, "dl", { class: "as-figures" }, ...figures.map((f) => f.element)),
-    el(doc, "p", { class: "as-tagline" }, wordmark(doc), TAGLINE),
+    el(doc, "p", { class: "as-tagline" }, name(doc, "span"), TAGLINE),
     el(
       doc,
       "div",
@@ -334,15 +331,17 @@ export const showClosing = (env: Env, host: Elem, options: ClosingOptions): Scre
     finish();
     return { done, skip: () => {}, remove };
   }
-  after(CLOSING.count.delay, () =>
-    during(CLOSING.count.duration, (elapsed) => {
+  after(CLOSING.travel.delay, () =>
+    during(CLOSING.travel.duration, (elapsed) => {
+      const share = travelledAt(elapsed, CLOSING.travel.duration);
+      session.draw(share);
       figures.forEach((f, index) => {
-        f.shown.textContent = String(
-          countAt(values[index] as number, elapsed, CLOSING.count.duration),
-        );
+        const value = values[index] as number;
+        // The answers count at the stops the dot passes, the pages and the minutes along the way.
+        f.shown.textContent = String(index === 0 ? answersAt(value, share) : countAt(value, share));
       });
     }),
   );
-  after(endOf(CLOSING.steps), finish);
+  after(CLOSING.travel.delay + CLOSING.travel.duration, finish);
   return { done, skip: () => {}, remove };
 };

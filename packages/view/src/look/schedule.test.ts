@@ -8,6 +8,7 @@ import {
   HOVER_MS,
   KEYFRAMES,
   STATUS_PULSE_MS,
+  travelledAt,
   typedAt,
 } from "./schedule.ts";
 
@@ -29,17 +30,14 @@ describe("the screens' timing (Q17, D6)", () => {
     );
   });
 
-  test("the closing screen's entrance, the fade included, ends under 2 s", () => {
-    const total = Math.max(endOf(CLOSING.steps), CLOSING.count.delay + CLOSING.count.duration);
-    expect(total).toBe(1800);
+  test("the closing screen's entrance ends under 2 s, its wall open before the dot is far", () => {
+    const total = CLOSING.travel.delay + CLOSING.travel.duration;
+    expect(total).toBe(1700);
     expect(total).toBeLessThan(SCREEN_LIMIT);
-    expect(CLOSING.steps[0]).toMatchObject({ keyframes: "as-fade", delay: 0 });
-  });
-
-  test("the figures start counting when they are on screen", () => {
-    const figures = CLOSING.steps.find((step) => step.selector.includes("as-figures"));
-    expect(figures).toBeDefined();
-    expect(CLOSING.count.delay).toBeGreaterThanOrEqual(figures?.delay ?? Number.POSITIVE_INFINITY);
+    expect(CLOSING.steps).toEqual([
+      { selector: "", keyframes: "as-wall", delay: 0, duration: 300 },
+    ]);
+    expect(endOf(CLOSING.steps)).toBeLessThan(total);
   });
 
   test("every other animation stays under 1 s", () => {
@@ -65,33 +63,25 @@ describe("the screens' timing (Q17, D6)", () => {
   });
 });
 
-describe("the figures count up in a fixed time", () => {
-  const duration = CLOSING.count.duration;
+describe("the dot's way and the figures that count with it", () => {
+  const { duration } = CLOSING.travel;
 
-  test.each([0, 1, 3, 12, 100, 12345])("%i starts at 0 and ends at its value", (n) => {
-    expect(countAt(n, 0, duration)).toBe(0);
-    expect(countAt(n, duration, duration)).toBe(n);
-    expect(countAt(n, duration * 5, duration)).toBe(n);
-  });
-
-  test("a large figure takes no longer than a small one", () => {
-    expect(countAt(100000, duration, duration)).toBe(100000);
-    expect(countAt(100000, duration / 2, duration)).toBeGreaterThan(50000);
-  });
-
-  test("it never goes down and never passes its value", () => {
+  test("the dot starts at 0, ends at 1, never goes back and never passes the end", () => {
+    expect(travelledAt(-50, duration)).toBe(0);
+    expect(travelledAt(duration * 5, duration)).toBe(1);
+    expect(travelledAt(10, 0)).toBe(1);
     let last = 0;
     for (let elapsed = 0; elapsed <= duration; elapsed += 16) {
-      const now = countAt(250, elapsed, duration);
+      const now = travelledAt(elapsed, duration);
       expect(now).toBeGreaterThanOrEqual(last);
-      expect(now).toBeLessThanOrEqual(250);
       last = now;
     }
   });
 
-  test("a time before the start, or no duration, gives a whole answer", () => {
-    expect(countAt(7, -50, duration)).toBe(0);
-    expect(countAt(7, 10, 0)).toBe(7);
+  test.each([0, 1, 3, 12, 100, 12345])("%i counts from 0 and is itself only at the end", (n) => {
+    expect(countAt(n, 0)).toBe(0);
+    expect(countAt(n, 0.999)).toBeLessThanOrEqual(n);
+    expect(countAt(n, 1)).toBe(n);
   });
 });
 

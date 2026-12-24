@@ -19,6 +19,7 @@ import {
   SCALARS,
   SHADE,
   type SomeColours,
+  WALL,
 } from "./tokens.ts";
 
 const HEADER =
@@ -62,8 +63,8 @@ const themeRules = (): string[] =>
     ];
   });
 
-const brand = (): string[] =>
-  Object.entries(BRAND).map(([name, value]) => `--b-${name}: ${value.toLowerCase()}`);
+const own = (prefix: string, values: Readonly<Record<string, string>>): string[] =>
+  Object.entries(values).map(([name, value]) => `--${prefix}-${name}: ${value.toLowerCase()}`);
 
 /** The tokens as custom properties: the fixed ones, the scalars, the two modes, the presets. */
 export const tokensCss = (): string =>
@@ -74,7 +75,8 @@ export const tokensCss = (): string =>
     lightOnly(rule(":root:not([data-mode])", scheme("light", NEUTRALS.light), "  ")),
     ...themeRules(),
     "/* The brand screens carry their own values and read none of the board's. */",
-    rule(".as-brand", brand()),
+    rule(".as-brand", own("b", BRAND)),
+    rule('.as-brand[data-screen="closing"]', own("w", WALL)),
     "",
   ]
     .join("\n\n")

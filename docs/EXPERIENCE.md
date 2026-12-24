@@ -119,7 +119,7 @@ A closed session is never reopened; a new ask starts a new session. A board that
 
 ### Closing screen (FR-14)
 
-The mark with the "AskStage" wordmark beside it, "That's a wrap.", the line on why it ended, three figures counting up (answers sent; pages built for you, which is the number of pages the ask has at the end, a rewritten page counted once; minutes, from when the agent asked to the close; each label in the singular for one: "1 answer sent", "1 page built for you", "1 minute, start to finish"), the tagline, and the links: Star it on GitHub, Read the docs, Give feedback, Report a bug.
+The name "AskStage", "That's a wrap.", the line on why it ended, the session drawn as one line (a question mark, a stop for each answer sent, the end, where the dot rests: `DESIGN.md`, section 4), three figures counting up (answers sent; pages built for you, which is the number of pages the ask has at the end, a rewritten page counted once; minutes, from when the agent asked to the close; each label in the singular for one: "1 answer sent", "1 page built for you", "1 minute, start to finish"), the tagline, and the links: Star it on GitHub, Read the docs, Give feedback, Report a bug.
 
 ### Feedback and bug reports (FR-20 to FR-23)
 

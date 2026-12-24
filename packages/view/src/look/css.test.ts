@@ -3,7 +3,7 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { motionCss, tokensCss } from "./css.ts";
 import { ACTIVATION, BOARD_ENTRANCE, CLOSING, HOVER_MS } from "./schedule.ts";
-import { BRAND, coloursOf, DEFAULT_LOOK, FIXED, MODES, PRESETS, SCALARS } from "./tokens.ts";
+import { BRAND, coloursOf, DEFAULT_LOOK, FIXED, MODES, PRESETS, SCALARS, WALL } from "./tokens.ts";
 
 const folder = join(import.meta.dir, "css");
 /** The hand-written sheets of the board: each is under 400 lines but board.css, which holds the rest. */
@@ -52,6 +52,7 @@ describe("the generated style sheets", () => {
     expect(imported[0]).toBe("tokens.css");
     // Focus and selection of the brand screens weigh the same as the board's: the later sheet wins.
     expect(imported.indexOf("brand.css")).toBeGreaterThan(imported.indexOf("board.css"));
+    expect(imported.indexOf("wall.css")).toBeGreaterThan(imported.indexOf("brand.css"));
     expect(imported.indexOf("board.css")).toBeGreaterThan(imported.indexOf("base.css"));
     // The header's widths come last of the board's rules: its sheet follows the sheets it sets right.
     for (const name of ["menus.css", "progress.css", "status.css"]) {
@@ -72,30 +73,30 @@ describe("the generated style sheets", () => {
   });
 });
 
-describe("the brand screens' sheet", () => {
-  test("it reads none of the board's tokens: only its own values and the easing curve", async () => {
+describe("the brand screens' sheets", () => {
+  test("they read none of the board's tokens: only their own values and the easing curve", async () => {
     const used = new Set(
-      [...(await read("brand.css")).matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]),
+      [
+        ...`${await read("brand.css")}${await read("wall.css")}`.matchAll(/var\(--([a-z0-9-]+)/g),
+      ].map((m) => m[1]),
     );
-    const own = Object.keys(BRAND).map((name) => `b-${name}`);
+    const own = [
+      ...Object.keys(BRAND).map((name) => `b-${name}`),
+      ...Object.keys(WALL).map((name) => `w-${name}`),
+    ];
     expect([...used].filter((name) => !own.includes(name as string)).sort()).toEqual([
       "ease",
       "time-hover",
     ]);
   });
 
-  test("the closing screen's lockup is the mark at 64 px beside a wordmark in the brand's colour", async () => {
-    const brand = await read("brand.css");
-    expect(blockOf(brand, ".as-lockup")).toEqual([
-      "display: flex",
-      "align-items: baseline",
-      "gap: 18px",
-    ]);
-    expect(blockOf(brand, ".as-lockup > .as-mark-logo")).toEqual(["width: 64px", "height: 64px"]);
-    expect(blockOf(brand, ".as-lockup > .as-lockup-name")).toContain("color: var(--b-text)");
-    expect(blockOf(brand, ".as-lockup > .as-lockup-name")).toContain(
-      "font-size: clamp(36px, 6vw, 48px)",
-    );
+  test("the closing screen has no shadow and no gradient, and yellow only on its dot", async () => {
+    const wall = await read("wall.css");
+    expect(wall).not.toMatch(/shadow:|gradient\(/);
+    expect(wall.match(/var\(--w-signal\)/g)).toHaveLength(1);
+    expect(blockOf(wall, ".as-way > .as-way-dot")).toContain("fill: var(--w-signal)");
+    // The board's own colour for a heading would darken it on the wall.
+    expect(blockOf(wall, ".as-headline")).toContain("color: var(--w-chalk)");
   });
 
   test("the shell's element rules weigh nothing, so no class of the screens loses to them", async () => {
@@ -110,7 +111,7 @@ describe("the brand screens' sheet", () => {
 });
 
 describe("the hand-written sheets", () => {
-  const HAND = [...SHELL_SHEETS, "brand.css"];
+  const HAND = [...SHELL_SHEETS, "brand.css", "wall.css"];
 
   test("every transition takes its time from the table, and nothing loops or defines keyframes", async () => {
     for (const name of HAND) {
@@ -202,6 +203,9 @@ describe("the tokens' sheet", () => {
     const block = blockOf(css, ".as-brand");
     expect(block).toEqual(
       Object.entries(BRAND).map(([name, value]) => `--b-${name}: ${lower(value)}`),
+    );
+    expect(blockOf(css, '.as-brand[data-screen="closing"]')).toEqual(
+      Object.entries(WALL).map(([name, value]) => `--w-${name}: ${lower(value)}`),
     );
   });
 });

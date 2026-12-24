@@ -16,7 +16,7 @@ export const KEYFRAMES: Readonly<Record<string, readonly string[]>> = {
   "as-from-right": ["from", "opacity: 0", "transform: translateX(250%) rotate(90deg)"],
   "as-rise": ["from", "opacity: 0", "transform: translateY(28px)"],
   "as-draw": ["from", "transform: scaleX(0)"],
-  "as-stroke": ["from", "background-size: 0 0.22em"],
+  "as-wall": ["from", "clip-path: inset(0 100% 0 0)"],
   "as-fade": ["from", "opacity: 0"],
   "as-enter-left": ["from", "opacity: 0", "transform: translateX(-32px)"],
   "as-enter-right": ["from", "opacity: 0", "transform: translateX(32px)"],
@@ -47,28 +47,14 @@ export const ACTIVATION = {
   lift: 450,
 } as const;
 
-const FADE = 300;
-const PARTS_FROM = FADE + 500;
-const PART_STAGGER = 100;
-const PARTS = [".as-reason", ".as-figures", ".as-tagline", ".as-links", ".as-signed"];
-
-/** The closing screen: it fades in over the board, then its parts arrive. 1.8 s in all. */
+/**
+ * The closing screen: its wall opens over the board from the left, every word on it already in place,
+ * and the dot writes the line to its end. 1.7 s in all.
+ */
 export const CLOSING = {
-  steps: [
-    { selector: "", keyframes: "as-fade", delay: 0, duration: FADE },
-    ...markFrom(FADE),
-    { selector: ".as-display", keyframes: "as-rise", delay: FADE + 200, duration: 450 },
-    { selector: ".as-band", keyframes: "as-draw", delay: FADE + 350, duration: 450 },
-    { selector: ".as-hl", keyframes: "as-stroke", delay: FADE + 500, duration: 450 },
-    ...PARTS.map((selector, index) => ({
-      selector,
-      keyframes: "as-rise",
-      delay: PARTS_FROM + index * PART_STAGGER,
-      duration: 600,
-    })),
-  ] as readonly Step[],
-  /** The figures count up by a timer, in the same time whatever their value. */
-  count: { delay: PARTS_FROM + 2 * PART_STAGGER, duration: 800 },
+  steps: [{ selector: "", keyframes: "as-wall", delay: 0, duration: 300 }] as readonly Step[],
+  /** The dot's way, by a timer; the figures count with it, in the same time whatever their value. */
+  travel: { delay: 250, duration: 1450 },
 } as const;
 
 /** The board's entrance, which starts with the lift. */
@@ -89,11 +75,15 @@ export const endOf = (steps: readonly Step[]): number =>
 const progress = (elapsed: number, duration: number): number =>
   duration <= 0 ? 1 : Math.min(1, Math.max(0, elapsed / duration));
 
-/** The figure to show `elapsed` ms into a count to `value`: quick at first, slower at the end. */
-export const countAt = (value: number, elapsed: number, duration: number): number => {
-  const eased = 1 - (1 - progress(elapsed, duration)) ** 3;
-  return Math.min(value, Math.round(value * eased));
+/** How far along its line the dot is, from 0 to 1: it sets off and arrives gently. */
+export const travelledAt = (elapsed: number, duration: number): number => {
+  const share = progress(elapsed, duration);
+  return share * share * (3 - 2 * share);
 };
+
+/** The figure to show when `share` of the way is behind: whole, and its value only at the end. */
+export const countAt = (value: number, share: number): number =>
+  share >= 1 ? value : Math.floor(value * Math.max(0, share));
 
 /** The part of `text` typed `elapsed` ms in: whole characters, all of them at the end. */
 export const typedAt = (text: string, elapsed: number, duration: number): string => {

@@ -1,6 +1,6 @@
 // The closing screen on the real board (Issue #77; EXPERIENCE.md, "Closing screen"; DESIGN.md,
-// sections 4 and 5): the mark and the wordmark side by side above "That's a wrap.", at every width
-// from 360 px, each label of the figures in the singular for one, and an entrance that ends inside
+// sections 4 and 5): the name above "That's a wrap.", the drawn line whole in the window at every
+// width from 360 px, each label of the figures in the singular for one, and an entrance that ends inside
 // 2 s, or a screen whole at once without motion.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -25,57 +25,48 @@ const closed = async (label: string, width = 1280, height = 800) => {
   return board;
 };
 
-const lockupOf = (board: Board) =>
+const drawingOf = (board: Board) =>
   board.page.evaluate(() => {
     const box = (selector: string) => {
-      const node = document.querySelector(selector) as HTMLElement;
-      const { left, right, top, bottom, width } = node.getBoundingClientRect();
-      return { left, right, top, bottom, width };
+      const { left, right, top, bottom } = (
+        document.querySelector(selector) as Element
+      ).getBoundingClientRect();
+      return { left, right, top, bottom };
     };
-    const name = document.querySelector(".as-lockup-name") as HTMLElement;
+    const style = (selector: string) =>
+      getComputedStyle(document.querySelector(selector) as Element);
     const screen = document.querySelector(".as-brand") as HTMLElement;
     return {
-      mark: box(".as-lockup > .as-mark-logo"),
-      name: box(".as-lockup-name"),
-      lockup: box(".as-lockup"),
-      headline: box(".as-brand .as-display"),
-      marks: document.querySelectorAll(".as-brand .as-mark-logo").length,
-      text: name.textContent,
-      transform: getComputedStyle(name).textTransform,
-      weights: [
-        getComputedStyle(name.querySelector("i") as Element).fontWeight,
-        getComputedStyle(name.querySelector("b") as Element).fontWeight,
-      ],
-      family: getComputedStyle(name).fontFamily,
-      colour: getComputedStyle(name).color,
-      brandText: getComputedStyle(document.querySelector(".as-brand .as-display") as Element).color,
+      name: box(".as-brand p.as-brand-name"),
+      text: document.querySelector(".as-brand p.as-brand-name")?.textContent,
+      headline: box(".as-brand .as-headline"),
+      line: box(".as-way-line"),
+      end: box(".as-way-end"),
+      dot: box(".as-way-dot"),
+      family: style(".as-headline").fontFamily,
+      colours: [style(".as-headline").color, style(".as-brand").color],
       overflow: screen.scrollWidth - screen.clientWidth,
       viewport: innerWidth,
     };
   });
 
-describe("the lockup (Issue #77)", () => {
+describe("the closing screen in the line design", () => {
   for (const width of [1280, 700, 360]) {
-    test(`the mark and the wordmark stand side by side above the headline at ${width} px wide`, async () => {
-      const board = await closed(`closing-lockup-${width}`, width, 700);
-      const found = await lockupOf(board);
-      expect(found.marks).toBe(1);
-      expect(Math.round(found.mark.width)).toBe(64);
-      // Side by side: the wordmark starts where the mark ends, and is level with it.
-      expect(found.name.left).toBeGreaterThanOrEqual(found.mark.right);
-      expect(found.name.top).toBeGreaterThanOrEqual(found.mark.top - 2);
-      expect(found.name.top).toBeLessThan(found.mark.bottom);
-      // Above the headline, and whole inside the window.
-      expect(found.lockup.bottom).toBeLessThanOrEqual(found.headline.top);
-      expect(found.lockup.left).toBeGreaterThanOrEqual(0);
-      expect(found.lockup.right).toBeLessThanOrEqual(found.viewport);
-      expect(found.overflow).toBe(0);
-      // "Ask" light and "Stage" black, in the brand's family and colour, as written.
+    test(`the name, the headline and the line, whole in the window at ${width} px wide`, async () => {
+      const board = await closed(`closing-line-${width}`, width, 700);
+      const found = await drawingOf(board);
       expect(found.text).toBe("AskStage");
-      expect(found.transform).toBe("none");
-      expect(found.weights).toEqual(["200", "900"]);
-      expect(found.family).toContain("Hanken Grotesk");
-      expect(found.colour).toBe(found.brandText);
+      expect(found.name.bottom).toBeLessThanOrEqual(found.headline.top);
+      expect(found.headline.right).toBeLessThanOrEqual(found.viewport);
+      // The line comes in from the wall's left edge and ends inside the window, the dot at its end.
+      expect(found.line.left).toBeLessThanOrEqual(0);
+      expect(found.end.right).toBeLessThanOrEqual(found.viewport);
+      expect(found.dot.left).toBeGreaterThan(found.end.left);
+      expect(found.dot.right).toBeLessThan(found.end.right);
+      expect(found.overflow).toBe(0);
+      expect(found.family).toContain("Funnel Display");
+      expect(found.colours[0]).toBe(found.colours[1] as string);
+      expect(await board.violations()).toEqual([]);
       await board.close();
     });
   }
@@ -90,23 +81,20 @@ describe("the lockup (Issue #77)", () => {
     await board.close();
   });
 
-  test("without motion it is whole at once, the wordmark in view", async () => {
+  test("without motion it is whole at once, the dot at the end", async () => {
     const board = await closed("closing-still");
     await board.page.locator(`${SCREEN}[data-phase="still"]`).waitFor();
-    const opacity = await board.page.locator(".as-lockup-name").evaluate((node) => {
-      const own = getComputedStyle(node).opacity;
-      const screen = getComputedStyle(node.closest(".as-brand") as Element).opacity;
-      return [
-        own,
-        screen,
-        (node.closest(".as-brand") as Element).getAnimations({ subtree: true }).length,
-      ];
-    });
-    expect(opacity).toEqual(["1", "1", 0]);
+    const running = await board.page
+      .locator(".as-brand")
+      .evaluate((screen) => screen.getAnimations({ subtree: true }).length);
+    expect(running).toBe(0);
+    const { dot, end } = await drawingOf(board);
+    expect(dot.left).toBeGreaterThan(end.left);
+    expect(dot.right).toBeLessThan(end.right);
     await board.close();
   });
 
-  test("with motion the entrance, the lockup included, is over in under 2 s", async () => {
+  test("with motion the wall opens in under 2 s and the dot comes to rest at the end of the line", async () => {
     const context = await recordingContext(world.browser, "no-preference");
     const board = await Board.open({ ...world, context }, await newAsk(world, "closing-motion"));
     // The activation screen lifts at a key; then the user closes.
@@ -122,17 +110,11 @@ describe("the lockup (Issue #77)", () => {
     );
     expect(ends.length).toBeGreaterThan(0);
     for (const end of ends) expect(Number(end)).toBeLessThan(2_000);
-    await board.page.evaluate(() =>
-      Promise.all(
-        (document.querySelector(".as-brand") as Element)
-          .getAnimations({ subtree: true })
-          .map((animation) => animation.finished),
-      ),
-    );
-    const name = await board.page
-      .locator(".as-lockup-name")
-      .evaluate((node) => getComputedStyle(node).opacity);
-    expect(name).toBe("1");
+    // The dot's way is a timer's: it is waited for, and never timed on a loaded machine.
+    await board.page.waitForFunction(() => {
+      const at = (name: string) => document.querySelector(name)?.getAttribute("cx");
+      return at(".as-way-dot") === at(".as-way-end");
+    });
     await context.close();
   });
 });

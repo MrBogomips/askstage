@@ -35,9 +35,9 @@
   }
 }
 
-@keyframes as-stroke {
+@keyframes as-wall {
   from {
-    background-size: 0 0.22em;
+    clip-path: inset(0 100% 0 0);
   }
 }
 
@@ -104,51 +104,7 @@
 }
 
 .as-brand[data-screen="closing"][data-phase="run"] {
-  animation: as-fade 300ms var(--ease) 0ms both;
-}
-
-.as-brand[data-screen="closing"][data-phase="run"] .as-mark-square {
-  animation: as-from-left 450ms var(--ease) 300ms both;
-}
-
-.as-brand[data-screen="closing"][data-phase="run"] .as-mark-circle {
-  animation: as-from-top 450ms var(--ease) 370ms both;
-}
-
-.as-brand[data-screen="closing"][data-phase="run"] .as-mark-quarter {
-  animation: as-from-right 450ms var(--ease) 440ms both;
-}
-
-.as-brand[data-screen="closing"][data-phase="run"] .as-display {
-  animation: as-rise 450ms var(--ease) 500ms both;
-}
-
-.as-brand[data-screen="closing"][data-phase="run"] .as-band {
-  animation: as-draw 450ms var(--ease) 650ms both;
-}
-
-.as-brand[data-screen="closing"][data-phase="run"] .as-hl {
-  animation: as-stroke 450ms var(--ease) 800ms both;
-}
-
-.as-brand[data-screen="closing"][data-phase="run"] .as-reason {
-  animation: as-rise 600ms var(--ease) 800ms both;
-}
-
-.as-brand[data-screen="closing"][data-phase="run"] .as-figures {
-  animation: as-rise 600ms var(--ease) 900ms both;
-}
-
-.as-brand[data-screen="closing"][data-phase="run"] .as-tagline {
-  animation: as-rise 600ms var(--ease) 1000ms both;
-}
-
-.as-brand[data-screen="closing"][data-phase="run"] .as-links {
-  animation: as-rise 600ms var(--ease) 1100ms both;
-}
-
-.as-brand[data-screen="closing"][data-phase="run"] .as-signed {
-  animation: as-rise 600ms var(--ease) 1200ms both;
+  animation: as-wall 300ms var(--ease) 0ms both;
 }
 
 [data-entering] .as-rail {

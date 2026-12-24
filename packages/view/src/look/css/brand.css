@@ -1,6 +1,6 @@
 /*
- * The brand screens: activation and closing, in the MrBogomips brand (DESIGN.md, section 4).
- * Always on the brand's dark ground, whatever the board's theme and mode: every colour here is a
+ * What the two brand screens share, and the activation screen (DESIGN.md, section 4); the closing
+ * screen's own rules are in wall.css. Whatever the board's theme and mode, every colour here is a
  * `--b-*` value of the screen itself, and the two families are named outright.
  */
 
@@ -40,13 +40,6 @@
   margin: 0;
 }
 
-.as-brand-label {
-  font-family: "Spline Sans Mono", ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 /* The mark: three shapes in a field of 96; the circle and the quarter blend over the square. */
 .as-mark-logo {
   display: block;
@@ -82,33 +75,6 @@
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.03em;
-}
-
-/* The closing screen signs with the mark and the wordmark side by side, on one baseline, as the
-   activation screen does: the product is named where its last words are read. The wordmark takes the
-   brand's own colour and family, never the board's. */
-.as-lockup {
-  display: flex;
-  align-items: baseline;
-  gap: 18px;
-}
-
-.as-lockup > .as-mark-logo {
-  width: 64px;
-  height: 64px;
-}
-
-.as-lockup > .as-lockup-name {
-  color: var(--b-text);
-  font-family: inherit;
-  font-size: clamp(36px, 6vw, 48px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-/* The highlighter stroke under "wrap". */
-.as-hl {
-  background: linear-gradient(var(--b-highlight), var(--b-highlight)) no-repeat 0 88% / 100% 0.22em;
 }
 
 /* The ink band: three equal segments in the three inks. */
@@ -154,98 +120,6 @@
   vertical-align: text-bottom;
 }
 
-.as-reason {
-  max-width: 34em;
-  color: var(--b-body);
-  font-size: 22.5px;
-}
-
-.as-tagline {
-  max-width: 38em;
-  color: var(--b-body);
-}
-
-.as-tagline .as-wordmark {
-  color: var(--b-text);
-  font-family: inherit;
-  font-size: inherit;
-}
-
-.as-figures {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  width: 100%;
-  margin: 0;
-}
-
-.as-figure {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 6px;
-}
-
-.as-figure dd {
-  margin: 0;
-  color: var(--b-text);
-  font-size: clamp(36px, 7vw, 54.9px);
-  font-variant-numeric: tabular-nums;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.as-figure dt {
-  color: var(--b-body);
-}
-
-.as-brand .as-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.as-brand-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--b-line);
-  border-radius: 2px;
-  background: transparent;
-  color: var(--b-text);
-  font: inherit;
-  font-size: 16px;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    border-color var(--time-hover) var(--ease),
-    box-shadow var(--time-hover) var(--ease),
-    transform var(--time-hover) var(--ease);
-}
-
-.as-brand-link:hover {
-  border-color: var(--b-text);
-}
-
-/* The primary link: filled with the first ink, a solid offset shadow in the second. */
-.as-brand-link[data-variant="primary"] {
-  border-color: transparent;
-  background: var(--b-violet);
-  box-shadow: 4px 4px 0 0 var(--b-blue);
-  color: var(--b-ground);
-  font-weight: 800;
-}
-
-.as-brand-link[data-variant="primary"]:hover {
-  box-shadow: 8px 8px 0 0 var(--b-blue);
-  transform: translate(-2px, -2px);
-}
-
-.as-brand-link[data-variant="primary"]:active {
-  box-shadow: none;
-  transform: translate(4px, 4px);
-}
-
 .as-brand ::selection {
   background: var(--b-violet);
   color: var(--b-ground);
@@ -256,20 +130,8 @@
   outline-offset: 4px;
 }
 
-/* The signed line keeps its capitals: LOVE is written large on purpose. */
-.as-signed {
-  color: var(--b-muted);
-  font-family: "Spline Sans Mono", ui-monospace, monospace;
-  font-size: 13px;
-}
-
 @media (max-width: 560px) {
   .as-brand-box {
     padding: 20px;
-  }
-
-  .as-figures {
-    grid-template-columns: 1fr;
-    gap: 16px;
   }
 }

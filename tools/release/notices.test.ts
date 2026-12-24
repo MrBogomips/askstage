@@ -363,7 +363,12 @@ describe("the real bundle", () => {
 
   test.skipIf(!here)("every font the bundle embeds has its licence", () => {
     const families = fontNotices(ROOT, real?.code ?? "").map((font) => font.family);
-    expect(families).toEqual(["Hanken Grotesk", "Spline Sans Mono"]);
+    expect(families).toEqual([
+      "Funnel Display",
+      "Funnel Sans",
+      "Hanken Grotesk",
+      "Spline Sans Mono",
+    ]);
   });
 
   test.skipIf(!here)(
