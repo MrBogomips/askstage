@@ -218,7 +218,7 @@ Reply like this: 1: 10, 2: 12
     facts: [
       { title: "127.0.0.1", html: 'The board listens there and nowhere else, unless you <a href="/askstage/lan/">open it to your network</a>.' },
       { title: "No outbound connection", html: "AskStage itself calls no model, sends no telemetry and needs no key." },
-      { title: "Pages in a sandbox", html: `A page runs in a frame that does not hold the board’s token. It is still code your agent wrote: it can load libraries from three public hosts, and send out what it shows. See <a href="/askstage/security/#page-limits">what a page can still do</a>.` },
+      { title: "Pages in a sandbox", html: `A page runs in a frame that does not hold the board’s token. It is still code your agent wrote: it can load libraries from three public hosts, and send out what it shows and what you type in it. See <a href="/askstage/security/#page-limits">what a page can still do</a>.` },
       { title: "A few cents an ask", html: 'A page costs the agent some more turns than a line in the terminal: <a href="https://github.com/MrBogomips/askstage/blob/main/docs/benchmark.md">the measurements</a> say how many, and when it is not worth it.' },
     ],
   },
@@ -353,7 +353,7 @@ Rispondi così: 1: 10, 2: 12
     facts: [
       { title: "127.0.0.1", html: 'La bacheca è in ascolto solo lì, a meno di <a href="/askstage/it/lan/">aprirla alla propria rete</a>.' },
       { title: "Nessuna connessione in uscita", html: "Da parte sua, AskStage non chiama modelli, non invia telemetria e non richiede chiavi." },
-      { title: "Pagine in una sandbox", html: `Una pagina gira in un riquadro che non ha accesso al token della bacheca. Resta comunque codice scritto dall’agente: può caricare librerie da tre host pubblici e inviare all’esterno quello che mostra. Qui è spiegato <a href="/askstage/it/security/#page-limits">cosa può ancora fare una pagina</a>.` },
+      { title: "Pagine in una sandbox", html: `Una pagina gira in un riquadro che non ha accesso al token della bacheca. Resta comunque codice scritto dall’agente: può caricare librerie da tre host pubblici e inviare all’esterno quello che mostra e quello che vi si scrive. Qui è spiegato <a href="/askstage/it/security/#page-limits">cosa può ancora fare una pagina</a>.` },
       { title: "Pochi centesimi a domanda", html: 'Una pagina costa all’agente qualche turno in più rispetto a una riga nel terminale: <a href="https://github.com/MrBogomips/askstage/blob/main/docs/benchmark.md">i benchmark</a> (in inglese) mostrano quanti e quando non ne vale la pena.' },
     ],
   },
