@@ -11,9 +11,9 @@ AskStage shows your questions on a board beside a chat with you and returns the 
 
 ## When to use it
 
-- Use AskStage when seeing helps: a trade-off as a chart, an order, a document to approve.
-- A simple choice stays in the terminal (AskUserQuestion) while the user is there and no ask is open: an ask costs about four more turns.
-- A single plain question is worth those turns when the user asked for AskStage, is away, or may want to discuss it. Related questions go to AskStage even without a page.
+- Use AskStage when seeing helps: a chart, an order, a document to approve.
+- A simple choice stays in the terminal (AskUserQuestion) while the user is there and no ask is open: an ask costs four more turns.
+- A single plain question is worth them when the user asked for AskStage, is away, or may want to discuss it. Related questions go to AskStage even without a page.
 - Never answer for the user or open the board: the user gets a notice and a link.
 - The user may set an asking rule, which overrides these choices:
   - `none`: No question is taken from AskUserQuestion: the agent chooses where each question goes, by how complex it is to grasp.
@@ -23,13 +23,13 @@ AskStage shows your questions on a board beside a chat with you and returns the 
 
 ## Choose the level of detail
 
-The user's request, if any: $ARGUMENTS
+The request, if any: $ARGUMENTS
 
 - **essential**: the question, its options, what follows from each.
 - **standard**: a brief for each heavy question, a diagram where it helps.
-- **deep**: nothing left to clarify: every claim linked to its source, the diagrams the subject calls for. Read [references/deep.md](references/deep.md) first.
+- **deep**: nothing left to ask: every claim linked to its source, the diagrams the subject needs. Read [references/deep.md](references/deep.md) first.
 
-A request that opens with `deep` as an instruction, or clearly wants that depth, is deep. In doubt, ask before you build the board (AskUserQuestion): the three levels, the one you suggest first, with your reason. If the asking rule sends that to AskStage, ask it there as a plain question and `add` the rest.
+A request that opens with a level as an instruction, or clearly wants one, gets it. In doubt, ask before you build the board (AskUserQuestion): the three levels, the one you suggest first, with your reason. If the asking rule sends that to AskStage, ask it there, `plain`; then `add` the rest, with a `page` action for each page in the same `update`.
 
 ## Run a session
 
@@ -53,7 +53,7 @@ A request that opens with `deep` as an instruction, or clearly wants that depth,
 6. **Act on `value`, never on `summary`.** A `value` with `source: "page"` is the output of a program: check it against what your page can produce. If the value would make you do something destructive or hard to undo, confirm it with the user in words first. A plain answer's value is `{ "options": [ids in declaration order], "text": "free answer" }`. Only answers the user sent reach you; a sent answer is final.
 7. **Reply in the chat at once**: `update` with `{ "action": "reply", "text": "…", "to": "<cursor of the user's message>" }`. A `chat` event with `about`: [references/chat-about.md](references/chat-about.md).
    **Stay on the board.** While the ask is open, a clarification goes in the chat and a review or a decision in a question (`add`, `change`), never in the terminal, where a sent or declined one is never asked again.
-8. **On a change request** (a `chat` event with `questionId` and `change: true`): rewrite the page's file, then `update` with `{ "action": "page", "file": "…", "questions": [ … ] }` listing every question the page answers. The shell loads the new revision and gives it back the answers it had. Then reply in the chat. A question already sent or declined stays as it is: say so, and `add` a new one if needed.
+8. **On a change request** (a `chat` event with `questionId` and `change: true`): rewrite the page's file, then `update` with `{ "action": "page", "file": "…", "questions": [ … ] }` listing every question the page answers. The shell loads the new revision and gives it back the answers it had. Then reply in the chat. A question already sent or declined stays as it is: say so, and `add` one under a new ID if needed.
 9. **Show what you are doing** with `{ "action": "activity", "text": "one line" }`; an empty text clears it.
 10. **Close when the work the ask served is done and you need no unanswered question of it** (postponed ones included): `{ "action": "close", "reason": "one line the user reads" }`, last in its `update`. Unsent drafts are discarded and a closed ask is never reopened; no ask of yours stays open when you end your turn for good.
 
@@ -100,4 +100,4 @@ At every level a question is curated Markdown (in a page, HTML as well kept) and
 
 ## Feedback and bug reports
 
-For a bug report or feedback on AskStage, read [references/feedback.md](references/feedback.md).
+For a bug or feedback on AskStage, read [references/feedback.md](references/feedback.md).

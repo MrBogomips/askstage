@@ -144,6 +144,7 @@ test("the levels of detail: deep has its own guide, and doubt is asked before th
   for (const level of ["essential", "standard", "deep"]) expect(skill).toContain(`- **${level}**:`);
   expect(skill).toContain("](references/deep.md)");
   expect(skill).toContain("In doubt, ask before you build the board");
+  expect(skill).toContain("with a `page` action for each page in the same `update`");
 });
 
 test("the feedback guide hands the draft over with the feedback action, never as an address", () => {

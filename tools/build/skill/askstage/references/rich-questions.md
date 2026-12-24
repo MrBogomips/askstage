@@ -1,6 +1,6 @@
 # Writing a heavy question
 
-A question is heavy when it rests on more than one document, weighs three or more options or constraints against each other, concerns a flow or a structure, or cannot be answered without reading something else. Write it as a brief. A light question stays short: one or two sentences and its options, annotated as below.
+A question is heavy when it rests on more than one document, weighs three or more options or constraints against each other, concerns a flow or a structure, or cannot be answered without reading something else. Write it as a brief; at the essential level, as the question, its options and what follows from each. A light question stays short: one or two sentences and its options, annotated as below.
 
 ## Annotate, at every level
 
@@ -9,7 +9,7 @@ A question is heavy when it rests on more than one document, weighs three or mor
 
   | Instead of | Write |
   |---|---|
-  | `as RFC 9110 says` | `as [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) (HTTP: which methods are safe to repeat) says` |
+  | `as RFC 9110 says` | `as [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) (HTTP: which methods can be repeated with the same effect) says` |
   | `see ADR-7` | `see [ADR-7](decisions/0007-queue.md#decision) (one queue for each tenant)` |
   | `blocked by PAY-231` | `blocked by [PAY-231](https://example.atlassian.net/browse/PAY-231) (refunds fail over 10,000 €; open)` |
 
@@ -22,7 +22,7 @@ A question is heavy when it rests on more than one document, weighs three or mor
 
 In this order: what is being decided, in one or two sentences; what constrains it, each constraint with its source; the options side by side, in a table when they are compared on the same terms; what follows from each. Then the options, short: a label and one line.
 
-- **Never a bare ID.** Every requirement, decision, risk, ticket, file or document a sentence names is a link at that point, to the section (`#req-12`) that matters. If the user would have to search for it, link it.
+- **Never a bare ID.** Every requirement, decision, risk or ticket a sentence names is a link at that point, to the section (`#req-12`) that matters; so is a file or a document, unless "How many links" above lets it go without. If the user would have to search for it, link it.
 - **Link only what the board accepts today.** In a plain question's `text` and option `description`s a link is a Markdown file, a document, a source file, or a web address. Documents: `md`, `markdown`, `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `numbers`, `pages`, `key` (a real iWork file only), and the pictures `png`, `jpg`, `jpeg`, `gif`, `webp`. Source (read beside the question, never opened in an application): `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql`. A source file is refused when a segment of its path starts with `.`, when it is a lock file, or when a segment is named for a secret (secret, credential, password, passwd, tfvars, service account, admin SDK; `env` in a `json`, `yaml` or `toml` name): name such a file in words. End a target with `:12` or `:12-25`, as `src/retry.ts:40-58`, to point at lines of a Markdown file or a source file: at most 500 lines, never with a `#` anchor. If there is nothing to link, say what it is in words instead of citing a code.
 - **Never a code span for a file.** `` `epics.md`:548 `` is text the user has to look for; `[epics, line 548](specs/epics.md:548)` opens it. An identifier in a code span is fine only when it is code, not a reference.
 - **Link, do not copy.** Quote at most the few lines the decision turns on; the rest stays in the document, one click away. Cite the narrowest part that holds: a section, not the file.
