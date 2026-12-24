@@ -1,5 +1,5 @@
 // The AskStage user documentation on the MrBogomips site harness. The URL, base path, languages,
-// mark and inks come from the site's entry ("askstage") in the governed-site registry of
+// colour and texts come from the site's entry ("askstage") in the governed-site registry of
 // @mrbogomips/seo; the site adds its title, sidebar and edit link.
 import { defineSiteConfig } from "@mrbogomips/theme";
 
