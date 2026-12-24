@@ -1,0 +1,110 @@
+/*
+ * The home of AskStage: what every section shares, and the opening. The type, the colours of the room, the line and the
+ * controls come from the packages; here is only the composition.
+ */
+
+/* a drawing made for one width */
+.only-s, .only-sm, .only-l, .only-ml { display: none !important; }
+@media (max-width: 599px) { .only-s { display: block !important; } }
+@media (max-width: 1099px) { .only-sm { display: block !important; } }
+@media (min-width: 1100px) { .only-l { display: block !important; } }
+@media (min-width: 600px) { .only-ml { display: block !important; } }
+
+/* what only a script can do is not offered without one */
+html:not(.js) .home .js-only { display: none; }
+
+.home { overflow-x: clip; }
+.home .fig { height: auto; overflow: visible; }
+.home [id] { scroll-margin-top: calc(var(--hdr) + var(--s-4)); }
+.home .h { font-size: var(--fs-display-2); font-weight: 400; letter-spacing: -0.035em; line-height: 1.03; text-wrap: balance; }
+.home .lead { font-size: var(--fs-lead); line-height: 1.45; text-wrap: pretty; color: var(--ink-2); }
+.home .on-wall .lead, .home .on-wall.start .lead { color: var(--chalk-2); }
+.head { display: grid; gap: var(--s-5); margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+@media (min-width: 900px) { .head { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); column-gap: var(--s-7); align-items: end; } }
+
+/* ---------- a page of the agent: a square sheet, with the board's line above it ---------- */
+.phead { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; min-height: 2rem; font-size: var(--fs-small); color: var(--ink-2); }
+.phead__state { font-weight: 650; color: var(--ink); }
+.phead__state::before, .rev__state > [data-state]::before { content: ""; display: inline-block; width: .7rem; height: .7rem; margin-right: .45rem; vertical-align: -.03rem; border: 2px solid var(--ink-3); border-radius: 50%; }
+:is(.phead, .rev) [data-state="ready"]::before { border-color: var(--ink); background: var(--signal); }
+:is(.phead, .rev) [data-state="sent"]::before { border-color: var(--ink); background: var(--ink); }
+:is(.phead, .rev) [data-state="postponed"]::before { border-style: dotted; }
+.phead__act { display: flex; gap: .4rem; margin-left: auto; }
+.home .mini[disabled] { opacity: .42; pointer-events: none; }
+.ptitle { font: 400 var(--fs-display-3)/1.08 var(--font-display); letter-spacing: -0.03em; text-wrap: balance; }
+
+/* a thing to press beside a drawing */
+.chip { min-height: 2.375rem; padding: .3rem 1rem; border: 1px solid var(--rule-2); border-radius: var(--r-press); font-size: var(--fs-small); font-weight: 500; text-align: left; transition: background var(--t-press), color var(--t-press), border-color var(--t-press); }
+.chip:hover { background: var(--tint); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+.chip[disabled] { opacity: .42; cursor: default; background: none; }
+
+/* the way to the review, once there is something to send */
+.home .pill { position: fixed; z-index: 30; right: var(--gutter); bottom: var(--s-5); outline: 3px solid var(--ground); transition: opacity var(--t-state), visibility var(--t-state); }
+.home .pill[hidden] { display: none; }
+.home .pill.is-away { opacity: 0; visibility: hidden; }
+
+@media (min-width: 1100px) { .home .pill { right: auto; left: max(var(--gutter), (100vw - var(--page)) / 2); } }
+
+/* ---------- the opening ---------- */
+.open [data-answered] { transition: opacity var(--t-state); }
+.js .open:not(.is-answered) [data-answered] { opacity: 0; }
+.open { position: relative; background: var(--wall); color: var(--chalk); overflow: hidden; view-transition-name: room; }
+.open__in { position: relative; display: grid; }
+.open__title { font: 400 clamp(2rem, 11.2vw, 4.75rem)/1 var(--font-display); letter-spacing: -0.04em; white-space: nowrap; }
+.open__title span { display: block; }
+.open__say { display: grid; gap: var(--s-5); align-content: start; padding-top: clamp(2rem, 5vw, 4rem); }
+.open__lead { max-width: 33rem; font-size: var(--fs-lead); line-height: 1.45; }
+.open__act { display: flex; flex-wrap: wrap; gap: .75rem; }
+.open__meta { font-size: var(--fs-small); color: var(--chalk-2); }
+.open__page { background: var(--ground); }
+.open__top { display: grid; gap: var(--s-4); align-content: start; color: var(--ink); }
+.open__ctl { display: grid; gap: var(--s-4) var(--s-5); align-items: end; color: var(--ink); }
+.figures { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-7); }
+.figures > div { display: flex; flex-direction: column-reverse; flex: 1 1 10rem; justify-content: flex-end; }
+.figures dd { font: 400 var(--fs-display-2)/1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.figures dt { margin-top: .4rem; max-width: 17rem; font-size: var(--fs-small); line-height: 1.35; color: var(--ink-2); }
+.home .fig__t--foot { font-size: 14px; }
+
+.slide { display: grid; gap: .5rem; font-size: var(--fs-small); font-weight: 500; }
+.slide > span { display: flex; justify-content: space-between; gap: 1rem; }
+.slide output { font-variant-numeric: tabular-nums; font-weight: 650; }
+.slide input { appearance: none; width: 100%; height: 2rem; margin: 0; background: none; cursor: grab; }
+.slide input:active { cursor: grabbing; }
+.slide input::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--line); }
+.slide input::-moz-range-track { height: 6px; border-radius: 6px; background: var(--line); }
+.slide input::-webkit-slider-thumb { appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 5px solid var(--line); border-radius: 50%; background: var(--ground); }
+.slide input::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; border: 5px solid var(--line); border-radius: 50%; background: var(--ground); }
+.slide input[disabled] { opacity: .5; cursor: default; }
+
+@media (max-width: 1099px) {
+  .open__in { grid-template-columns: minmax(0, 1fr); }
+  .open__in > * { grid-column: 1; }
+  .open__say { grid-row: 1; }
+  .open__mark { grid-row: 2; max-width: 390px; margin-top: var(--s-5); }
+  .open__page { grid-area: 3 / 1 / 6 / 2; margin-inline: calc(-1 * var(--gutter)); }
+  .open__top { grid-row: 3; padding-top: var(--s-5); }
+  .open__chart { grid-row: 4; padding-block: var(--s-6) var(--s-4); }
+  .open__chart svg { max-width: 640px; }
+  .open__ctl { grid-row: 5; padding-bottom: var(--s-7); }
+  .open__ctl .btn { justify-self: start; }
+}
+@media (min-width: 600px) and (max-width: 1099px) {
+  .open__ctl { grid-template-columns: 1fr 1fr auto; }
+  .open__down { --fw: 4 !important; }
+  .open__down .fig__t--foot { font-size: 9px; }
+}
+
+/* Without the controls the drawing still needs the room under its line. */
+html:not(.js) .open__in { padding-bottom: 7rem; }
+
+/* On a wide screen one drawing crosses both: the question mark on the wall, the staircase on the page. */
+@media (min-width: 1100px) {
+  .open__in { grid-template-columns: minmax(0, 640fr) minmax(0, 680fr); grid-template-rows: auto auto auto; }
+  .open__title { font-size: clamp(3.2rem, 4.9vw, 4.6rem); }
+  .open__say { position: relative; z-index: 1; grid-area: 1 / 1; padding-top: var(--s-7); padding-right: var(--s-7); }
+  .open__page { grid-area: 1 / 2 / 4 / 3; margin-right: calc(-1 * max(var(--gutter), (100vw - var(--page)) / 2)); }
+  .open__top { grid-area: 1 / 2; padding: var(--s-7) 0 0 var(--s-7); gap: var(--s-5); }
+  .open__chart { grid-area: 2 / 1 / 3 / 3; margin-top: max(-9vw, -8.25rem); }
+  .open__ctl { grid-area: 3 / 2; grid-template-columns: 1fr 1fr auto; padding: var(--s-4) 0 var(--s-6) var(--s-7); }
+}

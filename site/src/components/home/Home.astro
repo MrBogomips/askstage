@@ -1,0 +1,39 @@
+---
+// The home of AskStage: a session with the reader. The page asks three questions as an agent would on the board, each on a
+// page of its own, and the reader answers, postpones, asks for a change and sends. One line runs through it.
+import "./home.css";
+import "./sections.css";
+import Boards from "./Boards.astro";
+import Evidence from "./Evidence.astro";
+import Local from "./Local.astro";
+import Opening from "./Opening.astro";
+import Send from "./Send.astro";
+import Start from "./Start.astro";
+import Talk from "./Talk.astro";
+import Terminal from "./Terminal.astro";
+import { HOME, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const { page, send } = HOME[lang];
+---
+
+<div class="bleed home" data-ask-home data-states={JSON.stringify(page.states)} data-send-labels={JSON.stringify(send.send)}>
+  <Opening lang={lang} />
+  <Terminal lang={lang} />
+  <Evidence lang={lang} />
+  <Talk lang={lang} />
+  <Send lang={lang} />
+  <Boards lang={lang} />
+  <Local lang={lang} />
+  <Start lang={lang} />
+  <a class="btn pill js-only" href="#send" data-pill data-parity-ignore hidden><span>{page.pill} (<span data-pill-count>0</span>)</span></a>
+</div>
+
+<script>
+  import { initHome } from "./play";
+  initHome();
+</script>

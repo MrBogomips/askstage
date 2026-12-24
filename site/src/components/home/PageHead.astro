@@ -1,0 +1,21 @@
+---
+// The line above an agent's page, as on the board: which question it is, its state, and the two ways not to answer.
+import { HOME, type Lang, type QuestionId, QUESTIONS } from "./text";
+
+interface Props {
+  lang: Lang;
+  question: QuestionId;
+}
+
+const { lang, question } = Astro.props;
+const { page } = HOME[lang];
+---
+
+<div class="phead">
+  <span class="phead__q">{lang === "it" ? "D" : "Q"}{QUESTIONS.indexOf(question) + 1} · {page.by}</span>
+  <span class="phead__state js-only" data-state-of={question} aria-live="polite" data-parity-ignore></span>
+  <span class="phead__act js-only" data-parity-panel>
+    <button type="button" class="mini" data-postpone={question}>{page.postpone}</button>
+    <button type="button" class="mini" data-decline={question}>{page.decline}</button>
+  </span>
+</div>

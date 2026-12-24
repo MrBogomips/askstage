@@ -1,0 +1,51 @@
+---
+// The second question: a flow whose steps open the lines of code they cite, beside it. Without scripts the page shows the
+// step the opening of the scene is on, and both variants in words.
+import PageHead from "./PageHead.astro";
+import { flowScene, STEPS, type Variant } from "./scenes";
+import { CITED, SOURCE, SOURCE_FILE, SOURCE_FROM, SPEC_FILE } from "./source";
+import { HOME, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const { evidence: t, page } = HOME[lang];
+const VARIANTS: readonly Variant[] = ["inline", "deferred"];
+const [head, ...rows] = t.specRows;
+---
+
+<section class="evi" id="risk" aria-labelledby="h-evi">
+  <div class="wrap">
+    <header class="head on-wall"><h2 class="h" id="h-evi">{t.title}</h2><p class="lead">{t.text}</p></header>
+    <div class="evi__page" data-evidence data-variant="inline" data-at="risk" data-cited={JSON.stringify(CITED)}>
+        <PageHead lang={lang} question="risk" />
+        <h3 class="ptitle" id="q-risk">{t.question}</h3>
+        <Fragment set:html={flowScene(t, "wide")} />
+        <Fragment set:html={flowScene(t, "narrow")} />
+        <div class="evi__steps js-only" role="group" aria-label={t.press} data-parity-panel>
+          {STEPS.map((step) => <button type="button" class="chip" data-cite={step} aria-pressed={String(step === "risk")}>{t.steps[step]}</button>)}
+          <button type="button" class="chip" data-cite="spec" aria-pressed="false">{t.spec}</button>
+        </div>
+      <div class="evi__ref">
+        <p class="ref__name"><code data-ref-name translate="no">{SOURCE_FILE}:{CITED.risk}</code><span>{t.cited}</span></p>
+        <pre class="ref__code" data-language="ts" tabindex="0" role="region" aria-label={SOURCE_FILE} translate="no" data-ref="code" data-parity-panel><code>{SOURCE.map((line, i) => <span class="ref__l" data-l={SOURCE_FROM + i}>{line || " "}</span>)}</code></pre>
+        <div class="ref__spec" data-ref="spec" data-parity-panel data-file={SPEC_FILE}>
+          <p>{t.specText}</p>
+          <div class="ref__table" tabindex="0" role="region" aria-label={t.spec}><table><thead><tr>{head!.map((cell) => <th scope="col">{cell}</th>)}</tr></thead><tbody>{rows.map((row) => <tr>{row.map((cell) => <td>{cell}</td>)}</tr>)}</tbody></table></div>
+        </div>
+      </div>
+        <div class="evi__vars" role="group" aria-label={t.choose}>
+          {VARIANTS.map((variant) => (
+            <button type="button" class="var" data-variant={variant} data-summary={t.variants[variant].summary} aria-pressed={String(variant === "inline")}>
+              <strong>{t.variants[variant].name}</strong>
+              <span><b>{t.variants[variant].time}</b> {t.timeLabel}</span>
+              <span><b>{t.variants[variant].fraud}</b> {t.variants[variant].fraudNote}</span>
+            </button>
+          ))}
+        </div>
+        <p class="evi__go js-only" data-parity-panel><button type="button" class="btn" data-confirm="risk">{page.confirm}</button></p>
+    </div>
+  </div>
+</section>

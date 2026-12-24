@@ -1,0 +1,41 @@
+---
+// The real thing: boards captured from the released version, each with the sentence that asks for it.
+import { Picture } from "astro:assets";
+import { ARROW } from "@mrbogomips/components/line";
+import plainDark from "../../assets/screenshots/plain-dark.png";
+import plainLight from "../../assets/screenshots/plain-light.png";
+import roadmapDark from "../../assets/screenshots/roadmap-dark.png";
+import roadmapLight from "../../assets/screenshots/roadmap-light.png";
+import sourceDark from "../../assets/screenshots/sequence-source-dark.png";
+import sourceLight from "../../assets/screenshots/sequence-source-light.png";
+import specDark from "../../assets/screenshots/markdown-dark.png";
+import specLight from "../../assets/screenshots/markdown-light.png";
+import { HOME, type Lang, urlOf } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = HOME[lang].boards;
+const SHOTS = { roadmap: [roadmapDark, roadmapLight], source: [sourceDark, sourceLight], spec: [specDark, specLight], plain: [plainDark, plainLight] } as const;
+const shared = { formats: ["avif", "webp"], fallbackFormat: "jpg", widths: [780, 1320, 2200], sizes: "(min-width: 90rem) 1320px, 95vw" } as const;
+---
+
+<section class="boards" id="boards" aria-labelledby="h-boards" data-boards>
+  <div class="wrap">
+    <header class="head"><h2 class="h" id="h-boards">{t.title}</h2><p class="lead">{t.text}</p></header>
+    <div class="pick boards__pick js-only" role="group" aria-label={t.choose} data-parity-panel>
+      {t.items.map(({ id, tab }, i) => <button type="button" data-board={id} aria-pressed={String(i === 0)}>{tab}</button>)}
+    </div>
+    {t.items.map(({ id, prompt, caption, alt }, i) => (
+      <figure class:list={["board", i === 0 && "is-on"]} data-board-of={id} data-parity-panel>
+        {prompt && <p class="board__prompt" translate="no"><code>{prompt}</code></p>}
+        <div class="board__dark"><Picture {...shared} src={SHOTS[id][0]} alt={alt} /></div>
+        <div class="board__light"><Picture {...shared} src={SHOTS[id][1]} alt={alt} /></div>
+        <figcaption>{caption}</figcaption>
+      </figure>
+    ))}
+    <p class="boards__more"><a href={urlOf(lang, "prompts/")}>{t.more}<Fragment set:html={ARROW} /></a>{t.note && <span>{t.note}</span>}</p>
+  </div>
+</section>

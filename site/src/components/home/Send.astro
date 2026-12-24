@@ -1,0 +1,58 @@
+---
+// The review and the one Send: what the reader answered above, and the events the agent gets. Without scripts it shows a
+// session already sent, with the answers the pages open on.
+import { answerEvent, eventsText, type Answer } from "./session";
+import { START } from "./rollout";
+import { sessionScene } from "./scenes";
+import { fill, HOME, type Lang, type QuestionId, QUESTIONS } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const text = HOME[lang];
+const t = text.send;
+const EXAMPLE: Readonly<Record<QuestionId, Answer & { readonly question: string }>> = {
+  rollout: { question: text.opening.question, value: { percentPerWave: START.percent, hoursBetweenWaves: START.hours }, summary: fill(text.opening.summary, { percent: START.percent, hours: START.hours }) },
+  risk: { question: text.evidence.question, value: "inline", summary: text.evidence.variants.inline.summary },
+  retry: { question: text.talk.question, value: { policy: "backoff" }, summary: text.talk.policies.backoff.summary },
+};
+---
+
+<section class="send" id="send" aria-labelledby="h-send" data-send data-sent-one={t.sent[0]} data-sent-many={t.sent[1]}>
+  <div class="wrap send__in">
+    <header class="send__say on-wall">
+      <h2 class="h" id="h-send">{t.title}</h2>
+      <p class="lead">{t.text}</p>
+    </header>
+    <div class="send__page">
+      <h3 class="ptitle" id="review">{t.review}</h3>
+      <ol class="rev">
+        {QUESTIONS.map((id, i) => (
+          <li class="rev__row" data-row={id}>
+            <span class="rev__n">{lang === "it" ? "D" : "Q"}{i + 1}</span>
+            <div class="rev__what">
+              <p class="rev__q"><a href={`#${id}`}>{EXAMPLE[id].question}</a></p>
+              <p class="rev__none js-only" data-row-none data-parity-ignore>{t.empty}</p>
+              <p class="rev__sum" data-row-summary data-parity-panel>{EXAMPLE[id].summary}</p>
+              <details data-row-value data-parity-panel><summary>{t.value}</summary><code translate="no" data-value>{JSON.stringify(EXAMPLE[id].value)}</code></details>
+            </div>
+            <span class="rev__state js-only" data-parity-ignore><span data-state-of={id}></span><a class="mini" href={`#${id}`}>{t.answer}</a></span>
+          </li>
+        ))}
+      </ol>
+      <p class="send__act js-only" data-parity-ignore><button type="button" class="btn" data-send-all disabled>{t.send[0]}</button><button type="button" class="linkish send__again" data-again hidden>{t.again}</button></p>
+    </div>
+  </div>
+  <div class="session on-wall">
+    <div class="wrap">
+      <Fragment set:html={sessionScene("across", t.scene)} />
+      <Fragment set:html={sessionScene("down", t.scene)} />
+    </div>
+  </div>
+  <div class="wrap got on-wall" data-got data-parity-panel>
+    <div class="got__say"><h3 class="got__h" id="received">{t.receives}</h3><p class="got__count js-only" data-count aria-live="polite" data-parity-ignore></p><p>{t.receivesNote}</p></div>
+    <pre class="got__json" data-language="json" tabindex="0" role="region" aria-label={t.receives} translate="no"><code data-events>{eventsText(QUESTIONS.map((id) => answerEvent(id, EXAMPLE[id])))}</code></pre>
+  </div>
+</section>

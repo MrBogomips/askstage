@@ -1,0 +1,23 @@
+---
+// What the question of the opening is without a page: the friction the tool takes away.
+import { START } from "./rollout";
+import { fill, HOME, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const t = HOME[Astro.props.lang].terminal;
+---
+
+<section class="term" aria-labelledby="h-term">
+  <div class="wrap term__in">
+    <pre class="term__box" data-language="text" tabindex="0" role="region" aria-label={t.label} translate="no"><code>{t.lines}
+<b>&gt; <span data-reply data-format={t.reply}>{fill(t.reply, { percent: START.percent, hours: START.hours })}</span></b></code></pre>
+    <div class="term__say">
+      <h2 class="h" id="h-term">{t.title}</h2>
+      <p class="lead">{t.text}</p>
+      <p>{t.aside}</p>
+    </div>
+  </div>
+</section>

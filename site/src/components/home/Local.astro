@@ -1,0 +1,22 @@
+---
+// The first doubt: where the questions go, what a page can do, and what it costs.
+import { localScene } from "./scenes";
+import { HOME, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const t = HOME[Astro.props.lang].local;
+---
+
+<section class="local" id="local" aria-labelledby="h-local">
+  <div class="wrap local__in">
+    <header class="local__say"><h2 class="h" id="h-local">{t.title}</h2><p class="lead">{t.text}</p></header>
+    <Fragment set:html={localScene(t, "wide")} />
+    <Fragment set:html={localScene(t, "narrow")} />
+    <dl class="facts">
+      {t.facts.map(({ title, html }) => <div><dt>{title}</dt><dd set:html={html} /></div>)}
+    </dl>
+  </div>
+</section>
