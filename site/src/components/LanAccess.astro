@@ -1,10 +1,10 @@
 ---
 // The board with LAN access on (LAN page): the board listens on loopback for this machine's browser and
-// on the address you set for a device on your network; that second path, dashed, is unencrypted.
+// on the address you set for a device on your network; that second path, the hot edge, is unencrypted.
+import DiagramArrow from "@mrbogomips/components/DiagramArrow.astro";
+import DiagramBox from "@mrbogomips/components/DiagramBox.astro";
+import DiagramFrame from "@mrbogomips/components/DiagramFrame.astro";
 import { pickLabels } from "@mrbogomips/components";
-import StageFigure from "./stage/StageFigure.astro";
-import StageNode from "./stage/StageNode.astro";
-import StageArrow from "./stage/StageArrow.astro";
 
 interface Props {
   lang: "en" | "it";
@@ -34,12 +34,11 @@ const TEXT = {
 const { lang } = Astro.props;
 const t = pickLabels(TEXT, lang, "LanAccess");
 ---
-<StageFigure title={t.title} description={t.desc} width={640} height={196} lang={lang} id={`as-lan-${lang}`}>
+<DiagramFrame title={t.title} description={t.desc} width={640} height={196} number={1} lang={lang} id={`as-lan-${lang}`}>
+  <DiagramArrow points={[[200, 86], [300, 86], [300, 46], [400, 46]]} />
+  <DiagramArrow points={[[200, 110], [300, 110], [300, 150], [400, 150]]} hot label={{ x: 350, y: 140, text: t.unencrypted }} />
 
-  <StageNode x={20} y={70} w={180} h={56} title={t.board} detail={t.boardDetail} main />
-  <StageNode x={400} y={18} w={230} h={56} title="127.0.0.1" detail={t.local} mono />
-  <StageNode x={400} y={122} w={230} h={56} title="192.168.1.20" detail={t.lan} mono ink={3} />
-
-  <StageArrow points={[[200, 86], [300, 86], [300, 46], [400, 46]]} headless />
-  <StageArrow points={[[200, 110], [300, 110], [300, 150], [400, 150]]} dashed label={{ x: 350, y: 140, text: t.unencrypted }} />
-</StageFigure>
+  <DiagramBox x={20} y={70} w={180} h={56} title={t.board} detail={t.boardDetail} main />
+  <DiagramBox x={400} y={18} w={230} h={56} title="127.0.0.1" detail={t.local} ink={2} />
+  <DiagramBox x={400} y={122} w={230} h={56} title="192.168.1.20" detail={t.lan} />
+</DiagramFrame>

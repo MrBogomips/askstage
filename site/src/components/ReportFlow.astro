@@ -1,10 +1,10 @@
 ---
 // Reporting from the board (contributing page): from the Help menu to the Issue you decide to post, in
 // two rows; the hot edge is the step from the draft you edited to GitHub, and AskStage sends nothing.
+import DiagramArrow from "@mrbogomips/components/DiagramArrow.astro";
+import DiagramBox from "@mrbogomips/components/DiagramBox.astro";
+import DiagramFrame from "@mrbogomips/components/DiagramFrame.astro";
 import { pickLabels } from "@mrbogomips/components";
-import StageFigure from "./stage/StageFigure.astro";
-import StageNode from "./stage/StageNode.astro";
-import StageArrow from "./stage/StageArrow.astro";
 
 interface Props {
   lang: "en" | "it";
@@ -43,18 +43,17 @@ const { lang } = Astro.props;
 const t = pickLabels(TEXT, lang, "ReportFlow");
 const H = 56;
 ---
-<StageFigure title={t.title} description={t.desc} width={680} height={196} lang={lang} id={`as-report-${lang}`}>
-  <StageArrow points={[[186, 50], [236, 50]]} />
-  <StageArrow points={[[436, 50], [476, 50]]} />
-  <StageArrow points={[[574, 78], [574, 128]]} hot />
+<DiagramFrame title={t.title} description={t.desc} width={680} height={196} number={1} lang={lang} id={`as-report-${lang}`}>
+  <DiagramArrow points={[[186, 50], [236, 50]]} />
+  <DiagramArrow points={[[436, 50], [476, 50]]} />
+  <DiagramArrow points={[[574, 78], [574, 128]]} hot />
+  <DiagramArrow points={[[476, 156], [436, 156]]} />
 
-  <StageNode x={10} y={22} w={176} h={H} title={t.help} detail={t.helpDetail} />
-  <StageNode x={236} y={22} w={200} h={H} title={t.chat} detail={t.chatDetail} />
-  <StageNode x={476} y={22} w={196} h={H} title={t.draft} detail={t.draftDetail} ink={2} />
-  <StageNode x={476} y={128} w={196} h={H} title="Continue on GitHub" detail={t.githubDetail} mono />
-  <StageNode x={236} y={128} w={200} h={H} title={t.post} shape="round" main />
+  <DiagramBox x={10} y={22} w={176} h={H} title={t.help} detail={t.helpDetail} ink={2} />
+  <DiagramBox x={236} y={22} w={200} h={H} title={t.chat} detail={t.chatDetail} ink={2} />
+  <DiagramBox x={476} y={22} w={196} h={H} title={t.draft} detail={t.draftDetail} />
+  <DiagramBox x={476} y={128} w={196} h={H} title="Continue on GitHub" detail={t.githubDetail} ink={2} />
+  <DiagramBox x={236} y={128} w={200} h={H} title={t.post} main />
 
-  <text class="as-muted" x="216" y="161" font-size="12.5" text-anchor="end">{t.nothing}</text>
-
-  <StageArrow points={[[476, 156], [436, 156]]} />
-</StageFigure>
+  <text class="mb-dg-tag" x="216" y="161" text-anchor="end">{t.nothing}</text>
+</DiagramFrame>

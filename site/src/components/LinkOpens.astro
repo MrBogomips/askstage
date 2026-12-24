@@ -1,10 +1,10 @@
 ---
 // What a link opens (links page): the agent declares it, it shows in the Links dialog or as a citation,
 // and nothing opens until you press it, the main node; then each kind opens in its own place.
+import DiagramArrow from "@mrbogomips/components/DiagramArrow.astro";
+import DiagramBox from "@mrbogomips/components/DiagramBox.astro";
+import DiagramFrame from "@mrbogomips/components/DiagramFrame.astro";
 import { pickLabels } from "@mrbogomips/components";
-import StageFigure from "./stage/StageFigure.astro";
-import StageNode from "./stage/StageNode.astro";
-import StageArrow from "./stage/StageArrow.astro";
 
 interface Props {
   lang: "en" | "it";
@@ -44,19 +44,19 @@ const TEXT = {
 const { lang } = Astro.props;
 const t = pickLabels(TEXT, lang, "LinkOpens");
 const OUT = { x: 454, w: 216, h: 56 };
-const mid = 136;
+const MID = 136;
 ---
-<StageFigure title={t.title} description={t.desc} width={680} height={260} lang={lang} id={`as-links-${lang}`}>
-  <StageArrow points={[[115, 64], [115, 108]]} />
-  <StageArrow points={[[210, mid], [250, mid]]} hot />
-  <StageArrow points={[[400, mid], [424, mid], [424, 58], [OUT.x, 58]]} />
-  <StageArrow points={[[400, mid], [OUT.x, mid]]} />
-  <StageArrow points={[[400, mid], [424, mid], [424, 214], [OUT.x, 214]]} />
+<DiagramFrame title={t.title} description={t.desc} width={680} height={260} number={1} lang={lang} id={`as-links-${lang}`}>
+  <DiagramArrow points={[[115, 64], [115, 108]]} />
+  <DiagramArrow points={[[210, MID], [250, MID]]} hot />
+  <DiagramArrow points={[[400, MID], [424, MID], [424, 58], [OUT.x, 58]]} />
+  <DiagramArrow points={[[400, MID], [OUT.x, MID]]} />
+  <DiagramArrow points={[[400, MID], [424, MID], [424, 214], [OUT.x, 214]]} />
 
-  <StageNode x={10} y={20} w={210} h={44} title={t.agent} />
-  <StageNode x={20} y={108} w={190} h={56} title={t.list} detail={t.listDetail} mono />
-  <StageNode x={250} y={98} w={150} h={76} title={t.you} shape="diamond" main />
-  <StageNode x={OUT.x} y={30} w={OUT.w} h={OUT.h} title={t.web} detail={t.webDetail} />
-  <StageNode x={OUT.x} y={108} w={OUT.w} h={OUT.h} title={t.read} detail={t.readDetail} ink={2} />
-  <StageNode x={OUT.x} y={186} w={OUT.w} h={OUT.h} title={t.app} detail={t.appDetail} />
-</StageFigure>
+  <DiagramBox x={10} y={20} w={210} h={44} title={t.agent} ink={2} />
+  <DiagramBox x={20} y={108} w={190} h={56} title={t.list} detail={t.listDetail} ink={2} />
+  <DiagramBox x={250} y={98} w={150} h={76} title={t.you} shape="diamond" main />
+  <DiagramBox x={OUT.x} y={30} w={OUT.w} h={OUT.h} title={t.web} detail={t.webDetail} />
+  <DiagramBox x={OUT.x} y={108} w={OUT.w} h={OUT.h} title={t.read} detail={t.readDetail} />
+  <DiagramBox x={OUT.x} y={186} w={OUT.w} h={OUT.h} title={t.app} detail={t.appDetail} />
+</DiagramFrame>

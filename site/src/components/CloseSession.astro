@@ -1,10 +1,10 @@
 ---
 // Closing the session yourself (closing page): Close session closes at once with no answer ready;
 // otherwise a dialog offers three ways out, and Send and close, the hot edge, is the one that keeps them.
+import DiagramArrow from "@mrbogomips/components/DiagramArrow.astro";
+import DiagramBox from "@mrbogomips/components/DiagramBox.astro";
+import DiagramFrame from "@mrbogomips/components/DiagramFrame.astro";
 import { pickLabels } from "@mrbogomips/components";
-import StageFigure from "./stage/StageFigure.astro";
-import StageNode from "./stage/StageNode.astro";
-import StageArrow from "./stage/StageArrow.astro";
 
 interface Props {
   lang: "en" | "it";
@@ -37,22 +37,21 @@ const { lang } = Astro.props;
 const t = pickLabels(TEXT, lang, "CloseSession");
 const OPT = { x: 370, w: 222 };
 ---
-<StageFigure title={t.title} description={t.desc} width={680} height={286} lang={lang} id={`as-close-${lang}`}>
-  <StageArrow points={[[146, 62], [176, 62]]} />
-  <StageArrow points={[[370, 62], [520, 62]]} label={{ x: 445, y: 52, text: t.no }} />
-  <StageArrow points={[[273, 102], [273, 176]]} label={{ x: 285, y: 144, text: t.yes, anchor: "start" }} />
-  <StageArrow points={[[348, 196], [354, 196], [354, 140], [OPT.x, 140]]} />
-  <StageArrow points={[[348, 196], [OPT.x, 196]]} />
-  <StageArrow points={[[348, 196], [354, 196], [354, 252], [OPT.x, 252]]} />
+<DiagramFrame title={t.title} description={t.desc} width={680} height={286} number={1} lang={lang} id={`as-close-${lang}`}>
+  <DiagramArrow points={[[146, 62], [176, 62]]} />
+  <DiagramArrow points={[[370, 62], [520, 62]]} label={{ x: 445, y: 52, text: t.no }} />
+  <DiagramArrow points={[[273, 102], [273, 176]]} label={{ x: 285, y: 144, text: t.yes, anchor: "start" }} />
+  <DiagramArrow points={[[348, 196], [358, 196], [358, 140], [OPT.x, 140]]} />
+  <DiagramArrow points={[[348, 196], [OPT.x, 196]]} />
+  <DiagramArrow points={[[348, 196], [358, 196], [358, 252], [OPT.x, 252]]} />
+  <DiagramArrow points={[[OPT.x + OPT.w, 196], [608, 196], [608, 84]]} />
+  <DiagramArrow points={[[OPT.x + OPT.w, 252], [646, 252], [646, 84]]} hot />
 
-  <StageNode x={6} y={40} w={140} h={44} title={t.close} mono />
-  <StageNode x={176} y={22} w={194} h={80} title={t.ready} shape="diamond" />
-  <StageNode x={198} y={176} w={150} h={40} title={t.dialog} />
-  <StageNode x={OPT.x} y={120} w={OPT.w} h={40} title="Cancel" mono />
-  <StageNode x={OPT.x} y={176} w={OPT.w} h={40} title="Close without sending" mono />
-  <StageNode x={OPT.x} y={232} w={OPT.w} h={40} title="Send and close" mono ink={2} />
-  <StageNode x={520} y={40} w={150} h={44} title={t.closed} main />
-
-  <StageArrow points={[[OPT.x + OPT.w, 196], [608, 196], [608, 84]]} />
-  <StageArrow points={[[OPT.x + OPT.w, 252], [646, 252], [646, 84]]} hot />
-</StageFigure>
+  <DiagramBox x={6} y={40} w={140} h={44} title={t.close} ink={2} />
+  <DiagramBox x={176} y={22} w={194} h={80} title={t.ready} shape="diamond" />
+  <DiagramBox x={186} y={176} w={162} h={40} title={t.dialog} ink={2} />
+  <DiagramBox x={OPT.x} y={120} w={OPT.w} h={40} title="Cancel" ink={3} />
+  <DiagramBox x={OPT.x} y={176} w={OPT.w} h={40} title="Close without sending" ink={2} />
+  <DiagramBox x={OPT.x} y={232} w={OPT.w} h={40} title="Send and close" ink={2} />
+  <DiagramBox x={520} y={40} w={150} h={44} title={t.closed} main />
+</DiagramFrame>

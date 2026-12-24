@@ -1,10 +1,10 @@
 ---
 // The states of a question (answering page): open, ready and postponed in one group, since Decline and
 // the session's close leave from any of the three; Send, the hot edge, is the one way to Sent.
+import DiagramArrow from "@mrbogomips/components/DiagramArrow.astro";
+import DiagramBox from "@mrbogomips/components/DiagramBox.astro";
+import DiagramFrame from "@mrbogomips/components/DiagramFrame.astro";
 import { pickLabels } from "@mrbogomips/components";
-import StageFigure from "./stage/StageFigure.astro";
-import StageNode from "./stage/StageNode.astro";
-import StageArrow from "./stage/StageArrow.astro";
 
 interface Props {
   lang: "en" | "it";
@@ -48,25 +48,24 @@ const TEXT = {
 const { lang } = Astro.props;
 const t = pickLabels(TEXT, lang, "QuestionStates");
 ---
-<StageFigure title={t.title} description={t.desc} width={680} height={316} lang={lang} id={`as-states-${lang}`}>
-  <rect class="as-group" x="44" y="30" width="404" height="214" />
-  <text class="as-tag" x="56" y="234" font-size="11.5">{t.group}</text>
+<DiagramFrame title={t.title} description={t.desc} width={680} height={316} number={1} lang={lang} id={`as-states-${lang}`}>
+  <rect class="mb-dg-group" x="44" y="30" width="404" height="214" />
+  <text class="mb-dg-tag" x="56" y="234">{t.group}</text>
 
-  <circle class="as-start" cx="22" cy="78" r="6" />
-  <StageArrow points={[[28, 78], [64, 78]]} />
+  <circle class="mb-dg-dot" cx="22" cy="78" r="6" />
+  <DiagramArrow points={[[28, 78], [64, 78]]} />
+  <DiagramArrow points={[[180, 78], [264, 78]]} label={{ x: 222, y: 68, text: t.answer }} />
+  <DiagramArrow points={[[122, 100], [122, 192], [158, 192]]} label={{ x: 114, y: 150, text: t.postpone, anchor: "end" }} />
+  <DiagramArrow points={[[282, 100], [282, 170]]} label={{ x: 274, y: 140, text: t.postpone, anchor: "end" }} />
+  <DiagramArrow points={[[308, 192], [360, 192], [360, 100]]} label={{ x: 368, y: 150, text: t.answer, anchor: "start" }} />
+  <DiagramArrow points={[[424, 78], [508, 78]]} hot label={{ x: 480, y: 66, text: t.send }} />
+  <DiagramArrow points={[[448, 172], [508, 172]]} label={{ x: 480, y: 160, text: t.decline }} />
+  <DiagramArrow points={[[260, 244], [260, 278], [508, 278]]} label={{ x: 386, y: 270, text: t.closes }} />
 
-  <StageArrow points={[[180, 78], [264, 78]]} label={{ x: 222, y: 68, text: t.answer }} />
-  <StageArrow points={[[122, 100], [190, 170]]} />
-  <StageArrow points={[[316, 100], [270, 170]]} label={{ x: 226, y: 140, text: t.postpone }} />
-  <StageArrow points={[[296, 170], [350, 100]]} label={{ x: 336, y: 144, text: t.answer, anchor: "start" }} />
-  <StageArrow points={[[424, 78], [508, 78]]} hot label={{ x: 466, y: 68, text: t.send }} />
-  <StageArrow points={[[448, 172], [508, 172]]} label={{ x: 478, y: 162, text: t.decline }} />
-  <StageArrow points={[[260, 244], [260, 278], [508, 278]]} label={{ x: 386, y: 270, text: t.closes }} />
-
-  <StageNode x={64} y={56} w={116} h={44} title={t.open} />
-  <StageNode x={264} y={56} w={160} h={44} title={t.ready} />
-  <StageNode x={158} y={170} w={150} h={44} title={t.postponed} />
-  <StageNode x={508} y={56} w={150} h={44} title={t.sent} main />
-  <StageNode x={508} y={150} w={150} h={44} title={t.declined} ink={3} />
-  <StageNode x={508} y={256} w={150} h={44} title={t.unanswered} shape="box" />
-</StageFigure>
+  <DiagramBox x={64} y={56} w={116} h={44} title={t.open} ink={2} />
+  <DiagramBox x={264} y={56} w={160} h={44} title={t.ready} ink={2} />
+  <DiagramBox x={158} y={170} w={150} h={44} title={t.postponed} ink={2} />
+  <DiagramBox x={508} y={56} w={150} h={44} title={t.sent} main />
+  <DiagramBox x={508} y={150} w={150} h={44} title={t.declined} ink={3} />
+  <DiagramBox x={508} y={256} w={150} h={44} title={t.unanswered} ink={3} />
+</DiagramFrame>
