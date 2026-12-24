@@ -38,7 +38,7 @@ pnpm exec mrbogomips-seo check:previews dist --site askstage
 - **What the reader does** in `play.ts` (the session) and one `play-*.ts` for each question. The events have the shape `collect` returns.
 - **Without scripts** the page shows the session already sent. The browser gate compares the text with and without scripts: mark what shows one at a time, or only with scripts, `data-parity-panel`, and a short label a script rewrites `data-parity-ignore`.
 
-The drawings of the documentation pages are Astro components in `src/components/`, on the shared diagram components (`DiagramFrame`, `DiagramBox`, `DiagramArrow`).
+The drawings of the documentation pages are Astro components in `src/components/`, on the shared diagram components (`DiagramBox`, `DiagramArrow`). Each is drawn twice inside `TwoDrawings.astro`: across for a wide screen, and down, 340 wide, for a phone, where the labels keep their size.
 
 ## Writing a page
 

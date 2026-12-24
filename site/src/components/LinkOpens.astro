@@ -3,8 +3,8 @@
 // and nothing opens until you press it, the main node; then each kind opens in its own place.
 import DiagramArrow from "@mrbogomips/components/DiagramArrow.astro";
 import DiagramBox from "@mrbogomips/components/DiagramBox.astro";
-import DiagramFrame from "@mrbogomips/components/DiagramFrame.astro";
 import { pickLabels } from "@mrbogomips/components";
+import TwoDrawings from "./TwoDrawings.astro";
 
 interface Props {
   lang: "en" | "it";
@@ -27,8 +27,8 @@ const TEXT = {
   },
   it: {
     title: "Che cosa apre un link",
-    desc: "L'agente dichiara un link. Compare nella finestra Links o come citazione nella domanda. Niente si apre finché non lo premi. Allora una pagina web si apre in una nuova scheda, un file Markdown o sorgente si apre accanto alla domanda, e un documento si apre nella sua applicazione.",
-    agent: "L'agente dichiara un link",
+    desc: "L’agente dichiara un link. Compare nella finestra Links o come citazione nella domanda. Niente si apre finché non lo premi. Allora una pagina web si apre in una nuova scheda, un file Markdown o sorgente si apre accanto alla domanda, e un documento si apre nella sua applicazione.",
+    agent: "L’agente dichiara un link",
     list: "Finestra Links",
     listDetail: "o citazione",
     you: "Lo premi tu",
@@ -46,17 +46,33 @@ const t = pickLabels(TEXT, lang, "LinkOpens");
 const OUT = { x: 454, w: 216, h: 56 };
 const MID = 136;
 ---
-<DiagramFrame title={t.title} description={t.desc} width={680} height={260} number={1} lang={lang} id={`as-links-${lang}`}>
-  <DiagramArrow points={[[115, 64], [115, 108]]} />
-  <DiagramArrow points={[[210, MID], [250, MID]]} hot />
-  <DiagramArrow points={[[400, MID], [424, MID], [424, 58], [OUT.x, 58]]} />
-  <DiagramArrow points={[[400, MID], [OUT.x, MID]]} />
-  <DiagramArrow points={[[400, MID], [424, MID], [424, 214], [OUT.x, 214]]} />
+<TwoDrawings id={`as-links-${lang}`} lang={lang} title={t.title} description={t.desc} across={[680, 260]} down={484}>
+  <Fragment slot="across">
+    <DiagramArrow points={[[115, 64], [115, 108]]} />
+    <DiagramArrow points={[[210, MID], [250, MID]]} hot />
+    <DiagramArrow points={[[400, MID], [424, MID], [424, 58], [OUT.x, 58]]} />
+    <DiagramArrow points={[[400, MID], [OUT.x, MID]]} />
+    <DiagramArrow points={[[400, MID], [424, MID], [424, 214], [OUT.x, 214]]} />
 
-  <DiagramBox x={10} y={20} w={210} h={44} title={t.agent} ink={2} />
-  <DiagramBox x={20} y={108} w={190} h={56} title={t.list} detail={t.listDetail} ink={2} />
-  <DiagramBox x={250} y={98} w={150} h={76} title={t.you} shape="diamond" main />
-  <DiagramBox x={OUT.x} y={30} w={OUT.w} h={OUT.h} title={t.web} detail={t.webDetail} />
-  <DiagramBox x={OUT.x} y={108} w={OUT.w} h={OUT.h} title={t.read} detail={t.readDetail} />
-  <DiagramBox x={OUT.x} y={186} w={OUT.w} h={OUT.h} title={t.app} detail={t.appDetail} />
-</DiagramFrame>
+    <DiagramBox x={10} y={20} w={210} h={44} title={t.agent} ink={2} />
+    <DiagramBox x={20} y={108} w={190} h={56} title={t.list} detail={t.listDetail} ink={2} />
+    <DiagramBox x={250} y={98} w={150} h={76} title={t.you} shape="diamond" main />
+    <DiagramBox x={OUT.x} y={30} w={OUT.w} h={OUT.h} title={t.web} detail={t.webDetail} />
+    <DiagramBox x={OUT.x} y={108} w={OUT.w} h={OUT.h} title={t.read} detail={t.readDetail} />
+    <DiagramBox x={OUT.x} y={186} w={OUT.w} h={OUT.h} title={t.app} detail={t.appDetail} />
+  </Fragment>
+  <Fragment slot="down">
+    <DiagramArrow points={[[170, 54], [170, 84]]} />
+    <DiagramArrow points={[[170, 140], [170, 172]]} hot />
+    <DiagramArrow points={[[90, 212], [28, 212], [28, 302], [62, 302]]} />
+    <DiagramArrow points={[[28, 296], [28, 374], [62, 374]]} />
+    <DiagramArrow points={[[28, 368], [28, 446], [62, 446]]} />
+
+    <DiagramBox x={60} y={10} w={220} h={44} title={t.agent} ink={2} />
+    <DiagramBox x={70} y={84} w={200} h={56} title={t.list} detail={t.listDetail} ink={2} />
+    <DiagramBox x={90} y={172} w={160} h={80} title={t.you} shape="diamond" main />
+    <DiagramBox x={62} y={274} w={OUT.w + 30} h={OUT.h} title={t.web} detail={t.webDetail} />
+    <DiagramBox x={62} y={346} w={OUT.w + 30} h={OUT.h} title={t.read} detail={t.readDetail} />
+    <DiagramBox x={62} y={418} w={OUT.w + 30} h={OUT.h} title={t.app} detail={t.appDetail} />
+  </Fragment>
+</TwoDrawings>

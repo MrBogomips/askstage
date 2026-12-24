@@ -1,0 +1,29 @@
+---
+// A diagram of the docs drawn twice, in the frame the theme gives every diagram: across for a wide screen, down for a phone,
+// where the first would be too small to read. The slots hold the two drawings, on the shared diagram parts.
+import DiagramFrame from "@mrbogomips/components/DiagramFrame.astro";
+import Diagram from "@mrbogomips/theme/line/Diagram.astro";
+
+interface Props {
+  /** Unique on the page. */
+  id: string;
+  lang: "en" | "it";
+  title: string;
+  description: string;
+  /** Width and height of the drawing across. */
+  across: readonly [number, number];
+  /** Height of the drawing down, which is 340 wide: a phone shows it at its own size. */
+  down: number;
+}
+
+const { id, lang, title, description, across, down } = Astro.props;
+---
+<Diagram id={id} lang={lang} title={title} description={description} caption={title}>
+  <div class="fig--wide">
+    <DiagramFrame title={title} description={description} width={across[0]} height={across[1]} lang={lang} id={`${id}-across`}><slot name="across" /></DiagramFrame>
+  </div>
+  {/* The text alternative is the frame's and the first drawing's: said once, in the page and in its Markdown copy. */}
+  <div class="fig--tall">
+    <svg class="mb-dg" data-diagram="drawn" viewBox={`0 0 340 ${down}`} aria-hidden="true"><slot name="down" /></svg>
+  </div>
+</Diagram>

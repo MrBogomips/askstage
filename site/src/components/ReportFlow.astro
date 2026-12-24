@@ -3,8 +3,8 @@
 // two rows; the hot edge is the step from the draft you edited to GitHub, and AskStage sends nothing.
 import DiagramArrow from "@mrbogomips/components/DiagramArrow.astro";
 import DiagramBox from "@mrbogomips/components/DiagramBox.astro";
-import DiagramFrame from "@mrbogomips/components/DiagramFrame.astro";
 import { pickLabels } from "@mrbogomips/components";
+import TwoDrawings from "./TwoDrawings.astro";
 
 interface Props {
   lang: "en" | "it";
@@ -26,7 +26,7 @@ const TEXT = {
   },
   it: {
     title: "Segnalare dalla bacheca",
-    desc: "Scegli Report a bug o Give feedback nel menu Help. L'agente ti fa qualche domanda in chat e prepara la Issue. La modifichi nella finestra. Continue on GitHub apre la Issue compilata nel tuo browser, e decidi tu se pubblicarla. AskStage da sé non invia nulla.",
+    desc: "Scegli Report a bug o Give feedback nel menu Help. L’agente ti fa qualche domanda in chat e prepara la Issue. La modifichi nella finestra. Continue on GitHub apre la Issue compilata nel tuo browser, e decidi tu se pubblicarla. AskStage da sé non invia nulla.",
     help: "Menu Help",
     helpDetail: "Report a bug",
     chat: "L’agente chiede in chat",
@@ -43,17 +43,33 @@ const { lang } = Astro.props;
 const t = pickLabels(TEXT, lang, "ReportFlow");
 const H = 56;
 ---
-<DiagramFrame title={t.title} description={t.desc} width={680} height={196} number={1} lang={lang} id={`as-report-${lang}`}>
-  <DiagramArrow points={[[186, 50], [236, 50]]} />
-  <DiagramArrow points={[[436, 50], [476, 50]]} />
-  <DiagramArrow points={[[574, 78], [574, 128]]} hot />
-  <DiagramArrow points={[[476, 156], [436, 156]]} />
+<TwoDrawings id={`as-report-${lang}`} lang={lang} title={t.title} description={t.desc} across={[680, 196]} down={452}>
+  <Fragment slot="across">
+    <DiagramArrow points={[[186, 50], [236, 50]]} />
+    <DiagramArrow points={[[436, 50], [476, 50]]} />
+    <DiagramArrow points={[[574, 78], [574, 128]]} hot />
+    <DiagramArrow points={[[476, 156], [436, 156]]} />
 
-  <DiagramBox x={10} y={22} w={176} h={H} title={t.help} detail={t.helpDetail} ink={2} />
-  <DiagramBox x={236} y={22} w={200} h={H} title={t.chat} detail={t.chatDetail} ink={2} />
-  <DiagramBox x={476} y={22} w={196} h={H} title={t.draft} detail={t.draftDetail} />
-  <DiagramBox x={476} y={128} w={196} h={H} title="Continue on GitHub" detail={t.githubDetail} ink={2} />
-  <DiagramBox x={236} y={128} w={200} h={H} title={t.post} main />
+    <DiagramBox x={10} y={22} w={176} h={H} title={t.help} detail={t.helpDetail} ink={2} />
+    <DiagramBox x={236} y={22} w={200} h={H} title={t.chat} detail={t.chatDetail} ink={2} />
+    <DiagramBox x={476} y={22} w={196} h={H} title={t.draft} detail={t.draftDetail} />
+    <DiagramBox x={476} y={128} w={196} h={H} title="Continue on GitHub" detail={t.githubDetail} ink={2} />
+    <DiagramBox x={236} y={128} w={200} h={H} title={t.post} main />
 
-  <text class="mb-dg-tag" x="216" y="161" text-anchor="end">{t.nothing}</text>
-</DiagramFrame>
+    <text class="mb-dg-tag" x="216" y="161" text-anchor="end">{t.nothing}</text>
+  </Fragment>
+  <Fragment slot="down">
+    <DiagramArrow points={[[170, 66], [170, 96]]} />
+    <DiagramArrow points={[[170, 152], [170, 182]]} />
+    <DiagramArrow points={[[170, 238], [170, 268]]} hot />
+    <DiagramArrow points={[[170, 324], [170, 354]]} />
+
+    <DiagramBox x={60} y={10} w={220} h={H} title={t.help} detail={t.helpDetail} ink={2} />
+    <DiagramBox x={60} y={96} w={220} h={H} title={t.chat} detail={t.chatDetail} ink={2} />
+    <DiagramBox x={60} y={182} w={220} h={H} title={t.draft} detail={t.draftDetail} />
+    <DiagramBox x={60} y={268} w={220} h={H} title="Continue on GitHub" detail={t.githubDetail} ink={2} />
+    <DiagramBox x={60} y={354} w={220} h={H} title={t.post} main />
+
+    <text class="mb-dg-tag" x="170" y="436" text-anchor="middle">{t.nothing}</text>
+  </Fragment>
+</TwoDrawings>

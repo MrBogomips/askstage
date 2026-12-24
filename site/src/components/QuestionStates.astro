@@ -3,8 +3,8 @@
 // the session's close leave from any of the three; Send, the hot edge, is the one way to Sent.
 import DiagramArrow from "@mrbogomips/components/DiagramArrow.astro";
 import DiagramBox from "@mrbogomips/components/DiagramBox.astro";
-import DiagramFrame from "@mrbogomips/components/DiagramFrame.astro";
 import { pickLabels } from "@mrbogomips/components";
+import TwoDrawings from "./TwoDrawings.astro";
 
 interface Props {
   lang: "en" | "it";
@@ -29,7 +29,7 @@ const TEXT = {
   },
   it: {
     title: "Gli stati di una domanda",
-    desc: "Una domanda nasce aperta. Rispondere sulla pagina la rende pronta da inviare, e Send la rende inviata. Postpone mette da parte una domanda aperta o pronta, a cui puoi ancora rispondere. Decline la chiude senza risposta. Una domanda non inviata quando la sessione si chiude torna all'agente come senza risposta.",
+    desc: "Una domanda nasce aperta. Rispondere sulla pagina la rende pronta da inviare, e Send la rende inviata. Postpone mette da parte una domanda aperta o pronta, a cui puoi ancora rispondere. Decline la chiude senza risposta. Una domanda non inviata quando la sessione si chiude torna all’agente come senza risposta.",
     open: "Aperta",
     ready: "Pronta da inviare",
     sent: "Inviata",
@@ -48,24 +48,47 @@ const TEXT = {
 const { lang } = Astro.props;
 const t = pickLabels(TEXT, lang, "QuestionStates");
 ---
-<DiagramFrame title={t.title} description={t.desc} width={680} height={316} number={1} lang={lang} id={`as-states-${lang}`}>
-  <rect class="mb-dg-group" x="44" y="30" width="404" height="214" />
-  <text class="mb-dg-tag" x="56" y="234">{t.group}</text>
+<TwoDrawings id={`as-states-${lang}`} lang={lang} title={t.title} description={t.desc} across={[680, 316]} down={462}>
+  <Fragment slot="across">
+    <rect class="mb-dg-group" x="44" y="30" width="404" height="214" />
+    <text class="mb-dg-tag" x="56" y="234">{t.group}</text>
 
-  <circle class="mb-dg-dot" cx="22" cy="78" r="6" />
-  <DiagramArrow points={[[28, 78], [64, 78]]} />
-  <DiagramArrow points={[[180, 78], [264, 78]]} label={{ x: 222, y: 68, text: t.answer }} />
-  <DiagramArrow points={[[122, 100], [122, 192], [158, 192]]} label={{ x: 114, y: 150, text: t.postpone, anchor: "end" }} />
-  <DiagramArrow points={[[282, 100], [282, 170]]} label={{ x: 274, y: 140, text: t.postpone, anchor: "end" }} />
-  <DiagramArrow points={[[308, 192], [360, 192], [360, 100]]} label={{ x: 368, y: 150, text: t.answer, anchor: "start" }} />
-  <DiagramArrow points={[[424, 78], [508, 78]]} hot label={{ x: 480, y: 66, text: t.send }} />
-  <DiagramArrow points={[[448, 172], [508, 172]]} label={{ x: 480, y: 160, text: t.decline }} />
-  <DiagramArrow points={[[260, 244], [260, 278], [508, 278]]} label={{ x: 386, y: 270, text: t.closes }} />
+    <circle class="mb-dg-dot" cx="22" cy="78" r="6" />
+    <DiagramArrow points={[[28, 78], [64, 78]]} />
+    <DiagramArrow points={[[180, 78], [264, 78]]} label={{ x: 222, y: 68, text: t.answer }} />
+    <DiagramArrow points={[[122, 100], [122, 192], [158, 192]]} label={{ x: 114, y: 150, text: t.postpone, anchor: "end" }} />
+    <DiagramArrow points={[[282, 100], [282, 170]]} label={{ x: 274, y: 140, text: t.postpone, anchor: "end" }} />
+    <DiagramArrow points={[[308, 192], [360, 192], [360, 100]]} label={{ x: 368, y: 150, text: t.answer, anchor: "start" }} />
+    <DiagramArrow points={[[424, 78], [508, 78]]} hot label={{ x: 480, y: 66, text: t.send }} />
+    <DiagramArrow points={[[448, 172], [508, 172]]} label={{ x: 480, y: 160, text: t.decline }} />
+    <DiagramArrow points={[[260, 244], [260, 278], [508, 278]]} label={{ x: 386, y: 270, text: t.closes }} />
 
-  <DiagramBox x={64} y={56} w={116} h={44} title={t.open} ink={2} />
-  <DiagramBox x={264} y={56} w={160} h={44} title={t.ready} ink={2} />
-  <DiagramBox x={158} y={170} w={150} h={44} title={t.postponed} ink={2} />
-  <DiagramBox x={508} y={56} w={150} h={44} title={t.sent} main />
-  <DiagramBox x={508} y={150} w={150} h={44} title={t.declined} ink={3} />
-  <DiagramBox x={508} y={256} w={150} h={44} title={t.unanswered} ink={3} />
-</DiagramFrame>
+    <DiagramBox x={64} y={56} w={116} h={44} title={t.open} ink={2} />
+    <DiagramBox x={264} y={56} w={160} h={44} title={t.ready} ink={2} />
+    <DiagramBox x={158} y={170} w={150} h={44} title={t.postponed} ink={2} />
+    <DiagramBox x={508} y={56} w={150} h={44} title={t.sent} main />
+    <DiagramBox x={508} y={150} w={150} h={44} title={t.declined} ink={3} />
+    <DiagramBox x={508} y={256} w={150} h={44} title={t.unanswered} ink={3} />
+  </Fragment>
+  <Fragment slot="down">
+    <rect class="mb-dg-group" x="6" y="34" width="328" height="238" />
+    <text class="mb-dg-tag" x="322" y="260" text-anchor="end">{t.group}</text>
+
+    <circle class="mb-dg-dot" cx="94" cy="10" r="6" />
+    <DiagramArrow points={[[94, 16], [94, 52]]} />
+    <DiagramArrow points={[[60, 96], [60, 188]]} label={{ x: 68, y: 146, text: t.answer, anchor: "start" }} />
+    <DiagramArrow points={[[172, 74], [264, 74], [264, 112]]} label={{ x: 218, y: 64, text: t.postpone }} />
+    <DiagramArrow points={[[232, 156], [232, 200], [172, 200]]} label={{ x: 239, y: 182, text: t.answer, anchor: "start" }} />
+    <DiagramArrow points={[[172, 220], [314, 220], [314, 156]]} label={{ x: 243, y: 237, text: t.postpone }} />
+    <DiagramArrow points={[[84, 232], [84, 308]]} hot label={{ x: 94, y: 294, text: t.send, anchor: "start" }} />
+    <DiagramArrow points={[[266, 272], [266, 308]]} label={{ x: 276, y: 294, text: t.decline, anchor: "start" }} />
+    <DiagramArrow points={[[181, 272], [181, 408]]} label={{ x: 191, y: 384, text: t.closes, anchor: "start" }} />
+
+    <DiagramBox x={16} y={52} w={156} h={44} title={t.open} ink={2} />
+    <DiagramBox x={16} y={188} w={156} h={44} title={t.ready} ink={2} />
+    <DiagramBox x={204} y={112} w={122} h={44} title={t.postponed} ink={2} />
+    <DiagramBox x={16} y={308} w={148} h={44} title={t.sent} main />
+    <DiagramBox x={198} y={308} w={136} h={44} title={t.declined} ink={3} />
+    <DiagramBox x={106} y={408} w={150} h={44} title={t.unanswered} ink={3} />
+  </Fragment>
+</TwoDrawings>
