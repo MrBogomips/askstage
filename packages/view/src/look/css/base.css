@@ -102,25 +102,21 @@
   white-space: nowrap;
 }
 
-/* The wordmark: "Ask" light, "Stage" black, no space. In the header it takes the board's text. */
+/* The name, one word in one weight, as the brand screens write it. It takes the board's text colour, and
+   its family is the brand's own: no token file reaches it. */
 .as-wordmark {
   color: var(--text);
-  font-family: var(--font-brand);
+  font-family: "Funnel Display", system-ui, sans-serif;
   font-size-adjust: none;
   font-size: 20px;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
-.as-wordmark i,
-.as-display i {
+.as-wordmark :is(i, b) {
   font-style: normal;
-  font-weight: 200;
-}
-
-.as-wordmark b,
-.as-display b {
-  font-weight: 900;
+  font-weight: inherit;
 }
 
 /* A key chip (EXPERIENCE.md, section 5, "Keyboard"): the key a control or a row answers to, in the

@@ -10,7 +10,6 @@ import {
   type Step,
 } from "./schedule.ts";
 import {
-  BRAND,
   COLOUR_TOKENS,
   FIXED,
   type Mode,
@@ -63,8 +62,8 @@ const themeRules = (): string[] =>
     ];
   });
 
-const own = (prefix: string, values: Readonly<Record<string, string>>): string[] =>
-  Object.entries(values).map(([name, value]) => `--${prefix}-${name}: ${value.toLowerCase()}`);
+const wall = (): string[] =>
+  Object.entries(WALL).map(([name, value]) => `--w-${name}: ${value.toLowerCase()}`);
 
 /** The tokens as custom properties: the fixed ones, the scalars, the two modes, the presets. */
 export const tokensCss = (): string =>
@@ -75,8 +74,7 @@ export const tokensCss = (): string =>
     lightOnly(rule(":root:not([data-mode])", scheme("light", NEUTRALS.light), "  ")),
     ...themeRules(),
     "/* The brand screens carry their own values and read none of the board's. */",
-    rule(".as-brand", own("b", BRAND)),
-    rule('.as-brand[data-screen="closing"]', own("w", WALL)),
+    rule(".as-brand", wall()),
     "",
   ]
     .join("\n\n")
@@ -107,7 +105,6 @@ export const motionCss = (): string =>
   [
     `${HEADER.replace("%s", "schedule.ts")}\n${IGNORE}`,
     ...keyframes(),
-    ...steps('.as-brand[data-screen="activation"][data-phase="run"]', ACTIVATION.steps),
     rule('.as-brand[data-phase="lift"]', [
       "transform: translateY(-100%)",
       `transition: transform ${ACTIVATION.lift}ms var(--ease)`,

@@ -5,7 +5,7 @@ How AskStage looks: the neutral board, the themes, the tokens and their override
 Two registers, kept apart (Q22):
 
 - **The board** (header, question list, page frame, review, chat, dialogs) is neutral and minimal, in the style of shadcn/ui, and follows the chosen theme.
-- **The brand** (activation screen, closing screen, the header's wordmark) follows the MrBogomips web platform. The closing screen has the platform's current design, the drawn line; the activation screen and the wordmark have the earlier one: dark blue-black ground, three inks, square shapes, the mark.
+- **The brand** (activation screen, closing screen, the header's wordmark) follows the MrBogomips web platform's current design, the drawn line.
 
 ## 1. The board
 
@@ -110,35 +110,23 @@ The shell has more custom properties than these (the type sizes, the line height
 
 ## 4. The brand screens
 
-The activation and closing screens, and the wordmark, follow the MrBogomips web platform (Q16, Q22). They do not follow the board's theme: each always has its own ground.
-
-The activation screen:
-
-| Brand value | |
-|---|---|
-| Ground | #0B0D14 |
-| Text, body, muted | #F3F4F8, #C3C7D6, #8E94AB |
-| Line | #272C3F |
-| Inks | violet #9B7BFF, blue #5B9BFF, amber #F5B942 (provisional: see Open points) |
-| Type | Hanken Grotesk for the wordmark and headings, Spline Sans Mono for the prompt and labels, both shipped with the plugin (SIL Open Font License) |
-
-The closing screen, the wall of AskStage's room (hue 356) in the platform's line design; the values are copied from the platform's tokens, which never become a dependency (NFR-7):
+The activation and closing screens, and the wordmark, follow the MrBogomips web platform (Q16, Q22). They do not follow the board's theme: they are always on the wall of AskStage's room (hue 356). The values are copied from the platform's tokens, which never become a dependency (NFR-7):
 
 | Wall value | |
 |---|---|
 | Wall, and a recess in it | #7E3052, #6A2443 |
 | Text and line (chalk) | #FEF4F7, 8.02:1 on the wall |
 | Edge of a button, never text | #DFC5CF |
+| The way ahead, dotted, never text | #E79CB8 |
 | Signal, the one yellow: the dot | #F8E035 |
-| Type | Funnel Display in weight 400 for the headline and the figures and 500 for the name, Funnel Sans for the rest, both shipped with the plugin (SIL Open Font License) |
+| Type | Funnel Display in weight 400 for the headlines and the figures and 500 for the name, Funnel Sans for the rest, both shipped with the plugin (SIL Open Font License) |
 | Shape | what is pressed is round; no shadow, no gradient |
 
 The screens carry these values themselves and read none of the board's tokens: a theme, a mode or a token file never reaches them, but for `animation`.
 
-- **Wordmark.** "Ask" in weight 200 and "Stage" in weight 900, no space, in Hanken Grotesk. In the header it is 20 px, in the board's `text` colour.
-- **Mark.** Three shapes in a square field of 96 units: a violet square bottom-left, a blue circle top-right, an amber quarter circle bottom-right, each 56 units; the circle and the quarter circle blend over the square with `mix-blend-mode: screen`. It is 96 px on the activation screen.
-- **Ink band.** Three equal 3 px segments in the three inks.
-- **Activation screen.** The mark, the wordmark at display size (44 to 88 px, fluid), the ink band, and a typed prompt: `~/askstage $ <n> questions from your agent` ("1 question" for one).
+- **Wordmark.** "AskStage", one word in one weight, Funnel Display 500. In the header it is 20 px, in the board's `text` colour; its family is the brand's own, so no token file changes it. There is no mark: the name signs, and AskStage's drawing is the line below.
+- **Activation screen.** "AskStage" at display size; the question as a line; the prompt `~/askstage $ <n> questions from your agent` ("1 question" for one), standing from the first moment.
+- **The question's line.** The line comes in from the wall's left edge and bends into AskStage's question mark; its yellow dot falls under it. The way ahead is dotted: it is not there until the user answers. The closing screen draws the same line gone on to its end.
 - **Closing screen.** The name "AskStage", in one weight; "That's a wrap."; one line on why the session ended (agent closed, user closed); the session's line; three figures counting up (answers sent, pages built, minutes from start to finish, each label in the singular for one; D7); the tagline ("AskStage is the stage where your coding agent asks, and you decide. Local, open source, yours."); four actions: Star it on GitHub (primary), Read the docs, Give feedback, Report a bug; the signed line `~/mrbogomips $ Made with LOVE for the next generation of builders!`.
 - **The session's line.** One line comes in from the wall's left edge, bends into AskStage's question mark (what the agent asked), has a stop for each answer sent, and ends at a larger stop inside the wall, where the yellow dot rests: the dot that stands under an open question has left it. The line holds eight stops at most; past eight answers the figure alone says how many. With no answer sent it has none. It is a drawing beside the figures, hidden from a screen reader.
 
@@ -148,7 +136,7 @@ One easing curve, `cubic-bezier(.2,.8,.2,1)`, for every movement of the style sh
 
 | Moment | What moves | Timing |
 |---|---|---|
-| Activation | The mark's three shapes fly in from left, top and right; the wordmark rises; the band draws; the prompt types | 0 to 1.2 s |
+| Activation | The dot writes the question mark (0.1 to 1.2 s) and falls under it (1.2 to 1.45 s). No text moves | 0 to 1.45 s |
 | Lift | The activation screen slides up and away | starts at 1.9 s, 0.45 s long: 2.35 s in all (Q17; the PO's decision of 2026-12-10, Issue #171). Was: starts at 1.4 s, 1.85 s in all |
 | Board entrance | The list slides from the left, the chat from the right, the main area rises | 0.4 s each, staggered 0, 0.1 and 0.2 s |
 | Closing | The wall opens over the board from the left (0.3 s) with every word in place; the dot writes the session's line to its end, leaving a stop for each answer, and the figures count with it. No text moves | 1.7 s in all: the dot sets off at 0.25 s and takes 1.45 s; the screen then stays |
@@ -190,6 +178,7 @@ The look styles class names and reads state from attributes; it never asks for a
 | Chat | `as-chat-head`, `as-chat-status`, `as-thread`, `as-thread-empty`, `as-msg`, `as-msg-author`, `as-msg-unread`, `as-composer` with `as-composer-box` (the frame of the text: `as-target-row`, the reference, with `as-target-mark` and `as-target-cancel`, then the text) and `as-composer-foot` (`as-ask-changes`, outlined like Send and pressed while a note is bound; Send; `as-composer-hint` on a line of its own) | `as-msg[data-from]`: `user`, `agent` |
 | Links | `as-links-open` on the head's button, with `as-links-word` and `as-links-count`; in the Links dialog `as-links` (on its `dialog`; the closing screen's own `as-links` row is scoped to `as-brand`, so the two never meet), `as-links-changed` (the line shown when the agent replaced the links under the open dialog), `as-links-groups` and `as-links-group`, `as-links-note` (the line shown over the network), `as-link` with `as-link-name`, `as-link-word` (what the link is, Issue #196) and its tooltip `as-link-tip` on hovering the name, `as-link-kind`, `as-link-target`, `as-link-actions` and `as-link-outcome`; the Markdown view: `as-doc` on its `dialog`, `as-doc-head` (`as-doc-title`, `as-doc-file`, `as-doc-actions`), `as-doc-body` (the document, or `as-doc-trouble` when it cannot be shown), `as-doc-link` (a link of the document), `as-doc-picture` (what stands for a picture that is not shown), `as-doc-img` (a picture of the project, an `img` the shell makes from the session process's answer), `as-doc-task` (a task's box), `as-doc-bar` (the bar at the foot, with `as-doc-bar-actions` for its controls) with `as-doc-address`; the view's title also carries `as-dialog-title`, and the outcome of its "Open in its application" is `as-link-outcome` in its head | `as-link[data-kind]`: `web`, `markdown`, `document`; `as-link[data-key]` (the link's number); `data-action` on a row's control: `web` (the `a`), `read`, `open`; `as-link-outcome[data-outcome]`: `asked`, `refused`; `as-doc-task[data-checked]` (`true`, `false`, with `role="img"` and its name "Done" or "Not done"); `data-align` on a table cell: `left`, `center`, `right`; the elements of a document carry no class: the view's rules reach them through `as-doc-body`; `data-action` in the view: `back`, `reload`, `open`, `dismiss`, `follow` (the bar's "Read here"); `hidden` on the bar |
 | Dialogs | `as-dialog` on a `dialog` element, `as-dialog-body`, `as-dialog-title`, `as-dialog-actions`, `as-draft`, `as-shot`, `as-shot-preview`, `as-saved` (the row that holds the saved picture's line, an `as-notice`, and its "Show in Finder" or "Open its folder" `as-btn`); the legend: `as-legend`, `as-legend-table`, `as-legend-mark` (an `as-meter` of one segment; `as-legend-none` where a state has none), `as-legend-icon`, `as-legend-word`, `as-legend-meaning`, `as-legend-foot` | |
+| Activation screen | `as-headline` (the name), `as-prompt`; `as-way` with `as-way-line`, `as-way-ahead` (the dotted way) and `as-way-dot` | `data-way` on `as-way`: `asked` here, `answered` on the closing screen |
 | Closing screen | `as-brand-name`, `as-headline`, `as-reason`; `as-way` (the drawing: `as-way-line`, `as-way-stop`, `as-way-end`, `as-way-dot`); `as-figures`, `as-tagline`, `as-links`, `as-signed` | `data-ahead` on a stop the dot has not reached |
 | Labels | `as-topic`, `as-frame-head`, `as-tag`, `as-mark`, `as-chat-head`, `as-msg-author`, `as-menu-label` and `as-countdown` are mono labels by themselves; `as-label` makes one of any other element. `as-fh-file` and `as-name` keep their own case inside one | |
 | Helpers | `as-label`, `as-muted`, `as-small`, `as-warn`, `as-grow`, `as-visually-hidden` | |
@@ -202,7 +191,7 @@ The brand screens are built by the module itself (`showActivation`, `showClosing
 
 ## 7. Open points
 
-- **Final brand inks, mark and band.** Violet, blue and amber are assumed until AskStage has its number in the web platform's registry; then the mark and band take the registry's inks. The registry number also sets the arrangement of the platform's mark (which shape sits at which corner, and overlaps drawn in the text colour instead of blended), and the platform's band has short gaps in the text colour between its inks: until the number exists, the mark and the band stay as approved in prototype 3.
+- **`font-brand`.** The token still names Hanken Grotesk, the family of the earlier wordmark, which nothing on the board uses any longer: whether it takes Funnel Display, and the earlier font leaves the plugin, is the PO's to decide, since pages read the token.
 
 ## 8. Principles
 

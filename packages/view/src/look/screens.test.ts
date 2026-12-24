@@ -28,51 +28,37 @@ describe("motion is on only when the setting and the system both allow it (#4)",
 describe("the activation screen", () => {
   const TOTAL = ACTIVATION.liftAt + ACTIVATION.lift;
 
-  test("it shows the mark, the wordmark, the band and the prompt", () => {
+  test("it shows the name, the question drawn as a line and the prompt", () => {
     const { env, host } = setup();
     showActivation(env, host, { questions: 5, animate: true });
     const screen = screenIn(host) as FakeElem;
     expect(screen.attributes.get("data-screen")).toBe("activation");
     expect(screen.attributes.get("data-phase")).toBe("run");
-    const mark = screen.one("as-mark-logo");
-    expect(mark.attributes.get("viewBox")).toBe("0 0 96 96");
-    expect(mark.attributes.get("aria-hidden")).toBe("true");
-    expect(mark.children.map((shape) => (shape as FakeElem).attributes.get("class"))).toEqual([
-      "as-mark-square",
-      "as-mark-circle",
-      "as-mark-quarter",
-    ]);
-    expect(screen.one("as-display").text()).toBe("AskStage");
-    expect(screen.one("as-display").children.map((part) => (part as FakeElem).text())).toEqual([
-      "Ask",
-      "Stage",
-    ]);
-    expect(screen.one("as-band").children).toHaveLength(3);
-    expect(screen.one("as-visually-hidden").text()).toBe(
-      "~/askstage $ 5 questions from your agent",
-    );
+    expect(screen.one("as-headline").text()).toBe("AskStage");
+    expect(screen.one("as-way").attributes.get("aria-hidden")).toBe("true");
+    expect(screen.one("as-prompt").text()).toBe("~/askstage $ 5 questions from your agent");
   });
 
   test.each([
-    [1, "1 question from your agent"],
-    [2, "2 questions from your agent"],
-    [0, "0 questions from your agent"],
+    [1, "~/askstage $ 1 question from your agent"],
+    [2, "~/askstage $ 2 questions from your agent"],
+    [0, "~/askstage $ 0 questions from your agent"],
   ])("%i: the prompt says %p", (questions, line) => {
-    const { env, host, clock } = setup();
+    const { env, host } = setup();
     showActivation(env, host, { questions, animate: true });
-    clock.advance(ACTIVATION.prompt.delay + ACTIVATION.prompt.duration + 20);
-    expect((screenIn(host) as FakeElem).one("as-typed").text()).toBe(line);
+    expect((screenIn(host) as FakeElem).one("as-prompt").text()).toBe(line);
   });
 
-  test("the prompt is typed between its two times", () => {
+  test("the dot writes the question mark, then falls under it", () => {
     const { env, host, clock } = setup();
     showActivation(env, host, { questions: 5, animate: true });
-    const typed = (screenIn(host) as FakeElem).one("as-typed");
-    clock.advance(ACTIVATION.prompt.delay);
-    expect(typed.text()).toBe("");
-    clock.advance(ACTIVATION.prompt.duration / 2);
-    expect(typed.text().length).toBeGreaterThan(0);
-    expect(typed.text().length).toBeLessThan("5 questions from your agent".length);
+    const dot = (screenIn(host) as FakeElem).one("as-way-dot");
+    const at = () => [dot.attributes.get("cx"), dot.attributes.get("cy")];
+    expect(at()).toEqual(["0.00", "95.00"]);
+    clock.advance(ACTIVATION.fall.delay);
+    expect(at()).toEqual(["145.00", "130.00"]);
+    clock.advance(ACTIVATION.fall.duration + 16);
+    expect(at()).toEqual(["145.00", "178.00"]);
   });
 
   test("it lifts at its time, the board enters, and it is gone within 2.35 s", async () => {

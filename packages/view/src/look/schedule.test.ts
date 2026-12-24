@@ -5,11 +5,11 @@ import {
   CLOSING,
   countAt,
   endOf,
+  fallenAt,
   HOVER_MS,
   KEYFRAMES,
   STATUS_PULSE_MS,
   travelledAt,
-  typedAt,
 } from "./schedule.ts";
 
 const SCREEN_LIMIT = 2000;
@@ -23,11 +23,11 @@ describe("the screens' timing (Q17, D6)", () => {
     expect(total).toBeLessThanOrEqual(ACTIVATION_LIMIT);
   });
 
-  test("everything the activation shows has arrived before the lift starts", () => {
-    expect(endOf(ACTIVATION.steps)).toBeLessThanOrEqual(ACTIVATION.liftAt);
-    expect(ACTIVATION.prompt.delay + ACTIVATION.prompt.duration).toBeLessThanOrEqual(
-      ACTIVATION.liftAt,
-    );
+  test("the question is written and its dot has fallen before the lift starts", () => {
+    const { write, fall, liftAt } = ACTIVATION;
+    expect(write.delay + write.duration).toBeLessThanOrEqual(fall.delay);
+    expect(fall.delay + fall.duration).toBeLessThan(liftAt);
+    expect([fallenAt(0, 250), fallenAt(250, 250)]).toEqual([0, 1]);
   });
 
   test("the closing screen's entrance ends under 2 s, its wall open before the dot is far", () => {
@@ -45,7 +45,7 @@ describe("the screens' timing (Q17, D6)", () => {
     expect(endOf(BOARD_ENTRANCE)).toBeLessThan(OTHER_LIMIT);
     expect(ACTIVATION.lift).toBeLessThan(OTHER_LIMIT);
     expect(HOVER_MS).toBe(150);
-    for (const step of [...ACTIVATION.steps, ...CLOSING.steps, ...BOARD_ENTRANCE]) {
+    for (const step of [...CLOSING.steps, ...BOARD_ENTRANCE]) {
       expect(step.duration).toBeLessThan(OTHER_LIMIT);
     }
   });
@@ -55,9 +55,7 @@ describe("the screens' timing (Q17, D6)", () => {
   });
 
   test("every step names keyframes that exist, and no keyframes go unused", () => {
-    const used = new Set(
-      [...ACTIVATION.steps, ...CLOSING.steps, ...BOARD_ENTRANCE].map((step) => step.keyframes),
-    );
+    const used = new Set([...CLOSING.steps, ...BOARD_ENTRANCE].map((step) => step.keyframes));
     used.add("as-pulse");
     expect([...used].sort()).toEqual(Object.keys(KEYFRAMES).sort());
   });
@@ -82,25 +80,5 @@ describe("the dot's way and the figures that count with it", () => {
     expect(countAt(n, 0)).toBe(0);
     expect(countAt(n, 0.999)).toBeLessThanOrEqual(n);
     expect(countAt(n, 1)).toBe(n);
-  });
-});
-
-describe("the prompt types in a fixed time", () => {
-  test("nothing at the start, everything at the end, whole characters in between", () => {
-    const text = "5 questions from your agent";
-    expect(typedAt(text, 0, 550)).toBe("");
-    expect(typedAt(text, 550, 550)).toBe(text);
-    expect(typedAt(text, 9999, 550)).toBe(text);
-    expect(text.startsWith(typedAt(text, 275, 550))).toBe(true);
-    expect(typedAt(text, 275, 550).length).toBeGreaterThan(0);
-    expect(typedAt(text, 10, 0)).toBe(text);
-  });
-
-  test("a character outside the basic plane is never cut in two", () => {
-    const text = "a😀b";
-    for (let elapsed = 0; elapsed <= 90; elapsed += 10) {
-      expect([...text].join("").startsWith(typedAt(text, elapsed, 90))).toBe(true);
-      expect(typedAt(text, elapsed, 90)).not.toMatch(/[\uD800-\uDBFF]$/);
-    }
   });
 });

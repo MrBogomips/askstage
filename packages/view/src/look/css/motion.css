@@ -1,40 +1,6 @@
 /* Generated from schedule.ts by css.ts: change the table, then run the test with LOOK_WRITE=1. */
 /* biome-ignore-all lint/complexity/noImportantStyles: stopping motion wins over every rule */
 
-@keyframes as-from-left {
-  from {
-    opacity: 0;
-    transform: translateX(-250%) rotate(-90deg);
-  }
-}
-
-@keyframes as-from-top {
-  from {
-    opacity: 0;
-    transform: translateY(-250%) scale(0.3);
-  }
-}
-
-@keyframes as-from-right {
-  from {
-    opacity: 0;
-    transform: translateX(250%) rotate(90deg);
-  }
-}
-
-@keyframes as-rise {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-}
-
-@keyframes as-draw {
-  from {
-    transform: scaleX(0);
-  }
-}
-
 @keyframes as-wall {
   from {
     clip-path: inset(0 100% 0 0);
@@ -72,30 +38,6 @@
   50% {
     opacity: 0.3;
   }
-}
-
-.as-brand[data-screen="activation"][data-phase="run"] .as-mark-square {
-  animation: as-from-left 450ms var(--ease) 0ms both;
-}
-
-.as-brand[data-screen="activation"][data-phase="run"] .as-mark-circle {
-  animation: as-from-top 450ms var(--ease) 70ms both;
-}
-
-.as-brand[data-screen="activation"][data-phase="run"] .as-mark-quarter {
-  animation: as-from-right 450ms var(--ease) 140ms both;
-}
-
-.as-brand[data-screen="activation"][data-phase="run"] .as-display {
-  animation: as-rise 450ms var(--ease) 260ms both;
-}
-
-.as-brand[data-screen="activation"][data-phase="run"] .as-band {
-  animation: as-draw 450ms var(--ease) 420ms both;
-}
-
-.as-brand[data-screen="activation"][data-phase="run"] .as-prompt {
-  animation: as-fade 150ms var(--ease) 600ms both;
 }
 
 .as-brand[data-phase="lift"] {

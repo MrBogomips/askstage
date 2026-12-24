@@ -191,33 +191,8 @@ export const tokensOf = (look: Look, themeId: string, mode: Mode): Tokens => ({
   ...look.scalars,
 });
 
-/** The activation screen's values. The brand screens carry their own and read none of the board's tokens. */
-export const BRAND = {
-  ground: "#0B0D14",
-  text: "#F3F4F8",
-  body: "#C3C7D6",
-  muted: "#8E94AB",
-  line: "#272C3F",
-  violet: "#9B7BFF",
-  blue: "#5B9BFF",
-  amber: "#F5B942",
-} as const;
-export type BrandColour = keyof typeof BRAND;
-
-/** What the brand screens draw as text or as a shape that carries meaning, and on what. */
-export const BRAND_PAIRS: readonly { fore: BrandColour; back: BrandColour; limit: number }[] = [
-  { fore: "text", back: "ground", limit: 4.5 },
-  { fore: "body", back: "ground", limit: 4.5 },
-  { fore: "muted", back: "ground", limit: 4.5 },
-  { fore: "violet", back: "ground", limit: 3 },
-  { fore: "blue", back: "ground", limit: 3 },
-  { fore: "amber", back: "ground", limit: 3 },
-  // The primary link: the brand ground as text on the first ink.
-  { fore: "ground", back: "violet", limit: 4.5 },
-];
-
 /**
- * The closing screen's values: the wall of AskStage's room in the MrBogomips design. Copied from the web
+ * The brand screens' values, which read none of the board's tokens: the wall of AskStage's room in the MrBogomips design. Copied from the web
  * platform's tokens, `roomColour("light", <name>, 356)` and `themeColour("light", "signal")`
  * (packages/tokens/src/room.ts), which never become a dependency (NFR-7).
  */
@@ -228,6 +203,8 @@ export const WALL = {
   chalk: "#FEF4F7",
   /** `chalk-2`, chalk at 76%, laid on the wall: the edge of a button, never text. */
   soft: "#DFC5CF",
+  /** The way ahead, dotted: a shape, never text. */
+  pale: "#E79CB8",
   /** The one yellow: the dot that travels. */
   signal: "#F8E035",
 } as const;
@@ -239,4 +216,5 @@ export const WALL_PAIRS: readonly { fore: WallColour; back: WallColour; limit: n
   { fore: "recess", back: "chalk", limit: 4.5 },
   { fore: "soft", back: "wall", limit: 3 },
   { fore: "signal", back: "wall", limit: 3 },
+  { fore: "pale", back: "wall", limit: 3 },
 ];

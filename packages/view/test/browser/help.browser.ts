@@ -113,7 +113,7 @@ describe("what the Help menu holds (Issue #76)", () => {
         getComputedStyle(mark.querySelector("i") as Element).fontWeight,
         getComputedStyle(mark.querySelector("b") as Element).fontWeight,
       ]);
-    expect(weights).toEqual(["200", "900"]);
+    expect(weights).toEqual(["500", "500"]);
     const name = board.page.locator('[data-help="docs"] .as-name');
     expect(await rendered(name)).toBe("AskStage");
     expect(await name.evaluate((node) => getComputedStyle(node).textTransform)).toBe("none");

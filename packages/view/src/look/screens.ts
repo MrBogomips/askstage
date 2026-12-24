@@ -1,17 +1,17 @@
 // The brand screens: the activation screen and the closing screen (DESIGN.md, sections 4 and 5).
 // They are built as elements with text, never from markup, and timed by schedule.ts.
 
-import { type Clock, type Doc, type Elem, el, svg } from "./dom.ts";
+import { type Clock, type Doc, type Elem, el } from "./dom.ts";
 import {
   ACTIVATION,
   BOARD_ENTRANCE,
   CLOSING,
   countAt,
   endOf,
+  fallenAt,
   travelledAt,
-  typedAt,
 } from "./schedule.ts";
-import { answersAt, way } from "./way.ts";
+import { answersAt, asked, way } from "./way.ts";
 
 export type Env = { readonly doc: Doc; readonly clock: Clock };
 
@@ -63,31 +63,8 @@ const scheduler = (clock: Clock) => {
   return { after, during, stop };
 };
 
-/** The mark: a square bottom-left, a circle top-right, a quarter circle bottom-right, in 96. */
-export const mark = (doc: Doc): Elem =>
-  svg(
-    doc,
-    "svg",
-    { class: "as-mark-logo", viewBox: "0 0 96 96", "aria-hidden": "true", focusable: "false" },
-    svg(doc, "rect", { class: "as-mark-square", x: "0", y: "40", width: "56", height: "56" }),
-    svg(doc, "circle", { class: "as-mark-circle", cx: "68", cy: "28", r: "28" }),
-    svg(doc, "path", { class: "as-mark-quarter", d: "M96 40V96H40A56 56 0 0 1 96 40Z" }),
-  );
-
-/** The wordmark: "Ask" light, "Stage" black, no space. */
-export const wordmark = (doc: Doc, tag = "span", className = "as-wordmark"): Elem =>
-  el(doc, tag, { class: className }, el(doc, "i", {}, "Ask"), el(doc, "b", {}, "Stage"));
-
-/** The product's name as the closing screen writes it: one word, one weight. */
+/** The product's name as the brand screens write it: one word, one weight. */
 const name = (doc: Doc, tag: string): Elem => el(doc, tag, { class: "as-brand-name" }, "AskStage");
-
-const band = (doc: Doc): Elem =>
-  el(
-    doc,
-    "div",
-    { class: "as-band", "aria-hidden": "true" },
-    ...[1, 2, 3].map(() => el(doc, "span")),
-  );
 
 const brandScreen = (doc: Doc, screen: string, phase: string, ...parts: Elem[]): Elem =>
   el(
@@ -116,9 +93,8 @@ export type ActivationOptions = {
   readonly onLift?: () => void;
 };
 
-const PROMPT_PATH = "~/askstage $ ";
 const promptLine = (questions: number): string =>
-  `${questions} ${questions === 1 ? "question" : "questions"} from your agent`;
+  `~/askstage $ ${questions} ${questions === 1 ? "question" : "questions"} from your agent`;
 
 const enterBoard = (clock: Clock, board: Elem | undefined): void => {
   if (!board) return;
@@ -135,30 +111,14 @@ export const showActivation = (env: Env, host: Elem, options: ActivationOptions)
     return NOTHING;
   }
   const { doc, clock } = env;
-  const line = promptLine(options.questions);
-  const typed = el(doc, "span", { class: "as-typed" });
-  const prompt = el(
-    doc,
-    "p",
-    { class: "as-prompt" },
-    spoken(doc, PROMPT_PATH + line),
-    el(
-      doc,
-      "span",
-      { "aria-hidden": "true" },
-      el(doc, "span", { class: "as-prompt-path" }, PROMPT_PATH),
-      typed,
-      el(doc, "span", { class: "as-cursor" }),
-    ),
-  );
+  const question = asked(doc);
   const screen = brandScreen(
     doc,
     "activation",
     "run",
-    mark(doc),
-    wordmark(doc, "p", "as-display"),
-    band(doc),
-    prompt,
+    el(doc, "p", { class: "as-headline" }, "AskStage"),
+    question.element,
+    el(doc, "p", { class: "as-prompt" }, promptLine(options.questions)),
   );
   const { after, during, stop } = scheduler(clock);
   let lifted = false;
@@ -193,10 +153,15 @@ export const showActivation = (env: Env, host: Elem, options: ActivationOptions)
   }
   doc.addEventListener("keydown", lift);
   screen.addEventListener("pointerdown", lift);
-  after(ACTIVATION.prompt.delay, () =>
-    during(ACTIVATION.prompt.duration, (elapsed) => {
-      typed.textContent = typedAt(line, elapsed, ACTIVATION.prompt.duration);
-    }),
+  after(ACTIVATION.write.delay, () =>
+    during(ACTIVATION.write.duration, (elapsed) =>
+      question.draw(travelledAt(elapsed, ACTIVATION.write.duration), 0),
+    ),
+  );
+  after(ACTIVATION.fall.delay, () =>
+    during(ACTIVATION.fall.duration, (elapsed) =>
+      question.draw(1, fallenAt(elapsed, ACTIVATION.fall.duration)),
+    ),
   );
   after(ACTIVATION.liftAt, lift);
   options.board?.setAttribute("inert", "");
