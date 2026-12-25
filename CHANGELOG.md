@@ -3,6 +3,24 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.9.1
+
+### Added
+
+- **`/askstage deep …` prepares a deep session.** Before asking, the agent reads the code, the
+  decision records, the documents and the Issues or tickets the decision rests on, links every
+  claim that matters to its source, and draws the diagrams that fit the subject, at more than one
+  level when one is not enough, with elements that cite their sources on the board. Without `deep`
+  it works out the level from your request, or asks first between **essential**, **standard** and
+  **deep**, suggesting one with its reason. When the `artifacts` plugin is installed, the agent can
+  use its diagrams for a picture to explore, comment on and approve; the plugin is not required.
+
+### Changed
+
+- **The skill annotates questions at every level**: an acronym or a reference (an RFC, a
+  requirement, a ticket) is itself the link to the part that matters, and says in brackets what
+  that part holds the first time it appears in a question.
+
 ## 1.8.0
 
 ### Changed
