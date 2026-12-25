@@ -74,6 +74,9 @@ describe("the skill", () => {
     expect(String(front.description)).toStartWith("Starts an AskStage session");
     expect(String(front.description).length).toBeLessThanOrEqual(1024);
     expect(front["disable-model-invocation"]).toBe(true);
+    expect(front["argument-hint"]).toBe("[deep] [what to decide or review]");
+    // The placeholder hands the skill what the user typed after /askstage.
+    expect(skill).toContain("$ARGUMENTS");
   });
 
   test("it stays cheap to load: the main file under 2,500 estimated tokens", () => {
@@ -135,6 +138,13 @@ describe("the skill", () => {
     expect(skill).toContain("**Stay on the board.**");
     expect(skill).toContain("with your file-reading tool");
   });
+});
+
+test("the levels of detail: deep has its own guide, and doubt is asked before the board", () => {
+  for (const level of ["essential", "standard", "deep"]) expect(skill).toContain(`- **${level}**:`);
+  expect(skill).toContain("](references/deep.md)");
+  expect(skill).toContain("In doubt, ask before you build the board");
+  expect(skill).toContain("with a `page` action for each page in the same `update`");
 });
 
 test("the feedback guide hands the draft over with the feedback action, never as an address", () => {

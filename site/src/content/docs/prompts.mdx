@@ -35,6 +35,22 @@ The agent never answers for you and never opens the board itself: AskStage opens
 One setting changes this: the [asking rule](/askstage/install/#asking-rule) can send the agent's terminal questions to AskStage without `/askstage`, either all of them or only those that point to a file or a web address. It is your setting, off unless you turn it on.
 :::
 
+## <a id="deep" />Go deep on a decision
+
+```text
+/askstage deep choose the retry policy for outgoing payments with me
+```
+
+Start the request with `deep` when you want everything the decision needs on the board. The agent reads the code, the documents, and the tickets first, then links each claim that matters to its source and draws the diagrams that fit the subject: an architecture, a workflow, a database. Click an element that has a source to open the code or the Markdown beside the question. A deep board takes longer to arrive.
+
+Without `deep`, the agent works out the level from your request. When it is not sure, it asks you before building the board and suggests one of three:
+
+- **Essential**: the question, its options, and what follows from each.
+- **Standard**: a full brief for the harder questions, and a diagram where it helps.
+- **Deep**: every source linked, and the diagrams the subject calls for.
+
+At every level, an acronym or a reference such as an RFC or a ticket links to its source, with a few words in brackets on what it says.
+
 ## <a id="plan" />Plan a release
 
 ```text

@@ -78,6 +78,8 @@ The skill's "When to use it" says the same in two lines: a simple, self-explanat
 
   A link can also save tokens: the agent names a file where it would otherwise have copied the file's text into a page. That was not measured either.
 
+- **2026-12-24, levels of detail (Issue #273).** Not measured with a model. The main skill file stays under its 2,500 estimated tokens, but it now asks for `rich-questions.md` (about 2,400) before the first question, and a deep session also reads `deep.md` (about 1,300). A deep session costs more by design: the agent reads the sources and draws before it asks.
+
 ## Repeating it
 
 The runner, the scripted user and the prompts are not part of the repository: they drive a real harness session with a real model, which CI cannot. To repeat it, run each arm three times on the same harness version and model with connectors and other MCP servers off, read the usage report the headless mode prints at the end of each run, and compare medians of total input and turns.

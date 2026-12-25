@@ -35,6 +35,22 @@ L'agente non risponde mai al posto tuo e non apre mai la bacheca da solo: è Ask
 Un'impostazione cambia questo comportamento: la [regola delle domande](/askstage/it/install/#asking-rule) può inviare ad AskStage le domande del terminale (tutte, oppure solo quelle che rimandano a un file o a un indirizzo web) senza `/askstage`. È una scelta tua: resta disattivata finché non la attivi.
 :::
 
+## <a id="deep" />Approfondire una decisione
+
+```text
+/askstage deep scegli con me la politica di retry per i pagamenti in uscita
+```
+
+Inizia la richiesta con `deep` quando vuoi sulla bacheca tutto ciò che serve per decidere. L'agente legge prima il codice, i documenti e i ticket, poi collega alla fonte ogni affermazione che conta e disegna i diagrammi adatti all'argomento: un'architettura, un flusso di lavoro, un database. Fai clic su un elemento che ha una fonte per aprire il codice o il Markdown accanto alla domanda. Una bacheca approfondita richiede più tempo per arrivare.
+
+Senza `deep`, l'agente ricava il livello dalla tua richiesta. Se ha un dubbio te lo chiede prima di costruire la bacheca e ti suggerisce uno di questi tre livelli:
+
+- **Essential** (essenziale): la domanda, le opzioni e che cosa comporta ciascuna.
+- **Standard**: una scheda completa per le domande più impegnative e un diagramma dove aiuta.
+- **Deep** (approfondito): tutte le fonti collegate e i diagrammi che l'argomento richiede.
+
+A ogni livello, un acronimo o un riferimento, come una RFC o un ticket, rimanda alla sua fonte e riporta tra parentesi, in poche parole, che cosa dice.
+
 ## <a id="plan" />Pianificare un rilascio
 
 ```text

@@ -1,13 +1,29 @@
 # Writing a heavy question
 
-A question is heavy when it rests on more than one document, weighs three or more options or constraints against each other, concerns a flow or a structure, or cannot be answered without reading something else. Write it as a brief. A light question stays one sentence and its options.
+A question is heavy when it rests on more than one document, weighs three or more options or constraints against each other, concerns a flow or a structure, or cannot be answered without reading something else. Write it as a brief; at the essential level, as the question, its options and what follows from each. A light question stays short: one or two sentences and its options, annotated as below.
+
+## Annotate, at every level
+
+- **Curated Markdown:** short paragraphs, a table for a comparison, a list for constraints, bold for the point that decides; headings only in a brief. No wall of text, no raw address.
+- **An acronym or a reference is explained where it first appears** in each question, because the user opens them in any order: the term itself is the link, to the part that matters, and the brackets after it say what that part holds, in a few words. Later mentions in the same question stay plain or linked, without the brackets.
+
+  | Instead of | Write |
+  |---|---|
+  | `as RFC 9110 says` | `as [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) (HTTP: which methods can be repeated with the same effect) says` |
+  | `see ADR-7` | `see [ADR-7](decisions/0007-queue.md#decision) (one queue for each tenant)` |
+  | `blocked by PAY-231` | `blocked by [PAY-231](https://example.atlassian.net/browse/PAY-231) (refunds fail over 10,000 €; open)` |
+
+- **Read it before you say what it holds:** the document, the section, the Issue or ticket and its state. With no source you can vouch for, spell the term out and leave it without a link: never invent an address or an anchor.
+- An option's label is plain text: put the annotated term in its description or in the question's text. A title is plain too: use words, not a code alone.
+- In a page, a term of the text is a citation button of a declared link, with the same brackets after it (`references/pages.md`, "Citing a link").
+- **How many links:** below the deep level, a document or the code may go without one when the annotation already tells the user what they need. Acronyms and references keep theirs.
 
 ## The brief
 
 In this order: what is being decided, in one or two sentences; what constrains it, each constraint with its source; the options side by side, in a table when they are compared on the same terms; what follows from each. Then the options, short: a label and one line.
 
-- **Never a bare ID.** Every requirement, decision, risk, ticket, file or document a sentence names is a link at that point, to the section (`#req-12`) that matters. If the user would have to search for it, link it.
-- **Link only what the board accepts today.** In a plain question's `text` and option `description`s a link is a Markdown file, a document, a source file, or a web address. Documents: `md`, `markdown`, `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `numbers`, `pages`, `key` (a real iWork file only), and the pictures `png`, `jpg`, `jpeg`, `gif`, `webp`. Source (read beside the question, never opened in an application): `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql`. A source file is refused when a segment of its path starts with `.`, when it is a lock file, or when a segment is named for a secret (secret, credential, password, passwd, tfvars, service account, admin SDK; `env` in a `json`, `yaml` or `toml` name): name such a file in words. End a target with `:12` or `:12-25`, as `src/retry.ts:40-58`, to point at lines of a Markdown file or a source file: at most 500 lines, never with a `#` anchor. In a page a link cannot be clicked yet: refer to a link you declared with `links` by its name, in words. If there is nothing to link, say what it is in words instead of citing a code.
+- **Never a bare ID.** Every requirement, decision, risk or ticket a sentence names is a link at that point, to the section (`#req-12`) that matters; so is a file or a document, unless "How many links" above lets it go without. If the user would have to search for it, link it.
+- **Link only what the board accepts today.** In a plain question's `text` and option `description`s a link is a Markdown file, a document, a source file, or a web address. Documents: `md`, `markdown`, `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `numbers`, `pages`, `key` (a real iWork file only), and the pictures `png`, `jpg`, `jpeg`, `gif`, `webp`. Source (read beside the question, never opened in an application): `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql`. A source file is refused when a segment of its path starts with `.`, when it is a lock file, or when a segment is named for a secret (secret, credential, password, passwd, tfvars, service account, admin SDK; `env` in a `json`, `yaml` or `toml` name): name such a file in words. End a target with `:12` or `:12-25`, as `src/retry.ts:40-58`, to point at lines of a Markdown file or a source file: at most 500 lines, never with a `#` anchor. If there is nothing to link, say what it is in words instead of citing a code.
 - **Never a code span for a file.** `` `epics.md`:548 `` is text the user has to look for; `[epics, line 548](specs/epics.md:548)` opens it. An identifier in a code span is fine only when it is code, not a reference.
 - **Link, do not copy.** Quote at most the few lines the decision turns on; the rest stays in the document, one click away. Cite the narrowest part that holds: a section, not the file.
 - **A comparison is a table**, not a paragraph.
@@ -38,6 +54,7 @@ The reference view opens a Markdown file at the heading an anchor names, with "C
 
 ## Check before you ask
 
+- Is every acronym and reference explained in brackets the first time it appears in the question, and is the term itself the link?
 - Can the user answer without leaving the board?
 - Is every ID one click from its sentence, or said in words? Is any file still in a code span?
 - Is every target whole (a path from the project root, an `https://` address)? Does every `#anchor` match a heading you read with `grep`, and every `:lines` the passage?
