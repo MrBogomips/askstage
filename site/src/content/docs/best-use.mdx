@@ -1,0 +1,93 @@
+---
+title: "Get the most out of AskStage"
+description: "When to use the board or the terminal, which level of detail to ask for, how to prepare a deep session, and the mistakes that cost you time or answers."
+---
+
+import { Picture } from "astro:assets";
+import sourceDark from "../../assets/screenshots/sequence-source-dark.png";
+import sourceLight from "../../assets/screenshots/sequence-source-light.png";
+
+A good session starts with your request and ends when you send your answers. This page covers both, and what to do in between.
+
+## <a id="board-or-terminal" />Board or terminal
+
+A board takes the agent longer to prepare than a question in the terminal. Use it when it helps you decide:
+
+| Your situation | Where to ask |
+|---|---|
+| One simple choice, and you are at the terminal | Terminal |
+| Several decisions that depend on one another | Board |
+| Consequences that are easier to see than to read: a flow, a timeline, a cost | Board |
+| A document or a plan to approve or send back with comments | Board |
+| A decision you want to discuss before you make it | Board |
+
+## <a id="level" />Choose the level
+
+The level says how much the agent prepares before it asks. Put it first, right after `/askstage`. Here is the same request at the three levels:
+
+```text
+/askstage essential where does the risk check run in one-tap checkout?
+/askstage standard where does the risk check run in one-tap checkout?
+/askstage deep where does the risk check run in one-tap checkout?
+```
+
+| Level | What you get | Use it when |
+|---|---|---|
+| **essential** | The question, its options, and what follows from each | You know the subject and want to decide quickly |
+| **standard** | A full brief for the harder questions, and a diagram where it helps | You know the project but not every detail |
+| **deep** | The claims that matter linked to their sources, and the diagrams the subject calls for | The choice is costly to undo, touches several parts, or is new to you |
+
+If you leave the level out, the agent works it out from your request, and asks you when it is not sure. The level is an instruction to the agent, not a setting the board enforces: if a question is too thin or too heavy, say so in the chat.
+
+## <a id="deep" />Prepare a deep session
+
+In a deep session the agent reads the code, the documents, and the tickets first, so that you can decide without looking anything up. Help it by saying four things:
+
+1. **The decision**, not only the subject: "choose where the risk check runs", not "look at the checkout".
+2. **The sources to start from**: the files, notes, tickets, or web pages you already know matter.
+3. **What limits the choice**: a deadline, a budget, a response time you must keep.
+4. **What to compare**: the options you have in mind, and whether the agent may add others.
+
+```text
+/askstage deep help me choose where the risk check runs in one-tap checkout.
+Start from docs/checkout-spec.md and src/checkout/authorize.ts. The confirmation
+must show in under 800 ms. Compare scoring before the payment with scoring after
+it, and add another option if you find a better one.
+```
+
+### <a id="expect" />What to expect
+
+- **A longer wait.** The agent reads and draws before it asks. If you are in a hurry, ask for `standard` or `essential`.
+- **Diagrams that open their sources.** Click a step or a box that has a source: code and Markdown open beside the question. A web page or a document is listed in **Links**, for you to open.
+- **A recommendation with its reason.** Check what it rests on before you accept it.
+- **Gaps that are named.** The agent is told to say when it could not read a source, or when a figure is its own estimate. If you know where the answer is, tell it in the chat.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sourceDark} alt="A sequence diagram on the AskStage board, dark theme: a step was clicked, and the lines of authorize.ts it cites are open beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sourceLight} alt="A sequence diagram on the AskStage board, light theme: a step was clicked, and the lines of authorize.ts it cites are open beside the question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+## <a id="on-the-board" />Work on the board
+
+1. **Look before you choose.** Try the switches and sliders, and open the sources behind the claims that would change your mind.
+2. **Ask when something is unclear.** Write in the [chat](/askstage/chat/#messages): "What happens if the risk engine is down?"
+3. **Have the page changed.** If an option is missing or a diagram is wrong, click **Ask changes** and say what you need. The agent rewrites the page, and the new version receives [your previous answers](/askstage/answering/#rewrite).
+4. **Postpone what you cannot decide yet.** [Postpone](/askstage/answering/#postpone) sets a question aside and tells the agent. It drops an answer you had ready but not sent.
+5. **Review, then send.** **Review and send (n)** lists every ready answer. For the ones that matter, open **Value the agent will receive**: that is what the agent acts on. Then click **Send n answers**.
+
+You do not have to answer everything at once: send what you have decided, and the agent can continue with it while you work on the rest.
+
+## <a id="mistakes" />Common mistakes
+
+| Mistake | What happens | Do this instead |
+|---|---|---|
+| A vague request: "look at the checkout" | The agent guesses what you have to decide | Name the decision and what should come back |
+| Too many decisions at once | A long board, and the important question gets lost | Start with the decision the others depend on; ask for the rest afterwards |
+| `deep` for every question | You wait for detail you do not need | Keep it for choices that are costly to undo |
+| Confirming on the page and stopping there | The answer is only "Ready to send": the agent has not received it | Finish with **Review and send (n)** and **Send n answers** |
+| Closing the tab with answers not sent | After two minutes with no tab open, unsent answers are lost | Send first, or [reopen the board](/askstage/first-session/#leaving) from its link in time |
+| Accepting the recommendation unread | You decide on a reason you have not checked | Open the source it rests on, or ask why in the chat |
+
+## <a id="next" />Next
+
+- [Prompt gallery](/askstage/prompts/): requests to copy and adapt.
+- [Answering questions](/askstage/answering/): the review, the keys, and what each control does.
+- [Links to documents and pages](/askstage/links/): reading sources on the board.
