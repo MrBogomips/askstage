@@ -1,0 +1,93 @@
+---
+title: "Usare AskStage al meglio"
+description: "Quando usare la bacheca o il terminale, quale livello di dettaglio chiedere, come preparare una sessione deep e gli errori che fanno perdere tempo o risposte."
+---
+
+import { Picture } from "astro:assets";
+import sourceDark from "../../../assets/screenshots/sequence-source-dark.png";
+import sourceLight from "../../../assets/screenshots/sequence-source-light.png";
+
+Una buona sessione comincia dalla tua richiesta e finisce quando invii le risposte. Questa pagina spiega entrambe le cose, e che cosa fare nel mezzo.
+
+## <a id="board-or-terminal" />Bacheca o terminale
+
+Per preparare una bacheca l'agente impiega più tempo che per una domanda nel terminale. Usala quando ti aiuta a decidere:
+
+| La tua situazione | Dove conviene |
+|---|---|
+| Una sola scelta semplice, sei al terminale e non c'è una bacheca aperta | Terminale |
+| Più decisioni che dipendono l'una dall'altra | Bacheca |
+| Conseguenze che si capiscono meglio vedendole: un flusso, una linea del tempo, un costo | Bacheca |
+| Un documento o un piano da approvare o rimandare indietro con commenti | Bacheca |
+| Una decisione di cui vuoi discutere prima di prenderla | Bacheca |
+
+## <a id="level" />Scegliere il livello
+
+Il livello indica quanto l'agente prepara prima di chiedere. Scrivilo per primo, subito dopo `/askstage`. Ecco la stessa richiesta ai tre livelli:
+
+```text
+/askstage essential dove va il controllo antifrode nel checkout con un tocco?
+/askstage standard dove va il controllo antifrode nel checkout con un tocco?
+/askstage deep dove va il controllo antifrode nel checkout con un tocco?
+```
+
+| Livello | Che cosa ottieni | Quando usarlo |
+|---|---|---|
+| **essential** | La domanda, le opzioni e che cosa comporta ciascuna | Conosci l'argomento e vuoi decidere in fretta |
+| **standard** | Una scheda completa per le domande più impegnative e un diagramma dove aiuta | Conosci il progetto, ma non ogni dettaglio |
+| **deep** | Le affermazioni che contano collegate alle fonti e i diagrammi che l'argomento richiede | È costoso tornare indietro, la scelta tocca più parti oppure l'argomento ti è nuovo |
+
+Se non indichi il livello, l'agente lo ricava dalla richiesta e, se ha un dubbio, te lo chiede. Il livello è un'istruzione per l'agente, non un'impostazione che la bacheca fa rispettare: se una domanda è troppo scarna o troppo pesante, scrivilo in chat.
+
+## <a id="deep" />Preparare una sessione deep
+
+In una sessione deep l'agente legge prima il codice, i documenti e i ticket, così puoi decidere senza dover cercare altro. Aiutalo indicando quattro cose:
+
+1. **La decisione**, non solo l'argomento: "scegliere dove va il controllo antifrode", non "guarda il checkout".
+2. **Le fonti da cui partire**: i file, le note, i ticket o le pagine web che sai già essere importanti.
+3. **Che cosa limita la scelta**: una scadenza, un budget, un tempo di risposta da rispettare.
+4. **Che cosa confrontare**: le opzioni che hai in mente, e se l'agente può aggiungerne altre.
+
+```text
+/askstage deep aiutami a scegliere dove va il controllo antifrode nel checkout
+con un tocco. Parti da docs/checkout-spec.md e src/checkout/authorize.ts. La
+conferma deve comparire in meno di 800 ms. Confronta il controllo prima del
+pagamento con quello dopo, e aggiungi un'altra opzione se ne trovi una migliore.
+```
+
+### <a id="expect" />Che cosa aspettarti
+
+- **Un'attesa più lunga.** L'agente legge e disegna prima di chiedere. Se hai fretta, chiedi `standard` o `essential`.
+- **Diagrammi che aprono le fonti.** Fai clic su un passo o un riquadro che ha una fonte: il codice e il Markdown si aprono accanto alla domanda. Una pagina web o un documento compare in **Links**, da dove lo apri tu.
+- **Una raccomandazione motivata.** Prima di accettarla, controlla su che cosa si basa.
+- **Lacune dichiarate.** L'agente ha l'istruzione di dire quando non ha potuto leggere una fonte o quando una cifra è una sua stima. Se sai dov'è la risposta, indicaglielo in chat.
+
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sourceDark} alt="Un diagramma di sequenza sulla bacheca di AskStage, tema scuro: dopo un clic su un passo, le righe di authorize.ts che cita sono aperte accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sourceLight} alt="Un diagramma di sequenza sulla bacheca di AskStage, tema chiaro: dopo un clic su un passo, le righe di authorize.ts che cita sono aperte accanto alla domanda" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+
+## <a id="on-the-board" />Lavorare sulla bacheca
+
+1. **Guarda prima di scegliere.** Prova gli interruttori e i cursori, e apri le fonti delle affermazioni che potrebbero farti cambiare idea.
+2. **Chiedi se qualcosa non è chiaro.** Scrivi nella [chat](/askstage/it/chat/#messages): "Che cosa succede se il motore antifrode non risponde?"
+3. **Fai modificare la pagina.** Se manca un'opzione o un diagramma è sbagliato, premi **Ask changes** e scrivi che cosa ti serve. L'agente riscrive la pagina e la nuova versione riceve [le risposte precedenti](/askstage/it/answering/#rewrite).
+4. **Rimanda ciò che non puoi ancora decidere.** [Postpone](/askstage/it/answering/#postpone) mette da parte tutte le domande aperte della pagina sullo schermo e avvisa l'agente. Elimina anche le risposte di quella pagina pronte ma non inviate: invia prima quelle.
+5. **Rivedi, poi invia.** **Review and send (n)** elenca tutte le risposte pronte. Per quelle importanti apri **Value the agent will receive**: è ciò su cui l'agente si basa. Poi premi **Send n answers**.
+
+Non devi rispondere a tutto insieme: invia ciò che hai deciso e l'agente può proseguire con quello mentre lavori sul resto.
+
+## <a id="mistakes" />Errori comuni
+
+| Errore | Che cosa succede | Che cosa fare |
+|---|---|---|
+| Una richiesta vaga: "guarda il checkout" | L'agente tira a indovinare che cosa devi decidere | Indica la decisione e che cosa deve tornare all'agente |
+| Troppe decisioni insieme | La bacheca si allunga e la domanda importante si perde | Parti dalla decisione da cui dipendono le altre; chiedi il resto dopo |
+| `deep` per ogni domanda | Aspetti dettagli che non ti servono | Riservalo alle scelte da cui è costoso tornare indietro |
+| Confermare sulla pagina e fermarsi lì | La risposta è solo "Ready to send": l'agente non l'ha ricevuta | Concludi con **Review and send (n)** e **Send n answers** |
+| Chiudere la scheda con risposte non inviate | Dopo due minuti senza schede aperte, le risposte non inviate vanno perse | Invia prima, oppure [riapri la bacheca](/askstage/it/first-session/#leaving) in tempo dal suo link |
+| Accettare la raccomandazione senza leggerla | Decidi per un motivo che non hai verificato | Apri la fonte su cui si basa, o chiedi il perché in chat |
+
+## <a id="next" />E poi
+
+- [Galleria di prompt](/askstage/it/prompts/): richieste da copiare e adattare.
+- [Rispondere](/askstage/it/answering/): la revisione, i tasti e che cosa fa ogni comando.
+- [Link a documenti e pagine](/askstage/it/links/): leggere le fonti sulla bacheca.

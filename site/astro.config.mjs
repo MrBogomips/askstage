@@ -24,6 +24,7 @@ export default defineSiteConfig("askstage", {
           { label: "Install", translations: { it: "Installazione" }, slug: "install" },
           { label: "A first session", translations: { it: "Una prima sessione" }, slug: "first-session" },
           { label: "Prompt gallery", translations: { it: "Galleria di prompt" }, slug: "prompts" },
+          { label: "Best use and deep sessions", translations: { it: "Uso migliore e sessioni deep" }, slug: "best-use" },
         ],
       },
       {
