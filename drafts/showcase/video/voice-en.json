@@ -1,0 +1,39 @@
+{
+  "phrases": [
+    { "point": 1, "in": 1.36, "out": 3.87, "text": "One decision, from start to finish." },
+    { "point": 1, "in": 4.41, "out": 5.76, "text": "This is AskStage." },
+    { "point": 2, "in": 6.48, "out": 11.46, "text": "Our store wants one-tap checkout in under eight hundred milliseconds." },
+    { "point": 2, "in": 11.77, "out": 14.74, "text": "With fraud checks, though, we hit eight-twenty." },
+    { "point": 2, "in": 15.16, "out": 16.11, "text": "Where do we place it?" },
+    { "point": 2, "in": 16.45, "out": 18.76, "text": "I ask the agent, in deep mode." },
+    { "point": 3, "in": 28.2, "out": 35.86, "text": "The agent gets to work: it reads the spec, analyzes the code, and pings me as soon as the questions are ready." },
+    { "point": 4, "in": 36.66, "out": 38.41, "text": "I open the workspace:" },
+    { "point": 4, "in": 38.67, "out": 42.87, "text": "questions on the left, the page in the center, and chat on the right.", "wait": 1.3 },
+    { "point": 5, "in": 43.45, "out": 44.61, "text": "Let’s take a look." },
+    { "point": 5, "in": 45.17, "out": 51.29, "text": "The diagram maps out the payment flow. I switch options and see right away what moves." },
+    { "point": 5, "in": 51.82, "out": 57.03, "text": "I want to be sure: I click the step and pull up the code, right next to it.", "wait": 0.5 },
+    { "point": 6, "in": 73.21, "out": 75.59, "text": "Neither option feels quite right." },
+    { "point": 6, "in": 75.97, "out": 78.05, "text": "So we talk it through in chat." },
+    { "point": 6, "in": 78.53, "out": 83.58, "text": "I write: “What if we authorize up front, and only capture after the check?”" },
+    { "point": 6, "in": 84.13, "out": 88.03, "text": "The agent replies and adds the new option straight to the page.", "wait": 0.6 },
+    { "point": 7, "in": 88.79, "out": 89.7, "text": "Time to decide." },
+    { "point": 7, "in": 90.4, "out": 95.97, "text": "I pick the new option, answer the second question, and defer the third: it can wait." },
+    { "point": 8, "in": 107.27, "out": 113.29, "text": "Before submitting, I review everything: every single answer and the exact content the agent will receive." },
+    { "point": 8, "in": 114.19, "out": 116.47, "text": "I add a quick note and hit send.", "wait": 0.6 },
+    { "point": 9, "in": 117.46, "out": 120.43, "text": "The agent picks back up: it takes my decisions," },
+    { "point": 9, "in": 120.75, "out": 123.72, "text": "updates the spec, and closes the session." },
+    { "point": 10, "in": 124.82, "out": 125.86, "text": "The agent asks." },
+    { "point": 10, "in": 126.24, "out": 127.04, "text": "You decide." },
+    { "point": 10, "in": 127.35, "out": 128.39, "text": "AskStage.", "wait": 0.2 }
+  ],
+  "cues": {
+    "goal": 9.79, "over": 13.33, "where": 15.17, "ask": 16.61,
+    "spec": 30.1, "code": 31.68, "ready": 34.9,
+    "open": 36.66, "list": 38.67, "page": 40.12, "chat": 41.41,
+    "switch": 48.28, "back": 50.9, "step": 53.13, "source": 55.84,
+    "talk": 75.97, "type": 79.46, "typed": 83.45, "reply": 84.13, "add": 85.72,
+    "pick": 90.4, "second": 91.7, "later": 93.59,
+    "review": 108.45, "note": 114.19, "send": 116.2,
+    "got": 118.95, "update": 120.86, "close": 122.42
+  }
+}

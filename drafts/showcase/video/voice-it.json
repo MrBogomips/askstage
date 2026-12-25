@@ -1,0 +1,38 @@
+{
+  "phrases": [
+    { "point": 1, "in": 2.19, "out": 4.54, "text": "Una decisione, dall’inizio alla fine." },
+    { "point": 1, "in": 5.29, "out": 6.82, "text": "Ecco AskStage." },
+    { "point": 2, "in": 8.95, "out": 14.94, "text": "Il nostro e-commerce vuole un pagamento con un solo tocco, sotto gli ottocento millisecondi." },
+    { "point": 2, "in": 15.32, "out": 19.16, "text": "Con il controllo antifrode, però, arriviamo a ottocentoventi." },
+    { "point": 2, "in": 19.87, "out": 21.05, "text": "Dove lo posizioniamo?" },
+    { "point": 2, "in": 21.39, "out": 23.77, "text": "Lo chiedo all’agente, in modalità deep." },
+    { "point": 3, "in": 25.44, "out": 32.2, "text": "L’agente si mette al lavoro: legge le specifiche, analizza il codice e mi avvisa appena le domande sono pronte." },
+    { "point": 4, "in": 34.46, "out": 35.9, "text": "Apro lo spazio di lavoro:" },
+    { "point": 4, "in": 36.28, "out": 40.74, "text": "a sinistra le domande, al centro la pagina, a destra la chat.", "wait": 1.4 },
+    { "point": 5, "in": 42.84, "out": 43.99, "text": "Diamo un’occhiata." },
+    { "point": 5, "in": 44.35, "out": 50.44, "text": "Il diagramma mostra il flusso del pagamento. Cambio opzione e vedo subito cosa si sposta." },
+    { "point": 5, "in": 50.82, "out": 56.98, "text": "Voglio una conferma: clicco sul singolo passaggio e apro il codice, proprio lì accanto.", "wait": 0.5 },
+    { "point": 6, "in": 58.61, "out": 63.15, "text": "Nessuna delle due proposte mi convince. Allora ne discutiamo in chat." },
+    { "point": 6, "in": 63.51, "out": 69.57, "text": "Scrivo: «E se autorizzassimo subito, completando l’addebito solo dopo il controllo?»" },
+    { "point": 6, "in": 70.05, "out": 75.05, "text": "L’agente risponde e aggiunge la nuova opzione direttamente alla pagina.", "wait": 0.6 },
+    { "point": 7, "in": 76.47, "out": 78.38, "text": "È il momento di decidere." },
+    { "point": 7, "in": 79.0, "out": 85.2, "text": "Seleziono la nuova opzione, rispondo alla seconda domanda e rimando la terza: può aspettare." },
+    { "point": 8, "in": 87.44, "out": 94.73, "text": "Prima di confermare, ricontrollo tutto: ogni singola risposta e il contenuto esatto che riceverà l’agente." },
+    { "point": 8, "in": 95.0, "out": 97.55, "text": "Aggiungo quindi una nota finale e invio.", "wait": 0.8 },
+    { "point": 9, "in": 99.5, "out": 103.11, "text": "L’agente riparte: acquisisce le mie scelte," },
+    { "point": 9, "in": 103.42, "out": 106.45, "text": "aggiorna le specifiche e chiude la sessione." },
+    { "point": 10, "in": 114.72, "out": 116.05, "text": "L’agente chiede." },
+    { "point": 10, "in": 116.65, "out": 117.7, "text": "Tu decidi." },
+    { "point": 10, "in": 117.92, "out": 118.95, "text": "AskStage.", "wait": 0.35 }
+  ],
+  "cues": {
+    "goal": 12.56, "over": 17.53, "where": 19.87, "ask": 21.39,
+    "spec": 27.72, "code": 29.1, "ready": 31.2,
+    "open": 34.46, "list": 36.48, "page": 37.98, "chat": 39.64,
+    "switch": 47.4, "back": 49.9, "step": 52.44, "source": 54.7,
+    "talk": 61.4, "type": 64.33, "typed": 69.4, "reply": 70.05, "add": 71.92,
+    "pick": 79.0, "second": 80.97, "later": 83.0,
+    "review": 89.14, "note": 95.06, "send": 97.2,
+    "got": 101.53, "update": 103.42, "close": 105.36
+  }
+}
