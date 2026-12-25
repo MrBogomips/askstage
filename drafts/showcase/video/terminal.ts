@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
-import { FPS, type Lang, SIZE } from "./slides.ts";
+import { FPS, type Lang, SCALE, SIZE } from "./slides.ts";
 import { timeline } from "./timeline.ts";
 
 const TEXT = {
@@ -102,7 +102,7 @@ if (import.meta.main) {
       const parts = Math.max(1, Math.ceil(total / 130));
       const names = await Promise.all(Array.from({ length: parts }, async (_, n) => {
         const file = join(out, `${scene.name}.${n}.mp4`);
-        const page = await browser.newPage({ viewport: SIZE });
+        const page = await browser.newPage({ viewport: SIZE, deviceScaleFactor: SCALE });
         await page.setContent(scene.html);
         await page.evaluate(() => document.fonts.ready);
         const encoder = Bun.spawn(["ffmpeg", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-r", String(FPS), "-i", "-",

@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { chromium, type Frame, type Locator } from "playwright";
 import { startSession } from "../../../packages/view/test/browser/session.ts";
 import { pageHtml } from "./page.ts";
-import { FPS, type Lang } from "./slides.ts";
+import { FPS, type Lang, SCALE as PIXELS } from "./slides.ts";
 import { timeline } from "./timeline.ts";
 
 const [out = "", chosen = "it"] = process.argv.slice(2);
@@ -17,7 +17,7 @@ if (out === "") throw new Error("name the output folder");
 const lang = chosen as Lang;
 const t = timeline(lang);
 const VIEW = { width: 1536, height: 864 };
-const SCALE = 1.25;
+const SCALE = 1.25 * PIXELS;
 /** What the headless window keeps for itself above the page. */
 const WINDOW_BAR = 87;
 
@@ -150,7 +150,7 @@ try {
     }
   };
 
-  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 95, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 95, maxWidth: 1920 * PIXELS, maxHeight: 1080 * PIXELS, everyNthFrame: 1 });
   await until(start);
   await page.goto(ask.board);
   await part("question").first().waitFor();
@@ -248,7 +248,7 @@ try {
   }).filter(({ length }) => length > 0);
   writeFileSync(join(frames, "list.txt"), `${list.map(({ file, length }) => `file '${file}'\nduration ${length.toFixed(4)}`).join("\n")}\nfile '${list.at(-1)?.file}'\n`);
   const encoder = Bun.spawn(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", join(frames, "list.txt"),
-    "-vf", `fps=${FPS},scale=1920:1080:flags=lanczos,format=yuv420p`, "-c:v", "libx264", "-crf", "16", "-preset", "veryfast", join(out, "board.mp4")], { stderr: "inherit" });
+    "-vf", `fps=${FPS},scale=${1920 * PIXELS}:${1080 * PIXELS}:flags=lanczos,format=yuv420p`, "-c:v", "libx264", "-crf", "16", "-preset", "veryfast", join(out, "board.mp4")], { stderr: "inherit" });
   if ((await encoder.exited) !== 0) throw new Error("the board was not encoded");
   console.log(`${shots.length} frames, starts at ${start.toFixed(2)}`);
 } catch (error) {

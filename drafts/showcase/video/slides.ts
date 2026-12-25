@@ -13,6 +13,8 @@ import { authorHtml, finaleHtml, MOVES, presenter } from "./cards.ts";
 import { timeline } from "./timeline.ts";
 
 export const SIZE = { width: 1920, height: 1080 };
+/** How many pixels a point of the design takes: 1 for the site, 2 for a 4K cut (`VIDEO_SCALE=2`). */
+export const SCALE = Number(process.env.VIDEO_SCALE ?? 1);
 export const FPS = 30;
 export type Lang = "en" | "it";
 
@@ -106,7 +108,7 @@ if (import.meta.main) {
         SLIDES.map(async (slide, index) => {
           const own = timeline(lang).slides[index];
           const seconds = index >= SLIDES.length - 2 && own ? own.until - own.at : slide.seconds;
-          const page = await browser.newPage({ viewport: SIZE });
+          const page = await browser.newPage({ viewport: SIZE, deviceScaleFactor: SCALE });
           await page.setContent(slideHtml(index, lang));
           await page.evaluate(async () => {
             await document.fonts.ready;

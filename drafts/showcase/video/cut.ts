@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { wordmark } from "./cards.ts";
 import { music, STYLES } from "./music.ts";
-import { FPS, type Lang } from "./slides.ts";
+import { FPS, type Lang, SCALE } from "./slides.ts";
 import { timeline } from "./timeline.ts";
 
 const [dir = "", slides = "", voiceFile = "", chosen = "it", tune = "floor", only] = process.argv.slice(2);
@@ -57,14 +57,15 @@ for (let i = 0; i < total; i += 1) {
   mixed[2 * i + 1] = (voice[i] ?? 0) * 1.6 + (right[i] ?? 0);
 }
 await Bun.write(join(dir, "mix.f32"), mixed);
-await run(["-f", "f32le", "-ac", "2", "-ar", String(RATE), "-i", join(dir, "mix.f32"), "-af", "loudnorm=I=-16:TP=-1.5:LRA=9,aresample=48000", join(dir, "mix.wav")]);
+await run(["-f", "f32le", "-ac", "2", "-ar", String(RATE), "-i", join(dir, "mix.f32"), "-af", `loudnorm=I=${SCALE > 1 ? -14 : -16}:TP=-1.5:LRA=9,aresample=48000`, join(dir, "mix.wav")]);
 
 // ---- The captions, from the script ----
 const stamp = (s: number): string => new Date(Math.max(0, s) * 1000).toISOString().slice(11, 23);
 const cues = t.phrases.flatMap(({ at, until, text }) => {
-  // A long phrase is two captions, parted at the punctuation nearest its middle.
+  // A long phrase is two captions, parted at the punctuation nearest its middle, or at the space when it has none.
   if (text.length <= 64) return [{ at, until, text }];
-  const marks = [...text.matchAll(/[,:.?] /g)].map((m) => m.index + 1);
+  const parts = [...text.matchAll(/[,:.?] /g)].map((m) => m.index + 1);
+  const marks = parts.length > 0 ? parts : [...text.matchAll(/ /g)].map((m) => m.index);
   const middle = marks.sort((a, b) => Math.abs(a - text.length / 2) - Math.abs(b - text.length / 2))[0] ?? text.length;
   const split = at + ((until - at) * middle) / text.length;
   return [{ at, until: split - 0.15, text: text.slice(0, middle) }, { at: split, until, text: text.slice(middle + 1) }];
@@ -75,7 +76,7 @@ await Bun.write(join(dir, `session-${lang}.vtt`), `WEBVTT\n\n${cues.map((c) => `
 const pictures = join(dir, `pictures-${lang}.mp4`);
 if (only !== "sound") {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 190, height: 34 } });
+  const page = await browser.newPage({ viewport: { width: 190, height: 34 }, deviceScaleFactor: SCALE });
   await page.setContent(`<style>body{margin:0;opacity:.72}.wm{display:block}</style>${wordmark(30)}`);
   await page.screenshot({ path: join(dir, "mark.png"), omitBackground: true });
   await browser.close();
@@ -96,9 +97,9 @@ if (only !== "sound") {
   const closing = [t.cue("close") + 1.2, t.slides.at(-2)?.at ?? t.name] as const;
   const marked = `between(t,${t.slides[0]?.until.toFixed(3)},${(t.name - 0.3).toFixed(3)})*not(between(t,${closing[0].toFixed(3)},${closing[1].toFixed(3)}))`;
   await run([...layers.flatMap((l) => ["-i", l.file]), "-i", join(dir, "mark.png"),
-    "-filter_complex", `color=c=0x7E3052:s=1920x1080:r=${FPS}:d=${t.seconds.toFixed(3)}[base];${filters.join(";")};[${last}][${layers.length}:v]overlay=x=40:y=1004:enable='${marked}'[m];[m]format=yuv420p[out]`,
-    "-map", "[out]", "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-tune", "animation", "-t", t.seconds.toFixed(3), pictures]);
+    "-filter_complex", `color=c=0x7E3052:s=${1920 * SCALE}x${1080 * SCALE}:r=${FPS}:d=${t.seconds.toFixed(3)}[base];${filters.join(";")};[${last}][${layers.length}:v]overlay=x=${40 * SCALE}:y=${1004 * SCALE}:enable='${marked}'[m];[m]format=yuv420p[out]`,
+    "-map", "[out]", "-c:v", "libx264", "-preset", "medium", "-crf", SCALE > 1 ? "17" : "23", "-tune", "animation", "-t", t.seconds.toFixed(3), pictures]);
 }
-const name = `session-${lang}-${tune}.mp4`;
-await run(["-i", pictures, "-i", join(dir, "mix.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-t", t.seconds.toFixed(3), "-movflags", "+faststart", join(dir, name)]);
+const name = `session-${lang}-${tune}${SCALE > 1 ? `-${1080 * SCALE}p` : ""}.mp4`;
+await run(["-i", pictures, "-i", join(dir, "mix.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", SCALE > 1 ? "320k" : "160k", "-t", t.seconds.toFixed(3), "-movflags", "+faststart", join(dir, name)]);
 console.log(`${name}, ${t.seconds.toFixed(1)} s`);

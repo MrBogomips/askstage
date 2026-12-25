@@ -20,6 +20,8 @@ bun drafts/showcase/video/board.ts $out/en en          # about a minute and a ha
 bun drafts/showcase/video/cut.ts $out/en $out/slides <voice.wav> en
 ```
 
+Put `VIDEO_SCALE=2` before every command, with another folder, for a 4K cut to upload: everything is drawn and recorded again at that size, and the sound is at -14 LUFS instead of -16.
+
 Add `floor sound` to the last command to make only the sound again, over the same pictures.
 
 The format, approved by the PO:
