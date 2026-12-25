@@ -1,5 +1,5 @@
 ---
-// A whole session in under two minutes (first-session page): made by drafts/showcase/video. It loads
+// A whole session in about two minutes (first-session page): made by drafts/showcase/video. It loads
 // and starts only when the reader asks, with captions, and the same story told in words below it.
 import { getImage } from "astro:assets";
 import captionsEn from "../assets/video/session-en.vtt?url&no-inline";
@@ -19,8 +19,11 @@ const MEDIA = {
 };
 const TEXT = {
   en: {
-    label: "Video: one decision on the AskStage board, from start to finish (1 min 50 s, with sound and captions)",
+    label: "Video: one decision on the AskStage board, from start to finish (1 min 54 s, with sound and captions)",
     note: "A reconstruction on a made-up project: the board is the real one, recorded as it works; the terminal and the agent’s words follow a script.",
+    author: "Made by MrBogomips.",
+    blog: "More on software and AI on the blog",
+    href: "https://mrbogomips.github.io/",
     more: "What the video shows, in words",
     steps: [
       "A store wants one-tap checkout confirmed in under 800 ms, and the fraud check brings it to 820. In the terminal, the user types /askstage deep and asks where the check should run.",
@@ -33,8 +36,11 @@ const TEXT = {
     ],
   },
   it: {
-    label: "Video: una decisione sulla bacheca di AskStage, dall’inizio alla fine (1 min 58 s, con audio e sottotitoli)",
+    label: "Video: una decisione sulla bacheca di AskStage, dall’inizio alla fine (2 min 3 s, con audio e sottotitoli)",
     note: "È una ricostruzione su un progetto inventato: la bacheca è quella vera, ripresa mentre lavora; il terminale e le parole dell’agente seguono un copione.",
+    author: "Realizzato da MrBogomips.",
+    blog: "Altri appunti su software e AI nel blog",
+    href: "https://mrbogomips.github.io/it/",
     more: "Che cosa mostra il video, a parole",
     steps: [
       "Un e-commerce vuole confermare un pagamento con un tocco in meno di 800 ms, ma il controllo antifrode lo porta a 820. Nel terminale l’utente scrive /askstage deep e chiede dove mettere il controllo.",
@@ -59,7 +65,7 @@ const poster = await getImage({ src: media.poster, width: 1280, format: "webp" }
     <source src={media.video} type="video/mp4" />
     <track kind="captions" src={media.captions} srclang={lang} label={media.name} default />
   </video>
-  <figcaption>{text.note}</figcaption>
+  <figcaption>{text.note}<br />{text.author} <a href={text.href}>{text.blog}</a>.</figcaption>
 </figure>
 <details>
   <summary>{text.more}</summary>

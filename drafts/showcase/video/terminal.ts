@@ -38,7 +38,7 @@ const font = (name: string) =>
 const html = (title: string, lines: Line[], extra: { fast?: { from: number; to: number; text: string }; press?: number }) => `<!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:M;src:url(data:font/woff2;base64,${font("SplineSansMono")});font-weight:300 700}
 *{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;background:#6A2443;overflow:hidden}
-.w{position:absolute;inset:70px 110px;border-radius:18px;background:#121214;color:#D4D4D8;font:400 34px/1.62 M;overflow:hidden}
+.w{position:absolute;inset:70px 110px 110px;border-radius:18px;background:#121214;color:#D4D4D8;font:400 34px/1.62 M;overflow:hidden}
 .bar{height:62px;padding:0 26px;border-bottom:1px solid #27272A;color:#A1A1AA;font-size:23px;line-height:62px}
 .b{padding:34px 48px}p{margin:0;white-space:pre;visibility:hidden}p.gap{margin-top:30px}
 b{color:#FAFAFA;font-weight:600}.warn{color:#FBBF24;font-weight:600}.ok{color:#34D399}.minus{color:#FB7185;padding-left:44px}.plus{color:#34D399;padding-left:44px}.sub{color:#A1A1AA;padding-left:44px}

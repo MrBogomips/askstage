@@ -18,7 +18,9 @@ const PAUSE = 0.8;
 const CLOSING = 3.7;
 /** The voice may start this long before a slide leaves. */
 const OVERLAP = 0.15;
-const END = 2.6;
+/** The product's name stays this long on the last slide; then the author's card, this long. */
+const NAME = 3;
+const AUTHOR = 5;
 
 export const timeline = (lang: Lang) => {
   const voice = JSON.parse(readFileSync(join(import.meta.dir, `voice-${lang}.json`), "utf8")) as Voice;
@@ -45,9 +47,11 @@ export const timeline = (lang: Lang) => {
     return { ...phrase, at, until: clock };
   });
   const point = (n: number): number => points.get(n) ?? Number.NaN;
-  const seconds = clock + END;
+  const name = phrases.at(-1)?.at ?? clock;
+  const seconds = name + NAME + AUTHOR;
   slides.unshift({ index: 0, at: 0, until: point(2) - 0.35 });
-  slides.push({ index: SLIDES.length - 1, at: point(10) - 0.35, until: seconds });
+  slides.push({ index: SLIDES.length - 2, at: point(10) - 0.35, until: name + NAME });
+  slides.push({ index: SLIDES.length - 1, at: name + NAME, until: seconds });
   /** The video time of a named moment of the voice. */
   const cue = (name: string): number => {
     const source = voice.cues[name];
@@ -56,7 +60,7 @@ export const timeline = (lang: Lang) => {
     if (phrase === undefined) throw new Error(`cue ${name} is before the voice`);
     return phrase.at + Math.min(source, phrase.out) - phrase.in;
   };
-  return { phrases, slides, point, cue, seconds };
+  return { phrases, slides, point, cue, name, seconds };
 };
 
 if (import.meta.main) {
