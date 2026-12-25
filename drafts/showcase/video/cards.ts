@@ -89,6 +89,6 @@ window.draw=(t)=>{
   const x=1830*gentle(part(t,0,1.5));
   $("#in").setAttribute("d","M-30 660H"+Math.min(x,1130));$("#out").setAttribute("d",x>1700?"M1700 660H"+x+(t>1.5?"H"+(1830+110*ease(part(t,1.5,.5))):""):"");
   dot.setAttribute("cx",x);dot.setAttribute("cy",660);dot.style.opacity=x>1150&&x<1690?0:1;
-  const me=$("#me"),k=ease(part(t,.1,1));me.style.clipPath="inset("+100*(1-k)+"% 0 0 0)";me.style.transform="translateY("+36*(1-k)+"px)";
+  const me=$("#me"),k=ease(part(t,.1,1));me.style.clipPath="inset("+100*(1-k)+"% 0 0 0)"; // it stays still: its thin lines flicker when they move
   show($("#sign"),part(t,.25,.7),50);show($("#tag"),part(t,.55,.7),40);show($("#url"),part(t,.95,.7),40);
 };draw(0);</script></html>`;

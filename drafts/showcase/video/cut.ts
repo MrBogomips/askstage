@@ -86,7 +86,10 @@ if (only !== "sound") {
     { file: join(dir, "terminal-b.mp4"), at: t.point(9) - 0.2, until: t.cue("close") + 0.15 },
     ...t.slides.map((s) => ({ file: join(slides, lang, `${s.index}.mp4`), at: s.at, until: s.until })),
   ];
-  const filters = layers.map((l, i) => `[${i}:v]setpts=PTS-STARTPTS+${l.at.toFixed(3)}/TB,tpad=stop_mode=clone:stop_duration=6[v${i}]`);
+  // Every picture in the colours a player expects of a video: BT.709, video range, rounded exactly
+  // (the quick conversion leaves the dark greys greenish).
+  const VIDEO = "out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+full_chroma_inp+bicubic";
+  const filters = layers.map((l, i) => `[${i}:v]scale=${VIDEO},format=yuv420p,setpts=PTS-STARTPTS+${l.at.toFixed(3)}/TB,tpad=stop_mode=clone:stop_duration=6[v${i}]`);
   let last = "base";
   layers.forEach((l, i) => {
     filters.push(`[${last}][v${i}]overlay=eof_action=pass:enable='between(t,${l.at.toFixed(3)},${(l.until - 0.5 / FPS).toFixed(3)})'[o${i}]`);
@@ -97,8 +100,10 @@ if (only !== "sound") {
   const closing = [t.cue("close") + 1.2, t.slides.at(-2)?.at ?? t.name] as const;
   const marked = `between(t,${t.slides[0]?.until.toFixed(3)},${(t.name - 0.3).toFixed(3)})*not(between(t,${closing[0].toFixed(3)},${closing[1].toFixed(3)}))`;
   await run([...layers.flatMap((l) => ["-i", l.file]), "-i", join(dir, "mark.png"),
-    "-filter_complex", `color=c=0x7E3052:s=${1920 * SCALE}x${1080 * SCALE}:r=${FPS}:d=${t.seconds.toFixed(3)}[base];${filters.join(";")};[${last}][${layers.length}:v]overlay=x=${40 * SCALE}:y=${1004 * SCALE}:enable='${marked}'[m];[m]format=yuv420p[out]`,
-    "-map", "[out]", "-c:v", "libx264", "-preset", "medium", "-crf", SCALE > 1 ? "17" : "23", "-tune", "animation", "-t", t.seconds.toFixed(3), pictures]);
+    "-filter_complex", `color=c=0x7E3052:s=${1920 * SCALE}x${1080 * SCALE}:r=${FPS}:d=${t.seconds.toFixed(3)},scale=${VIDEO},format=yuv420p[base];${filters.join(";")};[${layers.length}:v]scale=${VIDEO},format=yuva420p[mark];[${last}][mark]overlay=x=${40 * SCALE}:y=${1004 * SCALE}:enable='${marked}'[m];[m]format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709[out]`,
+    "-map", "[out]", "-c:v", "libx264", "-preset", "medium", "-crf", SCALE > 1 ? "16" : "22",
+    // A level every hardware decoder takes, and a whole picture at least every two seconds.
+    "-profile:v", "high", "-level:v", SCALE > 1 ? "5.1" : "4.1", "-g", String(FPS * 2), "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-t", t.seconds.toFixed(3), pictures]);
 }
 const name = `session-${lang}-${tune}${SCALE > 1 ? `-${1080 * SCALE}p` : ""}.mp4`;
 await run(["-i", pictures, "-i", join(dir, "mix.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", SCALE > 1 ? "320k" : "160k", "-t", t.seconds.toFixed(3), "-movflags", "+faststart", join(dir, name)]);

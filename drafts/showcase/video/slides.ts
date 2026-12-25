@@ -97,7 +97,7 @@ draw(0);
 };
 
 if (import.meta.main) {
-  const [out = "", only] = process.argv.slice(2);
+  const [out = "", only, one] = process.argv.slice(2); // a language, then the number of one slide
   if (out === "") throw new Error("name the output folder");
   const browser = await chromium.launch();
   try {
@@ -106,6 +106,7 @@ if (import.meta.main) {
       mkdirSync(folder, { recursive: true });
       await Promise.all(
         SLIDES.map(async (slide, index) => {
+          if (one !== undefined && Number(one) !== index) return;
           const own = timeline(lang).slides[index];
           const seconds = index >= SLIDES.length - 2 && own ? own.until - own.at : slide.seconds;
           const page = await browser.newPage({ viewport: SIZE, deviceScaleFactor: SCALE });
