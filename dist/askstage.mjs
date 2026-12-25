@@ -14590,7 +14590,7 @@ var package_default;
 var init_package = __esm(() => {
   package_default = {
     name: "@askstage/server",
-    version: "1.8.0",
+    version: "1.9.1",
     private: true,
     license: "MIT",
     type: "module",
@@ -53179,7 +53179,7 @@ p.as-brand-name {
       <div role="group" aria-labelledby="as-help-about">
         <a data-shell="help-item" data-help="source" class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage" target="_blank" rel="noopener noreferrer"><svg class="as-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m5.25 5-3 3 3 3M10.75 5l3 3-3 3M9.1 3.25 6.9 12.75"/></svg><span>Source on GitHub</span><svg class="as-icon" data-size="s" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.25 4.25h5.5v5.5"/><path d="M11.75 4.25 4.5 11.5"/></svg><span class="as-visually-hidden"> (opens a new tab)</span></a>
       </div>
-      <p data-shell="help-version" class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.8.0</span></p>
+      <p data-shell="help-version" class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.9.1</span></p>
     </div>
   </span>
   <span data-shell="head-rule" class="as-head-rule" aria-hidden="true"></span>
@@ -53235,13 +53235,13 @@ p.as-brand-name {
 <footer data-shell="statusbar" class="as-statusbar" aria-label="Status">
   <span data-shell="statusbar-where" class="as-statusbar-where"></span>
   <span data-shell="version-host" class="as-menu-host as-version-host">
-    <button data-shell="version" class="as-version-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-version-menu"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.8.0</span><span data-shell="update" class="as-update" hidden></span></button>
+    <button data-shell="version" class="as-version-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-version-menu"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.9.1</span><span data-shell="update" class="as-update" hidden></span></button>
     <div data-shell="version-menu" id="as-version-menu" class="as-menu as-version-menu" role="menu" aria-label="AskStage version" hidden>
-      <p class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.8.0</span></p>
+      <p class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.9.1</span></p>
       <p data-shell="version-newer" class="as-menu-text as-version-newer" hidden></p>
       <p data-shell="version-how" class="as-menu-text"></p>
       <div role="group" aria-label="Links">
-        <a data-shell="version-item" data-version-item="notes" class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage/releases/tag/v1.8.0" target="_blank" rel="noopener noreferrer"><span>Release notes</span><svg class="as-icon" data-size="s" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.25 4.25h5.5v5.5"/><path d="M11.75 4.25 4.5 11.5"/></svg><span class="as-visually-hidden"> (opens a new tab)</span></a>
+        <a data-shell="version-item" data-version-item="notes" class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage/releases/tag/v1.9.1" target="_blank" rel="noopener noreferrer"><span>Release notes</span><svg class="as-icon" data-size="s" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.25 4.25h5.5v5.5"/><path d="M11.75 4.25 4.5 11.5"/></svg><span class="as-visually-hidden"> (opens a new tab)</span></a>
         <a data-shell="version-item" data-version-item="releases" class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage/releases" target="_blank" rel="noopener noreferrer"><span>Check for updates</span><svg class="as-icon" data-size="s" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.25 4.25h5.5v5.5"/><path d="M11.75 4.25 4.5 11.5"/></svg><span class="as-visually-hidden"> (opens a new tab)</span></a>
       </div>
     </div>
