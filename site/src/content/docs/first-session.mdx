@@ -4,8 +4,13 @@ description: "Start AskStage with one prompt, work the page your agent builds, s
 ---
 
 import { Picture } from "astro:assets";
+import SessionVideo from "../../components/SessionVideo.astro";
 import roadmapDark from "../../assets/screenshots/roadmap-dark.png";
 import roadmapLight from "../../assets/screenshots/roadmap-light.png";
+
+This is a whole session in under two minutes, from the request to the closing screen:
+
+<SessionVideo lang="en" />
 
 You need the plugin [installed](/askstage/install/) and a project open in Claude Code. Type `/askstage`, then say what you want to decide:
 
@@ -18,8 +23,8 @@ You need the plugin [installed](/askstage/install/) and a project open in Claude
 
 The agent's wording varies. Keep the link, and do not share it: it reopens the board and carries your board's token.
 
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="light:sl-hidden" src={roadmapDark} alt="The board for that prompt, dark theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
-<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="eager" fetchpriority="high" class="dark:sl-hidden" src={roadmapLight} alt="The board for that prompt, light theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="lazy" class="light:sl-hidden" src={roadmapDark} alt="The board for that prompt, dark theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
+<Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="lazy" class="dark:sl-hidden" src={roadmapLight} alt="The board for that prompt, light theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
 ## <a id="steps" />Steps
 
