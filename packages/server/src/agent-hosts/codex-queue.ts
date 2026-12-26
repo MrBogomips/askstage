@@ -3,7 +3,7 @@
 // the machine, so the message is a fixed sentence that names the ask and never carries content.
 
 import { execFile } from "node:child_process";
-import { childPathOf, type Environment, findOnPath } from "../notifier/index.ts";
+import { childPathOf, type Environment, findOnPath, programOutside } from "../notifier/index.ts";
 
 const QUEUE_TIMEOUT_MS = 20_000;
 
@@ -36,7 +36,9 @@ export type CodexQueueOptions = {
 export const createCodexQueue =
   ({ env, projectRoot, run = runQueue }: CodexQueueOptions) =>
   async (thread: string, program: string | undefined, message: string): Promise<void> => {
-    const found = program ?? findOnPath(env, "codex", true, projectRoot);
+    // A program of the project, which the agent can write, is never run, even when the host names it.
+    const named = program === undefined ? undefined : programOutside(program, projectRoot);
+    const found = named ?? findOnPath(env, "codex", true, projectRoot);
     if (found === undefined) throw new NoCodexError("codex is not on PATH");
     const kept: Record<string, string> = {};
     for (const [name, value] of Object.entries(env)) if (value !== undefined) kept[name] = value;
