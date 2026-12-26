@@ -1,24 +1,26 @@
 ---
-title: "Installare il plugin AskStage per Claude Code"
-description: "Requisiti, installazione di AskStage come plugin di Claude Code, verifica del funzionamento, impostazioni, aggiornamento e rimozione."
+title: "Installare in Claude Code, Codex e Antigravity"
+description: "Requisiti, installazione del plugin AskStage in Claude Code, Codex e Antigravity CLI, verifica del funzionamento, impostazioni, aggiornamento e rimozione."
 ---
 
-AskStage è un unico plugin di Claude Code. Una volta installato, l'agente può farti domande su una bacheca in ogni sessione di Claude Code, senza dover tenere altro in esecuzione in background.
+AskStage è un unico plugin per Claude Code, Codex e Antigravity CLI. Una volta installato, l'agente può farti domande su una bacheca in ogni sessione, senza altro da installare o avviare.
 
 ## <a id="requirements" />Requisiti
 
 | Requisito | Perché |
 |---|---|
-| Claude Code 2.1.311 o successivo | AskStage è un plugin di Claude Code e comunica con il suo agente. Con una versione precedente AskStage non crea alcuna bacheca: indica all'agente di farti la domanda in un altro modo e di avvisarti di aggiornare Claude Code. |
+| Uno di questi agenti: Claude Code 2.1.311 o successivo, Codex oppure Antigravity CLI (`agy`) | AskStage comunica con l'agente attraverso il suo sistema di plugin. In Codex e Antigravity è stato provato su macOS, con Codex 0.177.4 e `agy` 1.6.4. Con una versione di Claude Code precedente alla 2.1.311, AskStage non crea alcuna bacheca: indica all'agente di farti la domanda in un altro modo e di avvisarti di aggiornare Claude Code. |
 | Node.js 24.22.1 o successivo nel `PATH` | Il plugin usa il `node` che trova nel `PATH`. I gestori di versioni come Volta funzionano: il plugin avvia il vero eseguibile di Node dietro lo shim. |
 | macOS, Linux o Windows tramite WSL | Le piattaforme supportate da AskStage. |
 | Un browser sullo stesso computer | La bacheca si apre nel browser predefinito. AskStage lo avvia con `open` su macOS, con `wslview` o `explorer.exe` in WSL e con `xdg-open` su Linux se è presente un display. Se la variabile d'ambiente `BROWSER` è impostata, AskStage esegue invece quel comando: indicane il percorso completo o un nome presente nelle cartelle assolute del `PATH` fuori dal progetto. |
 
-AskStage non apre una bacheca quando Claude Code gira via SSH, in un codespace di GitHub o in un container (anche con `BROWSER` impostata), oppure su una macchina di CI in cui `BROWSER` non è impostata. In quel caso AskStage segnala all'agente che non è possibile mostrare alcuna bacheca, indicando la variabile o il file che ha determinato la scelta, e l'agente ti fa la domanda in un altro modo.
+AskStage non apre una bacheca quando l'agente gira via SSH, in un codespace di GitHub o in un container (anche con `BROWSER` impostata), oppure su una macchina di CI in cui `BROWSER` non è impostata. In quel caso AskStage segnala all'agente che non è possibile mostrare alcuna bacheca, indicando la variabile o il file che ha determinato la scelta, e l'agente ti fa la domanda in un altro modo.
 
 AskStage non invia richieste di rete per conto proprio e non richiede account, chiavi o servizi.
 
 ## <a id="install" />Installare il plugin
+
+Segui la parte che riguarda il tuo agente: qui Claude Code, più sotto [Codex e Antigravity](#codex-antigravity).
 
 In Claude Code aggiungi il marketplace di plugin `mrbogomips`, poi installa il plugin:
 
@@ -38,6 +40,32 @@ Poi riavvia Claude Code per caricare gli strumenti del plugin.
 
 Il marketplace si trova nel repository [MrBogomips/claude-plugins](https://github.com/MrBogomips/claude-plugins); la voce relativa ad AskStage legge il branch `release` del repository di AskStage, che contiene il plugin compilato (un commit per versione). Ogni versione ha anche una release su GitHub nel repository [MrBogomips/askstage](https://github.com/MrBogomips/askstage), con il plugin in formato zip, il bundle in un unico file e un file `SHA256SUMS` per verificare entrambi.
 
+## <a id="codex-antigravity" />Codex e Antigravity
+
+Lo stesso plugin funziona in Codex e in Antigravity CLI, con la stessa bacheca.
+
+In Codex:
+
+```sh
+codex plugin marketplace add MrBogomips/claude-plugins
+codex plugin add askstage@mrbogomips
+```
+
+In Antigravity CLI:
+
+```sh
+agy plugin install https://github.com/MrBogomips/askstage/tree/release
+```
+
+Dopo l'installazione apri una nuova sessione. Avvia AskStage con `$askstage` in Codex e con `/askstage` in Antigravity.
+
+Quando invii le risposte o scrivi in chat, l'agente si sveglia, legge ciò che hai inviato e aggiorna la bacheca, anche se aveva già finito il suo turno:
+
+- **In Codex** compare nella sessione un breve messaggio di AskStage, che avvisa che ci sono novità sulla bacheca. Il messaggio non contiene ciò che hai scritto: è l'agente a raccoglierlo.
+- **In Antigravity** l'agente lascia in esecuzione in background un piccolo comando finché la bacheca è aperta. Quando il comando termina, l'agente si sveglia. Lascialo in esecuzione.
+
+Restano solo in Claude Code la [regola delle domande](#asking-rule) applicata dagli hook e l'elenco delle richieste aperte sopra il prompt. Codex chiede di approvare gli strumenti di AskStage la prima volta, salvo che le tue impostazioni li consentano già.
+
 ## <a id="what-it-adds" />Che cosa aggiunge il plugin
 
 - **Cinque strumenti per l'agente**: `ask`, `update`, `collect`, `fetch` e `snapshot`. Claude Code può mostrarli con un prefisso che indica il plugin.
@@ -46,7 +74,7 @@ Il marketplace si trova nel repository [MrBogomips/claude-plugins](https://githu
 
 ## <a id="check" />Verificare il funzionamento
 
-1. Avvia Claude Code in una cartella di progetto.
+1. Avvia l'agente in una cartella di progetto.
 2. Esegui `/mcp` e cerca il server `askstage`. Dovrebbe risultare connesso ed elencare cinque strumenti.
 3. Chiedi all'agente di farti una domanda di prova su AskStage.
 4. Il browser apre una scheda con la bacheca. Rispondi alla domanda, premi **Review and send** (rivedi e invia) nell'intestazione e invia dalla revisione: l'agente riceve la risposta.
@@ -97,13 +125,22 @@ claude plugin marketplace update mrbogomips
 claude plugin update askstage@mrbogomips
 ```
 
-Le modifiche di ogni versione sono elencate nel file `CHANGELOG.md` del repository e nelle note della relativa release su GitHub. Dopo l'aggiornamento, riavvia Claude Code per caricare gli strumenti della nuova versione.
+In Codex aggiorna il marketplace e aggiungi di nuovo il plugin, che viene installato nella versione corrente:
+
+```sh
+codex plugin marketplace upgrade mrbogomips
+codex plugin add askstage@mrbogomips
+```
+
+In Antigravity CLI esegui di nuovo il [comando di installazione](#codex-antigravity): sostituisce la versione installata.
+
+Le modifiche di ogni versione sono elencate nel file `CHANGELOG.md` del repository e nelle note della relativa release su GitHub. Dopo l'aggiornamento, riavvia l'agente per caricare gli strumenti della nuova versione.
 
 Le impostazioni, i file di token di design e le preferenze della bacheca si conservano da un aggiornamento all'altro: si trovano nella cartella di configurazione e nei progetti, non nel plugin.
 
 ## <a id="remove" />Rimuovere
 
-Per rimuovere il plugin, esegui `/plugin uninstall askstage@mrbogomips` in Claude Code oppure `claude plugin uninstall askstage@mrbogomips` da una shell.
+Per rimuovere il plugin, esegui `/plugin uninstall askstage@mrbogomips` in Claude Code oppure `claude plugin uninstall askstage@mrbogomips` da una shell. In Codex esegui `codex plugin remove askstage@mrbogomips`; in Antigravity CLI `agy plugin uninstall askstage`.
 
 La rimozione del plugin lascia i file seguenti, che puoi cancellare a mano:
 
@@ -117,10 +154,13 @@ La rimozione del plugin lascia i file seguenti, che puoi cancellare a mano:
 | Che cosa vedi | Causa | Che cosa fare |
 |---|---|---|
 | Il server di AskStage non elenca alcuno strumento e le sue istruzioni riportano "AskStage cannot start: Node 24.22.1 or later was not found on PATH" (o "is needed on PATH; found …") | Node.js manca o è precedente alla versione 24.22.1 | Installa Node.js 24.22.1 o successivo in modo che il comando `node` nel `PATH` punti a questa versione, poi riavvia la sessione o riconnetti AskStage in `/mcp`. |
-| L'agente segnala che non è possibile mostrare alcuna bacheca | Claude Code gira via SSH, in un codespace, in un container o su CI senza `BROWSER` | Esegui Claude Code sul computer in cui si trova il browser. |
+| L'agente segnala che non è possibile mostrare alcuna bacheca | L'agente gira via SSH, in un codespace, in un container o su CI senza `BROWSER` | Esegui l'agente sul computer in cui si trova il browser. |
 | Non si apre alcuna scheda del browser, ma l'agente ha ricevuto il link della bacheca | Non è stato possibile avviare il browser | Apri il link della bacheca dalla conversazione. |
 | Una scheda mostra "This link has been used" | Il link di avvio con cui è stato aperto il browser consente un solo accesso entro un minuto: il minuto è scaduto, un link di avvio più recente lo ha sostituito oppure non è un link emesso da AskStage | Apri la bacheca dal link nella conversazione o nel terminale. |
 | L'agente dice che AskStage richiede una versione più recente di Claude Code | La versione di Claude Code è precedente alla 2.1.311, quindi AskStage non ha creato alcuna bacheca | Aggiorna Claude Code, poi riavvialo. |
+| Codex o Antigravity non si sveglia quando scrivi sulla bacheca | In Antigravity il comando in background è stato interrotto oppure sono passate sei ore; in Codex non è stato possibile eseguire il comando `codex` | Scrivi qualcosa nel terminale: l'agente raccoglie ciò che hai inviato. Non si perde nulla. |
+| L'agente dice che AskStage non riesce a stabilire in quale cartella di progetto lavora la sessione | Codex o Antigravity non è stato avviato in una cartella | Avvialo nella cartella del progetto. |
+| La bacheca di una sessione di Codex già chiusa è ancora aperta | Codex tiene AskStage in esecuzione nel suo server in background | Chiudi la bacheca. |
 
 ### <a id="diagnostics" />Diagnostica
 

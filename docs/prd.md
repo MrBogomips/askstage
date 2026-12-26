@@ -1,6 +1,6 @@
 # AskStage: product requirements
 
-AskStage is a local shell where a coding agent asks the user questions on pages it writes itself, and gets the answers back as typed values while it keeps working. It ships as one Claude Code plugin.
+AskStage is a local shell where a coding agent asks the user questions on pages it writes itself, and gets the answers back as typed values while it keeps working. It ships as one plugin, for Claude Code, Codex and Antigravity.
 
 This document says what AskStage does. How it is built is in `spine.md`; the ask, the page and the messages between them are in `page-contract.md`; how it looks and how it works are in `DESIGN.md` and `EXPERIENCE.md`. Each item cites the decision it comes from (B, Q and D keys) in the decisions log of the 1.0.0 design (`drafts/decisions-1.0.0.md`, removed at the 1.0.0 release; commit `ef1daad` on `main` is the last that holds it), which is provenance only.
 
@@ -23,6 +23,7 @@ IDs are stable: an item is amended in place, a new one takes the next number, a 
 - **FR-4 Plain questions** *(amended on 2026-12-10, Issue #162)*. A question with no page is shown by one built-in renderer: a text, options, a free answer. The text and each option's description are Markdown, drawn by the Markdown view's builder (FR-27), and may write links to web addresses and to files of the project, each held to the rules of a link (FR-26); a long text scrolls in its own box, and what asks stays in view. (Q5; Issues #160, #162) Was: a text, options, a free answer, with the text shown as plain text.
 - **FR-5 Sending, postponing, declining** *(amended on 2026-12-11, Issues #204, #205, #206 and #208)*. The shell, not the page, sends answers to the agent, postpones a question or declines it. Only answers the user sent reach the agent, and the user sends them in one place, a review of every ready answer, but for the silent Send of the keyboard (Issue #206; threat model R-15). Postpone and Decline… are buttons in the page frame's head line. (Q12)
 - **FR-6 Tools.** The agent works through five MCP tools: `ask`, `update`, `collect`, `fetch` and `snapshot`. What each means for pages is in `page-contract.md`. (D3, Q10)
+- **FR-32 Other agent hosts.** The same plugin runs in Codex and in Antigravity, with the same tools and board. When the user answers, declines, writes in the chat or closes, AskStage wakes the idle agent of the session that asked, with a notice that holds no content; the agent then calls `collect`. The asking rule, the push into the conversation and the list of asks in the terminal stay with Claude Code, whose hooks and mod they need. (Issue #281)
 
 ### The shell
 

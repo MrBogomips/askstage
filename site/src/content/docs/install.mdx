@@ -1,24 +1,26 @@
 ---
-title: "Installing the AskStage plugin for Claude Code"
-description: "Requirements, installing AskStage as a Claude Code plugin, checking that it works, its settings, and updating or removing it."
+title: "Install in Claude Code, Codex and Antigravity"
+description: "Requirements, installing the AskStage plugin in Claude Code, Codex and Antigravity CLI, checking that it works, its settings, and updating or removing it."
 ---
 
-AskStage is a single Claude Code plugin. Once you install it, the agent in every Claude Code session can ask you questions on a board, and nothing else needs to run in the background.
+AskStage is a single plugin for Claude Code, Codex and Antigravity CLI. Once you install it, the agent in every session can ask you questions on a board, and there is nothing else to install or start.
 
 ## <a id="requirements" />Requirements
 
 | Requirement | Why |
 |---|---|
-| Claude Code 2.1.311 or later | AskStage is a Claude Code plugin that talks to the agent. On older versions, AskStage does not create a board: the agent is instructed to ask you another way and tell you to update Claude Code. |
+| One of these agents: Claude Code 2.1.311 or later, Codex, or Antigravity CLI (`agy`) | AskStage talks to the agent through its plugin system. In Codex and Antigravity it was tested on macOS, with Codex 0.177.4 and `agy` 1.6.4. On Claude Code versions before 2.1.311, AskStage does not create a board: the agent is instructed to ask you another way and tell you to update Claude Code. |
 | Node.js 24.22.1 or later, on your `PATH` | The plugin runs on the `node` it finds there. Version managers such as Volta work: the plugin runs the real Node binary behind the shim. |
 | macOS, Linux, or Windows through WSL | The platforms AskStage supports. |
 | A browser on the same machine | The board opens in your default browser. AskStage starts it with `open` on macOS, `wslview` or `explorer.exe` under WSL, and `xdg-open` on Linux with a display. If the `BROWSER` environment variable is set, AskStage runs that command instead. Set it to a full path, or to a command name found in an absolute `PATH` folder outside the project. |
 
-AskStage does not open a board when Claude Code runs over SSH, in a GitHub codespace or in a container (even with `BROWSER` set), or on a CI machine where `BROWSER` is not set. In those environments, the agent is told that no board can be shown, along with the variable or file that caused it, and asks you another way.
+AskStage does not open a board when the agent runs over SSH, in a GitHub codespace or in a container (even with `BROWSER` set), or on a CI machine where `BROWSER` is not set. In those environments, the agent is told that no board can be shown, along with the variable or file that caused it, and asks you another way.
 
 AskStage makes no network requests of its own and needs no account, key, or service.
 
 ## <a id="install" />Install the plugin
+
+Follow the section for your agent: Claude Code here, [Codex and Antigravity](#codex-antigravity) below.
 
 In Claude Code, add the `mrbogomips` plugin marketplace, then install the plugin from it:
 
@@ -38,6 +40,32 @@ Then restart Claude Code so the plugin's tools load.
 
 The marketplace lives in the [MrBogomips/claude-plugins](https://github.com/MrBogomips/claude-plugins) repository. Its AskStage entry reads from the `release` branch of the AskStage repository, which holds the built plugin with one commit per version. Each version also has a GitHub release in [MrBogomips/askstage](https://github.com/MrBogomips/askstage) with the plugin as a zip file, its single-file bundle, and a `SHA256SUMS` file to verify both.
 
+## <a id="codex-antigravity" />Codex and Antigravity
+
+The same plugin runs in Codex and in Antigravity CLI, with the same board.
+
+In Codex:
+
+```sh
+codex plugin marketplace add MrBogomips/claude-plugins
+codex plugin add askstage@mrbogomips
+```
+
+In Antigravity CLI:
+
+```sh
+agy plugin install https://github.com/MrBogomips/askstage/tree/release
+```
+
+Start a new session after installing. Start AskStage with `$askstage` in Codex and with `/askstage` in Antigravity.
+
+When you send answers or write in the chat, the agent wakes, reads what you sent, and updates the board, even if it had finished its turn:
+
+- **In Codex** you see a short message from AskStage in the session, saying that there is news on the board. What you wrote is not in it: the agent collects it.
+- **In Antigravity** the agent leaves a small command running in the background while the board is open. When the command ends, the agent wakes. Leave it running.
+
+What stays with Claude Code: the [asking rule](#asking-rule) applied by hooks, and the list of open asks above the prompt. Codex asks you to approve AskStage's tools the first time, unless your settings allow them.
+
 ## <a id="what-it-adds" />What the plugin adds
 
 - **Five tools for the agent**: `ask`, `update`, `collect`, `fetch`, and `snapshot`. Claude Code may show them with a prefix that names the plugin.
@@ -46,7 +74,7 @@ The marketplace lives in the [MrBogomips/claude-plugins](https://github.com/MrBo
 
 ## <a id="check" />Check that it works
 
-1. Start Claude Code in a project folder.
+1. Start your agent in a project folder.
 2. Run `/mcp` and look for the `askstage` server. It should be connected and list five tools.
 3. Ask the agent to send you a test question on AskStage. Your browser opens a tab with the board.
 4. Answer the question, click **Review and send** in the header, and send it from the review. The agent receives your answer.
@@ -97,13 +125,22 @@ claude plugin marketplace update mrbogomips
 claude plugin update askstage@mrbogomips
 ```
 
-After updating, restart Claude Code so the new version's tools load.
+In Codex, refresh the marketplace and add the plugin again, which installs the current version:
+
+```sh
+codex plugin marketplace upgrade mrbogomips
+codex plugin add askstage@mrbogomips
+```
+
+In Antigravity CLI, run the [install command](#codex-antigravity) again: it replaces the installed version.
+
+After updating, restart your agent so the new version's tools load.
 
 Your settings, token files, and board preferences are kept across updates: they live in your configuration folder and in your projects, not in the plugin. Changes for each version are listed in the repository's `CHANGELOG.md` and in the GitHub release notes.
 
 ## <a id="remove" />Remove
 
-To remove the plugin, run `/plugin uninstall askstage@mrbogomips` in Claude Code, or `claude plugin uninstall askstage@mrbogomips` from a shell.
+To remove the plugin, run `/plugin uninstall askstage@mrbogomips` in Claude Code, or `claude plugin uninstall askstage@mrbogomips` from a shell. In Codex, run `codex plugin remove askstage@mrbogomips`; in Antigravity CLI, `agy plugin uninstall askstage`.
 
 Removing the plugin does not delete its configuration or project files. You can delete them manually:
 
@@ -117,10 +154,13 @@ Removing the plugin does not delete its configuration or project files. You can 
 | What you see | Cause | What to do |
 |---|---|---|
 | The AskStage server lists no tools, and its instructions say "AskStage cannot start: Node 24.22.1 or later was not found on PATH" (or "is needed on PATH; found …") | Node.js is missing or older than 24.22.1 | Install Node.js 24.22.1 or later so that `node` on your `PATH` points to it, then restart the session or reconnect AskStage in `/mcp`. |
-| The agent says no board can be shown | Claude Code is running over SSH, in a codespace, in a container, or on CI without `BROWSER` set | Run Claude Code on the same machine as your browser. |
+| The agent says no board can be shown | The agent is running over SSH, in a codespace, in a container, or on CI without `BROWSER` set | Run the agent on the same machine as your browser. |
 | No browser tab opens, but the agent received a link to the board | The browser could not be started | Open the board link from the conversation. |
 | A tab says "This link has been used" | A launch link works only once and expires after one minute. The minute has passed, a newer launch link replaced it, or AskStage did not issue the link. | Open the board from the link in the conversation or the terminal. |
 | The agent says AskStage needs a newer version of Claude Code | Claude Code is older than 2.1.311, so AskStage did not create a board | Update Claude Code, then restart it. |
+| Codex or Antigravity does not wake when you write on the board | In Antigravity the background command was stopped, or six hours passed; in Codex the `codex` command could not be run | Write anything in the terminal: the agent collects what you sent. Nothing is lost. |
+| The agent says AskStage cannot tell which project folder the session works in | Codex or Antigravity was not started on a folder | Start it in your project's folder. |
+| The board of a Codex session you closed is still open | Codex keeps AskStage running in its background server | Close the board. |
 
 ### <a id="diagnostics" />Diagnostics
 

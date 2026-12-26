@@ -12,7 +12,7 @@ This is a whole session in under two minutes, from the request to the closing sc
 
 <SessionVideo lang="en" />
 
-You need the plugin [installed](/askstage/install/) and a project open in Claude Code. Type `/askstage`, then say what you want to decide:
+You need the plugin [installed](/askstage/install/) and a project open in your agent: Claude Code, Codex or Antigravity. Type `/askstage` (`$askstage` in Codex), then say what you want to decide:
 
 ```text frame="terminal" wrap
 > /askstage plan the 3.0 release with me: put the epics on a timeline against the team's capacity, show the dependencies, and let me choose what ships
@@ -52,7 +52,7 @@ The agent has your sent answers as JSON. Questions you did not answer are return
 
 | What you see | What to do |
 |---|---|
-| No tab opened | Open the board from the link in the conversation. If the agent says that no board can be shown, Claude Code is running over SSH, in a container, or in a codespace; see [Troubleshooting](/askstage/install/#troubleshooting). |
+| No tab opened | Open the board from the link in the conversation. If the agent says that no board can be shown, the agent is running over SSH, in a container, or in a codespace; see [Troubleshooting](/askstage/install/#troubleshooting). |
 | "This link has been used" | The launch link expired after one minute, or a newer one replaced it. Open the board from the link in the conversation. |
 | "This link was already used" | Something else opened the launch link before you did. Open the board from the link in the conversation. If none of your tabs opened it just now, tell the agent. |
 | "This board is open in another tab" | A board can be open in only one tab at a time, always the newest. Use the other tab, or close this one. |

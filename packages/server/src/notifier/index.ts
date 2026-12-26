@@ -40,7 +40,7 @@ export {
   OSASCRIPT_SCRIPT,
   type SystemNotices,
 } from "./notices.ts";
-export { findOnPath, locateOnPath } from "./on-path.ts";
+export { childPathOf, findOnPath, locateOnPath, programOutside } from "./on-path.ts";
 
 /** The part of a started process the opener uses. */
 export type Started = {

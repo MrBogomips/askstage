@@ -65,7 +65,7 @@ export class PushDelivery {
   constructor(ports: CorePorts, host: DeliveryHost) {
     this.#ports = ports;
     this.#host = host;
-    this.#gate = new VersionGate(ports.diagnose);
+    this.#gate = new VersionGate(ports.anyClient === true ? undefined : ports.diagnose);
   }
 
   /** The Claude Code version a source names. */

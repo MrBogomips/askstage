@@ -12,7 +12,7 @@ Ecco una sessione intera in circa due minuti, dalla richiesta alla schermata di 
 
 <SessionVideo lang="it" />
 
-Ti servono il plugin [installato](/askstage/it/install/) e un progetto aperto in Claude Code. Scrivi `/askstage` e indica che cosa vuoi decidere:
+Ti servono il plugin [installato](/askstage/it/install/) e un progetto aperto nel tuo agente: Claude Code, Codex o Antigravity. Scrivi `/askstage` (`$askstage` in Codex) e indica che cosa vuoi decidere:
 
 ```text frame="terminal" wrap
 > /askstage pianifica con me il rilascio 3.0: metti gli epic su una linea del tempo in base alla capacità del team, mostra le dipendenze e fammi scegliere cosa esce
@@ -52,7 +52,7 @@ L'agente riceve come JSON le risposte che hai inviato. Le domande a cui non hai 
 
 | Che cosa vedi | Che cosa fare |
 |---|---|
-| Non si apre nessuna scheda | Apri il link della bacheca dalla conversazione. Se l'agente dice che non è possibile mostrare la bacheca, Claude Code gira via SSH, in un container o in un codespace: vedi [Risoluzione dei problemi](/askstage/it/install/#troubleshooting). |
+| Non si apre nessuna scheda | Apri il link della bacheca dalla conversazione. Se l'agente dice che non è possibile mostrare la bacheca, l'agente gira via SSH, in un container o in un codespace: vedi [Risoluzione dei problemi](/askstage/it/install/#troubleshooting). |
 | "This link has been used" | Il link di avvio è scaduto (dura un minuto) oppure uno più recente lo ha sostituito. Apri la bacheca dal link nella conversazione. |
 | "This link was already used" | Qualcosa ha aperto il link di avvio prima di te. Apri la bacheca dal link nella conversazione; se la bacheca non si è appena aperta in un'altra tua scheda, avvisa l'agente. |
 | "This board is open in another tab" | Ogni bacheca resta attiva in una sola scheda alla volta, la più recente. Usa l'altra scheda o chiudi questa. |

@@ -24,11 +24,15 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { noticesMarkdown } from "./notices.ts";
-import { PLUGIN_MANIFEST, versionProblems } from "./versions.ts";
+import { HOST_MANIFESTS, PLUGIN_MANIFEST, versionProblems } from "./versions.ts";
 
 /** Single files copied as they are; the assembly refuses when one is missing. */
 const REQUIRED_FILES: readonly string[] = [
   PLUGIN_MANIFEST,
+  ...HOST_MANIFESTS,
+  ".codex-plugin/mcp.json",
+  ".codex-plugin/hooks.json",
+  "mcp_config.json",
   "hooks/hooks.json",
   "hooks/askstage-mod.js",
   "scripts/askstage",

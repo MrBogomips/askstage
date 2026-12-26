@@ -205,6 +205,8 @@ export type CorePorts = {
   readonly notices?: Notices;
   /** Push delivery's diagnostics that are not failures; without it, none is written. */
   readonly diagnose?: Diagnose;
+  /** The client is known not to be Claude Code, whose version is then no concern. */
+  readonly anyClient?: boolean;
   /** The context header's threshold, run on `clock`. */
   readonly header?: HeaderPorts;
 

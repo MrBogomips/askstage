@@ -90,6 +90,12 @@ export const findOnPath = (
   return undefined;
 };
 
+/** The file when it is an executable whose real path lies outside the project, as in `findOnPath`. */
+export const programOutside = (file: string, outside: string): string | undefined =>
+  file.startsWith("/") && isExecutableFile(file) && !within(realOf(file), rootOf(outside))
+    ? file
+    : undefined;
+
 /** What an opener's child gets as `PATH` when no folder of the session's is usable. */
 export const FALLBACK_CHILD_PATH = "/usr/bin:/bin";
 

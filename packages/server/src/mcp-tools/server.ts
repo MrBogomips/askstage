@@ -9,9 +9,9 @@ import {
   TOOL_DEFINITIONS,
   type ToolDefinition,
 } from "@askstage/contract";
-import { Server, type Tool } from "@modelcontextprotocol/server";
+import { inputRequired, Server, type Tool } from "@modelcontextprotocol/server";
 import { failure } from "./diagnostics.ts";
-import type { CallContext, ToolCore, ToolDeps } from "./ports.ts";
+import type { CallContext, HostCall, ToolCore, ToolDeps } from "./ports.ts";
 import { errorResult, type ToolResult } from "./results.ts";
 
 /** The server's name and the plugin's, which make the full tool names. */
@@ -53,12 +53,16 @@ const listed = (names: readonly string[]): string =>
 
 const TOOL_NAMES = listed(TOOL_DEFINITIONS.map(({ name }) => name));
 
+// Codex tells the session's working folder with each call only to a server that declares this.
+const HOST_CAPABILITIES = { "codex/sandbox-state-meta": {} };
+
 /** Where Claude Code names a call's tool use in its `_meta` (spike criterion 14). */
 const TOOL_USE_ID_KEY = "claudecode/toolUseId";
 /** The longest tool use ID an agent record carries (the local API's records schema). */
 const TOOL_USE_ID_MAX_CHARS = 256;
 /** The per-request envelope's client information (protocol revision 2026-07-28). */
 const CLIENT_INFO_KEY = "io.modelcontextprotocol/clientInfo";
+const CLIENT_CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabilities";
 
 type RequestContext = {
   mcpReq: {
@@ -66,6 +70,8 @@ type RequestContext = {
     _meta?: Readonly<Record<string, unknown>>;
     /** The per-request envelope's keys, lifted out of `_meta` by the SDK. */
     envelope?: unknown;
+    /** The client's answers to what a previous round of this call asked it. */
+    inputResponses?: Record<string, unknown>;
     notify: (notification: { method: string; params: Record<string, unknown> }) => Promise<void>;
   };
 };
@@ -98,22 +104,40 @@ const contextOf = (ctx: RequestContext): CallContext => {
  * Hands ask-core the Claude Code version the client information names: the per-request
  * envelope's, else the one `initialize` gave. A client of another name sets none.
  */
-const noteClient = (core: ToolCore, server: Server, ctx: RequestContext): void => {
-  const envelope = isRecord(ctx.mcpReq.envelope) ? ctx.mcpReq.envelope : undefined;
-  const client: unknown = envelope?.[CLIENT_INFO_KEY] ?? server.getClientVersion();
+const noteClient = (core: ToolCore, client: unknown): void => {
   if (!isRecord(client) || client.name !== CLAUDE_CODE_CLIENT_NAME) return;
   if (typeof client.version === "string") core.setClientVersion("client-info", client.version);
 };
 
+const clientOf = (server: Server, ctx: RequestContext): unknown => {
+  const envelope = isRecord(ctx.mcpReq.envelope) ? ctx.mcpReq.envelope : undefined;
+  return envelope?.[CLIENT_INFO_KEY] ?? server.getClientVersion();
+};
+
+const capabilitiesOf = (server: Server, ctx: RequestContext) => {
+  const envelope = isRecord(ctx.mcpReq.envelope) ? ctx.mcpReq.envelope : undefined;
+  const told = envelope?.[CLIENT_CAPABILITIES_KEY] ?? server.getClientCapabilities();
+  return isRecord(told) ? told : undefined;
+};
+
+/** The key of the workspace folders among what a call asks the client. */
+const ROOTS = "roots";
+
 /** The tool server, whose `tools/call` dispatches by name to these handlers. */
 export const createToolServer = (
-  deps: ToolDeps,
+  given: ToolDeps,
   handlers: Readonly<Record<string, ToolHandler>>,
   version = "0.0.0",
 ): Server => {
   const server = new Server(
     { name: SERVER_NAME, version },
-    { capabilities: { tools: {} }, instructions: SERVER_INSTRUCTIONS },
+    {
+      capabilities: {
+        tools: {},
+        ...(given.host === undefined ? {} : { experimental: HOST_CAPABILITIES }),
+      },
+      instructions: SERVER_INSTRUCTIONS,
+    },
   );
   // The approved JSON, whose input schemas are objects with JSON values; the contract's tests check
   // them against the tool definitions, so the SDK's narrower type holds.
@@ -121,7 +145,27 @@ export const createToolServer = (
   server.setRequestHandler("tools/list", async () => ({ tools }));
   server.setRequestHandler("tools/call", async (request, ctx) => {
     const { name, arguments: args } = request.params;
-    noteClient(deps.core, server, ctx);
+    const client = clientOf(server, ctx);
+    const hostCall: HostCall = {
+      tool: name,
+      args,
+      clientName: isRecord(client) ? client.name : undefined,
+      meta: ctx.mcpReq._meta,
+      roots: ctx.mcpReq.inputResponses?.[ROOTS],
+      hasRoots: capabilitiesOf(server, ctx)?.roots !== undefined,
+    };
+    // The first call of such a host from a project composes the project's own core.
+    const start = await given.host?.begin(hostCall);
+    if (start?.kind === "needs-roots") {
+      return inputRequired({ inputRequests: { [ROOTS]: inputRequired.listRoots() } });
+    }
+    if (start?.kind === "refused") {
+      return server.projectCallToolResult(errorResult(start.text), undefined);
+    }
+    const project = start?.project;
+    const deps =
+      project === undefined ? given : { ...given, ...project.deps, woken: project.woken };
+    noteClient(deps.core, client);
     const handler = Object.hasOwn(handlers, name) ? handlers[name] : undefined;
     const context = contextOf(ctx);
     let result: ToolResult;
@@ -141,10 +185,10 @@ export const createToolServer = (
     // A notice for the agent, such as a replayed launch link, rides on the next result of a call
     // its agent makes, whatever the tool, as a text block of its own after the result's. The core
     // knows the call's agent by the `tool_use_id` the handler bound.
-    const notices = (deps.core.takeNotices?.(context.toolUseId) ?? []).map((text) => ({
-      type: "text" as const,
-      text,
-    }));
+    const told = result.isError === true ? [] : (project?.finish() ?? []);
+    const notices = [...(deps.core.takeNotices?.(context.toolUseId) ?? []), ...told].map(
+      (text) => ({ type: "text" as const, text }),
+    );
     return server.projectCallToolResult(
       { ...result, content: [...result.content, ...notices] },
       undefined,

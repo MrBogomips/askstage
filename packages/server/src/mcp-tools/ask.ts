@@ -64,7 +64,8 @@ const identityOf = (args: unknown, context: CallContext): CallIdentity => {
   return toolUseId === undefined ? { tool: "ask", askIds } : { toolUseId, tool: "ask", askIds };
 };
 
-export const handleAsk: ToolHandler = async ({ core, diagnostics }, args, context) => {
+export const handleAsk: ToolHandler = async (deps, args, context) => {
+  const { core, diagnostics } = deps;
   let outcome: AskOutcome;
   try {
     outcome = await core.ask(args ?? {}, identityOf(args, context));
@@ -96,12 +97,13 @@ export const handleAsk: ToolHandler = async ({ core, diagnostics }, args, contex
         `AskStage needs Claude Code ${outcome.minimum} or later, and this session runs ${outcome.version}: nothing was created. Ask through AskUserQuestion instead, and tell the user to update Claude Code.`,
       );
     default: {
-      const unchecked = core.ownerOf(outcome.ask.askId) === undefined;
+      // A host AskStage wakes by itself needs no hooks.
+      const unhooked = core.ownerOf(outcome.ask.askId) === undefined && deps.woken !== true;
       const result: AskResult = {
         versions: RESULT_VERSIONS,
         epoch: core.epoch,
         ...outcome.ask,
-        ...(unchecked ? { warnings: [NO_HOOKS_WARNING] } : {}),
+        ...(unhooked ? { warnings: [NO_HOOKS_WARNING] } : {}),
       };
       return jsonResult(result);
     }

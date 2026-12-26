@@ -23,6 +23,9 @@ export type SessionProcess = {
   exit(code: number): void;
 };
 
+/** The first request, as the entry point reads it: enough to know the client. */
+export type FirstRequest = { readonly method: string; readonly params?: unknown };
+
 export type SessionOptions = {
   readonly deps: ToolDeps;
   readonly process: SessionProcess;
@@ -32,7 +35,7 @@ export type SessionOptions = {
    * Called once, at the first request other than `server/discover`, before the request is handled:
    * Claude Code sends `subscriptions/listen` right after the handshake.
    */
-  readonly firstRequest?: () => void;
+  readonly firstRequest?: (request: FirstRequest) => void;
   /** The transport to serve on; the process's stdio by default. */
   readonly transport?: Transport;
   readonly version?: string;
@@ -52,7 +55,7 @@ const DISCOVER = "server/discover";
 const watched = (
   inner: Transport,
   closed: () => void,
-  requested: (method: string) => void,
+  requested: (request: FirstRequest) => void,
 ): Transport => {
   const outer: Transport = {
     start: () => inner.start(),
@@ -60,7 +63,7 @@ const watched = (
     close: () => inner.close(),
   };
   inner.onmessage = (message, extra) => {
-    if ("method" in message && "id" in message) requested(message.method);
+    if ("method" in message && "id" in message) requested(message);
     outer.onmessage?.(message, extra);
   };
   inner.onerror = (error) => outer.onerror?.(error);
@@ -85,7 +88,7 @@ const asks = (count: number) => `${count} open ${count === 1 ? "ask" : "asks"} d
 /** Serves the session over stdio until stdin ends or an exit signal arrives. */
 export const serveSession = (options: SessionOptions): Session => {
   const { deps, process } = options;
-  const { core, timers, diagnostics } = deps;
+  const { timers, diagnostics } = deps;
   let shutdown: Promise<number> | undefined;
   let finish: (code: number) => void = () => undefined;
   const ended = new Promise<number>((resolve) => {
@@ -103,7 +106,8 @@ export const serveSession = (options: SessionOptions): Session => {
   const end = (why: string): Promise<number> => {
     shutdown ??= (async () => {
       try {
-        say(note(`session ending (${why}): ${asks(core.discardAll("session-exit"))}`));
+        const discarded = deps.core.discardAll("session-exit") + (deps.host?.discardAll() ?? 0);
+        say(note(`session ending (${why}): ${asks(discarded)}`));
         const flushed = (async () => {
           // One turn of the event loop, so that the waiting collects the discard woke send their
           // answers before stdio closes.
@@ -126,11 +130,11 @@ export const serveSession = (options: SessionOptions): Session => {
   };
 
   let first = true;
-  const requested = (method: string) => {
-    if (!first || method === DISCOVER) return;
+  const requested = (request: FirstRequest) => {
+    if (!first || request.method === DISCOVER) return;
     first = false;
     try {
-      options.firstRequest?.();
+      options.firstRequest?.(request);
     } catch (error) {
       say(failure("starting at the first request failed", error));
     }
