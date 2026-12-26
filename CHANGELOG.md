@@ -3,6 +3,18 @@
 All notable changes to AskStage are listed here, newest first. Each release has a section headed
 `## <version>`, which the release requires and publishes as its notes.
 
+## 1.10.0
+
+### Added
+
+- **AskStage runs in Codex and in Antigravity CLI**, with the same board, pages and tools. When you
+  send answers or write on the board, the idle agent wakes, reads what you sent and updates the
+  board, as in Claude Code. Install it with `codex plugin marketplace add MrBogomips/claude-plugins`
+  and `codex plugin add askstage@mrbogomips`, or with
+  `agy plugin install https://github.com/MrBogomips/askstage/tree/release`; start it with
+  `$askstage` in Codex and `/askstage` in Antigravity. The asking rule's hooks and the list of asks
+  above the prompt stay with Claude Code. Tested on macOS with Codex 0.177.4 and `agy` 1.6.4.
+
 ## 1.9.1
 
 ### Added

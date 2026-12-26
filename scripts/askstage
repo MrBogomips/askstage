@@ -1,6 +1,7 @@
 #!/bin/sh
 # The plugin's start script (Node form). The server entry and every hook run it as
-# `sh scripts/askstage [hook <event> | client <path> [<body>]]`. When `node` on PATH is 24.22.1 or
+# `sh scripts/askstage [hook <event> | client <path> [<body>] |
+# wait <bell> <number>]`. When `node` on PATH is 24.22.1 or
 # later it replaces itself with that Node's own binary on the bundle, so Claude Code stays the
 # parent of the session process. It makes no network request.
 #
@@ -41,6 +42,46 @@ at_least() {
   [ "$2" -lt "$5" ] && return 1
   [ "$3" -ge "$6" ]
 }
+
+# `wait <bell> <number>`: the command an Antigravity agent leaves in the background, whose end wakes
+# it. It ends once the bell file holds a number above the given one, or is gone, and after 6 hours at
+# the latest. It needs no Node, opens no socket and prints nothing the file holds.
+if [ "${1-}" = wait ]; then
+  bell=${2-}
+  seen=${3-}
+  case $bell in
+    /*.bell) ;;
+    *) seen= ;;
+  esac
+  case $seen in
+    '' | *[!0-9]*)
+      echo 'usage: askstage wait <absolute path of a bell file> <number>' >&2
+      exit 2
+      ;;
+  esac
+  left=21600
+  while [ "$left" -gt 0 ]; do
+    if [ ! -f "$bell" ]; then
+      echo 'AskStage: this ask is over. There is nothing to do.'
+      exit 0
+    fi
+    now=
+    read -r now <"$bell" 2>/dev/null || :
+    case $now in
+      '' | *[!0-9]*) ;;
+      *)
+        if [ "$now" -gt "$seen" ]; then
+          echo 'AskStage: there is news on the board. Call collect with your latest cursor.'
+          exit 0
+        fi
+        ;;
+    esac
+    sleep 1
+    left=$((left - 1))
+  done
+  echo 'AskStage: nothing new for 6 hours. Call collect with your latest cursor to go on waiting.'
+  exit 0
+fi
 
 # Run outside the project: files in the user's project (a Volta hooks.json naming a
 # script, a version file a shim reads, a bunfig.toml preload) must not choose or run code when the

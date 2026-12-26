@@ -1,0 +1,9 @@
+{
+  "name": "askstage",
+  "version": "1.10.0",
+  "description": "AskStage: a local stage on which an agent shows the user pages of questions and gets the answers back.",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "hooks": "./.codex-plugin/hooks.json"
+}

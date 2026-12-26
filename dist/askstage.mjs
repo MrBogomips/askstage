@@ -14590,7 +14590,7 @@ var package_default;
 var init_package = __esm(() => {
   package_default = {
     name: "@askstage/server",
-    version: "1.9.1",
+    version: "1.10.0",
     private: true,
     license: "MIT",
     type: "module",
@@ -16354,7 +16354,7 @@ class PushDelivery {
   constructor(ports, host) {
     this.#ports = ports;
     this.#host = host;
-    this.#gate = new VersionGate(ports.diagnose);
+    this.#gate = new VersionGate(ports.anyClient === true ? undefined : ports.diagnose);
   }
   setClientVersion(source, version) {
     this.#gate.set(source, version);
@@ -17184,7 +17184,8 @@ var NO_HOOKS_WARNING, WHY, DETAIL_MAX_CHARS = 200, unavailable = (epoch, outcome
   const askIds = typeof askId === "string" ? [askId] : [];
   const { toolUseId } = context;
   return toolUseId === undefined ? { tool: "ask", askIds } : { toolUseId, tool: "ask", askIds };
-}, handleAsk = async ({ core, diagnostics }, args, context) => {
+}, handleAsk = async (deps, args, context) => {
+  const { core, diagnostics } = deps;
   let outcome;
   try {
     outcome = await core.ask(args ?? {}, identityOf(args, context));
@@ -17207,12 +17208,12 @@ var NO_HOOKS_WARNING, WHY, DETAIL_MAX_CHARS = 200, unavailable = (epoch, outcome
     case "unsupported-version":
       return errorResult(`AskStage needs Claude Code ${outcome.minimum} or later, and this session runs ${outcome.version}: nothing was created. Ask through AskUserQuestion instead, and tell the user to update Claude Code.`);
     default: {
-      const unchecked = core.ownerOf(outcome.ask.askId) === undefined;
+      const unhooked = core.ownerOf(outcome.ask.askId) === undefined && deps.woken !== true;
       const result = {
         versions: RESULT_VERSIONS,
         epoch: core.epoch,
         ...outcome.ask,
-        ...unchecked ? { warnings: [NO_HOOKS_WARNING] } : {}
+        ...unhooked ? { warnings: [NO_HOOKS_WARNING] } : {}
       };
       return jsonResult(result);
     }
@@ -38980,7 +38981,7 @@ var init_dist = __esm(() => {
 });
 
 // packages/server/src/mcp-tools/server.ts
-var SERVER_NAME = "askstage", FULL_NAME_PREFIX, listed3 = (names) => names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`, TOOL_NAMES, TOOL_USE_ID_KEY = "claudecode/toolUseId", TOOL_USE_ID_MAX_CHARS = 256, CLIENT_INFO_KEY = "io.modelcontextprotocol/clientInfo", isRecord10 = (value) => typeof value === "object" && value !== null && !Array.isArray(value), toolUseIdOf = (meta) => {
+var SERVER_NAME = "askstage", FULL_NAME_PREFIX, listed3 = (names) => names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`, TOOL_NAMES, HOST_CAPABILITIES, TOOL_USE_ID_KEY = "claudecode/toolUseId", TOOL_USE_ID_MAX_CHARS = 256, CLIENT_INFO_KEY = "io.modelcontextprotocol/clientInfo", CLIENT_CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabilities", isRecord10 = (value) => typeof value === "object" && value !== null && !Array.isArray(value), toolUseIdOf = (meta) => {
   const id = meta?.[TOOL_USE_ID_KEY];
   return typeof id === "string" && id !== "" && id.length <= TOOL_USE_ID_MAX_CHARS ? id : undefined;
 }, contextOf = (ctx) => {
@@ -38997,20 +38998,49 @@ var SERVER_NAME = "askstage", FULL_NAME_PREFIX, listed3 = (names) => names.lengt
       params: { progressToken: token, progress, message }
     })
   };
-}, noteClient = (core, server, ctx) => {
-  const envelope = isRecord10(ctx.mcpReq.envelope) ? ctx.mcpReq.envelope : undefined;
-  const client = envelope?.[CLIENT_INFO_KEY] ?? server.getClientVersion();
+}, noteClient = (core, client) => {
   if (!isRecord10(client) || client.name !== CLAUDE_CODE_CLIENT_NAME)
     return;
   if (typeof client.version === "string")
     core.setClientVersion("client-info", client.version);
-}, createToolServer = (deps, handlers, version = "0.0.0") => {
-  const server = new Server({ name: SERVER_NAME, version }, { capabilities: { tools: {} }, instructions: SERVER_INSTRUCTIONS });
+}, clientOf = (server, ctx) => {
+  const envelope = isRecord10(ctx.mcpReq.envelope) ? ctx.mcpReq.envelope : undefined;
+  return envelope?.[CLIENT_INFO_KEY] ?? server.getClientVersion();
+}, capabilitiesOf = (server, ctx) => {
+  const envelope = isRecord10(ctx.mcpReq.envelope) ? ctx.mcpReq.envelope : undefined;
+  const told = envelope?.[CLIENT_CAPABILITIES_KEY] ?? server.getClientCapabilities();
+  return isRecord10(told) ? told : undefined;
+}, ROOTS = "roots", createToolServer = (given, handlers, version = "0.0.0") => {
+  const server = new Server({ name: SERVER_NAME, version }, {
+    capabilities: {
+      tools: {},
+      ...given.host === undefined ? {} : { experimental: HOST_CAPABILITIES }
+    },
+    instructions: SERVER_INSTRUCTIONS
+  });
   const tools = TOOL_DEFINITIONS.map((definition) => ({ ...definition }));
   server.setRequestHandler("tools/list", async () => ({ tools }));
   server.setRequestHandler("tools/call", async (request, ctx) => {
     const { name, arguments: args } = request.params;
-    noteClient(deps.core, server, ctx);
+    const client = clientOf(server, ctx);
+    const hostCall = {
+      tool: name,
+      args,
+      clientName: isRecord10(client) ? client.name : undefined,
+      meta: ctx.mcpReq._meta,
+      roots: ctx.mcpReq.inputResponses?.[ROOTS],
+      hasRoots: capabilitiesOf(server, ctx)?.roots !== undefined
+    };
+    const start = await given.host?.begin(hostCall);
+    if (start?.kind === "needs-roots") {
+      return inputRequired({ inputRequests: { [ROOTS]: inputRequired.listRoots() } });
+    }
+    if (start?.kind === "refused") {
+      return server.projectCallToolResult(errorResult(start.text), undefined);
+    }
+    const project = start?.project;
+    const deps = project === undefined ? given : { ...given, ...project.deps, woken: project.woken };
+    noteClient(deps.core, client);
     const handler = Object.hasOwn(handlers, name) ? handlers[name] : undefined;
     const context = contextOf(ctx);
     let result;
@@ -39024,10 +39054,8 @@ var SERVER_NAME = "askstage", FULL_NAME_PREFIX, listed3 = (names) => names.lengt
         result = errorResult(`AskStage's ${name} failed inside. Send the call again.`);
       }
     }
-    const notices = (deps.core.takeNotices?.(context.toolUseId) ?? []).map((text) => ({
-      type: "text",
-      text
-    }));
+    const told = result.isError === true ? [] : project?.finish() ?? [];
+    const notices = [...deps.core.takeNotices?.(context.toolUseId) ?? [], ...told].map((text) => ({ type: "text", text }));
     return server.projectCallToolResult({ ...result, content: [...result.content, ...notices] }, undefined);
   });
   return server;
@@ -39038,6 +39066,7 @@ var init_server = __esm(() => {
   init_results();
   FULL_NAME_PREFIX = `mcp__plugin_${SERVER_NAME}_${SERVER_NAME}__`;
   TOOL_NAMES = listed3(TOOL_DEFINITIONS.map(({ name }) => name));
+  HOST_CAPABILITIES = { "codex/sandbox-state-meta": {} };
 });
 
 // node_modules/.bun/@modelcontextprotocol+server@2.4.0/node_modules/@modelcontextprotocol/server/dist/stdio.mjs
@@ -39984,7 +40013,7 @@ var EXIT_SIGNALS, EXIT_FLUSH_MS = 1000, DISCOVER = "server/discover", watched = 
   };
   inner.onmessage = (message, extra) => {
     if ("method" in message && "id" in message)
-      requested(message.method);
+      requested(message);
     outer.onmessage?.(message, extra);
   };
   inner.onerror = (error) => outer.onerror?.(error);
@@ -40003,7 +40032,7 @@ var EXIT_SIGNALS, EXIT_FLUSH_MS = 1000, DISCOVER = "server/discover", watched = 
   return { elapsed, cancel };
 }, asks = (count) => `${count} open ${count === 1 ? "ask" : "asks"} discarded`, serveSession = (options) => {
   const { deps, process: process2 } = options;
-  const { core, timers, diagnostics } = deps;
+  const { timers, diagnostics } = deps;
   let shutdown;
   let finish = () => {
     return;
@@ -40019,7 +40048,8 @@ var EXIT_SIGNALS, EXIT_FLUSH_MS = 1000, DISCOVER = "server/discover", watched = 
   const end = (why) => {
     shutdown ??= (async () => {
       try {
-        say(note(`session ending (${why}): ${asks(core.discardAll("session-exit"))}`));
+        const discarded = deps.core.discardAll("session-exit") + (deps.host?.discardAll() ?? 0);
+        say(note(`session ending (${why}): ${asks(discarded)}`));
         const flushed = (async () => {
           await new Promise((resolve) => setImmediate(resolve));
           await options.beforeExit?.();
@@ -40039,12 +40069,12 @@ var EXIT_SIGNALS, EXIT_FLUSH_MS = 1000, DISCOVER = "server/discover", watched = 
     return shutdown;
   };
   let first = true;
-  const requested = (method) => {
-    if (!first || method === DISCOVER)
+  const requested = (request) => {
+    if (!first || request.method === DISCOVER)
       return;
     first = false;
     try {
-      options.firstRequest?.();
+      options.firstRequest?.(request);
     } catch (error) {
       say(failure2("starting at the first request failed", error));
     }
@@ -40404,6 +40434,780 @@ var init_activation_state = __esm(() => {
   init_config_files();
   init_preferences_file2();
   ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+});
+
+// packages/server/src/agent-hosts/doorbell.ts
+var RING_DELAY_MS = 300, RING_AGAIN_MS = 60000, receivedSeq = (core, askId) => {
+  const ask = core.overview().find((one) => one.askId === askId);
+  if (ask === undefined)
+    return;
+  const first = ask.unreceived[0];
+  const seq = parseCursor((first ?? ask).cursor)?.seq;
+  return seq === undefined ? undefined : first === undefined ? seq : seq - 1;
+}, createDoorbell = (options) => {
+  const { core, ring, repeats, now, after } = options;
+  const asks = new Map;
+  const fire = (askId, watched) => {
+    watched.cancel = undefined;
+    const last = core.overview().find((one) => one.askId === askId)?.unreceived.at(-1);
+    const seq = last === undefined ? undefined : parseCursor(last.cursor)?.seq;
+    if (seq === undefined)
+      return;
+    if (!repeats && watched.rungAt !== undefined && now() - watched.rungAt < RING_AGAIN_MS)
+      return;
+    watched.rungAt = now();
+    ring(askId, seq);
+  };
+  const heard = (event) => {
+    const watched = asks.get(event.askId);
+    if (watched === undefined)
+      return;
+    if (event.type === "received")
+      watched.rungAt = undefined;
+    if (event.type !== "appended")
+      return;
+    if (event.events.some((one) => one.type === "discarded" && one.reason === "session-exit")) {
+      return;
+    }
+    watched.cancel ??= after(RING_DELAY_MS, () => fire(event.askId, watched));
+  };
+  const unsubscribe = core.subscribe(heard);
+  return {
+    watch: (askId) => {
+      if (!asks.has(askId))
+        asks.set(askId, { rungAt: undefined, cancel: undefined });
+    },
+    close: () => {
+      unsubscribe();
+      for (const watched of asks.values())
+        watched.cancel?.();
+      asks.clear();
+    }
+  };
+};
+var init_doorbell = __esm(() => {
+  init_core2();
+});
+
+// packages/server/src/agent-hosts/identify.ts
+import { realpathSync, statSync } from "node:fs";
+import { isAbsolute as isAbsolute3 } from "node:path";
+import { fileURLToPath } from "node:url";
+var CLIENT_NAMES, CODEX_FOLDER_CAPABILITY = "codex/sandbox-state-meta", CODEX_LAUNCHER = "codex/sandbox-launcher", UUID, recordOf2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value) ? value : undefined, hostOf = (clientName) => typeof clientName === "string" && Object.hasOwn(CLIENT_NAMES, clientName) ? CLIENT_NAMES[clientName] : undefined, codexThread = (meta) => {
+  const id = meta?.threadId;
+  return typeof id === "string" && UUID.test(id) ? id : undefined;
+}, codexProgram = (meta) => {
+  const path = recordOf2(meta?.[CODEX_LAUNCHER])?.codexExecutable;
+  return typeof path === "string" && isAbsolute3(path) ? path : undefined;
+}, folderOf = (address) => {
+  if (typeof address !== "string" || !address.startsWith("file:"))
+    return;
+  try {
+    const real = realpathSync(fileURLToPath(address));
+    return statSync(real).isDirectory() ? real : undefined;
+  } catch {
+    return;
+  }
+}, codexFolder = (meta) => folderOf(recordOf2(meta?.[CODEX_FOLDER_CAPABILITY])?.sandboxCwd), rootFolder = (answer) => {
+  const roots = recordOf2(answer)?.roots;
+  return Array.isArray(roots) ? folderOf(recordOf2(roots[0])?.uri) : undefined;
+};
+var init_identify = __esm(() => {
+  CLIENT_NAMES = {
+    "codex-mcp-client": "codex",
+    "antigravity-client": "antigravity"
+  };
+  UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+});
+
+// packages/server/src/agent-hosts/bell-files.ts
+import { readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join as join5 } from "node:path";
+var BELL, createBellFiles = ({ folder, pid, prepare, alive }) => {
+  const made = new Set;
+  let ready = false;
+  const pathOf = (askId) => join5(folder, `${pid}-${askId}.bell`);
+  const open = () => {
+    if (ready)
+      return;
+    const problem = prepare();
+    if (problem !== undefined)
+      throw new Error(problem);
+    for (const name of readdirSync(folder)) {
+      const owner = BELL.exec(name);
+      if (owner !== null && !alive(Number(owner[1])))
+        rmSync(join5(folder, name), { force: true });
+    }
+    ready = true;
+  };
+  const remove = (askId) => {
+    if (made.delete(askId))
+      rmSync(pathOf(askId), { force: true });
+  };
+  return {
+    pathOf,
+    has: (askId) => made.has(askId),
+    ring: (askId, seq) => {
+      open();
+      const temporary = `${pathOf(askId)}.tmp`;
+      rmSync(temporary, { force: true });
+      writeFileSync(temporary, `${seq}
+`, { mode: 384, flag: "wx" });
+      made.add(askId);
+      renameSync(temporary, pathOf(askId));
+    },
+    remove,
+    close: () => {
+      for (const askId of [...made])
+        remove(askId);
+    }
+  };
+};
+var init_bell_files = __esm(() => {
+  BELL = /^([1-9][0-9]*)-[A-Za-z0-9_-]{1,64}\.bell(?:\.tmp)?$/;
+});
+
+// packages/server/src/notifier/detect.ts
+var REMOTE_VARIABLES, CONTAINER_FILES, CONTAINER_VARIABLES, CI_VARIABLES, WSL_VARIABLES, DISPLAY_VARIABLES, WSL_OPENERS, MACOS_OPENER = "/usr/bin/open", isSet = (env, name) => (env[name] ?? "") !== "", WSL_KERNEL, isWsl = (env, platform, release = "") => WSL_VARIABLES.some((name) => isSet(env, name)) || platform === "linux" && WSL_KERNEL.test(release), unshowable = (reason, detail) => ({
+  showable: false,
+  reason,
+  detail
+}), detect = ({ platform, env, exists, locate, release }) => {
+  const set = (name) => isSet(env, name);
+  const remote = REMOTE_VARIABLES.find(set);
+  if (remote !== undefined)
+    return unshowable("remote-host", `${remote} is set`);
+  const marker = CONTAINER_FILES.find((file) => exists(file));
+  if (marker !== undefined)
+    return unshowable("container", `${marker} exists`);
+  const container = CONTAINER_VARIABLES.find(set);
+  if (container !== undefined)
+    return unshowable("container", `${container} is set`);
+  const browser = env.BROWSER ?? "";
+  const ci = CI_VARIABLES.find(set);
+  if (ci !== undefined && browser === "") {
+    return unshowable("ci", `${ci} is set and BROWSER is not`);
+  }
+  if (browser !== "") {
+    if (browser.startsWith("/"))
+      return { showable: true, opener: browser };
+    if (browser.includes("/")) {
+      return unshowable("no-browser", "BROWSER names a relative path; give its full path or a name on PATH");
+    }
+    const file = locate(browser);
+    return file === undefined ? unshowable("no-browser", "the command BROWSER names is not on PATH") : { showable: true, opener: file };
+  }
+  if (platform === "darwin") {
+    const open = exists(MACOS_OPENER) ? MACOS_OPENER : locate("open");
+    return open === undefined ? unshowable("no-browser", "BROWSER is not set and open is not on PATH") : { showable: true, opener: open };
+  }
+  if (platform !== "linux") {
+    return unshowable("no-browser", `BROWSER is not set and ${platform} has no opener`);
+  }
+  if (isWsl(env, platform, release)) {
+    for (const command of WSL_OPENERS) {
+      const file = locate(command);
+      if (file !== undefined)
+        return { showable: true, opener: file };
+    }
+  }
+  if (!DISPLAY_VARIABLES.some(set)) {
+    return unshowable("no-browser", "BROWSER is not set, and xdg-open needs DISPLAY or WAYLAND_DISPLAY, neither of which is set");
+  }
+  const xdg = locate("xdg-open");
+  return xdg === undefined ? unshowable("no-browser", "BROWSER is not set and xdg-open is not on PATH") : { showable: true, opener: xdg };
+}, detectDocumentOpener = ({
+  platform,
+  env,
+  exists,
+  locate,
+  release
+}) => {
+  const set = (name) => isSet(env, name);
+  const remote = REMOTE_VARIABLES.find(set);
+  if (remote !== undefined)
+    return unshowable("remote-host", `${remote} is set`);
+  const marker = CONTAINER_FILES.find((file) => exists(file));
+  if (marker !== undefined)
+    return unshowable("container", `${marker} exists`);
+  const container = CONTAINER_VARIABLES.find(set);
+  if (container !== undefined)
+    return unshowable("container", `${container} is set`);
+  const ci = CI_VARIABLES.find(set);
+  if (ci !== undefined)
+    return unshowable("ci", `${ci} is set`);
+  const found = (command, file) => file === undefined ? unshowable("no-browser", `${command} is not on PATH`) : { showable: true, opener: file, kind: command };
+  if (platform === "darwin") {
+    return found("open", exists(MACOS_OPENER) ? MACOS_OPENER : locate("open"));
+  }
+  if (platform !== "linux")
+    return unshowable("no-browser", `${platform} has no opener`);
+  const wslview = isWsl(env, platform, release) ? locate("wslview") : undefined;
+  if (wslview !== undefined)
+    return found("wslview", wslview);
+  if (!DISPLAY_VARIABLES.some(set)) {
+    return unshowable("no-browser", "xdg-open needs DISPLAY or WAYLAND_DISPLAY, neither of which is set");
+  }
+  return found("xdg-open", locate("xdg-open"));
+};
+var init_detect = __esm(() => {
+  REMOTE_VARIABLES = ["SSH_CONNECTION", "SSH_TTY", "CODESPACES"];
+  CONTAINER_FILES = ["/.dockerenv", "/run/.containerenv"];
+  CONTAINER_VARIABLES = ["REMOTE_CONTAINERS", "DEVCONTAINER"];
+  CI_VARIABLES = ["CI", "GITHUB_ACTIONS"];
+  WSL_VARIABLES = ["WSL_DISTRO_NAME", "WSL_INTEROP"];
+  DISPLAY_VARIABLES = ["DISPLAY", "WAYLAND_DISPLAY"];
+  WSL_OPENERS = ["wslview", "explorer.exe"];
+  WSL_KERNEL = /microsoft/i;
+});
+
+// packages/server/src/notifier/on-path.ts
+import { accessSync, constants as constants3, realpathSync as realpathSync2, statSync as statSync2 } from "node:fs";
+import { join as join6, resolve as resolve2, sep as sep2 } from "node:path";
+var isExecutableFile = (path) => {
+  try {
+    accessSync(path, constants3.X_OK);
+    return statSync2(path).isFile();
+  } catch {
+    return false;
+  }
+}, realPathOf = (path) => {
+  try {
+    return realpathSync2(path);
+  } catch {
+    return;
+  }
+}, rootOf = (path) => realPathOf(path) ?? resolve2(path), realOf = (path) => realPathOf(path) ?? resolve2(path), within = (real, root) => real === root || real.startsWith(root.endsWith(sep2) ? root : root + sep2), usableFolders = (path, absoluteOnly, outside) => {
+  const root = outside === undefined ? undefined : rootOf(outside);
+  return (path ?? "").split(":").filter((folder) => folder !== "" && !(absoluteOnly && !folder.startsWith("/")) && (root === undefined || outsideOf(folder, root)));
+}, outsideOf = (folder, root) => {
+  const real = realPathOf(folder);
+  return real !== undefined && !within(real, root);
+}, findOnPath = (env, command, absoluteOnly, outside) => {
+  const root = outside === undefined ? undefined : rootOf(outside);
+  const inside = (path) => root !== undefined && within(realOf(path), root);
+  for (const folder of usableFolders(env.PATH, absoluteOnly, outside)) {
+    const file = join6(folder, command);
+    if (isExecutableFile(file) && !inside(file))
+      return file;
+  }
+  return;
+}, programOutside = (file, outside) => file.startsWith("/") && isExecutableFile(file) && !within(realOf(file), rootOf(outside)) ? file : undefined, FALLBACK_CHILD_PATH = "/usr/bin:/bin", childPathOf = (env, projectRoot) => {
+  const kept = usableFolders(env.PATH, true, projectRoot);
+  return kept.length === 0 ? FALLBACK_CHILD_PATH : kept.join(":");
+}, locateOnPath = (env, projectRoot) => (command) => findOnPath(env, command, true, projectRoot);
+var init_on_path = () => {};
+
+// packages/server/src/notifier/document-open.ts
+import { spawn as spawnProcess } from "node:child_process";
+import { statSync as statSync3 } from "node:fs";
+import { dirname as dirname4, isAbsolute as isAbsolute4 } from "node:path";
+var OPENER_WATCH_MS = 2000, OPENING_GAP_MS = 1000, fileExists = (path) => {
+  try {
+    statSync3(path);
+    return true;
+  } catch {
+    return false;
+  }
+}, WSLVIEW_PATH, childEnvironment = (env, projectRoot) => {
+  const kept = {};
+  for (const [name, value] of Object.entries(env)) {
+    if (name !== "BROWSER" && value !== undefined)
+      kept[name] = value;
+  }
+  kept.PATH = childPathOf(env, projectRoot);
+  return kept;
+}, CHILD_CWD = "/", OpenerFailedError, systemSpawn, createDocumentOpener = (options) => {
+  const { clock } = options;
+  const run = options.spawn ?? systemSpawn;
+  let busy = false;
+  let free = Number.NEGATIVE_INFINITY;
+  const detection = () => detectDocumentOpener({
+    platform: options.platform,
+    env: options.env,
+    exists: options.exists ?? fileExists,
+    locate: options.locate ?? locateOnPath(options.env, options.projectRoot),
+    ...options.release === undefined ? {} : { release: options.release }
+  });
+  const start = (command, args, report) => new Promise((resolve) => {
+    let settled = false;
+    let cancel = () => {};
+    const finish = (outcome, error) => {
+      if (settled)
+        return;
+      settled = true;
+      busy = false;
+      free = clock.now() + OPENING_GAP_MS;
+      cancel();
+      if (error !== undefined)
+        report(error);
+      resolve(outcome);
+    };
+    try {
+      const started = run(command, args, {
+        shell: false,
+        detached: true,
+        stdio: "ignore",
+        env: childEnvironment(options.env, options.projectRoot),
+        cwd: CHILD_CWD
+      });
+      started.on("error", (error) => finish("failed", error));
+      started.on("exit", (code, signal) => code === 0 ? finish("asked") : finish("failed", new OpenerFailedError(`the opener exited with ${code ?? signal}`)));
+      started.unref();
+      if (!settled)
+        cancel = clock.after(OPENER_WATCH_MS, () => finish("asked"));
+    } catch (error) {
+      finish("failed", error);
+    }
+  });
+  const revealing = () => {
+    const found = detection();
+    if (!found.showable || isWsl(options.env, options.platform, options.release))
+      return;
+    if (found.kind === "open")
+      return { opener: found.opener, as: "file" };
+    return found.kind === "xdg-open" ? { opener: found.opener, as: "folder" } : undefined;
+  };
+  return {
+    revealAs: () => revealing()?.as,
+    reveal: async (path) => {
+      if (!isAbsolute4(path))
+        return "not-absolute";
+      const plan = revealing();
+      if (plan === undefined)
+        return "no-opener";
+      if (busy || clock.now() < free)
+        return "busy";
+      busy = true;
+      return start(plan.opener, plan.as === "file" ? ["-R", path] : [dirname4(path)], options.reportReveal ?? options.report);
+    },
+    open: async (path) => {
+      if (!isAbsolute4(path))
+        return "not-absolute";
+      const found = detection();
+      if (!found.showable)
+        return "no-opener";
+      if ((found.kind === "wslview" || isWsl(options.env, options.platform, options.release)) && !WSLVIEW_PATH.test(path)) {
+        return "link-name";
+      }
+      if (busy || clock.now() < free)
+        return "busy";
+      busy = true;
+      return start(found.opener, [path], options.report);
+    }
+  };
+};
+var init_document_open = __esm(() => {
+  init_detect();
+  init_on_path();
+  WSLVIEW_PATH = /^[\p{L}\p{M}\p{N} ._\-/]+$/u;
+  OpenerFailedError = class OpenerFailedError extends Error {
+    name = "OpenerFailedError";
+    code = "OPENER_FAILED";
+  };
+  systemSpawn = spawnProcess;
+});
+
+// packages/server/src/notifier/notice-text.ts
+var SEPARATOR2 = " · ", questions = (count) => `${count} question${count === 1 ? "" : "s"}`, noticeText = (notice, project) => {
+  const { origin } = notice;
+  const label = origin === undefined ? undefined : origin.ordinal === undefined ? origin.label : `${origin.label} #${origin.ordinal}`;
+  const pieces = [label, notice.agentName, project, origin?.branch, origin?.worktree].filter((piece) => piece !== undefined && piece !== "").map((piece) => agentTextPiece(piece));
+  return {
+    title: agentTextPiece(notice.title),
+    body: [...pieces, questions(notice.questions)].join(SEPARATOR2)
+  };
+};
+var init_notice_text2 = __esm(() => {
+  init_src();
+});
+
+// packages/server/src/notifier/notices.ts
+import { spawn as spawnProcess2 } from "node:child_process";
+var OSASCRIPT_SCRIPT, NOTIFY_SEND_HELP_TIMEOUT_MS = 2000, APP_NAME = "AskStage", DEFAULT_ACTION = "default", NOTIFY_SEND = "notify-send", OSASCRIPT = "osascript", MISSING_NOTIFY_SEND = "no system notification: notify-send is not on PATH", MISSING_OSASCRIPT = "no system notification: osascript is not on PATH", NotifierExitError, osascriptArgs = ({ title, body }) => [
+  ...OSASCRIPT_SCRIPT.flatMap((line) => ["-e", line]),
+  APP_NAME,
+  title,
+  body
+], markupEscaped = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"), notifySendArgs = ({ title, body }, actions) => [
+  `--app-name=${APP_NAME}`,
+  ...actions ? [`--action=${DEFAULT_ACTION}=Open`, "--wait"] : [],
+  "--",
+  title,
+  markupEscaped(body)
+], systemSpawn2 = (command, args, { env, stdout }) => {
+  const child = spawnProcess2(command, [...args], {
+    shell: false,
+    env,
+    stdio: ["ignore", stdout, "ignore"]
+  });
+  return {
+    onLine: (listener) => {
+      let rest = "";
+      child.stdout?.setEncoding("utf8");
+      child.stdout?.on("data", (chunk) => {
+        const lines = `${rest}${chunk}`.split(`
+`);
+        rest = lines.pop() ?? "";
+        for (const line of lines)
+          listener(line);
+      });
+      child.stdout?.on("end", () => {
+        if (rest !== "")
+          listener(rest);
+        rest = "";
+      });
+    },
+    onError: (listener) => child.on("error", (error) => listener(error)),
+    onExit: (listener) => child.on("exit", (code) => listener(code)),
+    onClose: (listener) => child.on("close", () => listener()),
+    kill: () => child.kill("SIGTERM")
+  };
+}, createNotices = (options) => {
+  const { platform, env, project, open, report, diagnose } = options;
+  const spawn = options.spawn ?? systemSpawn2;
+  const locate = options.locate ?? locateOnPath(env, options.projectRoot);
+  const helpTimeoutMs = options.helpTimeoutMs ?? NOTIFY_SEND_HELP_TIMEOUT_MS;
+  const children = new Set;
+  let closed = false;
+  let failed = false;
+  const fail = (failure) => {
+    if (failed || closed)
+      return;
+    failed = true;
+    report(failure);
+  };
+  const start = (name, file, args, stdout) => {
+    const child = spawn(file, args, { env, stdout });
+    children.add(child);
+    let ended = false;
+    const end = (failure) => {
+      if (ended)
+        return;
+      ended = true;
+      children.delete(child);
+      if (failure !== undefined)
+        fail(failure);
+    };
+    child.onError((error) => end(error));
+    child.onExit((code) => end(code === null || code === 0 ? undefined : new NotifierExitError(name, code)));
+    return child;
+  };
+  const helpListsActions = (file) => new Promise((resolve) => {
+    let listed = false;
+    const child = spawn(file, ["--help"], { env, stdout: "pipe" });
+    children.add(child);
+    const done = (actions) => {
+      clearTimeout(timer);
+      children.delete(child);
+      resolve(actions);
+    };
+    const timer = setTimeout(() => {
+      child.kill();
+      done(false);
+    }, helpTimeoutMs);
+    child.onLine((line) => {
+      if (/--action\b/.test(line))
+        listed = true;
+    });
+    child.onError(() => done(false));
+    child.onClose(() => done(listed));
+  });
+  const resolvePlan = async () => {
+    if (platform === "darwin") {
+      const file = locate(OSASCRIPT);
+      if (file !== undefined)
+        return { kind: "osascript", file };
+      diagnose(MISSING_OSASCRIPT);
+      return { kind: "none" };
+    }
+    if (platform !== "linux" || isWsl(env, platform, options.release))
+      return { kind: "none" };
+    const file = locate(NOTIFY_SEND);
+    if (file === undefined) {
+      diagnose(MISSING_NOTIFY_SEND);
+      return { kind: "none" };
+    }
+    return { kind: "notify-send", file, actions: await helpListsActions(file) };
+  };
+  let planned;
+  const show = (plan, text, link) => {
+    if (closed || failed || plan.kind === "none")
+      return;
+    if (plan.kind === "osascript") {
+      start(OSASCRIPT, plan.file, osascriptArgs(text), "ignore");
+      return;
+    }
+    const child = start(NOTIFY_SEND, plan.file, notifySendArgs(text, plan.actions), plan.actions ? "pipe" : "ignore");
+    if (!plan.actions)
+      return;
+    let opened = false;
+    child.onLine((line) => {
+      if (opened || line.trim() !== DEFAULT_ACTION)
+        return;
+      opened = true;
+      open(link);
+    });
+  };
+  return {
+    notify: (notice) => {
+      if (closed || failed)
+        return;
+      const text = noticeText(notice, project);
+      planned ??= resolvePlan();
+      planned.then((plan) => show(plan, text, notice.link)).catch(fail);
+    },
+    close: () => {
+      closed = true;
+      for (const child of children)
+        child.kill();
+      children.clear();
+    }
+  };
+};
+var init_notices = __esm(() => {
+  init_detect();
+  init_notice_text2();
+  init_on_path();
+  OSASCRIPT_SCRIPT = [
+    "on run argv",
+    "display notification (item 3 of argv) with title (item 2 of argv)",
+    "end run"
+  ];
+  NotifierExitError = class NotifierExitError extends Error {
+    name = "NotifierExitError";
+    code;
+    constructor(command, code) {
+      super(`${command} exited with code ${code}`);
+      this.code = `EXIT_${code}`;
+    }
+  };
+});
+
+// packages/server/src/notifier/index.ts
+import { spawn as spawnProcess3 } from "node:child_process";
+import { statSync as statSync4 } from "node:fs";
+var NoBoardOpenerError, NoLaunchLinkError, CHILD_CWD2 = "/", childEnvironment2 = (env, projectRoot) => {
+  const kept = {};
+  for (const [name, value] of Object.entries(env)) {
+    if (value !== undefined)
+      kept[name] = value;
+  }
+  kept.PATH = childPathOf(env, projectRoot);
+  return kept;
+}, fileExists2 = (path) => {
+  try {
+    statSync4(path);
+    return true;
+  } catch {
+    return false;
+  }
+}, systemSpawn3, createNotifier = (options) => {
+  const spawn = options.spawn ?? systemSpawn3;
+  const detection = () => detect({
+    platform: options.platform,
+    env: options.env,
+    exists: options.exists ?? fileExists2,
+    locate: options.locate ?? locateOnPath(options.env, options.projectRoot),
+    ...options.release === undefined ? {} : { release: options.release }
+  });
+  return {
+    check: async () => {
+      const found = detection();
+      return found.showable ? { showable: true } : found;
+    },
+    open: (link) => {
+      try {
+        const found = detection();
+        if (!found.showable)
+          throw new NoBoardOpenerError(found.detail);
+        const target = options.launch(link);
+        if (target === undefined)
+          throw new NoLaunchLinkError("the board host made no launch link");
+        const started = spawn(found.opener, [target], {
+          shell: false,
+          detached: true,
+          stdio: "ignore",
+          env: childEnvironment2(options.env, options.projectRoot),
+          cwd: CHILD_CWD2
+        });
+        started.on("error", (error) => options.report(error));
+        started.unref();
+      } catch (error) {
+        options.report(error);
+      }
+    }
+  };
+};
+var init_notifier = __esm(() => {
+  init_detect();
+  init_on_path();
+  init_detect();
+  init_document_open();
+  init_notice_text2();
+  init_notices();
+  init_on_path();
+  NoBoardOpenerError = class NoBoardOpenerError extends Error {
+    name = "NoBoardOpenerError";
+    code = "NO_BOARD_OPENER";
+  };
+  NoLaunchLinkError = class NoLaunchLinkError extends Error {
+    name = "NoLaunchLinkError";
+    code = "NO_LAUNCH_LINK";
+  };
+  systemSpawn3 = spawnProcess3;
+});
+
+// packages/server/src/agent-hosts/codex-queue.ts
+import { execFile } from "node:child_process";
+var QUEUE_TIMEOUT_MS = 20000, runQueue = (program, args, { env, cwd }) => new Promise((resolve, reject) => {
+  execFile(program, [...args], { env, cwd, timeout: QUEUE_TIMEOUT_MS, shell: false }, (error) => error === null ? resolve() : reject(error));
+}), NoCodexError, createCodexQueue = ({ env, projectRoot, run = runQueue }) => async (thread, program, message) => {
+  const named = program === undefined ? undefined : programOutside(program, projectRoot);
+  const found = named ?? findOnPath(env, "codex", true, projectRoot);
+  if (found === undefined)
+    throw new NoCodexError("codex is not on PATH");
+  const kept = {};
+  for (const [name, value] of Object.entries(env))
+    if (value !== undefined)
+      kept[name] = value;
+  kept.PATH = childPathOf(env, projectRoot);
+  await run(found, ["queue", "--thread", thread, "--message", message], { env: kept, cwd: "/" });
+};
+var init_codex_queue = __esm(() => {
+  init_notifier();
+  NoCodexError = class NoCodexError extends Error {
+    name = "NoCodexError";
+    code = "NO_CODEX";
+  };
+});
+
+// packages/server/src/agent-hosts/index.ts
+var NO_PROJECT = "AskStage cannot tell which project folder this session works in, so it opens no board: nothing was created. Ask the user another way.", CODEX_WAKES = "AskStage wakes this session with a message when the user answers or writes on the board. When you have nothing else to do, end your turn: do not poll, and do not call collect with a wait. On that message, call collect with your latest cursor.", codexMessage = (askId) => `AskStage: there is news on the board of the ask "${askId}". Call collect for it with your latest cursor and no wait, act on what it returns, reply in the board's chat if the user wrote there, then end your turn: the next news wakes you again.`, quoted = (text) => `'${text.replaceAll("'", `'\\''`)}'`, waitInstruction = (script, bell, askId, seq) => `To be woken when the user answers or writes on the board of the ask "${askId}", run this in the background before you end your turn, unless it is already running, then end the turn without waiting for it or polling it:
+sh ${quoted(script)} wait ${quoted(bell)} ${seq}
+When it ends, call collect with your latest cursor; collect gives the next command to run.`, systemAfter = (ms, run) => {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
+}, askIdsOf2 = (tool, args) => {
+  const given = typeof args === "object" && args !== null ? args : {};
+  if (tool === "ask")
+    return typeof given.askId === "string" ? [given.askId] : [];
+  if (tool !== "collect" || !Array.isArray(given.asks))
+    return [];
+  return given.asks.flatMap((ask) => typeof ask?.askId === "string" ? [ask.askId] : []);
+}, createAgentHost = (options) => {
+  const { bind, startScript, report, now = Date.now, after = systemAfter } = options;
+  const projects = new Map;
+  const bound = [];
+  const ringer = (kind, parts, callers) => kind === "antigravity" ? (askId, seq) => {
+    try {
+      parts.bells.ring(askId, seq);
+    } catch (error) {
+      report(error);
+    }
+  } : (askId) => {
+    const caller = callers.get(askId);
+    if (caller === undefined)
+      return;
+    parts.queue(caller.thread, caller.program, codexMessage(askId)).catch(report);
+  };
+  const compose = async (kind, root) => {
+    const parts = await bind(root);
+    const callers = new Map;
+    const doorbell = createDoorbell({
+      core: parts.core,
+      ring: ringer(kind, parts, callers),
+      repeats: kind === "antigravity",
+      now,
+      after
+    });
+    parts.core.subscribe((event) => {
+      if (event.type === "closed" && openAsk(parts, event.askId)?.unreceived.length === 0) {
+        parts.bells.remove(event.askId);
+      }
+    });
+    const made = { parts, doorbell, callers };
+    bound.push(made);
+    return made;
+  };
+  const projectOf = (kind, root) => {
+    const known = projects.get(root);
+    if (known !== undefined)
+      return known;
+    const made = compose(kind, root);
+    projects.set(root, made);
+    made.catch(() => projects.delete(root));
+    return made;
+  };
+  const told = (kind, { parts, doorbell, callers }, call) => askIdsOf2(call.tool, call.args).flatMap((askId) => {
+    const ask = openAsk(parts, askId);
+    if (ask === undefined || ask.state === "closed" || ask.state === "discarded") {
+      if (ask?.unreceived.length === 0)
+        parts.bells.remove(askId);
+      return [];
+    }
+    if (kind === "codex") {
+      const thread = codexThread(call.meta);
+      if (call.tool !== "ask" || thread === undefined)
+        return [];
+      callers.set(askId, { thread, program: codexProgram(call.meta) });
+      doorbell.watch(askId);
+      return [CODEX_WAKES];
+    }
+    const seq = receivedSeq(parts.core, askId);
+    if (startScript === undefined || seq === undefined)
+      return [];
+    try {
+      if (!parts.bells.has(askId))
+        parts.bells.ring(askId, seq);
+    } catch (error) {
+      report(error);
+      return [];
+    }
+    doorbell.watch(askId);
+    return [waitInstruction(startScript, parts.bells.pathOf(askId), askId, seq)];
+  });
+  let workspace;
+  const begin = async (call) => {
+    const kind = hostOf(call.clientName);
+    if (kind === undefined)
+      return { kind: "ready" };
+    if (kind === "antigravity" && workspace === undefined) {
+      if (call.roots === undefined && call.hasRoots)
+        return { kind: "needs-roots" };
+      workspace = rootFolder(call.roots);
+    }
+    const root = kind === "codex" ? codexFolder(call.meta) : workspace;
+    if (root === undefined)
+      return { kind: "refused", text: NO_PROJECT };
+    const project = await projectOf(kind, root);
+    return {
+      kind: "ready",
+      project: {
+        deps: project.parts.deps,
+        woken: kind === "codex" ? codexThread(call.meta) !== undefined : startScript !== undefined,
+        finish: () => told(kind, project, call)
+      }
+    };
+  };
+  return {
+    begin,
+    discardAll: () => bound.reduce((count, { parts }) => count + parts.core.discardAll("session-exit"), 0),
+    close: async () => {
+      for (const { doorbell, parts } of bound) {
+        doorbell.close();
+        parts.bells.close();
+      }
+      await Promise.all(bound.map(({ parts }) => parts.close()));
+    }
+  };
+}, openAsk = (parts, askId) => parts.core.overview().find((ask) => ask.askId === askId);
+var init_agent_hosts = __esm(() => {
+  init_doorbell();
+  init_identify();
+  init_bell_files();
+  init_codex_queue();
+  init_identify();
 });
 
 // node_modules/.bun/ws@8.22.2/node_modules/ws/lib/constants.js
@@ -45377,13 +46181,13 @@ import {
   linkSync,
   lstatSync as lstatSync2,
   mkdirSync,
-  readdirSync,
+  readdirSync as readdirSync2,
   readFileSync as readFileSync2,
-  renameSync,
-  rmSync,
-  writeFileSync
+  renameSync as renameSync2,
+  rmSync as rmSync2,
+  writeFileSync as writeFileSync2
 } from "node:fs";
-import { join as join5 } from "node:path";
+import { join as join7 } from "node:path";
 var isAlive = (pid) => {
   try {
     process.kill(pid, 0);
@@ -45416,14 +46220,14 @@ var isAlive = (pid) => {
     return;
   }
 }, SESSION_FILE2, SOCKET, TEMPORARY, pruneFolder = (folder, key, alive) => {
-  const names = new Set(readdirSync(folder));
-  const remove = (name) => rmSync(join5(folder, name), { force: true });
+  const names = new Set(readdirSync2(folder));
+  const remove = (name) => rmSync2(join7(folder, name), { force: true });
   for (const name of names) {
     const file = SESSION_FILE2.exec(name);
     const socket = SOCKET.exec(name);
     const temporary = TEMPORARY.exec(name);
     if (file !== null && Number(file[1]) !== key) {
-      const holder = holderOf(join5(folder, name));
+      const holder = holderOf(join7(folder, name));
       if (holder !== undefined && alive(holder))
         continue;
       remove(name);
@@ -45449,18 +46253,18 @@ var isAlive = (pid) => {
     throw Object.assign(new Error("the session file's name holds a folder"), { code: "EISDIR" });
   }
   const taken = `${file}.${pid}.old`;
-  renameSync(file, taken);
+  renameSync2(file, taken);
   try {
     if (isLive(holderOf(taken), pid, alive))
       linked(taken, file);
   } finally {
-    rmSync(taken, { force: true });
+    rmSync2(taken, { force: true });
   }
 }, claimSessionFile = (file, session, alive) => {
   const temporary = `${file}.${session.pid}.tmp`;
-  rmSync(temporary, { force: true });
+  rmSync2(temporary, { force: true });
   try {
-    writeFileSync(temporary, `${JSON.stringify(session)}
+    writeFileSync2(temporary, `${JSON.stringify(session)}
 `, { mode: 384, flag: "wx" });
     chmodSync(temporary, 384);
     if (linked(temporary, file))
@@ -45470,14 +46274,14 @@ var isAlive = (pid) => {
     takeStale(file, session.pid, alive);
     return linked(temporary, file);
   } finally {
-    rmSync(temporary, { force: true });
+    rmSync2(temporary, { force: true });
   }
 }, removeIfHeld = (file, pid, socket) => {
   if (holderOf(file) !== pid)
     return false;
-  rmSync(file, { force: true });
+  rmSync2(file, { force: true });
   if (socket !== undefined)
-    rmSync(socket, { force: true });
+    rmSync2(socket, { force: true });
   return true;
 };
 var init_session_file3 = __esm(() => {
@@ -45487,8 +46291,8 @@ var init_session_file3 = __esm(() => {
 });
 
 // packages/server/src/board-host/local-api/origin.ts
-import { realpathSync } from "node:fs";
-import { basename as basename2, isAbsolute as isAbsolute3, relative as relative2, resolve as resolve2, sep as sep2 } from "node:path";
+import { realpathSync as realpathSync3 } from "node:fs";
+import { basename as basename2, isAbsolute as isAbsolute5, relative as relative2, resolve as resolve3, sep as sep3 } from "node:path";
 var STEERING_VARIABLES, teammateLabel = (name) => {
   const trimmed = name?.trim() ?? "";
   return trimmed === "" ? undefined : `Teammate ${trimmed}`;
@@ -45499,11 +46303,11 @@ var STEERING_VARIABLES, teammateLabel = (name) => {
   return type === "" ? "Subagent" : `Subagent ${type}`;
 }, realDirectory = (from, path) => {
   try {
-    return realpathSync(isAbsolute3(path) ? path : resolve2(from, path));
+    return realpathSync3(isAbsolute5(path) ? path : resolve3(from, path));
   } catch {
     return;
   }
-}, isInside = (path) => path !== ".." && !path.startsWith(`..${sep2}`) && !isAbsolute3(path), directoryOf = (cwd, root) => {
+}, isInside = (path) => path !== ".." && !path.startsWith(`..${sep3}`) && !isAbsolute5(path), directoryOf = (cwd, root) => {
   for (const path of [cwd, realDirectory(cwd, cwd)]) {
     if (path === undefined)
       continue;
@@ -45699,7 +46503,7 @@ var init_records = __esm(() => {
 
 // packages/server/src/board-host/local-api/index.ts
 import { randomBytes as randomBytes3 } from "node:crypto";
-import { chmodSync as chmodSync2, renameSync as renameSync2 } from "node:fs";
+import { chmodSync as chmodSync2, renameSync as renameSync3 } from "node:fs";
 import { createServer as createServer2 } from "node:http";
 var newSessionToken = () => randomBytes3(SESSION_TOKEN_BYTES).toString("base64url"), startingSocketPath = (socket) => `${socket.slice(0, -"sock".length)}${randomBytes3(2).toString("hex")}`, listenOnSocket = (server, path) => new Promise((resolve, reject) => {
   const previous = process.umask(63);
@@ -45785,7 +46589,7 @@ var newSessionToken = () => randomBytes3(SESSION_TOKEN_BYTES).toString("base64ur
     try {
       held = !closed && claimSessionFile(file, session, alive);
       if (held)
-        renameSync2(listening, socket);
+        renameSync3(listening, socket);
     } catch (error) {
       await stop(server);
       if (held)
@@ -46018,10 +46822,10 @@ var init_clock = __esm(() => {
 });
 
 // packages/server/src/identity.ts
-import { execFile } from "node:child_process";
+import { execFile as execFile2 } from "node:child_process";
 import { userInfo } from "node:os";
 var COMMAND_TIMEOUT_MS = 2000, runCommand = (command, args, { cwd, env }) => new Promise((resolve, reject) => {
-  execFile(command, [...args], { cwd, env, timeout: COMMAND_TIMEOUT_MS, shell: false }, (error, stdout) => {
+  execFile2(command, [...args], { cwd, env, timeout: COMMAND_TIMEOUT_MS, shell: false }, (error, stdout) => {
     if (error === null)
       resolve(stdout);
     else if (typeof error.code === "number")
@@ -46044,7 +46848,7 @@ var init_identity = () => {};
 
 // packages/server/src/installed-versions.ts
 import { opendirSync } from "node:fs";
-import { basename as basename3, dirname as dirname4, isAbsolute as isAbsolute4 } from "node:path";
+import { basename as basename3, dirname as dirname5, isAbsolute as isAbsolute6 } from "node:path";
 var ENTRIES_MAX = 256, PLAIN_VERSION, siblingsOf = (parent) => {
   let folder;
   try {
@@ -46067,13 +46871,13 @@ var ENTRIES_MAX = 256, PLAIN_VERSION, siblingsOf = (parent) => {
     } catch {}
   }
 }, installedUpdate = (bundlePath, running) => {
-  if (!isAbsolute4(bundlePath) || !PLAIN_VERSION.test(running))
+  if (!isAbsolute6(bundlePath) || !PLAIN_VERSION.test(running))
     return;
-  const dist = dirname4(bundlePath);
-  const root = dirname4(dist);
+  const dist = dirname5(bundlePath);
+  const root = dirname5(dist);
   if (basename3(dist) !== "dist" || basename3(root) !== running)
     return;
-  const names = siblingsOf(dirname4(root));
+  const names = siblingsOf(dirname5(root));
   if (names === undefined || !names.includes(running))
     return;
   let newest;
@@ -46124,26 +46928,26 @@ var init_file_looks = __esm(() => {
 // packages/server/src/page-files.ts
 import {
   closeSync as closeSync2,
-  constants as constants3,
+  constants as constants4,
   lstatSync as lstatSync3,
   mkdirSync as mkdirSync2,
   openSync as openSync2,
-  realpathSync as realpathSync2
+  realpathSync as realpathSync4
 } from "node:fs";
-import { sep as sep3 } from "node:path";
+import { sep as sep4 } from "node:path";
 function openConfined(projectRoot, segments, flags) {
   let root;
   try {
-    root = realpathSync2(projectRoot);
+    root = realpathSync4(projectRoot);
   } catch {
     return { ok: false, reason: "not-found" };
   }
-  const path = [root, ...segments].join(sep3);
+  const path = [root, ...segments].join(sep4);
   try {
     if (process.platform === "darwin") {
       return {
         ok: true,
-        fd: openSync2(path, flags | constants3.O_NONBLOCK | O_NOFOLLOW_ANY, 384),
+        fd: openSync2(path, flags | constants4.O_NONBLOCK | O_NOFOLLOW_ANY, 384),
         path
       };
     }
@@ -46159,20 +46963,20 @@ function openConfined(projectRoot, segments, flags) {
   return { ok: false, reason: "not-a-file" };
 }
 function openBelow(root, segments, flags, childOf = procChild) {
-  const path = [root, ...segments].join(sep3);
+  const path = [root, ...segments].join(sep4);
   const last = segments.at(-1);
   if (last === undefined)
-    return { ok: true, fd: openSync2(root, flags | constants3.O_NONBLOCK), path };
-  let folderFd = openSync2(root, constants3.O_RDONLY | constants3.O_DIRECTORY);
+    return { ok: true, fd: openSync2(root, flags | constants4.O_NONBLOCK), path };
+  let folderFd = openSync2(root, constants4.O_RDONLY | constants4.O_DIRECTORY);
   let folderPath = root;
   try {
     for (const segment of segments.slice(0, -1)) {
-      const next = openSync2(childOf(folderFd, folderPath, segment), constants3.O_RDONLY | constants3.O_DIRECTORY | constants3.O_NOFOLLOW);
+      const next = openSync2(childOf(folderFd, folderPath, segment), constants4.O_RDONLY | constants4.O_DIRECTORY | constants4.O_NOFOLLOW);
       closeSync2(folderFd);
       folderFd = next;
-      folderPath += sep3 + segment;
+      folderPath += sep4 + segment;
     }
-    const fd = openSync2(childOf(folderFd, folderPath, last), flags | constants3.O_NONBLOCK | constants3.O_NOFOLLOW, 384);
+    const fd = openSync2(childOf(folderFd, folderPath, last), flags | constants4.O_NONBLOCK | constants4.O_NOFOLLOW, 384);
     return { ok: true, fd, path };
   } finally {
     closeSync2(folderFd);
@@ -46212,7 +47016,7 @@ function pageFilesOf(projectRoot, open = openConfined, looks = REAL_LOOKS) {
   };
 }
 function namedNow(projectRoot, segments, open = openConfined, looks = REAL_LOOKS) {
-  const again = open(projectRoot, segments, constants3.O_RDONLY);
+  const again = open(projectRoot, segments, constants4.O_RDONLY);
   if (!again.ok)
     return null;
   try {
@@ -46261,7 +47065,7 @@ function readOpened(fd, namedNowOf, before, limit, looks = REAL_LOOKS, text = tr
   return { ok: true, bytes };
 }
 var refused6 = (reason) => ({ ok: false, reason }), CHANGING2, O_NOFOLLOW_ANY = 536870912, procChild = (folderFd, _folderPath, name) => `/proc/self/fd/${folderFd}/${name}`, pageAttempt = (projectRoot, segments, open, looks) => (before) => {
-  const opened = open(projectRoot, segments, constants3.O_RDONLY);
+  const opened = open(projectRoot, segments, constants4.O_RDONLY);
   if (!opened.ok)
     return refused6(opened.reason === "not-found" ? "not-found" : "not-a-file");
   try {
@@ -46279,14 +47083,14 @@ var init_page_files = __esm(() => {
 });
 
 // packages/server/src/link-files.ts
-import { closeSync as closeSync3, constants as constants4 } from "node:fs";
+import { closeSync as closeSync3, constants as constants5 } from "node:fs";
 var NO_ROOT, openLink2 = (root, file, open) => {
   if (root === undefined)
     return NO_ROOT;
   const segments = linkFileSegments(file);
   if (segments === undefined)
     return { ok: false, reason: "invalid-path" };
-  const opened = open(root, segments, constants4.O_RDONLY);
+  const opened = open(root, segments, constants5.O_RDONLY);
   if (!opened.ok)
     return { ok: false, reason: opened.reason === "not-found" ? "not-found" : "not-a-file" };
   return { ok: true, fd: opened.fd, path: opened.path, segments };
@@ -46375,507 +47179,16 @@ var init_link_files = __esm(() => {
   CHANGING3 = { ok: false, reason: "not-a-file", changing: true };
 });
 
-// packages/server/src/notifier/detect.ts
-var REMOTE_VARIABLES, CONTAINER_FILES, CONTAINER_VARIABLES, CI_VARIABLES, WSL_VARIABLES, DISPLAY_VARIABLES, WSL_OPENERS, MACOS_OPENER = "/usr/bin/open", isSet = (env, name) => (env[name] ?? "") !== "", WSL_KERNEL, isWsl = (env, platform, release = "") => WSL_VARIABLES.some((name) => isSet(env, name)) || platform === "linux" && WSL_KERNEL.test(release), unshowable = (reason, detail) => ({
-  showable: false,
-  reason,
-  detail
-}), detect = ({ platform, env, exists, locate, release }) => {
-  const set = (name) => isSet(env, name);
-  const remote = REMOTE_VARIABLES.find(set);
-  if (remote !== undefined)
-    return unshowable("remote-host", `${remote} is set`);
-  const marker = CONTAINER_FILES.find((file) => exists(file));
-  if (marker !== undefined)
-    return unshowable("container", `${marker} exists`);
-  const container = CONTAINER_VARIABLES.find(set);
-  if (container !== undefined)
-    return unshowable("container", `${container} is set`);
-  const browser = env.BROWSER ?? "";
-  const ci = CI_VARIABLES.find(set);
-  if (ci !== undefined && browser === "") {
-    return unshowable("ci", `${ci} is set and BROWSER is not`);
-  }
-  if (browser !== "") {
-    if (browser.startsWith("/"))
-      return { showable: true, opener: browser };
-    if (browser.includes("/")) {
-      return unshowable("no-browser", "BROWSER names a relative path; give its full path or a name on PATH");
-    }
-    const file = locate(browser);
-    return file === undefined ? unshowable("no-browser", "the command BROWSER names is not on PATH") : { showable: true, opener: file };
-  }
-  if (platform === "darwin") {
-    const open = exists(MACOS_OPENER) ? MACOS_OPENER : locate("open");
-    return open === undefined ? unshowable("no-browser", "BROWSER is not set and open is not on PATH") : { showable: true, opener: open };
-  }
-  if (platform !== "linux") {
-    return unshowable("no-browser", `BROWSER is not set and ${platform} has no opener`);
-  }
-  if (isWsl(env, platform, release)) {
-    for (const command of WSL_OPENERS) {
-      const file = locate(command);
-      if (file !== undefined)
-        return { showable: true, opener: file };
-    }
-  }
-  if (!DISPLAY_VARIABLES.some(set)) {
-    return unshowable("no-browser", "BROWSER is not set, and xdg-open needs DISPLAY or WAYLAND_DISPLAY, neither of which is set");
-  }
-  const xdg = locate("xdg-open");
-  return xdg === undefined ? unshowable("no-browser", "BROWSER is not set and xdg-open is not on PATH") : { showable: true, opener: xdg };
-}, detectDocumentOpener = ({
-  platform,
-  env,
-  exists,
-  locate,
-  release
-}) => {
-  const set = (name) => isSet(env, name);
-  const remote = REMOTE_VARIABLES.find(set);
-  if (remote !== undefined)
-    return unshowable("remote-host", `${remote} is set`);
-  const marker = CONTAINER_FILES.find((file) => exists(file));
-  if (marker !== undefined)
-    return unshowable("container", `${marker} exists`);
-  const container = CONTAINER_VARIABLES.find(set);
-  if (container !== undefined)
-    return unshowable("container", `${container} is set`);
-  const ci = CI_VARIABLES.find(set);
-  if (ci !== undefined)
-    return unshowable("ci", `${ci} is set`);
-  const found = (command, file) => file === undefined ? unshowable("no-browser", `${command} is not on PATH`) : { showable: true, opener: file, kind: command };
-  if (platform === "darwin") {
-    return found("open", exists(MACOS_OPENER) ? MACOS_OPENER : locate("open"));
-  }
-  if (platform !== "linux")
-    return unshowable("no-browser", `${platform} has no opener`);
-  const wslview = isWsl(env, platform, release) ? locate("wslview") : undefined;
-  if (wslview !== undefined)
-    return found("wslview", wslview);
-  if (!DISPLAY_VARIABLES.some(set)) {
-    return unshowable("no-browser", "xdg-open needs DISPLAY or WAYLAND_DISPLAY, neither of which is set");
-  }
-  return found("xdg-open", locate("xdg-open"));
-};
-var init_detect = __esm(() => {
-  REMOTE_VARIABLES = ["SSH_CONNECTION", "SSH_TTY", "CODESPACES"];
-  CONTAINER_FILES = ["/.dockerenv", "/run/.containerenv"];
-  CONTAINER_VARIABLES = ["REMOTE_CONTAINERS", "DEVCONTAINER"];
-  CI_VARIABLES = ["CI", "GITHUB_ACTIONS"];
-  WSL_VARIABLES = ["WSL_DISTRO_NAME", "WSL_INTEROP"];
-  DISPLAY_VARIABLES = ["DISPLAY", "WAYLAND_DISPLAY"];
-  WSL_OPENERS = ["wslview", "explorer.exe"];
-  WSL_KERNEL = /microsoft/i;
-});
-
-// packages/server/src/notifier/on-path.ts
-import { accessSync, constants as constants5, realpathSync as realpathSync3, statSync } from "node:fs";
-import { join as join6, resolve as resolve3, sep as sep4 } from "node:path";
-var isExecutableFile = (path) => {
-  try {
-    accessSync(path, constants5.X_OK);
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
-}, realPathOf = (path) => {
-  try {
-    return realpathSync3(path);
-  } catch {
-    return;
-  }
-}, rootOf = (path) => realPathOf(path) ?? resolve3(path), realOf = (path) => realPathOf(path) ?? resolve3(path), within = (real, root) => real === root || real.startsWith(root.endsWith(sep4) ? root : root + sep4), usableFolders = (path, absoluteOnly, outside) => {
-  const root = outside === undefined ? undefined : rootOf(outside);
-  return (path ?? "").split(":").filter((folder) => folder !== "" && !(absoluteOnly && !folder.startsWith("/")) && (root === undefined || outsideOf(folder, root)));
-}, outsideOf = (folder, root) => {
-  const real = realPathOf(folder);
-  return real !== undefined && !within(real, root);
-}, findOnPath = (env, command, absoluteOnly, outside) => {
-  const root = outside === undefined ? undefined : rootOf(outside);
-  const inside = (path) => root !== undefined && within(realOf(path), root);
-  for (const folder of usableFolders(env.PATH, absoluteOnly, outside)) {
-    const file = join6(folder, command);
-    if (isExecutableFile(file) && !inside(file))
-      return file;
-  }
-  return;
-}, FALLBACK_CHILD_PATH = "/usr/bin:/bin", childPathOf = (env, projectRoot) => {
-  const kept = usableFolders(env.PATH, true, projectRoot);
-  return kept.length === 0 ? FALLBACK_CHILD_PATH : kept.join(":");
-}, locateOnPath = (env, projectRoot) => (command) => findOnPath(env, command, true, projectRoot);
-var init_on_path = () => {};
-
-// packages/server/src/notifier/document-open.ts
-import { spawn as spawnProcess } from "node:child_process";
-import { statSync as statSync2 } from "node:fs";
-import { dirname as dirname5, isAbsolute as isAbsolute5 } from "node:path";
-var OPENER_WATCH_MS = 2000, OPENING_GAP_MS = 1000, fileExists = (path) => {
-  try {
-    statSync2(path);
-    return true;
-  } catch {
-    return false;
-  }
-}, WSLVIEW_PATH, childEnvironment = (env, projectRoot) => {
-  const kept = {};
-  for (const [name, value] of Object.entries(env)) {
-    if (name !== "BROWSER" && value !== undefined)
-      kept[name] = value;
-  }
-  kept.PATH = childPathOf(env, projectRoot);
-  return kept;
-}, CHILD_CWD = "/", OpenerFailedError, systemSpawn, createDocumentOpener = (options) => {
-  const { clock } = options;
-  const run = options.spawn ?? systemSpawn;
-  let busy = false;
-  let free = Number.NEGATIVE_INFINITY;
-  const detection = () => detectDocumentOpener({
-    platform: options.platform,
-    env: options.env,
-    exists: options.exists ?? fileExists,
-    locate: options.locate ?? locateOnPath(options.env, options.projectRoot),
-    ...options.release === undefined ? {} : { release: options.release }
-  });
-  const start = (command, args, report) => new Promise((resolve) => {
-    let settled = false;
-    let cancel = () => {};
-    const finish = (outcome, error) => {
-      if (settled)
-        return;
-      settled = true;
-      busy = false;
-      free = clock.now() + OPENING_GAP_MS;
-      cancel();
-      if (error !== undefined)
-        report(error);
-      resolve(outcome);
-    };
-    try {
-      const started = run(command, args, {
-        shell: false,
-        detached: true,
-        stdio: "ignore",
-        env: childEnvironment(options.env, options.projectRoot),
-        cwd: CHILD_CWD
-      });
-      started.on("error", (error) => finish("failed", error));
-      started.on("exit", (code, signal) => code === 0 ? finish("asked") : finish("failed", new OpenerFailedError(`the opener exited with ${code ?? signal}`)));
-      started.unref();
-      if (!settled)
-        cancel = clock.after(OPENER_WATCH_MS, () => finish("asked"));
-    } catch (error) {
-      finish("failed", error);
-    }
-  });
-  const revealing = () => {
-    const found = detection();
-    if (!found.showable || isWsl(options.env, options.platform, options.release))
-      return;
-    if (found.kind === "open")
-      return { opener: found.opener, as: "file" };
-    return found.kind === "xdg-open" ? { opener: found.opener, as: "folder" } : undefined;
-  };
-  return {
-    revealAs: () => revealing()?.as,
-    reveal: async (path) => {
-      if (!isAbsolute5(path))
-        return "not-absolute";
-      const plan = revealing();
-      if (plan === undefined)
-        return "no-opener";
-      if (busy || clock.now() < free)
-        return "busy";
-      busy = true;
-      return start(plan.opener, plan.as === "file" ? ["-R", path] : [dirname5(path)], options.reportReveal ?? options.report);
-    },
-    open: async (path) => {
-      if (!isAbsolute5(path))
-        return "not-absolute";
-      const found = detection();
-      if (!found.showable)
-        return "no-opener";
-      if ((found.kind === "wslview" || isWsl(options.env, options.platform, options.release)) && !WSLVIEW_PATH.test(path)) {
-        return "link-name";
-      }
-      if (busy || clock.now() < free)
-        return "busy";
-      busy = true;
-      return start(found.opener, [path], options.report);
-    }
-  };
-};
-var init_document_open = __esm(() => {
-  init_detect();
-  init_on_path();
-  WSLVIEW_PATH = /^[\p{L}\p{M}\p{N} ._\-/]+$/u;
-  OpenerFailedError = class OpenerFailedError extends Error {
-    name = "OpenerFailedError";
-    code = "OPENER_FAILED";
-  };
-  systemSpawn = spawnProcess;
-});
-
-// packages/server/src/notifier/notice-text.ts
-var SEPARATOR2 = " · ", questions = (count) => `${count} question${count === 1 ? "" : "s"}`, noticeText = (notice, project) => {
-  const { origin } = notice;
-  const label = origin === undefined ? undefined : origin.ordinal === undefined ? origin.label : `${origin.label} #${origin.ordinal}`;
-  const pieces = [label, notice.agentName, project, origin?.branch, origin?.worktree].filter((piece) => piece !== undefined && piece !== "").map((piece) => agentTextPiece(piece));
-  return {
-    title: agentTextPiece(notice.title),
-    body: [...pieces, questions(notice.questions)].join(SEPARATOR2)
-  };
-};
-var init_notice_text2 = __esm(() => {
-  init_src();
-});
-
-// packages/server/src/notifier/notices.ts
-import { spawn as spawnProcess2 } from "node:child_process";
-var OSASCRIPT_SCRIPT, NOTIFY_SEND_HELP_TIMEOUT_MS = 2000, APP_NAME = "AskStage", DEFAULT_ACTION = "default", NOTIFY_SEND = "notify-send", OSASCRIPT = "osascript", MISSING_NOTIFY_SEND = "no system notification: notify-send is not on PATH", MISSING_OSASCRIPT = "no system notification: osascript is not on PATH", NotifierExitError, osascriptArgs = ({ title, body }) => [
-  ...OSASCRIPT_SCRIPT.flatMap((line) => ["-e", line]),
-  APP_NAME,
-  title,
-  body
-], markupEscaped = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"), notifySendArgs = ({ title, body }, actions) => [
-  `--app-name=${APP_NAME}`,
-  ...actions ? [`--action=${DEFAULT_ACTION}=Open`, "--wait"] : [],
-  "--",
-  title,
-  markupEscaped(body)
-], systemSpawn2 = (command, args, { env, stdout }) => {
-  const child = spawnProcess2(command, [...args], {
-    shell: false,
-    env,
-    stdio: ["ignore", stdout, "ignore"]
-  });
-  return {
-    onLine: (listener) => {
-      let rest = "";
-      child.stdout?.setEncoding("utf8");
-      child.stdout?.on("data", (chunk) => {
-        const lines = `${rest}${chunk}`.split(`
-`);
-        rest = lines.pop() ?? "";
-        for (const line of lines)
-          listener(line);
-      });
-      child.stdout?.on("end", () => {
-        if (rest !== "")
-          listener(rest);
-        rest = "";
-      });
-    },
-    onError: (listener) => child.on("error", (error) => listener(error)),
-    onExit: (listener) => child.on("exit", (code) => listener(code)),
-    onClose: (listener) => child.on("close", () => listener()),
-    kill: () => child.kill("SIGTERM")
-  };
-}, createNotices = (options) => {
-  const { platform, env, project, open, report, diagnose } = options;
-  const spawn = options.spawn ?? systemSpawn2;
-  const locate = options.locate ?? locateOnPath(env, options.projectRoot);
-  const helpTimeoutMs = options.helpTimeoutMs ?? NOTIFY_SEND_HELP_TIMEOUT_MS;
-  const children = new Set;
-  let closed = false;
-  let failed = false;
-  const fail = (failure) => {
-    if (failed || closed)
-      return;
-    failed = true;
-    report(failure);
-  };
-  const start = (name, file, args, stdout) => {
-    const child = spawn(file, args, { env, stdout });
-    children.add(child);
-    let ended = false;
-    const end = (failure) => {
-      if (ended)
-        return;
-      ended = true;
-      children.delete(child);
-      if (failure !== undefined)
-        fail(failure);
-    };
-    child.onError((error) => end(error));
-    child.onExit((code) => end(code === null || code === 0 ? undefined : new NotifierExitError(name, code)));
-    return child;
-  };
-  const helpListsActions = (file) => new Promise((resolve) => {
-    let listed = false;
-    const child = spawn(file, ["--help"], { env, stdout: "pipe" });
-    children.add(child);
-    const done = (actions) => {
-      clearTimeout(timer);
-      children.delete(child);
-      resolve(actions);
-    };
-    const timer = setTimeout(() => {
-      child.kill();
-      done(false);
-    }, helpTimeoutMs);
-    child.onLine((line) => {
-      if (/--action\b/.test(line))
-        listed = true;
-    });
-    child.onError(() => done(false));
-    child.onClose(() => done(listed));
-  });
-  const resolvePlan = async () => {
-    if (platform === "darwin") {
-      const file = locate(OSASCRIPT);
-      if (file !== undefined)
-        return { kind: "osascript", file };
-      diagnose(MISSING_OSASCRIPT);
-      return { kind: "none" };
-    }
-    if (platform !== "linux" || isWsl(env, platform, options.release))
-      return { kind: "none" };
-    const file = locate(NOTIFY_SEND);
-    if (file === undefined) {
-      diagnose(MISSING_NOTIFY_SEND);
-      return { kind: "none" };
-    }
-    return { kind: "notify-send", file, actions: await helpListsActions(file) };
-  };
-  let planned;
-  const show = (plan, text, link) => {
-    if (closed || failed || plan.kind === "none")
-      return;
-    if (plan.kind === "osascript") {
-      start(OSASCRIPT, plan.file, osascriptArgs(text), "ignore");
-      return;
-    }
-    const child = start(NOTIFY_SEND, plan.file, notifySendArgs(text, plan.actions), plan.actions ? "pipe" : "ignore");
-    if (!plan.actions)
-      return;
-    let opened = false;
-    child.onLine((line) => {
-      if (opened || line.trim() !== DEFAULT_ACTION)
-        return;
-      opened = true;
-      open(link);
-    });
-  };
-  return {
-    notify: (notice) => {
-      if (closed || failed)
-        return;
-      const text = noticeText(notice, project);
-      planned ??= resolvePlan();
-      planned.then((plan) => show(plan, text, notice.link)).catch(fail);
-    },
-    close: () => {
-      closed = true;
-      for (const child of children)
-        child.kill();
-      children.clear();
-    }
-  };
-};
-var init_notices = __esm(() => {
-  init_detect();
-  init_notice_text2();
-  init_on_path();
-  OSASCRIPT_SCRIPT = [
-    "on run argv",
-    "display notification (item 3 of argv) with title (item 2 of argv)",
-    "end run"
-  ];
-  NotifierExitError = class NotifierExitError extends Error {
-    name = "NotifierExitError";
-    code;
-    constructor(command, code) {
-      super(`${command} exited with code ${code}`);
-      this.code = `EXIT_${code}`;
-    }
-  };
-});
-
-// packages/server/src/notifier/index.ts
-import { spawn as spawnProcess3 } from "node:child_process";
-import { statSync as statSync3 } from "node:fs";
-var NoBoardOpenerError, NoLaunchLinkError, CHILD_CWD2 = "/", childEnvironment2 = (env, projectRoot) => {
-  const kept = {};
-  for (const [name, value] of Object.entries(env)) {
-    if (value !== undefined)
-      kept[name] = value;
-  }
-  kept.PATH = childPathOf(env, projectRoot);
-  return kept;
-}, fileExists2 = (path) => {
-  try {
-    statSync3(path);
-    return true;
-  } catch {
-    return false;
-  }
-}, systemSpawn3, createNotifier = (options) => {
-  const spawn = options.spawn ?? systemSpawn3;
-  const detection = () => detect({
-    platform: options.platform,
-    env: options.env,
-    exists: options.exists ?? fileExists2,
-    locate: options.locate ?? locateOnPath(options.env, options.projectRoot),
-    ...options.release === undefined ? {} : { release: options.release }
-  });
-  return {
-    check: async () => {
-      const found = detection();
-      return found.showable ? { showable: true } : found;
-    },
-    open: (link) => {
-      try {
-        const found = detection();
-        if (!found.showable)
-          throw new NoBoardOpenerError(found.detail);
-        const target = options.launch(link);
-        if (target === undefined)
-          throw new NoLaunchLinkError("the board host made no launch link");
-        const started = spawn(found.opener, [target], {
-          shell: false,
-          detached: true,
-          stdio: "ignore",
-          env: childEnvironment2(options.env, options.projectRoot),
-          cwd: CHILD_CWD2
-        });
-        started.on("error", (error) => options.report(error));
-        started.unref();
-      } catch (error) {
-        options.report(error);
-      }
-    }
-  };
-};
-var init_notifier = __esm(() => {
-  init_detect();
-  init_on_path();
-  init_detect();
-  init_document_open();
-  init_notice_text2();
-  init_notices();
-  init_on_path();
-  NoBoardOpenerError = class NoBoardOpenerError extends Error {
-    name = "NoBoardOpenerError";
-    code = "NO_BOARD_OPENER";
-  };
-  NoLaunchLinkError = class NoLaunchLinkError extends Error {
-    name = "NoLaunchLinkError";
-    code = "NO_LAUNCH_LINK";
-  };
-  systemSpawn3 = spawnProcess3;
-});
-
 // packages/server/src/push-composition.ts
-import { realpathSync as realpathSync4, statSync as statSync4 } from "node:fs";
-import { basename as basename4, isAbsolute as isAbsolute6 } from "node:path";
+import { realpathSync as realpathSync5, statSync as statSync5 } from "node:fs";
+import { basename as basename4, isAbsolute as isAbsolute7 } from "node:path";
 var sessionProjectRoot = (env) => {
   const named = env.CLAUDE_PROJECT_DIR;
-  if (!named || !isAbsolute6(named))
+  if (!named || !isAbsolute7(named))
     return;
   try {
-    const real = realpathSync4(named);
-    return statSync4(real).isDirectory() ? real : undefined;
+    const real = realpathSync5(named);
+    return statSync5(real).isDirectory() ? real : undefined;
   } catch {
     return;
   }
@@ -47024,7 +47337,7 @@ var init_name = __esm(() => {
 });
 
 // packages/server/src/snapshot/write.ts
-import { join as join7 } from "node:path";
+import { join as join8 } from "node:path";
 var LINK_REFUSED, nextName = (names, error) => {
   const name = names.next();
   if (name === undefined)
@@ -47063,7 +47376,7 @@ var LINK_REFUSED, nextName = (names, error) => {
 }, linkToFreeName = async (partial, first, names, { folder, text }, fs) => {
   let name = first;
   for (;; ) {
-    const path = join7(folder, name);
+    const path = join8(folder, name);
     try {
       await fs.link(partial, path);
       return path;
@@ -47075,14 +47388,14 @@ var LINK_REFUSED, nextName = (names, error) => {
       }
       if (!LINK_REFUSED.has(code))
         throw error;
-      const inPlace = await createExclusive(name, names, (next) => join7(folder, next), text, fs);
+      const inPlace = await createExclusive(name, names, (next) => join8(folder, next), text, fs);
       return inPlace.path;
     }
   }
 }, writeSnapshotFile = async (file, options) => {
   const names = snapshotNames(file.askId, file.takenAt, options.randomness, file.extension);
   const fs = fileSystemOf2(options.fs);
-  const partialOf = (name) => join7(file.folder, `.${name}.partial`);
+  const partialOf = (name) => join8(file.folder, `.${name}.partial`);
   let partial;
   let path;
   try {
@@ -47111,10 +47424,10 @@ var init_write = __esm(() => {
 });
 
 // packages/server/src/snapshot/files.ts
-import { isAbsolute as isAbsolute7, relative as relative3, resolve as resolve4, sep as sep5 } from "node:path";
+import { isAbsolute as isAbsolute8, relative as relative3, resolve as resolve4, sep as sep5 } from "node:path";
 var isWithin = (folder, path) => {
   const below = relative3(folder, path);
-  return below !== ".." && !below.startsWith(`..${sep5}`) && !isAbsolute7(below);
+  return below !== ".." && !below.startsWith(`..${sep5}`) && !isAbsolute8(below);
 }, realFolder = async (projectRoot, folder, fs) => {
   let real;
   try {
@@ -47273,11 +47586,11 @@ var init_snapshot_composition = __esm(() => {
 });
 
 // packages/server/src/token-files.ts
-import { join as join8 } from "node:path";
+import { join as join9 } from "node:path";
 var TOKEN_FILE = "tokens.json", MAX_TOKEN_FILE_BYTES = 65536, resolveTokenPaths = async (env) => {
   const user = userConfigPath(env, TOKEN_FILE);
   const projectRoot = await projectRootOf(env);
-  const project = projectRoot === undefined ? undefined : join8(projectRoot, ASKSTAGE_FOLDER, TOKEN_FILE);
+  const project = projectRoot === undefined ? undefined : join9(projectRoot, ASKSTAGE_FOLDER, TOKEN_FILE);
   return {
     ...user === undefined ? {} : { user },
     ...project === undefined ? {} : { project }
@@ -47333,9 +47646,13 @@ var init_token_files = __esm(() => {
 
 // packages/server/src/session-process.ts
 import { randomBytes as randomBytes5 } from "node:crypto";
-var REPLAYED_LINE = "a board's launch link was used twice: something other than the user's browser may have opened the board first. The agent is told in its next AskStage result; close that ask and ask again.", startSessionProcess = (options) => {
-  const diagnostics = { write: options.stderr };
+import { dirname as dirname6, join as join10 } from "node:path";
+var reporting = ({ stderr }) => {
+  const diagnostics = { write: stderr };
   const reportAs = (what) => (error) => diagnostics.write(failure2(what, error));
+  return { diagnostics, reportAs };
+}, REPLAYED_LINE = "a board's launch link was used twice: something other than the user's browser may have opened the board first. The agent is told in its next AskStage result; close that ask and ask again.", compose = (options, anyClient = false) => {
+  const { diagnostics, reportAs } = reporting(options);
   let core;
   const coreOf = () => {
     if (core === undefined)
@@ -47383,7 +47700,7 @@ var REPLAYED_LINE = "a board's launch link was used twice: something other than 
       ...options.release === undefined ? {} : { release: options.release }
     })
   });
-  core = new AskCore({
+  const units = new AskCore({
     address: host.address,
     showing: createNotifier({
       platform: options.platform,
@@ -47401,27 +47718,75 @@ var REPLAYED_LINE = "a board's launch link was used twice: something other than 
     report: reportAs("ask-core failed"),
     clock,
     ...push.ports,
+    anyClient,
     config: configFiles({ env: options.env }),
     ...preferences === undefined ? {} : { preferences },
     ...snapshots
   });
-  const firstRequest = () => {
-    coreOf().settings().catch(reportAs("reading the configuration failed")).finally(push.firstRequest);
+  core = units;
+  const close = async () => {
+    await Promise.all([host.close(), push.close(), units.flushPreferences()]);
+  };
+  const readSettings = () => units.settings().catch(reportAs("reading the configuration failed"));
+  return { core: units, push, close, readSettings };
+}, bellFilesOf = (options) => {
+  const folder = sessionFolder({ env: options.env, uid: options.uid });
+  return createBellFiles({
+    folder,
+    pid: options.pid,
+    prepare: () => prepareFolder(folder, options.uid),
+    alive: isAlive
+  });
+}, startScriptOf = (bundlePath) => bundlePath === undefined ? undefined : join10(dirname6(dirname6(bundlePath)), "scripts", "askstage"), startSessionProcess = (options) => {
+  const { diagnostics, reportAs } = reporting(options);
+  const own = compose(options);
+  const agentHost = createAgentHost({
+    bind: async (projectRoot) => {
+      const env = { ...options.env, CLAUDE_PROJECT_DIR: projectRoot };
+      const { core, push, close, readSettings } = compose({ ...options, env }, true);
+      await readSettings();
+      return {
+        deps: { core, ...push.deps },
+        core,
+        close,
+        queue: createCodexQueue({ env: options.env, projectRoot }),
+        bells: bellFilesOf(options)
+      };
+    },
+    startScript: startScriptOf(options.bundlePath),
+    report: reportAs("waking the agent failed")
+  });
+  const firstRequest = ({ params }) => {
+    if (hostOf(clientNameIn(params)) !== undefined)
+      return;
+    own.readSettings().finally(own.push.firstRequest);
   };
   return serveSession({
-    deps: { core, timers: systemTimers, diagnostics, ...push.deps },
+    deps: {
+      core: own.core,
+      ...own.push.deps,
+      timers: systemTimers,
+      diagnostics,
+      host: agentHost
+    },
     process: options.process,
     firstRequest,
     beforeExit: async () => {
-      await Promise.all([host.close(), push.close(), core?.flushPreferences()]);
+      await Promise.all([own.close(), agentHost.close()]);
     },
     version: options.version,
     ...options.transport ? { transport: options.transport } : {}
   });
+}, clientNameIn = (params) => {
+  const given = params;
+  return (given?.clientInfo ?? given?._meta?.["io.modelcontextprotocol/clientInfo"])?.name;
 };
 var init_session_process = __esm(() => {
+  init_src();
   init_activation_state();
+  init_agent_hosts();
   init_board_host();
+  init_session_file3();
   init_clock();
   init_config_files();
   init_core2();
@@ -47439,7 +47804,7 @@ var init_session_process = __esm(() => {
 
 // packages/server/src/session-entry.ts
 import { release } from "node:os";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
 var startEntryPoint = (options = {}) => {
   startSessionProcess({
     ...options.documentOpener === undefined ? {} : { documentOpener: options.documentOpener },
@@ -47448,7 +47813,7 @@ var startEntryPoint = (options = {}) => {
     release: release(),
     cwd: callerFolder(process.env, process.cwd()),
     version: package_default.version,
-    bundlePath: fileURLToPath(import.meta.url),
+    bundlePath: fileURLToPath2(import.meta.url),
     process: processOf(process),
     pid: process.pid,
     parentPid: process.ppid,
@@ -53179,7 +53544,7 @@ p.as-brand-name {
       <div role="group" aria-labelledby="as-help-about">
         <a data-shell="help-item" data-help="source" class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage" target="_blank" rel="noopener noreferrer"><svg class="as-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m5.25 5-3 3 3 3M10.75 5l3 3-3 3M9.1 3.25 6.9 12.75"/></svg><span>Source on GitHub</span><svg class="as-icon" data-size="s" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.25 4.25h5.5v5.5"/><path d="M11.75 4.25 4.5 11.5"/></svg><span class="as-visually-hidden"> (opens a new tab)</span></a>
       </div>
-      <p data-shell="help-version" class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.9.1</span></p>
+      <p data-shell="help-version" class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.10.0</span></p>
     </div>
   </span>
   <span data-shell="head-rule" class="as-head-rule" aria-hidden="true"></span>
@@ -53235,13 +53600,13 @@ p.as-brand-name {
 <footer data-shell="statusbar" class="as-statusbar" aria-label="Status">
   <span data-shell="statusbar-where" class="as-statusbar-where"></span>
   <span data-shell="version-host" class="as-menu-host as-version-host">
-    <button data-shell="version" class="as-version-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-version-menu"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.9.1</span><span data-shell="update" class="as-update" hidden></span></button>
+    <button data-shell="version" class="as-version-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="as-version-menu"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.10.0</span><span data-shell="update" class="as-update" hidden></span></button>
     <div data-shell="version-menu" id="as-version-menu" class="as-menu as-version-menu" role="menu" aria-label="AskStage version" hidden>
-      <p class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.9.1</span></p>
+      <p class="as-menu-about"><span class="as-wordmark"><i>Ask</i><b>Stage</b></span> <span>1.10.0</span></p>
       <p data-shell="version-newer" class="as-menu-text as-version-newer" hidden></p>
       <p data-shell="version-how" class="as-menu-text"></p>
       <div role="group" aria-label="Links">
-        <a data-shell="version-item" data-version-item="notes" class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage/releases/tag/v1.9.1" target="_blank" rel="noopener noreferrer"><span>Release notes</span><svg class="as-icon" data-size="s" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.25 4.25h5.5v5.5"/><path d="M11.75 4.25 4.5 11.5"/></svg><span class="as-visually-hidden"> (opens a new tab)</span></a>
+        <a data-shell="version-item" data-version-item="notes" class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage/releases/tag/v1.10.0" target="_blank" rel="noopener noreferrer"><span>Release notes</span><svg class="as-icon" data-size="s" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.25 4.25h5.5v5.5"/><path d="M11.75 4.25 4.5 11.5"/></svg><span class="as-visually-hidden"> (opens a new tab)</span></a>
         <a data-shell="version-item" data-version-item="releases" class="as-menu-item" role="menuitem" href="https://github.com/MrBogomips/askstage/releases" target="_blank" rel="noopener noreferrer"><span>Check for updates</span><svg class="as-icon" data-size="s" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.25 4.25h5.5v5.5"/><path d="M11.75 4.25 4.5 11.5"/></svg><span class="as-visually-hidden"> (opens a new tab)</span></a>
       </div>
     </div>

@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "askstage": {
+      "command": "sh",
+      "args": ["./scripts/askstage"],
+      "cwd": ".",
+      "env_vars": [
+        "BROWSER",
+        "CI",
+        "CODESPACES",
+        "CODEX_HOME",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "DEVCONTAINER",
+        "DISPLAY",
+        "GITHUB_ACTIONS",
+        "REMOTE_CONTAINERS",
+        "SSH_CONNECTION",
+        "SSH_TTY",
+        "WAYLAND_DISPLAY",
+        "WSL_DISTRO_NAME",
+        "WSL_INTEROP",
+        "XDG_CONFIG_HOME",
+        "XDG_RUNTIME_DIR"
+      ],
+      "tool_timeout_sec": 1260
+    }
+  }
+}
