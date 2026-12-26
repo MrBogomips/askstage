@@ -9,7 +9,7 @@ import LanAccess from "../../../components/LanAccess.astro";
 Con l'accesso LAN attivo, la bacheca usa HTTP in chiaro, senza cifratura. Chiunque possa leggere il traffico della rete può vedere domande e risposte. Da quel traffico può anche copiare il link della bacheca e **rispondere e scrivere in chat al posto tuo**: l'agente legge la chat come tue istruzioni. Attiva l'accesso LAN solo su una rete in cui ti fidi di tutti. Non usarlo mai su una rete pubblica o condivisa.
 :::
 
-Per impostazione predefinita la bacheca risponde solo su `127.0.0.1`, sul computer dove gira Claude Code. L'accesso LAN ti permette di aprirla da un altro dispositivo della rete, come un tablet accanto al portatile.
+Per impostazione predefinita la bacheca risponde solo su `127.0.0.1`, sul computer dove gira l'agente. L'accesso LAN ti permette di aprirla da un altro dispositivo della rete, come un tablet accanto al portatile.
 
 <LanAccess lang="it" />
 
@@ -22,7 +22,7 @@ Per impostazione predefinita la bacheca risponde solo su `127.0.0.1`, sul comput
    { "version": "1.0", "lan": { "address": "192.168.1.20", "name": "mybox.local" } }
    ```
 
-3. Avvia una nuova sessione di Claude Code: il file viene letto all'avvio della sessione.
+3. Avvia una nuova sessione dell'agente: il file viene letto all'avvio della sessione.
 
 | Campo | Obbligatorio | Valore |
 |---|---|---|

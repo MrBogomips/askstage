@@ -9,7 +9,7 @@ import LanAccess from "../../components/LanAccess.astro";
 With LAN access on, the board is served over plain, unencrypted HTTP. Anyone who can see your network traffic can read your questions and answers. They can also copy the board's link from that traffic and **answer and write in the chat as you**. Your agent reads the chat as your instructions. Turn LAN access on only on a network where you trust everyone. Never use it on a public or shared network.
 :::
 
-By default, the board listens only on `127.0.0.1` on the machine where Claude Code runs. LAN access lets you open it from another device on your network, such as a tablet beside your laptop.
+By default, the board listens only on `127.0.0.1` on the machine where your agent runs. LAN access lets you open it from another device on your network, such as a tablet beside your laptop.
 
 <LanAccess lang="en" />
 
@@ -22,7 +22,7 @@ By default, the board listens only on `127.0.0.1` on the machine where Claude Co
    { "version": "1.0", "lan": { "address": "192.168.1.20", "name": "mybox.local" } }
    ```
 
-3. Start a new Claude Code session. AskStage reads the configuration file when a session starts.
+3. Start a new session of your agent. AskStage reads the configuration file when a session starts.
 
 | Field | Required | Value |
 |---|---|---|

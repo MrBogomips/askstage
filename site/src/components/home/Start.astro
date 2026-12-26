@@ -22,7 +22,12 @@ const t = HOME[lang].start;
       {t.steps.map(({ title, commands, note }, i) => (
         <li>
           <h3 id={`step-${i + 1}`}>{title}</h3>
-          {commands.map((command) => <Command lang={lang} command={command} />)}
+          {commands.map(({ agent, lines }) => (
+            <div class="start__agent">
+              {agent && <h4 id={`install-${agent.toLowerCase().replaceAll(" ", "-")}`}>{agent}</h4>}
+              {lines.map((command) => <Command lang={lang} command={command} />)}
+            </div>
+          ))}
           {note && <p>{note}</p>}
         </li>
       ))}
