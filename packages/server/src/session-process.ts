@@ -115,8 +115,8 @@ const reporting = ({ stderr }: SessionProcessOptions) => {
 export const REPLAYED_LINE =
   "a board's launch link was used twice: something other than the user's browser may have opened the board first. The agent is told in its next AskStage result; close that ask and ask again.";
 
-// The units over one environment. Building them touches nothing, so a session whose project is told
-// only by its first call is composed again over it, and what was built before is let go.
+// The units over one environment. Building them touches nothing: Codex and Antigravity tell the
+// project only with a call, and get units of their own for each project.
 const compose = (options: SessionProcessOptions, anyClient = false) => {
   const { diagnostics, reportAs } = reporting(options);
   let core: AskCore | undefined;
@@ -175,7 +175,7 @@ const compose = (options: SessionProcessOptions, anyClient = false) => {
         ...(options.release === undefined ? {} : { release: options.release }),
       }),
   });
-  core = new AskCore({
+  const units = new AskCore({
     address: host.address,
     showing: createNotifier({
       platform: options.platform,
@@ -200,7 +200,13 @@ const compose = (options: SessionProcessOptions, anyClient = false) => {
     ...(preferences === undefined ? {} : { preferences }),
     ...snapshots,
   });
-  return { core, host, push };
+  core = units;
+  // A preference still inside its write window is written before the exit (AD-11).
+  const close = async () => {
+    await Promise.all([host.close(), push.close(), units.flushPreferences()]);
+  };
+  const readSettings = () => units.settings().catch(reportAs("reading the configuration failed"));
+  return { core: units, push, close, readSettings };
 };
 
 /** The session file's folder as the bells use it, and the script their waiting command runs. */
@@ -219,17 +225,17 @@ const startScriptOf = (bundlePath: string | undefined): string | undefined =>
 
 export const startSessionProcess = (options: SessionProcessOptions): Session => {
   const { diagnostics, reportAs } = reporting(options);
-  let current = compose(options);
-  const readSettings = () =>
-    current.core.settings().catch(reportAs("reading the configuration failed"));
+  const own = compose(options);
   const agentHost = createAgentHost({
     // The project's folder as the host told it stands where Claude Code's variable does.
     bind: async (projectRoot) => {
       const env = { ...options.env, CLAUDE_PROJECT_DIR: projectRoot };
-      current = compose({ ...options, env }, true);
+      const { core, push, close, readSettings } = compose({ ...options, env }, true);
       await readSettings();
       return {
-        core: current.core,
+        deps: { core, ...push.deps },
+        core,
+        close,
         queue: createCodexQueue({ env: options.env, projectRoot }),
         bells: bellFilesOf(options),
       };
@@ -239,20 +245,15 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
   });
   // The first request other than `server/discover` reads the configuration, then starts the local
   // API, whatever the read gives: a file not applied still lets it start, with the defaults. Codex
-  // and Antigravity run none of the hooks that use it, and their first call composes the session.
+  // and Antigravity run none of the hooks that use it, and their calls compose the projects.
   const firstRequest = ({ params }: FirstRequest) => {
     if (hostOf(clientNameIn(params)) !== undefined) return;
-    const { push } = current;
-    void readSettings().finally(push.firstRequest);
+    void own.readSettings().finally(own.push.firstRequest);
   };
   return serveSession({
     deps: {
-      get core() {
-        return current.core;
-      },
-      get mainConversation() {
-        return current.push.deps.mainConversation;
-      },
+      core: own.core,
+      ...own.push.deps,
       timers: systemTimers,
       diagnostics,
       host: agentHost,
@@ -260,10 +261,7 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
     process: options.process,
     firstRequest,
     beforeExit: async () => {
-      agentHost.close();
-      const { core, host, push } = current;
-      // A preference still inside its write window is written before the exit (AD-11).
-      await Promise.all([host.close(), push.close(), core.flushPreferences()]);
+      await Promise.all([own.close(), agentHost.close()]);
     },
     version: options.version,
     ...(options.transport ? { transport: options.transport } : {}),

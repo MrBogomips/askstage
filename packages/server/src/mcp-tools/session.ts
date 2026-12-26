@@ -106,7 +106,8 @@ export const serveSession = (options: SessionOptions): Session => {
   const end = (why: string): Promise<number> => {
     shutdown ??= (async () => {
       try {
-        say(note(`session ending (${why}): ${asks(deps.core.discardAll("session-exit"))}`));
+        const discarded = deps.core.discardAll("session-exit") + (deps.host?.discardAll() ?? 0);
+        say(note(`session ending (${why}): ${asks(discarded)}`));
         const flushed = (async () => {
           // One turn of the event loop, so that the waiting collects the discard woke send their
           // answers before stdio closes.

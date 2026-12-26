@@ -98,7 +98,7 @@ export const handleAsk: ToolHandler = async (deps, args, context) => {
       );
     default: {
       // A host AskStage wakes by itself needs no hooks.
-      const unhooked = core.ownerOf(outcome.ask.askId) === undefined && deps.host?.wakes() !== true;
+      const unhooked = core.ownerOf(outcome.ask.askId) === undefined && deps.woken !== true;
       const result: AskResult = {
         versions: RESULT_VERSIONS,
         epoch: core.epoch,

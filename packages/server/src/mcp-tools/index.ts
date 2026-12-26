@@ -8,6 +8,7 @@ export {
   type CallContext,
   type Diagnostics,
   type HostCall,
+  type HostProject,
   type HostStart,
   systemTimers,
   type Timers,

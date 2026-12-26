@@ -602,7 +602,7 @@ The tools alone are enough to ask, answer, chat and close. The hooks and the mod
 | The activity line, the agent's replies, the closing | `update` [E2, E3] | the same |
 | An agent that stops with questions open | nothing wakes it: the user's message waits, shown as not read | the push starts a turn |
 
-**In Codex and Antigravity** (Issue #281) there is no mod, and "Tools only" holds but for the last row: AskStage wakes the idle agent, which then calls `collect`. The result of `ask` carries one more text block, after the JSON, that says how; in Antigravity so does the result of a `collect` on an ask still open. A call from a session whose project folder cannot be told, or in Codex from another folder than the session's, is an error and does nothing.
+**In Codex and Antigravity** (Issue #281) there is no mod, and "Tools only" holds but for the last row: AskStage wakes the idle agent, which then calls `collect`. The result of `ask` carries one more text block, after the JSON, that says how; in Antigravity so does the result of a `collect` on an ask still open. A call from a session whose project folder cannot be told, is an error and does nothing.
 
 ## 7. Plain HTTP on a LAN
 

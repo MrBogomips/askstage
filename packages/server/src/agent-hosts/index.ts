@@ -1,9 +1,11 @@
 // AskStage in Codex and Antigravity: the project's folder and the waking of an idle agent, which in
 // Claude Code come from `CLAUDE_PROJECT_DIR` and the mod. The first call tells the folder, and the
-// session is composed over it (`bind`); an ask remembers who made it, and the doorbell rings there.
+// project is composed over it (`bind`); an ask remembers who made it, and the doorbell rings there.
+// Codex's background server runs one session process for all its sessions, whatever their folders:
+// each folder has a core of its own.
 
 import type { AskCore } from "../core/index.ts";
-import type { AgentHost, HostCall, HostStart } from "../mcp-tools/index.ts";
+import type { AgentHost, HostCall, HostProject, HostStart } from "../mcp-tools/index.ts";
 import type { BellFiles } from "./bell-files.ts";
 import { createDoorbell, type Doorbell, receivedSeq } from "./doorbell.ts";
 import {
@@ -25,11 +27,13 @@ export type QueueMessage = (
   message: string,
 ) => Promise<void>;
 
-/** What the session gives once it is composed over the project's folder. */
+/** What the session gives once it is composed over a project's folder. */
 export type HostParts = {
-  readonly core: Pick<AskCore, "subscribe" | "overview">;
+  readonly deps: HostProject["deps"];
+  readonly core: Pick<AskCore, "subscribe" | "overview" | "discardAll">;
   readonly queue: QueueMessage;
   readonly bells: BellFiles;
+  readonly close: () => Promise<void>;
 };
 
 export type AgentHostOptions = {
@@ -45,9 +49,6 @@ export type AgentHostOptions = {
 export const NO_PROJECT =
   "AskStage cannot tell which project folder this session works in, so it opens no board: nothing was created. Ask the user another way.";
 
-const otherProject = (root: string): string =>
-  `This AskStage session works in ${JSON.stringify(root)}, and this call comes from another folder: nothing was done. Make the call from an agent working in that folder, or ask the user another way.`;
-
 const CODEX_WAKES =
   "AskStage wakes this session with a message when the user answers or writes on the board. When you have nothing else to do, end your turn: do not poll, and do not call collect with a wait. On that message, call collect with your latest cursor.";
 
@@ -62,7 +63,12 @@ export const waitInstruction = (script: string, bell: string, askId: string, seq
   `To be woken when the user answers or writes on the board of the ask "${askId}", run this in the background before you end your turn, unless it is already running, then end the turn without waiting for it or polling it:\nsh ${quoted(script)} wait ${quoted(bell)} ${seq}\nWhen it ends, call collect with your latest cursor; collect gives the next command to run.`;
 
 type Caller = { readonly thread: string; readonly program: string | undefined };
-type Bound = { readonly root: string; readonly parts: HostParts; readonly doorbell: Doorbell };
+type Bound = {
+  readonly parts: HostParts;
+  readonly doorbell: Doorbell;
+  /** Who made each ask: where Codex's bell rings. */
+  readonly callers: Map<string, Caller>;
+};
 
 const systemAfter = (ms: number, run: () => void) => {
   const timer = setTimeout(run, ms);
@@ -78,32 +84,34 @@ const askIdsOf = (tool: string, args: unknown): string[] => {
   );
 };
 
-export const createAgentHost = (options: AgentHostOptions): AgentHost & { close: () => void } => {
+export const createAgentHost = (
+  options: AgentHostOptions,
+): AgentHost & { close: () => Promise<void> } => {
   const { bind, startScript, report, now = Date.now, after = systemAfter } = options;
-  const callers = new Map<string, Caller>();
-  let kind: HostKind | undefined;
-  let binding: Promise<Bound> | undefined;
-  let bound: Bound | undefined;
+  const projects = new Map<string, Promise<Bound>>();
+  const bound: Bound[] = [];
 
-  const ringWith = (parts: HostParts) => (askId: string, seq: number) => {
-    if (kind === "antigravity") {
-      try {
-        parts.bells.ring(askId, seq);
-      } catch (error) {
-        report(error);
-      }
-      return;
-    }
-    const caller = callers.get(askId);
-    if (caller === undefined) return;
-    parts.queue(caller.thread, caller.program, codexMessage(askId)).catch(report);
-  };
+  const ringer = (kind: HostKind, parts: HostParts, callers: Bound["callers"]) =>
+    kind === "antigravity"
+      ? (askId: string, seq: number) => {
+          try {
+            parts.bells.ring(askId, seq);
+          } catch (error) {
+            report(error);
+          }
+        }
+      : (askId: string) => {
+          const caller = callers.get(askId);
+          if (caller === undefined) return;
+          parts.queue(caller.thread, caller.program, codexMessage(askId)).catch(report);
+        };
 
-  const compose = async (root: string): Promise<Bound> => {
+  const compose = async (kind: HostKind, root: string): Promise<Bound> => {
     const parts = await bind(root);
+    const callers: Bound["callers"] = new Map();
     const doorbell = createDoorbell({
       core: parts.core,
-      ring: ringWith(parts),
+      ring: ringer(kind, parts, callers),
       repeats: kind === "antigravity",
       now,
       after,
@@ -114,31 +122,23 @@ export const createAgentHost = (options: AgentHostOptions): AgentHost & { close:
         parts.bells.remove(event.askId);
       }
     });
-    bound = { root, parts, doorbell };
-    return bound;
+    const made = { parts, doorbell, callers };
+    bound.push(made);
+    return made;
   };
 
-  const begin = async (call: HostCall): Promise<HostStart> => {
-    const host = hostOf(call.clientName);
-    if (host === undefined) return { kind: "ready" };
-    kind = host;
-    const known = binding === undefined ? undefined : await binding;
-    let root = host === "codex" ? codexFolder(call.meta) : known?.root;
-    if (host === "antigravity" && known === undefined) {
-      if (call.roots === undefined) return { kind: "needs-roots" };
-      root = rootFolder(call.roots);
-    }
-    if (root === undefined) return { kind: "refused", text: NO_PROJECT };
-    binding ??= compose(root);
-    const { root: held } = await binding;
-    return held === root ? { kind: "ready" } : { kind: "refused", text: otherProject(held) };
+  const projectOf = (kind: HostKind, root: string): Promise<Bound> => {
+    const known = projects.get(root);
+    if (known !== undefined) return known;
+    const made = compose(kind, root);
+    projects.set(root, made);
+    // A folder that could not be composed is tried again by the next call.
+    made.catch(() => projects.delete(root));
+    return made;
   };
 
-  // What an ask needs to be rung, and what its agent is told, after a call that went well.
-  const finish = (call: HostCall): string[] => {
-    if (bound === undefined || kind === undefined) return [];
-    const { parts, doorbell } = bound;
-    return askIdsOf(call.tool, call.args).flatMap((askId) => {
+  const told = (kind: HostKind, { parts, doorbell, callers }: Bound, call: HostCall): string[] =>
+    askIdsOf(call.tool, call.args).flatMap((askId) => {
       const ask = openAsk(parts, askId);
       if (ask === undefined || ask.state === "closed" || ask.state === "discarded") return [];
       if (kind === "codex") {
@@ -159,15 +159,35 @@ export const createAgentHost = (options: AgentHostOptions): AgentHost & { close:
       doorbell.watch(askId);
       return [waitInstruction(startScript, parts.bells.pathOf(askId), askId, seq)];
     });
+
+  // Antigravity runs a session process for each session, opened on one workspace: once is enough.
+  let workspace: string | undefined;
+  const begin = async (call: HostCall): Promise<HostStart> => {
+    const kind = hostOf(call.clientName);
+    if (kind === undefined) return { kind: "ready" };
+    if (kind === "antigravity" && workspace === undefined) {
+      if (call.roots === undefined) return { kind: "needs-roots" };
+      workspace = rootFolder(call.roots);
+    }
+    const root = kind === "codex" ? codexFolder(call.meta) : workspace;
+    if (root === undefined) return { kind: "refused", text: NO_PROJECT };
+    const project = await projectOf(kind, root);
+    return {
+      kind: "ready",
+      project: { deps: project.parts.deps, finish: () => told(kind, project, call) },
+    };
   };
 
   return {
     begin,
-    finish,
-    wakes: () => bound !== undefined,
-    close: () => {
-      bound?.doorbell.close();
-      bound?.parts.bells.close();
+    discardAll: () =>
+      bound.reduce((count, { parts }) => count + parts.core.discardAll("session-exit"), 0),
+    close: async () => {
+      for (const { doorbell, parts } of bound) {
+        doorbell.close();
+        parts.bells.close();
+      }
+      await Promise.all(bound.map(({ parts }) => parts.close()));
     },
   };
 };

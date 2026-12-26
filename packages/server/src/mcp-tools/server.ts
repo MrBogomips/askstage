@@ -118,7 +118,7 @@ const ROOTS = "roots";
 
 /** The tool server, whose `tools/call` dispatches by name to these handlers. */
 export const createToolServer = (
-  deps: ToolDeps,
+  given: ToolDeps,
   handlers: Readonly<Record<string, ToolHandler>>,
   version = "0.0.0",
 ): Server => {
@@ -127,7 +127,7 @@ export const createToolServer = (
     {
       capabilities: {
         tools: {},
-        ...(deps.host === undefined ? {} : { experimental: HOST_CAPABILITIES }),
+        ...(given.host === undefined ? {} : { experimental: HOST_CAPABILITIES }),
       },
       instructions: SERVER_INSTRUCTIONS,
     },
@@ -146,14 +146,16 @@ export const createToolServer = (
       meta: ctx.mcpReq._meta,
       roots: ctx.mcpReq.inputResponses?.[ROOTS],
     };
-    // Before anything reads `deps.core`: the first call of such a host composes the session.
-    const start = await deps.host?.begin(hostCall);
+    // The first call of such a host from a project composes the project's own core.
+    const start = await given.host?.begin(hostCall);
     if (start?.kind === "needs-roots") {
       return inputRequired({ inputRequests: { [ROOTS]: inputRequired.listRoots() } });
     }
     if (start?.kind === "refused") {
       return server.projectCallToolResult(errorResult(start.text), undefined);
     }
+    const project = start?.project;
+    const deps = project === undefined ? given : { ...given, ...project.deps, woken: true };
     noteClient(deps.core, client);
     const handler = Object.hasOwn(handlers, name) ? handlers[name] : undefined;
     const context = contextOf(ctx);
@@ -174,7 +176,7 @@ export const createToolServer = (
     // A notice for the agent, such as a replayed launch link, rides on the next result of a call
     // its agent makes, whatever the tool, as a text block of its own after the result's. The core
     // knows the call's agent by the `tool_use_id` the handler bound.
-    const told = result.isError === true ? [] : (deps.host?.finish(hostCall) ?? []);
+    const told = result.isError === true ? [] : (project?.finish() ?? []);
     const notices = [...(deps.core.takeNotices?.(context.toolUseId) ?? []), ...told].map(
       (text) => ({ type: "text" as const, text }),
     );

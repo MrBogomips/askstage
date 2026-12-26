@@ -77,16 +77,25 @@ describe("a Codex session", () => {
     expect(run.stderr).toEqual([]);
   });
 
-  test("a call from another folder, or that tells none, does nothing", async () => {
+  test("two folders on one process are two projects, and a call that tells none does nothing", async () => {
     const { program } = recorder("codex-folder");
     const run = await start(bare, codex, undefined, undefined, extra);
     const none = await run.callRaw("ask", composedAsk("no-folder"), { threadId: THREAD });
     expect((none as Content).isError).toBe(true);
     expect(texts(none)[0]).toContain("cannot tell which project");
-    await run.callRaw("ask", composedAsk("first"), codexMeta(program));
-    const other = await run.callRaw("ask", composedAsk("other"), codexMeta(program, tools));
-    expect((other as Content).isError).toBe(true);
-    expect(texts(other)[0]).toContain("another folder");
+    // Codex's background server shares one session process among its sessions.
+    const two = [codexMeta(program), codexMeta(program, tools)] as const;
+    const made = await Promise.all(
+      two.map((meta) => run.callRaw("ask", composedAsk("same"), meta)),
+    );
+    const [first, second] = made.map((one) => JSON.parse(texts(one)[0] as string));
+    expect(first.board).not.toBe(second.board);
+    const socket = await connect(first.board);
+    await answerOnSocket(socket, "database");
+    const read = async (after: string, meta: (typeof two)[number]) =>
+      (await run.call("collect", { asks: [{ askId: "same", after }] }, meta)).asks[0];
+    expect((await read(first.cursor, two[0])).events).toHaveLength(1);
+    expect((await read(second.cursor, two[1])).events).toEqual([]);
   });
 });
 

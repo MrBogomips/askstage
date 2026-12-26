@@ -25,6 +25,6 @@ The hooks (the asking rule applied by itself, the hand-over to a stopping subage
 |---|---|---|
 | Codex asks to approve AskStage's tools | Codex asks for every plugin's tools; AskStage never approves its own | Allow them for the session, or in your Codex settings |
 | "AskStage cannot tell which project folder this session works in" | The host did not say the folder, for example a session opened on none | Open the session in a project folder |
-| "this call comes from another folder" (Codex) | One AskStage process serves one project | Ask from an agent that works in the session's folder |
+| A board of a Codex session you closed stays open | Codex's background server keeps AskStage running for all its sessions | Close the board, or stop the server with `codex app-server daemon stop` when no session needs it |
 | The agent does not wake in Antigravity | The background command was stopped, or six hours passed and the agent did not run it again | Write anything in the terminal: the agent collects, and starts the command again |
 | The agent does not wake in Codex | `codex` could not be run from the plugin | Write anything in the terminal: the agent collects what you sent |

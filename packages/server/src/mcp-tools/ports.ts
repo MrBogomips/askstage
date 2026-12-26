@@ -47,9 +47,16 @@ export type HostCall = {
   readonly roots: unknown;
 };
 
+/** The project a host's call works in, whose own core serves it. */
+export type HostProject = {
+  readonly deps: Pick<ToolDeps, "core" | "mainConversation">;
+  /** After a call that went well: what to tell the agent beside the result. */
+  readonly finish: () => string[];
+};
+
 /** Whether a call goes on: `needs-roots` asks the client for its workspace folders first. */
 export type HostStart =
-  | { readonly kind: "ready" }
+  | { readonly kind: "ready"; readonly project?: HostProject }
   | { readonly kind: "needs-roots" }
   | { readonly kind: "refused"; readonly text: string };
 
@@ -57,10 +64,8 @@ export type HostStart =
 export type AgentHost = {
   /** Before the tool runs. */
   readonly begin: (call: HostCall) => Promise<HostStart>;
-  /** After a call that went well: what to tell the agent beside the result. */
-  readonly finish: (call: HostCall) => string[];
-  /** Whether AskStage wakes this session's agent without Claude Code's hooks. */
-  readonly wakes: () => boolean;
+  /** Discards the open asks of every project, at the end; returns how many. */
+  readonly discardAll: () => number;
 };
 
 export type ToolDeps = {
@@ -74,6 +79,8 @@ export type ToolDeps = {
   readonly mainConversation?: (ownerKey: string) => boolean;
   /** The adapter for the hosts other than Claude Code; without it every call goes straight on. */
   readonly host?: AgentHost;
+  /** AskStage wakes the agent of this call without Claude Code's hooks. */
+  readonly woken?: boolean;
 };
 
 /** What a tool handler gets from its MCP request. */
