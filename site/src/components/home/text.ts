@@ -91,15 +91,19 @@ export interface HomeText {
     readonly facts: readonly { readonly title: string; readonly html: string }[];
   };
   readonly start: Titled & {
-    readonly steps: readonly { readonly title: string; readonly commands: readonly string[]; readonly note?: string }[];
+    readonly steps: readonly { readonly title: string; readonly commands: readonly { readonly agent?: string; readonly lines: readonly string[] }[]; readonly note?: string }[];
     readonly needs: string;
     readonly install: string;
     readonly first: string;
   };
 }
 
-const MARKETPLACE = "/plugin marketplace add MrBogomips/claude-plugins";
-const INSTALL = "/plugin install askstage@mrbogomips";
+/** The install commands of each agent, the same in both languages. */
+const INSTALL = [
+  { agent: "Claude Code", lines: ["/plugin marketplace add MrBogomips/claude-plugins", "/plugin install askstage@mrbogomips"] },
+  { agent: "Codex", lines: ["codex plugin marketplace add MrBogomips/claude-plugins", "codex plugin add askstage@mrbogomips"] },
+  { agent: "Antigravity CLI", lines: ["agy plugin install https://github.com/MrBogomips/askstage/tree/release"] },
+] as const;
 
 const en: HomeText = {
   page: {
@@ -224,12 +228,12 @@ Reply like this: 1: 10, 2: 12
   },
   start: {
     title: "Give your next decision a page",
-    text: "Two commands in Claude Code, then a sentence.",
+    text: "Install it in the agent you use, then say what you have to decide.",
     steps: [
-      { title: "Install the plugin", commands: [MARKETPLACE, INSTALL], note: "Then restart Claude Code." },
-      { title: "Say what you have to decide", commands: ["/askstage help me choose what ships in the next release"], note: "Your browser opens the board." },
+      { title: "Install the plugin in your agent", commands: INSTALL, note: "Then restart the agent." },
+      { title: "Say what you have to decide", commands: [{ lines: ["/askstage help me choose what ships in the next release"] }], note: "In Codex, type $askstage instead of /askstage. Your browser opens the board." },
     ],
-    needs: "Needs Claude Code 2.1.311 and Node.js 24.22.1 or later, on macOS, Linux or Windows through WSL. Also for Codex and Antigravity: the full installation has their commands.",
+    needs: "Needs Node.js 24.22.1 or later and, for Claude Code, version 2.1.311 or later, on macOS, Linux or Windows through WSL. Codex and Antigravity are tested on macOS.",
     install: "Installation in full",
     first: "Follow a first session",
   },
@@ -359,12 +363,12 @@ Rispondi così: 1: 10, 2: 12
   },
   start: {
     title: "Una pagina per la prossima decisione",
-    text: "Due comandi in Claude Code, poi una frase.",
+    text: "Si installa nell’agente che usi, poi basta una frase.",
     steps: [
-      { title: "Installa il plugin", commands: [MARKETPLACE, INSTALL], note: "Poi riavvia Claude Code." },
-      { title: "Scrivi cosa c’è da decidere", commands: ["/askstage aiutami a scegliere cosa esce nel prossimo rilascio"], note: "La bacheca si apre nel browser." },
+      { title: "Installa il plugin nel tuo agente", commands: INSTALL, note: "Poi riavvia l’agente." },
+      { title: "Scrivi cosa c’è da decidere", commands: [{ lines: ["/askstage aiutami a scegliere cosa esce nel prossimo rilascio"] }], note: "In Codex scrivi $askstage al posto di /askstage. La bacheca si apre nel browser." },
     ],
-    needs: "Richiede Claude Code 2.1.311 e Node.js 24.22.1 o successivi, su macOS, Linux o Windows con WSL. Funziona anche in Codex e Antigravity: i comandi sono nell’installazione completa.",
+    needs: "Richiede Node.js 24.22.1 o successivo e, per Claude Code, la versione 2.1.311 o successiva, su macOS, Linux o Windows con WSL. Codex e Antigravity sono provati su macOS.",
     install: "Installazione completa",
     first: "Guida alla prima sessione",
   },
