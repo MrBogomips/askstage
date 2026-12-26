@@ -45,11 +45,15 @@ export type HostCall = {
   readonly meta: Readonly<Record<string, unknown>> | undefined;
   /** The client's `roots/list` answer, once `begin` asked for it. */
   readonly roots: unknown;
+  /** Whether the client can be asked for them. */
+  readonly hasRoots: boolean;
 };
 
 /** The project a host's call works in, whose own core serves it. */
 export type HostProject = {
   readonly deps: Pick<ToolDeps, "core" | "mainConversation">;
+  /** Whether the agent that made the call can be woken. */
+  readonly woken: boolean;
   /** After a call that went well: what to tell the agent beside the result. */
   readonly finish: () => string[];
 };

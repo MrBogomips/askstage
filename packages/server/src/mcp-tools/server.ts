@@ -62,6 +62,7 @@ const TOOL_USE_ID_KEY = "claudecode/toolUseId";
 const TOOL_USE_ID_MAX_CHARS = 256;
 /** The per-request envelope's client information (protocol revision 2026-07-28). */
 const CLIENT_INFO_KEY = "io.modelcontextprotocol/clientInfo";
+const CLIENT_CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabilities";
 
 type RequestContext = {
   mcpReq: {
@@ -113,6 +114,12 @@ const clientOf = (server: Server, ctx: RequestContext): unknown => {
   return envelope?.[CLIENT_INFO_KEY] ?? server.getClientVersion();
 };
 
+const capabilitiesOf = (server: Server, ctx: RequestContext) => {
+  const envelope = isRecord(ctx.mcpReq.envelope) ? ctx.mcpReq.envelope : undefined;
+  const told = envelope?.[CLIENT_CAPABILITIES_KEY] ?? server.getClientCapabilities();
+  return isRecord(told) ? told : undefined;
+};
+
 /** The key of the workspace folders among what a call asks the client. */
 const ROOTS = "roots";
 
@@ -145,6 +152,7 @@ export const createToolServer = (
       clientName: isRecord(client) ? client.name : undefined,
       meta: ctx.mcpReq._meta,
       roots: ctx.mcpReq.inputResponses?.[ROOTS],
+      hasRoots: capabilitiesOf(server, ctx)?.roots !== undefined,
     };
     // The first call of such a host from a project composes the project's own core.
     const start = await given.host?.begin(hostCall);
@@ -155,7 +163,8 @@ export const createToolServer = (
       return server.projectCallToolResult(errorResult(start.text), undefined);
     }
     const project = start?.project;
-    const deps = project === undefined ? given : { ...given, ...project.deps, woken: true };
+    const deps =
+      project === undefined ? given : { ...given, ...project.deps, woken: project.woken };
     noteClient(deps.core, client);
     const handler = Object.hasOwn(handlers, name) ? handlers[name] : undefined;
     const context = contextOf(ctx);

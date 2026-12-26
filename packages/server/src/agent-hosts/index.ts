@@ -140,7 +140,10 @@ export const createAgentHost = (
   const told = (kind: HostKind, { parts, doorbell, callers }: Bound, call: HostCall): string[] =>
     askIdsOf(call.tool, call.args).flatMap((askId) => {
       const ask = openAsk(parts, askId);
-      if (ask === undefined || ask.state === "closed" || ask.state === "discarded") return [];
+      if (ask === undefined || ask.state === "closed" || ask.state === "discarded") {
+        if (ask?.unreceived.length === 0) parts.bells.remove(askId);
+        return [];
+      }
       if (kind === "codex") {
         const thread = codexThread(call.meta);
         if (call.tool !== "ask" || thread === undefined) return [];
@@ -151,7 +154,8 @@ export const createAgentHost = (
       const seq = receivedSeq(parts.core, askId);
       if (startScript === undefined || seq === undefined) return [];
       try {
-        if (call.tool === "ask") parts.bells.ring(askId, seq);
+        // Also at a collect, when the bell could not be written before.
+        if (!parts.bells.has(askId)) parts.bells.ring(askId, seq);
       } catch (error) {
         report(error);
         return [];
@@ -166,7 +170,7 @@ export const createAgentHost = (
     const kind = hostOf(call.clientName);
     if (kind === undefined) return { kind: "ready" };
     if (kind === "antigravity" && workspace === undefined) {
-      if (call.roots === undefined) return { kind: "needs-roots" };
+      if (call.roots === undefined && call.hasRoots) return { kind: "needs-roots" };
       workspace = rootFolder(call.roots);
     }
     const root = kind === "codex" ? codexFolder(call.meta) : workspace;
@@ -174,7 +178,11 @@ export const createAgentHost = (
     const project = await projectOf(kind, root);
     return {
       kind: "ready",
-      project: { deps: project.parts.deps, finish: () => told(kind, project, call) },
+      project: {
+        deps: project.parts.deps,
+        woken: kind === "codex" ? codexThread(call.meta) !== undefined : startScript !== undefined,
+        finish: () => told(kind, project, call),
+      },
     };
   };
 

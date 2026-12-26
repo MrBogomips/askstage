@@ -100,6 +100,12 @@ describe("a Codex session", () => {
 });
 
 describe("an Antigravity session", () => {
+  test("a client with no roots to tell is refused in AskStage's words", async () => {
+    const client = { name: "antigravity-client", version: "v1.0.0" };
+    const run = await start(bare, client, undefined, undefined, extra);
+    expect(texts(await run.callRaw("ask", composedAsk("no-roots")))[0]).toContain("cannot tell");
+  });
+
   const agy = { name: "antigravity-client", version: "v1.0.0", roots: [project] };
 
   test("asks the client for its folder, and an answer raises the ask's bell, which holds a number", async () => {

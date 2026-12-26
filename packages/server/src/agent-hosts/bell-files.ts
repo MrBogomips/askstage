@@ -11,6 +11,8 @@ const BELL = /^([1-9][0-9]*)-[A-Za-z0-9_-]{1,64}\.bell(?:\.tmp)?$/;
 export type BellFiles = {
   /** The ask's bell file; an ask ID's own characters are safe in a name. */
   readonly pathOf: (askId: string) => string;
+  /** Whether the ask has a bell. */
+  readonly has: (askId: string) => boolean;
   /** Writes the number of the ask's latest event, whole or not at all. */
   readonly ring: (askId: string, seq: number) => void;
   /** Takes the ask's bell away, which ends its waiting command. */
@@ -47,6 +49,7 @@ export const createBellFiles = ({ folder, pid, prepare, alive }: BellFilesOption
   };
   return {
     pathOf,
+    has: (askId) => made.has(askId),
     ring: (askId, seq) => {
       open();
       const temporary = `${pathOf(askId)}.tmp`;
