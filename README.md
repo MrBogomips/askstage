@@ -9,12 +9,13 @@ would like to discuss first. With AskStage the agent writes the question's inter
 browser beside the list of questions and a chat with the agent. You answer on the page, send when
 you are ready, and the agent gets your answers back as JSON while it keeps working.
 
-AskStage ships as a Claude Code plugin. It runs on your machine; its own code calls no model and
+AskStage ships as one plugin for Claude Code, Codex and Antigravity CLI. It runs on your machine; its own code calls no model and
 makes no outbound connection.
 
 ## Requirements
 
-- Claude Code 2.1.311 or later.
+- Claude Code 2.1.311 or later, Codex or Antigravity CLI (tested with Codex 0.177.4 and `agy` 1.6.4
+  on macOS).
 - Node.js 24.22.1 or later on your `PATH`.
 - macOS or Linux; Windows through WSL.
 - A browser on the same machine. Over SSH, in a container (a devcontainer included) or on CI the
@@ -22,7 +23,7 @@ makes no outbound connection.
 
 ## Install
 
-AskStage is installed from the `mrbogomips` plugin marketplace. In Claude Code:
+In Claude Code, install it from the `mrbogomips` plugin marketplace:
 
 ```text
 /plugin marketplace add MrBogomips/claude-plugins
