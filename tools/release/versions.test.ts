@@ -21,7 +21,9 @@ const checkout = (versions: { root?: string; plugin?: string; a?: string; b?: st
     ...(versions.root === undefined ? {} : { version: versions.root }),
     private: true,
   });
-  write(".claude-plugin/plugin.json", { name: "askstage", version: versions.plugin ?? "0.1.0" });
+  for (const folder of [".claude-plugin", ".codex-plugin", ".antigravity-plugin"]) {
+    write(`${folder}/plugin.json`, { name: "askstage", version: versions.plugin ?? "0.1.0" });
+  }
   write("packages/a/package.json", { name: "@askstage/a", version: versions.a ?? "0.1.0" });
   write("packages/b/package.json", { name: "@askstage/b", version: versions.b ?? "0.1.0" });
   return root;
@@ -93,6 +95,8 @@ describe("setVersion", () => {
     for (const path of [
       "package.json",
       ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      ".antigravity-plugin/plugin.json",
       "packages/a/package.json",
       "packages/b/package.json",
     ]) {
@@ -140,9 +144,9 @@ describe("setVersion", () => {
     const root = mkdtempSync(join(tmpdir(), "askstage-versions-real-"));
     temporary.push(root);
     cpSync(join(repositoryRoot, "package.json"), join(root, "package.json"));
-    cpSync(join(repositoryRoot, ".claude-plugin"), join(root, ".claude-plugin"), {
-      recursive: true,
-    });
+    for (const folder of [".claude-plugin", ".codex-plugin", ".antigravity-plugin"]) {
+      cpSync(join(repositoryRoot, folder), join(root, folder), { recursive: true });
+    }
     cpSync(
       join(repositoryRoot, "packages/contract/package.json"),
       join(root, "packages/contract/package.json"),

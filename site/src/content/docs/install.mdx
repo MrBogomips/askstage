@@ -38,6 +38,32 @@ Then restart Claude Code so the plugin's tools load.
 
 The marketplace lives in the [MrBogomips/claude-plugins](https://github.com/MrBogomips/claude-plugins) repository. Its AskStage entry reads from the `release` branch of the AskStage repository, which holds the built plugin with one commit per version. Each version also has a GitHub release in [MrBogomips/askstage](https://github.com/MrBogomips/askstage) with the plugin as a zip file, its single-file bundle, and a `SHA256SUMS` file to verify both.
 
+## <a id="codex-antigravity" />Codex and Antigravity
+
+The same plugin runs in Codex and in Antigravity CLI, with the same board.
+
+In Codex:
+
+```sh
+codex plugin marketplace add MrBogomips/claude-plugins
+codex plugin add askstage@mrbogomips
+```
+
+In Antigravity CLI:
+
+```sh
+agy plugin install https://github.com/MrBogomips/askstage/tree/release
+```
+
+Start a new session after installing. Start AskStage with `$askstage` in Codex and with `/askstage` in Antigravity.
+
+When you send answers or write in the chat, the agent wakes, reads what you sent, and updates the board, even if it had finished its turn:
+
+- **In Codex** you see a short message from AskStage in the session, saying that there is news on the board. What you wrote is not in it: the agent collects it.
+- **In Antigravity** the agent leaves a small command running in the background while the board is open. When the command ends, the agent wakes. Leave it running.
+
+What stays with Claude Code: the [asking rule](#asking-rule) applied by hooks, and the list of open asks above the prompt. Codex asks you to approve AskStage's tools the first time, unless your settings allow them.
+
 ## <a id="what-it-adds" />What the plugin adds
 
 - **Five tools for the agent**: `ask`, `update`, `collect`, `fetch`, and `snapshot`. Claude Code may show them with a prefix that names the plugin.

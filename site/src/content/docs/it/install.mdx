@@ -38,6 +38,32 @@ Poi riavvia Claude Code per caricare gli strumenti del plugin.
 
 Il marketplace si trova nel repository [MrBogomips/claude-plugins](https://github.com/MrBogomips/claude-plugins); la voce relativa ad AskStage legge il branch `release` del repository di AskStage, che contiene il plugin compilato (un commit per versione). Ogni versione ha anche una release su GitHub nel repository [MrBogomips/askstage](https://github.com/MrBogomips/askstage), con il plugin in formato zip, il bundle in un unico file e un file `SHA256SUMS` per verificare entrambi.
 
+## <a id="codex-antigravity" />Codex e Antigravity
+
+Lo stesso plugin funziona in Codex e in Antigravity CLI, con la stessa bacheca.
+
+In Codex:
+
+```sh
+codex plugin marketplace add MrBogomips/claude-plugins
+codex plugin add askstage@mrbogomips
+```
+
+In Antigravity CLI:
+
+```sh
+agy plugin install https://github.com/MrBogomips/askstage/tree/release
+```
+
+Dopo l'installazione apri una nuova sessione. Avvia AskStage con `$askstage` in Codex e con `/askstage` in Antigravity.
+
+Quando invii le risposte o scrivi in chat, l'agente si sveglia, legge ciò che hai inviato e aggiorna la bacheca, anche se aveva già finito il suo turno:
+
+- **In Codex** compare nella sessione un breve messaggio di AskStage, che avvisa che ci sono novità sulla bacheca. Il messaggio non contiene ciò che hai scritto: è l'agente a raccoglierlo.
+- **In Antigravity** l'agente lascia in esecuzione in background un piccolo comando finché la bacheca è aperta. Quando il comando termina, l'agente si sveglia. Lascialo in esecuzione.
+
+Restano solo in Claude Code la [regola delle domande](#asking-rule) applicata dagli hook e l'elenco delle richieste aperte sopra il prompt. Codex chiede di approvare gli strumenti di AskStage la prima volta, salvo che le tue impostazioni li consentano già.
+
 ## <a id="what-it-adds" />Che cosa aggiunge il plugin
 
 - **Cinque strumenti per l'agente**: `ask`, `update`, `collect`, `fetch` e `snapshot`. Claude Code può mostrarli con un prefisso che indica il plugin.

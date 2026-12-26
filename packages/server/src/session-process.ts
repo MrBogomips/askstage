@@ -12,10 +12,14 @@
 // point hands in.
 
 import { randomBytes } from "node:crypto";
+import { dirname, join } from "node:path";
+import { sessionFolder } from "@askstage/contract";
 import type { Transport } from "@modelcontextprotocol/server";
 import { activationRule } from "./activation-state.ts";
+import { createAgentHost, createBellFiles, createCodexQueue, hostOf } from "./agent-hosts/index.ts";
 import type { ParentArgv } from "./board-host/index.ts";
 import { type BoardShell, createBoardHost } from "./board-host/index.ts";
+import { isAlive, prepareFolder } from "./board-host/local-api/session-file.ts";
 import { systemClock } from "./clock.ts";
 import { configFiles } from "./config-files.ts";
 import { AskCore, type Clock } from "./core/index.ts";
@@ -23,6 +27,7 @@ import { systemIdentity } from "./identity.ts";
 import { installedUpdate } from "./installed-versions.ts";
 import { linkFilesOf } from "./link-files.ts";
 import {
+  type FirstRequest,
   failure,
   note,
   type Session,
@@ -99,14 +104,21 @@ export type SessionProcessOptions = {
   readonly notifier?: Pick<NotifierOptions, "exists" | "spawn">;
 };
 
+const reporting = ({ stderr }: SessionProcessOptions) => {
+  const diagnostics = { write: stderr };
+  // A failure no caller can take: only its class and code reach stderr.
+  const reportAs = (what: string) => (error: unknown) => diagnostics.write(failure(what, error));
+  return { diagnostics, reportAs };
+};
+
 /** Issue #14: the line a replayed launch link writes, in words that say what to do. */
 export const REPLAYED_LINE =
   "a board's launch link was used twice: something other than the user's browser may have opened the board first. The agent is told in its next AskStage result; close that ask and ask again.";
 
-export const startSessionProcess = (options: SessionProcessOptions): Session => {
-  const diagnostics = { write: options.stderr };
-  // A failure no caller can take: only its class and code reach stderr.
-  const reportAs = (what: string) => (error: unknown) => diagnostics.write(failure(what, error));
+// The units over one environment. Building them touches nothing, so a session whose project is told
+// only by its first call is composed again over it, and what was built before is let go.
+const compose = (options: SessionProcessOptions, anyClient = false) => {
+  const { diagnostics, reportAs } = reporting(options);
   let core: AskCore | undefined;
   const coreOf = () => {
     if (core === undefined) throw new Error("ask-core is not built yet");
@@ -182,28 +194,86 @@ export const startSessionProcess = (options: SessionProcessOptions): Session => 
     report: reportAs("ask-core failed"),
     clock,
     ...push.ports,
+    anyClient,
     config: configFiles({ env: options.env }),
     // The user's board preferences: a file beside the configuration file, or memory with no folder.
     ...(preferences === undefined ? {} : { preferences }),
     ...snapshots,
   });
+  return { core, host, push };
+};
+
+/** The session file's folder as the bells use it, and the script their waiting command runs. */
+const bellFilesOf = (options: SessionProcessOptions) => {
+  const folder = sessionFolder({ env: options.env, uid: options.uid });
+  return createBellFiles({
+    folder,
+    pid: options.pid,
+    prepare: () => prepareFolder(folder, options.uid),
+    alive: isAlive,
+  });
+};
+
+const startScriptOf = (bundlePath: string | undefined): string | undefined =>
+  bundlePath === undefined ? undefined : join(dirname(dirname(bundlePath)), "scripts", "askstage");
+
+export const startSessionProcess = (options: SessionProcessOptions): Session => {
+  const { diagnostics, reportAs } = reporting(options);
+  let current = compose(options);
+  const readSettings = () =>
+    current.core.settings().catch(reportAs("reading the configuration failed"));
+  const agentHost = createAgentHost({
+    // The project's folder as the host told it stands where Claude Code's variable does.
+    bind: async (projectRoot) => {
+      const env = { ...options.env, CLAUDE_PROJECT_DIR: projectRoot };
+      current = compose({ ...options, env }, true);
+      await readSettings();
+      return {
+        core: current.core,
+        queue: createCodexQueue({ env: options.env, projectRoot }),
+        bells: bellFilesOf(options),
+      };
+    },
+    startScript: startScriptOf(options.bundlePath),
+    report: reportAs("waking the agent failed"),
+  });
   // The first request other than `server/discover` reads the configuration, then starts the local
-  // API, whatever the read gives: a file not applied still lets it start, with the defaults.
-  const firstRequest = () => {
-    coreOf()
-      .settings()
-      .catch(reportAs("reading the configuration failed"))
-      .finally(push.firstRequest);
+  // API, whatever the read gives: a file not applied still lets it start, with the defaults. Codex
+  // and Antigravity run none of the hooks that use it, and their first call composes the session.
+  const firstRequest = ({ params }: FirstRequest) => {
+    if (hostOf(clientNameIn(params)) !== undefined) return;
+    const { push } = current;
+    void readSettings().finally(push.firstRequest);
   };
   return serveSession({
-    deps: { core, timers: systemTimers, diagnostics, ...push.deps },
+    deps: {
+      get core() {
+        return current.core;
+      },
+      get mainConversation() {
+        return current.push.deps.mainConversation;
+      },
+      timers: systemTimers,
+      diagnostics,
+      host: agentHost,
+    },
     process: options.process,
     firstRequest,
     beforeExit: async () => {
+      agentHost.close();
+      const { core, host, push } = current;
       // A preference still inside its write window is written before the exit (AD-11).
-      await Promise.all([host.close(), push.close(), core?.flushPreferences()]);
+      await Promise.all([host.close(), push.close(), core.flushPreferences()]);
     },
     version: options.version,
     ...(options.transport ? { transport: options.transport } : {}),
   });
+};
+
+// The client's name in a request's parameters: `initialize`'s own, or the envelope's.
+const clientNameIn = (params: unknown): unknown => {
+  const given = params as
+    | { clientInfo?: { name?: unknown }; _meta?: Record<string, { name?: unknown } | undefined> }
+    | undefined;
+  return (given?.clientInfo ?? given?._meta?.["io.modelcontextprotocol/clientInfo"])?.name;
 };

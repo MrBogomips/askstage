@@ -36,6 +36,33 @@ export type Diagnostics = {
   write(line: string): void;
 };
 
+/** A tool call as an agent host's adapter reads it. */
+export type HostCall = {
+  readonly tool: string;
+  readonly args: unknown;
+  /** The name in the client information. */
+  readonly clientName: unknown;
+  readonly meta: Readonly<Record<string, unknown>> | undefined;
+  /** The client's `roots/list` answer, once `begin` asked for it. */
+  readonly roots: unknown;
+};
+
+/** Whether a call goes on: `needs-roots` asks the client for its workspace folders first. */
+export type HostStart =
+  | { readonly kind: "ready" }
+  | { readonly kind: "needs-roots" }
+  | { readonly kind: "refused"; readonly text: string };
+
+/** Codex and Antigravity, which tell the project and are woken in ways of their own. */
+export type AgentHost = {
+  /** Before the tool runs. */
+  readonly begin: (call: HostCall) => Promise<HostStart>;
+  /** After a call that went well: what to tell the agent beside the result. */
+  readonly finish: (call: HostCall) => string[];
+  /** Whether AskStage wakes this session's agent without Claude Code's hooks. */
+  readonly wakes: () => boolean;
+};
+
 export type ToolDeps = {
   readonly core: ToolCore;
   readonly timers: Timers;
@@ -45,6 +72,8 @@ export type ToolDeps = {
    * until Claude Code's background threshold. Without it, no owner is.
    */
   readonly mainConversation?: (ownerKey: string) => boolean;
+  /** The adapter for the hosts other than Claude Code; without it every call goes straight on. */
+  readonly host?: AgentHost;
 };
 
 /** What a tool handler gets from its MCP request. */

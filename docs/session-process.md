@@ -156,6 +156,17 @@ the board on `127.0.0.1`.
   is `opening a linked file failed` (`reportReveal` of the opener); neither names a path (threat
   model, T-13, T-14).
 
+## Codex and Antigravity
+
+`packages/server/src/agent-hosts/` (spine, the decision on agent hosts; threat model, T-17):
+
+- `identify.ts` reads the host from the client's name, and the thread, the program and the folder from a call.
+- `index.ts` is the adapter the tool server calls before and after each tool (`AgentHost` in
+  `mcp-tools/ports.ts`). Its first call makes `session-process.ts` compose the units again over the
+  project's folder.
+- `doorbell.ts` decides when to ring, from ask-core's events; `codex-queue.ts` and `bell-files.ts`
+  are the two bells. `scripts/askstage wait <bell> <number>` is the command Antigravity's agent runs.
+
 ## The hooks and push delivery
 
 - **The hooks** (`hooks/hooks.json`: `PreToolUse`, `PostToolUse`, `SubagentStop`) run

@@ -17,6 +17,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   BOARD_PROTOCOL_VERSION,
   CLAUDE_CODE_CLIENT_NAME,
@@ -40,6 +41,8 @@ export type ClientIdentity = {
   readonly name: string;
   readonly version: string;
   readonly negotiation?: "auto" | "legacy";
+  /** The workspace folders the client answers `roots/list` with, as Antigravity does. */
+  readonly roots?: readonly string[];
 };
 
 /**
@@ -238,8 +241,17 @@ export const composedSessions = () => {
     });
     const connected = new Client(
       { name: client.name, version: client.version },
-      { versionNegotiation: { mode: client.negotiation ?? "legacy" } },
+      {
+        versionNegotiation: { mode: client.negotiation ?? "legacy" },
+        ...(client.roots === undefined ? {} : { capabilities: { roots: {} } }),
+      },
     );
+    const { roots } = client;
+    if (roots !== undefined) {
+      connected.setRequestHandler("roots/list", async () => ({
+        roots: roots.map((folder) => ({ uri: pathToFileURL(folder).href })),
+      }));
+    }
     await connected.connect(clientEnd);
     const callRaw = (name: string, args: Record<string, unknown>, meta?: Record<string, unknown>) =>
       connected.callTool({ name, arguments: args, ...(meta === undefined ? {} : { _meta: meta }) });

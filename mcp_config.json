@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "askstage": {
+      "command": "sh",
+      "args": ["${PLUGIN_ROOT}/scripts/askstage"],
+      "timeoutSeconds": 1260
+    }
+  }
+}

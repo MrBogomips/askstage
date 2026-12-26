@@ -36,7 +36,23 @@ claude plugin marketplace add MrBogomips/claude-plugins
 claude plugin install askstage@mrbogomips
 ```
 
-Restart Claude Code after installing. The plugin brings the session process (the MCP server
+In Codex:
+
+```sh
+codex plugin marketplace add MrBogomips/claude-plugins
+codex plugin add askstage@mrbogomips
+```
+
+In Antigravity CLI:
+
+```sh
+agy plugin install https://github.com/MrBogomips/askstage/tree/release
+```
+
+In both, the agent wakes when you answer or write on the board, as in Claude Code. Start it with
+`$askstage` in Codex and `/askstage` in Antigravity.
+
+Restart the session after installing. The plugin brings the session process (the MCP server
 `askstage` with five tools: `ask`, `update`, `collect`, `fetch` and `snapshot`), the skill that
 teaches the agent to write pages and run a session (you start it with `/askstage`; the
 agent does not load it by itself), and five example pages it copies from.

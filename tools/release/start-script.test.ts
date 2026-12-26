@@ -1110,3 +1110,36 @@ describe("the real bundle", () => {
     40_000,
   );
 });
+
+// The command an Antigravity agent leaves in the background: its end is what wakes the agent.
+describe("wait", () => {
+  const wait = (...args: string[]) =>
+    Bun.spawn(["/bin/sh", SCRIPT, "wait", ...args], {
+      env: { PATH: SYSTEM_PATH },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+
+  test("goes on while the bell is not above the number, then ends with fixed words", async () => {
+    const bell = join(folder(), "1-ask.bell");
+    writeFileSync(bell, "4\n");
+    const run = wait(bell, "4");
+    await Bun.sleep(1_300);
+    expect(run.exitCode).toBeNull();
+    writeFileSync(bell, "5\n");
+    expect(await run.exited).toBe(0);
+    expect(await new Response(run.stdout).text()).toBe(
+      "AskStage: there is news on the board. Call collect with your latest cursor.\n",
+    );
+  });
+
+  test("ends when the bell is gone, and refuses what is no bell", async () => {
+    const root = folder();
+    const over = wait(join(root, "1-ask.bell"), "4");
+    expect(await over.exited).toBe(0);
+    expect(await new Response(over.stdout).text()).toContain("over");
+    writeFileSync(join(root, "notes.txt"), "9\n");
+    expect(await wait(join(root, "notes.txt"), "4").exited).toBe(2);
+    expect(await wait(join(root, "1-ask.bell"), "4x").exited).toBe(2);
+  });
+});

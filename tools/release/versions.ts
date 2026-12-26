@@ -1,5 +1,5 @@
 // One product version, in lockstep: the root package.json, every
-// packages/*/package.json and .claude-plugin/plugin.json carry the same major.minor.patch version.
+// packages/*/package.json and the three plugin manifests carry the same major.minor.patch version.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,6 +9,8 @@ export const VERSION_FORM = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
 
 export const ROOT_MANIFEST = "package.json";
 export const PLUGIN_MANIFEST = ".claude-plugin/plugin.json";
+/** The same plugin's manifests for Codex and Antigravity. */
+export const HOST_MANIFESTS = [".codex-plugin/plugin.json", ".antigravity-plugin/plugin.json"];
 
 /** The manifests that carry the product version, relative to the root: the root first. */
 export const versionedFiles = (root: string): string[] => {
@@ -20,7 +22,7 @@ export const versionedFiles = (root: string): string[] => {
         .filter((path) => existsSync(join(root, path)))
         .sort()
     : [];
-  return [ROOT_MANIFEST, ...packages, PLUGIN_MANIFEST];
+  return [ROOT_MANIFEST, ...packages, PLUGIN_MANIFEST, ...HOST_MANIFESTS];
 };
 
 /** The `version` field of a manifest; `undefined` when it has none. Throws when the file is no JSON object. */

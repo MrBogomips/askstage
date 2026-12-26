@@ -38,9 +38,16 @@ const PLUGIN = {
   license: "MIT",
 };
 
+const HOST_PLUGIN = `${JSON.stringify({ name: "askstage", version: "0.1.0" })}\n`;
+
 /** What the tree holds from the checkout, by path: the sources the assembly copies. */
 const COPIED: Record<string, string> = {
   ".claude-plugin/plugin.json": `${JSON.stringify(PLUGIN, null, 2)}\n`,
+  ".codex-plugin/plugin.json": HOST_PLUGIN,
+  ".codex-plugin/mcp.json": '{"mcpServers":{}}\n',
+  ".codex-plugin/hooks.json": '{"hooks":{}}\n',
+  ".antigravity-plugin/plugin.json": HOST_PLUGIN,
+  "mcp_config.json": '{"mcpServers":{}}\n',
   "hooks/hooks.json": '{"hooks":{}}\n',
   "hooks/askstage-mod.js": "export const register = () => {};\n",
   "scripts/askstage": '#!/bin/sh\nexec node "$0"\n',
@@ -320,7 +327,7 @@ describe("main", () => {
     const out = target();
     const { code, lines } = await run(checkout(), ["--out", out]);
     expect(code).toBe(0);
-    expect(lines.join("\n")).toContain("14 files");
+    expect(lines.join("\n")).toContain("19 files");
     expect(existsSync(join(out, ".claude-plugin/plugin.json"))).toBe(true);
     expect(existsSync(join(out, ".claude-plugin/marketplace.json"))).toBe(false);
   });
