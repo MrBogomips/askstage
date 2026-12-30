@@ -28,7 +28,7 @@ const t = HOME[lang].start;
               {lines.map((command) => <Command lang={lang} command={command} />)}
             </div>
           ))}
-          {note && <p>{note}</p>}
+          {note && <p set:html={note} />}
         </li>
       ))}
     </ol>

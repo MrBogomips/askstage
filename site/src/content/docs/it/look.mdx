@@ -42,7 +42,7 @@ Trascina la linea di separazione tra due aree, oppure selezionala con Tab e prem
 
 ### <a id="collapse" />Richiudere l'elenco e la chat
 
-In cima a ciascuna colonna, **Collapse the question list** e **Collapse the chat** la riducono a una barra stretta. In una finestra stretta, la bacheca le richiude automaticamente mentre leggi un file accanto a una domanda e le riapre quando lo chiudi.
+In cima a ciascuna colonna, **Collapse the question list** e **Collapse the chat** la riducono a una barra stretta. Mentre leggi un file accanto a una domanda, la bacheca le richiude automaticamente quando la finestra non è abbastanza larga: la chat sotto i 1600 px, l'elenco sotto i 1280 px (o sotto i 1600 px se riapri la chat). Le riapre quando chiudi il file. Una colonna che nel frattempo richiudi o riapri a mano resta come l'hai lasciata.
 
 ### <a id="narrow" />Finestre strette e basse
 
@@ -60,19 +60,20 @@ Una sottile riga in fondo alla bacheca dice come l'hai raggiunta ("127.0.0.1 · 
 
 ## <a id="progress" />L'avanzamento e i suoi simboli
 
-L'intestazione mostra a che punto sei: il conteggio ("3 of 8 sent"), un indicatore con un segmento per ogni domanda e gli altri stati in cifre ("2 ready · 1 open"). Fai clic su un segmento per passare alla domanda corrispondente. **What the marks mean**, nel [menu Help](/askstage/it/closing-and-feedback/#help), apre la legenda:
+L'intestazione mostra a che punto sei: il conteggio ("3 of 8 sent"), un indicatore con un segmento per ogni domanda e gli altri stati in cifre ("2 ready · 1 open"). Fai clic su un segmento per passare alla domanda corrispondente. Con più di 16 domande l'indicatore diventa un'unica barra, su cui non puoi fare clic. **What the marks mean**, nel [menu Help](/askstage/it/closing-and-feedback/#help), apre la legenda:
 
 | Stato | Segmento | Significato |
 |---|---|---|
 | Sent | blocco pieno | L'agente l'ha ricevuta. Una risposta inviata è definitiva. |
 | Ready to send | blocco vuoto | Inserita qui, non ancora inviata. |
+| Ready · changed | nessuno, solo nell'elenco | La pagina ha modificato la risposta dopo che ne hai letto il valore. Rileggila prima di inviare. |
 | Open | solo traccia | In attesa della tua risposta. |
 | Not answered | solo traccia | La sessione si è chiusa prima che la domanda ricevesse risposta. |
 | Postponed | due barre | Messa da parte. Puoi ancora rispondere in questa sessione. |
 | Declined | trattino | Hai scelto di non rispondere. |
 | Change asked | nessuno | L'agente sta riscrivendo la pagina. La domanda mantiene il suo stato. |
 
-La forma non è mai l'unico indizio: l'elenco indica ogni stato anche a parole.
+La forma non è mai l'unico indizio: l'elenco indica ogni stato anche a parole, tranne per una domanda aperta, che mostra solo il titolo.
 
 ## <a id="view" />Il menu View
 
@@ -122,7 +123,7 @@ AskStage li legge quando apri o ricarichi una bacheca e non vi scrive mai: per a
 | | da `space-1` a `space-6` | da `0px` fino a una volta e mezza il valore predefinito. I predefiniti sono `4px`, `8px`, `12px`, `16px`, `20px`, `24px`; i massimi `6px`, `12px`, `18px`, `24px`, `30px`, `36px` |
 | | `animation` | `on` o `off` |
 | `dark`, `light` | `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink` | `#RGB` o `#RRGGBB` |
-| `themes` | Fino a 8 temi personalizzati, dopo i cinque predefiniti | Un nome da 1 a 24 caratteri (lettere, cifre, spazi e `-`), con colori `dark` e `light` come sopra |
+| `themes` | Fino a 8 temi personalizzati, dopo i cinque predefiniti | Un nome da 1 a 24 caratteri (lettere, cifre, spazi e `-`), che inizia con una lettera, non termina con uno spazio ed è diverso dai nomi dei predefiniti, con colori `dark` e `light` come sopra |
 
 ### <a id="token-errors" />Errori nei file di token di design
 
@@ -130,7 +131,7 @@ Se AskStage non può usare un valore, lo ignora e applica comunque il resto; sot
 
 ## <a id="preferences" />Preferenze salvate
 
-AskStage salva per tutti i progetti tema, modalità, forma dell'elenco, larghezza delle colonne, animazione e avanzamento alla domanda successiva dopo l'invio. Queste impostazioni si trovano in `preferences.json`, dentro `$XDG_CONFIG_HOME/askstage/` quando `XDG_CONFIG_HOME` è un percorso assoluto, altrimenti in `~/.config/askstage/`.
+AskStage salva per tutti i progetti tema, modalità, forma dell'elenco, larghezza delle colonne, animazione e l'opzione **Next question after an answer**. Queste impostazioni si trovano in `preferences.json`, dentro `$XDG_CONFIG_HOME/askstage/` quando `XDG_CONFIG_HOME` è un percorso assoluto, altrimenti in `~/.config/askstage/`.
 
 ### <a id="reset" />Modificare o azzerare le preferenze
 
@@ -144,4 +145,4 @@ Un valore fuori intervallo torna al valore predefinito; AskStage lo segnala nell
 
 ## <a id="animation" />Animazione
 
-Quando apri la prima bacheca della giornata, compare una schermata di apertura per circa due secondi e mezzo; basta un clic o un tasto qualsiasi per chiuderla. L'animazione è disattivata quando il sistema richiede la riduzione del movimento, quando un file di token di design imposta `"animation": "off"` o quando la disattivi nel menu **View**. Le prime due condizioni prevalgono sull'interruttore.
+Quando apri la prima bacheca della giornata, compare una schermata di apertura per circa due secondi e mezzo; basta un clic o un tasto qualsiasi per chiuderla. AskStage conserva in `state.json`, accanto a `preferences.json`, l'ora in cui l'ha mostrata l'ultima volta: se elimini quel file, la schermata ricompare alla bacheca successiva. L'animazione è disattivata quando il sistema richiede la riduzione del movimento, quando un file di token di design imposta `"animation": "off"` o quando la disattivi nel menu **View**. Le prime due condizioni prevalgono sull'interruttore.

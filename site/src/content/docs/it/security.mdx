@@ -46,7 +46,7 @@ Una pagina può anche disegnare un avviso o un pulsante che imita quelli della b
 
 ## <a id="links" />I link si aprono solo quando lo chiedi
 
-L'agente può allegare [link](/askstage/it/links/) alle domande: indirizzi web e file del progetto (documenti, file Markdown e file di codice). AskStage li apre o li legge solo quando premi il relativo comando nella finestra **Links**, mai al loro arrivo né su richiesta di una pagina o dell'agente. Una pagina può chiedere alla bacheca di mostrare un link della propria domanda accanto alla domanda stessa, con l'etichetta "Asked by the page", subito dopo un tuo clic o la pressione di un tasto nella pagina. La bacheca mostra soltanto ciò che l'agente ha dichiarato, e un indirizzo web o un documento viene comunque solo elencato nella finestra **Links**.
+L'agente può allegare [link](/askstage/it/links/) alle domande: indirizzi web e file del progetto (documenti, file Markdown e file di codice). AskStage li apre o li legge solo per un tuo gesto: premi il relativo comando nella finestra **Links**, fai clic sulla citazione nel testo di una domanda oppure, per un file Markdown o di codice citato da una pagina, hai appena fatto clic o digitato in quella pagina. Non lo fa mai perché un link è arrivato o perché l'agente lo chiede. Una pagina può chiedere alla bacheca di mostrare un link della propria domanda accanto alla domanda stessa, con l'etichetta "Asked by the page", subito dopo un tuo clic o la pressione di un tasto nella pagina. La bacheca mostra soltanto ciò che l'agente ha dichiarato, e un indirizzo web o un documento viene comunque solo elencato nella finestra **Links**.
 
 Ogni tipo di link viene gestito in modo diverso:
 
@@ -59,7 +59,7 @@ Nulla di ciò che fai con un link arriva all'agente, tranne quello che gli scriv
 
 ## <a id="no-telemetry" />Nessuna telemetria, nessuna chiamata a un modello
 
-Il codice di AskStage non apre alcuna connessione in uscita: niente telemetria, niente controllo degli aggiornamenti, niente font o script da internet per la bacheca. Non contiene chiavi e non chiama alcun modello. I messaggi della chat arrivano all'agente della tua sessione di Claude Code, non a un servizio di AskStage.
+Il codice di AskStage non apre alcuna connessione in uscita: niente telemetria, niente controllo degli aggiornamenti, niente font o script da internet per la bacheca. Non contiene chiavi e non chiama alcun modello. I messaggi della chat arrivano all'agente della tua sessione, non a un servizio di AskStage.
 
 ## <a id="stored" />Che cosa viene salvato e dove
 
@@ -71,13 +71,16 @@ Il codice di AskStage non apre alcuna connessione in uscita: niente telemetria, 
 | Impostazioni e file di token di design del progetto | `.askstage/config.json` e `.askstage/tokens.json` nel progetto | tu, o chiunque possa scrivere nel progetto |
 | Impostazioni e file di token di design personali | `~/.config/askstage/` (o `$XDG_CONFIG_HOME/askstage/`) | tu |
 | Preferenze della bacheca | `preferences.json` nella stessa cartella, leggibile solo da te | AskStage |
+| Quando AskStage ha avviato l'ultima bacheca e mostrato l'ultima volta la schermata di apertura | `state.json` nella stessa cartella, leggibile solo da te | AskStage |
 | File usati dagli hook e dal modulo del plugin per raggiungere la sessione in corso | una cartella privata: `$XDG_RUNTIME_DIR/askstage/` se `XDG_RUNTIME_DIR` è un percorso assoluto; altrimenti `askstage-` seguito dal tuo ID utente sotto `$TMPDIR`, oppure sotto `/tmp` se `TMPDIR` non è impostata o non è un percorso assoluto | AskStage, leggibili solo da te |
 
 Un resoconto non include il contenuto delle pagine né le risposte non inviate. Le risposte non inviate restano nella sessione in corso, non vengono mai scritte in un resoconto e vengono scartate quando la sessione termina.
 
 ### <a id="git" />Escludere i file della sessione da git
 
-Alla prima domanda in un progetto, AskStage crea il file `.askstage/.gitignore` per escludere `snapshots/` e `media/` da git; se il file esiste già, lo lascia intatto. La cartella delle pagine non è ignorata. Se fai il commit di `.askstage/`, pubblichi tutto ciò che c'è nella cartella: i resoconti contengono risposte e chat, e le immagini mostrano domande e risposte.
+Alla prima domanda in un progetto, AskStage crea il file `.askstage/.gitignore` per escludere `snapshots/` e `media/` da git; se il file esiste già, lo lascia intatto. La regola copre solo queste due cartelle: se `snapshotFolder` nelle tue [impostazioni](/askstage/it/install/#settings) ne indica un'altra, aggiungila tu al tuo `.gitignore`.
+
+La cartella `pages/` non è ignorata. Una volta che l'agente ha dichiarato una pagina, ad AskStage il suo file non serve più: fai il commit delle pagine solo se vuoi conservare le domande così come sono state poste; altrimenti aggiungi `pages/` a `.askstage/.gitignore`. Se fai il commit di `.askstage/`, pubblichi tutto ciò che c'è nella cartella: i resoconti contengono risposte e chat, e le immagini mostrano domande e risposte.
 
 ## <a id="leaves" />Che cosa esce dal tuo computer
 

@@ -1,0 +1,14 @@
+{
+  "names": {
+    "askstage": "install/",
+    "ask": "install/",
+    "update": "install/",
+    "collect": "install/",
+    "fetch": "install/",
+    "snapshot": "install/",
+    "module": "install/",
+    "hooks": "install/"
+  },
+  "notNames": ["security", "chat"],
+  "relations": "src/data/plugin-parts.json"
+}

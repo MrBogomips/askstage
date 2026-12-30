@@ -13,7 +13,7 @@ AskStage improves from what you run into while using it. The quickest way to tel
 
 1. In the board's **Help** menu, choose **Report a bug** or **Give feedback**. The menu says "Sent to your agent. It will ask you a few questions in the chat."
 2. Answer the agent in the chat: for a bug, explain what happened, what you expected and the steps; for feedback, say what you would change and why. In either case, state which browser you use.
-3. When the "Issue drafted by your agent" dialog opens, edit the title and body directly, or ask the agent in the chat to revise the draft. **Close** keeps your edits, and **Open your drafted Issue** in the **Help** menu reopens the dialog.
+3. When the "Issue drafted by your agent" dialog opens, edit the title and body directly, or ask the agent in the chat to revise the draft. **Close** keeps your edits, and **Open your drafted Issue** in the **Help** menu reopens the dialog. If the agent sends a revised draft after you have edited the text, the dialog offers **Use the new draft**: choosing it replaces your edits.
 4. Optionally, add a [picture of the session](#picture).
 5. Press **Continue on GitHub ↗**. Your browser opens GitHub's new Issue page with the title, body and labels filled in. Review it there and post it if you want to.
 
@@ -25,7 +25,7 @@ AskStage itself sends nothing, and neither your edits nor the picture reach the 
 |---|---|
 | Title | `[bug]` or `[feedback]` and one line |
 | What happened, What I expected, Steps | For a bug. Feedback has "What I would change, and why" instead. |
-| Environment | The AskStage version, Claude Code and its version, your browser, your system, and whether you used the board locally or over your network |
+| Environment | The AskStage version, your agent and its version, your browser, your system, and whether you used the board locally or over your network |
 | Session | Counts only: how many questions, pages and rewrites |
 | Pictures | How many pictures you attached |
 
@@ -82,11 +82,12 @@ AskStage is MIT-licensed, written in TypeScript, and built and tested with Bun. 
    ```
 
    Branch from `main` and name the branch `feature/<slug>` or `fix/<slug>`.
-3. **Make the change with its tests**, then build and run the same checks as CI. Build first, because the checks compare the built bundle against a fresh build.
+3. **Make the change with its tests**, then build and run the same checks as CI. Build first, because the checks compare the built bundle against a fresh build. The last command drives the board in Chromium: install it once with `bunx playwright install chromium`.
 
    ```sh frame="terminal"
    bun run build
    bun run check
+   bun run test:browser:smoke
    ```
 
 4. **Commit** using conventional commits (`<type>(<scope>): <description>`), where the type is `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` or `ci`.

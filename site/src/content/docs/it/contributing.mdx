@@ -13,7 +13,7 @@ AskStage migliora grazie a ciò che incontri mentre lo usi. Il modo più rapido 
 
 1. Nel menu **Help** della bacheca scegli **Report a bug** o **Give feedback**. Il menu mostra "Sent to your agent. It will ask you a few questions in the chat."
 2. Rispondi all'agente in chat: per un bug spiega che cosa è successo, che cosa ti aspettavi e i passaggi; per un feedback, che cosa cambieresti e perché. Specifica anche quale browser usi.
-3. Nella finestra "Issue drafted by your agent" che si apre, modifica titolo e corpo nei rispettivi campi oppure chiedi all'agente in chat di aggiornare la bozza. **Close** conserva le modifiche e **Open your drafted Issue** nel menu **Help** riapre la finestra.
+3. Nella finestra "Issue drafted by your agent" che si apre, modifica titolo e corpo nei rispettivi campi oppure chiedi all'agente in chat di aggiornare la bozza. **Close** conserva le modifiche e **Open your drafted Issue** nel menu **Help** riapre la finestra. Se l'agente invia una bozza aggiornata dopo che hai modificato il testo, la finestra propone **Use the new draft**: se lo scegli, le tue modifiche vengono sostituite.
 4. Se vuoi, aggiungi un'[immagine della sessione](#picture).
 5. Premi **Continue on GitHub ↗**. Il browser apre la pagina di GitHub per una nuova Issue, con titolo, corpo ed etichette già compilati. Rileggila lì e pubblicala se vuoi.
 
@@ -25,7 +25,7 @@ AskStage non invia nulla da solo, e né le tue modifiche né l'immagine arrivano
 |---|---|
 | Titolo | `[bug]` o `[feedback]` seguito da una riga |
 | What happened, What I expected, Steps | Per un bug; un feedback usa invece la sezione "What I would change, and why" |
-| Environment | La versione di AskStage, Claude Code e la sua versione, il browser, il sistema e se hai usato la bacheca in locale o via rete |
+| Environment | La versione di AskStage, il tuo agente e la sua versione, il browser, il sistema e se hai usato la bacheca in locale o via rete |
 | Session | Solo conteggi: numero di domande, pagine e riscritture |
 | Pictures | Numero di immagini allegate |
 
@@ -82,11 +82,12 @@ AskStage ha licenza MIT, è scritto in TypeScript e si compila e testa con Bun. 
    ```
 
    Chiama il ramo `feature/<slug>` o `fix/<slug>`, partendo da `main`.
-3. **Apporta la modifica con i relativi test**, poi compila ed esegui i controlli della CI. Compila prima: i controlli confrontano il pacchetto compilato con una nuova compilazione.
+3. **Apporta la modifica con i relativi test**, poi compila ed esegui i controlli della CI. Compila prima: i controlli confrontano il pacchetto compilato con una nuova compilazione. L'ultimo comando pilota la bacheca in Chromium: installalo una volta con `bunx playwright install chromium`.
 
    ```sh frame="terminal"
    bun run build
    bun run check
+   bun run test:browser:smoke
    ```
 
 4. **Fai il commit** nel formato conventional commit: `<type>(<scope>): <description>`, dove `<type>` è `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` o `ci`. Commit, Issue e pull request si scrivono in inglese.

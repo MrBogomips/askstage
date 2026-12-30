@@ -203,7 +203,7 @@ Reply like this: 1: 10, 2: 12
   },
   boards: {
     title: "One sentence builds a board",
-    text: "Type /askstage and say what you have to decide. The agent writes the pages, and your browser opens them on one board, with the list of questions and the chat. These are real boards, with the data of a made-up team.",
+    text: "Type <code>/askstage</code> and say what you have to decide. The agent writes the pages, and your browser opens them on one board, with the list of questions and the chat. These are real boards, with the data of a made-up team.",
     choose: "Choose a board",
     items: [
       { id: "roadmap", tab: "A release plan", prompt: "/askstage plan the 3.0 release with me: put the epics on a timeline against the team's capacity, show the dependencies, and let me choose what ships", caption: "Take an epic in or out, and the capacity follows.", alt: "The AskStage board: a roadmap page with epics on a timeline and a capacity meter at 37 of 42 weeks, the list of questions on the left, the chat with the agent on the right" },
@@ -231,7 +231,7 @@ Reply like this: 1: 10, 2: 12
     text: "Install it in the agent you use, then say what you have to decide.",
     steps: [
       { title: "Install the plugin in your agent", commands: INSTALL, note: "Then restart the agent." },
-      { title: "Say what you have to decide", commands: [{ lines: ["/askstage help me choose what ships in the next release"] }], note: "In Codex, type $askstage instead of /askstage. Your browser opens the board." },
+      { title: "Say what you have to decide", commands: [{ lines: ["/askstage help me choose what ships in the next release"] }], note: "In Codex, type <code>$askstage</code> instead of <code>/askstage</code>. Your browser opens the board." },
     ],
     needs: "Needs Node.js 24.22.1 or later and, for Claude Code, version 2.1.311 or later, on macOS, Linux or Windows through WSL. Codex and Antigravity are tested on macOS.",
     install: "Installation in full",
@@ -337,7 +337,7 @@ Rispondi così: 1: 10, 2: 12
   },
   boards: {
     title: "Una frase per creare una bacheca",
-    text: "Si digita /askstage e si indica cosa c’è da decidere. L’agente scrive le pagine, che si aprono nel browser su un’unica bacheca, con l’elenco delle domande e la chat. Queste sono bacheche reali, con i dati di un team immaginario.",
+    text: "Si digita <code>/askstage</code> e si indica cosa c’è da decidere. L’agente scrive le pagine, che si aprono nel browser su un’unica bacheca, con l’elenco delle domande e la chat. Queste sono bacheche reali, con i dati di un team immaginario.",
     choose: "Scegli una bacheca",
     items: [
       { id: "roadmap", tab: "Un piano di rilascio", prompt: "/askstage pianifica con me il rilascio 3.0: metti gli epic su una linea del tempo in base alla capacità del team, mostra le dipendenze e fammi scegliere cosa esce", caption: "Si aggiunge o si toglie un epic e la capacità si aggiorna.", alt: "La bacheca di AskStage: una pagina con gli epic su una linea del tempo e un indicatore di capacità a 37 settimane su 42, l’elenco delle domande a sinistra e la chat con l’agente a destra" },
@@ -366,7 +366,7 @@ Rispondi così: 1: 10, 2: 12
     text: "Si installa nell’agente che usi, poi basta una frase.",
     steps: [
       { title: "Installa il plugin nel tuo agente", commands: INSTALL, note: "Poi riavvia l’agente." },
-      { title: "Scrivi cosa c’è da decidere", commands: [{ lines: ["/askstage aiutami a scegliere cosa esce nel prossimo rilascio"] }], note: "In Codex scrivi $askstage al posto di /askstage. La bacheca si apre nel browser." },
+      { title: "Scrivi cosa c’è da decidere", commands: [{ lines: ["/askstage aiutami a scegliere cosa esce nel prossimo rilascio"] }], note: "In Codex scrivi <code>$askstage</code> al posto di <code>/askstage</code>. La bacheca si apre nel browser." },
     ],
     needs: "Richiede Node.js 24.22.1 o successivo e, per Claude Code, la versione 2.1.311 o successiva, su macOS, Linux o Windows con WSL. Codex e Antigravity sono provati su macOS.",
     install: "Installazione completa",

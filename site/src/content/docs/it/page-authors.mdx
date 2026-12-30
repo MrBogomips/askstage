@@ -3,6 +3,8 @@ title: "Scrivere pagine di domande per AskStage"
 description: "Il contratto delle pagine di AskStage: dichiarare una richiesta, il file della pagina, cosa può fare, i sei messaggi e i limiti."
 ---
 
+import PageRoundTrip from "../../../components/PageRoundTrip.astro";
+
 Questa guida è per chi scrive pagine di domande: chi lavora in HTML a mano o l'agente a cui il plugin di AskStage insegna a farlo. Descrive il contratto tra una pagina e la bacheca: come dichiarare domande e pagine, che cosa può fare una pagina e i sei messaggi scambiati tra pagina e bacheca. Una pagina conforme a questo contratto funziona su ogni bacheca con la stessa versione principale.
 
 Il plugin include una skill che insegna tutto questo all'agente, insieme alle [note sulla scrittura di una pagina](https://github.com/MrBogomips/askstage/blob/main/skills/askstage/references/pages.md). Per iniziare rapidamente, parti dalle [pagine di esempio](#examples).
@@ -10,18 +12,20 @@ Il plugin include una skill che insegna tutto questo all'agente, insieme alle [n
 ## <a id="overview" />Come si integra una pagina
 
 1. L'agente scrive ogni pagina come un unico file HTML in `.askstage/pages/` nel progetto.
-2. Chiama `ask` passando le domande e le pagine che vi rispondono. AskStage legge subito ogni file e ne conserva i byte.
+2. Chiama [`ask`](/askstage/it/install/#what-it-adds) passando le domande e le pagine che vi rispondono. AskStage legge subito ogni file e ne conserva i byte.
 3. Quando l'utente seleziona una domanda associata a una pagina, la bacheca carica quella pagina in un riquadro in sandbox.
 4. La pagina invia `ready`. La bacheca risponde con `state`, che contiene le domande della pagina, le risposte salvate, il tema e se la richiesta è chiusa.
 5. L'utente interagisce con la pagina e conferma una risposta con un controllo della pagina, come un pulsante **Confirm**. La pagina consegna la risposta alla bacheca con `answer`.
 6. La bacheca conta la risposta nel pulsante "Review and send". All'agente non arriva nulla finché l'utente non apre la revisione e preme **Send**.
-7. L'agente recupera con `collect` le risposte inviate e agisce sui relativi valori.
+7. L'agente recupera con [`collect`](/askstage/it/install/#what-it-adds) le risposte inviate e agisce sui relativi valori.
+
+<PageRoundTrip lang="it" />
 
 La bacheca fornisce tutto ciò che circonda la pagina: l'elenco delle domande, la revisione con **Send**, i pulsanti **Postpone** e **Decline** nella testata della pagina, la chat e la chiusura. Una pagina fornisce soltanto l'interfaccia per le proprie domande.
 
 ## <a id="ask" />Dichiarare domande e pagine
 
-L'agente dichiara tutto nell'input di `ask`. La tabella dopo l'esempio elenca i campi che servono a chi scrive una pagina:
+L'agente dichiara tutto nell'input di [`ask`](/askstage/it/install/#what-it-adds). La tabella dopo l'esempio elenca i campi che servono a chi scrive una pagina:
 
 ```json
 {
@@ -82,18 +86,19 @@ L'agente può allegare link con un nome all'intera richiesta o a una singola dom
 
 - Fino a 20 link per la richiesta e 10 per una domanda, compresi quelli inseriti nel testo della domanda e nelle descrizioni delle opzioni; i link di una domanda rientrano nel suo limite di 12.000 caratteri.
 - Un `url` è un indirizzo `http` o `https` in ASCII, scritto esattamente come deve essere aperto, senza nome utente né password.
-- Un `file` è un percorso relativo interno al progetto, senza `.` né `..`, corrispondente a un tipo ammesso dalla bacheca (vedi [Tipi di file](/askstage/it/links/#types)): un documento, un file Markdown o un file di codice. Deve essere un file regolare al momento della dichiarazione, senza collegamenti simbolici lungo il percorso. Un file di un altro tipo, come un file office con macro, rende non valido l'`ask`; lo stesso vale per un file di lock, per un file che ha nel percorso una cartella o un nome che inizia con un punto, oppure con un nome che indica la presenza di un segreto.
-- Un `file` indica solo il percorso e non ammette numeri di riga. Le righe si specificano solo nelle citazioni: in fondo alla destinazione di un link nel testo di una domanda semplice, `[il ciclo di retry](src/retry.ts:40-58)` o `[la guardia](docs/design.md:12)`, oppure nel campo `lines` del messaggio `cite` di una pagina (vedi sezione seguente), per file di codice o Markdown. La vista mostra subito quelle righe, con tre righe di contesto per lato, mentre **Cited lines | Whole file** mostra il resto. Il limite è di 500 righe per volta. Nel testo di una domanda semplice, un intervallo invertito, righe combinate con un'ancora a un titolo o righe applicate a un documento o a un indirizzo web rendono non valido l'`ask` o l'`update`, segnalando il link per nome.
+- Un `file` è un percorso relativo interno al progetto, senza `.` né `..`, corrispondente a un tipo ammesso dalla bacheca (vedi [Tipi di file](/askstage/it/links/#types)): un documento, un file Markdown o un file di codice. Deve essere un file regolare al momento della dichiarazione, senza collegamenti simbolici lungo il percorso. Un file di un altro tipo, come un file office con macro, rende non valido l'[`ask`](/askstage/it/install/#what-it-adds). Lo stesso vale se un file di codice, o un documento `numbers`, `pages` o `key`, è un file di lock, ha nel percorso una cartella o un nome che inizia con un punto, oppure ha un nome che indica la presenza di un segreto. Per i file Markdown e gli altri documenti questi nomi non vengono controllati: un `credentials.pdf` è accettato.
+- Un `file` indica solo il percorso e non ammette numeri di riga. Le righe si specificano solo nelle citazioni: in fondo alla destinazione di un link nel testo di una domanda semplice, `[il ciclo di retry](src/retry.ts:40-58)` o `[la guardia](docs/design.md:12)`, oppure nel campo `lines` del messaggio `cite` di una pagina (vedi sezione seguente), per file di codice o Markdown. La vista mostra subito quelle righe, con tre righe di contesto per lato, mentre **Cited lines | Whole file** mostra il resto. Il limite è di 500 righe per volta. Nel testo di una domanda semplice, un intervallo invertito, righe combinate con un'ancora a un titolo o righe applicate a un documento o a un indirizzo web rendono non valido l'`ask` o l'[`update`](/askstage/it/install/#what-it-adds), segnalando il link per nome.
 - Un `update` con l'azione `links` sostituisce l'intero elenco della richiesta oppure, specificando `questionId`, quello di una singola domanda; un elenco vuoto rimuove tutti i link. La domanda mantiene formulazione e bozza. L'azione viene rifiutata per le domande a cui l'utente ha già risposto o che ha declinato.
 
-La bacheca mostra ogni link con nome, tipo e destinazione completa, e lo apre solo quando l'utente attiva il relativo comando. **La pagina non sa nulla dei link:** `state` non li include e la pagina non conosce mai il loro numero interno (quello con cui la bacheca li indica), né il percorso o l'indirizzo. Non può aprirne uno da sola, ma può chiedere alla bacheca di mostrare un link della propria domanda, come spiegato di seguito. Nulla di ciò che l'utente fa con un link torna all'agente. Per quello che vede l'utente, consulta [Link a documenti e pagine web](/askstage/it/links/).
+La bacheca mostra ogni link con nome, tipo e destinazione completa, e lo apre solo quando l'utente attiva il relativo comando. **La pagina non sa nulla dei link:** `state` non li include e la pagina non conosce mai il loro numero interno (quello con cui la bacheca li indica), né il percorso o l'indirizzo. Non può aprirne uno da sola, ma può chiedere alla bacheca di mostrare un link della propria domanda, come spiegato di seguito. L'apertura o la lettura di un link non viene comunicata all'agente. L'unica eccezione è ciò che l'utente scrive dalla [vista ingrandita](/askstage/it/links/#enlarged): quel messaggio riporta il file, le righe o il titolo e il passaggio selezionato. Per quello che vede l'utente, consulta [Link a documenti e pagine web](/askstage/it/links/).
 
 #### <a id="citing" />Citare un link
 
 Una pagina può citare un link dichiarato dalla propria domanda. Dichiara il link sulla domanda a cui la pagina risponde, poi invia `cite` dal gestore del clic di un pulsante: `{ askstage: 1, type: "cite", link: "Retry loop", lines: "12-25" }`. Il campo `link` deve corrispondere esattamente al `name` dichiarato; `anchor` (un titolo di un file Markdown) e `lines` (`"12"` o `"12-25"`, per un file Markdown o di codice) sono facoltativi e non possono comparire insieme. Il messaggio non ammette altri campi.
 
 - La bacheca mostra un file Markdown o di codice accanto alla domanda (o in una finestra di dialogo, se la finestra del browser è larga meno di 700 px), con l'indicazione "Asked by the page". Per un indirizzo web o un documento apre soltanto la finestra **Links** posizionata su quel link: sarà l'utente ad aprirlo da lì, così dal clic di una pagina non parte né una scheda né un'applicazione.
-- La bacheca risponde solo se l'utente ha appena cliccato o digitato nella pagina: usa quindi un pulsante per la citazione, mai un `<a href>`. Un `cite` inviato al caricamento, alla ricezione di `state` o tramite un timer non ha effetto. Ogni clic può citare un altro link o un altro punto: il riferimento accanto alla domanda lo segue subito, senza attesa tra due citazioni, e la pagina mantiene il focus. Citare ciò che il riferimento mostra già non ha effetto.
+- La bacheca risponde solo se l'utente ha appena cliccato o digitato nella pagina: usa quindi un pulsante per la citazione, mai un `<a href>`. Un `cite` inviato al caricamento, alla ricezione di `state` o tramite un timer non ha effetto. Ogni clic può citare un altro link o un altro punto: il riferimento accanto alla domanda lo segue subito, senza attesa tra due citazioni, e la pagina mantiene il focus.
+- Anche dopo un clic, la bacheca ignora un `cite` in questi casi: una finestra di dialogo è aperta; l'utente ha chiuso un riferimento citato pochi secondi fa; la disposizione della bacheca si è appena spostata; il riferimento mostra già quel punto; oppure `anchor` o `lines` non è adatto al link (un `anchor` su un file di codice, l'uno o l'altro su un documento o un indirizzo web).
 - Non torna nulla indietro: né un cambio di `state` né un errore. Un nome non dichiarato da alcuna domanda della pagina, oppure dichiarato da due domande della stessa pagina, non ha effetto: dichiara ogni link una sola volta, con un nome che nessun'altra domanda della pagina usa.
 - Indica sul pulsante ciò che l'utente sta per leggere ("Retry loop, righe da 12 a 25").
 
@@ -110,7 +115,7 @@ Una pagina può inviare `size` perché funzionino i pulsanti **Width** e **Whole
 - Un unico documento HTML, in UTF-8, di al massimo 2 MiB, con script e stili in linea.
 - Il percorso inizia con `.askstage/pages/`, finisce con `.html`, usa solo `A-Z a-z 0-9 . _ -` in ogni segmento ed è lungo al massimo 255 caratteri.
 - Deve essere un file regolare: un collegamento simbolico in qualsiasi punto del percorso, un collegamento fisico o una cartella vengono rifiutati.
-- **Il file viene letto una volta sola, quando `ask` o `update` lo dichiara.** Modificarlo su disco non cambia nulla finché l'agente non lo dichiara di nuovo.
+- **Il file viene letto una volta sola, quando [`ask`](/askstage/it/install/#what-it-adds) o [`update`](/askstage/it/install/#what-it-adds) lo dichiara.** Modificarlo su disco non cambia nulla finché l'agente non lo dichiara di nuovo.
 
 La bacheca serve la pagina una sola volta, dentro un riquadro con origine opaca e una politica di sicurezza dei contenuti rigorosa. Se la pagina viene ricaricata o naviga all'interno del riquadro, non mostra nulla e la bacheca propone di ricaricarla.
 
@@ -118,6 +123,7 @@ La bacheca serve la pagina una sola volta, dentro un riquadro con origine opaca 
 
 - Eseguire script e stili in linea, compreso `eval`.
 - Caricare script, stili e font da `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` e `unpkg.com`.
+- Usare font forniti come indirizzi `data:`.
 - Mostrare immagini e contenuti multimediali forniti come indirizzi `data:` o `blob:`.
 - Inviare `ready`, `answer`, `cite` e `size` alla bacheca.
 
@@ -125,7 +131,7 @@ La bacheca serve la pagina una sola volta, dentro un riquadro con origine opaca 
 
 - Leggere il token, il documento, l'indirizzo o la memoria locale della bacheca, né chiamarne l'API.
 - Usare `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` o `sendBeacon`.
-- Caricare risorse da altri host, oppure immagini o file multimediali in formati diversi da `data:` o `blob:`.
+- Caricare risorse da altri host, oppure immagini o file multimediali in formati diversi da `data:` o `blob:`. Un font può provenire solo dai tre host indicati sopra o da un indirizzo `data:`.
 - Conservare dati tra un caricamento e l'altro: cookie, `localStorage`, `sessionStorage` e IndexedDB non sono disponibili.
 - Inviare un modulo, mostrare `alert`, `confirm` o `prompt`, aprire una finestra o una scheda, avviare un download, navigare, caricare un indirizzo in un riquadro annidato o avviare un worker.
 - Usare la fotocamera, il microfono, la posizione o lo schermo intero.
@@ -186,7 +192,7 @@ Ogni `answer` crea una bozza che sostituisce quella precedente per la stessa dom
 - **Accetta una risposta solo per un gesto dell'utente, al più una per domanda per gesto.** La bacheca accetta un `answer` solo mentre l'utente ha appena fatto clic o digitato nella pagina, e al più una per ogni domanda per ogni gesto. Una pagina può rispondere a più delle proprie domande con un solo gesto, mai due volte alla stessa. Rifiuta come `no-user-act` una risposta senza gesto alle spalle e come `repeated-answer` una seconda risposta alla stessa domanda; l'avviso chiede allora all'utente di aspettare qualche secondo e di confermare di nuovo. Così si fermano le risposte prodotte da un timer, da un valore predefinito che l'utente non ha toccato o da uno script. Non dimostra che il clic fosse sul tuo pulsante **Confirm**. Anche una seconda risposta alla stessa domanda entro circa cinque secondi dall'ultimo clic o tasto dell'utente sulla bacheca viene rifiutata: la pagina mostra ciò che conserva `state` e l'utente preme di nuovo **Confirm** dopo un momento.
 - **Rifiuta in silenzio.** Vengono rifiutate le risposte senza un gesto dell'utente, le risposte per domande non assegnate alla pagina, i valori oltre i limiti, i riepiloghi che violano la regola e le risposte per domande già inviate o declinate. L'utente riceve un avviso; alla pagina non viene comunicato il motivo e riceve di nuovo `state`.
 
-Un'interazione con la pagina non è una risposta. Muovere un cursore, digitare un tasto, riordinare o lasciare un valore predefinito cambia soltanto ciò che la pagina disegna: consegna una risposta **dal gestore del clic di un controllo di conferma** (un pulsante **Confirm**, o un pulsante che è esso stesso la scelta) e indica nell'etichetta e nel riepilogo che cosa conferma. Mai con un timer, al caricamento, in risposta a `state` o a ogni input; la pagina ha un solo **Confirm**, il cui clic consegna tutte le sue risposte: un gesto dà una risposta a ciascuna domanda, quindi un clic può rispondere a tutte, e una seconda risposta a una domanda richiede un nuovo gesto. `value` resta un JSON libero entro i limiti qui sopra. Tieni nella pagina ciò che l'utente non ha ancora confermato, disegna da `state` ciò che conserva la bacheca e scrivi «Confirmed» solo quando `state` conserva la risposta. L'agente si fida soltanto di ciò che gli arriva con `collect`, mai di ciò che una pagina mostra o fa. Costruisci il riepilogo con parole e conteggi della pagina stessa ("Approved, 2 comments"), mai con testo scritto dall'utente: un a capo o un carattere invisibile farebbe rifiutare la risposta dalla bacheca.
+Un'interazione con la pagina non è una risposta. Muovere un cursore, digitare un tasto, riordinare o lasciare un valore predefinito cambia soltanto ciò che la pagina disegna: consegna una risposta **dal gestore del clic di un controllo di conferma** (un pulsante **Confirm**, o un pulsante che è esso stesso la scelta) e indica nell'etichetta e nel riepilogo che cosa conferma. Mai con un timer, al caricamento, in risposta a `state` o a ogni input; la pagina ha un solo **Confirm**, il cui clic consegna tutte le sue risposte: un gesto dà una risposta a ciascuna domanda, quindi un clic può rispondere a tutte, e una seconda risposta a una domanda richiede un nuovo gesto. `value` resta un JSON libero entro i limiti qui sopra. Tieni nella pagina ciò che l'utente non ha ancora confermato, disegna da `state` ciò che conserva la bacheca e scrivi «Confirmed» solo quando `state` conserva la risposta. L'agente si fida soltanto di ciò che gli arriva con [`collect`](/askstage/it/install/#what-it-adds), mai di ciò che una pagina mostra o fa. Costruisci il riepilogo con parole e conteggi della pagina stessa ("Approved, 2 comments"), mai con testo scritto dall'utente: un a capo o un carattere invisibile farebbe rifiutare la risposta dalla bacheca.
 
 ### <a id="state" />state
 
@@ -269,7 +275,7 @@ La richiesta è stata chiusa dall'utente o dall'agente (`reason` è il motivo in
 
 ## <a id="rewrite" />Riscrivere una pagina
 
-Quando l'utente chiede una modifica, l'agente riscrive il file e lo dichiara di nuovo con `update` e un'azione `page`, elencando tutte le domande a cui la pagina risponde. Ogni dichiarazione incrementa di uno la revisione della pagina. La bacheca carica la nuova revisione in un nuovo riquadro e `state` riporta le bozze e le risposte inviate per quelle domande; una bozza resta contrassegnata come prodotta da una versione precedente finché la nuova pagina non la consegna di nuovo.
+Quando l'utente chiede una modifica, l'agente riscrive il file e lo dichiara di nuovo con [`update`](/askstage/it/install/#what-it-adds) e un'azione `page`, elencando tutte le domande a cui la pagina risponde. Ogni dichiarazione incrementa di uno la revisione della pagina. La bacheca carica la nuova revisione in un nuovo riquadro e `state` riporta le bozze e le risposte inviate per quelle domande; una bozza resta contrassegnata come prodotta da una versione precedente finché la nuova pagina non la consegna di nuovo.
 
 Un'azione `page` sposta anche le domande: ogni domanda elencata viene tolta dalla pagina o dal formato semplice che la mostrava in precedenza e perde la propria bozza. Una pagina rimasta senza domande viene rimossa. Anche cambiare la formulazione di una domanda con `change` ne scarta la bozza: riformula quindi prima che l'utente risponda, oppure scrivilo in chat. Una domanda già inviata o declinata non può essere modificata, spostata dal formato semplice o eliminata: aggiungi invece una nuova domanda con un nuovo ID.
 
@@ -307,7 +313,7 @@ Una libreria vede tutto ciò che vede la pagina e tutto ciò che l'utente scrive
 | Risposta in chat dell'agente / riga di attività / motivo della chiusura | 2.000 / 120 / 500 caratteri |
 | Link in una richiesta / in una domanda | 20 / 10 |
 | Nome / indirizzo web / percorso file di un link | una riga di 120 caratteri / 2.000 caratteri / 512 caratteri |
-| Azioni in un singolo `update` | da 1 a 50, applicate tutte o nessuna |
+| Azioni in un singolo [`update`](/askstage/it/install/#what-it-adds) | da 1 a 50, applicate tutte o nessuna |
 
 ## <a id="plain" />La domanda semplice
 
@@ -328,13 +334,43 @@ Quando una pagina non aggiungerebbe nulla, scegli la domanda semplice: è più v
 
 ## <a id="received" />Che cosa riceve l'agente
 
-Ogni risposta inviata torna tramite `collect` con `value`, `summary` e `source`: `page` quando l'ha prodotta lo script di una pagina, `plain` quando l'utente l'ha inserita in una domanda semplice. Una risposta registrata direttamente dall'agente dal terminale ha `source` uguale a `terminal`.
+Ogni risposta inviata torna tramite [`collect`](/askstage/it/install/#what-it-adds) con `value`, `summary` e `source`: `page` quando l'ha prodotta lo script di una pagina, `plain` quando l'utente l'ha inserita in una domanda semplice. Questo è l'evento per la domanda `guarantee` dell'[esempio qui sopra](#ask), con la risposta data sulla [pagina completa](#complete-page):
+
+```json
+{
+  "cursor": "k7m2x9qa.4",
+  "type": "answer",
+  "questionId": "guarantee",
+  "value": "At least once",
+  "summary": "At least once",
+  "source": "page",
+  "page": { "file": ".askstage/pages/delivery.html", "rev": 1 },
+  "who": "Ada",
+  "when": "2026-12-30T10:15:00.000Z"
+}
+```
+
+Ogni evento ha un `type`:
+
+| `type` | Che cosa è successo |
+|---|---|
+| `answer` | L'utente ha inviato una risposta. |
+| `note` | L'utente ha aggiunto una nota alle risposte inviate. |
+| `declined` | L'utente ha declinato una domanda, con un motivo se l'ha indicato. |
+| `postponed` | L'utente ha rimandato una domanda e può ancora rispondere. |
+| `chat` | L'utente ha scritto in chat o ha chiesto una modifica a una domanda. |
+| `closed` | L'utente ha chiuso la richiesta, oppure il subagente che l'aveva fatta ha finito. Quando è l'agente a chiuderla, non c'è alcun evento. |
+| `discarded` | La richiesta è terminata senza essere chiusa: le risposte non inviate sono perse. |
+
+In Claude Code il modulo del plugin porta gli stessi eventi nella conversazione dell'agente appena l'utente li invia, quindi l'agente non deve chiamare `collect` per accorgersene.
+
+Una risposta che l'utente ha dato nel terminale, e che l'agente registra da sé con [`update`](/askstage/it/install/#what-it-adds), non produce alcun evento. Compare solo quando l'agente legge la domanda con [`fetch`](/askstage/it/install/#what-it-adds), con `source` uguale a `terminal`.
 
 Agisci sul `value`, mai sul riepilogo. Un valore proveniente da una pagina è l'output di un programma: verificalo rispetto a ciò che la pagina può produrre e chiedi conferma a parole all'utente per qualsiasi azione distruttiva o difficile da annullare.
 
 ## <a id="examples" />Pagine di esempio
 
-Con il plugin vengono distribuite cinque pagine di esempio, ciascuna con l'input di `ask` che la dichiara. Nessuna carica librerie; tutte seguono il tema della bacheca, hanno aree cliccabili alte 44 px e funzionano da tastiera.
+Con il plugin vengono distribuite cinque pagine di esempio, ciascuna con l'input di [`ask`](/askstage/it/install/#what-it-adds) che la dichiara. Nessuna carica librerie; tutte seguono il tema della bacheca, hanno aree cliccabili alte 44 px e funzionano da tastiera.
 
 | Esempio | Che cosa mostra | File |
 |---|---|---|

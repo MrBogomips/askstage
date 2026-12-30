@@ -11,7 +11,7 @@ interface Props {
 const TEXT = {
   en: {
     title: "The five parts of the AskStage board",
-    desc: "A sketch of the board. 1: the questions, in a list on the left. 2: in the middle, the agent’s page, a view to work on such as a chart with a slider. 3: in the page’s head, Links, which lists the sources the question rests on: a spec, source lines, a web page. 4: on the right, the chat with the agent. 5: the header’s Review and send button, which opens a dialog over the board that lists your answers; its Send is the one that gives them to the agent, as JSON.",
+    desc: "A sketch of the board. 1: the questions, in a list on the left. 2: in the middle, the agent’s page, a view to work on such as a chart with a slider. 3: in the page’s head, Links, which lists the sources the question rests on: a spec, source lines, a web page. 4: on the right, the chat with the agent. 5: the header’s Review and send button, which opens a dialog over the board that lists your answers; its Send gives them to the agent, as JSON.",
     page: "Which retry policy?",
     slider: "max retries · 4",
     links: ["specs/payments.md#retries", "src/pay/retry.ts:42-58", "RFC 9110 · Retry-After ↗"],
@@ -22,12 +22,12 @@ const TEXT = {
       ["The agent’s page", "a view to work on"],
       ["Links", "the sources, one click"],
       ["Chat", "with the agent"],
-      ["Review and send", "the one Send, as JSON"],
+      ["Review and send", "sends answers, as JSON"],
     ],
   },
   it: {
     title: "Le cinque parti della bacheca di AskStage",
-    desc: "Uno schizzo della bacheca. 1: le domande, in un elenco a sinistra. 2: al centro, la pagina dell’agente, una vista su cui lavorare come un grafico con un cursore. 3: nella testata della pagina, Links, che elenca le fonti su cui poggia la domanda: una specifica, righe di codice, una pagina web. 4: a destra, la chat con l’agente. 5: il pulsante Review and send nell’intestazione, che apre sopra la bacheca una finestra con l’elenco delle tue risposte; il suo Send è quello che le consegna all’agente, in JSON.",
+    desc: "Uno schizzo della bacheca. 1: le domande, in un elenco a sinistra. 2: al centro, la pagina dell’agente, una vista su cui lavorare come un grafico con un cursore. 3: nella testata della pagina, Links, che elenca le fonti su cui poggia la domanda: una specifica, righe di codice, una pagina web. 4: a destra, la chat con l’agente. 5: il pulsante Review and send nell’intestazione, che apre sopra la bacheca una finestra con l’elenco delle tue risposte; il suo Send le consegna all’agente, in JSON.",
     page: "Quale politica di retry?",
     slider: "retry massimi · 4",
     links: ["specs/payments.md#retries", "src/pay/retry.ts:42-58", "RFC 9110 · Retry-After ↗"],
@@ -38,7 +38,7 @@ const TEXT = {
       ["La pagina dell’agente", "una vista su cui lavorare"],
       ["Link", "le fonti, a un clic"],
       ["Chat", "con l’agente"],
-      ["Rivedi e invia", "l’unico invio, in JSON"],
+      ["Rivedi e invia", "le risposte, in JSON"],
     ],
   },
 };

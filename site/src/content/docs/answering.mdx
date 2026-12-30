@@ -22,7 +22,7 @@ An answer takes two steps: you give it on the page, then you send it. Until you 
 
 <QuestionStates lang="en" />
 
-The question list shows each state under the question's title; an open question shows its title only. Sent and declined are final for the session. A question you asked the agent to change shows "Change asked · rewriting" until the agent rewrites it. The legend is under **What the marks mean** in the **Help** menu; see [Progress and its marks](/askstage/look/#progress).
+The question list shows each state under the question's title; an open question shows its title only. Sent and declined are final for the session. A question you asked the agent to change shows "Change asked · rewriting" until the agent rewrites it, or until you reload the board. The legend is under **What the marks mean** in the **Help** menu; see [Progress and its marks](/askstage/look/#progress).
 
 ## <a id="pages" />Question pages
 
@@ -48,7 +48,7 @@ The zoom is yours, not the page's: it changes only how big the page is drawn, ne
 
 ## <a id="plain" />The plain question
 
-A question that needs only text and a few options has no page. AskStage draws it with the heading "Plain question · drawn by the shell". Choose an option (or several, when the question allows it), or write your own answer in the box below. An option tagged "Recommended" is only a suggestion, and no option is selected by default. Links in the text open with one click. See [Citations in a question's text](/askstage/links/#citations).
+A question that needs only text and a few options has no page. AskStage draws it and labels it "Plain question" and "drawn by the shell". Choose an option (or several, when the question allows it), or write your own answer in the box below. An option tagged "Recommended" is only a suggestion, and no option is selected by default. Links in the text open with one click. See [Citations in a question's text](/askstage/links/#citations).
 
 ## <a id="review" />Review and send
 
@@ -66,7 +66,8 @@ AskStage, never the page, adds a mark to each row showing where the answer came 
 | page (Produced by the page) | The page's script handed it over. |
 | typed (Typed in the shell) | You entered it in a plain question. |
 | earlier page (produced by an earlier version of the page) | The agent rewrote the page after you answered. Read it before you send it. |
-| just changed · changed · read again | The page changed the answer a moment ago, or after you read its value. |
+| changed · read again | The page changed the answer after you read its value. |
+| the value holds characters that do not show: they are spelled out in the value | The answer contains invisible characters. Open the value to see which ones. |
 
 ### <a id="value" />Reading the exact value
 
@@ -89,7 +90,7 @@ With the focus anywhere in the board (not inside a page):
 - **Cmd+Enter** (Ctrl+Enter on Windows and Linux) opens the review. In the review the same keys press Send, but only when a click would work: not in the first second, and not while a row has not been in view.
 - **Cmd+Shift+Enter** (Ctrl+Shift+Enter) sends every ready answer at once, **without the review**. You are sending values you did not open: before it, the list says only "Ready to send" or "Ready · changed", with no summary or value, so for an answer a page wrote you see nothing of what it holds. Use it when you trust the page. A page can pull the keyboard focus out of its frame into the board, so the silent send works only after your own act in the board since a page last had the focus: a click anywhere in the board, or the focus coming to one of its controls. Before that, the same keys open the review.
 
-The silent send leaves out an answer a page changed in the last second, and a note above the page says what was sent and what was left out, for example "Sent 2 answers without the review: Rollout, Budget." It does nothing while a menu or dialog is open, and a key held down sends nothing. It sends nothing, and says so, while you are still typing in a plain question's box and while the chat stands in place of the list in a narrow window. A key pressed while the focus is inside a page does not reach the board: click in the board outside the page first. The keys show on the buttons: "Review and send (n)" carries its key (Cmd+Enter, or Ctrl+Enter), and a note shows both keys when you point at it or tab to it; the review's Send carries the same key and Cancel carries Esc.
+The silent send leaves out an answer a page changed in the last second, and a note above the page says what was sent and what was left out, for example "Sent 2 answers without the review: Rollout, Budget." With a dialog open it does nothing. With a menu open it closes the menu and sends nothing, and the note says so: press the keys again. A key held down sends nothing. It sends nothing, and says so, while you are still typing in a plain question's box and while the chat stands in place of the list in a narrow window. A key pressed while the focus is inside a page does not reach the board: click in the board outside the page first. The keys show on the buttons: "Review and send (n)" carries its key (Cmd+Enter, or Ctrl+Enter), and a note shows both keys when you point at it or tab to it; the review's Send carries the same key and Cancel carries Esc.
 
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={sendKeysDark} alt="Review and send (1) in the header in the dark theme, with its key chip; under it the note that names both keys: Open the review, Cmd+Enter; Send without the review, Cmd+Shift+Enter" widths={[640, 1280]} sizes="(min-width: 72rem) 768px, 100vw" />
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={sendKeysLight} alt="Review and send (1) in the header in the light theme, with its key chip; under it the note that names both keys: Open the review, Cmd+Enter; Send without the review, Cmd+Shift+Enter" widths={[640, 1280]} sizes="(min-width: 72rem) 768px, 100vw" />
@@ -110,6 +111,8 @@ With the focus in the board and no text field (a box you type in) under it, sing
 | **?**, or Cmd+/ | Open the **Keyboard shortcuts** list |
 | **Esc** | Close a menu, a dialog or the pane |
 
+**P**, **L**, **C** and **A** also need your own act in the board: after a page has had the focus, they do nothing until you click in the board or move the focus to one of its controls.
+
 No key declines a question or closes the session. No key works while a dialog or menu is open, except Esc and the dialog's own keys. Help → **Keyboard shortcuts** opens the same list, which also says where the keys are not heard: keys pressed inside an agent's page stay with the page, so click the board or press Tab to leave it.
 
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={shortcutsDark} alt="The Keyboard shortcuts dialog in the dark theme, over the board: the keys in four groups, Move, Panels, Answer & send and Agent, then Help, and a foot line on where the keys are heard" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
@@ -122,7 +125,7 @@ Postpone and Decline… are two icon buttons on the head line of the page, besid
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="light:sl-hidden" src={headDark} alt="The head line of a question in the dark theme: two icon buttons, a clock and a crossed circle, then Links; the clock shows its name, Postpone this question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" class="dark:sl-hidden" src={headLight} alt="The head line of a question in the light theme: two icon buttons, a clock and a crossed circle, then Links; the clock shows its name, Postpone this question" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 
-The head line is always one row. When the window is narrow it drops "Agent page" and "Q n" first, then cuts the file's name with an ellipsis; the buttons stay.
+The head line is always one row. When there is not enough room, it gives way in this order: it drops the page's revision, shortens its labels ("Page by the agent" becomes "Agent page", "Question 2" becomes "Q 2"), drops those labels, and last cuts the start of the file's name with an ellipsis. The buttons stay.
 
 The clock, **Postpone**, sets aside the questions of the page on screen that are not sent or declined. You can answer them later, and any ready answer you have not sent is dropped. The agent is notified that you postponed them.
 
@@ -166,6 +169,6 @@ An unsent answer does not outlive its wording. If the agent rewords a question o
 | "Not sent: the note holds a character that does not show, or is too long" | Text pasted into the note can hold characters you cannot see. The field names them; delete them, then send. |
 | Send in the chat does nothing, and a line says "Holds a character that does not show" | Pasted text can hold characters you cannot see. The line names them: delete them, or type the words again. The Decline dialog does the same for a reason, and a plain question for its free answer, which is not ready to send until the character is gone. |
 | "Review and send" does nothing | A menu was open over the board. It is closed now; click again. |
-| The shortcut does nothing | The focus is inside a page, or a dialog is open. Click in the board outside the page, close the dialog, and press the keys again. If the silent send opens the review instead, you have not acted in the board since a page last had the focus: click in the board and press the keys again. After the silent send, "Not sent: a page changed … a moment ago" means every ready answer changed in the last second: press the keys again, or open the review. |
+| The shortcut does nothing | The focus is inside a page, or a dialog is open. Click in the board outside the page, close the dialog, and press the keys again. If the silent send opens the review instead, or **P**, **L**, **C** or **A** does nothing, you have not acted in the board since a page last had the focus: click in the board and press the keys again. After the silent send, "Not sent: a page changed … a moment ago" means every ready answer changed in the last second: press the keys again, or open the review. |
 | An answer disappeared before you sent it | The agent reworded the question. Answer it again using the new wording. |
 | "Connection lost: trying again…" | Wait for the board to reconnect, then check which answers show as sent before trying again. |

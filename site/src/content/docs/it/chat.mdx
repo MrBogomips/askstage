@@ -16,6 +16,7 @@ La colonna "Chat with the agent" contiene lo stato dell'agente, un unico thread 
 - Premi **Invio** per inviare il messaggio e **Maiusc+Invio** per andare a capo.
 - Un messaggio può contenere al massimo 2.000 caratteri.
 - Trascina la linea accanto alla colonna per ridimensionarla ([Larghezza delle aree](/askstage/it/look/#widths)) o comprimila con **Collapse the chat**.
+- La colonna mostra gli ultimi 50 messaggi del thread.
 
 ## <a id="messages" />Scrivere all'agente
 
@@ -56,12 +57,13 @@ Nel thread il motivo dell'agente compare come "Agent · closed the session" e la
 
 ## <a id="problems" />Quando un messaggio non viene inviato
 
-La casella mostra "Not sent:" seguito dal motivo e conserva il tuo testo: risolvi il problema e invia di nuovo.
+Se il testo contiene caratteri invisibili o di controllo della direzione, spesso introdotti con un copia e incolla, **Send** non fa nulla e una riga sotto la casella dice "Holds a character that does not show", indica i caratteri e termina con "Remove it to send." Eliminali o riscrivi le parole.
+
+Negli altri casi la casella mostra "Not sent:" seguito dal motivo e conserva il tuo testo: risolvi il problema e invia di nuovo.
 
 | Motivo mostrato | Che cosa fare |
 |---|---|
 | the session is closed | Scrivi all'agente nel terminale. |
-| the text holds characters that AskStage does not accept | Rimuovi i caratteri invisibili o di controllo della direzione, spesso introdotti con un copia e incolla. |
 | that question is not in this session any more | Rimuovi il riferimento alla domanda e invia il messaggio a tutta la bacheca. |
 | that question has changed since you chose it | Leggi la nuova formulazione; se ti serve ancora una modifica, chiedila di nuovo. |
 | the connection to the session is lost | Aspetta che la bacheca si ricolleghi, poi invia di nuovo. |

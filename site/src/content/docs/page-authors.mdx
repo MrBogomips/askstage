@@ -3,6 +3,8 @@ title: "Writing question pages for AskStage"
 description: "The AskStage page contract for authors: declaring an ask, the page file, what a page can do, its six messages and the limits."
 ---
 
+import PageRoundTrip from "../../components/PageRoundTrip.astro";
+
 This page is for anyone who writes question pages: a person writing HTML by hand, or the agent the AskStage plugin teaches. It explains the contract between a page and the board: how questions and pages are declared, what a page may do, and the six messages a page and the board exchange. A page written to this contract works on every board that serves the same major version.
 
 The plugin ships a skill that teaches the agent all of this, with [its own notes on writing a page](https://github.com/MrBogomips/askstage/blob/main/skills/askstage/references/pages.md). The [example pages](#examples) are the quickest start.
@@ -10,18 +12,20 @@ The plugin ships a skill that teaches the agent all of this, with [its own notes
 ## <a id="overview" />How a page fits in
 
 1. The agent writes each page as one HTML file under `.askstage/pages/` in the project.
-2. It calls `ask` with the questions and the pages that answer them. AskStage reads each page file at that moment and keeps those bytes.
+2. It calls [`ask`](/askstage/install/#what-it-adds) with the questions and the pages that answer them. AskStage reads each page file at that moment and keeps those bytes.
 3. When the user selects one of a page's questions, the board loads that page in a sandboxed frame.
 4. The page says `ready`. The board replies with `state`: the page's questions, any held answers, the theme and whether the ask is closed.
 5. The user works on the page and confirms an answer with a control of the page, such as a **Confirm** button. The page hands the answer to the board with `answer`.
 6. The board counts the answer in its "Review and send" button. Nothing reaches the agent until the user opens the review and presses **Send**.
-7. The agent receives the sent answers with `collect` and acts on their values.
+7. The agent receives the sent answers with [`collect`](/askstage/install/#what-it-adds) and acts on their values.
+
+<PageRoundTrip lang="en" />
 
 The board supplies everything around the page: the list of questions, the review with **Send**, the **Postpone** and **Decline** buttons on the page's head line, the chat and closing the ask. A page supplies only the interface for its questions.
 
 ## <a id="ask" />Declaring questions and pages
 
-The agent declares everything in the `ask` input. The table after the example lists the fields a page author needs:
+The agent declares everything in the [`ask`](/askstage/install/#what-it-adds) input. The table after the example lists the fields a page author needs:
 
 ```json
 {
@@ -82,18 +86,19 @@ The agent can attach named links to the whole ask or to a single question so the
 
 - Up to 20 links for the ask and 10 for a question, including links written in the question's text and option descriptions; a question's links count towards its 12,000-character limit.
 - A `url` is an `http` or `https` address in ASCII, as it is to be opened, with no username or password.
-- A `file` is a relative path inside the project, without `.` or `..`, with a file type the board allows (see [File types](/askstage/links/#types)): a document, a Markdown file or a source file. It must be a regular file when the link is declared, with no symbolic links along its path. The `ask` is invalid if the file is of another type (such as a macro-enabled office file), is a lock file, has a folder or filename starting with a dot, or has a name indicating it holds a secret.
-- A `file` is the path alone and takes no line numbers. Line numbers belong to a citation, for a source file or a Markdown file: append them to a link target in a plain question's text (`[the retry loop](src/retry.ts:40-58)` or `[the guard](docs/design.md:12)`), or pass them in the `lines` field of a page's `cite` message (next section). The view shows those lines first, with three lines of context on each side, and **Cited lines | Whole file** shows the rest. At most 500 lines can be cited at once. In a plain question's text, a reversed range, line numbers combined with a heading anchor, or line numbers on a document or web address invalidate the `ask` or `update`, naming the link.
+- A `file` is a relative path inside the project, without `.` or `..`, with a file type the board allows (see [File types](/askstage/links/#types)): a document, a Markdown file or a source file. It must be a regular file when the link is declared, with no symbolic links along its path. The [`ask`](/askstage/install/#what-it-adds) is invalid if the file is of another type (such as a macro-enabled office file). It is also invalid if a source file, or a `numbers`, `pages` or `key` document, is a lock file, has a folder or filename starting with a dot, or has a name indicating it holds a secret. Markdown files and the other documents are not checked for these names: a `credentials.pdf` is accepted.
+- A `file` is the path alone and takes no line numbers. Line numbers belong to a citation, for a source file or a Markdown file: append them to a link target in a plain question's text (`[the retry loop](src/retry.ts:40-58)` or `[the guard](docs/design.md:12)`), or pass them in the `lines` field of a page's `cite` message (next section). The view shows those lines first, with three lines of context on each side, and **Cited lines | Whole file** shows the rest. At most 500 lines can be cited at once. In a plain question's text, a reversed range, line numbers combined with a heading anchor, or line numbers on a document or web address invalidate the `ask` or [`update`](/askstage/install/#what-it-adds), naming the link.
 - Calling `update` with the `links` action replaces the whole link list for the ask, or for one question when `questionId` is given; an empty list removes them. The question keeps its wording and its draft. The action is refused for a question the user has already answered or declined.
 
-The board shows each link by its name, with its type and full target, and opens it only when the user activates its control. **A page is told nothing about links:** `state` carries none, and a page never learns a link's internal number (the one the board names it by), path or address. It cannot open a link itself; it can ask the board to show one of its question's links, as described in the next section. Nothing the user does with a link comes back to the agent. For what the user sees, see [Links to documents and web pages](/askstage/links/).
+The board shows each link by its name, with its type and full target, and opens it only when the user activates its control. **A page is told nothing about links:** `state` carries none, and a page never learns a link's internal number (the one the board names it by), path or address. It cannot open a link itself; it can ask the board to show one of its question's links, as described in the next section. Opening or reading a link is not reported to the agent. The one exception is what the user writes from the [enlarged view](/askstage/links/#enlarged): that message carries the file, the lines or heading, and the selected passage. For what the user sees, see [Links to documents and web pages](/askstage/links/).
 
 #### <a id="citing" />Citing a link
 
 A page can cite a link declared on its question. Declare the link on the question the page answers, then post `cite` from a button's click handler: `{ askstage: 1, type: "cite", link: "Retry loop", lines: "12-25" }`. `link` must match the link's declared `name` exactly. `anchor` (a Markdown heading) and `lines` (`"12"` or `"12-25"`, for a Markdown or source file) are optional and mutually exclusive. The message takes no other fields.
 
 - The board shows a Markdown or source file beside the question (or in a dialog when the window is under 700 px wide), marked "Asked by the page". For a web address or a document, it only opens the **Links** dialog at that link: the user opens it from there, and a page cannot open a tab or start an application.
-- The board honours `cite` only right after the user clicks or types in the page. Use a button, never an `<a href>`: a `cite` posted on load, in reply to `state` or on a timer does nothing. Each click may cite another link or another place: the reference beside the question follows at once, with no wait between two citations, and the page keeps the focus. Citing what the reference already shows does nothing.
+- The board honours `cite` only right after the user clicks or types in the page. Use a button, never an `<a href>`: a `cite` posted on load, in reply to `state` or on a timer does nothing. Each click may cite another link or another place: the reference beside the question follows at once, with no wait between two citations, and the page keeps the focus.
+- Even after a click, the board ignores a `cite` in these cases: a dialog is open; the user closed a cited reference a few seconds ago; the board's layout has just moved; the reference already shows that place; or `anchor` or `lines` does not suit the link (an `anchor` on a source file, either one on a document or a web address).
 - Nothing comes back: no `state` change and no error. If `link` matches no link declared on the page's questions, or matches links on two of them, the message does nothing. Declare each link once, under a name unique across the page's questions.
 - Label the button with what the user is about to read ("Retry loop, lines 12 to 25").
 
@@ -110,7 +115,7 @@ A page can post `size` so that the user's **Width** and **Whole page** buttons w
 - One HTML document, UTF-8, at most 2 MiB, with its scripts and styles inline.
 - Its path starts with `.askstage/pages/`, ends in `.html`, uses only `A-Z a-z 0-9 . _ -` in each segment and is at most 255 characters.
 - It must be a regular file: a symbolic link anywhere on the path, a hard link or a folder is refused.
-- **The file is read once, when `ask` or `update` declares it.** Editing it on disk changes nothing until the agent declares it again.
+- **The file is read once, when [`ask`](/askstage/install/#what-it-adds) or [`update`](/askstage/install/#what-it-adds) declares it.** Editing it on disk changes nothing until the agent declares it again.
 
 The board serves the page once, to a frame with an opaque origin, under a strict content security policy. If a page reloads or navigates inside its frame, it shows nothing, and the board offers to load it again.
 
@@ -118,6 +123,7 @@ The board serves the page once, to a frame with an opaque origin, under a strict
 
 - Run inline scripts and styles, including `eval`.
 - Load scripts, styles and fonts from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` and `unpkg.com`.
+- Use fonts given as `data:` addresses.
 - Show images and media given as `data:` or `blob:` addresses.
 - Post `ready`, `answer`, `cite` and `size` to the board.
 
@@ -125,7 +131,7 @@ The board serves the page once, to a frame with an opaque origin, under a strict
 
 - Read the board's token, its document, its address or its storage, or call its API.
 - Use `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or `sendBeacon`.
-- Load anything from another host, or load an image or media file except as `data:` or `blob:`.
+- Load anything from another host, or load an image or media file except as `data:` or `blob:`. A font can come only from the three hosts above or from a `data:` address.
 - Keep anything between loads: cookies, `localStorage`, `sessionStorage` and IndexedDB are unavailable.
 - Submit a form; show `alert`, `confirm` or `prompt`; open a window or tab; start a download; navigate; load an address in a nested frame; or start a worker.
 - Use the camera, microphone, location or full screen.
@@ -186,7 +192,7 @@ An `answer` creates a draft, replacing any earlier draft for the same question. 
 - **It takes an answer only on the user's act, at most one to each question for each act.** The board takes an `answer` only while the user has just clicked or typed in the page, and at most one to each question for each such act. A page may answer several of its own questions from one act, never the same one twice. It refuses an answer with no act behind it as `no-user-act` and a second answer to the same question as `repeated-answer`; the notice then asks the user to wait a few seconds and confirm again. This stops answers made by a timer, by a default the user never touched or by a script. It does not prove that the click was on your **Confirm** button. A second answer to the same question within about five seconds of the user's last click or key on the board is refused: the page shows what `state` holds, and the user presses **Confirm** again after a moment.
 - **It refuses silently.** An answer is refused if it has no user act behind it, targets a question that does not belong to the page, exceeds the value limits, breaks the summary rule or targets a question already sent or declined. The user is notified; the page is not told why and receives `state` again.
 
-An interaction on a page is not an answer. A slider's move, a typed key, a reorder or a default only changes what the page draws; post an answer **from the click handler of a confirm control** (a **Confirm** button, or a button that is itself the choice) and say what it confirms in the label and the summary. Never post on a timer, on load, in reply to `state` or on every input, and give the page one **Confirm** whose click hands over all its answers: one act gives one answer to each question, so one click can answer them all, and a second answer to a question needs a new act. `value` stays free JSON within the limits above. Keep what the user has not confirmed in the page, draw what the board holds from `state`, and say "Confirmed" only when `state` holds the answer. The agent trusts only what reaches it through `collect`, never what a page shows or does. Build the summary from the page's own wording and counts ("Approved, 2 comments"), never from text the user typed: a line break or invisible character makes the board refuse the answer.
+An interaction on a page is not an answer. A slider's move, a typed key, a reorder or a default only changes what the page draws; post an answer **from the click handler of a confirm control** (a **Confirm** button, or a button that is itself the choice) and say what it confirms in the label and the summary. Never post on a timer, on load, in reply to `state` or on every input, and give the page one **Confirm** whose click hands over all its answers: one act gives one answer to each question, so one click can answer them all, and a second answer to a question needs a new act. `value` stays free JSON within the limits above. Keep what the user has not confirmed in the page, draw what the board holds from `state`, and say "Confirmed" only when `state` holds the answer. The agent trusts only what reaches it through [`collect`](/askstage/install/#what-it-adds), never what a page shows or does. Build the summary from the page's own wording and counts ("Approved, 2 comments"), never from text the user typed: a line break or invisible character makes the board refuse the answer.
 
 ### <a id="state" />state
 
@@ -269,7 +275,7 @@ The ask has been closed by the user or by the agent (`reason` is supplied by the
 
 ## <a id="rewrite" />Rewriting a page
 
-When the user asks for a change, the agent rewrites the file and declares it again with `update` and a `page` action, listing every question the page answers. Each declaration increments the page's revision by one. The board loads the new revision in a new frame, and `state` restores the drafts and sent answers for its questions; each draft is marked as made by an earlier version until the new page hands it over again.
+When the user asks for a change, the agent rewrites the file and declares it again with [`update`](/askstage/install/#what-it-adds) and a `page` action, listing every question the page answers. Each declaration increments the page's revision by one. The board loads the new revision in a new frame, and `state` restores the drafts and sent answers for its questions; each draft is marked as made by an earlier version until the new page hands it over again.
 
 A `page` action also moves questions: any question it lists is removed from the page or plain form that previously showed it and loses its draft. A page left with no questions is removed. Changing a question's wording with `change` drops its draft too, so reword before the user answers or mention it in the chat. A question already sent or declined cannot be changed, moved off its plain form or deleted: add a new question under a new ID instead.
 
@@ -307,7 +313,7 @@ A library sees everything the page sees and everything the user types into it.
 | The agent's chat reply / activity line / closing reason | 2,000 / 120 / 500 characters |
 | Links in an ask / on a question | 20 / 10 |
 | A link's name / web address / file path | one line of 120 characters / 2,000 characters / 512 characters |
-| Actions in one `update` | 1 to 50, applied all or none |
+| Actions in one [`update`](/askstage/install/#what-it-adds) | 1 to 50, applied all or none |
 
 ## <a id="plain" />The plain question
 
@@ -328,13 +334,43 @@ When a page would add nothing, a plain question is the better choice: it is fast
 
 ## <a id="received" />What the agent receives
 
-Each sent answer comes back through `collect` with its `value`, `summary` and `source`: `page` when a page's script produced it, or `plain` when the user entered it in a plain question. An answer the agent recorded itself from the terminal has source `terminal`.
+Each sent answer comes back through [`collect`](/askstage/install/#what-it-adds) with its `value`, `summary` and `source`: `page` when a page's script produced it, or `plain` when the user entered it in a plain question. This is the event for the `guarantee` question of the [example above](#ask), answered on the [complete page](#complete-page):
+
+```json
+{
+  "cursor": "k7m2x9qa.4",
+  "type": "answer",
+  "questionId": "guarantee",
+  "value": "At least once",
+  "summary": "At least once",
+  "source": "page",
+  "page": { "file": ".askstage/pages/delivery.html", "rev": 1 },
+  "who": "Ada",
+  "when": "2026-12-30T10:15:00.000Z"
+}
+```
+
+Each event has a `type`:
+
+| `type` | What happened |
+|---|---|
+| `answer` | The user sent an answer. |
+| `note` | The user added a note to the answers sent. |
+| `declined` | The user declined a question, with a reason if they gave one. |
+| `postponed` | The user postponed a question and may still answer it. |
+| `chat` | The user wrote in the chat, or asked for a change to a question. |
+| `closed` | The user closed the ask, or the subagent that asked has finished. When the agent closes the ask itself, there is no event. |
+| `discarded` | The ask ended without being closed: its unsent answers are lost. |
+
+In Claude Code, the plugin's module puts the same events in the agent's conversation as soon as the user sends them, so the agent does not have to call `collect` to notice them.
+
+An answer the user gave in the terminal, which the agent records itself with [`update`](/askstage/install/#what-it-adds), produces no event. It appears only when the agent reads the question with [`fetch`](/askstage/install/#what-it-adds), with source `terminal`.
 
 Act on `value`, never on `summary`. A value from a page is the output of a program: check it against what the page can produce, and confirm anything destructive or hard to undo with the user in words.
 
 ## <a id="examples" />Example pages
 
-Five example pages ship with the plugin, each with the `ask` input that declares it. None loads a library; all follow the board's theme, have targets 44 px high and work from the keyboard.
+Five example pages ship with the plugin, each with the [`ask`](/askstage/install/#what-it-adds) input that declares it. None loads a library; all follow the board's theme, have targets 44 px high and work from the keyboard.
 
 | Example | What it shows | Files |
 |---|---|---|

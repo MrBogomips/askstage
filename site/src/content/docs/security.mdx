@@ -46,7 +46,7 @@ A page can also draw a notice or a button that imitates the board's. The real co
 
 ## <a id="links" />Links open only when you ask
 
-The agent can attach [links](/askstage/links/) to its questions: web addresses and files in your project (documents, Markdown files and source files). AskStage opens or reads a link only when you press its control in the Links dialog, never when a link arrives or because a page or the agent requests it:
+The agent can attach [links](/askstage/links/) to its questions: web addresses and files in your project (documents, Markdown files and source files). AskStage opens or reads a link only when you act: you press its control in the Links dialog, you click its citation in a question's text, or, for a Markdown or source file cited by a page, you have just clicked or typed in that page. It never does so because a link arrived or because the agent requests it:
 
 - **A web address** opens in a new tab that cannot reach the board and receives no information about it. The row shows the full address first.
 - **A Markdown file** is read by AskStage when you press **Read here**, and its text goes only to the board. Nothing in it runs, and nothing is fetched from the web. A picture is shown only when it is a file in your project: AskStage reads it and passes it to the board as data. A link to another Markdown file in your project is read only when you press **Read here** on it.
@@ -59,7 +59,7 @@ Nothing you do with a link is reported to the agent except what you write to it 
 
 ## <a id="no-telemetry" />No telemetry, no model calls
 
-AskStage's own code makes no outbound connections: no telemetry, no update checks, and no fonts or scripts loaded from the internet for the board. It holds no keys and calls no models. The chat goes to the agent in your Claude Code session, not to an AskStage service.
+AskStage's own code makes no outbound connections: no telemetry, no update checks, and no fonts or scripts loaded from the internet for the board. It holds no keys and calls no models. The chat goes to the agent in your session, not to an AskStage service.
 
 ## <a id="stored" />What is stored where
 
@@ -71,13 +71,16 @@ AskStage's own code makes no outbound connections: no telemetry, no update check
 | Project settings and design token file | `.askstage/config.json` and `.askstage/tokens.json` in the project | you, or anyone who can write to the project |
 | Your settings and design token file | `~/.config/askstage/` (or `$XDG_CONFIG_HOME/askstage/`) | you |
 | Your board preferences | `preferences.json` in the same folder, readable only by you | AskStage |
+| When AskStage last started a board and last showed its opening screen | `state.json` in the same folder, readable only by you | AskStage |
 | Files the plugin's hooks and module use to reach the running session | a private folder: `$XDG_RUNTIME_DIR/askstage/` when `XDG_RUNTIME_DIR` is an absolute path; otherwise `askstage-` followed by your user ID under `$TMPDIR`, or under `/tmp` when `TMPDIR` is unset or not an absolute path | AskStage (readable only by you) |
 
 A record holds no page content and no unsent answers. Unsent answers stay in the running session, are never written to a record, and are discarded when the session ends.
 
 ### <a id="git" />Keeping session files out of git
 
-At the first question in a project, AskStage writes a `.askstage/.gitignore` that keeps `snapshots/` and `media/` out of git. If that file already exists, AskStage leaves it as it is. The pages folder is not ignored. If you commit `.askstage/`, you publish what it contains: records include your answers and the chat, and pictures show your questions and answers.
+At the first question in a project, AskStage writes a `.askstage/.gitignore` that keeps `snapshots/` and `media/` out of git. If that file already exists, AskStage leaves it as it is. The rule covers only those two folders: if `snapshotFolder` in your [settings](/askstage/install/#settings) names another one, add it to your `.gitignore` yourself.
+
+The `pages/` folder is not ignored. AskStage does not need a page's file once the agent has declared it, so commit the pages only if you want to keep the questions as they were asked; otherwise add `pages/` to `.askstage/.gitignore`. If you commit `.askstage/`, you publish what it contains: records include your answers and the chat, and pictures show your questions and answers.
 
 ## <a id="leaves" />What leaves your machine
 

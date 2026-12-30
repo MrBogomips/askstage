@@ -20,7 +20,7 @@ Una domanda rimanda spesso a qualcosa che vuoi leggere prima: una specifica, un 
 
 ## <a id="where" />Dove compaiono i link
 
-Finché la sessione o la domanda visibile ha dei link, la testata della pagina mostra **Links** con il loro numero. Premendo **Links** si apre la finestra Links: prima compaiono i link delle domande visibili, poi quelli dell'intera sessione.
+Finché la sessione o la domanda visibile ha dei link, la testata della pagina mostra **Links** con il loro numero, accanto a **Postpone** e **Decline…**. Premendo **Links** si apre la finestra Links: prima compaiono i link delle domande visibili, poi quelli dell'intera sessione.
 
 Ogni riga mostra il nome del link, il tipo, la destinazione completa e i comandi disponibili. Leggi la destinazione prima di premere: il nome lo sceglie l'agente, la destinazione è ciò che si apre. Un link non si apre mai quando arriva né quando ci passi sopra. Una pagina può mostrare un file Markdown o sorgente solo subito dopo che hai cliccato o scritto al suo interno. Per una pagina web o un documento può solo aprire la finestra Links, così li apri tu.
 
@@ -103,7 +103,7 @@ Le righe citate di un file Markdown appaiono formattate, con qualche riga di con
 
 ### <a id="pictures" />Immagini
 
-Un'immagine del progetto compare nel documento se il percorso rimane all'interno del progetto e ha estensione `png`, `jpg`, `jpeg`, `gif` o `webp`. Un'immagine dal web, un file SVG, un'immagine animata o molto grande compare come "Picture not shown" con il suo testo: per visualizzare un documento non si scarica nulla dal web.
+Un'immagine del progetto compare nel documento se il percorso rimane all'interno del progetto e ha estensione `png`, `jpg`, `jpeg`, `gif` o `webp`. Un'immagine dal web, un file SVG, un'immagine animata o troppo grande compare come "Picture not shown" con il suo testo. Troppo grande significa oltre 2 MiB, oltre 8192 px per lato oppure oltre 16 milioni di pixel in tutto. Un documento mostra al massimo 32 immagini. Per visualizzare un documento non si scarica nulla dal web.
 
 ### <a id="document-links" />I link nel documento
 
@@ -119,7 +119,13 @@ Un link a un titolo dello stesso documento fa scorrere la vista fino a quella se
 
 ### <a id="view-problems" />Quando un file non si può mostrare
 
-Al posto del documento, la vista ne spiega il motivo: il file non esiste più, supera i 512 KiB (in questo caso aprilo nella sua applicazione), non è testo UTF-8 oppure nel frattempo l'agente ha sostituito i link. **Reload** riprova.
+Al posto del documento, la vista ne spiega il motivo:
+
+| Motivo | Che cosa fare |
+|---|---|
+| Il file non esiste più o non è testo UTF-8, oppure la sessione è occupata | Quando la causa è venuta meno, premi **Reload**. |
+| Il file supera i 512 KiB | Un file Markdown collegato puoi aprirlo nella sua applicazione. Non è possibile per un file sorgente, per un file raggiunto da un altro documento o su una bacheca via rete: quelli aprili tu dal progetto. |
+| Nel frattempo l'agente ha sostituito i link | Chiudi la vista e guarda i link attuali: **Reload** non serve. |
 
 ## <a id="enlarged" />La vista ingrandita e l'agente
 
@@ -138,7 +144,7 @@ Al posto del documento, la vista ne spiega il motivo: il file non esiste più, s
 
 **Open in its application** chiede al sistema di aprire il file con l'applicazione predefinita: il visualizzatore per un PDF, il foglio di calcolo per un `.xlsx`. L'applicazione si avvia sul computer che esegue la sessione. AskStage apre solo i file Markdown e i documenti elencati in [Tipi di file](#types), mai programmi o script, e soltanto file dichiarati come link dall'agente.
 
-Una riga sotto la voce indica che cosa è successo. Se su quella macchina non è possibile aprire file (per esempio su un host remoto, in un container o in assenza di schermo), la riga mostra il percorso così puoi aprirlo tu. Un documento può contenere elementi su cui l'applicazione interviene, come una formula: aprilo come faresti con qualsiasi file del progetto.
+Una riga sotto la voce indica che cosa è successo. Se su quella macchina non è possibile aprire file (per esempio su un host remoto, in un container o in assenza di schermo), la riga mostra il percorso così puoi aprirlo tu. Sotto WSL, AskStage apre solo i file il cui percorso è composto da lettere, cifre, spazi, punti, trattini e trattini bassi; per tutti gli altri mostra il percorso. Un documento può contenere elementi su cui l'applicazione interviene, come una formula: aprilo come faresti con qualsiasi file del progetto.
 
 ## <a id="lan" />I link attraverso la rete
 
@@ -156,6 +162,6 @@ Solo ciò che gli scrivi. L'agente non sa quando leggi o apri un link. Un messag
 | Documento | `txt`, `csv`, `tsv`, `pdf`, `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `numbers`, `pages`, `key`, `png`, `jpg`, `jpeg`, `gif`, `webp` |
 | File sorgente | `ts`, `tsx`, `js`, `jsx`, `mjs`, `cjs`, `json`, `jsonc`, `yaml`, `yml`, `toml`, `css`, `scss`, `html`, `xml`, `sh`, `bash`, `zsh`, `py`, `rb`, `go`, `rs`, `java`, `kt`, `swift`, `c`, `h`, `cpp`, `hpp`, `cs`, `sql` |
 
-Deve trattarsi di un file regolare all'interno del progetto, senza collegamenti simbolici lungo il percorso. Un documento `numbers`, `pages` o `key` si apre solo se è davvero un file Apple iWork: un file di chiave come `server.key` viene rifiutato. Un **file sorgente** non può essere collegato se si trova in una cartella il cui nome inizia con un punto, né se è un file `.env`, una chiave, un certificato, un file di lock o `ini`, oppure un file il cui nome indica un segreto (come `credentials.json`). I file Markdown e i documenti in quei percorsi, invece, si possono collegare: controlla la destinazione prima di premere. L'elenco è fisso: un link a qualsiasi altro tipo viene rifiutato.
+Deve trattarsi di un file regolare all'interno del progetto, senza collegamenti simbolici lungo il percorso. Un documento `numbers`, `pages` o `key` si apre solo se è davvero un file Apple iWork: un file di chiave come `server.key` viene rifiutato. Un **file sorgente** non può essere collegato se si trova in una cartella il cui nome inizia con un punto, né se è un file `.env`, una chiave, un certificato, un file di lock o `ini`, oppure un file il cui nome indica un segreto (come `credentials.json`). Un documento `numbers`, `pages` o `key` viene rifiutato negli stessi casi. I file Markdown e gli altri documenti in quei percorsi, invece, si possono collegare: controlla la destinazione prima di premere. L'elenco è fisso: un link a qualsiasi altro tipo viene rifiutato.
 
-L'agente dichiara i link nel proprio `ask`: vedi [Dichiarare i link](/askstage/it/page-authors/#links).
+L'agente dichiara i link nel proprio [`ask`](/askstage/it/install/#what-it-adds): vedi [Dichiarare i link](/askstage/it/page-authors/#links).

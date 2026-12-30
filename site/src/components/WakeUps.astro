@@ -1,0 +1,85 @@
+---
+// How what you send reaches the agent (install page): one row for each agent, since what wakes it
+// differs. The rows carry the meaning, so it is drawn.
+import DiagramArrow from "@mrbogomips/components/DiagramArrow.astro";
+import DiagramBox from "@mrbogomips/components/DiagramBox.astro";
+import { pickLabels } from "@mrbogomips/components";
+import TwoDrawings from "./TwoDrawings.astro";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "How the agent wakes when you write on the board",
+    desc: "You send an answer or write in the chat. In Claude Code, the plugin’s module puts it in the conversation and the agent reads it there. In Codex, a short message from AskStage starts a turn, and the agent calls collect. In Antigravity, the command left in the background ends, and the agent calls collect.",
+    you: "You send",
+    youDetail: "or write in the chat",
+    module: "The module",
+    moduleDetail: "adds it to the conversation",
+    message: "A short message",
+    messageDetail: "says there is news",
+    command: "The command",
+    commandDetail: "in the background ends",
+    reads: "The agent reads it",
+    collects: "The agent calls collect",
+  },
+  it: {
+    title: "Come si sveglia l’agente quando scrivi sulla bacheca",
+    desc: "Invii una risposta o scrivi in chat. In Claude Code il modulo del plugin la porta nella conversazione, dove l’agente la legge. In Codex un breve messaggio di AskStage avvia un turno e l’agente chiama collect. In Antigravity termina il comando lasciato in background e l’agente chiama collect.",
+    you: "Tu invii",
+    youDetail: "o scrivi in chat",
+    module: "Il modulo",
+    moduleDetail: "lo porta nella conversazione",
+    message: "Un breve messaggio",
+    messageDetail: "avvisa che ci sono novità",
+    command: "Il comando",
+    commandDetail: "in background termina",
+    reads: "L’agente lo legge",
+    collects: "L’agente chiama collect",
+  },
+};
+
+const { lang } = Astro.props;
+const t = pickLabels(TEXT, lang, "WakeUps");
+const ROWS = [
+  { agent: "Claude Code", by: t.module, detail: t.moduleDetail, end: t.reads },
+  { agent: "Codex", by: t.message, detail: t.messageDetail, end: t.collects },
+  { agent: "Antigravity", by: t.command, detail: t.commandDetail, end: t.collects },
+];
+const H = 50;
+---
+<TwoDrawings id={`as-wake-${lang}`} lang={lang} title={t.title} description={t.desc} across={[800, 230]} down={400}>
+  <Fragment slot="across">
+    <path class="mb-dg-line" d="M150 115 H172 M172 39 V191" />
+    <DiagramBox x={8} y={90} w={142} h={H} title={t.you} detail={t.youDetail} main />
+    {ROWS.map((row, i) => {
+      const y = 14 + i * 76;
+      const mid = y + H / 2;
+      return (
+        <g>
+          <DiagramArrow points={[[172, mid], [196, mid]]} />
+          <DiagramArrow points={[[312, mid], [344, mid]]} />
+          <DiagramArrow points={[[560, mid], [592, mid]]} />
+          <DiagramBox x={196} y={y} w={116} h={H} title={row.agent} ink={2} />
+          <DiagramBox x={344} y={y} w={216} h={H} title={row.by} detail={row.detail} />
+          <DiagramBox x={592} y={y} w={200} h={H} title={row.end} ink={3} />
+        </g>
+      );
+    })}
+  </Fragment>
+  <Fragment slot="down">
+    <path class="mb-dg-line" d="M24 60 V337" />
+    <DiagramBox x={8} y={10} w={324} h={H} title={t.you} detail={t.youDetail} main />
+    {ROWS.map((row, i) => {
+      const y = 84 + i * 104;
+      return (
+        <g>
+          <DiagramArrow points={[[24, y + 45], [52, y + 45]]} />
+          <DiagramBox x={52} y={y} w={280} h={90} title={row.agent} detail={[`${row.by} ${row.detail}`, row.end]} ink={2} />
+        </g>
+      );
+    })}
+  </Fragment>
+</TwoDrawings>

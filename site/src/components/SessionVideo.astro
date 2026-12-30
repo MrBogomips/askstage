@@ -26,7 +26,7 @@ const TEXT = {
     href: "https://mrbogomips.github.io/",
     more: "What the video shows, in words",
     steps: [
-      "A store wants one-tap checkout confirmed in under 800 ms, and the fraud check brings it to 820. In the terminal, the user types /askstage deep and asks where the check should run.",
+      "A store wants one-tap checkout confirmed in under 800 ms, and the fraud check brings it to 820. In the terminal, the user types <code>/askstage deep</code> and asks where the check should run.",
       "The agent reads the spec and the code, prepares three questions, and the board opens: the questions on the left, the agent’s page in the center, the chat on the right.",
       "The page draws the payment on a time axis. The user switches from “Check first” to “Check later” and sees the steps move, then clicks the fraud check: its code opens beside the page.",
       "Neither option convinces. In the chat the user asks: “What if we authorize up front, and only capture after the check?” The agent answers and adds the option to the page: 640 ms, with fraud stopped before the charge.",
@@ -43,7 +43,7 @@ const TEXT = {
     href: "https://mrbogomips.github.io/it/",
     more: "Che cosa mostra il video, a parole",
     steps: [
-      "Un e-commerce vuole confermare un pagamento con un tocco in meno di 800 ms, ma il controllo antifrode lo porta a 820. Nel terminale l’utente scrive /askstage deep e chiede dove mettere il controllo.",
+      "Un e-commerce vuole confermare un pagamento con un tocco in meno di 800 ms, ma il controllo antifrode lo porta a 820. Nel terminale l’utente scrive <code>/askstage deep</code> e chiede dove mettere il controllo.",
       "L’agente legge la specifica e il codice, prepara tre domande e la bacheca si apre: a sinistra le domande, al centro la pagina dell’agente, a destra la chat.",
       "La pagina disegna il pagamento su una linea del tempo. L’utente passa da «Controllo prima» a «Controllo dopo» e vede spostarsi i passaggi, poi clicca il controllo antifrode: il codice si apre accanto alla pagina.",
       "Nessuna delle due opzioni convince. In chat l’utente chiede: «E se autorizzassimo subito, completando l’addebito solo dopo il controllo?». L’agente risponde e aggiunge l’opzione alla pagina: 640 ms, con le frodi fermate prima dell’addebito.",
@@ -69,7 +69,7 @@ const poster = await getImage({ src: media.poster, width: 1280, format: "webp" }
 </figure>
 <details>
   <summary>{text.more}</summary>
-  <ol>{text.steps.map((step) => <li>{step}</li>)}</ol>
+  <ol>{text.steps.map((step) => <li set:html={step} />)}</ol>
 </details>
 
 <style>

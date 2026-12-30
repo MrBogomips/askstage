@@ -1,0 +1,76 @@
+---
+// What the plugin adds (install page): one row for each part, built from src/data/plugin-parts.json,
+// the one place that says what each part reads and creates in the project and which others it works with. The figure is the
+// one the theme puts around a Markdown table, so that it scrolls on a phone.
+import { pickLabels } from "@mrbogomips/components";
+import data from "../data/plugin-parts.json";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    part: "Part",
+    what: "What it does",
+    files: "Files in the project",
+    with: "Works with",
+    reads: "Reads",
+    creates: "Creates",
+    updates: "Updates",
+    none: "none",
+    skill: "skill",
+    tool: "tool",
+    module: "The module",
+    hooks: "The hooks",
+  },
+  it: {
+    part: "Parte",
+    what: "Che cosa fa",
+    files: "File nel progetto",
+    with: "Lavora con",
+    reads: "Legge",
+    creates: "Crea",
+    updates: "Aggiorna",
+    none: "nessuno",
+    skill: "skill",
+    tool: "strumento",
+    module: "Il modulo",
+    hooks: "Gli hook",
+  },
+};
+
+const { lang } = Astro.props;
+const t = pickLabels(TEXT, lang, "PluginParts");
+const LISTS = ["reads", "creates", "updates"] as const;
+const rows = Object.entries(data.tools).map(([name, entry]) => ({
+  name,
+  entry,
+  files: LISTS.map((list) => ({ word: t[list], names: entry[list] as string[] })).filter(({ names }) => names.length > 0),
+}));
+---
+
+<figure class="tablebox"><div class="tablebox__scroll" tabindex="0">
+<table>
+  <thead>
+    <tr><th>{t.part}</th><th>{t.what}</th><th>{t.files}</th><th>{t.with}</th></tr>
+  </thead>
+  <tbody>
+    {rows.map(({ name, entry, files }) => (
+      <tr>
+        <td>{entry.kind === "module" || entry.kind === "hooks" ? t[entry.kind] : <><code>{name}</code> ({t[entry.kind as "skill" | "tool"]})</>}</td>
+        <td set:html={entry.what[lang]} />
+        <td>{files.length === 0 ? t.none : files.map(({ word, names }, i) => <>{i > 0 && <br />}{word} {names.map((file, j) => <>{j > 0 && ", "}<code>{file}</code></>)}</>)}</td>
+        <td>{entry.worksWith.map((other, i) => <>{i > 0 && ", "}<code>{other}</code></>)}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+</div></figure>
+
+<style>
+  /* On a phone the table scrolls: the description keeps a readable line. */
+  td:nth-child(2) {
+    min-width: 16rem;
+  }
+</style>

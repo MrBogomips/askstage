@@ -24,7 +24,7 @@ const shared = { formats: ["avif", "webp"], fallbackFormat: "jpg", widths: [780,
 
 <section class="boards" id="boards" aria-labelledby="h-boards" data-boards>
   <div class="wrap">
-    <header class="head"><h2 class="h" id="h-boards">{t.title}</h2><p class="lead">{t.text}</p></header>
+    <header class="head"><h2 class="h" id="h-boards">{t.title}</h2><p class="lead" set:html={t.text} /></header>
     <div class="pick boards__pick js-only" role="group" aria-label={t.choose} data-parity-panel>
       {t.items.map(({ id, tab }, i) => <button type="button" data-board={id} aria-pressed={String(i === 0)}>{tab}</button>)}
     </div>
