@@ -81,7 +81,7 @@ Claude Code may show the tools with a prefix that names the plugin. What you see
 
 In Claude Code, what you send reaches the agent in two ways. The module puts your answers and chat messages in the agent's conversation as soon as you send them; `collect` returns the same events when the agent asks for them. If the module does not run, the agent still receives everything you send the next time it calls `collect`, which it does before finishing.
 
-Above the terminal prompt, the module also lists the asks waiting for you: a line showing the count, followed by one row per ask with its title linked to its board. The hooks apply your [asking rule](#asking-rule); without them, the agent follows it on its own.
+Above the terminal prompt, the module also lists the asks waiting for you: a line showing the count, followed by one row per ask with its title linked to its board. The hooks apply your [asking rule](#asking-rule), which has no effect where they do not run.
 
 ## <a id="check" />Check that it works
 
@@ -103,7 +103,7 @@ AskStage reads two configuration files, both optional. Each must contain a `vers
 
 | Key | Values | Default | Effect |
 |---|---|---|---|
-| `askingRule` | `none`, `always`, `with-references` | `none` | Which of the agent's terminal questions go to AskStage instead; see [the asking rule](#asking-rule). |
+| `askingRule` | `none`, `always`, `with-references` | `none` | In Claude Code, which of the agent's terminal questions go to AskStage instead; see [the asking rule](#asking-rule). |
 | `snapshotFolder` | a path relative to the project folder | `.askstage/snapshots` | Where AskStage writes session records. A path that points outside the project is ignored: if it is in the project's file, the folder in your file applies, otherwise the default. AskStage creates only the default folder; a folder you name must already exist. |
 | `lan` | an address and an optional hostname | not set | Opens the board to other devices on your network. Only your own file can set it; see [Access from your network](/askstage/lan/). |
 
@@ -128,7 +128,9 @@ Claude Code's agent has a built-in way to ask you a question in the terminal. Th
 | `always` | Every terminal question. |
 | `with-references` | A terminal question whose text, header, options, descriptions, or previews contain an `http:` or `https:` address, or a reference to a project file such as `src/retry.ts`, `README.md#Install`, or `app.py:12`. |
 
-The plugin's hooks apply the rule. Without them, the agent follows it on its own. When no board can be shown, the hooks leave every question in the terminal.
+The plugin's hooks apply the rule, so it works in Claude Code. When no board can be shown, they leave every question in the terminal.
+
+In Codex and Antigravity, which do not run these hooks, `askingRule` has no effect: the agent is not told which value you chose. Tell it yourself which questions to ask on AskStage, for example in the agent's instructions file. AskStage does not check that the agent does so.
 
 ## <a id="update" />Update
 

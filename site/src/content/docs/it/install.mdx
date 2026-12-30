@@ -81,7 +81,7 @@ Claude Code può mostrare gli strumenti con un prefisso che indica il plugin. Ci
 
 In Claude Code ciò che invii arriva all'agente in due modi. Il modulo porta le risposte e i messaggi di chat nella conversazione dell'agente appena li invii; `collect` restituisce gli stessi eventi quando l'agente li chiede. Se il modulo non è in esecuzione, l'agente riceve comunque ciò che invii alla successiva chiamata di `collect`, che fa prima di concludere.
 
-Nel terminale il modulo mostra anche, sopra il prompt, l'elenco delle richieste in attesa: una riga con il conteggio totale, seguita da una riga per ciascuna richiesta con il titolo collegato alla rispettiva bacheca. Gli hook applicano la [regola delle domande](#asking-rule); senza di loro l'agente la segue da sé.
+Nel terminale il modulo mostra anche, sopra il prompt, l'elenco delle richieste in attesa: una riga con il conteggio totale, seguita da una riga per ciascuna richiesta con il titolo collegato alla rispettiva bacheca. Gli hook applicano la [regola delle domande](#asking-rule), che non ha effetto dove non sono in esecuzione.
 
 ## <a id="check" />Verificare il funzionamento
 
@@ -103,7 +103,7 @@ AskStage legge due file di configurazione, entrambi facoltativi. Ciascuno deve c
 
 | Chiave | Valori | Predefinito | Effetto |
 |---|---|---|---|
-| `askingRule` | `none`, `always`, `with-references` | `none` | Stabilisce quali domande dell'agente destinate al terminale passano ad AskStage: vedi [la regola delle domande](#asking-rule). |
+| `askingRule` | `none`, `always`, `with-references` | `none` | In Claude Code, stabilisce quali domande dell'agente destinate al terminale passano ad AskStage: vedi [la regola delle domande](#asking-rule). |
 | `snapshotFolder` | un percorso relativo alla cartella del progetto | `.askstage/snapshots` | Cartella in cui AskStage salva i resoconti di una sessione. Un percorso che esce dal progetto viene ignorato: se è nel file del progetto vale la cartella del tuo file personale, altrimenti quella predefinita. AskStage crea solo la cartella predefinita: qualsiasi altra cartella deve già esistere. |
 | `lan` | un indirizzo e un nome host facoltativo | non impostato | Apre la bacheca agli altri dispositivi della rete. Solo il file personale può impostare questa chiave: vedi [Accesso dalla tua rete](/askstage/it/lan/). |
 
@@ -128,7 +128,9 @@ L'agente di Claude Code ha un modo integrato per farti domande nel terminale. La
 | `always` | Tutte le domande destinate al terminale. |
 | `with-references` | Ogni domanda destinata al terminale che contiene, nel testo, nell'intestazione, nelle opzioni, nelle descrizioni o nelle anteprime, un indirizzo `http:` o `https:` oppure un riferimento a un file del progetto come `src/retry.ts`, `README.md#Install` o `app.py:12`. |
 
-Gli hook del plugin applicano la regola; in loro assenza, l'agente la segue da solo. Quando non è possibile mostrare alcuna bacheca, gli hook lasciano tutte le domande nel terminale.
+Sono gli hook del plugin ad applicare la regola, che quindi funziona in Claude Code. Quando non è possibile mostrare alcuna bacheca, lasciano tutte le domande nel terminale.
+
+In Codex e Antigravity, che non eseguono questi hook, `askingRule` non ha effetto: l'agente non viene a sapere quale valore hai scelto. Digli tu quali domande porre su AskStage, per esempio nel suo file di istruzioni. AskStage non controlla che lo faccia.
 
 ## <a id="update" />Aggiornare
 
