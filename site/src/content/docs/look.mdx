@@ -42,7 +42,7 @@ Drag the divider between two areas, or Tab to it and press Left or Right (16 px 
 
 ### <a id="collapse" />Folding the list and the chat
 
-**Collapse the question list** and **Collapse the chat**, at the top of each column, fold each column to a narrow rail. In a narrow window, the board also folds them for you while you read a file beside a question and restores them when you close the file.
+**Collapse the question list** and **Collapse the chat**, at the top of each column, fold each column to a narrow rail. While you read a file beside a question, the board also folds them for you when the window is not wide enough: the chat below 1,600 px, the list below 1,280 px (or below 1,600 px if you reopen the chat). It restores them when you close the file. A column you fold or unfold by hand in the meantime stays as you left it.
 
 ### <a id="narrow" />Narrow and short windows
 
@@ -60,19 +60,20 @@ A thin line across the foot of the board says where you reached it ("127.0.0.1 �
 
 ## <a id="progress" />Progress and its marks
 
-The header shows your progress: the count ("3 of 8 sent"), a meter with one segment for each question and counts for the remaining states ("2 ready · 1 open"). Click a segment to go to its question. **What the marks mean**, in the [Help menu](/askstage/closing-and-feedback/#help), opens the legend:
+The header shows your progress: the count ("3 of 8 sent"), a meter with one segment for each question and counts for the remaining states ("2 ready · 1 open"). Click a segment to go to its question. With more than 16 questions, the meter becomes a single bar that you cannot click. **What the marks mean**, in the [Help menu](/askstage/closing-and-feedback/#help), opens the legend:
 
 | State | Segment | Meaning |
 |---|---|---|
 | Sent | full block | Your agent has it. A sent answer is final. |
 | Ready to send | hollow block | Answered here, not sent yet. |
+| Ready · changed | none, in the list only | The page changed the answer after you read its value. Read it again before you send. |
 | Open | bare track | Waiting for your answer. |
 | Not answered | bare track | The session closed before it was answered. |
 | Postponed | two bars | Set aside. You can still answer it in this session. |
 | Declined | dash | You chose not to answer it. |
 | Change asked | none | The agent is rewriting the page. The question keeps its state. |
 
-A shape never stands alone: the list also shows each state in words.
+A shape never stands alone: the list also shows each state in words, except for an open question, which shows only its title.
 
 ## <a id="view" />The View menu
 
@@ -122,7 +123,7 @@ AskStage reads these files when a board opens or reloads, and never writes to th
 | | `space-1` to `space-6` | `0px` up to one and a half times the default. The defaults are `4px`, `8px`, `12px`, `16px`, `20px`, `24px`; the maxima `6px`, `12px`, `18px`, `24px`, `30px`, `36px` |
 | | `animation` | `on` or `off` |
 | `dark`, `light` | `ground`, `surface`, `line`, `edge`, `text`, `body`, `muted`, `warn`, `ink-1`, `on-ink` | `#RGB` or `#RRGGBB` |
-| `themes` | Up to 8 themes of your own, after the five presets | A name of 1 to 24 letters, digits, spaces and `-`, holding `dark` and `light` colours as above |
+| `themes` | Up to 8 themes of your own, after the five presets | A name of 1 to 24 letters, digits, spaces and `-`, starting with a letter, not ending with a space and different from the presets' names, holding `dark` and `light` colours as above |
 
 ### <a id="token-errors" />When a token file has a problem
 
@@ -144,4 +145,4 @@ If a value is out of range, AskStage falls back to its default and reports it in
 
 ## <a id="animation" />Animation
 
-When you open your first board of the day, an opening screen appears for about two and a half seconds; press any key or click to dismiss it. Animation is disabled when your system requests reduced motion, when a token file sets `"animation": "off"` or when you turn it off in the **View** menu. The first two take precedence over the menu switch.
+When you open your first board of the day, an opening screen appears for about two and a half seconds; press any key or click to dismiss it. AskStage keeps the time it was last shown in `state.json`, beside `preferences.json`: if you delete that file, the screen appears again on the next board. Animation is disabled when your system requests reduced motion, when a token file sets `"animation": "off"` or when you turn it off in the **View** menu. The first two take precedence over the menu switch.

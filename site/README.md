@@ -40,6 +40,8 @@ pnpm exec mrbogomips-seo check:previews dist --site askstage
 
 The drawings of the documentation pages are Astro components in `src/components/`, on the shared diagram components (`DiagramBox`, `DiagramArrow`). Each is drawn twice inside `TwoDrawings.astro`: across for a wide screen, and down, 340 wide, for a phone, where the labels keep their size.
 
+What the plugin adds (`/install/#what-it-adds`) is one table, built by `src/components/PluginParts.astro` from `src/data/plugin-parts.json`: for each part, what it does in both languages, the files it reads, creates and updates, and the parts it works with. Change the data when a tool, the skill, the module or a hook changes. `docs-check.json` holds the settings of the documentation check of the site kit.
+
 ## Writing a page
 
 A page is an MDX file under `src/content/docs/` with a `title` and a `description` of 70 to 160 characters. The title, with the " · AskStage" suffix the site adds, is 30 to 60 characters: at most 49 for the title itself. The home page's title is built from the site's value proposition instead, so the limit does not apply to `index.mdx`. Every page has an Italian twin with the same file name under `it/`, except `404.md`: the Italian 404 falls back to the English page. Do not add `it/404.md`: it gives the page a language link to an English `/404/` page that does not exist, and the checks fail.

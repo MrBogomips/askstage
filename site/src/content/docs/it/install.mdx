@@ -3,7 +3,10 @@ title: "Installare in Claude Code, Codex e Antigravity"
 description: "Requisiti, installazione del plugin AskStage in Claude Code, Codex e Antigravity CLI, verifica del funzionamento, impostazioni, aggiornamento e rimozione."
 ---
 
-AskStage è un unico plugin per Claude Code, Codex e Antigravity CLI. Una volta installato, l'agente può farti domande su una bacheca in ogni sessione, senza altro da installare o avviare.
+import PluginParts from "../../../components/PluginParts.astro";
+import WakeUps from "../../../components/WakeUps.astro";
+
+AskStage è un unico plugin per Claude Code, Codex e Antigravity CLI. Una volta installato, scrivi `/askstage` (`$askstage` in Codex) in una sessione qualsiasi e l'agente ti fa le sue domande su una bacheca. Non c'è altro da installare.
 
 ## <a id="requirements" />Requisiti
 
@@ -14,7 +17,7 @@ AskStage è un unico plugin per Claude Code, Codex e Antigravity CLI. Una volta 
 | macOS, Linux o Windows tramite WSL | Le piattaforme supportate da AskStage. |
 | Un browser sullo stesso computer | La bacheca si apre nel browser predefinito. AskStage lo avvia con `open` su macOS, con `wslview` o `explorer.exe` in WSL e con `xdg-open` su Linux se è presente un display. Se la variabile d'ambiente `BROWSER` è impostata, AskStage esegue invece quel comando: indicane il percorso completo o un nome presente nelle cartelle assolute del `PATH` fuori dal progetto. |
 
-AskStage non apre una bacheca quando l'agente gira via SSH, in un codespace di GitHub o in un container (anche con `BROWSER` impostata), oppure su una macchina di CI in cui `BROWSER` non è impostata. In quel caso AskStage segnala all'agente che non è possibile mostrare alcuna bacheca, indicando la variabile o il file che ha determinato la scelta, e l'agente ti fa la domanda in un altro modo.
+AskStage non apre una bacheca quando l'agente gira via SSH, in un codespace di GitHub o in un container (anche con `BROWSER` impostata), oppure su una macchina di CI in cui `BROWSER` non è impostata. In quel caso AskStage segnala all'agente che non è possibile mostrare alcuna bacheca, indicando la variabile o il file che ha determinato la scelta, e l'agente ti fa la domanda in un altro modo. Lo stesso accade quando AskStage non trova un modo per avviare un browser: `BROWSER` contiene un percorso relativo o un comando che non è nel tuo `PATH`, su Linux mancano sia `BROWSER` sia uno schermo (`DISPLAY` o `WAYLAND_DISPLAY`), oppure manca il comando che apre il browser.
 
 AskStage non invia richieste di rete per conto proprio e non richiede account, chiavi o servizi.
 
@@ -64,26 +67,34 @@ Quando invii le risposte o scrivi in chat, l'agente si sveglia, legge ciò che h
 - **In Codex** compare nella sessione un breve messaggio di AskStage, che avvisa che ci sono novità sulla bacheca. Il messaggio non contiene ciò che hai scritto: è l'agente a raccoglierlo.
 - **In Antigravity** l'agente lascia in esecuzione in background un piccolo comando finché la bacheca è aperta. Quando il comando termina, l'agente si sveglia. Lascialo in esecuzione.
 
+<WakeUps lang="it" />
+
 Restano solo in Claude Code la [regola delle domande](#asking-rule) applicata dagli hook e l'elenco delle richieste aperte sopra il prompt. Codex chiede di approvare gli strumenti di AskStage la prima volta, salvo che le tue impostazioni li consentano già.
 
 ## <a id="what-it-adds" />Che cosa aggiunge il plugin
 
-- **Cinque strumenti per l'agente**: `ask`, `update`, `collect`, `fetch` e `snapshot`. Claude Code può mostrarli con un prefisso che indica il plugin.
-- **Una skill** che avvii con `/askstage`: indica all'agente come scrivere le pagine di domande e condurre una sessione, con cinque pagine di esempio da cui copiare.
-- **Un modulo e alcuni hook che Claude Code carica con il plugin**: non serve installare altro. Il modulo porta le risposte e i messaggi di chat nella conversazione dell'agente appena li invii e, nel terminale, mostra sopra il prompt l'elenco delle richieste in attesa: una riga con il conteggio totale, seguita da una riga per ciascuna richiesta con il titolo collegato alla rispettiva bacheca. Se il modulo non è in esecuzione, l'agente riceve comunque ciò che invii al controllo successivo e raccoglie le risposte prima di concludere. Gli hook applicano la [regola delle domande](#asking-rule); senza di loro l'agente la segue da sé.
+Il plugin aggiunge una skill, cinque strumenti per l'agente, un modulo e alcuni hook. Il modulo e gli hook sono per Claude Code, che li carica con il plugin.
+
+<PluginParts lang="it" />
+
+Claude Code può mostrare gli strumenti con un prefisso che indica il plugin. Ciò che ne vedi sulla bacheca ha le sue pagine: [domande, pagine e link](/askstage/it/page-authors/#ask), [la chat e la riga di attività](/askstage/it/chat/), [chiusura e feedback](/askstage/it/closing-and-feedback/).
+
+In Claude Code ciò che invii arriva all'agente in due modi. Il modulo porta le risposte e i messaggi di chat nella conversazione dell'agente appena li invii; `collect` restituisce gli stessi eventi quando l'agente li chiede. Se il modulo non è in esecuzione, l'agente riceve comunque ciò che invii alla successiva chiamata di `collect`, che fa prima di concludere.
+
+Nel terminale il modulo mostra anche, sopra il prompt, l'elenco delle richieste in attesa: una riga con il conteggio totale, seguita da una riga per ciascuna richiesta con il titolo collegato alla rispettiva bacheca. Gli hook applicano la [regola delle domande](#asking-rule); senza di loro l'agente la segue da sé.
 
 ## <a id="check" />Verificare il funzionamento
 
 1. Avvia l'agente in una cartella di progetto.
 2. Esegui `/mcp` e cerca il server `askstage`. Dovrebbe risultare connesso ed elencare cinque strumenti.
-3. Chiedi all'agente di farti una domanda di prova su AskStage.
+3. Scrivi `/askstage fammi una domanda di prova` (in Codex, `$askstage fammi una domanda di prova`).
 4. Il browser apre una scheda con la bacheca. Rispondi alla domanda, premi **Review and send** (rivedi e invia) nell'intestazione e invia dalla revisione: l'agente riceve la risposta.
 
 Se il server non elenca alcuno strumento, Node.js manca o è troppo vecchio: vedi [Risoluzione dei problemi](#troubleshooting).
 
 ## <a id="settings" />Impostazioni
 
-AskStage legge due file di configurazione, entrambi facoltativi. Ciascuno deve contenere `"version": "1.0"`.
+AskStage legge due file di configurazione, entrambi facoltativi. Ciascuno deve contenere una `version`: `"1.0"` o qualsiasi altra `"1.x"`.
 
 | File | Dove | Vale per |
 |---|---|---|
@@ -93,10 +104,13 @@ AskStage legge due file di configurazione, entrambi facoltativi. Ciascuno deve c
 | Chiave | Valori | Predefinito | Effetto |
 |---|---|---|---|
 | `askingRule` | `none`, `always`, `with-references` | `none` | Stabilisce quali domande dell'agente destinate al terminale passano ad AskStage: vedi [la regola delle domande](#asking-rule). |
-| `snapshotFolder` | un percorso relativo alla cartella del progetto | `.askstage/snapshots` | Cartella in cui AskStage salva i resoconti di una sessione. Se il percorso esce dal progetto, viene usato quello predefinito. AskStage crea solo la cartella predefinita: qualsiasi altra cartella deve già esistere. |
+| `snapshotFolder` | un percorso relativo alla cartella del progetto | `.askstage/snapshots` | Cartella in cui AskStage salva i resoconti di una sessione. Un percorso che esce dal progetto viene ignorato: se è nel file del progetto vale la cartella del tuo file personale, altrimenti quella predefinita. AskStage crea solo la cartella predefinita: qualsiasi altra cartella deve già esistere. |
 | `lan` | un indirizzo e un nome host facoltativo | non impostato | Apre la bacheca agli altri dispositivi della rete. Solo il file personale può impostare questa chiave: vedi [Accesso dalla tua rete](/askstage/it/lan/). |
 
-Se un file non rispetta queste regole, non viene applicato e AskStage ne scrive il motivo nella [diagnostica](#diagnostics).
+Quando un file ha un problema, AskStage ne scrive il motivo nella [diagnostica](#diagnostics). Quanto viene ignorato dipende dal problema:
+
+- **L'intero file**, quando non si riesce a leggerlo, non è JSON valido, non ha una `version` supportata oppure assegna a una delle chiavi qui sopra un valore del tipo sbagliato o non compreso tra quelli ammessi.
+- **Solo quella chiave**, quando la chiave è sconosciuta, `snapshotFolder` esce dal progetto, oppure `lan` è nel file del progetto o contiene un indirizzo o un nome host inutilizzabile.
 
 ```json
 { "version": "1.0", "askingRule": "with-references" }
@@ -112,9 +126,9 @@ L'agente di Claude Code ha un modo integrato per farti domande nel terminale. La
 |---|---|
 | `none` | Nessuna domanda: l'agente decide dove porre ciascuna domanda in base a quanto è difficile da afferrare. |
 | `always` | Tutte le domande destinate al terminale. |
-| `with-references` | Ogni domanda destinata al terminale che contiene, nel testo, nelle opzioni o nelle descrizioni, un indirizzo `http:` o `https:` oppure un riferimento a un file del progetto come `src/retry.ts`, `README.md#Install` o `app.py:12`. |
+| `with-references` | Ogni domanda destinata al terminale che contiene, nel testo, nell'intestazione, nelle opzioni, nelle descrizioni o nelle anteprime, un indirizzo `http:` o `https:` oppure un riferimento a un file del progetto come `src/retry.ts`, `README.md#Install` o `app.py:12`. |
 
-Gli hook del plugin applicano la regola; in loro assenza, l'agente la segue da solo.
+Gli hook del plugin applicano la regola; in loro assenza, l'agente la segue da solo. Quando non è possibile mostrare alcuna bacheca, gli hook lasciano tutte le domande nel terminale.
 
 ## <a id="update" />Aggiornare
 
@@ -155,6 +169,7 @@ La rimozione del plugin lascia i file seguenti, che puoi cancellare a mano:
 |---|---|---|
 | Il server di AskStage non elenca alcuno strumento e le sue istruzioni riportano "AskStage cannot start: Node 24.22.1 or later was not found on PATH" (o "is needed on PATH; found …") | Node.js manca o è precedente alla versione 24.22.1 | Installa Node.js 24.22.1 o successivo in modo che il comando `node` nel `PATH` punti a questa versione, poi riavvia la sessione o riconnetti AskStage in `/mcp`. |
 | L'agente segnala che non è possibile mostrare alcuna bacheca | L'agente gira via SSH, in un codespace, in un container o su CI senza `BROWSER` | Esegui l'agente sul computer in cui si trova il browser. |
+| L'agente segnala che non è possibile mostrare alcuna bacheca e indica `BROWSER`, `DISPLAY` o un comando che non è nel `PATH` | AskStage non ha trovato un modo per avviare un browser su questa macchina | Imposta `BROWSER` sul percorso completo del tuo browser, o sul nome di un comando presente nel tuo `PATH`, poi riavvia l'agente. |
 | Non si apre alcuna scheda del browser, ma l'agente ha ricevuto il link della bacheca | Non è stato possibile avviare il browser | Apri il link della bacheca dalla conversazione. |
 | Una scheda mostra "This link has been used" | Il link di avvio con cui è stato aperto il browser consente un solo accesso entro un minuto: il minuto è scaduto, un link di avvio più recente lo ha sostituito oppure non è un link emesso da AskStage | Apri la bacheca dal link nella conversazione o nel terminale. |
 | L'agente dice che AskStage richiede una versione più recente di Claude Code | La versione di Claude Code è precedente alla 2.1.311, quindi AskStage non ha creato alcuna bacheca | Aggiorna Claude Code, poi riavvialo. |

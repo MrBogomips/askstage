@@ -21,9 +21,16 @@ Per preparare una bacheca l'agente impiega più tempo che per una domanda nel te
 | Un documento o un piano da approvare o rimandare indietro con commenti | Bacheca |
 | Una decisione di cui vuoi discutere prima di prenderla | Bacheca |
 
+Una bacheca costa anche più token. I costi sono due:
+
+- **Finché il plugin è installato**, ogni chiamata dell'agente al modello porta circa 3.500 token di input in più, che ti faccia una domanda o no: descrivono gli strumenti e la skill di AskStage.
+- **Per ogni richiesta**, l'agente impiega circa quattro turni in più rispetto a una domanda nel terminale, e di più quando scrive una pagina. Nelle misure una richiesta è costata meno di 0,20 USD; nel terminale, da 0,01 a 0,02 USD.
+
+Sono ordini di grandezza, misurati in Claude Code a dicembre 2026 e in parte aggiornati poi con una stima; una sessione `deep` costa di più. [Le misure](https://github.com/MrBogomips/askstage/blob/main/docs/benchmark.md) riportano le cifre e il metodo.
+
 ## <a id="level" />Scegliere il livello
 
-Il livello indica quanto l'agente prepara prima di chiedere. Scrivilo per primo, subito dopo `/askstage`. Ecco la stessa richiesta ai tre livelli:
+Il livello indica quanto l'agente prepara prima di chiedere. Scrivilo per primo, subito dopo [`/askstage`](/askstage/it/install/#what-it-adds). Ecco la stessa richiesta ai tre livelli:
 
 ```text
 /askstage essential dove va il controllo antifrode nel checkout con un tocco?

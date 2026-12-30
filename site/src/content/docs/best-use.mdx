@@ -21,9 +21,16 @@ A board takes the agent longer to prepare than a question in the terminal. Use i
 | A document or a plan to approve or send back with comments | Board |
 | A decision you want to discuss before you make it | Board |
 
+A board also costs more tokens. There are two costs:
+
+- **While the plugin is installed**, every call the agent makes to its model carries about 3,500 more input tokens, whether it asks you something or not: they describe AskStage's tools and skill.
+- **For each ask**, the agent takes about four more turns than for a question in the terminal, and more when it writes a page. In the measurements an ask cost less than 0.20 USD, against 0.01 to 0.02 USD in the terminal.
+
+These are orders of magnitude, measured in Claude Code in December 2026 and partly updated since by estimate; a `deep` session costs more. [The measurements](https://github.com/MrBogomips/askstage/blob/main/docs/benchmark.md) give the figures and the method.
+
 ## <a id="level" />Choose the level
 
-The level says how much the agent prepares before it asks. Put it first, right after `/askstage`. Here is the same request at the three levels:
+The level says how much the agent prepares before it asks. Put it first, right after [`/askstage`](/askstage/install/#what-it-adds). Here is the same request at the three levels:
 
 ```text
 /askstage essential where does the risk check run in one-tap checkout?

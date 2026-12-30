@@ -1,0 +1,90 @@
+---
+// How a page fits in (writing pages): the seven steps of the list above it, by the same numbers,
+// between the agent, the board, the page and the user; Send, the hot edge, is the user's alone.
+import DiagramArrow from "@mrbogomips/components/DiagramArrow.astro";
+import DiagramBox from "@mrbogomips/components/DiagramBox.astro";
+import { pickLabels } from "@mrbogomips/components";
+import TwoDrawings from "./TwoDrawings.astro";
+
+interface Props {
+  lang: "en" | "it";
+}
+
+const TEXT = {
+  en: {
+    title: "From the page file to the answer the agent receives",
+    desc: "1: the agent writes the page file. 2: it calls ask, and the board reads the file. 3: when the user selects a question, the board loads the page in a sandboxed frame. 4: the page says ready and the board replies with state. 5: the user confirms an answer on the page, which hands it to the board with answer. 6: the user opens the review on the board and presses Send. 7: the agent calls collect and receives the sent answers.",
+    agent: "Agent",
+    board: "Board",
+    page: "Page",
+    user: "User",
+    writes: "writes the page file",
+    ask: "ask: questions, pages",
+    loads: "loads the page",
+    ready: "ready",
+    state: "state",
+    confirms: "confirms",
+    answer: "answer (a draft)",
+    send: "review, then Send",
+    collect: "collect",
+    sent: "the sent answers",
+    steps: ["Agent: writes the page file", "Agent to board: ask", "Board: loads the page in its frame", "Page: ready. Board: state", "User confirms, page posts answer", "User: review, then Send", "Agent: collect, gets the answers"],
+  },
+  it: {
+    title: "Dal file della pagina alla risposta che riceve l’agente",
+    desc: "1: l’agente scrive il file della pagina. 2: chiama ask, e la bacheca legge il file. 3: quando l’utente seleziona una domanda, la bacheca carica la pagina in un riquadro isolato. 4: la pagina dice ready e la bacheca risponde con state. 5: l’utente conferma una risposta sulla pagina, che la consegna alla bacheca con answer. 6: l’utente apre la revisione sulla bacheca e preme Send. 7: l’agente chiama collect e riceve le risposte inviate.",
+    agent: "Agente",
+    board: "Bacheca",
+    page: "Pagina",
+    user: "Utente",
+    writes: "scrive il file della pagina",
+    ask: "ask: domande, pagine",
+    loads: "carica la pagina",
+    ready: "ready",
+    state: "state",
+    confirms: "conferma",
+    answer: "answer (una bozza)",
+    send: "revisione, poi Send",
+    collect: "collect",
+    sent: "le risposte inviate",
+    steps: ["Agente: scrive il file della pagina", "Dall’agente alla bacheca: ask", "Bacheca: carica la pagina", "Pagina: ready. Bacheca: state", "L’utente conferma, la pagina invia answer", "Utente: revisione, poi Send", "Agente: collect, riceve le risposte"],
+  },
+};
+
+const { lang } = Astro.props;
+const t = pickLabels(TEXT, lang, "PageRoundTrip");
+const X = { agent: 70, board: 300, page: 510, user: 700 };
+const MESSAGES: readonly { from: number; to: number; y: number; text: string; dashed?: boolean; hot?: boolean; at?: number }[] = [
+  { from: X.agent, to: X.board, y: 136, text: `2 · ${t.ask}` },
+  { from: X.board, to: X.page, y: 172, text: `3 · ${t.loads}` },
+  { from: X.page, to: X.board, y: 208, text: `4 · ${t.ready}` },
+  { from: X.board, to: X.page, y: 242, text: `4 · ${t.state}`, dashed: true },
+  { from: X.user, to: X.page, y: 278, text: `5 · ${t.confirms}` },
+  { from: X.page, to: X.board, y: 312, text: `5 · ${t.answer}` },
+  { from: X.user, to: X.board, y: 352, text: `6 · ${t.send}`, hot: true, at: 605 },
+  { from: X.agent, to: X.board, y: 390, text: `7 · ${t.collect}` },
+  { from: X.board, to: X.agent, y: 424, text: t.sent, dashed: true },
+];
+---
+<TwoDrawings id={`as-round-${lang}`} lang={lang} title={t.title} description={t.desc} across={[770, 446]} down={452}>
+  <Fragment slot="across">
+    {Object.values(X).map((x) => <path class="mb-dg-lifeline" d={`M${x} 56 V436`} />)}
+    <DiagramBox x={X.agent - 55} y={12} w={110} h={44} title={t.agent} ink={2} />
+    <DiagramBox x={X.board - 55} y={12} w={110} h={44} title={t.board} main />
+    <DiagramBox x={X.page - 55} y={12} w={110} h={44} title={t.page} ink={3} />
+    <DiagramBox x={X.user - 55} y={12} w={110} h={44} title={t.user} ink={2} />
+    <circle class="mb-dg-dot" cx={X.agent} cy="94" r="5" />
+    <text class="mb-dg-label" x={X.agent + 14} y="98">{`1 · ${t.writes}`}</text>
+    {MESSAGES.map((m) => (
+      <DiagramArrow points={[[m.from, m.y], [m.to, m.y]]} dashed={m.dashed} hot={m.hot} label={{ x: m.at ?? (m.from + m.to) / 2, y: m.y - 8, text: m.text }} />
+    ))}
+  </Fragment>
+  <Fragment slot="down">
+    {t.steps.map((step, i) => (
+      <g>
+        {i > 0 && <DiagramArrow points={[[170, i * 63 - 9], [170, i * 63 + 10]]} hot={i === 5} />}
+        <DiagramBox x={10} y={10 + i * 63} w={320} h={44} code={String(i + 1)} title={step} ink={i === 4 || i === 5 ? 1 : 2} />
+      </g>
+    ))}
+  </Fragment>
+</TwoDrawings>

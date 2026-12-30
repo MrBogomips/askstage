@@ -1,0 +1,92 @@
+{
+  "tools": {
+    "askstage": {
+      "kind": "skill",
+      "what": {
+        "en": "Tells the agent how to write question pages and run a session, with five example pages to copy from. You start it with <code>/askstage</code>, or <code>$askstage</code> in Codex.",
+        "it": "Indica all'agente come scrivere le pagine di domande e condurre una sessione, con cinque pagine di esempio da cui copiare. La avvii con <code>/askstage</code>, o con <code>$askstage</code> in Codex."
+      },
+      "reads": [],
+      "creates": [".askstage/pages/"],
+      "updates": [],
+      "worksWith": ["ask", "update", "collect", "fetch", "snapshot"]
+    },
+    "ask": {
+      "kind": "tool",
+      "what": {
+        "en": "Reads the page files the agent wrote, creates the board with its questions, and opens it in your browser. The first ask in a project also creates the folders for records and pictures.",
+        "it": "Legge i file delle pagine scritti dall'agente, crea la bacheca con le sue domande e la apre nel browser. La prima richiesta in un progetto crea anche le cartelle per i resoconti e le immagini."
+      },
+      "reads": [".askstage/pages/"],
+      "creates": [".askstage/snapshots/", ".askstage/media/", ".askstage/.gitignore"],
+      "updates": [],
+      "worksWith": ["collect"]
+    },
+    "update": {
+      "kind": "tool",
+      "what": {
+        "en": "Changes an open ask. It has ten actions: add, change or delete a question; declare a page again after a rewrite; replace the links; record an answer you gave in the terminal; reply in the chat; set the activity line; close the ask; hand you a drafted Issue about AskStage. The actions of one call are applied all or none.",
+        "it": "Modifica una richiesta aperta. Ha dieci azioni: aggiungere, modificare o eliminare una domanda; dichiarare di nuovo una pagina dopo una riscrittura; sostituire i link; registrare una risposta che hai dato nel terminale; rispondere in chat; impostare la riga di attività; chiudere la richiesta; consegnarti la bozza di una Issue su AskStage. Le azioni di una chiamata sono applicate tutte o nessuna."
+      },
+      "reads": [".askstage/pages/"],
+      "creates": [],
+      "updates": [],
+      "worksWith": ["ask"]
+    },
+    "collect": {
+      "kind": "tool",
+      "what": {
+        "en": "Returns what you did on the board after a given point: answers sent, questions declined or postponed, notes, chat messages, closing.",
+        "it": "Restituisce ciò che hai fatto sulla bacheca da un certo punto in poi: risposte inviate, domande declinate o rimandate, note, messaggi di chat, chiusura."
+      },
+      "reads": [],
+      "creates": [],
+      "updates": [],
+      "worksWith": ["ask"]
+    },
+    "fetch": {
+      "kind": "tool",
+      "what": {
+        "en": "Returns one question as it is now: its text, its state, and its answer if you sent one. It never returns an unsent answer.",
+        "it": "Restituisce una domanda così com'è ora: il testo, lo stato e la risposta, se l'hai inviata. Non restituisce mai una risposta non inviata."
+      },
+      "reads": [],
+      "creates": [],
+      "updates": [],
+      "worksWith": ["ask"]
+    },
+    "snapshot": {
+      "kind": "tool",
+      "what": {
+        "en": "Saves a record of the ask as a JSON file, with the questions, the answers sent and the chat, and returns its path.",
+        "it": "Salva un resoconto della richiesta in un file JSON, con le domande, le risposte inviate e la chat, e ne restituisce il percorso."
+      },
+      "reads": [],
+      "creates": [".askstage/snapshots/"],
+      "updates": [],
+      "worksWith": ["ask"]
+    },
+    "module": {
+      "kind": "module",
+      "what": {
+        "en": "Claude Code only. Brings what you send into the agent's conversation, and lists the asks waiting for you above the prompt.",
+        "it": "Solo in Claude Code. Porta ciò che invii nella conversazione dell'agente ed elenca sopra il prompt le richieste in attesa."
+      },
+      "reads": [],
+      "creates": [],
+      "updates": [],
+      "worksWith": ["collect"]
+    },
+    "hooks": {
+      "kind": "hooks",
+      "what": {
+        "en": "Claude Code only. Apply the asking rule, record which agent made each call, show you the board's link after an ask, and give a subagent that is about to stop what it has not received yet.",
+        "it": "Solo in Claude Code. Applicano la regola delle domande, registrano quale agente ha fatto ciascuna chiamata, ti mostrano il link della bacheca dopo una richiesta e consegnano a un subagente che sta per fermarsi ciò che non ha ancora ricevuto."
+      },
+      "reads": [],
+      "creates": [],
+      "updates": [],
+      "worksWith": ["ask"]
+    }
+  }
+}

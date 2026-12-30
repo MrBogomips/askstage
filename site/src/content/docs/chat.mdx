@@ -16,6 +16,7 @@ The "Chat with the agent" column shows the agent's status, a single thread for t
 - **Enter** sends a message; **Shift+Enter** starts a new line.
 - Messages can be up to 2,000 characters long.
 - Drag the divider beside the column to resize it ([Area widths](/askstage/look/#widths)), or hide the column with **Collapse the chat**.
+- The column shows the latest 50 messages of the thread.
 
 ## <a id="messages" />Writing to the agent
 
@@ -56,12 +57,13 @@ The thread shows the agent's reason under "Agent · closed the session", and the
 
 ## <a id="problems" />When a message is not sent
 
-The chat box shows "Not sent:" followed by the reason and keeps your text. Fix the cause and send it again.
+If your text holds invisible or direction-control characters, often picked up when copying and pasting, **Send** does nothing and a line under the box says "Holds a character that does not show", names the characters and ends with "Remove it to send." Delete them, or type the words again.
+
+In the other cases the chat box shows "Not sent:" followed by the reason and keeps your text. Fix the cause and send it again.
 
 | Reason shown | What to do |
 |---|---|
 | the session is closed | Write to the agent in the terminal. |
-| the text holds characters that AskStage does not accept | Remove invisible or direction-control characters, often picked up when copying and pasting. |
 | that question is not in this session any more | Remove the question reference and send the message to the whole board. |
 | that question has changed since you chose it | Read the new wording, then ask again if you still need a change. |
 | the connection to the session is lost | Wait for the board to reconnect, then send it again. |

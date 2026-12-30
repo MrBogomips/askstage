@@ -12,7 +12,7 @@ This is a whole session in under two minutes, from the request to the closing sc
 
 <SessionVideo lang="en" />
 
-You need the plugin [installed](/askstage/install/) and a project open in your agent: Claude Code, Codex or Antigravity. Type `/askstage` (`$askstage` in Codex), then say what you want to decide:
+You need the plugin [installed](/askstage/install/) and a project open in your agent: Claude Code, Codex or Antigravity. Type [`/askstage`](/askstage/install/#what-it-adds) (`$askstage` in Codex), then say what you want to decide:
 
 ```text frame="terminal" wrap
 > /askstage plan the 3.0 release with me: put the epics on a timeline against the team's capacity, show the dependencies, and let me choose what ships
@@ -22,6 +22,12 @@ You need the plugin [installed](/askstage/install/) and a project open in your a
 ```
 
 The agent's wording varies. Keep the link, and do not share it: it reopens the board and carries your board's token.
+
+Three words come back throughout these pages:
+
+- An **ask** is the set of questions the agent sends you in one go.
+- The **board** is the browser tab where you answer them. Each ask has its own.
+- The **session**, on the board, is the life of the ask (your agent's session is another thing, and can hold several asks). It starts when the board is created and ends when you or the agent closes it, or when the ask is discarded.
 
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="lazy" class="light:sl-hidden" src={roadmapDark} alt="The board for that prompt, dark theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
 <Picture formats={["avif", "webp"]} fallbackFormat="jpg" loading="lazy" class="dark:sl-hidden" src={roadmapLight} alt="The board for that prompt, light theme: three questions on the left, a roadmap page with epics on a timeline and a capacity meter of 37 of 42 weeks in the middle, and the chat with the agent on the right" widths={[960, 1440]} sizes="(min-width: 72rem) 768px, 100vw" />
@@ -59,7 +65,7 @@ The agent has your sent answers as JSON. Questions you did not answer are return
 
 ## <a id="leaving" />If you close the tab
 
-Closing the tab does not end the session. If you reopen the board from its link, your answers are still there. After two minutes with no tab open, the ask is discarded: unsent answers are lost, and the agent asks again if it still needs them.
+Closing the tab does not end the session at once: for two minutes you can reopen the board from its link, and your answers are still there. After two minutes with no tab open, the ask is discarded and the session is over: unsent answers are lost, and the agent asks again if it still needs them.
 
 ## <a id="next" />Next
 
